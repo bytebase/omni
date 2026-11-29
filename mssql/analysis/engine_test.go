@@ -62,6 +62,32 @@ func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
 	}
 }
 
+// A procedure named without EXEC is a call only as its batch's first
+// statement, which a segment parsed alone always is.
+func TestEngineParseReadsEachBatchWhole(t *testing.T) {
+	for script, want := range map[string]analysis.Position{
+		"SELECT 1; SELEC 2;":                   {Line: 1, Column: 11},
+		"SELECT 1;\nGO\nSELECT 2; my_proc;":    {Line: 3, Column: 11},
+		"my_proc\nGO\nSELECT 2;\n  my_proc 1;": {Line: 4, Column: 3},
+	} {
+		_, err := Engine.Parse(script)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || syntaxErr.Position != want || !strings.HasPrefix(syntaxErr.RawMessage, "syntax error at or near") {
+			t.Fatalf("Parse(%q) err = %#v", script, err)
+		}
+	}
+	parsed, err := Engine.Parse("SELECT 1;\nGO\nmy_proc 1;\nGO 2\nmy_proc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed) != 3 || parsed[1].Text != "\nmy_proc 1;" || parsed[2].Text != "\nmy_proc" {
+		t.Fatalf("Parse = %+v", parsed)
+	}
+	if call, ok := parsed[1].Node.(*ast.ExecStmt); !ok || !call.Implied {
+		t.Fatalf("node = %#v", parsed[1].Node)
+	}
+}
+
 func TestEngineDiagnose(t *testing.T) {
 	if diagnostics := Engine.Diagnose("SELECT 1;"); diagnostics == nil || len(diagnostics) != 0 {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)
@@ -255,6 +281,38 @@ func TestEngineRestoreSQLCoversEveryUpdateOfTheTable(t *testing.T) {
 	want := "MERGE INTO [db].[dbo].[t] AS t\nUSING [bbdataarchive].[dbo].[b] AS b\n  ON t.[b] = b.[b]\n" +
 		"WHEN MATCHED THEN\n  UPDATE SET t.[a] = b.[a], t.[id] = b.[id]\nWHEN NOT MATCHED THEN\n INSERT ([id], [a], [b]) VALUES (b.[id], b.[a], b.[b]);"
 	if !strings.Contains(sql, "UPDATE t SET A = 2;\n*/\n") || !strings.HasSuffix(sql, "\n*/\n"+want) {
+		t.Fatalf("sql = %s", sql)
+	}
+}
+
+// A statement that starts mid-line is placed by its column in the script, so
+// the backup's range ends after the earlier, longer statement on its line.
+func TestEngineBackupsPlaceAStatementByItsColumnInTheScript(t *testing.T) {
+	script := "UPDATE t SET a = 1 WHERE id = 1 AND a > 0; UPDATE t SET b = 2;"
+	backups, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "db", BackupDatabase: "bbdataarchive", TablePrefix: "p"}, script)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(backups) != 1 || backups[0].Start != (analysis.Position{Line: 1, Column: 0}) || backups[0].End != (analysis.Position{Line: 1, Column: 61}) {
+		t.Fatalf("backups = %+v", backups)
+	}
+	request := mssqlRestoreRequest(script, backups[0])
+	request.Catalog = analysis.Catalog{GetDatabase: func(context.Context, string) (*analysis.Database, error) {
+		return &analysis.Database{Name: "db", Metadata: &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{
+			Name: "dbo",
+			Tables: []*metadata.TableMetadata{{
+				Name:    "t",
+				Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "a", Type: "int"}, {Name: "b", Type: "int"}},
+				Indexes: []*metadata.IndexMetadata{{Name: "PK_T", Primary: true, Unique: true, Expressions: []string{"id"}}},
+			}},
+		}}}}, nil
+	}}
+	sql, err := Engine.RestoreSQL(context.Background(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(sql, "/*\nOriginal SQL:\nUPDATE t SET a = 1 WHERE id = 1 AND a > 0;\nUPDATE t SET b = 2;\n*/\n") ||
+		!strings.Contains(sql, "UPDATE SET t.[a] = b.[a], t.[b] = b.[b]") {
 		t.Fatalf("sql = %s", sql)
 	}
 }

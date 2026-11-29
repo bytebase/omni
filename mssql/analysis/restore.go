@@ -51,8 +51,8 @@ func BackedUpDMLs(stmts []ParsedStatement) []BackedUpDML {
 		dmls = append(dmls, BackedUpDML{
 			Node:          stmt.Node,
 			SQL:           strings.TrimSuffix(sourceFromLoc(stmt.Text, loc), ";"),
-			StartPosition: positionFromByteOffset(stmt.StartLine, stmt.Text, loc.Start),
-			EndPosition:   positionFromByteOffset(stmt.StartLine, stmt.Text, dmlEndOffset(stmt.Text, loc)),
+			StartPosition: positionFromByteOffset(stmt, loc.Start),
+			EndPosition:   positionFromByteOffset(stmt, dmlEndOffset(stmt.Text, loc)),
 		})
 	}
 	return dmls
