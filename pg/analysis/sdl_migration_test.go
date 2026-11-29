@@ -80,3 +80,46 @@ CREATE FUNCTION public.audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN R
 		t.Fatalf("unchanged schema: %+v, %v", findings, err)
 	}
 }
+
+func TestPGSDLChangesReportIndexPolicyExtensionAndViewChanges(t *testing.T) {
+	source := `CREATE EXTENSION IF NOT EXISTS citext;
+CREATE TABLE public.t (id integer NOT NULL, name text, note text);
+CREATE UNIQUE INDEX t_name_key ON public.t (name);
+CREATE INDEX t_note_idx ON public.t (note);
+CREATE VIEW public.v AS SELECT id FROM public.t;
+ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;
+CREATE POLICY p ON public.t USING (id > 0);
+`
+	target := `CREATE TABLE public.t (id integer NOT NULL, name text, note text);
+CREATE INDEX t_note_idx ON public.t (lower(note));
+CREATE VIEW public.v AS SELECT id FROM public.t WHERE id > 1;
+ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;
+`
+	findings, err := Engine.SDLChanges(context.Background(), analysis.SDLMigrationRequest{Source: source, Target: target})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var drops, replaces []string
+	for _, finding := range findings {
+		switch finding.Code {
+		case analysis.SDLDropOperation:
+			drops = append(drops, finding.Content)
+		case analysis.SDLReplaceOperation:
+			replaces = append(replaces, finding.Content)
+		default:
+			t.Fatalf("unexpected finding %+v", finding)
+		}
+	}
+	slices.Sort(drops)
+	want := []string{
+		"Dropping extension 'citext' will affect objects that use it.",
+		"Dropping index 'public.t_name_key'.",
+		"Dropping policy 'p' on 'public.t'.",
+	}
+	if !slices.Equal(drops, want) {
+		t.Fatalf("drops = %q", drops)
+	}
+	if want := []string{"View 'public.v' definition will be replaced."}; !slices.Equal(replaces, want) {
+		t.Fatalf("replaces = %q", replaces)
+	}
+}

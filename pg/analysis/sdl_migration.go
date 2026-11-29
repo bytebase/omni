@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/pg/catalog"
@@ -19,13 +20,14 @@ func (engine) SDLMigration(_ context.Context, request analysis.SDLMigrationReque
 	return plan.SQL(), nil
 }
 
-// SDLChanges reports the drops and the function replacements in the plan. A
-// function op's name is its schema-qualified signature.
+// SDLChanges reports the drops and the view and function replacements in the
+// plan. A function op's name is its schema-qualified signature.
 func (engine) SDLChanges(_ context.Context, request analysis.SDLMigrationRequest) ([]analysis.SDLFinding, error) {
 	plan, err := sdlMigrationPlan(request)
 	if err != nil || plan == nil {
 		return nil, err
 	}
+	recreated := recreatedIndexes(plan.Ops)
 	var findings []analysis.SDLFinding
 	for _, op := range plan.Ops {
 		switch op.Type {
@@ -47,6 +49,28 @@ func (engine) SDLChanges(_ context.Context, request analysis.SDLMigrationRequest
 			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping trigger '%s' on '%s.%s'.", op.ObjectName, op.SchemaName, op.ParentObject)))
 		case catalog.OpDropConstraint:
 			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping constraint from table '%s.%s'.", op.SchemaName, opTable(op))))
+		case catalog.OpDropIndex:
+			if !recreated[op.SchemaName+"."+op.ObjectName] {
+				findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping index '%s.%s'.", op.SchemaName, op.ObjectName)))
+			}
+		case catalog.OpDropPolicy:
+			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping policy '%s' on '%s.%s'.", op.ObjectName, op.SchemaName, op.ParentObject)))
+		case catalog.OpDropRule:
+			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping rule '%s' on '%s.%s'.", op.ObjectName, op.SchemaName, op.ParentObject)))
+		case catalog.OpDropExtension:
+			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping extension '%s' will affect objects that use it.", op.ObjectName)))
+		case catalog.OpDropEventTrigger:
+			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping event trigger '%s'.", op.ObjectName)))
+		case catalog.OpDropCollation:
+			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping collation '%s.%s' will affect columns using it.", op.SchemaName, op.ObjectName)))
+		case catalog.OpDropAccessMethod:
+			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping access method '%s'.", op.ObjectName)))
+		case catalog.OpAlterView:
+			// The other view alters change a materialized view in place or
+			// carry only a warning.
+			if strings.HasPrefix(op.SQL, "CREATE OR REPLACE") {
+				findings = append(findings, analysis.SDLReplaceFinding(fmt.Sprintf("View '%s.%s' definition will be replaced.", op.SchemaName, op.ObjectName)))
+			}
 		case catalog.OpAlterFunction:
 			findings = append(findings, analysis.SDLReplaceFinding(fmt.Sprintf("Function '%s' definition will be replaced.", op.ObjectName)))
 		default:
@@ -67,4 +91,16 @@ func opTable(op catalog.MigrationOp) string {
 		return op.ParentObject
 	}
 	return op.ObjectName
+}
+
+// recreatedIndexes returns the schema-qualified names of the indexes the plan
+// creates; dropping one of those rebuilds it rather than removing it.
+func recreatedIndexes(ops []catalog.MigrationOp) map[string]bool {
+	created := make(map[string]bool)
+	for _, op := range ops {
+		if op.Type == catalog.OpCreateIndex {
+			created[op.SchemaName+"."+op.ObjectName] = true
+		}
+	}
+	return created
 }

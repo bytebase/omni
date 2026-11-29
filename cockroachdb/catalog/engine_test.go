@@ -73,3 +73,24 @@ CREATE FUNCTION public.calc() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 2 $$;
 		t.Fatalf("unchanged schema: %q, %v", sql, err)
 	}
 }
+
+func TestCockroachSDLChangesReportDroppedIndexes(t *testing.T) {
+	source := `CREATE TABLE public.t (id INT8 PRIMARY KEY, name STRING, note STRING);
+CREATE UNIQUE INDEX t_name_key ON public.t (name);
+CREATE INDEX t_note_idx ON public.t (note);
+`
+	target := `CREATE TABLE public.t (id INT8 PRIMARY KEY, name STRING, note STRING);
+CREATE INDEX t_note_idx ON public.t (note DESC);
+`
+	findings, err := Engine.SDLChanges(context.Background(), omnianalysis.SDLMigrationRequest{Source: source, Target: target})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var contents []string
+	for _, finding := range findings {
+		contents = append(contents, finding.Content)
+	}
+	if want := []string{"Dropping index 'public.t_name_key'."}; !slices.Equal(contents, want) {
+		t.Fatalf("findings = %q", contents)
+	}
+}
