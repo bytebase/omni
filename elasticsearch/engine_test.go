@@ -39,9 +39,23 @@ func TestEngineDiagnose(t *testing.T) {
 	if diagnostics := Engine.Diagnose("GET /a/_search\n{}"); diagnostics != nil {
 		t.Fatalf("Diagnose of a valid script = %#v", diagnostics)
 	}
-	diagnostics := Engine.Diagnose("GET /a\n{\"a\": }\n")
-	want := analysis.Diagnostic{Start: analysis.Position{Line: 2, Column: 9}, Severity: analysis.SeverityError, Message: "unexpected '}'"}
-	if len(diagnostics) != 2 || diagnostics[0] != want {
-		t.Fatalf("Diagnose = %+v", diagnostics)
+	// Each marker is on the character the error names.
+	for _, tc := range []struct {
+		name, script string
+		want         analysis.Position
+	}{
+		{"first column", "3333\nGET _search", analysis.Position{Line: 1, Column: 1}},
+		{"mid-line", "GET /a\n{\"b\" 2}\n", analysis.Position{Line: 2, Column: 6}},
+		{"after multi-byte characters", "GET /a\n{\"é😀\": x}\n", analysis.Position{Line: 2, Column: 8}},
+		{"later line of a request", "GET /a\n{\n  \"a\": 1,\n  \"b\" 2\n}\n", analysis.Position{Line: 4, Column: 7}},
+		{"CRLF", "GET /a\r\n{\"b\" 2}\r\n", analysis.Position{Line: 2, Column: 6}},
+		{"last character of the text", "GET /a\n{\"a\":}", analysis.Position{Line: 2, Column: 6}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			diagnostics := Engine.Diagnose(tc.script)
+			if len(diagnostics) == 0 || diagnostics[0].Start != tc.want || diagnostics[0].End != (analysis.Position{}) {
+				t.Fatalf("Diagnose = %+v", diagnostics)
+			}
+		})
 	}
 }

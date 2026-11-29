@@ -34,12 +34,12 @@ func TestPositions(t *testing.T) {
 		res, err := es.ParseElasticsearchREST("GET /é\n{\"é\": x}")
 		require.NoError(t, err)
 		require.Len(t, res.Errors, 2)
-		require.Equal(t, es.Position{Line: 1, Column: 8}, res.Errors[0].Position)
-		require.Equal(t, es.Position{Line: 1, Column: 8}, res.Errors[1].Position)
+		require.Equal(t, es.Position{Line: 1, Column: 7}, res.Errors[0].Position)
+		require.Equal(t, es.Position{Line: 1, Column: 7}, res.Errors[1].Position)
 		diags, err := es.Diagnose("GET /é\n{\"é\": x}")
 		require.NoError(t, err)
 		require.Len(t, diags, 2)
-		require.Equal(t, es.DiagnosticRange{Start: es.Position{Line: 1, Column: 8}, End: es.Position{Line: 1, Column: 9}}, diags[0].Range)
+		require.Equal(t, es.DiagnosticRange{Start: es.Position{Line: 1, Column: 7}, End: es.Position{Line: 1, Column: 8}}, diags[0].Range)
 	})
 	for _, in := range []string{"GET /�\nGET /b", "GET /\xff\nGET /b"} {
 		t.Run(fmt.Sprintf("range after %q", in[5:len(in)-7]), func(t *testing.T) {
@@ -144,13 +144,10 @@ func checkPositions(in string) error {
 		return fmt.Errorf("Diagnose: %v", err)
 	}
 	for i, e := range res.Errors {
-		offset := raw.Errors[i].ByteOffset
-		if offset >= len(in) {
-			// An error at the end of the text stands for its last character.
-			_, size := utf8.DecodeLastRuneInString(in)
-			offset = len(in) - size
-		}
-		l, c := index.Position(offset)
+		// The parser reports an error just past the character it is at.
+		offset := min(raw.Errors[i].ByteOffset, len(in))
+		_, size := utf8.DecodeLastRuneInString(in[:offset])
+		l, c := index.Position(offset - size)
 		want := es.Position{Line: l - 1, Column: c}
 		if e.Position != want {
 			return fmt.Errorf("error %d (%q at %d) is at %+v, review.Index gives %+v", i, e.Message, raw.Errors[i].ByteOffset, e.Position, want)

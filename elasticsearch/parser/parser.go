@@ -38,7 +38,8 @@ type ParsedRequest struct {
 
 // SyntaxError records a parse error at a byte offset.
 type SyntaxError struct {
-	// ByteOffset is the byte offset of the first character where the error occurred, starting at 0.
+	// ByteOffset is the byte offset just past the character the error is at,
+	// as the upstream's at is.
 	ByteOffset int
 	Message    string
 }
