@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -40,14 +41,24 @@ func TestEngineSplitAndParse(t *testing.T) {
 	}
 }
 
-func TestEngineParseErrorKeepsTheSegmentsColumn(t *testing.T) {
-	_, err := Engine.Parse("SELECT 1;\nSELECT 2; SELECT * FROM;")
-	var syntaxErr *analysis.SyntaxError
-	if !errors.As(err, &syntaxErr) {
-		t.Fatalf("err = %v", err)
-	}
-	if syntaxErr.Position != (analysis.Position{Line: 2, Column: 15}) || syntaxErr.Message != `Syntax error at line 2: syntax error at or near ";"` || syntaxErr.RawMessage != `syntax error at or near ";"` {
-		t.Fatalf("err = %+v", syntaxErr)
+func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
+	for script, want := range map[string]analysis.Position{
+		"SELECT 1;\nSELECT * FROM;":             {Line: 2, Column: 14},
+		"SELECT 1; SELECT * FROM;":              {Line: 1, Column: 24},
+		"SELECT 1;\n  SELECT 2; SELECT * FROM;": {Line: 2, Column: 26},
+	} {
+		_, err := Engine.Parse(script)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || *syntaxErr != (analysis.SyntaxError{
+			Position:   want,
+			Message:    fmt.Sprintf(`Syntax error at line %d: syntax error at or near ";"`, want.Line),
+			RawMessage: `syntax error at or near ";"`,
+		}) {
+			t.Fatalf("Parse(%q) err = %#v", script, err)
+		}
+		if diagnostics := Engine.Diagnose(script); len(diagnostics) != 1 || diagnostics[0].Start != want {
+			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
+		}
 	}
 }
 
