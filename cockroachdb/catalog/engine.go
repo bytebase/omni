@@ -47,11 +47,12 @@ func (engine) SDLChanges(_ context.Context, request omnianalysis.SDLMigrationReq
 	var findings []omnianalysis.SDLFinding
 	// A routine dropped and created again holds two ops; it is one replacement.
 	replaced := make(map[string]bool)
-	// Dropping an index the plan creates again rebuilds it.
+	// Dropping an index the plan creates again on the same table rebuilds
+	// it; index names are scoped to their table.
 	recreated := make(map[string]bool)
 	for _, op := range plan.Ops {
 		if op.Type == OpCreateIndex {
-			recreated[op.SchemaName+"."+op.ObjectName] = true
+			recreated[op.SchemaName+"."+op.ParentObject+"@"+op.ObjectName] = true
 		}
 	}
 	for _, op := range plan.Ops {
@@ -73,8 +74,8 @@ func (engine) SDLChanges(_ context.Context, request omnianalysis.SDLMigrationReq
 		case OpDropConstraint:
 			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping constraint from table '%s.%s'.", op.SchemaName, op.ParentObject)))
 		case OpDropIndex:
-			if !recreated[op.SchemaName+"."+op.ObjectName] {
-				findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping index '%s.%s'.", op.SchemaName, op.ObjectName)))
+			if !recreated[op.SchemaName+"."+op.ParentObject+"@"+op.ObjectName] {
+				findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping index '%s.%s@%s'.", op.SchemaName, op.ParentObject, op.ObjectName)))
 			}
 		case OpDropExtension:
 			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping extension '%s' will affect objects that use it.", op.ObjectName)))

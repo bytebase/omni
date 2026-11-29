@@ -76,11 +76,15 @@ CREATE FUNCTION public.calc() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 2 $$;
 
 func TestCockroachSDLChangesReportDroppedIndexes(t *testing.T) {
 	source := `CREATE TABLE public.t (id INT8 PRIMARY KEY, name STRING, note STRING);
+CREATE TABLE public.u (id INT8 PRIMARY KEY, name STRING);
 CREATE UNIQUE INDEX t_name_key ON public.t (name);
 CREATE INDEX t_note_idx ON public.t (note);
+CREATE INDEX idx ON public.t (name, note);
 `
 	target := `CREATE TABLE public.t (id INT8 PRIMARY KEY, name STRING, note STRING);
+CREATE TABLE public.u (id INT8 PRIMARY KEY, name STRING);
 CREATE INDEX t_note_idx ON public.t (note DESC);
+CREATE INDEX idx ON public.u (name);
 `
 	findings, err := Engine.SDLChanges(context.Background(), omnianalysis.SDLMigrationRequest{Source: source, Target: target})
 	if err != nil {
@@ -90,7 +94,8 @@ CREATE INDEX t_note_idx ON public.t (note DESC);
 	for _, finding := range findings {
 		contents = append(contents, finding.Content)
 	}
-	if want := []string{"Dropping index 'public.t_name_key'."}; !slices.Equal(contents, want) {
+	slices.Sort(contents)
+	if want := []string{"Dropping index 'public.t@idx'.", "Dropping index 'public.t@t_name_key'."}; !slices.Equal(contents, want) {
 		t.Fatalf("findings = %q", contents)
 	}
 }
