@@ -50,6 +50,8 @@ func TestEngineDiagnose(t *testing.T) {
 		{"later line of a request", "GET /a\n{\n  \"a\": 1,\n  \"b\" 2\n}\n", analysis.Position{Line: 4, Column: 7}},
 		{"CRLF", "GET /a\r\n{\"b\" 2}\r\n", analysis.Position{Line: 2, Column: 6}},
 		{"last character of the text", "GET /a\n{\"a\":}", analysis.Position{Line: 2, Column: 6}},
+		{"U+FFFD on the next line", "GET /a\n{\"a\":\n\uFFFD}", analysis.Position{Line: 3, Column: 1}},
+		{"invalid UTF-8 after a multi-byte character", "GET /a\n{\"é\": \"\xff\"}", analysis.Position{Line: 2, Column: 8}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			diagnostics := Engine.Diagnose(tc.script)
