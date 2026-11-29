@@ -45,32 +45,40 @@ func TestEngineParseKeepsEverySegment(t *testing.T) {
 	}
 }
 
-func TestEngineParseErrorKeepsTheSegmentsColumn(t *testing.T) {
-	_, err := Engine.Parse("SELECT 1; SELEC 2;")
-	var syntaxErr *analysis.SyntaxError
-	if !errors.As(err, &syntaxErr) {
-		t.Fatalf("err = %v", err)
+func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
+	for script, want := range map[string]analysis.SyntaxError{
+		"SELECT 1;\nSELEC 2;": {
+			Position:   analysis.Position{Line: 2, Column: 1},
+			Message:    "Syntax error at line 2:1: syntax error at or near \"SELEC\"\nrelated text: SELEC 2;",
+			RawMessage: `syntax error at or near "SELEC"`,
+		},
+		"SELECT 1; SELEC 2;": {
+			Position:   analysis.Position{Line: 1, Column: 11},
+			Message:    "Syntax error at line 1:11: syntax error at or near \"SELEC\"\nrelated text:  SELEC 2;",
+			RawMessage: `syntax error at or near "SELEC"`,
+		},
+		"SELECT 1;\n  SELECT 2; SELEC 3;": {
+			Position:   analysis.Position{Line: 2, Column: 13},
+			Message:    "Syntax error at line 2:13: syntax error at or near \"SELEC\"\nrelated text:  SELEC 3;",
+			RawMessage: `syntax error at or near "SELEC"`,
+		},
+	} {
+		_, err := Engine.Parse(script)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || *syntaxErr != want {
+			t.Fatalf("Parse(%q) err = %#v", script, err)
+		}
+		_, _, err = Engine.ValidateQuery(script)
+		if !errors.As(err, &syntaxErr) || *syntaxErr != want {
+			t.Fatalf("ValidateQuery(%q) err = %#v", script, err)
+		}
+		diagnostics := Engine.Diagnose(script)
+		if len(diagnostics) != 1 || diagnostics[0].Start != want.Position || diagnostics[0].Severity != analysis.SeverityError || diagnostics[0].Message != want.RawMessage {
+			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
+		}
 	}
-	if syntaxErr.Position != (analysis.Position{Line: 1, Column: 2}) || syntaxErr.Message != "Syntax error at line 1:2: syntax error at or near \"SELEC\"\nrelated text:  SELEC 2;" || syntaxErr.RawMessage != `syntax error at or near "SELEC"` {
-		t.Fatalf("err = %+v", syntaxErr)
-	}
-	_, err = Engine.Parse("SELECT 1;\n  SELEC 2;")
-	if !errors.As(err, &syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 2, Column: 3}) {
-		t.Fatalf("err = %v", err)
-	}
-}
-
-func TestEngineDiagnoseKeepsTheSegmentsColumn(t *testing.T) {
 	if diagnostics := Engine.Diagnose("SELECT 1;"); diagnostics == nil || len(diagnostics) != 0 {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)
-	}
-	diagnostics := Engine.Diagnose("SELECT 1; SELEC 2;")
-	if len(diagnostics) != 1 || diagnostics[0].Start != (analysis.Position{Line: 1, Column: 2}) || diagnostics[0].Severity != analysis.SeverityError || diagnostics[0].Message != `syntax error at or near "SELEC"` {
-		t.Fatalf("Diagnose = %+v", diagnostics)
-	}
-	diagnostics = Engine.Diagnose("SELECT 1;\n  SELEC 2;")
-	if len(diagnostics) != 1 || diagnostics[0].Start != (analysis.Position{Line: 2, Column: 3}) {
-		t.Fatalf("Diagnose = %+v", diagnostics)
 	}
 }
 
@@ -86,7 +94,7 @@ func TestEngineValidateQuery(t *testing.T) {
 	if !errors.As(err, &syntaxErr) {
 		t.Fatalf("err = %v", err)
 	}
-	if syntaxErr.Position != (analysis.Position{Line: 1, Column: 2}) || syntaxErr.Message != "Syntax error at line 1:2: syntax error at or near \"SELEC\"\nrelated text:  SELEC 2" || syntaxErr.RawMessage != `syntax error at or near "SELEC"` {
+	if syntaxErr.Position != (analysis.Position{Line: 1, Column: 11}) || syntaxErr.Message != "Syntax error at line 1:11: syntax error at or near \"SELEC\"\nrelated text:  SELEC 2" || syntaxErr.RawMessage != `syntax error at or near "SELEC"` {
 		t.Fatalf("err = %+v", syntaxErr)
 	}
 }

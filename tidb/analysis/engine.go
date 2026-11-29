@@ -82,8 +82,8 @@ func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	return parsed, nil
 }
 
-// syntaxError converts a parse error in text, which starts on base's line in
-// the script, into a *analysis.SyntaxError. Any other error is returned as is.
+// syntaxError converts a parse error in text, which starts at base in the
+// script, into a *analysis.SyntaxError. Any other error is returned as is.
 func syntaxError(err error, text string, base analysis.Position) error {
 	var parseErr *parser.ParseError
 	if !errors.As(err, &parseErr) {
@@ -92,11 +92,10 @@ func syntaxError(err error, text string, base analysis.Position) error {
 	return newSyntaxError(text, base, parseErr.Position, parseErr.Message, parseErr.RelatedText)
 }
 
-// newSyntaxError positions an error at offset in text on the script's lines;
-// its column is the text's own.
+// newSyntaxError positions an error at offset in text in the script, where
+// text starts at base.
 func newSyntaxError(text string, base analysis.Position, offset int, message, relatedText string) *analysis.SyntaxError {
-	position := analysis.PositionAt(text, offset)
-	position.Line += base.Line - 1
+	position := analysis.PositionAt(text, offset).Shift(base)
 	formatted := fmt.Sprintf("Syntax error at line %d:%d: %s", position.Line, position.Column, message)
 	if relatedText != "" {
 		formatted += "\nrelated text: " + relatedText
@@ -108,9 +107,9 @@ func (engine) StatementRanges(script string) []analysis.LSPRange {
 	return analysis.LSPRanges(script, StatementRanges(script))
 }
 
-// Diagnose reports the script's first syntax error, positioned in the text of
-// its statement through the ";" that follows. An error that is not a syntax
-// error is marked at the script's start.
+// Diagnose reports the script's first syntax error, parsed in the text of its
+// statement through the ";" that follows and positioned in the script. An
+// error that is not a syntax error is marked at the script's start.
 func (engine) Diagnose(script string) []analysis.Diagnostic {
 	diagnostics := []analysis.Diagnostic{}
 	diagnoseErr, err := Diagnose(script)
@@ -137,8 +136,8 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 	})
 }
 
-// ValidateQuery parses each non-empty segment. A syntax error is positioned on
-// the script's lines; its column is the segment's own.
+// ValidateQuery parses each non-empty segment. A syntax error is positioned in
+// the script.
 func (e engine) ValidateQuery(script string) (bool, bool, error) {
 	var nodes []ast.Node
 	for _, segment := range e.Split(script) {
