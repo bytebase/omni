@@ -91,8 +91,13 @@ func unwrapStatements(stmts []ParsedStatement) statements.Statements {
 // semicolon is written so a script without one parses as CockroachDB's
 // parser expects.
 func Parse(script string) (statements.Statements, error) {
-	script = strings.TrimRightFunc(script, isSpaceOrSemicolon) + ";"
-	return crrawparser.Parse(script)
+	return crrawparser.Parse(parseText(script))
+}
+
+// parseText is the text Parse hands CockroachDB's parser; a byte offset in it
+// is the same offset in script.
+func parseText(script string) string {
+	return strings.TrimRightFunc(script, isSpaceOrSemicolon) + ";"
 }
 
 // Split returns each statement of script with its terminating semicolon,

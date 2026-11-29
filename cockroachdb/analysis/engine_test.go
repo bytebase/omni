@@ -24,25 +24,86 @@ func TestEngineSplit(t *testing.T) {
 	}
 }
 
-func TestEngineParsePairsSegmentsWithTheScriptsStatements(t *testing.T) {
-	parsed, err := Engine.Parse("CREATE TABLE t (id INT); ; UPSERT INTO t VALUES (1);")
-	if err != nil {
-		t.Fatal(err)
+func TestEngineParsePairsEachStatementWithItsSegment(t *testing.T) {
+	nbsp := string(rune(0xa0))
+	for _, tc := range []struct {
+		script string
+		// want holds each returned segment's text and its node's text, "" for
+		// an empty segment.
+		want [][2]string
+	}{
+		{
+			script: "CREATE TABLE t (id INT); ; UPSERT INTO t VALUES (1);",
+			want:   [][2]string{{"CREATE TABLE t (id INT);", "CREATE TABLE t (id INT)"}, {" ;", ""}, {" UPSERT INTO t VALUES (1);", "UPSERT INTO t VALUES (1)"}},
+		},
+		{
+			script: "-- a\n;/* b */;SELECT 1;\n-- c\n;SELECT 2",
+			want:   [][2]string{{"-- a\n;", ""}, {"/* b */;", ""}, {"SELECT 1;", "SELECT 1"}, {"\n-- c\n;", ""}, {"SELECT 2", "SELECT 2"}},
+		},
+		{
+			// The parser reads no statement from the no-break space it
+			// trims from the script's end.
+			script: "SELECT 1;" + nbsp + ";;",
+			want:   [][2]string{{"SELECT 1;", "SELECT 1"}, {";", ""}},
+		},
+		{
+			// Inside a statement a no-break space is an identifier.
+			script: "SELECT 1 " + nbsp + ";SELECT 2;",
+			want:   [][2]string{{"SELECT 1 " + nbsp + ";", "SELECT 1 " + nbsp}, {"SELECT 2;", "SELECT 2"}},
+		},
+	} {
+		parsed, err := Engine.Parse(tc.script)
+		if err != nil {
+			t.Fatalf("Parse(%q): %v", tc.script, err)
+		}
+		var got [][2]string
+		for _, p := range parsed {
+			if p.Empty != (p.Node == nil) {
+				t.Fatalf("Parse(%q) segment %+v", tc.script, p)
+			}
+			var node string
+			if p.Node != nil {
+				node = p.Node.(ParsedStatement).Text()
+			}
+			got = append(got, [2]string{p.Text, node})
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Fatalf("Parse(%q) = %q, want %q", tc.script, got, tc.want)
+		}
 	}
-	if len(parsed) != 3 || !parsed[1].Empty || parsed[1].Node != nil || parsed[2].Text != " UPSERT INTO t VALUES (1);" {
-		t.Fatalf("Parse = %+v", parsed)
-	}
-	if stmt, ok := parsed[2].Node.(ParsedStatement); !ok || stmt.Text() != "UPSERT INTO t VALUES (1)" {
-		t.Fatalf("node = %#v", parsed[2].Node)
-	}
-	// The parser reads no statement from a no-break space the splitter keeps.
-	if parsed, err := Engine.Parse("\u00a0;"); err != nil || parsed != nil {
+	if parsed, err := Engine.Parse(string(rune(0xa0)) + ";"); err != nil || parsed != nil {
 		t.Fatalf("Parse = %+v, %v", parsed, err)
 	}
-	_, err = Engine.Parse("SELECT 1; SELECT * FROM")
-	var syntaxErr *analysis.SyntaxError
-	if err == nil || errors.As(err, &syntaxErr) {
-		t.Fatalf("err = %#v, want the parser's own", err)
+}
+
+func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
+	for script, want := range map[string]analysis.SyntaxError{
+		"SELECT 1;\nSELEC 2;": {
+			Position:   analysis.Position{Line: 2, Column: 1},
+			Message:    `Syntax error at line 2: at or near "selec": syntax error`,
+			RawMessage: `at or near "selec": syntax error`,
+		},
+		"SELECT 1; SELEC 2;": {
+			Position:   analysis.Position{Line: 1, Column: 11},
+			Message:    `Syntax error at line 1: at or near "selec": syntax error`,
+			RawMessage: `at or near "selec": syntax error`,
+		},
+		"SELECT '你好';\n  SELECT * FROM t WHERE;": {
+			Position:   analysis.Position{Line: 2, Column: 24},
+			Message:    `Syntax error at line 2: at or near "EOF": syntax error`,
+			RawMessage: `at or near "EOF": syntax error`,
+		},
+		"SELECT 1;\nSELECT * FROM  \n": {
+			Position:   analysis.Position{Line: 2, Column: 14},
+			Message:    `Syntax error at line 2: at or near "EOF": syntax error`,
+			RawMessage: `at or near "EOF": syntax error`,
+		},
+	} {
+		_, err := Engine.Parse(script)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || *syntaxErr != want {
+			t.Fatalf("Parse(%q) err = %#v", script, err)
+		}
 	}
 }
 

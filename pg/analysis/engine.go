@@ -50,8 +50,8 @@ func (engine) Split(script string) []analysis.Statement {
 }
 
 // Parse parses each non-empty segment and returns one statement per node it
-// holds, each carrying its segment. A syntax error is positioned on the
-// segment's lines; its column is the segment's own.
+// holds, each carrying its segment. A syntax error is positioned in the
+// script.
 func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
 	for _, segment := range e.Split(script) {
@@ -74,8 +74,7 @@ func segmentSyntaxError(script string, segment analysis.Statement, err error) er
 	if !errors.As(err, &parseErr) {
 		return err
 	}
-	position := analysis.PositionAt(segment.Text, parseErr.Position)
-	position.Line += analysis.PositionAt(script, segment.Start).Line - 1
+	position := analysis.PositionAt(segment.Text, parseErr.Position).Shift(analysis.PositionAt(script, segment.Start))
 	return &analysis.SyntaxError{
 		Position:   position,
 		Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, parseErr.Message),
