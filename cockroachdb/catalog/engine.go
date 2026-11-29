@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"fmt"
 
 	omnianalysis "github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -24,4 +25,59 @@ func databaseMetadata(database *omnianalysis.Database) *metadatapb.DatabaseSchem
 		return nil
 	}
 	return database.Metadata
+}
+
+var _ omnianalysis.SDLMigrator = Engine
+
+// SDLMigration returns the migration BuildSDLMigrationPlan plans.
+func (engine) SDLMigration(_ context.Context, request omnianalysis.SDLMigrationRequest) (string, error) {
+	plan, err := sdlMigrationPlan(request)
+	if err != nil || plan == nil {
+		return "", err
+	}
+	return plan.SQL(), nil
+}
+
+// SDLChanges reports the drops and the function replacements in the plan.
+func (engine) SDLChanges(_ context.Context, request omnianalysis.SDLMigrationRequest) ([]omnianalysis.SDLFinding, error) {
+	plan, err := sdlMigrationPlan(request)
+	if err != nil || plan == nil {
+		return nil, err
+	}
+	var findings []omnianalysis.SDLFinding
+	// A routine dropped and created again holds two ops; it is one replacement.
+	replaced := make(map[string]bool)
+	for _, op := range plan.Ops {
+		switch op.Type {
+		case OpDropSchema:
+			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping schema '%s' will result in data loss.", op.ObjectName)))
+		case OpDropTable:
+			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping table '%s.%s' will result in data loss.", op.SchemaName, op.ObjectName)))
+		case OpDropColumn:
+			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping column from table '%s.%s' will result in data loss.", op.SchemaName, op.ParentObject)))
+		case OpDropView:
+			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping view '%s.%s' will affect dependent objects.", op.SchemaName, op.ObjectName)))
+		case OpDropFunction:
+			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping function '%s.%s' will affect dependent objects.", op.SchemaName, op.ObjectName)))
+		case OpDropSequence:
+			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping sequence '%s.%s' may affect auto-increment columns.", op.SchemaName, op.ObjectName)))
+		case OpDropType:
+			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping type '%s.%s' will affect columns using this type.", op.SchemaName, op.ObjectName)))
+		case OpDropConstraint:
+			findings = append(findings, omnianalysis.SDLDropFinding(fmt.Sprintf("Dropping constraint from table '%s.%s'.", op.SchemaName, op.ParentObject)))
+		case OpAlterFunction:
+			key := op.SchemaName + "." + op.ObjectName
+			if replaced[key] {
+				continue
+			}
+			replaced[key] = true
+			findings = append(findings, omnianalysis.SDLReplaceFinding(fmt.Sprintf("Function '%s.%s' definition will be replaced.", op.SchemaName, op.ObjectName)))
+		default:
+		}
+	}
+	return findings, nil
+}
+
+func sdlMigrationPlan(request omnianalysis.SDLMigrationRequest) (*MigrationPlan, error) {
+	return BuildSDLMigrationPlan(request.Source, request.Target, SDLMigrationOptions{SkipSchemas: request.SkipSchemas})
 }

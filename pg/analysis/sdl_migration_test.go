@@ -1,0 +1,78 @@
+package analysis
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/bytebase/omni/analysis"
+)
+
+func TestPGSDLMigrationSkipsSchemas(t *testing.T) {
+	request := analysis.SDLMigrationRequest{
+		Source:      "CREATE TABLE public.t (id integer);",
+		Target:      "CREATE TABLE public.t (id integer, note text);\nCREATE SCHEMA archive;\nCREATE TABLE archive.t (id integer);",
+		SkipSchemas: []string{"archive"},
+	}
+	sql, err := Engine.SDLMigration(context.Background(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(sql, "ADD COLUMN") || strings.Contains(sql, "archive") {
+		t.Fatalf("migration = %q", sql)
+	}
+	sql, err = Engine.SDLMigration(context.Background(), analysis.SDLMigrationRequest{Source: request.Source, Target: request.Source})
+	if err != nil || sql != "" {
+		t.Fatalf("unchanged schema: %q, %v", sql, err)
+	}
+	if _, err := Engine.SDLMigration(context.Background(), analysis.SDLMigrationRequest{Source: "CREATE TABLE ("}); err == nil || !strings.Contains(err.Error(), "failed to load source schema") {
+		t.Fatalf("broken source: %v", err)
+	}
+}
+
+func TestPGSDLChanges(t *testing.T) {
+	source := `CREATE TABLE public.users (id integer NOT NULL);
+CREATE TABLE public.legacy (id integer NOT NULL);
+CREATE FUNCTION public.calc() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+CREATE TABLE public.audit (id integer NOT NULL);
+CREATE FUNCTION public.audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
+CREATE TRIGGER audit_tr BEFORE INSERT ON public.audit FOR EACH ROW EXECUTE FUNCTION public.audit_fn();
+`
+	target := `CREATE TABLE public.users (id integer NOT NULL);
+CREATE FUNCTION public.calc() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
+CREATE TABLE public.audit (id integer NOT NULL);
+CREATE FUNCTION public.audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
+`
+	findings, err := Engine.SDLChanges(context.Background(), analysis.SDLMigrationRequest{Source: source, Target: target})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var drops, replaces []string
+	for _, finding := range findings {
+		switch finding.Code {
+		case analysis.SDLDropOperation:
+			drops = append(drops, finding.Content)
+		case analysis.SDLReplaceOperation:
+			replaces = append(replaces, finding.Content)
+		default:
+			t.Fatalf("unexpected finding %+v", finding)
+		}
+	}
+	slices.Sort(drops)
+	want := []string{
+		"Dropping table 'public.legacy' will result in data loss.",
+		"Dropping trigger 'audit_tr' on 'public.audit'.",
+	}
+	if !slices.Equal(drops, want) {
+		t.Fatalf("drops = %q", drops)
+	}
+	if len(replaces) != 1 || !strings.Contains(replaces[0], "calc") {
+		t.Fatalf("replaces = %q", replaces)
+	}
+
+	findings, err = Engine.SDLChanges(context.Background(), analysis.SDLMigrationRequest{Source: source, Target: source})
+	if err != nil || len(findings) != 0 {
+		t.Fatalf("unchanged schema: %+v, %v", findings, err)
+	}
+}

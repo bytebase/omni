@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -34,4 +35,41 @@ func TestCockroachDBEngineMetadataMigration(t *testing.T) {
 	migration, err = Engine.MetadataMigration(ctx, omnianalysis.MetadataMigrationRequest{From: to, To: to})
 	require.NoError(t, err)
 	require.Empty(t, migration)
+}
+
+func TestCockroachSDLChangesReportOneReplacementPerRoutine(t *testing.T) {
+	source := `CREATE TABLE public.t (id INT8 PRIMARY KEY, note STRING);
+CREATE TABLE public.legacy (id INT8 PRIMARY KEY);
+CREATE FUNCTION public.calc() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 1 $$;
+`
+	target := `CREATE TABLE public.t (id INT8 PRIMARY KEY);
+CREATE FUNCTION public.calc() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 2 $$;
+`
+	findings, err := Engine.SDLChanges(context.Background(), omnianalysis.SDLMigrationRequest{Source: source, Target: target})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var drops, replaces []string
+	for _, finding := range findings {
+		switch finding.Code {
+		case omnianalysis.SDLDropOperation:
+			drops = append(drops, finding.Content)
+		case omnianalysis.SDLReplaceOperation:
+			replaces = append(replaces, finding.Content)
+		default:
+			t.Fatalf("unexpected finding %+v", finding)
+		}
+	}
+	slices.Sort(drops)
+	if want := []string{"Dropping column from table 'public.t' will result in data loss.", "Dropping table 'public.legacy' will result in data loss."}; !slices.Equal(drops, want) {
+		t.Fatalf("drops = %q", drops)
+	}
+	if want := []string{"Function 'public.calc' definition will be replaced."}; !slices.Equal(replaces, want) {
+		t.Fatalf("replaces = %q", replaces)
+	}
+
+	sql, err := Engine.SDLMigration(context.Background(), omnianalysis.SDLMigrationRequest{Source: source, Target: source})
+	if err != nil || sql != "" {
+		t.Fatalf("unchanged schema: %q, %v", sql, err)
+	}
 }
