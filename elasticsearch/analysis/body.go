@@ -188,6 +188,29 @@ func stringOrList(v any) []string {
 	}
 }
 
+// expandsHidden reports whether expand_wildcards is hidden or all in the query
+// string, or is named anywhere in the body, where a multi-search header may set
+// it. Reading the body as text over-reports, which only makes masking refuse
+// more.
+func expandsHidden(rawURL, body string) bool {
+	if strings.Contains(body, "expand_wildcards") {
+		return true
+	}
+	_, query, _ := strings.Cut(rawURL, "?")
+	values, err := url.ParseQuery(query)
+	if err != nil {
+		return strings.Contains(query, "expand_wildcards")
+	}
+	for _, value := range values["expand_wildcards"] {
+		for option := range strings.SplitSeq(value, ",") {
+			if option == "hidden" || option == "all" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // sourceParams reads the URL's _source filtering, which Elasticsearch takes on
 // every API that returns a document: _source (true, false or a
 // comma-separated include list), _source_includes and _source_excludes. When

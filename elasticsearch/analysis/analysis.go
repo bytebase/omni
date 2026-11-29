@@ -82,6 +82,10 @@ type RequestAnalysis struct {
 	HasInnerHits bool
 	// PredicateFields lists field names referenced in the query predicate.
 	PredicateFields []string
+	// ExpandsHidden is true when the request lets its wildcards reach hidden
+	// indices, a data stream's backing indices among them. It is set for
+	// every API.
+	ExpandsHidden bool
 }
 
 // blockedEndpoints lists URL patterns that must be rejected when masking is
@@ -209,8 +213,9 @@ func isMultiSearch(urlPath string) bool {
 func AnalyzeRequest(method, url, body string) *RequestAnalysis {
 	api, index := ClassifyMaskableAPI(method, url)
 	result := &RequestAnalysis{
-		API:   api,
-		Index: index,
+		API:           api,
+		Index:         index,
+		ExpandsHidden: expandsHidden(url, body),
 	}
 	if api == APIUnsupported {
 		return result

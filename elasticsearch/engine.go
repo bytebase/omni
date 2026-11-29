@@ -8,7 +8,17 @@ var Engine engine
 
 type engine struct{}
 
-var _ analysis.StatementRanger = Engine
+var (
+	_ analysis.StrictSplitter  = Engine
+	_ analysis.StatementRanger = Engine
+	_ analysis.Diagnoser       = Engine
+)
+
+// SplitStrict returns no statement for a script that holds no request, and
+// fails only on a script the console parser cannot decode.
+func (engine) SplitStrict(script string) ([]analysis.Statement, error) {
+	return splitRequests(script)
+}
 
 // StatementRanges returns an empty, non-nil list for a script with no request.
 func (engine) StatementRanges(script string) []analysis.LSPRange {
@@ -20,6 +30,23 @@ func (engine) StatementRanges(script string) []analysis.LSPRange {
 		converted = append(converted, analysis.LSPRange{
 			Start: analysis.LSPPosition{Line: r.Start.Line, Character: r.Start.Character},
 			End:   analysis.LSPPosition{Line: r.End.Line, Character: r.End.Character},
+		})
+	}
+	return converted
+}
+
+// Diagnose marks the one character at each position Diagnose reports, moved
+// from its 0-based line and column to analysis's 1-based ones.
+func (engine) Diagnose(script string) []analysis.Diagnostic {
+	// Diagnose reports a script it cannot parse as having no errors; its
+	// error is always nil.
+	diagnostics, _ := Diagnose(script)
+	var converted []analysis.Diagnostic
+	for _, d := range diagnostics {
+		converted = append(converted, analysis.Diagnostic{
+			Start:    analysis.Position{Line: d.Range.Start.Line + 1, Column: d.Range.Start.Column + 1},
+			Severity: analysis.DiagnosticSeverity(d.Severity),
+			Message:  d.Message,
 		})
 	}
 	return converted

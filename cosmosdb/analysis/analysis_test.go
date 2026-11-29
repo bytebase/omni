@@ -1,6 +1,7 @@
 package analysis_test
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"github.com/bytebase/omni/cosmosdb"
 	"github.com/bytebase/omni/cosmosdb/analysis"
 	"github.com/bytebase/omni/cosmosdb/ast"
+	"github.com/bytebase/omni/cosmosdb/parser"
 )
 
 func parseSelect(t *testing.T, sql string) *ast.SelectStmt {
@@ -395,5 +397,19 @@ func TestAnalyzeNamesAndSubqueries(t *testing.T) {
 		if p := join(qa.Predicates); p != tc.predicates {
 			t.Errorf("%s: predicates %q, want %q", tc.sql, p, tc.predicates)
 		}
+	}
+}
+
+func TestAnalyzeQuery(t *testing.T) {
+	if qa, err := analysis.AnalyzeQuery(" \n\t"); qa != nil || err != nil {
+		t.Fatalf("AnalyzeQuery(blank) = %+v, %v", qa, err)
+	}
+	qa, err := analysis.AnalyzeQuery("SELECT c.id FROM c WHERE c.age > 18")
+	if err != nil || len(qa.Projections) != 1 || qa.Projections[0].Name != "id" || len(qa.Predicates) != 1 {
+		t.Fatalf("AnalyzeQuery = %+v, %v", qa, err)
+	}
+	var parseErr *parser.ParseError
+	if _, err := analysis.AnalyzeQuery("SELCT * FRM c"); !errors.As(err, &parseErr) {
+		t.Fatalf("AnalyzeQuery(invalid) error = %v", err)
 	}
 }

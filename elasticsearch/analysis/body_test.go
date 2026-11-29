@@ -51,3 +51,22 @@ func TestSearchOfAnIndexNamedMultiSearch(t *testing.T) {
 		t.Errorf("Targets = %q, want %q", a.Targets, want)
 	}
 }
+
+func TestExpandsHidden(t *testing.T) {
+	for _, tc := range []struct {
+		method, url, body string
+		want              bool
+	}{
+		{method: "GET", url: "/logs-*/_search"},
+		{method: "GET", url: "/logs-*/_search?expand_wildcards=open"},
+		{method: "GET", url: "/logs-*/_search?expand_wildcards=open,hidden", want: true},
+		{method: "GET", url: "/logs-*/_search?expand_wildcards=all", want: true},
+		{method: "GET", url: "/logs-*/_search?q=%zz&expand_wildcards=open", want: true},
+		{method: "POST", url: "/_msearch", body: "{\"index\":\"logs-*\",\"expand_wildcards\":\"open\"}\n{}", want: true},
+		{method: "PUT", url: "/logs/_settings?expand_wildcards=all", want: true},
+	} {
+		if got := analysis.AnalyzeRequest(tc.method, tc.url, tc.body).ExpandsHidden; got != tc.want {
+			t.Errorf("%s %s: ExpandsHidden = %v, want %v", tc.method, tc.url, got, tc.want)
+		}
+	}
+}

@@ -4,8 +4,24 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cosmosdb/parser"
 )
+
+func TestEngineSplitStrict(t *testing.T) {
+	if segments, err := Engine.SplitStrict(" \n\t"); segments != nil || err != nil {
+		t.Fatalf("SplitStrict(blank) = %#v, %v", segments, err)
+	}
+	segments, err := Engine.SplitStrict("\n  SELECT 1 \n")
+	want := []analysis.Statement{{Text: "SELECT 1", Start: 3, End: 11}}
+	if err != nil || len(segments) != 1 || segments[0] != want[0] {
+		t.Fatalf("SplitStrict = %+v, %v", segments, err)
+	}
+	var parseErr *parser.ParseError
+	if _, err := Engine.SplitStrict("SELECT 1; SELECT 2"); !errors.As(err, &parseErr) {
+		t.Fatalf("SplitStrict(two queries) error = %v", err)
+	}
+}
 
 func TestEngineValidateQuery(t *testing.T) {
 	for _, script := range []string{"", "SELECT * FROM c", "SELECT c.id FROM c WHERE c.a = 1"} {
