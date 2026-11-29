@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/pg/parser"
 )
 
 // CanonicalizeIndexExpressions rewrites every index key expression in meta, on
@@ -49,8 +50,9 @@ func canonicalizeIndexList(indexes []*metadatapb.IndexMetadata) {
 // pg_get_indexdef(oid, col, true) prints, which is an index_elem the renderer
 // can write verbatim into a CREATE INDEX key list:
 //
-//   - a bare column identifier (`id`, `"Name"`) or a bare function call
-//     (`lower(name)`) is returned unchanged;
+//   - a bare column identifier (`id`, `"Name"`, but not a keyword such as
+//     `true` that ColId rejects) or a bare function call (`lower(name)`) is
+//     returned unchanged;
 //   - anything else is an a_expr and is wrapped in one pair of parentheses.
 //
 // Redundant outer parentheses are collapsed first, so `((a + b))` and `a + b`
@@ -74,51 +76,36 @@ func CanonicalizeIndexKeyExpression(s string) string {
 }
 
 // stripMatchedOuterParens returns s without its outermost '(' ')' pair iff
-// those parens enclose the entire expression. Parens inside single- and
-// double-quoted strings are ignored.
+// those parens enclose the entire expression.
 func stripMatchedOuterParens(s string) (string, bool) {
-	if len(s) < 2 || s[0] != '(' || s[len(s)-1] != ')' {
-		return s, false
-	}
-	depth := 0
-	inSingle := false
-	inDouble := false
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case inSingle:
-			if c == '\'' {
-				if i+1 < len(s) && s[i+1] == '\'' {
-					i++
-				} else {
-					inSingle = false
-				}
-			}
-		case inDouble:
-			if c == '"' {
-				if i+1 < len(s) && s[i+1] == '"' {
-					i++
-				} else {
-					inDouble = false
-				}
-			}
-		case c == '\'':
-			inSingle = true
-		case c == '"':
-			inDouble = true
-		case c == '(':
-			depth++
-		case c == ')':
-			depth--
-			if depth == 0 && i != len(s)-1 {
-				return s, false
-			}
-		}
-	}
-	if depth != 0 {
+	if len(s) < 2 || s[0] != '(' || closingParenEnd(s, 0) != len(s) {
 		return s, false
 	}
 	return s[1 : len(s)-1], true
+}
+
+// closingParenEnd returns the offset just past the ')' that closes the '(' at
+// s[open], or -1 if it is unclosed. It matches lexer tokens, so parentheses in
+// string literals, quoted identifiers, dollar-quoted strings and comments do
+// not count.
+func closingParenEnd(s string, open int) int {
+	lex := parser.NewLexerRange(s, open, len(s))
+	depth := 0
+	for {
+		tok := lex.NextToken()
+		if tok.Type == 0 || lex.Err != nil {
+			return -1
+		}
+		switch tok.Type {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				return tok.End
+			}
+		}
+	}
 }
 
 // reBareColumnIdent matches an unquoted identifier: PostgreSQL accepts Unicode
@@ -131,7 +118,10 @@ var reBareColumnIdent = regexp.MustCompile(`^[\p{L}_][\p{L}\p{N}_$]*$`)
 func isBareColumnIdent(s string) bool {
 	s = strings.TrimSpace(s)
 	if reBareColumnIdent.MatchString(s) {
-		return true
+		// index_elem's ColId takes unreserved and col_name keywords only, so
+		// `true` or `null` is an expression that needs its parentheses.
+		kw := parser.LookupKeyword(s)
+		return kw == nil || kw.Category == parser.UnreservedKeyword || kw.Category == parser.ColNameKeyword
 	}
 	if len(s) < 2 || s[0] != '"' || s[len(s)-1] != '"' {
 		return false
@@ -163,6 +153,11 @@ func isBareFunctionCall(s string) bool {
 		return false
 	}
 	i := scanIndexFuncIdent(s, 0)
+	// `NOT (a)` and `ARRAY(...)` are not calls. The reserved keywords that do
+	// head one, such as CAST, are still valid index_elems once wrapped.
+	if parser.IsReservedKeyword(s[:i]) {
+		return false
+	}
 	if i < len(s) && s[i] == '.' {
 		if j := scanIndexFuncIdent(s, i+1); j > i+1 {
 			i = j
@@ -176,45 +171,7 @@ func isBareFunctionCall(s string) bool {
 	if i >= len(s) || s[i] != '(' {
 		return false
 	}
-	if !strings.HasSuffix(s, ")") {
-		return false
-	}
-	depth := 0
-	inSingle := false
-	inDouble := false
-	for j := i; j < len(s); j++ {
-		c := s[j]
-		switch {
-		case inSingle:
-			if c == '\'' {
-				if j+1 < len(s) && s[j+1] == '\'' {
-					j++
-				} else {
-					inSingle = false
-				}
-			}
-		case inDouble:
-			if c == '"' {
-				if j+1 < len(s) && s[j+1] == '"' {
-					j++
-				} else {
-					inDouble = false
-				}
-			}
-		case c == '\'':
-			inSingle = true
-		case c == '"':
-			inDouble = true
-		case c == '(':
-			depth++
-		case c == ')':
-			depth--
-			if depth == 0 {
-				return j == len(s)-1
-			}
-		}
-	}
-	return false
+	return closingParenEnd(s, i) == len(s)
 }
 
 // scanIndexFuncIdent returns the index after the ASCII identifier starting at
