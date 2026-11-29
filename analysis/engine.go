@@ -87,6 +87,15 @@ type Splitter interface {
 	Split(script string) []Statement
 }
 
+// StrictSplitter cuts a script into statements for an engine that finds them
+// by parsing, so a script it cannot parse has none. An engine implements it or
+// Splitter, not both.
+type StrictSplitter interface {
+	// SplitStrict returns the script's statements in order, each segment's
+	// text script[Start:End], or the error the engine's parse fails with.
+	SplitStrict(script string) ([]Statement, error)
+}
+
 // Parser parses a script into statements.
 type Parser interface {
 	// Parse returns the script's statements, or a *SyntaxError for the first

@@ -1,10 +1,39 @@
 package analysis
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/mongo/parser"
 )
+
+func TestEngineSplitStrict(t *testing.T) {
+	if segments, err := Engine.SplitStrict("// comment\n"); segments != nil || err != nil {
+		t.Fatalf("SplitStrict(comment) = %#v, %v", segments, err)
+	}
+	segments, err := Engine.SplitStrict("show dbs;\ndb.a.find({})\n")
+	want := []analysis.Statement{{Text: "show dbs;", Start: 0, End: 9}, {Text: "db.a.find({})", Start: 10, End: 23}}
+	if err != nil || len(segments) != 2 || segments[0] != want[0] || segments[1] != want[1] {
+		t.Fatalf("SplitStrict = %+v, %v", segments, err)
+	}
+	var parseErr *parser.ParseError
+	if _, err := Engine.SplitStrict("db.a.find();\nthis is not mongosh"); !errors.As(err, &parseErr) {
+		t.Fatalf("SplitStrict(invalid) error = %v", err)
+	}
+}
+
+func TestEngineParse(t *testing.T) {
+	parsed, err := Engine.Parse("show dbs;\ndb.a.find({})")
+	if err != nil || len(parsed) != 2 || parsed[1].Text != "db.a.find({})" || parsed[1].Start != 10 || parsed[0].Node == nil || parsed[1].Node == nil {
+		t.Fatalf("Parse = %+v, %v", parsed, err)
+	}
+	_, err = Engine.Parse("db.a.find(\n{")
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || syntaxErr.Position.Line != 2 || syntaxErr.RawMessage == "" || syntaxErr.Message != syntaxErr.RawMessage+" (line 2, column 2)" {
+		t.Fatalf("Parse(invalid) error = %#v", err)
+	}
+}
 
 func TestEngineStatementRanges(t *testing.T) {
 	if ranges := Engine.StatementRanges("// comment\n"); ranges != nil {

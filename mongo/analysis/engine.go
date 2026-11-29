@@ -1,8 +1,11 @@
 package analysis
 
 import (
+	"errors"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mongo"
+	"github.com/bytebase/omni/mongo/parser"
 )
 
 // Engine is MongoDB's implementation of the omni/analysis capability
@@ -12,10 +15,56 @@ var Engine engine
 type engine struct{}
 
 var (
+	_ analysis.StrictSplitter  = Engine
+	_ analysis.Parser          = Engine
 	_ analysis.StatementRanger = Engine
 	_ analysis.Diagnoser       = Engine
 	_ analysis.Explainer       = Engine
 )
+
+// SplitStrict fails the whole script on a statement it cannot parse, so no
+// statement is silently dropped (BYT-9950). The error is mongo.Parse's.
+func (engine) SplitStrict(script string) ([]analysis.Statement, error) {
+	statements, err := mongo.Parse(script)
+	if err != nil {
+		return nil, err
+	}
+	var segments []analysis.Statement
+	for _, statement := range statements {
+		if !statement.Empty() {
+			segments = append(segments, segment(statement))
+		}
+	}
+	return segments, nil
+}
+
+// Parse is strict like SplitStrict. Its *SyntaxError reads as mongo.Parse's
+// error does.
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+	statements, err := mongo.Parse(script)
+	if err != nil {
+		var parseErr *parser.ParseError
+		if errors.As(err, &parseErr) {
+			return nil, &analysis.SyntaxError{
+				Position:   analysis.Position{Line: parseErr.Line, Column: parseErr.Column},
+				Message:    parseErr.Error(),
+				RawMessage: parseErr.Message,
+			}
+		}
+		return nil, err
+	}
+	var parsed []analysis.ParsedStatement
+	for _, statement := range statements {
+		if !statement.Empty() {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment(statement), Node: statement.AST})
+		}
+	}
+	return parsed, nil
+}
+
+func segment(statement mongo.Statement) analysis.Statement {
+	return analysis.Statement{Text: statement.Text, Start: statement.ByteStart, End: statement.ByteEnd}
+}
 
 // StatementRanges parses best effort, so the statements before and after one
 // the user is still typing keep their ranges.
