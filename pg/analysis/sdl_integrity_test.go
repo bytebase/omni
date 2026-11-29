@@ -22,6 +22,7 @@ func checkSDLIntegrityLines(files []SDLFile) map[string][]SDLFinding {
 	}
 	got := CheckSDLIntegrity(files)
 	for path, findings := range got {
+		withoutMessages(findings)
 		for i := range findings {
 			f := &findings[i]
 			if f.Code == SDLSyntaxError {
@@ -325,7 +326,13 @@ func TestCheckSDLIntegrityFiles(t *testing.T) {
 			{Path: "bad2.sql", Text: "CREATE TABLEX t (a int);"},
 		})
 		require.Equal(t, map[string][]SDLFinding{
-			"bad1.sql": {{Code: SDLSyntaxError, Start: 15, Detail: "syntax error: unmatched opening parenthesis"}},
+			"bad1.sql": {{
+				Code:    SDLSyntaxError,
+				Start:   15,
+				Detail:  "syntax error: unmatched opening parenthesis",
+				Title:   "SQL syntax error",
+				Content: "Failed to parse SQL in file 'bad1.sql': syntax error: unmatched opening parenthesis",
+			}},
 		}, got)
 
 		gotParse := CheckSDLIntegrity([]SDLFile{

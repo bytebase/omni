@@ -47,7 +47,7 @@ const (
 // SDLSyntaxError: the text has unbalanced parentheses or does not parse.
 // Detail is the error text; Start is the unmatched parenthesis or the
 // parser's error position, -1 when the parser gave none. Both checks report
-// it alone.
+// it alone; only CheckSDLIntegrity renders its message.
 const SDLSyntaxError SDLCode = "SYNTAX_ERROR"
 
 // SDLFinding is one problem an SDL check found. Code names it, and each code's
@@ -89,6 +89,12 @@ type SDLFinding struct {
 	PrimaryKeys []SDLDefinition
 
 	Detail string
+
+	// Line is the 1-based line of the finding in its text, 0 for an
+	// SDLSyntaxError. Title and Content are its message.
+	Line    int
+	Title   string
+	Content string
 }
 
 // SDLDefinition locates an object definition a finding cites.
@@ -161,6 +167,9 @@ func CheckSDLStyle(sql string) []SDLFinding {
 			}
 		default:
 		}
+	}
+	for i := range findings {
+		renderSDLStyleFinding(sql, &findings[i])
 	}
 	return findings
 }
