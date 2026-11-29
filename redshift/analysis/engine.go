@@ -19,6 +19,7 @@ type engine struct{}
 
 var (
 	_ analysis.Splitter          = Engine
+	_ analysis.Parser            = Engine
 	_ analysis.StatementRanger   = Engine
 	_ analysis.Diagnoser         = Engine
 	_ analysis.QueryValidator    = Engine
@@ -45,6 +46,43 @@ func (engine) Split(script string) []analysis.Statement {
 		})
 	}
 	return statements
+}
+
+// Parse returns the script's segments: an empty one without a node, and a
+// non-empty one once per statement it holds, which drops one holding none. A
+// syntax error is positioned in the script.
+func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+	var parsed []analysis.ParsedStatement
+	for _, segment := range e.Split(script) {
+		if segment.Empty {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment})
+			continue
+		}
+		statements, err := redshift.Parse(segment.Text)
+		if err != nil {
+			return nil, segmentSyntaxError(script, segment, err)
+		}
+		for _, statement := range statements {
+			if statement.Empty() {
+				continue
+			}
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: statement.AST})
+		}
+	}
+	return parsed, nil
+}
+
+func segmentSyntaxError(script string, segment analysis.Statement, err error) error {
+	var parseErr *parser.ParseError
+	if !errors.As(err, &parseErr) {
+		return err
+	}
+	position := analysis.PositionAt(segment.Text, parseErr.Position).Shift(analysis.PositionAt(script, segment.Start))
+	return &analysis.SyntaxError{
+		Position:   position,
+		Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, parseErr.Message),
+		RawMessage: parseErr.Message,
+	}
 }
 
 func (engine) StatementRanges(script string) []analysis.LSPRange {

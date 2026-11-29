@@ -24,6 +24,28 @@ func TestEngineSplit(t *testing.T) {
 	}
 }
 
+func TestEngineParsePairsSegmentsWithTheScriptsStatements(t *testing.T) {
+	parsed, err := Engine.Parse("CREATE TABLE t (id INT); ; UPSERT INTO t VALUES (1);")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed) != 3 || !parsed[1].Empty || parsed[1].Node != nil || parsed[2].Text != " UPSERT INTO t VALUES (1);" {
+		t.Fatalf("Parse = %+v", parsed)
+	}
+	if stmt, ok := parsed[2].Node.(ParsedStatement); !ok || stmt.Text() != "UPSERT INTO t VALUES (1)" {
+		t.Fatalf("node = %#v", parsed[2].Node)
+	}
+	// The parser reads no statement from a no-break space the splitter keeps.
+	if parsed, err := Engine.Parse("\u00a0;"); err != nil || parsed != nil {
+		t.Fatalf("Parse = %+v, %v", parsed, err)
+	}
+	_, err = Engine.Parse("SELECT 1; SELECT * FROM")
+	var syntaxErr *analysis.SyntaxError
+	if err == nil || errors.As(err, &syntaxErr) {
+		t.Fatalf("err = %#v, want the parser's own", err)
+	}
+}
+
 func TestEngineDiagnose(t *testing.T) {
 	if diagnostics := Engine.Diagnose("UPSERT INTO t VALUES (1);"); diagnostics == nil || len(diagnostics) != 0 {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)

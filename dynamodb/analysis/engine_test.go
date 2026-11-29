@@ -20,6 +20,33 @@ func TestEngineSplit(t *testing.T) {
 	}
 }
 
+func TestEngineParseCountsASegmentOfWhitespaceAsEmpty(t *testing.T) {
+	// The splitter takes only ASCII blanks for whitespace, so it keeps "\f" as a segment.
+	parsed, err := Engine.Parse("SELECT * FROM Music;\n;\f")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed) != 3 || parsed[0].Node == nil || !parsed[1].Empty || parsed[2].Text != "\f" || !parsed[2].Empty || parsed[2].Node != nil {
+		t.Fatalf("Parse = %+v", parsed)
+	}
+}
+
+func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
+	_, err := Engine.Parse("SELECT * FROM Music; SELECT FROM WHERE")
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) {
+		t.Fatalf("err = %v", err)
+	}
+	want := analysis.SyntaxError{
+		Position:   analysis.Position{Line: 1, Column: 29},
+		Message:    `syntax error at position 8: unexpected token "FROM" in expression`,
+		RawMessage: `unexpected token "FROM" in expression`,
+	}
+	if *syntaxErr != want {
+		t.Fatalf("err = %#v", syntaxErr)
+	}
+}
+
 func TestEngineValidateQuery(t *testing.T) {
 	if readOnly, returnsData, err := Engine.ValidateQuery("SELECT * FROM Music"); err != nil || !readOnly || !returnsData {
 		t.Fatalf("ValidateQuery(SELECT) = %v %v %v", readOnly, returnsData, err)
