@@ -47,14 +47,14 @@ type ParsedStatement struct {
 	Text string
 	// Node is the statement's AST, or nil.
 	Node ast.Node
-	// StartLine is the 1-based line the statement starts on in the script.
-	StartLine int
+	// StartLine is the 1-based line the statement starts on in the script, and
+	// StartColumn the characters before it on that line.
+	StartLine   int
+	StartColumn int
 }
 
 // Position is a 1-based line and a column in a script. Column counts the
-// characters before the position on its line of the statement's own text,
-// so on a statement's first line it does not count what precedes the
-// statement.
+// characters before the position on its line.
 type Position struct {
 	Line   int
 	Column int
@@ -377,8 +377,8 @@ func prepareTransformation(databaseName string, parsedStatements []ParsedStateme
 			statement:     parsedStatement.Text,
 			node:          node,
 			table:         table,
-			startPosition: positionFromByteOffset(parsedStatement.StartLine, parsedStatement.Text, loc.Start),
-			endPosition:   positionFromByteOffset(parsedStatement.StartLine, parsedStatement.Text, dmlEndOffset(parsedStatement.Text, loc)),
+			startPosition: positionFromByteOffset(parsedStatement, loc.Start),
+			endPosition:   positionFromByteOffset(parsedStatement, dmlEndOffset(parsedStatement.Text, loc)),
 		})
 	}
 
@@ -673,16 +673,19 @@ func sourceFromLoc(source string, loc ast.Loc) string {
 	return strings.TrimSpace(source[loc.Start:end])
 }
 
-func positionFromByteOffset(startLine int, source string, offset int) Position {
+func positionFromByteOffset(statement ParsedStatement, offset int) Position {
 	if offset < 0 {
 		offset = 0
 	}
-	if offset >= len(source) && len(source) > 0 {
-		offset = len(source) - 1
+	if offset >= len(statement.Text) && len(statement.Text) > 0 {
+		offset = len(statement.Text) - 1
 	}
-	line, column := calculateLineAndColumn(source, offset)
+	line, column := calculateLineAndColumn(statement.Text, offset)
+	if line == 0 {
+		column += statement.StartColumn
+	}
 	return Position{
-		Line:   startLine + line,
+		Line:   statement.StartLine + line,
 		Column: column,
 	}
 }

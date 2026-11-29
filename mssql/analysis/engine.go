@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -49,6 +50,9 @@ func (engine) Split(script string) []analysis.Statement {
 // holds, each carrying its segment. A syntax error is positioned in the
 // script.
 func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+	if err := parseBatches(script); err != nil {
+		return nil, err
+	}
 	var parsed []analysis.ParsedStatement
 	for _, segment := range e.Split(script) {
 		if segment.Empty {
@@ -66,6 +70,33 @@ func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		}
 	}
 	return parsed, nil
+}
+
+// parseBatches parses whole each batch, the text between GO lines that the
+// driver sends as one request. SQL Server reads a procedure named without EXEC
+// as a call only as a batch's first statement, which every segment parsed
+// alone is, so `SELECT 1; my_proc;` passes segment by segment.
+func parseBatches(script string) error {
+	batcher := NewBatcher(script)
+	for {
+		command, err := batcher.Next()
+		if err != nil && !errors.Is(err, io.EOF) {
+			return err
+		}
+		if err == nil && command == nil {
+			continue
+		}
+		batch := batcher.Batch()
+		if batch.Text != "" {
+			if _, parseErr := mssql.Parse(batch.Text); parseErr != nil {
+				return segmentSyntaxError(script, analysis.Statement{Text: batch.Text, Start: batch.Start}, parseErr)
+			}
+		}
+		if err != nil {
+			return nil
+		}
+		batcher.Reset(nil)
+	}
 }
 
 func segmentSyntaxError(script string, segment analysis.Statement, err error) error {
@@ -298,8 +329,7 @@ func (e engine) RestoreSQL(ctx context.Context, request analysis.RestoreRequest)
 	})
 }
 
-// parseForBackup is Parse's statements with the line each starts on in the
-// script.
+// parseForBackup is Parse's statements with where each starts in the script.
 func (e engine) parseForBackup(script string) ([]ParsedStatement, error) {
 	parsed, err := e.Parse(script)
 	if err != nil {
@@ -309,7 +339,8 @@ func (e engine) parseForBackup(script string) ([]ParsedStatement, error) {
 	stmts := make([]ParsedStatement, 0, len(parsed))
 	for _, statement := range parsed {
 		node, _ := statement.Node.(ast.Node)
-		stmts = append(stmts, ParsedStatement{Text: statement.Text, Node: node, StartLine: positions.At(statement.Start).Line})
+		start := positions.At(statement.Start)
+		stmts = append(stmts, ParsedStatement{Text: statement.Text, Node: node, StartLine: start.Line, StartColumn: start.Column - 1})
 	}
 	return stmts, nil
 }
