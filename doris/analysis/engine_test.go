@@ -74,6 +74,17 @@ func TestEngineSyntaxErrorIsPositionedInTheScript(t *testing.T) {
 	}
 }
 
+func TestEngineParseRejectsAnUnterminatedComment(t *testing.T) {
+	_, err := Engine.Parse("SELECT 1;\n/* c")
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) {
+		t.Fatalf("err = %v", err)
+	}
+	if syntaxErr.Position != (analysis.Position{Line: 2, Column: 1}) {
+		t.Fatalf("err = %+v", syntaxErr)
+	}
+}
+
 func TestEngineExplainIgnoresFormatAndLimit(t *testing.T) {
 	for _, format := range []analysis.ExplainFormat{analysis.ExplainFormatDefault, analysis.ExplainFormatJSON} {
 		if got, err := Engine.Explain("SELECT 1", format); err != nil || got != "EXPLAIN SELECT 1" {

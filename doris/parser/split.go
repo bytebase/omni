@@ -17,12 +17,15 @@ type Segment struct {
 
 // Empty reports whether the segment contains no meaningful SQL content —
 // that is, only whitespace and comments. It works by re-lexing Text and
-// checking whether the first token is tokEOF.
+// checking whether the first token is tokEOF. An unterminated block comment
+// is malformed input, not a comment, so its segment is kept for the parser to
+// reject.
 //
 // Split returns empty segments; a caller that parses or executes statements
 // skips them.
 func (s Segment) Empty() bool {
-	return NewLexer(s.Text).NextToken().Kind == tokEOF
+	l := NewLexer(s.Text)
+	return l.NextToken().Kind == tokEOF && len(l.Errors()) == 0
 }
 
 // splitState is the state machine state for Split.

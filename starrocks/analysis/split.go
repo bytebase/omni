@@ -37,13 +37,9 @@ func SplitStatements(script string) []Statement {
 }
 
 // firstLexError returns the first lexical error the whole of text carries, as
-// a ParseError, or nil.
-//
-// parser.Split suppresses the errors of the chunks it drops, and a chunk that
-// holds no statement is dropped, so a buffer such as "/*" (an unterminated
-// block comment) would otherwise reach a caller as "no statement" instead of
-// invalid SQL. ValidateQuery and ResolveQuerySpan check the whole text before
-// splitting, so they fail closed on it.
+// a ParseError, or nil. ValidateQuery and ResolveQuerySpan check the whole
+// text before splitting, so they report an unterminated literal or comment as
+// the lexer names it.
 func firstLexError(text string) error {
 	l := parser.NewLexer(text)
 	for l.NextToken().Kind != tokEOF {

@@ -74,7 +74,8 @@ func TestSplit_EmptyStatements(t *testing.T) {
 }
 
 // TestSplit_EmptyMarked pins which segments Empty() reports: a chunk of
-// whitespace, a comment, or nothing is empty; a statement is not.
+// whitespace, a comment, or nothing is empty; a statement or an unterminated
+// block comment is not.
 func TestSplit_EmptyMarked(t *testing.T) {
 	cases := []struct {
 		input string
@@ -88,6 +89,10 @@ func TestSplit_EmptyMarked(t *testing.T) {
 		{"SELECT 1; -- done", []bool{false, true}},
 		{"SELECT 1;  ", []bool{false, true}},
 		{"SELECT 1;", []bool{false}},
+		{"SELECT 1; /* c */", []bool{false, true}},
+		{"/* c", []bool{false}},
+		{"SELECT 1; /* c", []bool{false, false}},
+		{"SELECT 1;/*", []bool{false, false}},
 	}
 	for _, c := range cases {
 		segments := Split(c.input)

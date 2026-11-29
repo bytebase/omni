@@ -907,11 +907,9 @@ func parseAll(input string, strictTrailing bool, depth int) *ParseResult {
 		result.Errors = append(result.Errors, errs...)
 	}
 
-	// The loop skips segments that lex to nothing, which also skips their lex
-	// errors: Parse("/* unterminated") produced zero segments and zero
-	// errors. Strict mode lexes the whole input once more and promotes any
-	// error the per-segment parses did not already report (matched by
-	// position — segment offsets are absolute).
+	// Strict mode lexes the whole input once more and promotes any error the
+	// per-segment parses did not already report (matched by position —
+	// segment offsets are absolute).
 	if strictTrailing {
 		lx := NewLexer(input)
 		for lx.NextToken().Kind != tokEOF {
