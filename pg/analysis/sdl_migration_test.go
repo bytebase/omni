@@ -32,12 +32,13 @@ func TestPGSDLMigrationSkipsSchemas(t *testing.T) {
 }
 
 func TestPGSDLChanges(t *testing.T) {
-	source := `CREATE TABLE public.users (id integer NOT NULL);
+	source := `CREATE TABLE public.users (id integer NOT NULL, bio text, CONSTRAINT bio_check CHECK (bio <> ''));
 CREATE TABLE public.legacy (id integer NOT NULL);
 CREATE FUNCTION public.calc() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE TABLE public.audit (id integer NOT NULL);
 CREATE FUNCTION public.audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
 CREATE TRIGGER audit_tr BEFORE INSERT ON public.audit FOR EACH ROW EXECUTE FUNCTION public.audit_fn();
+CREATE FUNCTION public.old_fn(a integer) RETURNS integer LANGUAGE sql AS $$ SELECT a $$;
 `
 	target := `CREATE TABLE public.users (id integer NOT NULL);
 CREATE FUNCTION public.calc() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;
@@ -61,18 +62,64 @@ CREATE FUNCTION public.audit_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN R
 	}
 	slices.Sort(drops)
 	want := []string{
+		"Dropping column from table 'public.users' will result in data loss.",
+		"Dropping constraint from table 'public.users'.",
+		"Dropping function 'public.old_fn(integer)' will affect dependent objects.",
 		"Dropping table 'public.legacy' will result in data loss.",
 		"Dropping trigger 'audit_tr' on 'public.audit'.",
 	}
 	if !slices.Equal(drops, want) {
 		t.Fatalf("drops = %q", drops)
 	}
-	if len(replaces) != 1 || !strings.Contains(replaces[0], "calc") {
+	if want := []string{"Function 'public.calc()' definition will be replaced."}; !slices.Equal(replaces, want) {
 		t.Fatalf("replaces = %q", replaces)
 	}
 
 	findings, err = Engine.SDLChanges(context.Background(), analysis.SDLMigrationRequest{Source: source, Target: source})
 	if err != nil || len(findings) != 0 {
 		t.Fatalf("unchanged schema: %+v, %v", findings, err)
+	}
+}
+
+func TestPGSDLChangesReportIndexPolicyExtensionAndViewChanges(t *testing.T) {
+	source := `CREATE EXTENSION IF NOT EXISTS citext;
+CREATE TABLE public.t (id integer NOT NULL, name text, note text);
+CREATE UNIQUE INDEX t_name_key ON public.t (name);
+CREATE INDEX t_note_idx ON public.t (note);
+CREATE VIEW public.v AS SELECT id FROM public.t;
+ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;
+CREATE POLICY p ON public.t USING (id > 0);
+`
+	target := `CREATE TABLE public.t (id integer NOT NULL, name text, note text);
+CREATE INDEX t_note_idx ON public.t (lower(note));
+CREATE VIEW public.v AS SELECT id FROM public.t WHERE id > 1;
+ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;
+`
+	findings, err := Engine.SDLChanges(context.Background(), analysis.SDLMigrationRequest{Source: source, Target: target})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var drops, replaces []string
+	for _, finding := range findings {
+		switch finding.Code {
+		case analysis.SDLDropOperation:
+			drops = append(drops, finding.Content)
+		case analysis.SDLReplaceOperation:
+			replaces = append(replaces, finding.Content)
+		default:
+			t.Fatalf("unexpected finding %+v", finding)
+		}
+	}
+	slices.Sort(drops)
+	want := []string{
+		"Dropping extension 'citext' will affect objects that use it.",
+		"Dropping index 'public.t_name_key'.",
+		"Dropping policy 'p' on 'public.t'.",
+	}
+	if !slices.Equal(drops, want) {
+		t.Fatalf("drops = %q", drops)
+	}
+	if want := []string{"View 'public.v' definition will be replaced."}; !slices.Equal(replaces, want) {
+		t.Fatalf("replaces = %q", replaces)
 	}
 }
