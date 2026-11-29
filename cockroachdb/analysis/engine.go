@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	crrawparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
@@ -45,27 +47,38 @@ func (engine) Split(script string) []analysis.Statement {
 	return statements
 }
 
-// Parse returns the script's segments, each non-empty one carrying as its Node,
-// in order, the next ParsedStatement that CockroachDB's parser reads from the
-// whole script; a non-empty segment left without one is dropped. A script the
-// parser rejects returns the parser's own error.
-func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
-	segments := e.Split(script)
-	statements, err := ParseScript(script)
+// Parse returns the script's segments: an empty one without a node, and a
+// non-empty one once per statement CockroachDB's parser reads from it in the
+// whole script, which drops one it reads none from. A syntax error is
+// positioned in the script.
+func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+	text := parseText(script)
+	stmts, err := crrawparser.Parse(text)
 	if err != nil {
-		return nil, err
+		info := extractParseErrorInfo(text, err)
+		position := analysis.PositionAt(script, info.Position)
+		return nil, &analysis.SyntaxError{
+			Position:   position,
+			Message:    fmt.Sprintf("Syntax error at line %d: %s", position.Line, info.Message),
+			RawMessage: info.Message,
+		}
+	}
+	// The parser reads one statement per span, so a statement belongs to the
+	// segment its span starts in.
+	spans := scanStmtSpans(text)
+	if len(spans) != len(stmts) {
+		return nil, fmt.Errorf("CockroachDB's parser read %d statements from %d spans", len(stmts), len(spans))
 	}
 	var parsed []analysis.ParsedStatement
-	for _, segment := range segments {
-		statement := analysis.ParsedStatement{Statement: segment}
-		if !segment.Empty {
-			if len(statements) == 0 {
-				continue
-			}
-			statement.Node = statements[0]
-			statements = statements[1:]
+	next := 0
+	for _, segment := range Engine.Split(script) {
+		if segment.Empty {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment})
+			continue
 		}
-		parsed = append(parsed, statement)
+		for ; next < len(spans) && spans[next].start < segment.End; next++ {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: ParsedStatement{stmt: stmts[next]}})
+		}
 	}
 	return parsed, nil
 }

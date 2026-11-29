@@ -46,14 +46,29 @@ func TestEngineSplitAndParse(t *testing.T) {
 	}
 }
 
-func TestEngineParseErrorIsPositionedOnTheScriptsLines(t *testing.T) {
-	_, err := Engine.Parse("SELECT 1;\nSELECT * FROM;")
-	var syntaxErr *analysis.SyntaxError
-	if !errors.As(err, &syntaxErr) {
-		t.Fatalf("err = %v", err)
-	}
-	if syntaxErr.Position.Line != 2 || syntaxErr.Message != `Syntax error at line 2: syntax error at or near ";"` || syntaxErr.RawMessage != `syntax error at or near ";"` {
-		t.Fatalf("err = %+v", syntaxErr)
+func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
+	for script, want := range map[string]analysis.SyntaxError{
+		"SELECT 1;\nSELEC 2;": {
+			Position:   analysis.Position{Line: 2, Column: 1},
+			Message:    `Syntax error at line 2: syntax error at or near "SELEC"`,
+			RawMessage: `syntax error at or near "SELEC"`,
+		},
+		"SELECT 1; SELEC 2;": {
+			Position:   analysis.Position{Line: 1, Column: 11},
+			Message:    `Syntax error at line 1: syntax error at or near "SELEC"`,
+			RawMessage: `syntax error at or near "SELEC"`,
+		},
+		"SELECT 1;\n  SELECT 2; SELECT * FROM;": {
+			Position:   analysis.Position{Line: 2, Column: 26},
+			Message:    `Syntax error at line 2: syntax error at or near ";"`,
+			RawMessage: `syntax error at or near ";"`,
+		},
+	} {
+		_, err := Engine.Parse(script)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || *syntaxErr != want {
+			t.Fatalf("Parse(%q) err = %#v", script, err)
+		}
 	}
 }
 
