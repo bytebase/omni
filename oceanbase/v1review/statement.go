@@ -15,3 +15,19 @@ func anchor(loc ast.Loc) (int, int) {
 	}
 	return loc.Start, loc.End
 }
+
+// DMLStart returns where an INSERT, UPDATE or DELETE starts, clamped at 0,
+// and 0 for any other statement.
+func DMLStart(node ast.Node) int {
+	var loc ast.Loc
+	switch n := node.(type) {
+	case *ast.InsertStmt:
+		loc = n.Loc
+	case *ast.UpdateStmt:
+		loc = n.Loc
+	case *ast.DeleteStmt:
+		loc = n.Loc
+	default:
+	}
+	return max(loc.Start, 0)
+}

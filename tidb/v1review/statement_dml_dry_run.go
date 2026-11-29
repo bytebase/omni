@@ -38,3 +38,35 @@ func StatementDMLDryRun(stmts []ast.Node, probes map[int]v1review.Probe) []v1rev
 	}
 	return findings
 }
+
+// BatchDMLDryRunSQL derives the two statements Bytebase probes for a BATCH
+// whose text is text: its DRY RUN form (text itself when the BATCH already
+// has a dry-run mode, else text with "DRY RUN " inserted before the inner
+// DML), and the inner DML's text for EXPLAIN. ok is false when the inner DML
+// is not an INSERT, UPDATE or DELETE or does not start within text after
+// offset 0. An inner DML with no end inside text runs to the end of text.
+func BatchDMLDryRunSQL(stmt *ast.BatchStmt, text string) (dryRun, inner string, ok bool) {
+	var loc ast.Loc
+	switch s := stmt.DML.(type) {
+	case *ast.DeleteStmt:
+		loc = s.Loc
+	case *ast.UpdateStmt:
+		loc = s.Loc
+	case *ast.InsertStmt:
+		loc = s.Loc
+	default:
+		return "", "", false
+	}
+	if loc.Start <= 0 || loc.Start > len(text) {
+		return "", "", false
+	}
+	dryRun = text[:loc.Start] + "DRY RUN " + text[loc.Start:]
+	if stmt.DryRun != ast.BatchDryRunNone {
+		dryRun = text
+	}
+	end := loc.End
+	if end <= loc.Start || end > len(text) {
+		end = len(text)
+	}
+	return dryRun, text[loc.Start:end], true
+}

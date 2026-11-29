@@ -1,6 +1,7 @@
 package v1review
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/oceanbase/ast"
@@ -46,5 +47,22 @@ func TestAnchor(t *testing.T) {
 		if start, end := anchor(tt.loc); start != tt.start || end != tt.end {
 			t.Errorf("anchor(%+v) = %d,%d, want %d,%d", tt.loc, start, end, tt.start, tt.end)
 		}
+	}
+}
+
+func TestDMLStart(t *testing.T) {
+	list, err := parser.Parse("SELECT 1;  INSERT INTO t VALUES (1); UPDATE t SET a = 1;  DELETE FROM t")
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	got := make([]int, 0, len(list.Items))
+	for _, node := range list.Items {
+		got = append(got, DMLStart(node))
+	}
+	if want := []int{0, 11, 37, 58}; !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if got := DMLStart(&ast.DeleteStmt{Loc: ast.Loc{Start: -1, End: -1}}); got != 0 {
+		t.Errorf("unknown start: got %d, want 0", got)
 	}
 }
