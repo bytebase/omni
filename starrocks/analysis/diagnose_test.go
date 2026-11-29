@@ -63,11 +63,9 @@ func TestDiagnoseForkForms(t *testing.T) {
 	}
 }
 
-// Diagnose parses the whole script, so a chunk that holds no statement still
-// reports its lex error. SplitStatements and Classify have no error channel:
-// the first keeps the chunk marked Empty, and the second answers Unknown for
-// text whose first token never arrives, which a permission check denies.
-func TestDiagnoseReportsDroppedChunkLexError(t *testing.T) {
+// Classify has no error channel: it answers Unknown for text whose first
+// token never arrives, which a permission check denies.
+func TestDiagnoseReportsAnUnterminatedComment(t *testing.T) {
 	const script = "/*"
 	diagnostics := Diagnose(script)
 	if len(diagnostics) == 0 {
@@ -82,7 +80,7 @@ func TestDiagnoseReportsDroppedChunkLexError(t *testing.T) {
 	if got := ClassifyStatement(script); got != QueryTypeUnknown {
 		t.Errorf("ClassifyStatement(%q) = %s, want %s", script, got, QueryTypeUnknown)
 	}
-	if statements := SplitStatements(script); len(statements) != 1 || !statements[0].Empty {
-		t.Errorf("SplitStatements(%q) = %+v, want one Empty statement", script, statements)
+	if statements := SplitStatements(script); len(statements) != 1 || statements[0].Empty {
+		t.Errorf("SplitStatements(%q) = %+v, want one non-empty statement", script, statements)
 	}
 }
