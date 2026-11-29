@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/starrocks/ast"
 	"github.com/bytebase/omni/starrocks/parser"
 )
 
@@ -20,6 +21,26 @@ func TestEngineSplitKeepsSemicolonsAndEmptySegments(t *testing.T) {
 		if script[s.Start:s.End] != s.Text {
 			t.Fatalf("segment %+v does not tile the script", s)
 		}
+	}
+}
+
+func TestEngineParseKeepsEverySegment(t *testing.T) {
+	parsed, err := Engine.Parse("SELECT 1;\n;\u00a0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed) != 3 || parsed[0].Text != "SELECT 1;" || !parsed[1].Empty || parsed[1].Node != nil || parsed[2].Text != "\u00a0" || !parsed[2].Empty || parsed[2].Node != nil {
+		t.Fatalf("Parse = %+v", parsed)
+	}
+	if _, ok := parsed[0].Node.(*ast.SelectStmt); !ok {
+		t.Fatalf("node = %T", parsed[0].Node)
+	}
+	if parsed, err := Engine.Parse(""); err != nil || parsed == nil || len(parsed) != 0 {
+		t.Fatalf("Parse(\"\") = %#v, %v", parsed, err)
+	}
+	var syntaxErr *analysis.SyntaxError
+	if _, err := Engine.Parse("SELECT 1; SELEC 2"); !errors.As(err, &syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 1, Column: 11}) || syntaxErr.Message != "unknown or unsupported statement starting with SELEC" {
+		t.Fatalf("Parse err = %+v", err)
 	}
 }
 

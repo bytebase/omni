@@ -20,6 +20,7 @@ type engine struct{}
 
 var (
 	_ analysis.Splitter        = Engine
+	_ analysis.Parser          = Engine
 	_ analysis.StatementRanger = Engine
 	_ analysis.Diagnoser       = Engine
 	_ analysis.QueryValidator  = Engine
@@ -53,6 +54,32 @@ func withSemicolon(script string, end int) int {
 		end++
 	}
 	return end
+}
+
+// Parse keeps every segment and returns one statement per node a segment
+// holds, each carrying its segment; a segment holding no node is returned
+// empty. A syntax error is positioned as syntaxError positions it.
+func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+	var parsed []analysis.ParsedStatement
+	for _, segment := range e.Split(script) {
+		var nodes []ast.Node
+		if !segment.Empty {
+			list, err := parser.Parse(segment.Text)
+			if err != nil {
+				return nil, syntaxError(err, segment.Text, analysis.PositionAt(script, segment.Start))
+			}
+			nodes = list.Items
+		}
+		if len(nodes) == 0 {
+			segment.Empty = true
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment})
+			continue
+		}
+		for _, node := range nodes {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: node})
+		}
+	}
+	return parsed, nil
 }
 
 // syntaxError converts a parse error in text, which starts on base's line in
