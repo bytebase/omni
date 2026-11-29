@@ -186,7 +186,7 @@ func TestCheckSDLStyle(t *testing.T) {
 				require.GreaterOrEqual(t, f.StatementStart, 0, w.stmt)
 				expected = append(expected, f)
 			}
-			require.Equal(t, expected, CheckSDLStyle(tc.sql))
+			require.Equal(t, expected, withoutMessages(CheckSDLStyle(tc.sql)))
 		})
 	}
 }
@@ -218,4 +218,13 @@ func TestCheckSDLStyleSyntaxError(t *testing.T) {
 		require.Contains(t, got[0].Detail, tc.detail, tc.sql)
 		require.Equal(t, tc.start, got[0].Start, tc.sql)
 	}
+}
+
+// withoutMessages clears the fields TestSDLStyleMessages and
+// TestSDLIntegrityMessages cover.
+func withoutMessages(findings []SDLFinding) []SDLFinding {
+	for i := range findings {
+		findings[i].Line, findings[i].Title, findings[i].Content = 0, "", ""
+	}
+	return findings
 }

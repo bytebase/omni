@@ -86,10 +86,15 @@ func CheckSDLIntegrity(files []SDLFile) map[string][]SDLFinding {
 		return make(map[string][]SDLFinding)
 	}
 
+	texts := make(map[string]string, len(files))
+	for _, file := range files {
+		texts[file.Path] = file.Text
+	}
 	symbols := make([]*sdlSymbols, 0, len(files))
 	for _, file := range files {
 		stmts, syntaxError := parseSDL(file.Text)
 		if syntaxError != nil {
+			renderSDLIntegrityFinding(texts, file.Path, syntaxError)
 			return map[string][]SDLFinding{file.Path: {*syntaxError}}
 		}
 		symbols = append(symbols, buildSDLSymbols(file, stmts))
@@ -105,6 +110,9 @@ func CheckSDLIntegrity(files []SDLFile) map[string][]SDLFinding {
 		findings = st.appendMultiplePrimaryKeys(findings)
 		findings = st.appendForeignKeys(findings, merged)
 		findings = st.appendViewDependencies(findings, merged)
+		for j := range findings {
+			renderSDLIntegrityFinding(texts, st.path, &findings[j])
+		}
 		results[st.path] = findings
 	}
 	return results
