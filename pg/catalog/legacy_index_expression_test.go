@@ -27,6 +27,12 @@ func TestStripMatchedOuterParens(t *testing.T) {
 		{"", "", false},
 		{"(a", "(a", false},
 		{"a)", "a)", false},
+		{"($$)$$ || a)", "$$)$$ || a", true},
+		{"($tag$($tag$)", "$tag$($tag$", true},
+		{"($$)$$)(a)", "($$)$$)(a)", false},
+		{`(E'\'' || ')')`, `E'\'' || ')'`, true},
+		{"(a /* ) */)", "a /* ) */", true},
+		{"($$)", "($$)", false},
 	}
 	for _, c := range cases {
 		got, ok := stripMatchedOuterParens(c.in)
@@ -65,6 +71,14 @@ func TestIsBareColumnIdent(t *testing.T) {
 		{`""`, false},
 		{`"a`, false},
 		{`a"`, false},
+		{"true", false},
+		{"FALSE", false},
+		{"null", false},
+		{"current_date", false},
+		{"left", false},
+		{`"true"`, true},
+		{"int", true},
+		{"action", true},
 	}
 	for _, c := range cases {
 		if got := isBareColumnIdent(c.s); got != c.want {
@@ -98,6 +112,14 @@ func TestIsBareFunctionCall(t *testing.T) {
 		{"coalesce(a, b) || coalesce(c, d)", false},
 		{"coalesce(lower(name), upper(name))", true},
 		{"f(g(h(x)))", true},
+		{"left(name, 2)", true},
+		{"NOT (a > 1)", false},
+		{"ARRAY(a)", false},
+		{"length($$)$$)", true},
+		{"length($tag$)$tag$)", true},
+		{"length($$($$) + length($$)$$)", false},
+		{"length($tag$($tag$) + length($tag$)$tag$)", false},
+		{"f(a /* ) */)", true},
 	}
 	for _, c := range cases {
 		if got := isBareFunctionCall(c.s); got != c.want {
@@ -138,11 +160,34 @@ func TestCanonicalizeIndexKeyExpression(t *testing.T) {
 		{"abs(x) - abs(y)", "(abs(x) - abs(y))"},
 		{"f() OR g()", "(f() OR g())"},
 
+		{"(true)", "(true)"},
+		{"((false))", "(false)"},
+		{"null", "(null)"},
+		{`("true")`, `"true"`},
+		{"(NOT (a > 1))", "(NOT (a > 1))"},
+		{"NOT (a > 1)", "(NOT (a > 1))"},
+		{"(left(name, 2))", "left(name, 2)"},
+
+		{"(length($$($$) + length($$)$$))", "(length($$($$) + length($$)$$))"},
+		{"length($$($$) + length($$)$$)", "(length($$($$) + length($$)$$))"},
+		{"(($tag$)$tag$ || name))", "($tag$)$tag$ || name)"},
+		{"(length($$)$$))", "length($$)$$)"},
+
 		{"", ""},
 	}
 	for _, c := range cases {
-		if got := CanonicalizeIndexKeyExpression(c.in); got != c.want {
+		got := CanonicalizeIndexKeyExpression(c.in)
+		if got != c.want {
 			t.Errorf("CanonicalizeIndexKeyExpression(%q) = %q; want %q", c.in, got, c.want)
+		}
+		if again := CanonicalizeIndexKeyExpression(got); again != got {
+			t.Errorf("CanonicalizeIndexKeyExpression(%q) = %q; not idempotent", got, again)
+		}
+		if got == "" {
+			continue
+		}
+		if _, err := parser.Parse("CREATE INDEX i ON t (" + got + ")"); err != nil {
+			t.Errorf("CREATE INDEX with %q does not parse: %v", got, err)
 		}
 	}
 }
