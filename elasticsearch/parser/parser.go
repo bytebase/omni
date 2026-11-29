@@ -38,7 +38,8 @@ type ParsedRequest struct {
 
 // SyntaxError records a parse error at a byte offset.
 type SyntaxError struct {
-	// ByteOffset is the byte offset of the first character where the error occurred, starting at 0.
+	// ByteOffset is the byte offset just past the character the error is at,
+	// as the upstream's at is.
 	ByteOffset int
 	Message    string
 }
@@ -223,11 +224,36 @@ func (s *state) eof() bool {
 	return s.at > len(s.text)
 }
 
-// errorOffset is the byte offset an error at the current position reports:
-// at, except past the end of the text, where at runs one byte over and the
-// error lies at the end of the text.
-func (s *state) errorOffset() int {
+// errorOffset is the byte offset err reports: at, just past the current
+// character, except past the end of the text, where at runs one byte over and
+// the error lies at the end of the text. An undecodable character after the
+// current one reports its own end.
+func (s *state) errorOffset(err error) int {
+	if u, ok := err.(*undecodable); ok {
+		return u.end
+	}
 	return min(s.at, len(s.text))
+}
+
+// undecodable is a character the parser cannot decode.
+type undecodable struct {
+	message string
+	// end is the byte offset just past the character.
+	end int
+}
+
+func (e *undecodable) Error() string { return e.message }
+
+// decodeError reports the character of size bytes at offset that decodes as
+// utf8.RuneError.
+func decodeError(offset, size int) error {
+	switch size {
+	case 0:
+		return &undecodable{message: "unexpected empty input", end: offset}
+	case 1:
+		return &undecodable{message: "invalid UTF-8 character", end: offset + 1}
+	}
+	return &undecodable{message: "unknown decoding rune error", end: offset + size}
 }
 
 // Parse parses the input text and returns the raw parse result.
@@ -258,7 +284,13 @@ func (s *state) parse() ([]ParsedRequest, error) {
 	// requests before it, and the one that failed, are still returned. A white
 	// that fails stops at a byte it cannot decode, which leaves text over too.
 	if err := s.white(); err != nil || !s.eof() {
-		s.errors = append(s.errors, SyntaxError{ByteOffset: s.errorOffset(), Message: "Syntax error"})
+		offset := s.errorOffset(err)
+		if n := len(s.errors); n > 0 {
+			// The error that stopped multiRequest lies past at when it is at a
+			// character that does not decode; the leftover is reported there too.
+			offset = max(offset, s.errors[n-1].ByteOffset)
+		}
+		s.errors = append(s.errors, SyntaxError{ByteOffset: offset, Message: "Syntax error"})
 	}
 	return s.requests, nil
 }
@@ -270,7 +302,7 @@ var requestStartRegex = regexp.MustCompile(`(?m)^(POST|HEAD|GET|PUT|DELETE|PATCH
 func (s *state) multiRequest() error {
 	catch := func(e error) int {
 		s.errors = append(s.errors, SyntaxError{
-			ByteOffset: s.errorOffset(),
+			ByteOffset: s.errorOffset(e),
 			Message:    e.Error(),
 		})
 		if s.at >= len(s.text) {
@@ -800,13 +832,7 @@ func (s *state) nextUpTo(upTo string, errorMessage string) (string, error) {
 func (s *state) reset(newAt int) error {
 	ch, sz := utf8.DecodeRuneInString(s.text[newAt:])
 	if ch == utf8.RuneError {
-		if sz == 0 {
-			return fmt.Errorf("unexpected empty input")
-		}
-		if sz == 1 {
-			return fmt.Errorf("invalid UTF-8 character")
-		}
-		return fmt.Errorf("unknown decoding rune error")
+		return decodeError(newAt, sz)
 	}
 	s.ch = ch
 	s.at = newAt + sz
@@ -846,13 +872,7 @@ func (s *state) nextOneOf(rs []rune) error {
 	}
 	ch, sz := utf8.DecodeRuneInString(s.text[s.at:])
 	if ch == utf8.RuneError {
-		if sz == 0 {
-			return fmt.Errorf("unexpected empty input")
-		}
-		if sz == 1 {
-			return fmt.Errorf("invalid UTF-8 character")
-		}
-		return fmt.Errorf("unknown decoding rune error")
+		return decodeError(s.at, sz)
 	}
 	s.ch = ch
 	s.at += sz
@@ -1099,13 +1119,7 @@ func (s *state) nextEmptyInput() (rune, error) {
 	}
 	nextCh, sz := utf8.DecodeRuneInString(s.text[s.at:])
 	if nextCh == utf8.RuneError {
-		if sz == 0 {
-			return 0, fmt.Errorf("unexpected empty input")
-		}
-		if sz == 1 {
-			return 0, fmt.Errorf("invalid UTF-8 character")
-		}
-		return 0, fmt.Errorf("unknown decoding rune error")
+		return 0, decodeError(s.at, sz)
 	}
 	s.ch = nextCh
 

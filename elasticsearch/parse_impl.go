@@ -95,18 +95,15 @@ func parseREST(text string, cleanData bool) (*ParseResult, []int, error) {
 	}, ends, nil
 }
 
-// errorPosition returns the position of a syntax error at byte offset: the
-// line review.Index gives, made 0-based as Diagnose documents, and its column,
+// errorPosition returns the position of the character a syntax error at byte
+// offset is about: the line review.Index gives, made 0-based, and its column,
 // 1-based and counted in code points, so a byte that is not UTF-8 counts as
-// one. An offset at or past the end of the text stands for the last
-// character. The column was counted in bytes, and an error on the line of the
-// error before it counted that error's byte a second time.
+// one. The parser reports an error just past that character, as the upstream's
+// at does, so an error past the end of the text is at its last character.
 func errorPosition(text string, index *review.Text, offset int) Position {
-	if offset >= len(text) {
-		_, size := utf8.DecodeLastRuneInString(text)
-		offset = len(text) - size
-	}
-	line, column := index.Position(offset)
+	offset = min(offset, len(text))
+	_, size := utf8.DecodeLastRuneInString(text[:offset])
+	line, column := index.Position(offset - size)
 	return Position{Line: line - 1, Column: column}
 }
 

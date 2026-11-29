@@ -36,7 +36,7 @@ func TestDiagnose(t *testing.T) {
 			statement:       "3333\nGET _search",
 			wantCount:       1,
 			wantFirstLine:   0,
-			wantFirstColumn: 2,
+			wantFirstColumn: 1,
 		},
 		{
 			// Bad token sandwiched between two valid requests.
@@ -44,7 +44,7 @@ func TestDiagnose(t *testing.T) {
 			statement:       "GET _a\n3333\nPUT /index/_doc",
 			wantCount:       1,
 			wantFirstLine:   1,
-			wantFirstColumn: 2,
+			wantFirstColumn: 1,
 		},
 		{
 			// Two separate bad tokens, each followed by a valid request, produce
@@ -53,7 +53,7 @@ func TestDiagnose(t *testing.T) {
 			statement:       "3333\nGET _a\n4444\nGET _b",
 			wantCount:       2,
 			wantFirstLine:   0,
-			wantFirstColumn: 2,
+			wantFirstColumn: 1,
 		},
 		{
 			// The body of the last request fails, and no request follows to
@@ -64,7 +64,7 @@ func TestDiagnose(t *testing.T) {
 			statement:       "GET _a\nGET /_search\n{\"a\": x}\n",
 			wantCount:       2,
 			wantFirstLine:   2,
-			wantFirstColumn: 8,
+			wantFirstColumn: 7,
 		},
 	}
 
