@@ -17,6 +17,7 @@ type engine struct{}
 
 var (
 	_ analysis.Splitter          = Engine
+	_ analysis.Parser            = Engine
 	_ analysis.Diagnoser         = Engine
 	_ analysis.QueryValidator    = Engine
 	_ analysis.Explainer         = Engine
@@ -42,6 +43,31 @@ func (engine) Split(script string) []analysis.Statement {
 		})
 	}
 	return statements
+}
+
+// Parse returns the script's segments, each non-empty one carrying as its Node,
+// in order, the next ParsedStatement that CockroachDB's parser reads from the
+// whole script; a non-empty segment left without one is dropped. A script the
+// parser rejects returns the parser's own error.
+func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+	segments := e.Split(script)
+	statements, err := ParseScript(script)
+	if err != nil {
+		return nil, err
+	}
+	var parsed []analysis.ParsedStatement
+	for _, segment := range segments {
+		statement := analysis.ParsedStatement{Statement: segment}
+		if !segment.Empty {
+			if len(statements) == 0 {
+				continue
+			}
+			statement.Node = statements[0]
+			statements = statements[1:]
+		}
+		parsed = append(parsed, statement)
+	}
+	return parsed, nil
 }
 
 // Diagnose reports the script's first syntax error.

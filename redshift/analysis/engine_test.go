@@ -10,6 +10,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/redshift/ast"
 )
 
 func TestEngineSplit(t *testing.T) {
@@ -21,6 +22,41 @@ func TestEngineSplit(t *testing.T) {
 	for _, s := range segments {
 		if script[s.Start:s.End] != s.Text {
 			t.Fatalf("segment %+v does not tile the script", s)
+		}
+	}
+}
+
+func TestEngineParseKeepsEmptySegmentsAndDropsOneHoldingNoStatement(t *testing.T) {
+	// The lexer stops at a NUL byte, so the last segment holds no statement.
+	parsed, err := Engine.Parse("SELECT 1; ;\nSELECT 2; \x00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed) != 3 || parsed[1].Text != " ;" || !parsed[1].Empty || parsed[1].Node != nil || parsed[2].Text != "\nSELECT 2;" {
+		t.Fatalf("Parse = %+v", parsed)
+	}
+	if _, ok := parsed[0].Node.(*ast.SelectStmt); !ok {
+		t.Fatalf("node = %T", parsed[0].Node)
+	}
+}
+
+func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
+	for script, want := range map[string]analysis.SyntaxError{
+		"SELECT 1; SELECT * FROM": {
+			Position:   analysis.Position{Line: 1, Column: 24},
+			Message:    "Syntax error at line 1: syntax error at end of input",
+			RawMessage: "syntax error at end of input",
+		},
+		"SELECT 1;\n  SELECT * FROM t WHERE;": {
+			Position:   analysis.Position{Line: 2, Column: 24},
+			Message:    `Syntax error at line 2: syntax error at or near ";"`,
+			RawMessage: `syntax error at or near ";"`,
+		},
+	} {
+		_, err := Engine.Parse(script)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || *syntaxErr != want {
+			t.Fatalf("Parse(%q) err = %#v", script, err)
 		}
 	}
 }
