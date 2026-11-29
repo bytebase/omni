@@ -35,8 +35,9 @@ func (engine) StatementRanges(script string) []analysis.LSPRange {
 	return converted
 }
 
-// Diagnose marks the one character at each position Diagnose reports, moved
-// from its 0-based line and column to analysis's 1-based ones.
+// Diagnose marks the one character at each position Diagnose reports. That
+// column is already 1-based, but the editor has always drawn it as a 0-based
+// character, one past the error; the added column keeps the marker there.
 func (engine) Diagnose(script string) []analysis.Diagnostic {
 	// Diagnose reports a script it cannot parse as having no errors; its
 	// error is always nil.
