@@ -86,3 +86,13 @@ func StatementTypeOf(stmt ast.Node) StatementType {
 
 	return StatementTypeUnspecified
 }
+
+var _ analysis.StatementClassifier = Engine
+
+// StatementTypes returns the statement's one type. A statement without a node,
+// or one StatementTypeOf does not name, is StatementTypeUnspecified rather than
+// nothing, so a caller cannot read the script as holding only what it named.
+func (engine) StatementTypes(statement analysis.ParsedStatement) []StatementType {
+	node, _ := statement.Node.(ast.Node)
+	return []StatementType{StatementTypeOf(node)}
+}

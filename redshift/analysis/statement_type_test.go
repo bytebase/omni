@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/redshift"
 )
 
@@ -196,4 +197,15 @@ INSERT INTO t1 VALUES (1);`
 	require.Equal(t, CreateTable, StatementTypeOf(stmts[0].AST))
 	require.Equal(t, DropTable, StatementTypeOf(stmts[1].AST))
 	require.Equal(t, Insert, StatementTypeOf(stmts[2].AST))
+}
+
+func TestEngineStatementTypes(t *testing.T) {
+	parsed, err := redshift.Parse("CREATE TABLE t (a INT); SELECT 1;")
+	require.NoError(t, err)
+	var got [][]StatementType
+	for _, statement := range parsed {
+		got = append(got, Engine.StatementTypes(analysis.ParsedStatement{Node: statement.AST}))
+	}
+	require.Equal(t, [][]StatementType{{CreateTable}, nil}, got)
+	require.Nil(t, Engine.StatementTypes(analysis.ParsedStatement{}))
 }

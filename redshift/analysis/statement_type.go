@@ -179,3 +179,18 @@ func redshiftObjectStatementType(command, objectType string) StatementType {
 		return StatementTypeUnspecified
 	}
 }
+
+var _ analysis.StatementClassifier = Engine
+
+// StatementTypes returns the statement's type, or nothing for a statement
+// without a node or one StatementTypeOf does not name.
+func (engine) StatementTypes(statement analysis.ParsedStatement) []StatementType {
+	node, ok := statement.Node.(ast.Node)
+	if !ok {
+		return nil
+	}
+	if statementType := StatementTypeOf(node); statementType != StatementTypeUnspecified {
+		return []StatementType{statementType}
+	}
+	return nil
+}
