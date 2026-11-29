@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/ast"
@@ -16,6 +17,7 @@ type engine struct{}
 
 var (
 	_ analysis.Splitter        = Engine
+	_ analysis.Parser          = Engine
 	_ analysis.StatementRanger = Engine
 	_ analysis.Diagnoser       = Engine
 	_ analysis.QueryValidator  = Engine
@@ -25,6 +27,28 @@ var (
 
 func (engine) Split(script string) []analysis.Statement {
 	return SplitStatements(script)
+}
+
+// Parse keeps every segment and parses each non-empty one into its first node,
+// if it holds one. A segment holding only white space the lexer does not skip,
+// such as U+00A0, is returned empty. A syntax error is positioned in the script.
+func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
+	parsed := []analysis.ParsedStatement{}
+	for _, segment := range e.Split(script) {
+		statement := analysis.ParsedStatement{Statement: segment}
+		statement.Empty = segment.Empty || strings.TrimSpace(segment.Text) == ""
+		if !statement.Empty {
+			file, err := parser.Parse(segment.Text)
+			if err != nil {
+				return nil, syntaxError(segment.Text, err, analysis.PositionAt(script, segment.Start))
+			}
+			if file != nil && len(file.Stmts) > 0 {
+				statement.Node = file.Stmts[0]
+			}
+		}
+		parsed = append(parsed, statement)
+	}
+	return parsed, nil
 }
 
 func (engine) StatementRanges(script string) []analysis.LSPRange {
@@ -52,7 +76,7 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 func (engine) ValidateQuery(script string) (bool, bool, error) {
 	readOnly, returnsData, err := ValidateQuery(script)
 	if err != nil {
-		return false, false, syntaxError(script, err)
+		return false, false, syntaxError(script, err, analysis.Position{Line: 1, Column: 1})
 	}
 	return readOnly, returnsData, nil
 }
@@ -61,7 +85,7 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
 	planned, err := ExplainStatement(statement)
 	if err != nil {
-		return "", syntaxError(statement, err)
+		return "", syntaxError(statement, err, analysis.Position{Line: 1, Column: 1})
 	}
 	return planned, nil
 }
@@ -83,11 +107,7 @@ func (engine) QuerySpans(_ context.Context, request analysis.QuerySpanRequest, s
 			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		})
 		if err != nil {
-			err = syntaxError(statement.Text, err)
-			if syntaxErr, ok := err.(*analysis.SyntaxError); ok {
-				syntaxErr.Position = syntaxErr.Position.Shift(statement.Start)
-			}
-			return nil, err
+			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
 		spans = append(spans, &analysis.ResolvedSpan{
 			Type:             resolved.Type,
@@ -129,15 +149,15 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 	return changes, nil
 }
 
-// syntaxError positions the first parse error of text; any other error is
-// returned as is.
-func syntaxError(text string, err error) error {
+// syntaxError positions the first parse error of text, which starts at base in
+// the script; any other error is returned as is.
+func syntaxError(text string, err error, base analysis.Position) error {
 	var parseErr *parser.ParseError
 	if !errors.As(err, &parseErr) {
 		return err
 	}
 	return &analysis.SyntaxError{
-		Position:   analysis.PositionAt(text, parseErr.Position),
+		Position:   analysis.PositionAt(text, parseErr.Position).Shift(base),
 		Message:    parseErr.Error(),
 		RawMessage: parseErr.Message,
 	}

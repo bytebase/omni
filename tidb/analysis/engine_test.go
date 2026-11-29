@@ -9,6 +9,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/tidb/ast"
 	"github.com/bytebase/omni/tidb/parser"
 )
 
@@ -25,6 +26,37 @@ func TestEngineSplit(t *testing.T) {
 	}
 	if segments := Engine.Split(""); segments != nil {
 		t.Fatalf("Split(\"\") = %#v", segments)
+	}
+}
+
+func TestEngineParseKeepsEverySegment(t *testing.T) {
+	parsed, err := Engine.Parse("SELECT 1;\n;/*! */;")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed) != 3 || parsed[0].Text != "SELECT 1;" || !parsed[1].Empty || parsed[1].Node != nil || parsed[2].Text != "/*! */;" || !parsed[2].Empty || parsed[2].Node != nil {
+		t.Fatalf("Parse = %+v", parsed)
+	}
+	if _, ok := parsed[0].Node.(*ast.SelectStmt); !ok {
+		t.Fatalf("node = %T", parsed[0].Node)
+	}
+	if parsed, err := Engine.Parse(""); err != nil || parsed != nil {
+		t.Fatalf("Parse(\"\") = %#v, %v", parsed, err)
+	}
+}
+
+func TestEngineParseErrorKeepsTheSegmentsColumn(t *testing.T) {
+	_, err := Engine.Parse("SELECT 1; SELEC 2;")
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) {
+		t.Fatalf("err = %v", err)
+	}
+	if syntaxErr.Position != (analysis.Position{Line: 1, Column: 2}) || syntaxErr.Message != "Syntax error at line 1:2: syntax error at or near \"SELEC\"\nrelated text:  SELEC 2;" || syntaxErr.RawMessage != `syntax error at or near "SELEC"` {
+		t.Fatalf("err = %+v", syntaxErr)
+	}
+	_, err = Engine.Parse("SELECT 1;\n  SELEC 2;")
+	if !errors.As(err, &syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 2, Column: 3}) {
+		t.Fatalf("err = %v", err)
 	}
 }
 
