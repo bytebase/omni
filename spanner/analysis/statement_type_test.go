@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/spanner/parser"
 )
 
@@ -78,4 +79,15 @@ func TestStatementTypeOfSpannerCall(t *testing.T) {
 // Unspecified for it rather than guessing, so a rule selecting DML skips it.
 func TestStatementTypeOfNil(t *testing.T) {
 	require.Equal(t, StatementTypeUnspecified, StatementTypeOf(nil))
+}
+
+func TestEngineStatementTypes(t *testing.T) {
+	parsed, err := Engine.Parse("CREATE TABLE t (a INT64) PRIMARY KEY (a); SELECT 1;")
+	require.NoError(t, err)
+	var got [][]StatementType
+	for _, statement := range parsed {
+		got = append(got, Engine.StatementTypes(statement))
+	}
+	require.Equal(t, [][]StatementType{{CreateTable}, {StatementTypeUnspecified}}, got)
+	require.Equal(t, []StatementType{StatementTypeUnspecified}, Engine.StatementTypes(analysis.ParsedStatement{}))
 }

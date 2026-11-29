@@ -97,7 +97,8 @@ type Parser interface {
 // StatementClassifier names what a parsed statement does.
 type StatementClassifier interface {
 	// StatementTypes returns the types of one statement Parse returned. An
-	// empty result records nothing for the statement.
+	// empty result records nothing for the statement; StatementTypeUnspecified
+	// records a statement the engine does not name.
 	StatementTypes(statement ParsedStatement) []StatementType
 }
 

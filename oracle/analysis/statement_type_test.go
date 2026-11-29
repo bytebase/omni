@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/oracle/ast"
 )
 
@@ -47,4 +48,15 @@ func TestStatementTypeOf(t *testing.T) {
 			require.Equal(t, test.want, StatementTypeOf(raw.Stmt))
 		})
 	}
+}
+
+func TestEngineStatementTypes(t *testing.T) {
+	parsed, err := Engine.Parse("CREATE TABLE t (a NUMBER);\nSELECT 1 FROM dual;")
+	require.NoError(t, err)
+	var got [][]StatementType
+	for _, statement := range parsed {
+		got = append(got, Engine.StatementTypes(statement))
+	}
+	require.Equal(t, [][]StatementType{{CreateTable}, {StatementTypeUnspecified}}, got)
+	require.Equal(t, []StatementType{StatementTypeUnspecified}, Engine.StatementTypes(analysis.ParsedStatement{}))
 }

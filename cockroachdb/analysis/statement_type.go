@@ -218,3 +218,14 @@ func getRelationAlterType(isView bool, isSequence bool) StatementType {
 		return AlterTable
 	}
 }
+
+var _ analysis.StatementClassifier = Engine
+
+// StatementTypes returns StatementTypes of the ParsedStatement the node holds.
+func (engine) StatementTypes(statement analysis.ParsedStatement) []StatementType {
+	parsed, ok := statement.Node.(ParsedStatement)
+	if !ok {
+		return nil
+	}
+	return StatementTypes(statements.Statements{parsed.stmt})
+}

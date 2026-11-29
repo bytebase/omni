@@ -5,6 +5,8 @@ import (
 
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser/statements"
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/bytebase/omni/analysis"
 )
 
 func TestStatementTypes(t *testing.T) {
@@ -118,5 +120,22 @@ func TestStatementTypesFromParsed(t *testing.T) {
 	want := []StatementType{CreateTable, Insert}
 	if diff := cmp.Diff(want, StatementTypesFromParsed(parsed)); diff != "" {
 		t.Errorf("StatementTypesFromParsed() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestEngineStatementTypes(t *testing.T) {
+	parsed, err := ParseScript("WITH d AS (DELETE FROM a RETURNING id) INSERT INTO b SELECT id FROM d; SELECT 1;")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got [][]StatementType
+	for _, statement := range parsed {
+		got = append(got, Engine.StatementTypes(analysis.ParsedStatement{Node: statement}))
+	}
+	if diff := cmp.Diff([][]StatementType{{Insert, Delete}, nil}, got); diff != "" {
+		t.Fatalf("StatementTypes mismatch (-want +got):\n%s", diff)
+	}
+	if got := Engine.StatementTypes(analysis.ParsedStatement{}); got != nil {
+		t.Fatalf("StatementTypes of no node = %v", got)
 	}
 }

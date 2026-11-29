@@ -3,6 +3,9 @@ package analysis
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mssql"
 )
 
@@ -28,4 +31,15 @@ func TestStatementTypeOfExecute(t *testing.T) {
 			t.Errorf("StatementTypeOf(%q) = %v, want Execute", sql, got)
 		}
 	}
+}
+
+func TestEngineStatementTypes(t *testing.T) {
+	parsed, err := Engine.Parse("CREATE TABLE t (a INT); SELECT 1")
+	require.NoError(t, err)
+	var got [][]StatementType
+	for _, statement := range parsed {
+		got = append(got, Engine.StatementTypes(statement))
+	}
+	require.Equal(t, [][]StatementType{{CreateTable}, {StatementTypeUnspecified}}, got)
+	require.Equal(t, []StatementType{StatementTypeUnspecified}, Engine.StatementTypes(analysis.ParsedStatement{}))
 }
