@@ -542,8 +542,8 @@ func (g *generator) addColumns(e *TableDiffEntry) {
 // modifyColumnWarning says why TiDB refuses a column change, or "".
 func modifyColumnWarning(fromTbl, toTbl *Table, a, b *Column) string {
 	switch {
-	case a.AutoRandom != b.AutoRandom || b.AutoRandomShardBits < a.AutoRandomShardBits:
-		return "TiDB cannot add or remove AUTO_RANDOM, or lower its shard bits (8216)"
+	case a.AutoRandom != b.AutoRandom || a.AutoRandom && autoRandomRefused(a, b):
+		return "TiDB cannot add or remove AUTO_RANDOM, lower its shard bits or change its range bits (8216)"
 	case !a.AutoIncrement && b.AutoIncrement:
 		return "TiDB cannot make an existing column AUTO_INCREMENT (8200)"
 	case a.AutoIncrement && !b.AutoIncrement:
@@ -559,6 +559,24 @@ func modifyColumnWarning(fromTbl, toTbl *Table, a, b *Column) string {
 		return "TiDB cannot change the type of a column a generated column reads (3106)"
 	}
 	return ""
+}
+
+// autoRandomRefused reports an AUTO_RANDOM change TiDB refuses: fewer shard
+// bits, or other range bits. Unset bits are TiDB's defaults, 5 and 64.
+func autoRandomRefused(a, b *Column) bool {
+	bits := func(c *Column) (shard, rng int) {
+		shard, rng = c.AutoRandomShardBits, c.AutoRandomRangeBits
+		if shard == 0 {
+			shard = 5
+		}
+		if rng == 0 {
+			rng = 64
+		}
+		return shard, rng
+	}
+	aShard, aRange := bits(a)
+	bShard, bRange := bits(b)
+	return bShard < aShard || aRange != bRange
 }
 
 func readByGeneratedColumn(tbl *Table, column string) bool {
@@ -641,7 +659,11 @@ func (g *generator) alterTableOptions(from, to *Table) {
 		set(fmt.Sprintf("PRE_SPLIT_REGIONS=%d", to.PreSplitRegions), "TiDB cannot change PRE_SPLIT_REGIONS of an existing table (8200)")
 	}
 	if from.AutoIDCache != to.AutoIDCache {
-		set(fmt.Sprintf("AUTO_ID_CACHE=%d", to.AutoIDCache), "")
+		warning := ""
+		if (from.AutoIDCache == 1) != (to.AutoIDCache == 1) {
+			warning = "TiDB cannot change AUTO_ID_CACHE between 1 and another value (1105)"
+		}
+		set(fmt.Sprintf("AUTO_ID_CACHE=%d", to.AutoIDCache), warning)
 	}
 	if from.Compression != to.Compression {
 		set("COMPRESSION='"+outputFormat(to.Compression)+"'", "")

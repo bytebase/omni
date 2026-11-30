@@ -74,7 +74,7 @@ func DatabaseDefinition(meta *metadata.DatabaseSchemaMetadata, opts DefinitionOp
 
 	schema := meta.Schemas[0]
 
-	if err := writeDatabaseOptions(&buf, meta); err != nil {
+	if err := writeDatabaseTiFlashReplica(&buf, meta); err != nil {
 		return "", err
 	}
 
@@ -110,6 +110,14 @@ func DatabaseDefinition(meta *metadata.DatabaseSchemaMetadata, opts DefinitionOp
 	// Construct tables.
 	for _, table := range schema.Tables {
 		if err := writeTable(&buf, table, meta.Name); err != nil {
+			return "", err
+		}
+	}
+
+	// The database's placement policy follows its tables, since a table
+	// created after it takes it and each table states its own.
+	if meta.PlacementPolicy != "" {
+		if _, err := fmt.Fprintf(&buf, "ALTER DATABASE PLACEMENT POLICY=%s;\n\n", quoteIdent(meta.PlacementPolicy)); err != nil {
 			return "", err
 		}
 	}
@@ -735,12 +743,7 @@ func writeTable(out *strings.Builder, table *metadata.TableMetadata, dbName stri
 	return nil
 }
 
-func writeDatabaseOptions(out *strings.Builder, meta *metadata.DatabaseSchemaMetadata) error {
-	if meta.PlacementPolicy != "" {
-		if _, err := fmt.Fprintf(out, "ALTER DATABASE PLACEMENT POLICY=%s;\n\n", quoteIdent(meta.PlacementPolicy)); err != nil {
-			return err
-		}
-	}
+func writeDatabaseTiFlashReplica(out *strings.Builder, meta *metadata.DatabaseSchemaMetadata) error {
 	if meta.TiflashReplica > 0 || len(meta.TiflashLocationLabels) > 0 {
 		if _, err := fmt.Fprintf(out, "ALTER DATABASE SET TIFLASH REPLICA %d", meta.TiflashReplica); err != nil {
 			return err

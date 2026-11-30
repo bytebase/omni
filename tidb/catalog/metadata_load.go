@@ -417,9 +417,9 @@ func applyTableMetadataExtras(tbl *Table, meta *metadata.TableMetadata) {
 	if isCachedCreateOptions(meta.GetCreateOptions()) {
 		tbl.Cached = true
 	}
-	if meta.GetPlacementPolicy() != "" {
-		tbl.PlacementPolicy = resolvePolicyRef(meta.GetPlacementPolicy())
-	}
+	// The snapshot states the table's own policy, which may be none in a
+	// database that has one.
+	tbl.PlacementPolicy = resolvePolicyRef(meta.GetPlacementPolicy())
 	if meta.GetTiflashReplica() > 0 || len(meta.GetTiflashLocationLabels()) > 0 {
 		tbl.TiFlashReplica = int(meta.GetTiflashReplica())
 		tbl.TiFlashLocationLabels = slices.Clone(meta.GetTiflashLocationLabels())
