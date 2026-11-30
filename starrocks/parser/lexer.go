@@ -34,6 +34,10 @@ type Lexer struct {
 	errors     []LexError
 	baseOffset int // added to Loc positions on return
 	hint       hintSpan
+	// lastClose is the offset of the input's last */, or -1, once lastClose is
+	// known: a /*+ after it is unterminated without searching again.
+	lastClose      int
+	lastCloseKnown bool
 }
 
 // hintSpan is the optimizer hint being lexed. StarRocksLex.g4's
@@ -50,15 +54,22 @@ type hintSpan struct {
 const errUnterminatedHint = "unterminated optimizer hint"
 
 // openHint starts the hint whose /*+ ends at l.pos. A hint with no */ after
-// it is a lex error, and its tokens run to the end of the input.
+// it is a lex error, and its tokens run to the end of the input. A /*+ inside
+// a hint is part of its body.
 func (l *Lexer) openHint(start int) {
-	end := strings.Index(l.input[l.pos:], "*/")
-	if end < 0 {
+	if l.hint.active {
+		return
+	}
+	if !l.lastCloseKnown {
+		l.lastClose, l.lastCloseKnown = strings.LastIndex(l.input, "*/"), true
+	}
+	if l.lastClose < l.pos {
 		l.errors = append(l.errors, LexError{Loc: ast.Loc{Start: start, End: len(l.input)}, Msg: errUnterminatedHint})
 		return
 	}
+	end := l.pos + strings.Index(l.input[l.pos:], "*/")
 	l.hint = hintSpan{active: true, input: l.input, errors: len(l.errors)}
-	l.input = l.input[:l.pos+end]
+	l.input = l.input[:end]
 }
 
 // closeHint returns the */ that ends the hint being lexed.
