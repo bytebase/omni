@@ -52,6 +52,11 @@ func TestRewriteResultLimit(t *testing.T) {
 			count: 10,
 			want:  "SELECT 'Hello world' LIMIT 10",
 		},
+		{
+			stmt:  "SELECT * FROM t WHERE id = 18446744073709551615 OR id = -9223372036854775808 OR id = 9223372036854775807",
+			count: 10,
+			want:  "SELECT * FROM `t` WHERE `id`=18446744073709551615 OR `id`=-9223372036854775808 OR `id`=9223372036854775807 LIMIT 10",
+		},
 	}
 
 	for _, tc := range testCases {

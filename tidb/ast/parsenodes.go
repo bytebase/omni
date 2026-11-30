@@ -1245,6 +1245,9 @@ const (
 type IntLit struct {
 	Loc   Loc
 	Value int64
+	// Uint holds a literal above math.MaxInt64, which TiDB reads as BIGINT
+	// UNSIGNED; Value is then math.MaxInt64. It is 0 for any other literal.
+	Uint uint64
 }
 
 func (l *IntLit) nodeTag()  {}

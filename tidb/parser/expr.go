@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"math"
+	"strconv"
 	"strings"
 
 	nodes "github.com/bytebase/omni/tidb/ast"
@@ -543,7 +545,11 @@ func (p *Parser) parsePrimaryExpr() (nodes.ExprNode, error) {
 	switch p.cur.Type {
 	case tokICONST:
 		tok := p.advance()
-		return &nodes.IntLit{Loc: nodes.Loc{Start: tok.Loc, End: p.prev.End}, Value: tok.Ival}, nil
+		lit := &nodes.IntLit{Loc: nodes.Loc{Start: tok.Loc, End: p.prev.End}, Value: tok.Ival}
+		if u, err := strconv.ParseUint(tok.Str, 10, 64); err == nil && u > math.MaxInt64 {
+			lit.Uint = u
+		}
+		return lit, nil
 
 	case tokFCONST:
 		tok := p.advance()
