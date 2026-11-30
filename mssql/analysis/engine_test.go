@@ -97,6 +97,8 @@ func TestEngineReadsAGoLineAsTheEndOfItsBatch(t *testing.T) {
 		"FETCH FROM GLOBAL\nGO":   "FETCH FROM GLOBAL",
 		"my_proc\nGO -- end":      "my_proc",
 		"ROLLBACK TRAN\r\n  go\t": "ROLLBACK TRAN",
+		"BEGIN TRAN\nGO":          "BEGIN TRAN",
+		"COMMIT\nGO 2":            "COMMIT",
 	} {
 		segments := Engine.Split(script)
 		if len(segments) < 2 || segments[0].Text != text || !segments[1].Empty || !segments[len(segments)-1].Empty {

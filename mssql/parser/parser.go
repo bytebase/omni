@@ -200,14 +200,17 @@ func (p *Parser) parseBatch() ([]nodes.Node, error) {
 		}
 		stmtStart := p.cur.Loc
 		name := p.batchStatement()
+		// SQL Server reads the statement after a procedure called by name as
+		// it reads one nested in another (Msg 156, measured).
+		afterImplied := p.placement && impliedBatch && len(stmts) == 1
 		switch {
-		case !p.placement || len(stmts) == 0:
+		case !p.placement || len(stmts) == 0 || afterImplied:
 		case closed:
 			return nil, p.syntaxErrorAtCur()
 		case name != "" && !body:
 			return nil, p.newCodedParseError(stmtStart, 111, "'"+name+"' must be the first statement in a query batch.")
 		}
-		p.topLevel = !body
+		p.topLevel = !body && !afterImplied
 		first := batchStart
 		p.batchStart = first
 		stmt, err := p.parseStmt()
@@ -443,8 +446,9 @@ func (p *Parser) parseWithStmt() (nodes.StmtNode, error) {
 	return nil, p.unexpectedToken()
 }
 
-// parseStmt dispatches to statement-specific parsers.
-func (p *Parser) parseStmt() (nodes.StmtNode, error) {
+// parseStmt dispatches to statement-specific parsers. It returns no
+// statement and no error only where no statement begins.
+func (p *Parser) parseStmt() (stmt nodes.StmtNode, err error) {
 	// Only the statement Parse asks for is a batch's first; a statement
 	// inside it, as an IF body, is not (control_flow.go).
 	batchStart := p.batchStart
@@ -455,6 +459,15 @@ func (p *Parser) parseStmt() (nodes.StmtNode, error) {
 		return nil, err
 	}
 	defer p.leaveNesting()
+	// A statement parser that read words and found no statement after them,
+	// as at a lone ALTER, gives up with neither; SQL Server refuses them (Msg
+	// 102, measured).
+	start := p.cur.Loc
+	defer func() {
+		if stmt == nil && err == nil && p.cur.Loc != start {
+			err = p.syntaxErrorAtCur()
+		}
+	}()
 	// Completion: when in collect mode, offer all top-level statement keywords,
 	// or a procedure's name when the cursor is on one that begins a batch:
 	// that is where a call by name stands (optSimpleExecute, TSql160.g:567).

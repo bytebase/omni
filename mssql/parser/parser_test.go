@@ -34,6 +34,9 @@ func TestParseScriptHoldsABatchToWhereEachStatementStands(t *testing.T) {
 		{"CREATE PROCEDURE p AS SELECT 1\nCREATE PROCEDURE q AS SELECT 1", `syntax error at or near "PROCEDURE"`, "PROCEDURE q", 0},
 		{"CREATE OR ALTER PROCEDURE p AS SELECT 1\nCREATE OR ALTER VIEW v AS SELECT 1 AS a", `syntax error at or near "OR"`, "OR ALTER VIEW", 0},
 		{"CREATE TRIGGER t ON DATABASE FOR CREATE_TABLE AS SELECT 1\nCREATE SCHEMA s", `syntax error at or near "SCHEMA"`, "SCHEMA", 0},
+		{"p\nCREATE VIEW v AS SELECT 1 AS a", `syntax error at or near "VIEW"`, "VIEW", 0},
+		{"p;\nCREATE OR ALTER PROCEDURE q AS SELECT 1", `syntax error at or near "OR"`, "OR", 0},
+		{"p\nCREATE TABLE t (a INT)\nCREATE VIEW v AS SELECT 1 AS a", notFirst("CREATE VIEW"), "CREATE VIEW", 111},
 	} {
 		if _, err := Parse(tc.sql); err != nil {
 			t.Errorf("Parse(%q) = %v", tc.sql, err)
@@ -60,6 +63,27 @@ func TestParseRefusesABatchStatementInsideAnother(t *testing.T) {
 		var parseErr *ParseError
 		if !errors.As(err, &parseErr) || parseErr.Position != strings.Index(sql, near) {
 			t.Errorf("Parse(%q) = %#v, want an error at %q", sql, err, near)
+		}
+	}
+}
+
+// SQL Server refuses a statement cut short after words that begin one (Msg
+// 102 or 156, measured).
+func TestParseRefusesAStatementCutShort(t *testing.T) {
+	for sql, at := range map[string]int{
+		"ALTER":                       5,
+		"ALTER RESOURCE":              14,
+		"ALTER DATABASE SCOPED":       21,
+		"DROP SERVER":                 11,
+		"SELECT 1;\nALTER":            15,
+		"CREATE PROCEDURE p AS ALTER": 27,
+		"IF 1 = 1 ALTER RESOURCE":     23,
+		"BEGIN ALTER RESOURCE END":    21,
+	} {
+		_, err := Parse(sql)
+		var parseErr *ParseError
+		if !errors.As(err, &parseErr) || parseErr.Position != at {
+			t.Errorf("Parse(%q) = %#v, want an error at %d", sql, err, at)
 		}
 	}
 }
