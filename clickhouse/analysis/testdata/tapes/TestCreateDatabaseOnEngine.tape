@@ -2,10 +2,12 @@
 
 == TestCreateDatabaseOnEngine default#1
 > exec
-| CREATE DATABASE `created`;
+| CREATE DATABASE `cre"at\`ed\\`;
 < ok 0 -
 > query
-| SELECT count() FROM system.databases WHERE name = 'created'
+| SELECT count() FROM system.databases WHERE name = ?
+: string
+| cre"at`ed\
 < result
 < column "count()" "UInt64" "uint64"
 < row

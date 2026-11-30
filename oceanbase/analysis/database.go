@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 )
@@ -15,5 +16,6 @@ func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error 
 
 // CreateDatabase creates the database with its character set and collation.
 func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
-	return fmt.Sprintf("CREATE DATABASE `%s` CHARACTER SET %s COLLATE %s;", request.Name, request.CharacterSet, request.Collation)
+	name := strings.ReplaceAll(request.Name, "`", "``")
+	return fmt.Sprintf("CREATE DATABASE `%s` CHARACTER SET %s COLLATE %s;", name, request.CharacterSet, request.Collation)
 }

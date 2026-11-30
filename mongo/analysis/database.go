@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 )
@@ -16,5 +17,6 @@ func (engine) CheckCreateDatabase(_ analysis.CreateDatabaseRequest) error {
 // CreateDatabase creates request.Collection: MongoDB has no CREATE
 // DATABASE, and creating a database's first collection creates the database.
 func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
-	return fmt.Sprintf(`db.createCollection("%s");`, request.Collection)
+	name := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`).Replace(request.Collection)
+	return fmt.Sprintf(`db.createCollection("%s");`, name)
 }

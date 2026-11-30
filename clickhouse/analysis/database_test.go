@@ -14,7 +14,7 @@ func TestCreateDatabase(t *testing.T) {
 	}{
 		{analysis.CreateDatabaseRequest{Name: "db"}, "CREATE DATABASE `db`;"},
 		{analysis.CreateDatabaseRequest{Name: "db", Cluster: "c1"}, "CREATE DATABASE `db` ON CLUSTER `c1`;"},
-		{analysis.CreateDatabaseRequest{Name: "a`b", Cluster: "c`1"}, "CREATE DATABASE `a`b` ON CLUSTER `c`1`;"},
+		{analysis.CreateDatabaseRequest{Name: "a`b", Cluster: "c`1"}, "CREATE DATABASE `a\\`b` ON CLUSTER `c\\`1`;"},
 	}
 	for _, tt := range tests {
 		if got := Engine.CreateDatabase(tt.request); got != tt.want {
@@ -44,19 +44,22 @@ func TestCheckCreateDatabase(t *testing.T) {
 	}
 }
 
+// createdName holds every character the scripts escape.
+const createdName = "cre\"at`ed\\"
+
 // TestCreateDatabaseOnEngine runs the script on the pinned server and reads
 // back the database it created.
 func TestCreateDatabaseOnEngine(t *testing.T) {
 	db := testcontainer.Open(t)
-	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: "created"})
+	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: createdName})
 	if _, err := db.Exec(script); err != nil {
 		t.Fatalf("%s: %v", script, err)
 	}
 	var count uint64
-	if err := db.QueryRow("SELECT count() FROM system.databases WHERE name = 'created'").Scan(&count); err != nil {
+	if err := db.QueryRow("SELECT count() FROM system.databases WHERE name = ?", createdName).Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != 1 {
-		t.Errorf("found %d databases named created", count)
+		t.Errorf("found %d databases named %s", count, createdName)
 	}
 }

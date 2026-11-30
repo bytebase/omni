@@ -3,7 +3,8 @@ package analysis
 import "fmt"
 
 // CreateDatabaseRequest is a database to create and the options it is created
-// with. Every field is written into the script as given.
+// with. A field the engine's script quotes is escaped; the others, such as an
+// unquoted name or a MySQL character set, are written as given.
 type CreateDatabaseRequest struct {
 	Name         string
 	CharacterSet string

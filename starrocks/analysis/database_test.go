@@ -12,7 +12,7 @@ func TestCreateDatabase(t *testing.T) {
 		want    string
 	}{
 		{analysis.CreateDatabaseRequest{Name: "db"}, "CREATE DATABASE `db`;"},
-		{analysis.CreateDatabaseRequest{Name: "a`b"}, "CREATE DATABASE `a`b`;"},
+		{analysis.CreateDatabaseRequest{Name: "a`b"}, "CREATE DATABASE `a``b`;"},
 	}
 	for _, tt := range tests {
 		if got := Engine.CreateDatabase(tt.request); got != tt.want {

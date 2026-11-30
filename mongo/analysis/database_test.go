@@ -12,7 +12,8 @@ func TestCreateDatabase(t *testing.T) {
 		want    string
 	}{
 		{analysis.CreateDatabaseRequest{Name: "db", Collection: "users"}, "db.createCollection(\"users\");"},
-		{analysis.CreateDatabaseRequest{Name: "db", Collection: "a\"b"}, "db.createCollection(\"a\"b\");"},
+		{analysis.CreateDatabaseRequest{Name: "db", Collection: "a\"b"}, "db.createCollection(\"a\\\"b\");"},
+		{analysis.CreateDatabaseRequest{Collection: "a\\b\r\n"}, "db.createCollection(\"a\\\\b\\r\\n\");"},
 	}
 	for _, tt := range tests {
 		if got := Engine.CreateDatabase(tt.request); got != tt.want {

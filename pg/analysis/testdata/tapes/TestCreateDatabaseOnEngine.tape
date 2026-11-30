@@ -2,7 +2,7 @@
 
 == TestCreateDatabaseOnEngine default#1
 > exec
-| CREATE ROLE created_owner
+| CREATE ROLE "created""owner"
 < ok 0 -
 > query
 | SELECT datcollate FROM pg_database WHERE datname = 'template1'
@@ -12,13 +12,15 @@
 : string
 | en_US.utf8
 > exec
-| CREATE DATABASE "created" ENCODING "UTF8" LC_COLLATE "en_US.utf8";
+| CREATE DATABASE "cre""at`ed\" ENCODING "UTF8" LC_COLLATE "en_US.utf8";
 < ok 0 -
 > exec
-| ALTER DATABASE "created" OWNER TO "created_owner";
+| ALTER DATABASE "cre""at`ed\" OWNER TO "created""owner";
 < ok 0 -
 > query
-| SELECT pg_encoding_to_char(encoding), datcollate, pg_get_userbyid(datdba) FROM pg_database WHERE datname = 'created'
+| SELECT pg_encoding_to_char(encoding), datcollate, pg_get_userbyid(datdba) FROM pg_database WHERE datname = $1
+: string
+| cre"at`ed\
 < result
 < column "pg_encoding_to_char" "NAME"
 < column "datcollate" "TEXT"
@@ -29,4 +31,4 @@
 : string
 | en_US.utf8
 : string
-| created_owner
+| created"owner

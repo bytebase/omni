@@ -15,7 +15,7 @@ func TestCreateDatabase(t *testing.T) {
 	}{
 		{analysis.CreateDatabaseRequest{Name: "db", CharacterSet: "UTF8", Collation: "en_US.UTF-8", Owner: "alice"}, "CREATE DATABASE \"db\" ENCODING \"UTF8\" LC_COLLATE \"en_US.UTF-8\";\nALTER DATABASE \"db\" OWNER TO \"alice\";"},
 		{analysis.CreateDatabaseRequest{Name: "db", CharacterSet: "UTF8", Owner: "alice"}, "CREATE DATABASE \"db\" ENCODING \"UTF8\";\nALTER DATABASE \"db\" OWNER TO \"alice\";"},
-		{analysis.CreateDatabaseRequest{Name: "a\"b", Owner: "o\"w", Collation: "c\"\\"}, "CREATE DATABASE \"a\"b\" ENCODING \"\" LC_COLLATE \"c\\\"\\\\\";\nALTER DATABASE \"a\"b\" OWNER TO \"o\"w\";"},
+		{analysis.CreateDatabaseRequest{Name: "a\"b", Owner: "o\"w", Collation: "c\"\\"}, "CREATE DATABASE \"a\"\"b\" ENCODING \"\" LC_COLLATE \"c\"\"\\\";\nALTER DATABASE \"a\"\"b\" OWNER TO \"o\"\"w\";"},
 	}
 	for _, tt := range tests {
 		if got := Engine.CreateDatabase(tt.request); got != tt.want {
@@ -44,6 +44,9 @@ func TestCheckCreateDatabase(t *testing.T) {
 	}
 }
 
+// createdName holds every character the scripts escape.
+const createdName = "cre\"at`ed\\"
+
 // TestCreateDatabaseOnEngine runs the script on the pinned server and reads
 // back the database it created.
 func TestCreateDatabaseOnEngine(t *testing.T) {
@@ -51,14 +54,14 @@ func TestCreateDatabaseOnEngine(t *testing.T) {
 	if _, err := db.Exec("CREATE ROLE created_owner"); err != nil {
 		t.Fatal(err)
 	}
-	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: "created", CharacterSet: "UTF8", Owner: "created_owner"})
+	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: createdName, CharacterSet: "UTF8", Owner: "created_owner"})
 	for _, statement := range strings.Split(script, "\n") {
 		if _, err := db.Exec(statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)
 		}
 	}
 	var owner string
-	if err := db.QueryRow("SELECT owner FROM [SHOW DATABASES] WHERE database_name = 'created'").Scan(&owner); err != nil {
+	if err := db.QueryRow("SELECT owner FROM [SHOW DATABASES] WHERE database_name = $1", createdName).Scan(&owner); err != nil {
 		t.Fatal(err)
 	}
 	if owner != "created_owner" {

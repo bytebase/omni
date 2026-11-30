@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 )
@@ -16,8 +17,14 @@ func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error 
 // CreateDatabase names an owner only when it is not the connected user,
 // who owns the database by default.
 func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
+	name := quoteDatabaseIdentifier(request.Name)
 	if request.ConnectedUser != "" && request.Owner != request.ConnectedUser {
-		return fmt.Sprintf("CREATE DATABASE \"%s\" WITH\n\tOWNER=%q;", request.Name, request.Owner)
+		return fmt.Sprintf("CREATE DATABASE %s WITH\n\tOWNER=%s;", name, quoteDatabaseIdentifier(request.Owner))
 	}
-	return fmt.Sprintf("CREATE DATABASE \"%s\";", request.Name)
+	return fmt.Sprintf("CREATE DATABASE %s;", name)
+}
+
+// quoteDatabaseIdentifier quotes name in double quotes, doubling any '"' in it.
+func quoteDatabaseIdentifier(name string) string {
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }

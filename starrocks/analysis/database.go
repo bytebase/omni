@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 )
@@ -15,5 +16,5 @@ func (engine) CheckCreateDatabase(_ analysis.CreateDatabaseRequest) error {
 
 // CreateDatabase names the database alone.
 func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
-	return fmt.Sprintf("CREATE DATABASE `%s`;", request.Name)
+	return fmt.Sprintf("CREATE DATABASE `%s`;", strings.ReplaceAll(request.Name, "`", "``"))
 }

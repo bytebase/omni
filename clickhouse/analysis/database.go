@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 )
@@ -17,7 +18,13 @@ func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error 
 func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
 	cluster := ""
 	if request.Cluster != "" {
-		cluster = fmt.Sprintf(" ON CLUSTER `%s`", request.Cluster)
+		cluster = " ON CLUSTER " + quoteIdentifier(request.Cluster)
 	}
-	return fmt.Sprintf("CREATE DATABASE `%s`%s;", request.Name, cluster)
+	return fmt.Sprintf("CREATE DATABASE %s%s;", quoteIdentifier(request.Name), cluster)
+}
+
+// quoteIdentifier writes name as a ClickHouse backquoted identifier, in which a
+// backslash escapes the character after it.
+func quoteIdentifier(name string) string {
+	return "`" + strings.NewReplacer(`\`, `\\`, "`", "\\`").Replace(name) + "`"
 }

@@ -2,10 +2,12 @@
 
 == TestCreateDatabaseOnEngine default#1
 > exec
-| CREATE DATABASE `created` CHARACTER SET latin1 COLLATE latin1_bin;
+| CREATE DATABASE `cre"at``ed\` CHARACTER SET latin1 COLLATE latin1_bin;
 < ok 1 0
 > query
-| SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'created'
+| SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
+: string
+| cre"at`ed\
 < result
 < column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
 < column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
