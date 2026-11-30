@@ -36,14 +36,20 @@ func (t *SearchPathTracker) Apply(node ast.Node) {
 			if !t.inTransaction {
 				t.transaction, t.inTransaction = t.session, true
 			}
-		case ast.TRANS_STMT_COMMIT, ast.TRANS_STMT_ROLLBACK:
+		case ast.TRANS_STMT_COMMIT:
+			t.commit()
+		case ast.TRANS_STMT_ROLLBACK:
 			// A ROLLBACK outside a transaction only warns.
-			if n.Kind == ast.TRANS_STMT_ROLLBACK && t.inTransaction {
+			if t.inTransaction {
 				t.session = t.transaction
 			}
-			t.current, t.inTransaction = t.session, false
+			t.commit()
 		default:
 		}
+	case *ast.TruncateStmt:
+		// TRUNCATE commits the transaction it runs in:
+		// https://docs.aws.amazon.com/redshift/latest/dg/r_TRUNCATE.html
+		t.commit()
 	case *ast.VariableSetStmt:
 		if schemas, ok := searchPathFromSet(n); ok {
 			t.current = schemas
@@ -53,6 +59,11 @@ func (t *SearchPathTracker) Apply(node ast.Node) {
 		}
 	default:
 	}
+}
+
+// commit ends the transaction, keeping its session changes and dropping SET LOCAL.
+func (t *SearchPathTracker) commit() {
+	t.current, t.inTransaction = t.session, false
 }
 
 // searchPathFromSet returns the schemas a SET search_path names, skipping

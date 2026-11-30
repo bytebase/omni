@@ -135,13 +135,11 @@ UPDATE t SET c = 2;`,
 			name: "rollback_undoes_a_set",
 			statement: `BEGIN;
 SET search_path TO analytics;
-TRUNCATE a;
 UPDATE t SET c = 1;
 ROLLBACK;
 TRUNCATE b;
 UPDATE t SET c = 2;`,
 			tables: []table{
-				{database: "db", schema: "analytics", name: "a", affected: true},
 				{database: "db", schema: "analytics", name: "t"},
 				{database: "db", schema: "public", name: "b", affected: true},
 				{database: "db", schema: "public", name: "t"},
@@ -151,6 +149,23 @@ UPDATE t SET c = 2;`,
 				"UPDATE t SET c = 2;",
 			},
 			dmlCount: 2,
+		},
+		{
+			name: "truncate_commits_its_transaction",
+			statement: `BEGIN;
+SET search_path TO analytics;
+SET LOCAL search_path TO staging;
+TRUNCATE a;
+ROLLBACK;
+UPDATE t SET c = 1;`,
+			tables: []table{
+				{database: "db", schema: "analytics", name: "t"},
+				{database: "db", schema: "staging", name: "a", affected: true},
+			},
+			dmlStatements: []string{
+				"SET LOCAL search_path TO \"analytics\";\nUPDATE t SET c = 1;",
+			},
+			dmlCount: 1,
 		},
 		{
 			name: "set_local_ends_at_commit",

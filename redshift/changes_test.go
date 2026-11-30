@@ -55,6 +55,11 @@ SET LOCAL search_path TO analytics;
 CREATE TABLE local(id INT);
 COMMIT;
 CREATE TABLE after_commit(id INT);
+BEGIN;
+SET search_path TO staging;
+TRUNCATE kept;
+ROLLBACK;
+CREATE TABLE after_truncate(id INT);
 `, "dev", "public")
 	if err != nil {
 		t.Fatalf("ExtractChangedResources returned error: %v", err)
@@ -63,6 +68,7 @@ CREATE TABLE after_commit(id INT);
 	assertChangedTable(t, summary, "dev", "public", "after_rollback", ChangeKindCreate, false)
 	assertChangedTable(t, summary, "dev", "analytics", "local", ChangeKindCreate, false)
 	assertChangedTable(t, summary, "dev", "public", "after_commit", ChangeKindCreate, false)
+	assertChangedTable(t, summary, "dev", "staging", "after_truncate", ChangeKindCreate, false)
 }
 
 func assertChangedTable(t *testing.T, summary *ChangeSummary, database, schema, name string, kind ChangeKind, affected bool) {

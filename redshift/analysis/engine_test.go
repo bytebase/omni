@@ -201,6 +201,8 @@ func TestEngineQuerySpansCarryTheSearchPathAcrossTheScript(t *testing.T) {
 		{name: "ABORT undoes a SET", script: []string{"SET search_path TO public", "BEGIN", "SET search_path TO s2", "ABORT", "SELECT id FROM t"}, wantSchema: "public"},
 		{name: "ROLLBACK undoes a RESET", script: []string{"SET search_path TO s2", "BEGIN", "RESET search_path", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s2"},
 		{name: "a nested BEGIN keeps the outer transaction", script: []string{"BEGIN", "SET search_path TO s2", "BEGIN", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "TRUNCATE commits its transaction", script: []string{"BEGIN", "SET search_path TO s2", "TRUNCATE t", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "TRUNCATE ends a SET LOCAL", script: []string{"BEGIN", "SET LOCAL search_path TO s2", "TRUNCATE t", "SELECT id FROM t"}, wantSchema: "s1"},
 		{name: "ROLLBACK outside a transaction keeps a SET", script: []string{"SET search_path TO s2", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s2"},
 		{name: "ROLLBACK restores the selected schema", schema: "public", script: []string{"BEGIN", "SET search_path TO s2", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "public"},
 	} {

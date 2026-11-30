@@ -78,7 +78,7 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 		return q.getUnloadQuerySpan(unload, functionStack)
 	}
 	switch node.(type) {
-	case *ast.VariableSetStmt, *ast.TransactionStmt:
+	case *ast.VariableSetStmt, *ast.TransactionStmt, *ast.TruncateStmt:
 		if q.scriptSearchPath != nil {
 			q.scriptSearchPath.changes.Apply(node)
 		}
