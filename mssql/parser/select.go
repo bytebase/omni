@@ -982,7 +982,7 @@ func (p *Parser) parseTargetList() (*nodes.List, error) {
 				}
 				continue
 			}
-			if (p.isIdentLike() && !p.isBareAliasExcluded()) || p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST {
+			if p.isIdentLike() || p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST {
 				// 'alias' = expression takes a string as the alias
 				// (selectColumnOrVariable, TSql160.g).
 				aliasLoc := p.pos()
@@ -1050,7 +1050,7 @@ func (p *Parser) parseTargetList() (*nodes.List, error) {
 		} else if p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST {
 			target.Name = p.cur.Str
 			p.advance()
-		} else if p.isIdentLike() && !p.isBareAliasExcluded() {
+		} else if p.isIdentLike() {
 			aliasLoc := p.pos()
 			target.Name = p.cur.Str
 			p.advance()
@@ -2098,7 +2098,7 @@ func (p *Parser) parseOptionalAlias() string {
 		return name
 	}
 	// Bare alias - accept identifiers and context keywords, but NOT clause/statement keywords
-	if p.isIdentLike() && !p.isSelectClauseIdent() && !p.isBareAliasExcluded() {
+	if p.isIdentLike() && !p.isSelectClauseIdent() {
 		name := p.cur.Str
 		p.advance()
 		return name
@@ -2147,17 +2147,6 @@ func (p *Parser) isSelectClauseIdent() bool {
 	}
 	next := p.peekNext().Type
 	return (next == tokIDENT || isContextKeyword(next)) && p.peekSecond().Type == kwAS
-}
-
-// isBareAliasExcluded returns true if the current token is a context keyword
-// that should NOT be consumed as a bare alias because it starts a new statement
-// or has special meaning at statement boundaries.
-func (p *Parser) isBareAliasExcluded() bool {
-	switch p.cur.Type {
-	case kwGO:
-		return true
-	}
-	return false
 }
 
 // joinHintTokens are the join hints that are keywords, offered as

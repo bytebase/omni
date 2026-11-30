@@ -16,6 +16,7 @@ import (
 
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 	"github.com/bytebase/omni/review"
 	"github.com/bytebase/omni/review/walk"
 	"github.com/bytebase/omni/review/walk/walktest"
@@ -1000,7 +1001,7 @@ func TestWalkThroughBatchesAgainstMSSQL(t *testing.T) {
 		{"a procedure body ends at GO", "CREATE PROCEDURE dbo.p1 AS SELECT 1;\nGO\nCREATE TABLE dbo.t (a int);", true, true},
 		{"a statement after a view", "CREATE VIEW dbo.v1 AS SELECT 1 AS a;\nCREATE TABLE dbo.t (a int);", true, false},
 		{"a GO with a count", "CREATE TABLE dbo.g1 (a int)\nGO 2\nCREATE TABLE dbo.t (a int);", true, false},
-		{"a GO with a comment is no GO", "SELECT 1\nGO -- note\nCREATE TABLE dbo.t (a int);", true, false},
+		{"a GO with a comment", "SELECT 1\nGO -- note\nCREATE TABLE dbo.t (a int);", true, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1041,20 +1042,12 @@ type bytebaseBatch struct {
 // bytebaseBatches splits a change at the lines Bytebase's batcher takes
 // for GO, outside strings and comments, which the cases do not hold.
 //
-// mirrors: mssql/analysis/batch.go — goCommandMatcher
+// mirrors: mssql/analysis/batch.go — buildGoCommand
 func bytebaseBatches(sql string) []bytebaseBatch {
 	var out []bytebaseBatch
 	var cur []string
 	for _, line := range strings.Split(sql, "\n") {
-		if m := goLine.FindStringSubmatch(line); m != nil {
-			n := 1
-			if m[1] != "" {
-				var err error
-				if n, err = strconv.Atoi(m[1]); err != nil || n < 1 {
-					cur = append(cur, line)
-					continue
-				}
-			}
+		if _, n, ok := parser.GoSeparator(strings.TrimLeft(line, " \t")); ok {
 			out = append(out, bytebaseBatch{strings.Join(cur, "\n"), n})
 			cur = nil
 			continue

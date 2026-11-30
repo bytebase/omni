@@ -314,7 +314,7 @@ func (p *Parser) parseOutputSelectList() (*nodes.List, error) {
 			target.Name = p.cur.Str
 			p.advance()
 		} else if p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST ||
-			(p.isIdentLike() && !p.isBareAliasExcluded()) {
+			p.isIdentLike() {
 			target.Name = p.cur.Str
 			p.advance()
 		}

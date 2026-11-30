@@ -293,7 +293,7 @@ func Collect(sql string, cursorOffset int) *CandidateSet {
 		}
 		prevPos := p.cur.Loc
 		p.batchStart = batchStart
-		wasGo := p.cur.Type == kwGO
+		wasGo := p.cur.Type == tokGO
 		p.parseStmt() //nolint:errcheck
 		batchStart = wasGo
 		// If the parser didn't advance (unrecognized token), skip it to avoid

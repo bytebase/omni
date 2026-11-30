@@ -78,21 +78,59 @@ func (p *Parser) leaveSearchCondition() { p.searchCondDepth-- }
 // condition (WHERE-like boolean context).
 func (p *Parser) inSearchCondition() bool { return p.searchCondDepth > 0 }
 
-// Parse parses a T-SQL string into an AST list.
-// Currently supports basic infrastructure; statement dispatch will be
-// implemented incrementally across batches.
+// Parse parses a T-SQL string into an AST list. A GO line ends a batch, and
+// each batch is parsed alone, as SQL Server reads it: its statements end where
+// the batch does, so none reads the GO as a name.
 func Parse(sql string) (*nodes.List, error) {
+	var stmts []nodes.Node
+	start := 0
+	for _, sep := range batchSeparators(sql) {
+		// The batch ends at the line break before its GO line.
+		batch, err := parseBatch(sql, start, max(start, strings.LastIndexByte(sql[:sep.Loc], '\n')))
+		if err != nil {
+			return nil, err
+		}
+		stmts = append(stmts, batch...)
+		stmts = append(stmts, &nodes.GoStmt{Count: int(sep.Ival), Loc: nodes.Loc{Start: sep.Loc, End: sep.End}})
+		start = sep.End
+	}
+	batch, err := parseBatch(sql, start, len(sql))
+	if err != nil {
+		return nil, err
+	}
+	stmts = append(stmts, batch...)
+
+	if len(stmts) == 0 {
+		return &nodes.List{}, nil
+	}
+	return &nodes.List{Items: stmts}, nil
+}
+
+// batchSeparators returns the GO lines of sql.
+func batchSeparators(sql string) []Token {
+	var seps []Token
+	l := NewLexer(sql)
+	for tok := l.NextToken(); tok.Type != tokEOF; tok = l.NextToken() {
+		if tok.Type == tokGO {
+			seps = append(seps, tok)
+		}
+	}
+	return seps
+}
+
+// parseBatch parses the batch sql[start:end], with positions in sql.
+func parseBatch(sql string, start, end int) ([]nodes.Node, error) {
 	p := &Parser{
-		lexer:  NewLexer(sql),
-		source: sql,
+		lexer:  &Lexer{input: sql[:end], pos: start},
+		source: sql[:end],
 	}
 	p.advance()
 
 	var stmts []nodes.Node
-	// A batch begins at the text's start and after each GO: batch
-	// (TSql160.g:158), script (TSql160.g:118). impliedBatch is set while the
-	// batch's first statement is a procedure called by name without EXEC, and
-	// declared holds the variables that batch declares so far.
+	// The batch's first statement may be a procedure called by name without
+	// EXEC: batch (TSql160.g:158), script (TSql160.g:118). impliedBatch is set
+	// while that is so, and declared holds the variables the batch declares so
+	// far.
 	batchStart := true
 	impliedBatch := false
 	declared := map[string]int{}
@@ -132,7 +170,6 @@ func Parse(sql string) (*nodes.List, error) {
 		if first {
 			e, ok := stmt.(*nodes.ExecStmt)
 			impliedBatch = ok && e.Implied
-			declared = map[string]int{}
 		}
 		if treeTooHigh(stmt, p.prev.End-stmtStart) {
 			return nil, nestedTooDeeply(stmtStart)
@@ -144,18 +181,14 @@ func Parse(sql string) (*nodes.List, error) {
 				return nil, p.newParseError(at, "Must declare the scalar variable \""+name+"\".")
 			}
 		}
-		_, batchStart = stmt.(*nodes.GoStmt)
-		if batchStart {
-			// A GO starts a batch, and the next statement is its first.
-			impliedBatch = false
-		}
+		batchStart = false
 		stmts = append(stmts, stmt)
 	}
-
-	if len(stmts) == 0 {
-		return &nodes.List{}, nil
+	// A comment or string left open at the end ends the text without a token.
+	if p.lexer.Err != nil {
+		return nil, p.lexerError()
 	}
-	return &nodes.List{Items: stmts}, nil
+	return stmts, nil
 }
 
 // impliedBatchVariable records the variables stmt declares and returns the
@@ -483,7 +516,7 @@ func (p *Parser) parseStmt() (nodes.StmtNode, error) {
 		return p.parseCloseCursorStmt()
 	case kwDEALLOCATE:
 		return p.parseDeallocateCursorStmt()
-	case kwGO:
+	case tokGO:
 		return p.parseGoStmt()
 	case kwBULK:
 		return p.parseBulkInsertStmt()

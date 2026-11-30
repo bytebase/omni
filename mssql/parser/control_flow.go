@@ -334,7 +334,7 @@ func (p *Parser) parseReturnStmt() (*nodes.ReturnStmt, error) {
 
 	// Optional return expression
 	if p.cur.Type != ';' && p.cur.Type != tokEOF && p.cur.Type != kwEND &&
-		p.cur.Type != kwELSE && p.cur.Type != kwGO {
+		p.cur.Type != kwELSE && p.cur.Type != tokGO {
 		valLoc := p.pos()
 		var err error
 		stmt.Value, err = p.parseExpr()

@@ -272,9 +272,7 @@ func (p *Parser) parseTransEnd() (string, error) {
 	if p.cur.Type == '-' || procIsInteger(p.cur) {
 		return p.parseTransWeirdName()
 	}
-	// GO ends the batch rather than naming the transaction: ROLLBACK
-	// TRANSACTION on a line before GO names none.
-	if p.cur.Type == tokVARIABLE || (p.isIdentLike() && p.cur.Type != kwWITH && p.cur.Type != kwGO) {
+	if p.cur.Type == tokVARIABLE || (p.isIdentLike() && p.cur.Type != kwWITH) {
 		name := p.cur.Str
 		p.advance()
 		return name, nil

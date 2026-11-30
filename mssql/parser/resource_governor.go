@@ -336,7 +336,7 @@ func (p *Parser) parseAlterResourceGovernorStmt() (*nodes.SecurityStmt, error) {
 func (p *Parser) parseResourceGovernorOptions() *nodes.List {
 	var opts []nodes.Node
 
-	for p.cur.Type != ';' && p.cur.Type != tokEOF && p.cur.Type != kwGO {
+	for p.cur.Type != ';' && p.cur.Type != tokEOF && p.cur.Type != tokGO {
 		if p.cur.Type == kwWITH {
 			p.advance()
 			if p.cur.Type == '(' {

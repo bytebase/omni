@@ -226,7 +226,7 @@ func (p *Parser) parseExecStmt() (*nodes.ExecStmt, error) {
 
 	// Arguments
 	if p.cur.Type != ';' && p.cur.Type != tokEOF && p.cur.Type != ')' &&
-		p.cur.Type != kwGO && p.cur.Type != kwEND &&
+		p.cur.Type != tokGO && p.cur.Type != kwEND &&
 		!p.isStatementStart() && !p.isExecWithOption() {
 		args, err := p.parseExecArgList(true)
 		if err != nil {
@@ -685,7 +685,7 @@ func (p *Parser) isStatementStart() bool {
 		kwRETURN, kwBREAK, kwCONTINUE, kwGOTO,
 		kwEXEC, kwEXECUTE, kwPRINT, kwRAISERROR, kwTHROW,
 		kwGRANT, kwREVOKE, kwDENY, kwUSE, kwWAITFOR,
-		kwWITH, kwGO:
+		kwWITH, tokGO:
 		return true
 	}
 	return false
