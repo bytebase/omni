@@ -96,7 +96,7 @@ var migrationRefusals = map[string]string{
 // TestOracle_MigrationConverges applies, for each pair, the plan from A to B
 // to a database holding A and requires TiDB to store what it stores for B
 // (storedSchema). Plans come from catalogs built by Exec and from catalogs
-// loaded from the snapshots Bytebase's sync takes.
+// loaded from the snapshots SyncDatabase takes.
 func TestOracle_MigrationConverges(t *testing.T) {
 	ctr, done := startContainer(t)
 	defer done()

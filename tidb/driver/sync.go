@@ -190,7 +190,8 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 			NON_UNIQUE,
 			INDEX_COMMENT,
 			SUB_PART,
-			EXPRESSION
+			EXPRESSION,
+			IS_VISIBLE
 		FROM information_schema.TIDB_INDEXES
 		WHERE TABLE_SCHEMA = ?
 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX`
@@ -201,7 +202,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 	defer indexRows.Close()
 
 	for indexRows.Next() {
-		var tableName, keyName, comment string
+		var tableName, keyName, comment, isVisible string
 		var columnName, expressionName sql.NullString
 		var position int
 		var nonUnique bool
@@ -215,6 +216,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 			&comment,
 			&subPart,
 			&expressionName,
+			&isVisible,
 		); err != nil {
 			return nil, err
 		}
@@ -235,7 +237,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 				Type:    "BTREE",
 				Unique:  !nonUnique,
 				Primary: keyName == "PRIMARY",
-				Visible: true,
+				Visible: strings.EqualFold(isVisible, "YES"),
 				Comment: comment,
 			}
 		}
@@ -385,7 +387,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		return nil, err
 	}
 
-	var checkClauses map[checkClauseKey]string
+	var checkClauses map[string]string
 	if supportsCheckConstraintTable(version) {
 		checkClauses, err = d.getCheckConstraintClauses(ctx, d.databaseName)
 		if err != nil {
@@ -796,25 +798,23 @@ func (d *Driver) getForeignKeyList(ctx context.Context, databaseName string) (ma
 	return foreignKeysMap, nil
 }
 
-type checkClauseKey struct {
-	table string
-	name  string
-}
-
 type tiflashReplicaInfo struct {
 	replica        int32
 	locationLabels []string
 }
 
-func (d *Driver) getCheckConstraintClauses(ctx context.Context, databaseName string) (map[checkClauseKey]string, error) {
+// getCheckConstraintClauses maps each CHECK constraint's lowercased name to its
+// clause. TiDB lists no CHECK in TABLE_CONSTRAINTS, and v7.5 has no
+// TIDB_CHECK_CONSTRAINTS, but a CHECK name is unique in its schema (3822), so
+// CHECK_CONSTRAINTS alone identifies one.
+func (d *Driver) getCheckConstraintClauses(ctx context.Context, databaseName string) (map[string]string, error) {
 	const checkQuery = `
 		SELECT
-			TABLE_NAME,
 			CONSTRAINT_NAME,
 			CHECK_CLAUSE
-		FROM information_schema.TIDB_CHECK_CONSTRAINTS
+		FROM information_schema.CHECK_CONSTRAINTS
 		WHERE CONSTRAINT_SCHEMA = ?
-		ORDER BY TABLE_NAME, CONSTRAINT_NAME
+		ORDER BY CONSTRAINT_NAME
 	`
 	checkRows, err := d.db.QueryContext(ctx, checkQuery, databaseName)
 	if err != nil {
@@ -822,13 +822,13 @@ func (d *Driver) getCheckConstraintClauses(ctx context.Context, databaseName str
 	}
 	defer checkRows.Close()
 
-	clauses := make(map[checkClauseKey]string)
+	clauses := make(map[string]string)
 	for checkRows.Next() {
-		var tableName, name, clause string
-		if err := checkRows.Scan(&tableName, &name, &clause); err != nil {
+		var name, clause string
+		if err := checkRows.Scan(&name, &clause); err != nil {
 			return nil, err
 		}
-		clauses[checkClauseKey{table: strings.ToLower(tableName), name: strings.ToLower(name)}] = clause
+		clauses[strings.ToLower(name)] = clause
 	}
 	if err := checkRows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", checkQuery, err)
@@ -887,7 +887,7 @@ func isTiDBTableMissingErr(err error) bool {
 	return mysqlErr.Number == 1146 || mysqlErr.Number == 1109
 }
 
-func (d *Driver) populateTableDetailsFromShowCreate(ctx context.Context, databaseName, tableName string, table *metadatapb.TableMetadata, checkClauses map[checkClauseKey]string) error {
+func (d *Driver) populateTableDetailsFromShowCreate(ctx context.Context, databaseName, tableName string, table *metadatapb.TableMetadata, checkClauses map[string]string) error {
 	query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", quoteBacktick(databaseName), quoteBacktick(tableName))
 	var tblCol, createStmt sql.NullString
 	if err := d.db.QueryRowContext(ctx, query).Scan(&tblCol, &createStmt); err != nil {
@@ -918,7 +918,7 @@ func (d *Driver) populateTableDetailsFromShowCreate(ctx context.Context, databas
 		if con == nil || con.Type != tidbast.ConstrCheck {
 			continue
 		}
-		expr := checkClauses[checkClauseKey{table: strings.ToLower(tableName), name: strings.ToLower(con.Name)}]
+		expr := checkClauses[strings.ToLower(con.Name)]
 		if expr == "" && con.Expr != nil {
 			expr = tidbdeparse.Deparse(con.Expr)
 		}
@@ -1029,10 +1029,6 @@ func reconcileIndexesFromShowCreate(table *metadatapb.TableMetadata, constraints
 				continue
 			}
 			switch strings.ToUpper(opt.Name) {
-			case "VISIBLE":
-				idx.Visible = true
-			case "INVISIBLE":
-				idx.Visible = false
 			case "GLOBAL":
 				idx.IsGlobal = true
 			case "LOCAL":

@@ -1178,6 +1178,12 @@ func printIndexClause(buf *strings.Builder, index *metadata.IndexMetadata) error
 		}
 	}
 
+	if !index.Visible {
+		if _, err := fmt.Fprint(buf, " /*!80000 INVISIBLE */"); err != nil {
+			return err
+		}
+	}
+
 	if index.Comment != "" {
 		if _, err := fmt.Fprintf(buf, " COMMENT '%s'", escapeComment(index.Comment)); err != nil {
 			return err

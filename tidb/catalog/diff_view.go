@@ -35,15 +35,20 @@ func viewsOf(c *Catalog) map[objectKey]*View {
 }
 
 // canonicalView is SHOW CREATE VIEW less the definer, with the CHECK OPTION,
-// which TiDB stores but SHOW CREATE VIEW leaves out.
+// which TiDB stores but SHOW CREATE VIEW leaves out. TiDB stores CASCADED for
+// a view written without one, so only LOCAL tells two views apart.
 func canonicalView(v *View) string {
 	definer := v.Definer
 	if definer == "" {
 		definer = "`root`@`%`"
 	}
+	checkOption := strings.ToUpper(v.CheckOption)
+	if checkOption == "CASCADED" {
+		checkOption = ""
+	}
 	return encodeKeyFields(
 		"view", strings.Replace(showCreateView(v), " DEFINER="+formatDefiner(definer), "", 1),
-		"check option", strings.ToUpper(v.CheckOption),
+		"check option", checkOption,
 	)
 }
 

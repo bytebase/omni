@@ -12,7 +12,7 @@ import (
 // diffOraclePairs are pairs of schema scripts. TiDB decides whether a pair
 // is one schema by what it stores (storedSchema), and Diff must agree both
 // ways, on catalogs built by Exec and on catalogs loaded from the snapshots
-// Bytebase's sync takes (syncTiDBSnapshot).
+// SyncDatabase takes (syncTiDBSnapshot).
 //
 // syncDrops names what the snapshot leaves out, for a pair whose difference
 // only that shows: the snapshot path must then find no difference, so the
@@ -36,6 +36,7 @@ var diffOraclePairs = []struct {
 	{name: "linear hash", a: "CREATE TABLE t (a int) PARTITION BY LINEAR HASH (a) PARTITIONS 4", b: "CREATE TABLE t (a int) PARTITION BY HASH (a) PARTITIONS 4"},
 	{name: "auto increment counter", a: "CREATE TABLE t (id int AUTO_INCREMENT PRIMARY KEY) AUTO_INCREMENT=100", b: "CREATE TABLE t (id int AUTO_INCREMENT PRIMARY KEY)"},
 	{name: "check spelling", a: "CREATE TABLE t (a int, CONSTRAINT c CHECK (a>0))", b: "CREATE TABLE t (a int, CONSTRAINT c CHECK (`a` > 0))"},
+	{name: "view cascaded check option", a: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT a FROM t", b: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT a FROM t WITH CASCADED CHECK OPTION"},
 	{name: "view qualifier", a: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT a FROM t", b: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT t.a FROM omni_diff_b.t"},
 	{name: "sequence defaults", a: "CREATE SEQUENCE s", b: "CREATE SEQUENCE s START 1 MINVALUE 1 INCREMENT 1 CACHE 1000 NOCYCLE"},
 	{name: "foreign key backing index", a: "CREATE TABLE p (id int PRIMARY KEY); CREATE TABLE c (id int PRIMARY KEY, pid int, CONSTRAINT fk FOREIGN KEY (pid) REFERENCES p (id))", b: "CREATE TABLE p (id int PRIMARY KEY); CREATE TABLE c (id int PRIMARY KEY, pid int, KEY fk (pid), CONSTRAINT fk FOREIGN KEY (pid) REFERENCES p (id))"},
@@ -52,7 +53,7 @@ var diffOraclePairs = []struct {
 	{name: "added column", a: "CREATE TABLE t (a int)", b: "CREATE TABLE t (a int, b int)"},
 	{name: "key columns", a: "CREATE TABLE t (a int, b int, KEY k (a))", b: "CREATE TABLE t (a int, b int, KEY k (a, b))"},
 	{name: "key uniqueness", a: "CREATE TABLE t (a int, KEY k (a))", b: "CREATE TABLE t (a int, UNIQUE KEY k (a))"},
-	{name: "key visibility", a: "CREATE TABLE t (a int, KEY k (a))", b: "CREATE TABLE t (a int, KEY k (a) INVISIBLE)", syncDrops: "index visibility"},
+	{name: "key visibility", a: "CREATE TABLE t (a int, KEY k (a))", b: "CREATE TABLE t (a int, KEY k (a) INVISIBLE)"},
 	{name: "key comment", a: "CREATE TABLE t (a int, KEY k (a))", b: "CREATE TABLE t (a int, KEY k (a) COMMENT 'c')"},
 	{name: "key prefix", a: "CREATE TABLE t (a varchar(20), KEY k (a))", b: "CREATE TABLE t (a varchar(20), KEY k (a(5)))"},
 	{name: "expression key", a: "CREATE TABLE t (a int, KEY k ((a + 1)))", b: "CREATE TABLE t (a int, KEY k ((a + 2)))"},
@@ -67,9 +68,9 @@ var diffOraclePairs = []struct {
 	{name: "range bound", a: "CREATE TABLE t (a int) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10))", b: "CREATE TABLE t (a int) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (20))"},
 	{name: "foreign key action", a: "CREATE TABLE p (id int PRIMARY KEY); CREATE TABLE c (pid int, CONSTRAINT fk FOREIGN KEY (pid) REFERENCES p (id))", b: "CREATE TABLE p (id int PRIMARY KEY); CREATE TABLE c (pid int, CONSTRAINT fk FOREIGN KEY (pid) REFERENCES p (id) ON DELETE CASCADE)"},
 	{name: "check expression", a: "CREATE TABLE t (a int, CONSTRAINT c CHECK (a > 0))", b: "CREATE TABLE t (a int, CONSTRAINT c CHECK (a > 1))"},
-	{name: "check enforcement", a: "CREATE TABLE t (a int, CONSTRAINT c CHECK (a > 0))", b: "CREATE TABLE t (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED)", syncDrops: "NOT ENFORCED"},
+	{name: "check enforcement", a: "CREATE TABLE t (a int, CONSTRAINT c CHECK (a > 0))", b: "CREATE TABLE t (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED)"},
 	{name: "view body", a: "CREATE TABLE t (a int, b int); CREATE VIEW v AS SELECT a FROM t", b: "CREATE TABLE t (a int, b int); CREATE VIEW v AS SELECT b AS a FROM t"},
-	{name: "view check option", a: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT a FROM t WITH CASCADED CHECK OPTION", b: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT a FROM t WITH LOCAL CHECK OPTION", syncDrops: "view CHECK OPTION"},
+	{name: "view check option", a: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT a FROM t WITH CASCADED CHECK OPTION", b: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT a FROM t WITH LOCAL CHECK OPTION"},
 	{name: "added view", a: "CREATE TABLE t (a int)", b: "CREATE TABLE t (a int); CREATE VIEW v AS SELECT a FROM t"},
 	{name: "sequence increment", a: "CREATE SEQUENCE s", b: "CREATE SEQUENCE s INCREMENT 2"},
 	{name: "sequence cache", a: "CREATE SEQUENCE s", b: "CREATE SEQUENCE s NOCACHE"},
@@ -182,7 +183,7 @@ func loadSnapshot(t *testing.T, meta *metadata.DatabaseSchemaMetadata) *Catalog 
 }
 
 // syncTiDBSnapshotWithSequences is syncTiDBSnapshot with the database's
-// sequences, which Bytebase's sync also reads.
+// sequences, which SyncDatabase also reads.
 func syncTiDBSnapshotWithSequences(t *testing.T, ctr *mysqlContainer, db string) *metadata.DatabaseSchemaMetadata {
 	t.Helper()
 	meta := syncTiDBSnapshot(t, ctr, db)

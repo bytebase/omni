@@ -12,7 +12,12 @@
 | 	id INT PRIMARY KEY,
 | 	x INT NOT NULL,
 | 	CONSTRAINT chk_enf CHECK (x > 0),
-| 	CONSTRAINT chk_ne CHECK (x < 10) NOT ENFORCED
+| 	CONSTRAINT chk_ne CHECK (x < 10) NOT ENFORCED,
+| 	CONSTRAINT chk_and CHECK (x > 0 AND x <> 5),
+| 	KEY k_vis (x),
+| 	KEY k_inv (x) INVISIBLE,
+| 	UNIQUE KEY u_inv (id, x) INVISIBLE,
+| 	KEY k_expr_inv ((x + 1)) INVISIBLE
 | );
 < ok 0 0
 > exec
@@ -42,7 +47,8 @@
 | 			NON_UNIQUE,
 | 			INDEX_COMMENT,
 | 			SUB_PART,
-| 			EXPRESSION
+| 			EXPRESSION,
+| 			IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
@@ -57,6 +63,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | t_chk
@@ -70,6 +77,84 @@
 |
 : null
 : null
+: bytes
+| YES
+< row
+: bytes
+| t_chk
+: bytes
+| k_expr_inv
+: bytes
+| NULL
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: bytes
+| `x` + 1
+: bytes
+| NO
+< row
+: bytes
+| t_chk
+: bytes
+| k_inv
+: bytes
+| x
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| NO
+< row
+: bytes
+| t_chk
+: bytes
+| k_vis
+: bytes
+| x
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+< row
+: bytes
+| t_chk
+: bytes
+| u_inv
+: bytes
+| id
+: int64 1
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| NO
+< row
+: bytes
+| t_chk
+: bytes
+| u_inv
+: bytes
+| x
+: int64 2
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| NO
 < row
 : bytes
 | t_ttl
@@ -83,6 +168,8 @@
 |
 : null
 : null
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -319,29 +406,28 @@
 > query
 |
 | 		SELECT
-| 			TABLE_NAME,
 | 			CONSTRAINT_NAME,
 | 			CHECK_CLAUSE
-| 		FROM information_schema.TIDB_CHECK_CONSTRAINTS
+| 		FROM information_schema.CHECK_CONSTRAINTS
 | 		WHERE CONSTRAINT_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		ORDER BY CONSTRAINT_NAME
 | 	
 : string
 | omni_options_roundtrip
 < result
-< column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "CHECK_CLAUSE" "TEXT" "string"
 < row
 : bytes
-| t_chk
+| chk_and
+: bytes
+| (`x` > 0 and `x` != 5)
+< row
 : bytes
 | chk_enf
 : bytes
 | (`x` > 0)
 < row
-: bytes
-| t_chk
 : bytes
 | chk_ne
 : bytes
@@ -532,8 +618,13 @@
 |   `id` int NOT NULL,
 |   `x` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   KEY `k_vis` (`x`),
+|   KEY `k_inv` (`x`) /*!80000 INVISIBLE */,
+|   UNIQUE KEY `u_inv` (`id`,`x`) /*!80000 INVISIBLE */,
+|   KEY `k_expr_inv` ((`x` + 1)) /*!80000 INVISIBLE */,
 |   CONSTRAINT `chk_enf` CHECK ((`x` > 0)),
-|   CONSTRAINT `chk_ne` CHECK ((`x` < 10)) /*!80016 NOT ENFORCED */
+|   CONSTRAINT `chk_ne` CHECK ((`x` < 10)) /*!80016 NOT ENFORCED */,
+|   CONSTRAINT `chk_and` CHECK ((`x` > 0 and `x` != 5))
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 > query
 | SHOW CREATE TABLE `omni_options_roundtrip`.`t_ttl`
@@ -595,6 +686,11 @@
 |   `id` int NOT NULL,
 |   `x` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   KEY `k_expr_inv` ((`x` + 1)) /*!80000 INVISIBLE */,
+|   KEY `k_inv` (`x`) /*!80000 INVISIBLE */,
+|   KEY `k_vis` (`x`),
+|   UNIQUE KEY `u_inv` (`id`, `x`) /*!80000 INVISIBLE */,
+|   CONSTRAINT `chk_and` CHECK (`x` > 0 and `x` != 5),
 |   CONSTRAINT `chk_enf` CHECK (`x` > 0),
 |   CONSTRAINT `chk_ne` CHECK (`x` < 10) NOT ENFORCED
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
@@ -635,7 +731,8 @@
 | 			NON_UNIQUE,
 | 			INDEX_COMMENT,
 | 			SUB_PART,
-| 			EXPRESSION
+| 			EXPRESSION,
+| 			IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
@@ -650,6 +747,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | t_chk
@@ -663,6 +761,84 @@
 |
 : null
 : null
+: bytes
+| YES
+< row
+: bytes
+| t_chk
+: bytes
+| k_expr_inv
+: bytes
+| NULL
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: bytes
+| `x` + 1
+: bytes
+| NO
+< row
+: bytes
+| t_chk
+: bytes
+| k_inv
+: bytes
+| x
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| NO
+< row
+: bytes
+| t_chk
+: bytes
+| k_vis
+: bytes
+| x
+: int64 1
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+< row
+: bytes
+| t_chk
+: bytes
+| u_inv
+: bytes
+| id
+: int64 1
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| NO
+< row
+: bytes
+| t_chk
+: bytes
+| u_inv
+: bytes
+| x
+: int64 2
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| NO
 < row
 : bytes
 | t_ttl
@@ -676,6 +852,8 @@
 |
 : null
 : null
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -912,29 +1090,28 @@
 > query
 |
 | 		SELECT
-| 			TABLE_NAME,
 | 			CONSTRAINT_NAME,
 | 			CHECK_CLAUSE
-| 		FROM information_schema.TIDB_CHECK_CONSTRAINTS
+| 		FROM information_schema.CHECK_CONSTRAINTS
 | 		WHERE CONSTRAINT_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		ORDER BY CONSTRAINT_NAME
 | 	
 : string
 | omni_options_roundtrip
 < result
-< column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "CHECK_CLAUSE" "TEXT" "string"
 < row
 : bytes
-| t_chk
+| chk_and
+: bytes
+| (`x` > 0 and `x` != 5)
+< row
 : bytes
 | chk_enf
 : bytes
 | (`x` > 0)
 < row
-: bytes
-| t_chk
 : bytes
 | chk_ne
 : bytes
@@ -1125,6 +1302,11 @@
 |   `id` int NOT NULL,
 |   `x` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   KEY `k_expr_inv` ((`x` + 1)) /*!80000 INVISIBLE */,
+|   KEY `k_inv` (`x`) /*!80000 INVISIBLE */,
+|   KEY `k_vis` (`x`),
+|   UNIQUE KEY `u_inv` (`id`,`x`) /*!80000 INVISIBLE */,
+|   CONSTRAINT `chk_and` CHECK ((`x` > 0 and `x` != 5)),
 |   CONSTRAINT `chk_enf` CHECK ((`x` > 0)),
 |   CONSTRAINT `chk_ne` CHECK ((`x` < 10)) /*!80016 NOT ENFORCED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
