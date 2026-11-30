@@ -7,6 +7,7 @@ import (
 
 	"github.com/bytebase/omni/mssql"
 	"github.com/bytebase/omni/mssql/ast"
+	mssqlparser "github.com/bytebase/omni/mssql/parser"
 )
 
 const (
@@ -324,16 +325,11 @@ func unquoteIdentifier(part string) string {
 
 func stripLiteralsAndComments(expression string) string {
 	var out strings.Builder
-	inSingle, inDouble, inBracket, inLine := false, false, false, false
+	inSingle, inDouble, inBracket := false, false, false
 	blockDepth := 0
 	for i := 0; i < len(expression); i++ {
 		ch := expression[i]
 		switch {
-		case inLine:
-			if ch == '\n' {
-				inLine = false
-				out.WriteByte(' ')
-			}
 		case blockDepth > 0:
 			if ch == '/' && i+1 < len(expression) && expression[i+1] == '*' {
 				blockDepth++
@@ -377,8 +373,8 @@ func stripLiteralsAndComments(expression string) string {
 		default:
 			switch {
 			case ch == '-' && i+1 < len(expression) && expression[i+1] == '-':
-				inLine = true
-				i++
+				i = mssqlparser.LineCommentEnd(expression, i) - 1
+				out.WriteByte(' ')
 			case ch == '/' && i+1 < len(expression) && expression[i+1] == '*':
 				blockDepth = 1
 				i++

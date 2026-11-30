@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
+	mssqlparser "github.com/bytebase/omni/mssql/parser"
 )
 
 // DiffAction says what happened to an object between two snapshots.
@@ -1376,10 +1377,7 @@ func canonicalizeSQLExpr(expr string) string {
 			continue
 		}
 		if ch == '-' && i+1 < len(expr) && expr[i+1] == '-' {
-			i += 2
-			for i < len(expr) && expr[i] != '\n' {
-				i++
-			}
+			i = mssqlparser.LineCommentEnd(expr, i)
 			continue
 		}
 		if ch == '/' && i+1 < len(expr) && expr[i+1] == '*' {
@@ -1580,13 +1578,9 @@ func normalizeExpression(expression string) string {
 			continue
 		}
 		if ch == '-' && i+1 < len(expression) && expression[i+1] == '-' {
-			for i < len(expression) && expression[i] != '\n' {
-				out.WriteByte(expression[i])
-				i++
-			}
-			if i < len(expression) {
-				out.WriteByte('\n')
-			}
+			end := mssqlparser.LineCommentEnd(expression, i)
+			out.WriteString(expression[i:end])
+			i = end - 1
 			space = false
 			continue
 		}

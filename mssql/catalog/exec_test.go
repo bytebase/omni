@@ -173,6 +173,9 @@ func TestExecExpressionAndSequenceDiffNormalization(t *testing.T) {
 	require.False(t, expressionsEqual(`!a`, `!b`))
 	require.False(t, expressionsEqual("[X] -- [Y]\n > 0", "[X] - - [Y] > 0"))
 	require.True(t, expressionsEqual("[X] /* comment */ > 0", "[X] > 0"))
+	require.True(t, expressionsEqual("[X] -- comment\r> 0", "[X] > 0"))
+	require.Equal(t, normalizeTriggerBody("SELECT 1 -- c\rFROM  t"), normalizeTriggerBody("SELECT 1 -- c\rfrom t"))
+	require.True(t, isSchemaBound("CREATE VIEW v -- c\rWITH SCHEMABINDING AS SELECT 1 AS a"))
 }
 
 func TestExecReviewRegressions(t *testing.T) {
