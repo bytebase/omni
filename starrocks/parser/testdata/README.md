@@ -53,8 +53,8 @@ agree: `suite:conformance` (281, `TestStarRocksSyntaxConformance`),
 the PRs that added those forms). The 15 `suite:characters` rows, the
 characters no rule of `StarRocksLex.g4` matches, are a group of their own; the
 one that disagreed, `SELECT 1　AS x` with an ideographic space, agrees now that
-omni reads the character as one StarRocks refuses (#1467). The other 475 rows
-are 14 `suite:comments`, 5 `suite:copy-into`, 396 `suite:keywords` and 60
+omni reads the character as one StarRocks refuses (#1467). The other 479 rows
+are 18 `suite:comments`, 5 `suite:copy-into`, 396 `suite:keywords` and 60
 `suite:doris-residue`; all agree. A statement added
 to one is a row with `?` in
 both verdict cells, judged by a recording:

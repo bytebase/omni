@@ -135,6 +135,8 @@ func TestSplit_SemisInStrings(t *testing.T) {
 		{"backtick ident with semi", "SELECT `a;b`;", []Segment{{"SELECT `a;b`", 0, 12}}},
 		{"hex literal", "SELECT X'3B';", []Segment{{"SELECT X'3B'", 0, 12}}},
 		{"bit literal", "SELECT B'1';", []Segment{{"SELECT B'1'", 0, 11}}},
+		{"optimizer hint", "SELECT /*+ a; b */ 1; SELECT 2", []Segment{{"SELECT /*+ a; b */ 1", 0, 20}, {" SELECT 2", 21, 30}}},
+		{"hint ending inside a comment", "SELECT 1 /*+ ; -- */", []Segment{{"SELECT 1 /*+ ; -- */", 0, 20}}},
 	}
 	runSplitCases(t, cases)
 }

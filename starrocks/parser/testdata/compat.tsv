@@ -13670,6 +13670,10 @@ reject	reject	engine	suite:comments	SELECT /*+ x */ 1 /*+ y
 accept	accept	engine	suite:comments	SELECT /*+ SET_VAR(query_timeout=10) */ 1
 accept	accept	engine	suite:comments	SELECT 1 /*+ x -- y */
 accept	accept	engine	suite:comments	SELECT 1 /*+ x /* y */
+accept	accept	engine	suite:comments	SELECT 1 /*+ ; */
+accept	accept	engine	suite:comments	SELECT 1 /*+ ; -- */
+accept	accept	engine	suite:comments	SELECT /*+ SET_VAR(query_timeout=10); */ 1
+reject	reject	engine	suite:comments	SELECT 1; /*+ x; SELECT 2
 reject	reject	engine	suite:copy-into	COPY INTO t FROM @stage
 reject	reject	engine	suite:copy-into	COPY INTO t FROM 'stage/path'
 reject	reject	engine	suite:copy-into	COPY INTO t FROM @stage PROPERTIES ("k"="v")
