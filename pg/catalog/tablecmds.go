@@ -659,6 +659,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// or registering the relation.
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (StorePartitionKey)
 	var partInfo *PartitionInfo
+	var keyExprs []nodes.Node
 	if stmt.Partspec != nil {
 		ps := stmt.Partspec
 		strategy := byte(0)
@@ -693,6 +694,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					}
 					// Expression partition key — store attnum=0 (PG convention).
 					keyAttNums = append(keyAttNums, 0)
+					keyExprs = append(keyExprs, pe.Expr)
 					continue
 				}
 				idx, exists := colByName[pe.Name]
@@ -837,6 +839,16 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	rollbackRelation := func() {
 		c.removeRelation(schema, relName, rel)
 		cleanupCreatedSeqs()
+	}
+	// An expression key the analyzer cannot read keeps no text, as before, and
+	// the PARTITION BY it would print is left out.
+	for _, expr := range keyExprs {
+		analyzed, err := c.AnalyzeStandaloneExpr(expr, rel)
+		if err != nil {
+			partInfo.KeyExprs = nil
+			break
+		}
+		partInfo.KeyExprs = append(partInfo.KeyExprs, c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, true))
 	}
 
 	// Store partition bound (PARTITION OF ... FOR VALUES clause).

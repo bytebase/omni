@@ -495,8 +495,19 @@ func formatPartitionByClause(rel *Relation) string {
 		return ""
 	}
 
-	// Resolve key column names from attnums.
-	keyCols := columnAttnumsToQuotedNames(rel, pi.KeyAttNums)
+	keyCols := make([]string, 0, len(pi.KeyAttNums))
+	exprs := pi.KeyExprs
+	for _, attnum := range pi.KeyAttNums {
+		if attnum != 0 {
+			keyCols = append(keyCols, columnAttnumsToQuotedNames(rel, []int16{attnum})...)
+			continue
+		}
+		if len(exprs) == 0 {
+			return ""
+		}
+		keyCols = append(keyCols, "("+exprs[0]+")")
+		exprs = exprs[1:]
+	}
 	if len(keyCols) == 0 {
 		return ""
 	}

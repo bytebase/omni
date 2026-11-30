@@ -48,8 +48,9 @@ func TestCheckConstraintNotValidFormatNormalMode(t *testing.T) {
 	result, err := DatabaseDefinition(metadata, DefinitionOptions{})
 	require.NoError(t, err)
 
-	// Verify the CHECK constraint is output correctly in the CREATE TABLE statement
-	assert.Contains(t, result, `CONSTRAINT "default_branch_protection_defaults_size_constraint" CHECK (octet_length(default_branch_protection_defaults::text) <= 1024) NOT VALID`)
+	// CREATE TABLE validates every CHECK it declares, so a NOT VALID one is added after it.
+	assert.Contains(t, result, `ALTER TABLE "public"."namespace_settings" ADD CONSTRAINT "default_branch_protection_defaults_size_constraint" CHECK (octet_length(default_branch_protection_defaults::text) <= 1024) NOT VALID;`)
+	assert.NotContains(t, result, `CONSTRAINT "default_branch_protection_defaults_size_constraint" CHECK (octet_length(default_branch_protection_defaults::text) <= 1024) NOT VALID,`)
 
 	// Additional validation: ensure NOT VALID is outside parentheses (not inside extra parentheses)
 	assert.NotContains(t, result, ") NOT VALID)", "NOT VALID should not be inside closing parenthesis")
@@ -1468,4 +1469,70 @@ func TestDatabaseDefinitionRelationEdgesDeterministic(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, first, got)
 	}
+}
+
+func TestDatabaseDefinitionIdentityCycle(t *testing.T) {
+	metadata := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{{
+			Name:    "t",
+			Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", IdentityGeneration: metadatapb.ColumnMetadata_ALWAYS}},
+		}},
+		Sequences: []*metadatapb.SequenceMetadata{{
+			Name: "t_id_seq", DataType: "integer", Start: "7", Increment: "3", MinValue: "5", MaxValue: "500",
+			CacheSize: "4", Cycle: true, OwnerTable: "t", OwnerColumn: "id",
+		}},
+	}}}
+	result, err := DatabaseDefinition(metadata, DefinitionOptions{})
+	require.NoError(t, err)
+	assert.Contains(t, result, "    CACHE 4\n    CYCLE\n);")
+}
+
+func TestDatabaseDefinitionViewColumnCommentsAndCheckOption(t *testing.T) {
+	metadata := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name:   "public",
+		Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer"}}}},
+		Views: []*metadatapb.ViewMetadata{{
+			Name:        "v",
+			Definition:  " SELECT id\n   FROM t\n  WHERE (id > 0);",
+			CheckOption: "LOCAL",
+			Columns:     []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Comment: "the id's view"}},
+		}},
+		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{
+			Name:       "mv",
+			Definition: " SELECT id\n   FROM t;",
+			Columns:    []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Comment: "mv id"}},
+		}},
+	}}}
+	result, err := DatabaseDefinition(metadata, DefinitionOptions{})
+	require.NoError(t, err)
+	assert.Contains(t, result, "  WHERE (id > 0)\n  WITH LOCAL CHECK OPTION;")
+	assert.Contains(t, result, `COMMENT ON COLUMN "public"."v"."id" IS 'the id''s view';`)
+	assert.Contains(t, result, `COMMENT ON COLUMN "public"."mv"."id" IS 'mv id';`)
+
+	sdl, err := DatabaseDefinition(metadata, DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	assert.Contains(t, sdl, "  WITH LOCAL CHECK OPTION")
+}
+
+func TestDatabaseDefinitionKeepsOpclassSchema(t *testing.T) {
+	metadata := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{{
+			Name:    "t",
+			Columns: []*metadatapb.ColumnMetadata{{Name: "v", Type: "text"}},
+			Indexes: []*metadatapb.IndexMetadata{{
+				Name:            "t_trgm",
+				Expressions:     []string{"v"},
+				Descending:      []bool{false},
+				Type:            "gin",
+				OpclassNames:    []string{"gin_trgm_ops"},
+				OpclassDefaults: []bool{false},
+				Definition:      "CREATE INDEX t_trgm ON public.t USING gin (v ext.gin_trgm_ops)",
+			}},
+		}},
+	}}}
+	result, err := DatabaseDefinition(metadata, DefinitionOptions{})
+	require.NoError(t, err)
+	assert.Contains(t, result, `USING GIN (v "ext"."gin_trgm_ops");`)
 }

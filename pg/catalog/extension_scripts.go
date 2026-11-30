@@ -730,7 +730,7 @@ CREATE FUNCTION g_int_picksplit(internal, internal) RETURNS internal AS 'g_int_p
 CREATE FUNCTION g_int_same(integer[], integer[], internal) RETURNS internal AS 'g_int_same' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 
 CREATE OPERATOR CLASS gist__int_ops DEFAULT FOR TYPE integer[] USING gist AS OPERATOR 3 &&, OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, FUNCTION 1 g_int_consistent(internal, integer[], smallint, oid, internal);
-CREATE OPERATOR CLASS gin__int_ops DEFAULT FOR TYPE integer[] USING gin AS OPERATOR 3 &&, OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, FUNCTION 1 ginint4_queryextract(integer[], internal, smallint, internal, internal, internal, internal);
+CREATE OPERATOR CLASS gin__int_ops FOR TYPE integer[] USING gin AS OPERATOR 3 &&, OPERATOR 6 =, OPERATOR 7 @>, OPERATOR 8 <@, FUNCTION 1 ginint4_queryextract(integer[], internal, smallint, internal, internal, internal, internal);
 `
 
 // pgTrgmSQL is the DDL subset for the pg_trgm extension.
@@ -774,7 +774,7 @@ CREATE FUNCTION gin_extract_value_trgm(text, internal) RETURNS internal AS 'gin_
 CREATE FUNCTION gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal) RETURNS internal AS 'gin_extract_query_trgm' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 CREATE FUNCTION gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal) RETURNS boolean AS 'gin_trgm_consistent' LANGUAGE C STRICT IMMUTABLE PARALLEL SAFE;
 
-CREATE OPERATOR CLASS gist_trgm_ops DEFAULT FOR TYPE text USING gist AS OPERATOR 1 %, FUNCTION 1 gtrgm_consistent(internal, text, smallint, oid, internal), STORAGE gtrgm;
+CREATE OPERATOR CLASS gist_trgm_ops FOR TYPE text USING gist AS OPERATOR 1 %, FUNCTION 1 gtrgm_consistent(internal, text, smallint, oid, internal), STORAGE gtrgm;
 CREATE OPERATOR CLASS gin_trgm_ops FOR TYPE text USING gin AS OPERATOR 1 %, FUNCTION 1 gin_extract_value_trgm(text, internal);
 `
 

@@ -715,8 +715,12 @@ func TestCreateExtension_Intarray(t *testing.T) {
 	if gin == nil {
 		t.Fatal("expected gin access method")
 	}
-	if opc := c.opClassByKey[opClassKey{amOID: gin.OID, typeOID: INT4ARRAYOID}]; opc == nil || opc.Name != "gin__int_ops" {
-		t.Fatalf("expected default gin__int_ops opclass, got %#v", opc)
+	// _int--1.2.sql declares gin__int_ops without DEFAULT.
+	if opc := c.opClassByKey[opClassKey{amOID: gin.OID, typeOID: INT4ARRAYOID}]; opc != nil {
+		t.Fatalf("expected no default opclass, got %q", opc.Name)
+	}
+	if _, err := c.lookupOpClass(gin, "", "gin__int_ops"); err != nil {
+		t.Fatalf("expected gin__int_ops opclass: %v", err)
 	}
 }
 
@@ -733,8 +737,12 @@ func TestCreateExtension_PgTrgm(t *testing.T) {
 	if gist == nil {
 		t.Fatal("expected gist access method")
 	}
-	if opc := c.opClassByKey[opClassKey{amOID: gist.OID, typeOID: TEXTOID}]; opc == nil || opc.Name != "gist_trgm_ops" {
-		t.Fatalf("expected default gist_trgm_ops opclass, got %#v", opc)
+	// pg_trgm--1.3.sql declares gist_trgm_ops without DEFAULT.
+	if opc := c.opClassByKey[opClassKey{amOID: gist.OID, typeOID: TEXTOID}]; opc != nil {
+		t.Fatalf("expected no default opclass, got %q", opc.Name)
+	}
+	if _, err := c.lookupOpClass(gist, "", "gist_trgm_ops"); err != nil {
+		t.Fatalf("expected gist_trgm_ops opclass: %v", err)
 	}
 }
 
@@ -977,4 +985,18 @@ func assertDefaultOpClass(t *testing.T, c *Catalog, amName string, typeOID uint3
 	if opc == nil || opc.Name != className {
 		t.Fatalf("expected default %s opclass for type %d using %s, got %#v", className, typeOID, amName, opc)
 	}
+}
+
+// TestCreateExtensionTrgmAfterBtreeGist checks that pg_trgm installs beside
+// btree_gist: both declare a GiST operator class for text, and only
+// btree_gist's is the default, as pg_trgm--1.3.sql and btree_gist--1.2.sql
+// declare them.
+func TestCreateExtensionTrgmAfterBtreeGist(t *testing.T) {
+	c := New()
+	execSQL(t, c, `CREATE EXTENSION btree_gist;`)
+	execSQL(t, c, `CREATE EXTENSION pg_trgm;`)
+	execSQL(t, c, `CREATE EXTENSION intarray;`)
+	execSQL(t, c, `CREATE TABLE t (v text, a integer[]);`)
+	execSQL(t, c, `CREATE INDEX t_v_trgm ON t USING gist (v gist_trgm_ops);`)
+	execSQL(t, c, `CREATE INDEX t_v ON t USING gist (v);`)
 }

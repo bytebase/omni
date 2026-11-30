@@ -249,6 +249,22 @@
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
 | ALTER TABLE app.customer ADD COLUMN moods app.mood[];
 |
+| -- Shapes a dump lost before: a CHECK added NOT VALID, an identity that
+| -- cycles, view and materialized view column comments, a LOCAL check option,
+| -- an interval's fields, and an operator class in its extension's own schema.
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID;
+| CREATE TABLE app.ticket (
+|     id integer GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     waited interval day to second(3),
+|     note text
+| );
+| COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
+| COMMENT ON COLUMN app.order_totals.total IS 'summed';
+| CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE SCHEMA trgm;
+| CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+|
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
 |     EXECUTE FUNCTION audit.on_ddl();
@@ -1254,6 +1270,100 @@
 : int64 4294967749
 < row
 : int64 4294967750
+< row
+: int64 4294967751
+< row
+: int64 4294967752
+< row
+: int64 4294967753
+< row
+: int64 4294967754
+< row
+: int64 4294967755
+< row
+: int64 4294967756
+< row
+: int64 4294967757
+< row
+: int64 4294967758
+< row
+: int64 4294967759
+< row
+: int64 4294967760
+< row
+: int64 4294967761
+< row
+: int64 4294967762
+< row
+: int64 4294967763
+< row
+: int64 4294967764
+< row
+: int64 4294967765
+< row
+: int64 4294967766
+< row
+: int64 4294967767
+< row
+: int64 4294967768
+< row
+: int64 4294967769
+< row
+: int64 4294967770
+< row
+: int64 4294967771
+< row
+: int64 4294967772
+< row
+: int64 4294967773
+< row
+: int64 4294967774
+< row
+: int64 4294967775
+< row
+: int64 4294967776
+< row
+: int64 4294967777
+< row
+: int64 4294967778
+< row
+: int64 4294967779
+< row
+: int64 4294967780
+< row
+: int64 4294967781
+< row
+: int64 4294967782
+< row
+: int64 4294967783
+< row
+: int64 4294967784
+< row
+: int64 4294967785
+< row
+: int64 4294967786
+< row
+: int64 4294967787
+< row
+: int64 4294967788
+< row
+: int64 4294967789
+< row
+: int64 4294967790
+< row
+: int64 4294967791
+< row
+: int64 4294967792
+< row
+: int64 4294967793
+< row
+: int64 4294967794
+< row
+: int64 4294967795
+< row
+: int64 4294967796
+< row
+: int64 4294967797
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -1270,14 +1380,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967751
+: int64 4294967798
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294967752
+: int64 4294967799
 : string
 | app
 : string
@@ -1285,7 +1395,7 @@
 : string
 | the application
 < row
-: int64 4294967753
+: int64 4294967800
 : string
 | audit
 : string
@@ -1299,6 +1409,13 @@
 | pg_database_owner
 : string
 | standard public schema
+< row
+: int64 4294967801
+: string
+| trgm
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -1323,6 +1440,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -1361,6 +1480,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -1385,6 +1505,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -1412,6 +1533,7 @@
 | Value
 : string
 | text
+: null
 : null
 : null
 : null
@@ -1446,6 +1568,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -1476,6 +1599,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -1505,6 +1629,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -1536,6 +1661,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -1562,6 +1688,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -1596,6 +1723,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -1626,6 +1754,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -1652,6 +1781,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -1686,6 +1816,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -1712,6 +1843,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -1746,6 +1878,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -1772,6 +1905,7 @@
 | during
 : string
 | tstzrange
+: null
 : null
 : null
 : null
@@ -1806,6 +1940,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -1832,6 +1967,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -1866,6 +2002,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -1896,6 +2033,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 2
 : null
@@ -1928,6 +2066,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -1955,6 +2094,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -1991,6 +2131,7 @@
 : null
 : null
 : null
+: null
 : int64 5
 : null
 : string
@@ -2019,6 +2160,7 @@
 | mood
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -2054,6 +2196,7 @@
 : null
 : null
 : null
+: null
 : int64 7
 : null
 : string
@@ -2080,6 +2223,7 @@
 | tags
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -2115,6 +2259,7 @@
 : null
 : null
 : null
+: null
 : int64 9
 : null
 : string
@@ -2145,6 +2290,7 @@
 : null
 : null
 : null
+: null
 : int64 10
 : null
 : string
@@ -2171,6 +2317,7 @@
 | doc
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -2206,6 +2353,7 @@
 : int64 12
 : int64 2
 : null
+: null
 : int64 12
 : string
 | 0
@@ -2235,6 +2383,7 @@
 | double precision
 : null
 : int64 53
+: null
 : null
 : null
 : int64 13
@@ -2267,6 +2416,7 @@
 : int64 24
 : null
 : null
+: null
 : int64 14
 : null
 : string
@@ -2297,6 +2447,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 15
 : null
 : string
@@ -2323,6 +2474,7 @@
 | flag
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -2358,6 +2510,7 @@
 : null
 : null
 : int64 3
+: null
 : int64 17
 : string
 | now()
@@ -2389,6 +2542,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 18
 : null
 : string
@@ -2419,6 +2573,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 19
 : null
 : string
@@ -2449,6 +2604,7 @@
 : null
 : null
 : int64 2
+: null
 : int64 20
 : null
 : string
@@ -2479,6 +2635,8 @@
 : null
 : null
 : int64 1
+: string
+| interval(1)
 : int64 21
 : null
 : string
@@ -2506,6 +2664,7 @@
 : string
 | bit
 : int64 3
+: null
 : null
 : null
 : null
@@ -2539,6 +2698,7 @@
 : null
 : null
 : null
+: null
 : int64 23
 : null
 : string
@@ -2565,6 +2725,7 @@
 | ip
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -2599,6 +2760,7 @@
 : null
 : null
 : null
+: null
 : int64 25
 : null
 : string
@@ -2625,6 +2787,7 @@
 | pt
 : string
 | point
+: null
 : null
 : null
 : null
@@ -2659,6 +2822,7 @@
 : null
 : null
 : null
+: null
 : int64 27
 : null
 : string
@@ -2689,6 +2853,7 @@
 : null
 : null
 : null
+: null
 : int64 28
 : null
 : string
@@ -2715,6 +2880,7 @@
 | raw
 : string
 | bytea
+: null
 : null
 : null
 : null
@@ -2750,6 +2916,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 30
 : string
 | nextval('app.counter'::regclass)
@@ -2781,6 +2948,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 31
 : string
 | nextval('app.owned_seq'::regclass)
@@ -2808,6 +2976,7 @@
 | full_name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2843,6 +3012,7 @@
 : null
 : null
 : null
+: null
 : int64 33
 : null
 : string
@@ -2873,6 +3043,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 34
 : null
 : string
@@ -2899,6 +3070,7 @@
 | moods
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -2933,6 +3105,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -2959,6 +3132,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2990,6 +3164,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -3024,6 +3199,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -3050,6 +3226,7 @@
 | breed
 : string
 | text
+: null
 : null
 : null
 : null
@@ -3083,6 +3260,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -3114,6 +3292,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -3129,7 +3308,8 @@
 : string
 | text
 : null
-: null
+: string
+| the customer's name
 : string
 | []
 < row
@@ -3145,6 +3325,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -3175,6 +3356,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -3205,6 +3387,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -3235,6 +3418,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -3265,6 +3449,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -3294,6 +3479,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -3325,6 +3511,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -3351,6 +3538,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -3385,6 +3573,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -3414,6 +3603,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -3445,6 +3635,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -3471,6 +3662,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -3505,6 +3697,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -3534,6 +3727,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -3565,6 +3759,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -3591,6 +3786,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -3625,6 +3821,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -3654,6 +3851,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -3685,6 +3883,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -3711,6 +3910,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -3744,6 +3944,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : null
@@ -3775,6 +3976,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -3805,6 +4007,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -3834,6 +4037,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -3865,6 +4069,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -3894,6 +4099,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -3925,6 +4131,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -3938,6 +4145,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -3954,6 +4223,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -3985,6 +4255,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -3999,7 +4270,8 @@
 : string
 | numeric
 : null
-: null
+: string
+| summed
 : string
 | []
 < row
@@ -4014,6 +4286,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : string
@@ -4046,6 +4319,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -4076,6 +4350,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 3
 : null
 : string
@@ -4102,6 +4377,7 @@
 | total
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -4136,6 +4412,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4165,6 +4442,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -4196,6 +4474,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -4225,6 +4504,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -4256,6 +4536,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -4286,6 +4567,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : string
 | nextval('app.seq_owner_id_seq'::regclass)
@@ -4313,6 +4595,7 @@
 | payload
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4347,6 +4630,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4377,6 +4661,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -4407,6 +4692,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4433,6 +4719,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4467,6 +4754,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4497,7 +4785,103 @@
 : null
 : null
 : null
+: null
 : int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| waited
+: string
+| interval
+: null
+: null
+: null
+: int64 3
+: string
+| interval day to second(3)
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| interval
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 3
 : null
 : string
 |
@@ -4523,6 +4907,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4558,6 +4943,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4584,6 +4970,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4618,6 +5005,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4648,6 +5036,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -4674,6 +5063,7 @@
 | note
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4708,6 +5098,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4738,6 +5129,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -4765,6 +5157,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4798,6 +5191,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -4952,7 +5346,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -5136,7 +5534,8 @@
 : string
 | {t}
 : bool true
-: null
+: string
+| one account per email
 : string
 | 0
 < row
@@ -5577,6 +5976,29 @@
 : null
 : string
 | 0 0
+< row
+: string
+| app
+: string
+| ticket
+: string
+| ticket_note_trgm
+: string
+| gin
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops)
+: string
+| {note}
+: string
+| {gin_trgm_ops}
+: string
+| {f}
+: bool false
+: null
+: string
+| 0
 > query
 |
 | 	SELECT
@@ -5599,7 +6021,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967754
+: int64 4294967802
 : string
 | app
 : string
@@ -5611,7 +6033,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294967755
+: int64 4294967803
 : string
 | app
 : string
@@ -5741,6 +6163,16 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+< row
+: string
+| app
+: string
+| orders
+: string
+| orders_total_check
+: string
+| CHECK (total >= 0::numeric) NOT VALID
+: null
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -5890,7 +6322,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967756
+: int64 4294967804
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -5916,7 +6348,7 @@
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
 < row
-: int64 4294967757
+: int64 4294967805
 : string
 | Mixed Case
 : string
@@ -5928,7 +6360,7 @@
 : string
 | postgres
 < row
-: int64 4294967758
+: int64 4294967806
 : string
 | app
 : string
@@ -5940,7 +6372,7 @@
 : string
 | postgres
 < row
-: int64 4294967759
+: int64 4294967807
 : string
 | app
 : string
@@ -5952,7 +6384,7 @@
 : string
 | postgres
 < row
-: int64 4294967760
+: int64 4294967808
 : string
 | app
 : string
@@ -5964,7 +6396,7 @@
 : string
 | postgres
 < row
-: int64 4294967761
+: int64 4294967809
 : string
 | app
 : string
@@ -5976,7 +6408,7 @@
 : string
 | postgres
 < row
-: int64 4294967762
+: int64 4294967810
 : string
 | app
 : string
@@ -5988,7 +6420,7 @@
 : string
 | postgres
 < row
-: int64 4294967763
+: int64 4294967811
 : string
 | app
 : string
@@ -6001,7 +6433,7 @@
 : string
 | corpus_owner
 < row
-: int64 4294967764
+: int64 4294967812
 : string
 | app
 : string
@@ -6013,7 +6445,7 @@
 : string
 | postgres
 < row
-: int64 4294967765
+: int64 4294967813
 : string
 | app
 : string
@@ -6025,7 +6457,7 @@
 : string
 | postgres
 < row
-: int64 4294967766
+: int64 4294967814
 : string
 | app
 : string
@@ -6037,7 +6469,7 @@
 : string
 | postgres
 < row
-: int64 4294967767
+: int64 4294967815
 : string
 | app
 : string
@@ -6049,7 +6481,7 @@
 : string
 | postgres
 < row
-: int64 4294967768
+: int64 4294967816
 : string
 | app
 : string
@@ -6061,7 +6493,7 @@
 : string
 | postgres
 < row
-: int64 4294967769
+: int64 4294967817
 : string
 | app
 : string
@@ -6073,7 +6505,7 @@
 : string
 | postgres
 < row
-: int64 4294967770
+: int64 4294967818
 : string
 | app
 : string
@@ -6085,7 +6517,7 @@
 : string
 | postgres
 < row
-: int64 4294967771
+: int64 4294967819
 : string
 | app
 : string
@@ -6097,7 +6529,19 @@
 : string
 | postgres
 < row
-: int64 4294967772
+: int64 4294967820
+: string
+| app
+: string
+| ticket
+: int64 8192
+: int64 16384
+: int64 0
+: null
+: string
+| postgres
+< row
+: int64 4294967821
 : string
 | audit
 : string
@@ -6109,7 +6553,7 @@
 : string
 | postgres
 < row
-: int64 4294967773
+: int64 4294967822
 : string
 | public
 : string
@@ -6121,7 +6565,7 @@
 : string
 | postgres
 < row
-: int64 4294967774
+: int64 4294967823
 : string
 | public
 : string
@@ -6348,7 +6792,8 @@
 | remote
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -6362,8 +6807,9 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 < row
-: int64 4294967775
+: int64 4294967824
 : string
 | app
 : string
@@ -6373,8 +6819,10 @@
 |     name
 |    FROM app.customer;
 : null
+: string
+| CASCADED
 < row
-: int64 4294967776
+: int64 4294967825
 : string
 | app
 : string
@@ -6388,8 +6836,23 @@
 |   WHERE (c.mood = 'happy'::app.mood);
 : string
 | happy ones
+: null
 < row
-: int64 4294967777
+: int64 4294967826
+: string
+| app
+: string
+| open_tickets
+: string
+|  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (note IS NOT NULL);
+: null
+: string
+| LOCAL
+< row
+: int64 4294967827
 : string
 | app
 : string
@@ -6398,8 +6861,9 @@
 |  SELECT id
 |    FROM app.customer;
 : null
+: null
 < row
-: int64 4294967778
+: int64 4294967828
 : string
 | app
 : string
@@ -6408,8 +6872,9 @@
 |  SELECT name
 |    FROM app.happy_customer;
 : null
+: null
 < row
-: int64 4294967779
+: int64 4294967829
 : string
 | public
 : string
@@ -6417,6 +6882,7 @@
 : string
 |  SELECT count(*) AS n
 |    FROM public.z_source;
+: null
 : null
 > query
 |
@@ -6507,6 +6973,29 @@
 | orders
 : string
 | total
+> query ^
+: string
+| app
+: string
+| open_tickets
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
 > query ^
 : string
 | app
@@ -6656,7 +7145,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967780
+: int64 4294967830
 : string
 | app
 : string
@@ -7192,40 +7681,52 @@
 : int64 4294967742
 : int64 0
 < row
-: int64 4294967781
+: int64 4294967831
 : int64 0
 < row
-: int64 4294967781
+: int64 4294967831
 : int64 0
 < row
-: int64 4294967782
+: int64 4294967832
 : int64 0
 < row
-: int64 4294967782
+: int64 4294967832
 : int64 0
 < row
-: int64 4294967783
+: int64 4294967833
 : int64 0
 < row
-: int64 4294967783
+: int64 4294967833
 : int64 0
 < row
-: int64 4294967784
+: int64 4294967834
 : int64 0
 < row
-: int64 4294967784
+: int64 4294967834
 : int64 0
 < row
-: int64 4294967784
+: int64 4294967834
 : int64 0
 < row
-: int64 4294967785
+: int64 4294967835
 : int64 0
 < row
-: int64 4294967785
+: int64 4294967835
 : int64 0
 < row
-: int64 4294967785
+: int64 4294967835
+: int64 0
+< row
+: int64 4294967769
+: int64 0
+< row
+: int64 4294967770
+: int64 0
+< row
+: int64 4294967778
+: int64 0
+< row
+: int64 4294967779
 : int64 0
 > query
 |
@@ -7264,7 +7765,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967786
+: int64 4294967836
 : string
 | app
 : string
@@ -7281,7 +7782,7 @@
 : string
 | adds integers
 < row
-: int64 4294967787
+: int64 4294967837
 : string
 | app
 : string
@@ -7297,7 +7798,7 @@
 |
 : null
 < row
-: int64 4294967788
+: int64 4294967838
 : string
 | app
 : string
@@ -7313,7 +7814,7 @@
 |
 : null
 < row
-: int64 4294967789
+: int64 4294967839
 : string
 | app
 : string
@@ -7330,7 +7831,7 @@
 |
 : null
 < row
-: int64 4294967790
+: int64 4294967840
 : string
 | app
 : string
@@ -7349,7 +7850,7 @@
 |
 : null
 < row
-: int64 4294967791
+: int64 4294967841
 : string
 | app
 : string
@@ -7367,7 +7868,7 @@
 |
 : null
 < row
-: int64 4294967792
+: int64 4294967842
 : string
 | app
 : string
@@ -7387,7 +7888,7 @@
 |
 : null
 < row
-: int64 4294967793
+: int64 4294967843
 : string
 | audit
 : string
@@ -12126,6 +12627,502 @@
 | AS '$libdir/btree_gist', $function$tstz_dist$function$
 |
 : null
+< row
+: int64 4294967783
+: string
+| trgm
+: string
+| gin_extract_query_trgm
+: string
+| text, internal, smallint, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$
+|
+: null
+< row
+: int64 4294967782
+: string
+| trgm
+: string
+| gin_extract_value_trgm
+: string
+| text, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_value_trgm(text, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_value_trgm$function$
+|
+: null
+< row
+: int64 4294967784
+: string
+| trgm
+: string
+| gin_trgm_consistent
+: string
+| internal, smallint, text, integer, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_consistent$function$
+|
+: null
+< row
+: int64 4294967787
+: string
+| trgm
+: string
+| gin_trgm_triconsistent
+: string
+| internal, smallint, text, integer, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)
+|  RETURNS "char"
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_triconsistent$function$
+|
+: null
+< row
+: int64 4294967774
+: string
+| trgm
+: string
+| gtrgm_compress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_compress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_compress$function$
+|
+: null
+< row
+: int64 4294967772
+: string
+| trgm
+: string
+| gtrgm_consistent
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_consistent(internal, text, smallint, oid, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_consistent$function$
+|
+: null
+< row
+: int64 4294967775
+: string
+| trgm
+: string
+| gtrgm_decompress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_decompress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_decompress$function$
+|
+: null
+< row
+: int64 4294967773
+: string
+| trgm
+: string
+| gtrgm_distance
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_distance(internal, text, smallint, oid, internal)
+|  RETURNS double precision
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_distance$function$
+|
+: null
+< row
+: int64 4294967769
+: string
+| trgm
+: string
+| gtrgm_in
+: string
+| cstring
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_in(cstring)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_in$function$
+|
+: null
+< row
+: int64 4294967797
+: string
+| trgm
+: string
+| gtrgm_options
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_options(internal)
+|  RETURNS void
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE
+| AS '$libdir/pg_trgm', $function$gtrgm_options$function$
+|
+: null
+< row
+: int64 4294967770
+: string
+| trgm
+: string
+| gtrgm_out
+: string
+| trgm.gtrgm
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_out(trgm.gtrgm)
+|  RETURNS cstring
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_out$function$
+|
+: null
+< row
+: int64 4294967776
+: string
+| trgm
+: string
+| gtrgm_penalty
+: string
+| internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_penalty(internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_penalty$function$
+|
+: null
+< row
+: int64 4294967777
+: string
+| trgm
+: string
+| gtrgm_picksplit
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_picksplit(internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_picksplit$function$
+|
+: null
+< row
+: int64 4294967779
+: string
+| trgm
+: string
+| gtrgm_same
+: string
+| trgm.gtrgm, trgm.gtrgm, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_same$function$
+|
+: null
+< row
+: int64 4294967778
+: string
+| trgm
+: string
+| gtrgm_union
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_union(internal, internal)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_union$function$
+|
+: null
+< row
+: int64 4294967751
+: string
+| trgm
+: string
+| set_limit
+: string
+| real
+: string
+| CREATE OR REPLACE FUNCTION trgm.set_limit(real)
+|  RETURNS real
+|  LANGUAGE c
+|  STRICT
+| AS '$libdir/pg_trgm', $function$set_limit$function$
+|
+: null
+< row
+: int64 4294967752
+: string
+| trgm
+: string
+| show_limit
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_limit()
+|  RETURNS real
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_limit$function$
+|
+: null
+< row
+: int64 4294967753
+: string
+| trgm
+: string
+| show_trgm
+: string
+| text
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_trgm(text)
+|  RETURNS text[]
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_trgm$function$
+|
+: null
+< row
+: int64 4294967754
+: string
+| trgm
+: string
+| similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity$function$
+|
+: null
+< row
+: int64 4294967762
+: string
+| trgm
+: string
+| similarity_dist
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_dist(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_dist$function$
+|
+: null
+< row
+: int64 4294967755
+: string
+| trgm
+: string
+| similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_op$function$
+|
+: null
+< row
+: int64 4294967788
+: string
+| trgm
+: string
+| strict_word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity$function$
+|
+: null
+< row
+: int64 4294967790
+: string
+| trgm
+: string
+| strict_word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967794
+: string
+| trgm
+: string
+| strict_word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967793
+: string
+| trgm
+: string
+| strict_word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967789
+: string
+| trgm
+: string
+| strict_word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_op$function$
+|
+: null
+< row
+: int64 4294967757
+: string
+| trgm
+: string
+| word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity$function$
+|
+: null
+< row
+: int64 4294967759
+: string
+| trgm
+: string
+| word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967765
+: string
+| trgm
+: string
+| word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967764
+: string
+| trgm
+: string
+| word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967758
+: string
+| trgm
+: string
+| word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_op$function$
+|
+: null
 > query
 |
 | 	SELECT
@@ -12145,29 +13142,33 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967794
-: int64 4294967763
+: int64 4294967844
+: int64 4294967811
 : int64 31
 < row
-: int64 4294967795
-: int64 4294967763
+: int64 4294967845
+: int64 4294967811
 : int64 1
 < row
-: int64 4294967796
-: int64 4294967763
+: int64 4294967846
+: int64 4294967811
 : int64 2
 < row
-: int64 4294967797
-: int64 4294967767
+: int64 4294967847
+: int64 4294967815
 : int64 1
 < row
-: int64 4294967798
-: int64 4294967773
+: int64 4294967848
+: int64 4294967822
 : int64 1
 < row
-: int64 4294967799
-: int64 4294967770
+: int64 4294967849
+: int64 4294967818
 : int64 2
+< row
+: int64 4294967850
+: int64 4294967820
+: int64 1
 > query
 |
 | 	SELECT
@@ -12204,7 +13205,7 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < row
-: int64 4294967800
+: int64 4294967851
 : string
 | app
 : string
@@ -12221,7 +13222,7 @@
 : string
 | counts by five
 < row
-: int64 4294967796
+: int64 4294967846
 : string
 | app
 : string
@@ -12237,7 +13238,7 @@
 : null
 : null
 < row
-: int64 4294967795
+: int64 4294967845
 : string
 | app
 : string
@@ -12253,7 +13254,7 @@
 : null
 : null
 < row
-: int64 4294967797
+: int64 4294967847
 : string
 | app
 : string
@@ -12269,7 +13270,7 @@
 : null
 : null
 < row
-: int64 4294967794
+: int64 4294967844
 : string
 | app
 : string
@@ -12285,7 +13286,7 @@
 : null
 : null
 < row
-: int64 4294967799
+: int64 4294967849
 : string
 | app
 : string
@@ -12301,7 +13302,23 @@
 : null
 : null
 < row
-: int64 4294967801
+: int64 4294967850
+: string
+| app
+: string
+| ticket_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 100
+: int64 1
+: bool true
+: int64 1
+: null
+: null
+< row
+: int64 4294967852
 : string
 | audit
 : string
@@ -12317,7 +13334,7 @@
 : null
 : null
 < row
-: int64 4294967798
+: int64 4294967848
 : string
 | public
 : string
@@ -12374,6 +13391,15 @@
 | key/value pairs
 < row
 : string
+| pg_trgm
+: string
+| 1.6
+: string
+| trgm
+: string
+| text similarity measurement and index searching based on trigrams
+< row
+: string
 | postgres_fdw
 : string
 | 1.1
@@ -12389,10 +13415,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -12403,7 +13430,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967802
+: int64 4294967853
 : string
 | app
 : string
@@ -12413,7 +13440,7 @@
 : string
 | how it feels
 < row
-: int64 4294967802
+: int64 4294967853
 : string
 | app
 : string
@@ -12423,7 +13450,7 @@
 : string
 | how it feels
 < row
-: int64 4294967802
+: int64 4294967853
 : string
 | app
 : string
@@ -12432,6 +13459,14 @@
 | it's complicated
 : string
 | how it feels
+< row
+: int64 4294967854
+: string
+| public
+: string
+| size
+: null
+: null
 > query
 |
 | 	SELECT
@@ -12477,8 +13512,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967803
-: int64 4294967804
+: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -12494,8 +13529,8 @@
 : string
 | street line
 < row
-: int64 4294967803
-: int64 4294967804
+: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -12509,8 +13544,8 @@
 : null
 : null
 < row
-: int64 4294967803
-: int64 4294967804
+: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -12524,8 +13559,8 @@
 : null
 : null
 < row
-: int64 4294967805
-: int64 4294967806
+: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -12538,8 +13573,8 @@
 : null
 : null
 < row
-: int64 4294967805
-: int64 4294967806
+: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -12552,8 +13587,8 @@
 : null
 : null
 < row
-: int64 4294967807
-: int64 4294967808
+: int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -12596,7 +13631,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967809
+: int64 4294967861
 : string
 | app
 : string
@@ -12648,7 +13683,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967810
+: int64 4294967862
 : string
 | app
 : string
@@ -12687,7 +13722,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967811
+: int64 4294967863
 : string
 | corpus_ddl
 : string
@@ -12703,7 +13738,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967812
+: int64 4294967864
 : string
 | corpus_drop
 : string
@@ -13005,6 +14040,22 @@
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
 | ALTER TABLE app.customer ADD COLUMN moods app.mood[];
+|
+| -- Shapes a dump lost before: a CHECK added NOT VALID, an identity that
+| -- cycles, view and materialized view column comments, a LOCAL check option,
+| -- an interval's fields, and an operator class in its extension's own schema.
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID;
+| CREATE TABLE app.ticket (
+|     id integer GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     waited interval day to second(3),
+|     note text
+| );
+| COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
+| COMMENT ON COLUMN app.order_totals.total IS 'summed';
+| CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE SCHEMA trgm;
+| CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -13963,6 +15014,96 @@
 : int64 4294967725
 < row
 : int64 4294967726
+< row
+: int64 4294967727
+< row
+: int64 4294967728
+< row
+: int64 4294967729
+< row
+: int64 4294967730
+< row
+: int64 4294967731
+< row
+: int64 4294967732
+< row
+: int64 4294967733
+< row
+: int64 4294967734
+< row
+: int64 4294967735
+< row
+: int64 4294967736
+< row
+: int64 4294967737
+< row
+: int64 4294967738
+< row
+: int64 4294967739
+< row
+: int64 4294967740
+< row
+: int64 4294967741
+< row
+: int64 4294967742
+< row
+: int64 4294967743
+< row
+: int64 4294967744
+< row
+: int64 4294967745
+< row
+: int64 4294967746
+< row
+: int64 4294967747
+< row
+: int64 4294967748
+< row
+: int64 4294967749
+< row
+: int64 4294967750
+< row
+: int64 4294967751
+< row
+: int64 4294967752
+< row
+: int64 4294967753
+< row
+: int64 4294967754
+< row
+: int64 4294967755
+< row
+: int64 4294967756
+< row
+: int64 4294967757
+< row
+: int64 4294967758
+< row
+: int64 4294967759
+< row
+: int64 4294967760
+< row
+: int64 4294967761
+< row
+: int64 4294967762
+< row
+: int64 4294967763
+< row
+: int64 4294967764
+< row
+: int64 4294967765
+< row
+: int64 4294967766
+< row
+: int64 4294967767
+< row
+: int64 4294967768
+< row
+: int64 4294967769
+< row
+: int64 4294967770
+< row
+: int64 4294967771
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -13979,14 +15120,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967727
+: int64 4294967772
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294967728
+: int64 4294967773
 : string
 | app
 : string
@@ -13994,7 +15135,7 @@
 : string
 | the application
 < row
-: int64 4294967729
+: int64 4294967774
 : string
 | audit
 : string
@@ -14008,6 +15149,13 @@
 | postgres
 : string
 | standard public schema
+< row
+: int64 4294967775
+: string
+| trgm
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -14032,6 +15180,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -14070,6 +15220,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -14094,6 +15245,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -14121,6 +15273,7 @@
 | Value
 : string
 | text
+: null
 : null
 : null
 : null
@@ -14155,6 +15308,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -14185,6 +15339,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -14214,6 +15369,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -14245,6 +15401,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -14271,6 +15428,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -14305,6 +15463,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -14335,6 +15494,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -14361,6 +15521,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -14395,6 +15556,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -14421,6 +15583,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -14455,6 +15618,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -14481,6 +15645,7 @@
 | during
 : string
 | tstzrange
+: null
 : null
 : null
 : null
@@ -14515,6 +15680,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -14541,6 +15707,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -14575,6 +15742,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -14605,6 +15773,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 2
 : null
@@ -14637,6 +15806,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -14664,6 +15834,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -14700,6 +15871,7 @@
 : null
 : null
 : null
+: null
 : int64 5
 : null
 : string
@@ -14728,6 +15900,7 @@
 | mood
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -14763,6 +15936,7 @@
 : null
 : null
 : null
+: null
 : int64 7
 : null
 : string
@@ -14789,6 +15963,7 @@
 | tags
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -14824,6 +15999,7 @@
 : null
 : null
 : null
+: null
 : int64 9
 : null
 : string
@@ -14854,6 +16030,7 @@
 : null
 : null
 : null
+: null
 : int64 10
 : null
 : string
@@ -14880,6 +16057,7 @@
 | doc
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -14915,6 +16093,7 @@
 : int64 12
 : int64 2
 : null
+: null
 : int64 12
 : string
 | 0
@@ -14944,6 +16123,7 @@
 | double precision
 : null
 : int64 53
+: null
 : null
 : null
 : int64 13
@@ -14976,6 +16156,7 @@
 : int64 24
 : null
 : null
+: null
 : int64 14
 : null
 : string
@@ -15006,6 +16187,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 15
 : null
 : string
@@ -15032,6 +16214,7 @@
 | flag
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -15067,6 +16250,7 @@
 : null
 : null
 : int64 3
+: null
 : int64 17
 : string
 | now()
@@ -15098,6 +16282,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 18
 : null
 : string
@@ -15128,6 +16313,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 19
 : null
 : string
@@ -15158,6 +16344,7 @@
 : null
 : null
 : int64 2
+: null
 : int64 20
 : null
 : string
@@ -15188,6 +16375,8 @@
 : null
 : null
 : int64 1
+: string
+| interval(1)
 : int64 21
 : null
 : string
@@ -15215,6 +16404,7 @@
 : string
 | bit
 : int64 3
+: null
 : null
 : null
 : null
@@ -15248,6 +16438,7 @@
 : null
 : null
 : null
+: null
 : int64 23
 : null
 : string
@@ -15274,6 +16465,7 @@
 | ip
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -15308,6 +16500,7 @@
 : null
 : null
 : null
+: null
 : int64 25
 : null
 : string
@@ -15334,6 +16527,7 @@
 | pt
 : string
 | point
+: null
 : null
 : null
 : null
@@ -15368,6 +16562,7 @@
 : null
 : null
 : null
+: null
 : int64 27
 : null
 : string
@@ -15398,6 +16593,7 @@
 : null
 : null
 : null
+: null
 : int64 28
 : null
 : string
@@ -15424,6 +16620,7 @@
 | raw
 : string
 | bytea
+: null
 : null
 : null
 : null
@@ -15459,6 +16656,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 30
 : string
 | nextval('app.counter'::regclass)
@@ -15490,6 +16688,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 31
 : string
 | nextval('app.owned_seq'::regclass)
@@ -15517,6 +16716,7 @@
 | full_name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -15552,6 +16752,7 @@
 : null
 : null
 : null
+: null
 : int64 33
 : null
 : string
@@ -15582,6 +16783,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 34
 : null
 : string
@@ -15608,6 +16810,7 @@
 | moods
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -15642,6 +16845,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -15668,6 +16872,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -15699,6 +16904,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -15733,6 +16939,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -15759,6 +16966,7 @@
 | breed
 : string
 | text
+: null
 : null
 : null
 : null
@@ -15792,6 +17000,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -15823,6 +17032,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -15838,7 +17048,8 @@
 : string
 | text
 : null
-: null
+: string
+| the customer's name
 : string
 | []
 < row
@@ -15854,6 +17065,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -15884,6 +17096,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -15914,6 +17127,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -15944,6 +17158,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -15974,6 +17189,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -16003,6 +17219,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16034,6 +17251,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -16060,6 +17278,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -16094,6 +17313,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -16123,6 +17343,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16154,6 +17375,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -16180,6 +17402,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -16214,6 +17437,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -16243,6 +17467,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16274,6 +17499,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -16300,6 +17526,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -16334,6 +17561,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -16363,6 +17591,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16394,6 +17623,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -16420,6 +17650,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -16453,6 +17684,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : null
@@ -16484,6 +17716,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -16514,6 +17747,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -16543,6 +17777,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16574,6 +17809,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -16603,6 +17839,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16634,6 +17871,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -16647,6 +17885,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -16663,6 +17963,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16694,6 +17995,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -16708,7 +18010,8 @@
 : string
 | numeric
 : null
-: null
+: string
+| summed
 : string
 | []
 < row
@@ -16723,6 +18026,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : string
@@ -16755,6 +18059,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -16785,6 +18090,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 3
 : null
 : string
@@ -16811,6 +18117,7 @@
 | total
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -16845,6 +18152,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -16874,6 +18182,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16905,6 +18214,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -16934,6 +18244,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -16965,6 +18276,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -16995,6 +18307,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : string
 | nextval('app.seq_owner_id_seq'::regclass)
@@ -17022,6 +18335,7 @@
 | payload
 : string
 | text
+: null
 : null
 : null
 : null
@@ -17056,6 +18370,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -17086,6 +18401,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -17116,6 +18432,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -17142,6 +18459,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -17176,6 +18494,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -17206,7 +18525,103 @@
 : null
 : null
 : null
+: null
 : int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| waited
+: string
+| interval
+: null
+: null
+: null
+: int64 3
+: string
+| interval day to second(3)
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| interval
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 3
 : null
 : string
 |
@@ -17232,6 +18647,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -17267,6 +18683,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -17293,6 +18710,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -17327,6 +18745,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -17357,6 +18776,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -17383,6 +18803,7 @@
 | note
 : string
 | text
+: null
 : null
 : null
 : null
@@ -17417,6 +18838,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -17447,6 +18869,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -17474,6 +18897,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -17507,6 +18931,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -17661,7 +19086,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -17845,7 +19274,8 @@
 : string
 | {t}
 : bool true
-: null
+: string
+| one account per email
 : string
 | 0
 < row
@@ -18286,6 +19716,29 @@
 : null
 : string
 | 0 0
+< row
+: string
+| app
+: string
+| ticket
+: string
+| ticket_note_trgm
+: string
+| gin
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops)
+: string
+| {note}
+: string
+| {gin_trgm_ops}
+: string
+| {f}
+: bool false
+: null
+: string
+| 0
 > query
 |
 | 	SELECT
@@ -18308,7 +19761,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967730
+: int64 4294967776
 : string
 | app
 : string
@@ -18320,7 +19773,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294967731
+: int64 4294967777
 : string
 | app
 : string
@@ -18450,6 +19903,16 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+< row
+: string
+| app
+: string
+| orders
+: string
+| orders_total_check
+: string
+| CHECK (total >= 0::numeric) NOT VALID
+: null
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -18599,7 +20062,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967732
+: int64 4294967778
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -18625,7 +20088,7 @@
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
 < row
-: int64 4294967733
+: int64 4294967779
 : string
 | Mixed Case
 : string
@@ -18637,7 +20100,7 @@
 : string
 | postgres
 < row
-: int64 4294967734
+: int64 4294967780
 : string
 | app
 : string
@@ -18649,7 +20112,7 @@
 : string
 | postgres
 < row
-: int64 4294967735
+: int64 4294967781
 : string
 | app
 : string
@@ -18661,7 +20124,7 @@
 : string
 | postgres
 < row
-: int64 4294967736
+: int64 4294967782
 : string
 | app
 : string
@@ -18673,7 +20136,7 @@
 : string
 | postgres
 < row
-: int64 4294967737
+: int64 4294967783
 : string
 | app
 : string
@@ -18685,7 +20148,7 @@
 : string
 | postgres
 < row
-: int64 4294967738
+: int64 4294967784
 : string
 | app
 : string
@@ -18697,7 +20160,7 @@
 : string
 | postgres
 < row
-: int64 4294967739
+: int64 4294967785
 : string
 | app
 : string
@@ -18710,7 +20173,7 @@
 : string
 | corpus_owner
 < row
-: int64 4294967740
+: int64 4294967786
 : string
 | app
 : string
@@ -18722,7 +20185,7 @@
 : string
 | postgres
 < row
-: int64 4294967741
+: int64 4294967787
 : string
 | app
 : string
@@ -18734,7 +20197,7 @@
 : string
 | postgres
 < row
-: int64 4294967742
+: int64 4294967788
 : string
 | app
 : string
@@ -18746,7 +20209,7 @@
 : string
 | postgres
 < row
-: int64 4294967743
+: int64 4294967789
 : string
 | app
 : string
@@ -18758,7 +20221,7 @@
 : string
 | postgres
 < row
-: int64 4294967744
+: int64 4294967790
 : string
 | app
 : string
@@ -18770,7 +20233,7 @@
 : string
 | postgres
 < row
-: int64 4294967745
+: int64 4294967791
 : string
 | app
 : string
@@ -18782,7 +20245,7 @@
 : string
 | postgres
 < row
-: int64 4294967746
+: int64 4294967792
 : string
 | app
 : string
@@ -18794,7 +20257,7 @@
 : string
 | postgres
 < row
-: int64 4294967747
+: int64 4294967793
 : string
 | app
 : string
@@ -18806,7 +20269,19 @@
 : string
 | postgres
 < row
-: int64 4294967748
+: int64 4294967794
+: string
+| app
+: string
+| ticket
+: int64 8192
+: int64 16384
+: int64 0
+: null
+: string
+| postgres
+< row
+: int64 4294967795
 : string
 | audit
 : string
@@ -18818,7 +20293,7 @@
 : string
 | postgres
 < row
-: int64 4294967749
+: int64 4294967796
 : string
 | public
 : string
@@ -18830,7 +20305,7 @@
 : string
 | postgres
 < row
-: int64 4294967750
+: int64 4294967797
 : string
 | public
 : string
@@ -19057,7 +20532,8 @@
 | remote
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -19071,8 +20547,9 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 < row
-: int64 4294967751
+: int64 4294967798
 : string
 | app
 : string
@@ -19082,8 +20559,10 @@
 |     customer.name
 |    FROM app.customer;
 : null
+: string
+| CASCADED
 < row
-: int64 4294967752
+: int64 4294967799
 : string
 | app
 : string
@@ -19097,8 +20576,23 @@
 |   WHERE (c.mood = 'happy'::app.mood);
 : string
 | happy ones
+: null
 < row
-: int64 4294967753
+: int64 4294967800
+: string
+| app
+: string
+| open_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.note IS NOT NULL);
+: null
+: string
+| LOCAL
+< row
+: int64 4294967801
 : string
 | app
 : string
@@ -19107,8 +20601,9 @@
 |  SELECT customer.id
 |    FROM app.customer;
 : null
+: null
 < row
-: int64 4294967754
+: int64 4294967802
 : string
 | app
 : string
@@ -19117,8 +20612,9 @@
 |  SELECT happy_customer.name
 |    FROM app.happy_customer;
 : null
+: null
 < row
-: int64 4294967755
+: int64 4294967803
 : string
 | public
 : string
@@ -19126,6 +20622,7 @@
 : string
 |  SELECT count(*) AS n
 |    FROM public.z_source;
+: null
 : null
 > query
 |
@@ -19216,6 +20713,29 @@
 | orders
 : string
 | total
+> query ^
+: string
+| app
+: string
+| open_tickets
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
 > query ^
 : string
 | app
@@ -19365,7 +20885,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967756
+: int64 4294967804
 : string
 | app
 : string
@@ -20105,16 +21625,31 @@
 : int64 4294967721
 : int64 0
 < row
-: int64 4294967757
+: int64 4294967805
 : int64 0
 < row
-: int64 4294967757
+: int64 4294967805
 : int64 0
 < row
-: int64 4294967758
+: int64 4294967806
 : int64 0
 < row
-: int64 4294967758
+: int64 4294967806
+: int64 0
+< row
+: int64 4294967745
+: int64 0
+< row
+: int64 4294967746
+: int64 0
+< row
+: int64 4294967753
+: int64 0
+< row
+: int64 4294967754
+: int64 0
+< row
+: int64 4294967754
 : int64 0
 > query
 |
@@ -20152,7 +21687,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967759
+: int64 4294967807
 : string
 | app
 : string
@@ -20169,7 +21704,7 @@
 : string
 | adds integers
 < row
-: int64 4294967760
+: int64 4294967808
 : string
 | app
 : string
@@ -20185,7 +21720,7 @@
 |
 : null
 < row
-: int64 4294967761
+: int64 4294967809
 : string
 | app
 : string
@@ -20201,7 +21736,7 @@
 |
 : null
 < row
-: int64 4294967762
+: int64 4294967810
 : string
 | app
 : string
@@ -20218,7 +21753,7 @@
 |
 : null
 < row
-: int64 4294967763
+: int64 4294967811
 : string
 | app
 : string
@@ -20237,7 +21772,7 @@
 |
 : null
 < row
-: int64 4294967764
+: int64 4294967812
 : string
 | app
 : string
@@ -20255,7 +21790,7 @@
 |
 : null
 < row
-: int64 4294967765
+: int64 4294967813
 : string
 | app
 : string
@@ -20275,7 +21810,7 @@
 |
 : null
 < row
-: int64 4294967766
+: int64 4294967814
 : string
 | audit
 : string
@@ -24790,6 +26325,486 @@
 | AS '$libdir/btree_gist', $function$tstz_dist$function$
 |
 : null
+< row
+: int64 4294967758
+: string
+| trgm
+: string
+| gin_extract_query_trgm
+: string
+| text, internal, smallint, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$
+|
+: null
+< row
+: int64 4294967757
+: string
+| trgm
+: string
+| gin_extract_value_trgm
+: string
+| text, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_value_trgm(text, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_value_trgm$function$
+|
+: null
+< row
+: int64 4294967759
+: string
+| trgm
+: string
+| gin_trgm_consistent
+: string
+| internal, smallint, text, integer, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_consistent$function$
+|
+: null
+< row
+: int64 4294967762
+: string
+| trgm
+: string
+| gin_trgm_triconsistent
+: string
+| internal, smallint, text, integer, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)
+|  RETURNS "char"
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_triconsistent$function$
+|
+: null
+< row
+: int64 4294967749
+: string
+| trgm
+: string
+| gtrgm_compress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_compress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_compress$function$
+|
+: null
+< row
+: int64 4294967747
+: string
+| trgm
+: string
+| gtrgm_consistent
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_consistent(internal, text, smallint, oid, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_consistent$function$
+|
+: null
+< row
+: int64 4294967750
+: string
+| trgm
+: string
+| gtrgm_decompress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_decompress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_decompress$function$
+|
+: null
+< row
+: int64 4294967748
+: string
+| trgm
+: string
+| gtrgm_distance
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_distance(internal, text, smallint, oid, internal)
+|  RETURNS double precision
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_distance$function$
+|
+: null
+< row
+: int64 4294967745
+: string
+| trgm
+: string
+| gtrgm_in
+: string
+| cstring
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_in(cstring)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_in$function$
+|
+: null
+< row
+: int64 4294967746
+: string
+| trgm
+: string
+| gtrgm_out
+: string
+| trgm.gtrgm
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_out(trgm.gtrgm)
+|  RETURNS cstring
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_out$function$
+|
+: null
+< row
+: int64 4294967751
+: string
+| trgm
+: string
+| gtrgm_penalty
+: string
+| internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_penalty(internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_penalty$function$
+|
+: null
+< row
+: int64 4294967752
+: string
+| trgm
+: string
+| gtrgm_picksplit
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_picksplit(internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_picksplit$function$
+|
+: null
+< row
+: int64 4294967754
+: string
+| trgm
+: string
+| gtrgm_same
+: string
+| trgm.gtrgm, trgm.gtrgm, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_same$function$
+|
+: null
+< row
+: int64 4294967753
+: string
+| trgm
+: string
+| gtrgm_union
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_union(internal, internal)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_union$function$
+|
+: null
+< row
+: int64 4294967727
+: string
+| trgm
+: string
+| set_limit
+: string
+| real
+: string
+| CREATE OR REPLACE FUNCTION trgm.set_limit(real)
+|  RETURNS real
+|  LANGUAGE c
+|  STRICT
+| AS '$libdir/pg_trgm', $function$set_limit$function$
+|
+: null
+< row
+: int64 4294967728
+: string
+| trgm
+: string
+| show_limit
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_limit()
+|  RETURNS real
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_limit$function$
+|
+: null
+< row
+: int64 4294967729
+: string
+| trgm
+: string
+| show_trgm
+: string
+| text
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_trgm(text)
+|  RETURNS text[]
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_trgm$function$
+|
+: null
+< row
+: int64 4294967730
+: string
+| trgm
+: string
+| similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity$function$
+|
+: null
+< row
+: int64 4294967738
+: string
+| trgm
+: string
+| similarity_dist
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_dist(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_dist$function$
+|
+: null
+< row
+: int64 4294967731
+: string
+| trgm
+: string
+| similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_op$function$
+|
+: null
+< row
+: int64 4294967763
+: string
+| trgm
+: string
+| strict_word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity$function$
+|
+: null
+< row
+: int64 4294967765
+: string
+| trgm
+: string
+| strict_word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967769
+: string
+| trgm
+: string
+| strict_word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967768
+: string
+| trgm
+: string
+| strict_word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967764
+: string
+| trgm
+: string
+| strict_word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_op$function$
+|
+: null
+< row
+: int64 4294967733
+: string
+| trgm
+: string
+| word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity$function$
+|
+: null
+< row
+: int64 4294967735
+: string
+| trgm
+: string
+| word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967741
+: string
+| trgm
+: string
+| word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967740
+: string
+| trgm
+: string
+| word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967734
+: string
+| trgm
+: string
+| word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_op$function$
+|
+: null
 > query
 |
 | 	SELECT
@@ -24809,29 +26824,33 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967767
-: int64 4294967739
+: int64 4294967815
+: int64 4294967785
 : int64 31
 < row
-: int64 4294967768
-: int64 4294967739
+: int64 4294967816
+: int64 4294967785
 : int64 1
 < row
-: int64 4294967769
-: int64 4294967739
+: int64 4294967817
+: int64 4294967785
 : int64 2
 < row
-: int64 4294967770
-: int64 4294967743
+: int64 4294967818
+: int64 4294967789
 : int64 1
 < row
-: int64 4294967771
-: int64 4294967749
+: int64 4294967819
+: int64 4294967796
 : int64 1
 < row
-: int64 4294967772
-: int64 4294967746
+: int64 4294967820
+: int64 4294967792
 : int64 2
+< row
+: int64 4294967821
+: int64 4294967794
+: int64 1
 > query
 |
 | 	SELECT
@@ -24868,7 +26887,7 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < row
-: int64 4294967773
+: int64 4294967822
 : string
 | app
 : string
@@ -24885,7 +26904,7 @@
 : string
 | counts by five
 < row
-: int64 4294967769
+: int64 4294967817
 : string
 | app
 : string
@@ -24901,7 +26920,7 @@
 : null
 : null
 < row
-: int64 4294967768
+: int64 4294967816
 : string
 | app
 : string
@@ -24917,7 +26936,7 @@
 : null
 : null
 < row
-: int64 4294967770
+: int64 4294967818
 : string
 | app
 : string
@@ -24933,7 +26952,7 @@
 : null
 : null
 < row
-: int64 4294967767
+: int64 4294967815
 : string
 | app
 : string
@@ -24949,7 +26968,7 @@
 : null
 : null
 < row
-: int64 4294967772
+: int64 4294967820
 : string
 | app
 : string
@@ -24965,7 +26984,23 @@
 : null
 : null
 < row
-: int64 4294967774
+: int64 4294967821
+: string
+| app
+: string
+| ticket_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 100
+: int64 1
+: bool true
+: int64 1
+: null
+: null
+< row
+: int64 4294967823
 : string
 | audit
 : string
@@ -24981,7 +27016,7 @@
 : null
 : null
 < row
-: int64 4294967771
+: int64 4294967819
 : string
 | public
 : string
@@ -25038,6 +27073,15 @@
 | key/value pairs
 < row
 : string
+| pg_trgm
+: string
+| 1.4
+: string
+| trgm
+: string
+| text similarity measurement and index searching based on trigrams
+< row
+: string
 | postgres_fdw
 : string
 | 1.0
@@ -25053,10 +27097,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -25067,7 +27112,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967775
+: int64 4294967824
 : string
 | app
 : string
@@ -25077,7 +27122,7 @@
 : string
 | how it feels
 < row
-: int64 4294967775
+: int64 4294967824
 : string
 | app
 : string
@@ -25087,7 +27132,7 @@
 : string
 | how it feels
 < row
-: int64 4294967775
+: int64 4294967824
 : string
 | app
 : string
@@ -25096,6 +27141,14 @@
 | it's complicated
 : string
 | how it feels
+< row
+: int64 4294967825
+: string
+| public
+: string
+| size
+: null
+: null
 > query
 |
 | 	SELECT
@@ -25141,8 +27194,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967776
-: int64 4294967777
+: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -25158,8 +27211,8 @@
 : string
 | street line
 < row
-: int64 4294967776
-: int64 4294967777
+: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -25173,8 +27226,8 @@
 : null
 : null
 < row
-: int64 4294967776
-: int64 4294967777
+: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -25188,8 +27241,8 @@
 : null
 : null
 < row
-: int64 4294967778
-: int64 4294967779
+: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -25202,8 +27255,8 @@
 : null
 : null
 < row
-: int64 4294967778
-: int64 4294967779
+: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -25216,8 +27269,8 @@
 : null
 : null
 < row
-: int64 4294967780
-: int64 4294967781
+: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -25260,7 +27313,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967782
+: int64 4294967832
 : string
 | app
 : string
@@ -25314,7 +27367,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967783
+: int64 4294967833
 : string
 | app
 : string
@@ -25352,7 +27405,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967784
+: int64 4294967834
 : string
 | corpus_ddl
 : string
@@ -25368,7 +27421,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967785
+: int64 4294967835
 : string
 | corpus_drop
 : string
@@ -25670,6 +27723,22 @@
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
 | ALTER TABLE app.customer ADD COLUMN moods app.mood[];
+|
+| -- Shapes a dump lost before: a CHECK added NOT VALID, an identity that
+| -- cycles, view and materialized view column comments, a LOCAL check option,
+| -- an interval's fields, and an operator class in its extension's own schema.
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID;
+| CREATE TABLE app.ticket (
+|     id integer GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     waited interval day to second(3),
+|     note text
+| );
+| COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
+| COMMENT ON COLUMN app.order_totals.total IS 'summed';
+| CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE SCHEMA trgm;
+| CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -26630,6 +28699,98 @@
 : int64 4294967726
 < row
 : int64 4294967727
+< row
+: int64 4294967728
+< row
+: int64 4294967729
+< row
+: int64 4294967730
+< row
+: int64 4294967731
+< row
+: int64 4294967732
+< row
+: int64 4294967733
+< row
+: int64 4294967734
+< row
+: int64 4294967735
+< row
+: int64 4294967736
+< row
+: int64 4294967737
+< row
+: int64 4294967738
+< row
+: int64 4294967739
+< row
+: int64 4294967740
+< row
+: int64 4294967741
+< row
+: int64 4294967742
+< row
+: int64 4294967743
+< row
+: int64 4294967744
+< row
+: int64 4294967745
+< row
+: int64 4294967746
+< row
+: int64 4294967747
+< row
+: int64 4294967748
+< row
+: int64 4294967749
+< row
+: int64 4294967750
+< row
+: int64 4294967751
+< row
+: int64 4294967752
+< row
+: int64 4294967753
+< row
+: int64 4294967754
+< row
+: int64 4294967755
+< row
+: int64 4294967756
+< row
+: int64 4294967757
+< row
+: int64 4294967758
+< row
+: int64 4294967759
+< row
+: int64 4294967760
+< row
+: int64 4294967761
+< row
+: int64 4294967762
+< row
+: int64 4294967763
+< row
+: int64 4294967764
+< row
+: int64 4294967765
+< row
+: int64 4294967766
+< row
+: int64 4294967767
+< row
+: int64 4294967768
+< row
+: int64 4294967769
+< row
+: int64 4294967770
+< row
+: int64 4294967771
+< row
+: int64 4294967772
+< row
+: int64 4294967773
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -26646,14 +28807,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967728
+: int64 4294967774
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294967729
+: int64 4294967775
 : string
 | app
 : string
@@ -26661,7 +28822,7 @@
 : string
 | the application
 < row
-: int64 4294967730
+: int64 4294967776
 : string
 | audit
 : string
@@ -26675,6 +28836,13 @@
 | postgres
 : string
 | standard public schema
+< row
+: int64 4294967777
+: string
+| trgm
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -26699,6 +28867,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -26737,6 +28907,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -26761,6 +28932,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -26788,6 +28960,7 @@
 | Value
 : string
 | text
+: null
 : null
 : null
 : null
@@ -26822,6 +28995,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -26852,6 +29026,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -26881,6 +29056,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -26912,6 +29088,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -26938,6 +29115,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -26972,6 +29150,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -27002,6 +29181,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -27028,6 +29208,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -27062,6 +29243,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -27088,6 +29270,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -27122,6 +29305,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -27148,6 +29332,7 @@
 | during
 : string
 | tstzrange
+: null
 : null
 : null
 : null
@@ -27182,6 +29367,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -27208,6 +29394,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -27242,6 +29429,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -27272,6 +29460,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 2
 : null
@@ -27304,6 +29493,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -27331,6 +29521,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -27367,6 +29558,7 @@
 : null
 : null
 : null
+: null
 : int64 5
 : null
 : string
@@ -27395,6 +29587,7 @@
 | mood
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -27430,6 +29623,7 @@
 : null
 : null
 : null
+: null
 : int64 7
 : null
 : string
@@ -27456,6 +29650,7 @@
 | tags
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -27491,6 +29686,7 @@
 : null
 : null
 : null
+: null
 : int64 9
 : null
 : string
@@ -27521,6 +29717,7 @@
 : null
 : null
 : null
+: null
 : int64 10
 : null
 : string
@@ -27547,6 +29744,7 @@
 | doc
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -27582,6 +29780,7 @@
 : int64 12
 : int64 2
 : null
+: null
 : int64 12
 : string
 | 0
@@ -27611,6 +29810,7 @@
 | double precision
 : null
 : int64 53
+: null
 : null
 : null
 : int64 13
@@ -27643,6 +29843,7 @@
 : int64 24
 : null
 : null
+: null
 : int64 14
 : null
 : string
@@ -27673,6 +29874,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 15
 : null
 : string
@@ -27699,6 +29901,7 @@
 | flag
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -27734,6 +29937,7 @@
 : null
 : null
 : int64 3
+: null
 : int64 17
 : string
 | now()
@@ -27765,6 +29969,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 18
 : null
 : string
@@ -27795,6 +30000,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 19
 : null
 : string
@@ -27825,6 +30031,7 @@
 : null
 : null
 : int64 2
+: null
 : int64 20
 : null
 : string
@@ -27855,6 +30062,8 @@
 : null
 : null
 : int64 1
+: string
+| interval(1)
 : int64 21
 : null
 : string
@@ -27882,6 +30091,7 @@
 : string
 | bit
 : int64 3
+: null
 : null
 : null
 : null
@@ -27915,6 +30125,7 @@
 : null
 : null
 : null
+: null
 : int64 23
 : null
 : string
@@ -27941,6 +30152,7 @@
 | ip
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -27975,6 +30187,7 @@
 : null
 : null
 : null
+: null
 : int64 25
 : null
 : string
@@ -28001,6 +30214,7 @@
 | pt
 : string
 | point
+: null
 : null
 : null
 : null
@@ -28035,6 +30249,7 @@
 : null
 : null
 : null
+: null
 : int64 27
 : null
 : string
@@ -28065,6 +30280,7 @@
 : null
 : null
 : null
+: null
 : int64 28
 : null
 : string
@@ -28091,6 +30307,7 @@
 | raw
 : string
 | bytea
+: null
 : null
 : null
 : null
@@ -28126,6 +30343,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 30
 : string
 | nextval('app.counter'::regclass)
@@ -28157,6 +30375,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 31
 : string
 | nextval('app.owned_seq'::regclass)
@@ -28184,6 +30403,7 @@
 | full_name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -28219,6 +30439,7 @@
 : null
 : null
 : null
+: null
 : int64 33
 : null
 : string
@@ -28249,6 +30470,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 34
 : null
 : string
@@ -28275,6 +30497,7 @@
 | moods
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -28309,6 +30532,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -28335,6 +30559,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -28366,6 +30591,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -28400,6 +30626,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -28426,6 +30653,7 @@
 | breed
 : string
 | text
+: null
 : null
 : null
 : null
@@ -28459,6 +30687,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -28490,6 +30719,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -28505,7 +30735,8 @@
 : string
 | text
 : null
-: null
+: string
+| the customer's name
 : string
 | []
 < row
@@ -28521,6 +30752,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -28551,6 +30783,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -28581,6 +30814,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -28611,6 +30845,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -28641,6 +30876,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -28670,6 +30906,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -28701,6 +30938,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -28727,6 +30965,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -28761,6 +31000,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -28790,6 +31030,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -28821,6 +31062,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -28847,6 +31089,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -28881,6 +31124,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -28910,6 +31154,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -28941,6 +31186,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -28967,6 +31213,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -29001,6 +31248,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -29030,6 +31278,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -29061,6 +31310,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -29087,6 +31337,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -29120,6 +31371,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : null
@@ -29151,6 +31403,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -29181,6 +31434,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -29210,6 +31464,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -29241,6 +31496,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -29270,6 +31526,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -29301,6 +31558,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -29314,6 +31572,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -29330,6 +31650,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -29361,6 +31682,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -29375,7 +31697,8 @@
 : string
 | numeric
 : null
-: null
+: string
+| summed
 : string
 | []
 < row
@@ -29390,6 +31713,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : string
@@ -29422,6 +31746,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -29452,6 +31777,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 3
 : null
 : string
@@ -29478,6 +31804,7 @@
 | total
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -29512,6 +31839,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -29541,6 +31869,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -29572,6 +31901,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -29601,6 +31931,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -29632,6 +31963,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -29662,6 +31994,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : string
 | nextval('app.seq_owner_id_seq'::regclass)
@@ -29689,6 +32022,7 @@
 | payload
 : string
 | text
+: null
 : null
 : null
 : null
@@ -29723,6 +32057,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -29753,6 +32088,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -29783,6 +32119,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -29809,6 +32146,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -29843,6 +32181,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -29873,7 +32212,103 @@
 : null
 : null
 : null
+: null
 : int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| waited
+: string
+| interval
+: null
+: null
+: null
+: int64 3
+: string
+| interval day to second(3)
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| interval
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 3
 : null
 : string
 |
@@ -29899,6 +32334,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -29934,6 +32370,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -29960,6 +32397,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -29994,6 +32432,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -30024,6 +32463,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -30050,6 +32490,7 @@
 | note
 : string
 | text
+: null
 : null
 : null
 : null
@@ -30084,6 +32525,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -30114,6 +32556,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -30141,6 +32584,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -30174,6 +32618,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -30328,7 +32773,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -30512,7 +32961,8 @@
 : string
 | {t}
 : bool true
-: null
+: string
+| one account per email
 : string
 | 0
 < row
@@ -30953,6 +33403,29 @@
 : null
 : string
 | 0 0
+< row
+: string
+| app
+: string
+| ticket
+: string
+| ticket_note_trgm
+: string
+| gin
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops)
+: string
+| {note}
+: string
+| {gin_trgm_ops}
+: string
+| {f}
+: bool false
+: null
+: string
+| 0
 > query
 |
 | 	SELECT
@@ -30975,7 +33448,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967731
+: int64 4294967778
 : string
 | app
 : string
@@ -30987,7 +33460,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294967732
+: int64 4294967779
 : string
 | app
 : string
@@ -31117,6 +33590,16 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+< row
+: string
+| app
+: string
+| orders
+: string
+| orders_total_check
+: string
+| CHECK (total >= 0::numeric) NOT VALID
+: null
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -31266,7 +33749,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967733
+: int64 4294967780
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -31292,7 +33775,7 @@
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
 < row
-: int64 4294967734
+: int64 4294967781
 : string
 | Mixed Case
 : string
@@ -31304,7 +33787,7 @@
 : string
 | postgres
 < row
-: int64 4294967735
+: int64 4294967782
 : string
 | app
 : string
@@ -31316,7 +33799,7 @@
 : string
 | postgres
 < row
-: int64 4294967736
+: int64 4294967783
 : string
 | app
 : string
@@ -31328,7 +33811,7 @@
 : string
 | postgres
 < row
-: int64 4294967737
+: int64 4294967784
 : string
 | app
 : string
@@ -31340,7 +33823,7 @@
 : string
 | postgres
 < row
-: int64 4294967738
+: int64 4294967785
 : string
 | app
 : string
@@ -31352,7 +33835,7 @@
 : string
 | postgres
 < row
-: int64 4294967739
+: int64 4294967786
 : string
 | app
 : string
@@ -31364,7 +33847,7 @@
 : string
 | postgres
 < row
-: int64 4294967740
+: int64 4294967787
 : string
 | app
 : string
@@ -31377,7 +33860,7 @@
 : string
 | corpus_owner
 < row
-: int64 4294967741
+: int64 4294967788
 : string
 | app
 : string
@@ -31389,7 +33872,7 @@
 : string
 | postgres
 < row
-: int64 4294967742
+: int64 4294967789
 : string
 | app
 : string
@@ -31401,7 +33884,7 @@
 : string
 | postgres
 < row
-: int64 4294967743
+: int64 4294967790
 : string
 | app
 : string
@@ -31413,7 +33896,7 @@
 : string
 | postgres
 < row
-: int64 4294967744
+: int64 4294967791
 : string
 | app
 : string
@@ -31425,7 +33908,7 @@
 : string
 | postgres
 < row
-: int64 4294967745
+: int64 4294967792
 : string
 | app
 : string
@@ -31437,7 +33920,7 @@
 : string
 | postgres
 < row
-: int64 4294967746
+: int64 4294967793
 : string
 | app
 : string
@@ -31449,7 +33932,7 @@
 : string
 | postgres
 < row
-: int64 4294967747
+: int64 4294967794
 : string
 | app
 : string
@@ -31461,7 +33944,7 @@
 : string
 | postgres
 < row
-: int64 4294967748
+: int64 4294967795
 : string
 | app
 : string
@@ -31473,7 +33956,19 @@
 : string
 | postgres
 < row
-: int64 4294967749
+: int64 4294967796
+: string
+| app
+: string
+| ticket
+: int64 8192
+: int64 16384
+: int64 0
+: null
+: string
+| postgres
+< row
+: int64 4294967797
 : string
 | audit
 : string
@@ -31485,7 +33980,7 @@
 : string
 | postgres
 < row
-: int64 4294967750
+: int64 4294967798
 : string
 | public
 : string
@@ -31497,7 +33992,7 @@
 : string
 | postgres
 < row
-: int64 4294967751
+: int64 4294967799
 : string
 | public
 : string
@@ -31724,7 +34219,8 @@
 | remote
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -31738,8 +34234,9 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 < row
-: int64 4294967752
+: int64 4294967800
 : string
 | app
 : string
@@ -31749,8 +34246,10 @@
 |     customer.name
 |    FROM app.customer;
 : null
+: string
+| CASCADED
 < row
-: int64 4294967753
+: int64 4294967801
 : string
 | app
 : string
@@ -31764,8 +34263,23 @@
 |   WHERE (c.mood = 'happy'::app.mood);
 : string
 | happy ones
+: null
 < row
-: int64 4294967754
+: int64 4294967802
+: string
+| app
+: string
+| open_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.note IS NOT NULL);
+: null
+: string
+| LOCAL
+< row
+: int64 4294967803
 : string
 | app
 : string
@@ -31774,8 +34288,9 @@
 |  SELECT customer.id
 |    FROM app.customer;
 : null
+: null
 < row
-: int64 4294967755
+: int64 4294967804
 : string
 | app
 : string
@@ -31784,8 +34299,9 @@
 |  SELECT happy_customer.name
 |    FROM app.happy_customer;
 : null
+: null
 < row
-: int64 4294967756
+: int64 4294967805
 : string
 | public
 : string
@@ -31793,6 +34309,7 @@
 : string
 |  SELECT count(*) AS n
 |    FROM public.z_source;
+: null
 : null
 > query
 |
@@ -31883,6 +34400,29 @@
 | orders
 : string
 | total
+> query ^
+: string
+| app
+: string
+| open_tickets
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
 > query ^
 : string
 | app
@@ -32032,7 +34572,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967757
+: int64 4294967806
 : string
 | app
 : string
@@ -32772,16 +35312,31 @@
 : int64 4294967722
 : int64 0
 < row
-: int64 4294967758
+: int64 4294967807
 : int64 0
 < row
-: int64 4294967758
+: int64 4294967807
 : int64 0
 < row
-: int64 4294967759
+: int64 4294967808
 : int64 0
 < row
-: int64 4294967759
+: int64 4294967808
+: int64 0
+< row
+: int64 4294967746
+: int64 0
+< row
+: int64 4294967747
+: int64 0
+< row
+: int64 4294967754
+: int64 0
+< row
+: int64 4294967755
+: int64 0
+< row
+: int64 4294967755
 : int64 0
 > query
 |
@@ -32819,7 +35374,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967760
+: int64 4294967809
 : string
 | app
 : string
@@ -32836,7 +35391,7 @@
 : string
 | adds integers
 < row
-: int64 4294967761
+: int64 4294967810
 : string
 | app
 : string
@@ -32852,7 +35407,7 @@
 |
 : null
 < row
-: int64 4294967762
+: int64 4294967811
 : string
 | app
 : string
@@ -32868,7 +35423,7 @@
 |
 : null
 < row
-: int64 4294967763
+: int64 4294967812
 : string
 | app
 : string
@@ -32885,7 +35440,7 @@
 |
 : null
 < row
-: int64 4294967764
+: int64 4294967813
 : string
 | app
 : string
@@ -32904,7 +35459,7 @@
 |
 : null
 < row
-: int64 4294967765
+: int64 4294967814
 : string
 | app
 : string
@@ -32922,7 +35477,7 @@
 |
 : null
 < row
-: int64 4294967766
+: int64 4294967815
 : string
 | app
 : string
@@ -32942,7 +35497,7 @@
 |
 : null
 < row
-: int64 4294967767
+: int64 4294967816
 : string
 | audit
 : string
@@ -37473,6 +40028,502 @@
 | AS '$libdir/btree_gist', $function$tstz_dist$function$
 |
 : null
+< row
+: int64 4294967759
+: string
+| trgm
+: string
+| gin_extract_query_trgm
+: string
+| text, internal, smallint, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$
+|
+: null
+< row
+: int64 4294967758
+: string
+| trgm
+: string
+| gin_extract_value_trgm
+: string
+| text, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_value_trgm(text, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_value_trgm$function$
+|
+: null
+< row
+: int64 4294967760
+: string
+| trgm
+: string
+| gin_trgm_consistent
+: string
+| internal, smallint, text, integer, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_consistent$function$
+|
+: null
+< row
+: int64 4294967763
+: string
+| trgm
+: string
+| gin_trgm_triconsistent
+: string
+| internal, smallint, text, integer, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)
+|  RETURNS "char"
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_triconsistent$function$
+|
+: null
+< row
+: int64 4294967750
+: string
+| trgm
+: string
+| gtrgm_compress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_compress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_compress$function$
+|
+: null
+< row
+: int64 4294967748
+: string
+| trgm
+: string
+| gtrgm_consistent
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_consistent(internal, text, smallint, oid, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_consistent$function$
+|
+: null
+< row
+: int64 4294967751
+: string
+| trgm
+: string
+| gtrgm_decompress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_decompress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_decompress$function$
+|
+: null
+< row
+: int64 4294967749
+: string
+| trgm
+: string
+| gtrgm_distance
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_distance(internal, text, smallint, oid, internal)
+|  RETURNS double precision
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_distance$function$
+|
+: null
+< row
+: int64 4294967746
+: string
+| trgm
+: string
+| gtrgm_in
+: string
+| cstring
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_in(cstring)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_in$function$
+|
+: null
+< row
+: int64 4294967773
+: string
+| trgm
+: string
+| gtrgm_options
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_options(internal)
+|  RETURNS void
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE
+| AS '$libdir/pg_trgm', $function$gtrgm_options$function$
+|
+: null
+< row
+: int64 4294967747
+: string
+| trgm
+: string
+| gtrgm_out
+: string
+| trgm.gtrgm
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_out(trgm.gtrgm)
+|  RETURNS cstring
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_out$function$
+|
+: null
+< row
+: int64 4294967752
+: string
+| trgm
+: string
+| gtrgm_penalty
+: string
+| internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_penalty(internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_penalty$function$
+|
+: null
+< row
+: int64 4294967753
+: string
+| trgm
+: string
+| gtrgm_picksplit
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_picksplit(internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_picksplit$function$
+|
+: null
+< row
+: int64 4294967755
+: string
+| trgm
+: string
+| gtrgm_same
+: string
+| trgm.gtrgm, trgm.gtrgm, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_same$function$
+|
+: null
+< row
+: int64 4294967754
+: string
+| trgm
+: string
+| gtrgm_union
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_union(internal, internal)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_union$function$
+|
+: null
+< row
+: int64 4294967728
+: string
+| trgm
+: string
+| set_limit
+: string
+| real
+: string
+| CREATE OR REPLACE FUNCTION trgm.set_limit(real)
+|  RETURNS real
+|  LANGUAGE c
+|  STRICT
+| AS '$libdir/pg_trgm', $function$set_limit$function$
+|
+: null
+< row
+: int64 4294967729
+: string
+| trgm
+: string
+| show_limit
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_limit()
+|  RETURNS real
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_limit$function$
+|
+: null
+< row
+: int64 4294967730
+: string
+| trgm
+: string
+| show_trgm
+: string
+| text
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_trgm(text)
+|  RETURNS text[]
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_trgm$function$
+|
+: null
+< row
+: int64 4294967731
+: string
+| trgm
+: string
+| similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity$function$
+|
+: null
+< row
+: int64 4294967739
+: string
+| trgm
+: string
+| similarity_dist
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_dist(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_dist$function$
+|
+: null
+< row
+: int64 4294967732
+: string
+| trgm
+: string
+| similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_op$function$
+|
+: null
+< row
+: int64 4294967764
+: string
+| trgm
+: string
+| strict_word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity$function$
+|
+: null
+< row
+: int64 4294967766
+: string
+| trgm
+: string
+| strict_word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967770
+: string
+| trgm
+: string
+| strict_word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967769
+: string
+| trgm
+: string
+| strict_word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967765
+: string
+| trgm
+: string
+| strict_word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_op$function$
+|
+: null
+< row
+: int64 4294967734
+: string
+| trgm
+: string
+| word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity$function$
+|
+: null
+< row
+: int64 4294967736
+: string
+| trgm
+: string
+| word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967742
+: string
+| trgm
+: string
+| word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967741
+: string
+| trgm
+: string
+| word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967735
+: string
+| trgm
+: string
+| word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_op$function$
+|
+: null
 > query
 |
 | 	SELECT
@@ -37492,29 +40543,33 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967768
-: int64 4294967740
+: int64 4294967817
+: int64 4294967787
 : int64 31
 < row
-: int64 4294967769
-: int64 4294967740
+: int64 4294967818
+: int64 4294967787
 : int64 1
 < row
-: int64 4294967770
-: int64 4294967740
+: int64 4294967819
+: int64 4294967787
 : int64 2
 < row
-: int64 4294967771
-: int64 4294967744
+: int64 4294967820
+: int64 4294967791
 : int64 1
 < row
-: int64 4294967772
-: int64 4294967750
+: int64 4294967821
+: int64 4294967798
 : int64 1
 < row
-: int64 4294967773
-: int64 4294967747
+: int64 4294967822
+: int64 4294967794
 : int64 2
+< row
+: int64 4294967823
+: int64 4294967796
+: int64 1
 > query
 |
 | 	SELECT
@@ -37551,7 +40606,7 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < row
-: int64 4294967774
+: int64 4294967824
 : string
 | app
 : string
@@ -37568,7 +40623,7 @@
 : string
 | counts by five
 < row
-: int64 4294967770
+: int64 4294967819
 : string
 | app
 : string
@@ -37584,7 +40639,7 @@
 : null
 : null
 < row
-: int64 4294967769
+: int64 4294967818
 : string
 | app
 : string
@@ -37600,7 +40655,7 @@
 : null
 : null
 < row
-: int64 4294967771
+: int64 4294967820
 : string
 | app
 : string
@@ -37616,7 +40671,7 @@
 : null
 : null
 < row
-: int64 4294967768
+: int64 4294967817
 : string
 | app
 : string
@@ -37632,7 +40687,7 @@
 : null
 : null
 < row
-: int64 4294967773
+: int64 4294967822
 : string
 | app
 : string
@@ -37648,7 +40703,23 @@
 : null
 : null
 < row
-: int64 4294967775
+: int64 4294967823
+: string
+| app
+: string
+| ticket_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 100
+: int64 1
+: bool true
+: int64 1
+: null
+: null
+< row
+: int64 4294967825
 : string
 | audit
 : string
@@ -37664,7 +40735,7 @@
 : null
 : null
 < row
-: int64 4294967772
+: int64 4294967821
 : string
 | public
 : string
@@ -37721,6 +40792,15 @@
 | key/value pairs
 < row
 : string
+| pg_trgm
+: string
+| 1.5
+: string
+| trgm
+: string
+| text similarity measurement and index searching based on trigrams
+< row
+: string
 | postgres_fdw
 : string
 | 1.0
@@ -37736,10 +40816,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -37750,7 +40831,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967776
+: int64 4294967826
 : string
 | app
 : string
@@ -37760,7 +40841,7 @@
 : string
 | how it feels
 < row
-: int64 4294967776
+: int64 4294967826
 : string
 | app
 : string
@@ -37770,7 +40851,7 @@
 : string
 | how it feels
 < row
-: int64 4294967776
+: int64 4294967826
 : string
 | app
 : string
@@ -37779,6 +40860,14 @@
 | it's complicated
 : string
 | how it feels
+< row
+: int64 4294967827
+: string
+| public
+: string
+| size
+: null
+: null
 > query
 |
 | 	SELECT
@@ -37824,8 +40913,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967777
-: int64 4294967778
+: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -37841,8 +40930,8 @@
 : string
 | street line
 < row
-: int64 4294967777
-: int64 4294967778
+: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -37856,8 +40945,8 @@
 : null
 : null
 < row
-: int64 4294967777
-: int64 4294967778
+: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -37871,8 +40960,8 @@
 : null
 : null
 < row
-: int64 4294967779
-: int64 4294967780
+: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -37885,8 +40974,8 @@
 : null
 : null
 < row
-: int64 4294967779
-: int64 4294967780
+: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -37899,8 +40988,8 @@
 : null
 : null
 < row
-: int64 4294967781
-: int64 4294967782
+: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -37943,7 +41032,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967783
+: int64 4294967834
 : string
 | app
 : string
@@ -37997,7 +41086,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967784
+: int64 4294967835
 : string
 | app
 : string
@@ -38035,7 +41124,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967785
+: int64 4294967836
 : string
 | corpus_ddl
 : string
@@ -38051,7 +41140,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967786
+: int64 4294967837
 : string
 | corpus_drop
 : string
@@ -38353,6 +41442,22 @@
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
 | ALTER TABLE app.customer ADD COLUMN moods app.mood[];
+|
+| -- Shapes a dump lost before: a CHECK added NOT VALID, an identity that
+| -- cycles, view and materialized view column comments, a LOCAL check option,
+| -- an interval's fields, and an operator class in its extension's own schema.
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID;
+| CREATE TABLE app.ticket (
+|     id integer GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     waited interval day to second(3),
+|     note text
+| );
+| COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
+| COMMENT ON COLUMN app.order_totals.total IS 'summed';
+| CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE SCHEMA trgm;
+| CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -39317,6 +42422,98 @@
 : int64 4294967728
 < row
 : int64 4294967729
+< row
+: int64 4294967730
+< row
+: int64 4294967731
+< row
+: int64 4294967732
+< row
+: int64 4294967733
+< row
+: int64 4294967734
+< row
+: int64 4294967735
+< row
+: int64 4294967736
+< row
+: int64 4294967737
+< row
+: int64 4294967738
+< row
+: int64 4294967739
+< row
+: int64 4294967740
+< row
+: int64 4294967741
+< row
+: int64 4294967742
+< row
+: int64 4294967743
+< row
+: int64 4294967744
+< row
+: int64 4294967745
+< row
+: int64 4294967746
+< row
+: int64 4294967747
+< row
+: int64 4294967748
+< row
+: int64 4294967749
+< row
+: int64 4294967750
+< row
+: int64 4294967751
+< row
+: int64 4294967752
+< row
+: int64 4294967753
+< row
+: int64 4294967754
+< row
+: int64 4294967755
+< row
+: int64 4294967756
+< row
+: int64 4294967757
+< row
+: int64 4294967758
+< row
+: int64 4294967759
+< row
+: int64 4294967760
+< row
+: int64 4294967761
+< row
+: int64 4294967762
+< row
+: int64 4294967763
+< row
+: int64 4294967764
+< row
+: int64 4294967765
+< row
+: int64 4294967766
+< row
+: int64 4294967767
+< row
+: int64 4294967768
+< row
+: int64 4294967769
+< row
+: int64 4294967770
+< row
+: int64 4294967771
+< row
+: int64 4294967772
+< row
+: int64 4294967773
+< row
+: int64 4294967774
+< row
+: int64 4294967775
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -39333,14 +42530,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967730
+: int64 4294967776
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294967731
+: int64 4294967777
 : string
 | app
 : string
@@ -39348,7 +42545,7 @@
 : string
 | the application
 < row
-: int64 4294967732
+: int64 4294967778
 : string
 | audit
 : string
@@ -39362,6 +42559,13 @@
 | postgres
 : string
 | standard public schema
+< row
+: int64 4294967779
+: string
+| trgm
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -39386,6 +42590,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -39424,6 +42630,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -39448,6 +42655,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -39475,6 +42683,7 @@
 | Value
 : string
 | text
+: null
 : null
 : null
 : null
@@ -39509,6 +42718,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -39539,6 +42749,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -39568,6 +42779,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -39599,6 +42811,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -39625,6 +42838,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -39659,6 +42873,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -39689,6 +42904,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -39715,6 +42931,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -39749,6 +42966,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -39775,6 +42993,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -39809,6 +43028,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -39835,6 +43055,7 @@
 | during
 : string
 | tstzrange
+: null
 : null
 : null
 : null
@@ -39869,6 +43090,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -39895,6 +43117,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -39929,6 +43152,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -39959,6 +43183,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 2
 : null
@@ -39991,6 +43216,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -40018,6 +43244,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -40054,6 +43281,7 @@
 : null
 : null
 : null
+: null
 : int64 5
 : null
 : string
@@ -40082,6 +43310,7 @@
 | mood
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -40117,6 +43346,7 @@
 : null
 : null
 : null
+: null
 : int64 7
 : null
 : string
@@ -40143,6 +43373,7 @@
 | tags
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -40178,6 +43409,7 @@
 : null
 : null
 : null
+: null
 : int64 9
 : null
 : string
@@ -40208,6 +43440,7 @@
 : null
 : null
 : null
+: null
 : int64 10
 : null
 : string
@@ -40234,6 +43467,7 @@
 | doc
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -40269,6 +43503,7 @@
 : int64 12
 : int64 2
 : null
+: null
 : int64 12
 : string
 | 0
@@ -40298,6 +43533,7 @@
 | double precision
 : null
 : int64 53
+: null
 : null
 : null
 : int64 13
@@ -40330,6 +43566,7 @@
 : int64 24
 : null
 : null
+: null
 : int64 14
 : null
 : string
@@ -40360,6 +43597,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 15
 : null
 : string
@@ -40386,6 +43624,7 @@
 | flag
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -40421,6 +43660,7 @@
 : null
 : null
 : int64 3
+: null
 : int64 17
 : string
 | now()
@@ -40452,6 +43692,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 18
 : null
 : string
@@ -40482,6 +43723,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 19
 : null
 : string
@@ -40512,6 +43754,7 @@
 : null
 : null
 : int64 2
+: null
 : int64 20
 : null
 : string
@@ -40542,6 +43785,8 @@
 : null
 : null
 : int64 1
+: string
+| interval(1)
 : int64 21
 : null
 : string
@@ -40569,6 +43814,7 @@
 : string
 | bit
 : int64 3
+: null
 : null
 : null
 : null
@@ -40602,6 +43848,7 @@
 : null
 : null
 : null
+: null
 : int64 23
 : null
 : string
@@ -40628,6 +43875,7 @@
 | ip
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -40662,6 +43910,7 @@
 : null
 : null
 : null
+: null
 : int64 25
 : null
 : string
@@ -40688,6 +43937,7 @@
 | pt
 : string
 | point
+: null
 : null
 : null
 : null
@@ -40722,6 +43972,7 @@
 : null
 : null
 : null
+: null
 : int64 27
 : null
 : string
@@ -40752,6 +44003,7 @@
 : null
 : null
 : null
+: null
 : int64 28
 : null
 : string
@@ -40778,6 +44030,7 @@
 | raw
 : string
 | bytea
+: null
 : null
 : null
 : null
@@ -40813,6 +44066,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 30
 : string
 | nextval('app.counter'::regclass)
@@ -40844,6 +44098,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 31
 : string
 | nextval('app.owned_seq'::regclass)
@@ -40871,6 +44126,7 @@
 | full_name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -40906,6 +44162,7 @@
 : null
 : null
 : null
+: null
 : int64 33
 : null
 : string
@@ -40936,6 +44193,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 34
 : null
 : string
@@ -40962,6 +44220,7 @@
 | moods
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -40996,6 +44255,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -41022,6 +44282,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -41053,6 +44314,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -41087,6 +44349,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -41113,6 +44376,7 @@
 | breed
 : string
 | text
+: null
 : null
 : null
 : null
@@ -41146,6 +44410,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -41177,6 +44442,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -41192,7 +44458,8 @@
 : string
 | text
 : null
-: null
+: string
+| the customer's name
 : string
 | []
 < row
@@ -41208,6 +44475,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -41238,6 +44506,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -41268,6 +44537,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -41298,6 +44568,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -41328,6 +44599,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -41357,6 +44629,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -41388,6 +44661,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -41414,6 +44688,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -41448,6 +44723,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -41477,6 +44753,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -41508,6 +44785,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -41534,6 +44812,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -41568,6 +44847,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -41597,6 +44877,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -41628,6 +44909,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -41654,6 +44936,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -41688,6 +44971,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -41717,6 +45001,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -41748,6 +45033,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -41774,6 +45060,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -41807,6 +45094,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : null
@@ -41838,6 +45126,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -41868,6 +45157,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -41897,6 +45187,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -41928,6 +45219,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -41957,6 +45249,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -41988,6 +45281,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -42001,6 +45295,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -42017,6 +45373,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -42048,6 +45405,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -42062,7 +45420,8 @@
 : string
 | numeric
 : null
-: null
+: string
+| summed
 : string
 | []
 < row
@@ -42077,6 +45436,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : string
@@ -42109,6 +45469,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -42139,6 +45500,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 3
 : null
 : string
@@ -42165,6 +45527,7 @@
 | total
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -42199,6 +45562,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -42228,6 +45592,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -42259,6 +45624,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -42288,6 +45654,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -42319,6 +45686,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -42349,6 +45717,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : string
 | nextval('app.seq_owner_id_seq'::regclass)
@@ -42376,6 +45745,7 @@
 | payload
 : string
 | text
+: null
 : null
 : null
 : null
@@ -42410,6 +45780,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -42440,6 +45811,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -42470,6 +45842,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -42496,6 +45869,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -42530,6 +45904,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -42560,7 +45935,103 @@
 : null
 : null
 : null
+: null
 : int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| waited
+: string
+| interval
+: null
+: null
+: null
+: int64 3
+: string
+| interval day to second(3)
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| interval
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 3
 : null
 : string
 |
@@ -42586,6 +46057,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -42621,6 +46093,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -42647,6 +46120,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -42681,6 +46155,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -42711,6 +46186,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -42737,6 +46213,7 @@
 | note
 : string
 | text
+: null
 : null
 : null
 : null
@@ -42771,6 +46248,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -42801,6 +46279,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -42828,6 +46307,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -42861,6 +46341,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -43015,7 +46496,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -43199,7 +46684,8 @@
 : string
 | {t}
 : bool true
-: null
+: string
+| one account per email
 : string
 | 0
 < row
@@ -43640,6 +47126,29 @@
 : null
 : string
 | 0 0
+< row
+: string
+| app
+: string
+| ticket
+: string
+| ticket_note_trgm
+: string
+| gin
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops)
+: string
+| {note}
+: string
+| {gin_trgm_ops}
+: string
+| {f}
+: bool false
+: null
+: string
+| 0
 > query
 |
 | 	SELECT
@@ -43662,7 +47171,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967733
+: int64 4294967780
 : string
 | app
 : string
@@ -43674,7 +47183,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294967734
+: int64 4294967781
 : string
 | app
 : string
@@ -43804,6 +47313,16 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+< row
+: string
+| app
+: string
+| orders
+: string
+| orders_total_check
+: string
+| CHECK (total >= 0::numeric) NOT VALID
+: null
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -43953,7 +47472,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967735
+: int64 4294967782
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -43979,7 +47498,7 @@
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
 < row
-: int64 4294967736
+: int64 4294967783
 : string
 | Mixed Case
 : string
@@ -43991,7 +47510,7 @@
 : string
 | postgres
 < row
-: int64 4294967737
+: int64 4294967784
 : string
 | app
 : string
@@ -44003,7 +47522,7 @@
 : string
 | postgres
 < row
-: int64 4294967738
+: int64 4294967785
 : string
 | app
 : string
@@ -44015,7 +47534,7 @@
 : string
 | postgres
 < row
-: int64 4294967739
+: int64 4294967786
 : string
 | app
 : string
@@ -44027,7 +47546,7 @@
 : string
 | postgres
 < row
-: int64 4294967740
+: int64 4294967787
 : string
 | app
 : string
@@ -44039,7 +47558,7 @@
 : string
 | postgres
 < row
-: int64 4294967741
+: int64 4294967788
 : string
 | app
 : string
@@ -44051,7 +47570,7 @@
 : string
 | postgres
 < row
-: int64 4294967742
+: int64 4294967789
 : string
 | app
 : string
@@ -44064,7 +47583,7 @@
 : string
 | corpus_owner
 < row
-: int64 4294967743
+: int64 4294967790
 : string
 | app
 : string
@@ -44076,7 +47595,7 @@
 : string
 | postgres
 < row
-: int64 4294967744
+: int64 4294967791
 : string
 | app
 : string
@@ -44088,7 +47607,7 @@
 : string
 | postgres
 < row
-: int64 4294967745
+: int64 4294967792
 : string
 | app
 : string
@@ -44100,7 +47619,7 @@
 : string
 | postgres
 < row
-: int64 4294967746
+: int64 4294967793
 : string
 | app
 : string
@@ -44112,7 +47631,7 @@
 : string
 | postgres
 < row
-: int64 4294967747
+: int64 4294967794
 : string
 | app
 : string
@@ -44124,7 +47643,7 @@
 : string
 | postgres
 < row
-: int64 4294967748
+: int64 4294967795
 : string
 | app
 : string
@@ -44136,7 +47655,7 @@
 : string
 | postgres
 < row
-: int64 4294967749
+: int64 4294967796
 : string
 | app
 : string
@@ -44148,7 +47667,7 @@
 : string
 | postgres
 < row
-: int64 4294967750
+: int64 4294967797
 : string
 | app
 : string
@@ -44160,7 +47679,19 @@
 : string
 | postgres
 < row
-: int64 4294967751
+: int64 4294967798
+: string
+| app
+: string
+| ticket
+: int64 8192
+: int64 16384
+: int64 0
+: null
+: string
+| postgres
+< row
+: int64 4294967799
 : string
 | audit
 : string
@@ -44172,7 +47703,7 @@
 : string
 | postgres
 < row
-: int64 4294967752
+: int64 4294967800
 : string
 | public
 : string
@@ -44184,7 +47715,7 @@
 : string
 | postgres
 < row
-: int64 4294967753
+: int64 4294967801
 : string
 | public
 : string
@@ -44411,7 +47942,8 @@
 | remote
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -44425,8 +47957,9 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 < row
-: int64 4294967754
+: int64 4294967802
 : string
 | app
 : string
@@ -44436,8 +47969,10 @@
 |     customer.name
 |    FROM app.customer;
 : null
+: string
+| CASCADED
 < row
-: int64 4294967755
+: int64 4294967803
 : string
 | app
 : string
@@ -44451,8 +47986,23 @@
 |   WHERE (c.mood = 'happy'::app.mood);
 : string
 | happy ones
+: null
 < row
-: int64 4294967756
+: int64 4294967804
+: string
+| app
+: string
+| open_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.note IS NOT NULL);
+: null
+: string
+| LOCAL
+< row
+: int64 4294967805
 : string
 | app
 : string
@@ -44461,8 +48011,9 @@
 |  SELECT customer.id
 |    FROM app.customer;
 : null
+: null
 < row
-: int64 4294967757
+: int64 4294967806
 : string
 | app
 : string
@@ -44471,8 +48022,9 @@
 |  SELECT happy_customer.name
 |    FROM app.happy_customer;
 : null
+: null
 < row
-: int64 4294967758
+: int64 4294967807
 : string
 | public
 : string
@@ -44480,6 +48032,7 @@
 : string
 |  SELECT count(*) AS n
 |    FROM public.z_source;
+: null
 : null
 > query
 |
@@ -44570,6 +48123,29 @@
 | orders
 : string
 | total
+> query ^
+: string
+| app
+: string
+| open_tickets
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
 > query ^
 : string
 | app
@@ -44719,7 +48295,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967759
+: int64 4294967808
 : string
 | app
 : string
@@ -45243,40 +48819,52 @@
 : int64 4294967721
 : int64 0
 < row
-: int64 4294967760
+: int64 4294967809
 : int64 0
 < row
-: int64 4294967760
+: int64 4294967809
 : int64 0
 < row
-: int64 4294967761
+: int64 4294967810
 : int64 0
 < row
-: int64 4294967761
+: int64 4294967810
 : int64 0
 < row
-: int64 4294967762
+: int64 4294967811
 : int64 0
 < row
-: int64 4294967762
+: int64 4294967811
 : int64 0
 < row
-: int64 4294967763
+: int64 4294967812
 : int64 0
 < row
-: int64 4294967763
+: int64 4294967812
 : int64 0
 < row
-: int64 4294967763
+: int64 4294967812
 : int64 0
 < row
-: int64 4294967764
+: int64 4294967813
 : int64 0
 < row
-: int64 4294967764
+: int64 4294967813
 : int64 0
 < row
-: int64 4294967764
+: int64 4294967813
+: int64 0
+< row
+: int64 4294967748
+: int64 0
+< row
+: int64 4294967749
+: int64 0
+< row
+: int64 4294967756
+: int64 0
+< row
+: int64 4294967757
 : int64 0
 > query
 |
@@ -45315,7 +48903,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967765
+: int64 4294967814
 : string
 | app
 : string
@@ -45332,7 +48920,7 @@
 : string
 | adds integers
 < row
-: int64 4294967766
+: int64 4294967815
 : string
 | app
 : string
@@ -45348,7 +48936,7 @@
 |
 : null
 < row
-: int64 4294967767
+: int64 4294967816
 : string
 | app
 : string
@@ -45364,7 +48952,7 @@
 |
 : null
 < row
-: int64 4294967768
+: int64 4294967817
 : string
 | app
 : string
@@ -45381,7 +48969,7 @@
 |
 : null
 < row
-: int64 4294967769
+: int64 4294967818
 : string
 | app
 : string
@@ -45400,7 +48988,7 @@
 |
 : null
 < row
-: int64 4294967770
+: int64 4294967819
 : string
 | app
 : string
@@ -45418,7 +49006,7 @@
 |
 : null
 < row
-: int64 4294967771
+: int64 4294967820
 : string
 | app
 : string
@@ -45438,7 +49026,7 @@
 |
 : null
 < row
-: int64 4294967772
+: int64 4294967821
 : string
 | audit
 : string
@@ -50033,6 +53621,502 @@
 | AS '$libdir/btree_gist', $function$tstz_dist$function$
 |
 : null
+< row
+: int64 4294967761
+: string
+| trgm
+: string
+| gin_extract_query_trgm
+: string
+| text, internal, smallint, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$
+|
+: null
+< row
+: int64 4294967760
+: string
+| trgm
+: string
+| gin_extract_value_trgm
+: string
+| text, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_value_trgm(text, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_value_trgm$function$
+|
+: null
+< row
+: int64 4294967762
+: string
+| trgm
+: string
+| gin_trgm_consistent
+: string
+| internal, smallint, text, integer, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_consistent$function$
+|
+: null
+< row
+: int64 4294967765
+: string
+| trgm
+: string
+| gin_trgm_triconsistent
+: string
+| internal, smallint, text, integer, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)
+|  RETURNS "char"
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_triconsistent$function$
+|
+: null
+< row
+: int64 4294967752
+: string
+| trgm
+: string
+| gtrgm_compress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_compress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_compress$function$
+|
+: null
+< row
+: int64 4294967750
+: string
+| trgm
+: string
+| gtrgm_consistent
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_consistent(internal, text, smallint, oid, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_consistent$function$
+|
+: null
+< row
+: int64 4294967753
+: string
+| trgm
+: string
+| gtrgm_decompress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_decompress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_decompress$function$
+|
+: null
+< row
+: int64 4294967751
+: string
+| trgm
+: string
+| gtrgm_distance
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_distance(internal, text, smallint, oid, internal)
+|  RETURNS double precision
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_distance$function$
+|
+: null
+< row
+: int64 4294967748
+: string
+| trgm
+: string
+| gtrgm_in
+: string
+| cstring
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_in(cstring)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_in$function$
+|
+: null
+< row
+: int64 4294967775
+: string
+| trgm
+: string
+| gtrgm_options
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_options(internal)
+|  RETURNS void
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE
+| AS '$libdir/pg_trgm', $function$gtrgm_options$function$
+|
+: null
+< row
+: int64 4294967749
+: string
+| trgm
+: string
+| gtrgm_out
+: string
+| trgm.gtrgm
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_out(trgm.gtrgm)
+|  RETURNS cstring
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_out$function$
+|
+: null
+< row
+: int64 4294967754
+: string
+| trgm
+: string
+| gtrgm_penalty
+: string
+| internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_penalty(internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_penalty$function$
+|
+: null
+< row
+: int64 4294967755
+: string
+| trgm
+: string
+| gtrgm_picksplit
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_picksplit(internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_picksplit$function$
+|
+: null
+< row
+: int64 4294967757
+: string
+| trgm
+: string
+| gtrgm_same
+: string
+| trgm.gtrgm, trgm.gtrgm, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_same$function$
+|
+: null
+< row
+: int64 4294967756
+: string
+| trgm
+: string
+| gtrgm_union
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_union(internal, internal)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_union$function$
+|
+: null
+< row
+: int64 4294967730
+: string
+| trgm
+: string
+| set_limit
+: string
+| real
+: string
+| CREATE OR REPLACE FUNCTION trgm.set_limit(real)
+|  RETURNS real
+|  LANGUAGE c
+|  STRICT
+| AS '$libdir/pg_trgm', $function$set_limit$function$
+|
+: null
+< row
+: int64 4294967731
+: string
+| trgm
+: string
+| show_limit
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_limit()
+|  RETURNS real
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_limit$function$
+|
+: null
+< row
+: int64 4294967732
+: string
+| trgm
+: string
+| show_trgm
+: string
+| text
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_trgm(text)
+|  RETURNS text[]
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_trgm$function$
+|
+: null
+< row
+: int64 4294967733
+: string
+| trgm
+: string
+| similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity$function$
+|
+: null
+< row
+: int64 4294967741
+: string
+| trgm
+: string
+| similarity_dist
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_dist(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_dist$function$
+|
+: null
+< row
+: int64 4294967734
+: string
+| trgm
+: string
+| similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_op$function$
+|
+: null
+< row
+: int64 4294967766
+: string
+| trgm
+: string
+| strict_word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity$function$
+|
+: null
+< row
+: int64 4294967768
+: string
+| trgm
+: string
+| strict_word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967772
+: string
+| trgm
+: string
+| strict_word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967771
+: string
+| trgm
+: string
+| strict_word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967767
+: string
+| trgm
+: string
+| strict_word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_op$function$
+|
+: null
+< row
+: int64 4294967736
+: string
+| trgm
+: string
+| word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity$function$
+|
+: null
+< row
+: int64 4294967738
+: string
+| trgm
+: string
+| word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967744
+: string
+| trgm
+: string
+| word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967743
+: string
+| trgm
+: string
+| word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967737
+: string
+| trgm
+: string
+| word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_op$function$
+|
+: null
 > query
 |
 | 	SELECT
@@ -50052,29 +54136,33 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967773
-: int64 4294967742
+: int64 4294967822
+: int64 4294967789
 : int64 31
 < row
-: int64 4294967774
-: int64 4294967742
+: int64 4294967823
+: int64 4294967789
 : int64 1
 < row
-: int64 4294967775
-: int64 4294967742
+: int64 4294967824
+: int64 4294967789
 : int64 2
 < row
-: int64 4294967776
-: int64 4294967746
+: int64 4294967825
+: int64 4294967793
 : int64 1
 < row
-: int64 4294967777
-: int64 4294967752
+: int64 4294967826
+: int64 4294967800
 : int64 1
 < row
-: int64 4294967778
-: int64 4294967749
+: int64 4294967827
+: int64 4294967796
 : int64 2
+< row
+: int64 4294967828
+: int64 4294967798
+: int64 1
 > query
 |
 | 	SELECT
@@ -50111,7 +54199,7 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < row
-: int64 4294967779
+: int64 4294967829
 : string
 | app
 : string
@@ -50128,7 +54216,7 @@
 : string
 | counts by five
 < row
-: int64 4294967775
+: int64 4294967824
 : string
 | app
 : string
@@ -50144,7 +54232,7 @@
 : null
 : null
 < row
-: int64 4294967774
+: int64 4294967823
 : string
 | app
 : string
@@ -50160,7 +54248,7 @@
 : null
 : null
 < row
-: int64 4294967776
+: int64 4294967825
 : string
 | app
 : string
@@ -50176,7 +54264,7 @@
 : null
 : null
 < row
-: int64 4294967773
+: int64 4294967822
 : string
 | app
 : string
@@ -50192,7 +54280,7 @@
 : null
 : null
 < row
-: int64 4294967778
+: int64 4294967827
 : string
 | app
 : string
@@ -50208,7 +54296,23 @@
 : null
 : null
 < row
-: int64 4294967780
+: int64 4294967828
+: string
+| app
+: string
+| ticket_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 100
+: int64 1
+: bool true
+: int64 1
+: null
+: null
+< row
+: int64 4294967830
 : string
 | audit
 : string
@@ -50224,7 +54328,7 @@
 : null
 : null
 < row
-: int64 4294967777
+: int64 4294967826
 : string
 | public
 : string
@@ -50281,6 +54385,15 @@
 | key/value pairs
 < row
 : string
+| pg_trgm
+: string
+| 1.6
+: string
+| trgm
+: string
+| text similarity measurement and index searching based on trigrams
+< row
+: string
 | postgres_fdw
 : string
 | 1.1
@@ -50296,10 +54409,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -50310,7 +54424,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967781
+: int64 4294967831
 : string
 | app
 : string
@@ -50320,7 +54434,7 @@
 : string
 | how it feels
 < row
-: int64 4294967781
+: int64 4294967831
 : string
 | app
 : string
@@ -50330,7 +54444,7 @@
 : string
 | how it feels
 < row
-: int64 4294967781
+: int64 4294967831
 : string
 | app
 : string
@@ -50339,6 +54453,14 @@
 | it's complicated
 : string
 | how it feels
+< row
+: int64 4294967832
+: string
+| public
+: string
+| size
+: null
+: null
 > query
 |
 | 	SELECT
@@ -50384,8 +54506,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967782
-: int64 4294967783
+: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -50401,8 +54523,8 @@
 : string
 | street line
 < row
-: int64 4294967782
-: int64 4294967783
+: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -50416,8 +54538,8 @@
 : null
 : null
 < row
-: int64 4294967782
-: int64 4294967783
+: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -50431,8 +54553,8 @@
 : null
 : null
 < row
-: int64 4294967784
-: int64 4294967785
+: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -50445,8 +54567,8 @@
 : null
 : null
 < row
-: int64 4294967784
-: int64 4294967785
+: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -50459,8 +54581,8 @@
 : null
 : null
 < row
-: int64 4294967786
-: int64 4294967787
+: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -50503,7 +54625,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967788
+: int64 4294967839
 : string
 | app
 : string
@@ -50557,7 +54679,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967789
+: int64 4294967840
 : string
 | app
 : string
@@ -50596,7 +54718,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967790
+: int64 4294967841
 : string
 | corpus_ddl
 : string
@@ -50612,7 +54734,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967791
+: int64 4294967842
 : string
 | corpus_drop
 : string
@@ -50914,6 +55036,22 @@
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
 | ALTER TABLE app.customer ADD COLUMN moods app.mood[];
+|
+| -- Shapes a dump lost before: a CHECK added NOT VALID, an identity that
+| -- cycles, view and materialized view column comments, a LOCAL check option,
+| -- an interval's fields, and an operator class in its extension's own schema.
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID;
+| CREATE TABLE app.ticket (
+|     id integer GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     waited interval day to second(3),
+|     note text
+| );
+| COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
+| COMMENT ON COLUMN app.order_totals.total IS 'summed';
+| CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE SCHEMA trgm;
+| CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -51902,6 +56040,98 @@
 : int64 4294967740
 < row
 : int64 4294967741
+< row
+: int64 4294967742
+< row
+: int64 4294967743
+< row
+: int64 4294967744
+< row
+: int64 4294967745
+< row
+: int64 4294967746
+< row
+: int64 4294967747
+< row
+: int64 4294967748
+< row
+: int64 4294967749
+< row
+: int64 4294967750
+< row
+: int64 4294967751
+< row
+: int64 4294967752
+< row
+: int64 4294967753
+< row
+: int64 4294967754
+< row
+: int64 4294967755
+< row
+: int64 4294967756
+< row
+: int64 4294967757
+< row
+: int64 4294967758
+< row
+: int64 4294967759
+< row
+: int64 4294967760
+< row
+: int64 4294967761
+< row
+: int64 4294967762
+< row
+: int64 4294967763
+< row
+: int64 4294967764
+< row
+: int64 4294967765
+< row
+: int64 4294967766
+< row
+: int64 4294967767
+< row
+: int64 4294967768
+< row
+: int64 4294967769
+< row
+: int64 4294967770
+< row
+: int64 4294967771
+< row
+: int64 4294967772
+< row
+: int64 4294967773
+< row
+: int64 4294967774
+< row
+: int64 4294967775
+< row
+: int64 4294967776
+< row
+: int64 4294967777
+< row
+: int64 4294967778
+< row
+: int64 4294967779
+< row
+: int64 4294967780
+< row
+: int64 4294967781
+< row
+: int64 4294967782
+< row
+: int64 4294967783
+< row
+: int64 4294967784
+< row
+: int64 4294967785
+< row
+: int64 4294967786
+< row
+: int64 4294967787
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -51918,14 +56148,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967742
+: int64 4294967788
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294967743
+: int64 4294967789
 : string
 | app
 : string
@@ -51933,7 +56163,7 @@
 : string
 | the application
 < row
-: int64 4294967744
+: int64 4294967790
 : string
 | audit
 : string
@@ -51947,6 +56177,13 @@
 | pg_database_owner
 : string
 | standard public schema
+< row
+: int64 4294967791
+: string
+| trgm
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -51971,6 +56208,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -52009,6 +56248,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -52033,6 +56273,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -52060,6 +56301,7 @@
 | Value
 : string
 | text
+: null
 : null
 : null
 : null
@@ -52094,6 +56336,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -52124,6 +56367,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -52153,6 +56397,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -52184,6 +56429,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -52210,6 +56456,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -52244,6 +56491,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -52274,6 +56522,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -52300,6 +56549,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -52334,6 +56584,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -52360,6 +56611,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -52394,6 +56646,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -52420,6 +56673,7 @@
 | during
 : string
 | tstzrange
+: null
 : null
 : null
 : null
@@ -52454,6 +56708,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -52480,6 +56735,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -52514,6 +56770,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -52544,6 +56801,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 2
 : null
@@ -52576,6 +56834,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -52603,6 +56862,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -52639,6 +56899,7 @@
 : null
 : null
 : null
+: null
 : int64 5
 : null
 : string
@@ -52667,6 +56928,7 @@
 | mood
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -52702,6 +56964,7 @@
 : null
 : null
 : null
+: null
 : int64 7
 : null
 : string
@@ -52728,6 +56991,7 @@
 | tags
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -52763,6 +57027,7 @@
 : null
 : null
 : null
+: null
 : int64 9
 : null
 : string
@@ -52793,6 +57058,7 @@
 : null
 : null
 : null
+: null
 : int64 10
 : null
 : string
@@ -52819,6 +57085,7 @@
 | doc
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -52854,6 +57121,7 @@
 : int64 12
 : int64 2
 : null
+: null
 : int64 12
 : string
 | 0
@@ -52883,6 +57151,7 @@
 | double precision
 : null
 : int64 53
+: null
 : null
 : null
 : int64 13
@@ -52915,6 +57184,7 @@
 : int64 24
 : null
 : null
+: null
 : int64 14
 : null
 : string
@@ -52945,6 +57215,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 15
 : null
 : string
@@ -52971,6 +57242,7 @@
 | flag
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -53006,6 +57278,7 @@
 : null
 : null
 : int64 3
+: null
 : int64 17
 : string
 | now()
@@ -53037,6 +57310,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 18
 : null
 : string
@@ -53067,6 +57341,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 19
 : null
 : string
@@ -53097,6 +57372,7 @@
 : null
 : null
 : int64 2
+: null
 : int64 20
 : null
 : string
@@ -53127,6 +57403,8 @@
 : null
 : null
 : int64 1
+: string
+| interval(1)
 : int64 21
 : null
 : string
@@ -53154,6 +57432,7 @@
 : string
 | bit
 : int64 3
+: null
 : null
 : null
 : null
@@ -53187,6 +57466,7 @@
 : null
 : null
 : null
+: null
 : int64 23
 : null
 : string
@@ -53213,6 +57493,7 @@
 | ip
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -53247,6 +57528,7 @@
 : null
 : null
 : null
+: null
 : int64 25
 : null
 : string
@@ -53273,6 +57555,7 @@
 | pt
 : string
 | point
+: null
 : null
 : null
 : null
@@ -53307,6 +57590,7 @@
 : null
 : null
 : null
+: null
 : int64 27
 : null
 : string
@@ -53337,6 +57621,7 @@
 : null
 : null
 : null
+: null
 : int64 28
 : null
 : string
@@ -53363,6 +57648,7 @@
 | raw
 : string
 | bytea
+: null
 : null
 : null
 : null
@@ -53398,6 +57684,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 30
 : string
 | nextval('app.counter'::regclass)
@@ -53429,6 +57716,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 31
 : string
 | nextval('app.owned_seq'::regclass)
@@ -53456,6 +57744,7 @@
 | full_name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -53491,6 +57780,7 @@
 : null
 : null
 : null
+: null
 : int64 33
 : null
 : string
@@ -53521,6 +57811,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 34
 : null
 : string
@@ -53547,6 +57838,7 @@
 | moods
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -53581,6 +57873,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -53607,6 +57900,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -53638,6 +57932,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -53672,6 +57967,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -53698,6 +57994,7 @@
 | breed
 : string
 | text
+: null
 : null
 : null
 : null
@@ -53731,6 +58028,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -53762,6 +58060,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -53777,7 +58076,8 @@
 : string
 | text
 : null
-: null
+: string
+| the customer's name
 : string
 | []
 < row
@@ -53793,6 +58093,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -53823,6 +58124,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -53853,6 +58155,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -53883,6 +58186,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -53913,6 +58217,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -53942,6 +58247,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -53973,6 +58279,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -53999,6 +58306,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -54033,6 +58341,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -54062,6 +58371,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -54093,6 +58403,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -54119,6 +58430,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -54153,6 +58465,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -54182,6 +58495,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -54213,6 +58527,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -54239,6 +58554,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -54273,6 +58589,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -54302,6 +58619,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -54333,6 +58651,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -54359,6 +58678,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -54392,6 +58712,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : null
@@ -54423,6 +58744,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -54453,6 +58775,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -54482,6 +58805,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -54513,6 +58837,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -54542,6 +58867,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -54573,6 +58899,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -54586,6 +58913,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -54602,6 +58991,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -54633,6 +59023,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -54647,7 +59038,8 @@
 : string
 | numeric
 : null
-: null
+: string
+| summed
 : string
 | []
 < row
@@ -54662,6 +59054,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : string
@@ -54694,6 +59087,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -54724,6 +59118,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 3
 : null
 : string
@@ -54750,6 +59145,7 @@
 | total
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -54784,6 +59180,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -54813,6 +59210,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -54844,6 +59242,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -54873,6 +59272,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -54904,6 +59304,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -54934,6 +59335,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : string
 | nextval('app.seq_owner_id_seq'::regclass)
@@ -54961,6 +59363,7 @@
 | payload
 : string
 | text
+: null
 : null
 : null
 : null
@@ -54995,6 +59398,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -55025,6 +59429,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -55055,6 +59460,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -55081,6 +59487,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -55115,6 +59522,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -55145,7 +59553,103 @@
 : null
 : null
 : null
+: null
 : int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| waited
+: string
+| interval
+: null
+: null
+: null
+: int64 3
+: string
+| interval day to second(3)
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| interval
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 3
 : null
 : string
 |
@@ -55171,6 +59675,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -55206,6 +59711,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -55232,6 +59738,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -55266,6 +59773,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -55296,6 +59804,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -55322,6 +59831,7 @@
 | note
 : string
 | text
+: null
 : null
 : null
 : null
@@ -55356,6 +59866,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -55386,6 +59897,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -55413,6 +59925,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -55446,6 +59959,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -55600,7 +60114,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -55784,7 +60302,8 @@
 : string
 | {t}
 : bool true
-: null
+: string
+| one account per email
 : string
 | 0
 < row
@@ -56225,6 +60744,29 @@
 : null
 : string
 | 0 0
+< row
+: string
+| app
+: string
+| ticket
+: string
+| ticket_note_trgm
+: string
+| gin
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops)
+: string
+| {note}
+: string
+| {gin_trgm_ops}
+: string
+| {f}
+: bool false
+: null
+: string
+| 0
 > query
 |
 | 	SELECT
@@ -56247,7 +60789,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967745
+: int64 4294967792
 : string
 | app
 : string
@@ -56259,7 +60801,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294967746
+: int64 4294967793
 : string
 | app
 : string
@@ -56389,6 +60931,16 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+< row
+: string
+| app
+: string
+| orders
+: string
+| orders_total_check
+: string
+| CHECK (total >= 0::numeric) NOT VALID
+: null
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -56538,7 +61090,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967747
+: int64 4294967794
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -56564,7 +61116,7 @@
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
 < row
-: int64 4294967748
+: int64 4294967795
 : string
 | Mixed Case
 : string
@@ -56576,7 +61128,7 @@
 : string
 | postgres
 < row
-: int64 4294967749
+: int64 4294967796
 : string
 | app
 : string
@@ -56588,7 +61140,7 @@
 : string
 | postgres
 < row
-: int64 4294967750
+: int64 4294967797
 : string
 | app
 : string
@@ -56600,7 +61152,7 @@
 : string
 | postgres
 < row
-: int64 4294967751
+: int64 4294967798
 : string
 | app
 : string
@@ -56612,7 +61164,7 @@
 : string
 | postgres
 < row
-: int64 4294967752
+: int64 4294967799
 : string
 | app
 : string
@@ -56624,7 +61176,7 @@
 : string
 | postgres
 < row
-: int64 4294967753
+: int64 4294967800
 : string
 | app
 : string
@@ -56636,7 +61188,7 @@
 : string
 | postgres
 < row
-: int64 4294967754
+: int64 4294967801
 : string
 | app
 : string
@@ -56649,7 +61201,7 @@
 : string
 | corpus_owner
 < row
-: int64 4294967755
+: int64 4294967802
 : string
 | app
 : string
@@ -56661,7 +61213,7 @@
 : string
 | postgres
 < row
-: int64 4294967756
+: int64 4294967803
 : string
 | app
 : string
@@ -56673,7 +61225,7 @@
 : string
 | postgres
 < row
-: int64 4294967757
+: int64 4294967804
 : string
 | app
 : string
@@ -56685,7 +61237,7 @@
 : string
 | postgres
 < row
-: int64 4294967758
+: int64 4294967805
 : string
 | app
 : string
@@ -56697,7 +61249,7 @@
 : string
 | postgres
 < row
-: int64 4294967759
+: int64 4294967806
 : string
 | app
 : string
@@ -56709,7 +61261,7 @@
 : string
 | postgres
 < row
-: int64 4294967760
+: int64 4294967807
 : string
 | app
 : string
@@ -56721,7 +61273,7 @@
 : string
 | postgres
 < row
-: int64 4294967761
+: int64 4294967808
 : string
 | app
 : string
@@ -56733,7 +61285,7 @@
 : string
 | postgres
 < row
-: int64 4294967762
+: int64 4294967809
 : string
 | app
 : string
@@ -56745,7 +61297,19 @@
 : string
 | postgres
 < row
-: int64 4294967763
+: int64 4294967810
+: string
+| app
+: string
+| ticket
+: int64 8192
+: int64 16384
+: int64 0
+: null
+: string
+| postgres
+< row
+: int64 4294967811
 : string
 | audit
 : string
@@ -56757,7 +61321,7 @@
 : string
 | postgres
 < row
-: int64 4294967764
+: int64 4294967812
 : string
 | public
 : string
@@ -56769,7 +61333,7 @@
 : string
 | postgres
 < row
-: int64 4294967765
+: int64 4294967813
 : string
 | public
 : string
@@ -56996,7 +61560,8 @@
 | remote
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -57010,8 +61575,9 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 < row
-: int64 4294967766
+: int64 4294967814
 : string
 | app
 : string
@@ -57021,8 +61587,10 @@
 |     customer.name
 |    FROM app.customer;
 : null
+: string
+| CASCADED
 < row
-: int64 4294967767
+: int64 4294967815
 : string
 | app
 : string
@@ -57036,8 +61604,23 @@
 |   WHERE (c.mood = 'happy'::app.mood);
 : string
 | happy ones
+: null
 < row
-: int64 4294967768
+: int64 4294967816
+: string
+| app
+: string
+| open_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.note IS NOT NULL);
+: null
+: string
+| LOCAL
+< row
+: int64 4294967817
 : string
 | app
 : string
@@ -57046,8 +61629,9 @@
 |  SELECT customer.id
 |    FROM app.customer;
 : null
+: null
 < row
-: int64 4294967769
+: int64 4294967818
 : string
 | app
 : string
@@ -57056,8 +61640,9 @@
 |  SELECT happy_customer.name
 |    FROM app.happy_customer;
 : null
+: null
 < row
-: int64 4294967770
+: int64 4294967819
 : string
 | public
 : string
@@ -57065,6 +61650,7 @@
 : string
 |  SELECT count(*) AS n
 |    FROM public.z_source;
+: null
 : null
 > query
 |
@@ -57155,6 +61741,29 @@
 | orders
 : string
 | total
+> query ^
+: string
+| app
+: string
+| open_tickets
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
 > query ^
 : string
 | app
@@ -57304,7 +61913,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967771
+: int64 4294967820
 : string
 | app
 : string
@@ -57840,40 +62449,52 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967772
+: int64 4294967821
 : int64 0
 < row
-: int64 4294967772
+: int64 4294967821
 : int64 0
 < row
-: int64 4294967773
+: int64 4294967822
 : int64 0
 < row
-: int64 4294967773
+: int64 4294967822
 : int64 0
 < row
-: int64 4294967774
+: int64 4294967823
 : int64 0
 < row
-: int64 4294967774
+: int64 4294967823
 : int64 0
 < row
-: int64 4294967775
+: int64 4294967824
 : int64 0
 < row
-: int64 4294967775
+: int64 4294967824
 : int64 0
 < row
-: int64 4294967775
+: int64 4294967824
 : int64 0
 < row
-: int64 4294967776
+: int64 4294967825
 : int64 0
 < row
-: int64 4294967776
+: int64 4294967825
 : int64 0
 < row
-: int64 4294967776
+: int64 4294967825
+: int64 0
+< row
+: int64 4294967760
+: int64 0
+< row
+: int64 4294967761
+: int64 0
+< row
+: int64 4294967768
+: int64 0
+< row
+: int64 4294967769
 : int64 0
 > query
 |
@@ -57912,7 +62533,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967777
+: int64 4294967826
 : string
 | app
 : string
@@ -57929,7 +62550,7 @@
 : string
 | adds integers
 < row
-: int64 4294967778
+: int64 4294967827
 : string
 | app
 : string
@@ -57945,7 +62566,7 @@
 |
 : null
 < row
-: int64 4294967779
+: int64 4294967828
 : string
 | app
 : string
@@ -57961,7 +62582,7 @@
 |
 : null
 < row
-: int64 4294967780
+: int64 4294967829
 : string
 | app
 : string
@@ -57978,7 +62599,7 @@
 |
 : null
 < row
-: int64 4294967781
+: int64 4294967830
 : string
 | app
 : string
@@ -57997,7 +62618,7 @@
 |
 : null
 < row
-: int64 4294967782
+: int64 4294967831
 : string
 | app
 : string
@@ -58015,7 +62636,7 @@
 |
 : null
 < row
-: int64 4294967783
+: int64 4294967832
 : string
 | app
 : string
@@ -58035,7 +62656,7 @@
 |
 : null
 < row
-: int64 4294967784
+: int64 4294967833
 : string
 | audit
 : string
@@ -62774,6 +67395,502 @@
 | AS '$libdir/btree_gist', $function$tstz_dist$function$
 |
 : null
+< row
+: int64 4294967773
+: string
+| trgm
+: string
+| gin_extract_query_trgm
+: string
+| text, internal, smallint, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$
+|
+: null
+< row
+: int64 4294967772
+: string
+| trgm
+: string
+| gin_extract_value_trgm
+: string
+| text, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_value_trgm(text, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_value_trgm$function$
+|
+: null
+< row
+: int64 4294967774
+: string
+| trgm
+: string
+| gin_trgm_consistent
+: string
+| internal, smallint, text, integer, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_consistent$function$
+|
+: null
+< row
+: int64 4294967777
+: string
+| trgm
+: string
+| gin_trgm_triconsistent
+: string
+| internal, smallint, text, integer, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)
+|  RETURNS "char"
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_triconsistent$function$
+|
+: null
+< row
+: int64 4294967764
+: string
+| trgm
+: string
+| gtrgm_compress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_compress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_compress$function$
+|
+: null
+< row
+: int64 4294967762
+: string
+| trgm
+: string
+| gtrgm_consistent
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_consistent(internal, text, smallint, oid, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_consistent$function$
+|
+: null
+< row
+: int64 4294967765
+: string
+| trgm
+: string
+| gtrgm_decompress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_decompress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_decompress$function$
+|
+: null
+< row
+: int64 4294967763
+: string
+| trgm
+: string
+| gtrgm_distance
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_distance(internal, text, smallint, oid, internal)
+|  RETURNS double precision
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_distance$function$
+|
+: null
+< row
+: int64 4294967760
+: string
+| trgm
+: string
+| gtrgm_in
+: string
+| cstring
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_in(cstring)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_in$function$
+|
+: null
+< row
+: int64 4294967787
+: string
+| trgm
+: string
+| gtrgm_options
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_options(internal)
+|  RETURNS void
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE
+| AS '$libdir/pg_trgm', $function$gtrgm_options$function$
+|
+: null
+< row
+: int64 4294967761
+: string
+| trgm
+: string
+| gtrgm_out
+: string
+| trgm.gtrgm
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_out(trgm.gtrgm)
+|  RETURNS cstring
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_out$function$
+|
+: null
+< row
+: int64 4294967766
+: string
+| trgm
+: string
+| gtrgm_penalty
+: string
+| internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_penalty(internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_penalty$function$
+|
+: null
+< row
+: int64 4294967767
+: string
+| trgm
+: string
+| gtrgm_picksplit
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_picksplit(internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_picksplit$function$
+|
+: null
+< row
+: int64 4294967769
+: string
+| trgm
+: string
+| gtrgm_same
+: string
+| trgm.gtrgm, trgm.gtrgm, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_same$function$
+|
+: null
+< row
+: int64 4294967768
+: string
+| trgm
+: string
+| gtrgm_union
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_union(internal, internal)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_union$function$
+|
+: null
+< row
+: int64 4294967742
+: string
+| trgm
+: string
+| set_limit
+: string
+| real
+: string
+| CREATE OR REPLACE FUNCTION trgm.set_limit(real)
+|  RETURNS real
+|  LANGUAGE c
+|  STRICT
+| AS '$libdir/pg_trgm', $function$set_limit$function$
+|
+: null
+< row
+: int64 4294967743
+: string
+| trgm
+: string
+| show_limit
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_limit()
+|  RETURNS real
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_limit$function$
+|
+: null
+< row
+: int64 4294967744
+: string
+| trgm
+: string
+| show_trgm
+: string
+| text
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_trgm(text)
+|  RETURNS text[]
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_trgm$function$
+|
+: null
+< row
+: int64 4294967745
+: string
+| trgm
+: string
+| similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity$function$
+|
+: null
+< row
+: int64 4294967753
+: string
+| trgm
+: string
+| similarity_dist
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_dist(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_dist$function$
+|
+: null
+< row
+: int64 4294967746
+: string
+| trgm
+: string
+| similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_op$function$
+|
+: null
+< row
+: int64 4294967778
+: string
+| trgm
+: string
+| strict_word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity$function$
+|
+: null
+< row
+: int64 4294967780
+: string
+| trgm
+: string
+| strict_word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967784
+: string
+| trgm
+: string
+| strict_word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967783
+: string
+| trgm
+: string
+| strict_word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967779
+: string
+| trgm
+: string
+| strict_word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_op$function$
+|
+: null
+< row
+: int64 4294967748
+: string
+| trgm
+: string
+| word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity$function$
+|
+: null
+< row
+: int64 4294967750
+: string
+| trgm
+: string
+| word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967756
+: string
+| trgm
+: string
+| word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967755
+: string
+| trgm
+: string
+| word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967749
+: string
+| trgm
+: string
+| word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_op$function$
+|
+: null
 > query
 |
 | 	SELECT
@@ -62793,29 +67910,33 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967785
-: int64 4294967754
+: int64 4294967834
+: int64 4294967801
 : int64 31
 < row
-: int64 4294967786
-: int64 4294967754
+: int64 4294967835
+: int64 4294967801
 : int64 1
 < row
-: int64 4294967787
-: int64 4294967754
+: int64 4294967836
+: int64 4294967801
 : int64 2
 < row
-: int64 4294967788
-: int64 4294967758
+: int64 4294967837
+: int64 4294967805
 : int64 1
 < row
-: int64 4294967789
-: int64 4294967764
+: int64 4294967838
+: int64 4294967812
 : int64 1
 < row
-: int64 4294967790
-: int64 4294967761
+: int64 4294967839
+: int64 4294967808
 : int64 2
+< row
+: int64 4294967840
+: int64 4294967810
+: int64 1
 > query
 |
 | 	SELECT
@@ -62852,7 +67973,7 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < row
-: int64 4294967791
+: int64 4294967841
 : string
 | app
 : string
@@ -62869,7 +67990,7 @@
 : string
 | counts by five
 < row
-: int64 4294967787
+: int64 4294967836
 : string
 | app
 : string
@@ -62885,7 +68006,7 @@
 : null
 : null
 < row
-: int64 4294967786
+: int64 4294967835
 : string
 | app
 : string
@@ -62901,7 +68022,7 @@
 : null
 : null
 < row
-: int64 4294967788
+: int64 4294967837
 : string
 | app
 : string
@@ -62917,7 +68038,7 @@
 : null
 : null
 < row
-: int64 4294967785
+: int64 4294967834
 : string
 | app
 : string
@@ -62933,7 +68054,7 @@
 : null
 : null
 < row
-: int64 4294967790
+: int64 4294967839
 : string
 | app
 : string
@@ -62949,7 +68070,23 @@
 : null
 : null
 < row
-: int64 4294967792
+: int64 4294967840
+: string
+| app
+: string
+| ticket_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 100
+: int64 1
+: bool true
+: int64 1
+: null
+: null
+< row
+: int64 4294967842
 : string
 | audit
 : string
@@ -62965,7 +68102,7 @@
 : null
 : null
 < row
-: int64 4294967789
+: int64 4294967838
 : string
 | public
 : string
@@ -63022,6 +68159,15 @@
 | key/value pairs
 < row
 : string
+| pg_trgm
+: string
+| 1.6
+: string
+| trgm
+: string
+| text similarity measurement and index searching based on trigrams
+< row
+: string
 | postgres_fdw
 : string
 | 1.1
@@ -63037,10 +68183,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -63051,7 +68198,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967793
+: int64 4294967843
 : string
 | app
 : string
@@ -63061,7 +68208,7 @@
 : string
 | how it feels
 < row
-: int64 4294967793
+: int64 4294967843
 : string
 | app
 : string
@@ -63071,7 +68218,7 @@
 : string
 | how it feels
 < row
-: int64 4294967793
+: int64 4294967843
 : string
 | app
 : string
@@ -63080,6 +68227,14 @@
 | it's complicated
 : string
 | how it feels
+< row
+: int64 4294967844
+: string
+| public
+: string
+| size
+: null
+: null
 > query
 |
 | 	SELECT
@@ -63125,8 +68280,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967794
-: int64 4294967795
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -63142,8 +68297,8 @@
 : string
 | street line
 < row
-: int64 4294967794
-: int64 4294967795
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -63157,8 +68312,8 @@
 : null
 : null
 < row
-: int64 4294967794
-: int64 4294967795
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -63172,8 +68327,8 @@
 : null
 : null
 < row
-: int64 4294967796
-: int64 4294967797
+: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -63186,8 +68341,8 @@
 : null
 : null
 < row
-: int64 4294967796
-: int64 4294967797
+: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -63200,8 +68355,8 @@
 : null
 : null
 < row
-: int64 4294967798
-: int64 4294967799
+: int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -63244,7 +68399,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967800
+: int64 4294967851
 : string
 | app
 : string
@@ -63296,7 +68451,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967801
+: int64 4294967852
 : string
 | app
 : string
@@ -63335,7 +68490,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967802
+: int64 4294967853
 : string
 | corpus_ddl
 : string
@@ -63351,7 +68506,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967803
+: int64 4294967854
 : string
 | corpus_drop
 : string
@@ -63653,6 +68808,22 @@
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
 | ALTER TABLE app.customer ADD COLUMN moods app.mood[];
+|
+| -- Shapes a dump lost before: a CHECK added NOT VALID, an identity that
+| -- cycles, view and materialized view column comments, a LOCAL check option,
+| -- an interval's fields, and an operator class in its extension's own schema.
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID;
+| CREATE TABLE app.ticket (
+|     id integer GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     waited interval day to second(3),
+|     note text
+| );
+| COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
+| COMMENT ON COLUMN app.order_totals.total IS 'summed';
+| CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE SCHEMA trgm;
+| CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -64641,6 +69812,98 @@
 : int64 4294967740
 < row
 : int64 4294967741
+< row
+: int64 4294967742
+< row
+: int64 4294967743
+< row
+: int64 4294967744
+< row
+: int64 4294967745
+< row
+: int64 4294967746
+< row
+: int64 4294967747
+< row
+: int64 4294967748
+< row
+: int64 4294967749
+< row
+: int64 4294967750
+< row
+: int64 4294967751
+< row
+: int64 4294967752
+< row
+: int64 4294967753
+< row
+: int64 4294967754
+< row
+: int64 4294967755
+< row
+: int64 4294967756
+< row
+: int64 4294967757
+< row
+: int64 4294967758
+< row
+: int64 4294967759
+< row
+: int64 4294967760
+< row
+: int64 4294967761
+< row
+: int64 4294967762
+< row
+: int64 4294967763
+< row
+: int64 4294967764
+< row
+: int64 4294967765
+< row
+: int64 4294967766
+< row
+: int64 4294967767
+< row
+: int64 4294967768
+< row
+: int64 4294967769
+< row
+: int64 4294967770
+< row
+: int64 4294967771
+< row
+: int64 4294967772
+< row
+: int64 4294967773
+< row
+: int64 4294967774
+< row
+: int64 4294967775
+< row
+: int64 4294967776
+< row
+: int64 4294967777
+< row
+: int64 4294967778
+< row
+: int64 4294967779
+< row
+: int64 4294967780
+< row
+: int64 4294967781
+< row
+: int64 4294967782
+< row
+: int64 4294967783
+< row
+: int64 4294967784
+< row
+: int64 4294967785
+< row
+: int64 4294967786
+< row
+: int64 4294967787
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -64657,14 +69920,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967742
+: int64 4294967788
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294967743
+: int64 4294967789
 : string
 | app
 : string
@@ -64672,7 +69935,7 @@
 : string
 | the application
 < row
-: int64 4294967744
+: int64 4294967790
 : string
 | audit
 : string
@@ -64686,6 +69949,13 @@
 | pg_database_owner
 : string
 | standard public schema
+< row
+: int64 4294967791
+: string
+| trgm
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -64710,6 +69980,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -64748,6 +70020,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -64772,6 +70045,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -64799,6 +70073,7 @@
 | Value
 : string
 | text
+: null
 : null
 : null
 : null
@@ -64833,6 +70108,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -64863,6 +70139,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -64892,6 +70169,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -64923,6 +70201,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -64949,6 +70228,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -64983,6 +70263,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -65013,6 +70294,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -65039,6 +70321,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -65073,6 +70356,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -65099,6 +70383,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -65133,6 +70418,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -65159,6 +70445,7 @@
 | during
 : string
 | tstzrange
+: null
 : null
 : null
 : null
@@ -65193,6 +70480,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -65219,6 +70507,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -65253,6 +70542,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -65283,6 +70573,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 2
 : null
@@ -65315,6 +70606,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -65342,6 +70634,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -65378,6 +70671,7 @@
 : null
 : null
 : null
+: null
 : int64 5
 : null
 : string
@@ -65406,6 +70700,7 @@
 | mood
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -65441,6 +70736,7 @@
 : null
 : null
 : null
+: null
 : int64 7
 : null
 : string
@@ -65467,6 +70763,7 @@
 | tags
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -65502,6 +70799,7 @@
 : null
 : null
 : null
+: null
 : int64 9
 : null
 : string
@@ -65532,6 +70830,7 @@
 : null
 : null
 : null
+: null
 : int64 10
 : null
 : string
@@ -65558,6 +70857,7 @@
 | doc
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -65593,6 +70893,7 @@
 : int64 12
 : int64 2
 : null
+: null
 : int64 12
 : string
 | 0
@@ -65622,6 +70923,7 @@
 | double precision
 : null
 : int64 53
+: null
 : null
 : null
 : int64 13
@@ -65654,6 +70956,7 @@
 : int64 24
 : null
 : null
+: null
 : int64 14
 : null
 : string
@@ -65684,6 +70987,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 15
 : null
 : string
@@ -65710,6 +71014,7 @@
 | flag
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -65745,6 +71050,7 @@
 : null
 : null
 : int64 3
+: null
 : int64 17
 : string
 | now()
@@ -65776,6 +71082,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 18
 : null
 : string
@@ -65806,6 +71113,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 19
 : null
 : string
@@ -65836,6 +71144,7 @@
 : null
 : null
 : int64 2
+: null
 : int64 20
 : null
 : string
@@ -65866,6 +71175,8 @@
 : null
 : null
 : int64 1
+: string
+| interval(1)
 : int64 21
 : null
 : string
@@ -65893,6 +71204,7 @@
 : string
 | bit
 : int64 3
+: null
 : null
 : null
 : null
@@ -65926,6 +71238,7 @@
 : null
 : null
 : null
+: null
 : int64 23
 : null
 : string
@@ -65952,6 +71265,7 @@
 | ip
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -65986,6 +71300,7 @@
 : null
 : null
 : null
+: null
 : int64 25
 : null
 : string
@@ -66012,6 +71327,7 @@
 | pt
 : string
 | point
+: null
 : null
 : null
 : null
@@ -66046,6 +71362,7 @@
 : null
 : null
 : null
+: null
 : int64 27
 : null
 : string
@@ -66076,6 +71393,7 @@
 : null
 : null
 : null
+: null
 : int64 28
 : null
 : string
@@ -66102,6 +71420,7 @@
 | raw
 : string
 | bytea
+: null
 : null
 : null
 : null
@@ -66137,6 +71456,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 30
 : string
 | nextval('app.counter'::regclass)
@@ -66168,6 +71488,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 31
 : string
 | nextval('app.owned_seq'::regclass)
@@ -66195,6 +71516,7 @@
 | full_name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -66230,6 +71552,7 @@
 : null
 : null
 : null
+: null
 : int64 33
 : null
 : string
@@ -66260,6 +71583,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 34
 : null
 : string
@@ -66286,6 +71610,7 @@
 | moods
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -66320,6 +71645,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -66346,6 +71672,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -66377,6 +71704,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -66411,6 +71739,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -66437,6 +71766,7 @@
 | breed
 : string
 | text
+: null
 : null
 : null
 : null
@@ -66470,6 +71800,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -66501,6 +71832,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -66516,7 +71848,8 @@
 : string
 | text
 : null
-: null
+: string
+| the customer's name
 : string
 | []
 < row
@@ -66532,6 +71865,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -66562,6 +71896,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -66592,6 +71927,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -66622,6 +71958,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -66652,6 +71989,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -66681,6 +72019,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -66712,6 +72051,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -66738,6 +72078,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -66772,6 +72113,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -66801,6 +72143,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -66832,6 +72175,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -66858,6 +72202,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -66892,6 +72237,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -66921,6 +72267,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -66952,6 +72299,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -66978,6 +72326,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -67012,6 +72361,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -67041,6 +72391,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -67072,6 +72423,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -67098,6 +72450,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -67131,6 +72484,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : null
@@ -67162,6 +72516,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -67192,6 +72547,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -67221,6 +72577,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -67252,6 +72609,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -67281,6 +72639,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -67312,6 +72671,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -67325,6 +72685,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -67341,6 +72763,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -67372,6 +72795,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -67386,7 +72810,8 @@
 : string
 | numeric
 : null
-: null
+: string
+| summed
 : string
 | []
 < row
@@ -67401,6 +72826,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : string
@@ -67433,6 +72859,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -67463,6 +72890,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 3
 : null
 : string
@@ -67489,6 +72917,7 @@
 | total
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -67523,6 +72952,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -67552,6 +72982,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -67583,6 +73014,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -67612,6 +73044,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -67643,6 +73076,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -67673,6 +73107,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : string
 | nextval('app.seq_owner_id_seq'::regclass)
@@ -67700,6 +73135,7 @@
 | payload
 : string
 | text
+: null
 : null
 : null
 : null
@@ -67734,6 +73170,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -67764,6 +73201,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -67794,6 +73232,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -67820,6 +73259,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -67854,6 +73294,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -67884,7 +73325,103 @@
 : null
 : null
 : null
+: null
 : int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| waited
+: string
+| interval
+: null
+: null
+: null
+: int64 3
+: string
+| interval day to second(3)
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| interval
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 3
 : null
 : string
 |
@@ -67910,6 +73447,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -67945,6 +73483,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -67971,6 +73510,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -68005,6 +73545,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -68035,6 +73576,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -68061,6 +73603,7 @@
 | note
 : string
 | text
+: null
 : null
 : null
 : null
@@ -68095,6 +73638,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -68125,6 +73669,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -68152,6 +73697,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -68185,6 +73731,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -68339,7 +73886,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -68523,7 +74074,8 @@
 : string
 | {t}
 : bool true
-: null
+: string
+| one account per email
 : string
 | 0
 < row
@@ -68964,6 +74516,29 @@
 : null
 : string
 | 0 0
+< row
+: string
+| app
+: string
+| ticket
+: string
+| ticket_note_trgm
+: string
+| gin
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops)
+: string
+| {note}
+: string
+| {gin_trgm_ops}
+: string
+| {f}
+: bool false
+: null
+: string
+| 0
 > query
 |
 | 	SELECT
@@ -68986,7 +74561,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967745
+: int64 4294967792
 : string
 | app
 : string
@@ -68998,7 +74573,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294967746
+: int64 4294967793
 : string
 | app
 : string
@@ -69128,6 +74703,16 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+< row
+: string
+| app
+: string
+| orders
+: string
+| orders_total_check
+: string
+| CHECK (total >= 0::numeric) NOT VALID
+: null
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -69277,7 +74862,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967747
+: int64 4294967794
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -69303,7 +74888,7 @@
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
 < row
-: int64 4294967748
+: int64 4294967795
 : string
 | Mixed Case
 : string
@@ -69315,7 +74900,7 @@
 : string
 | postgres
 < row
-: int64 4294967749
+: int64 4294967796
 : string
 | app
 : string
@@ -69327,7 +74912,7 @@
 : string
 | postgres
 < row
-: int64 4294967750
+: int64 4294967797
 : string
 | app
 : string
@@ -69339,7 +74924,7 @@
 : string
 | postgres
 < row
-: int64 4294967751
+: int64 4294967798
 : string
 | app
 : string
@@ -69351,7 +74936,7 @@
 : string
 | postgres
 < row
-: int64 4294967752
+: int64 4294967799
 : string
 | app
 : string
@@ -69363,7 +74948,7 @@
 : string
 | postgres
 < row
-: int64 4294967753
+: int64 4294967800
 : string
 | app
 : string
@@ -69375,7 +74960,7 @@
 : string
 | postgres
 < row
-: int64 4294967754
+: int64 4294967801
 : string
 | app
 : string
@@ -69388,7 +74973,7 @@
 : string
 | corpus_owner
 < row
-: int64 4294967755
+: int64 4294967802
 : string
 | app
 : string
@@ -69400,7 +74985,7 @@
 : string
 | postgres
 < row
-: int64 4294967756
+: int64 4294967803
 : string
 | app
 : string
@@ -69412,7 +74997,7 @@
 : string
 | postgres
 < row
-: int64 4294967757
+: int64 4294967804
 : string
 | app
 : string
@@ -69424,7 +75009,7 @@
 : string
 | postgres
 < row
-: int64 4294967758
+: int64 4294967805
 : string
 | app
 : string
@@ -69436,7 +75021,7 @@
 : string
 | postgres
 < row
-: int64 4294967759
+: int64 4294967806
 : string
 | app
 : string
@@ -69448,7 +75033,7 @@
 : string
 | postgres
 < row
-: int64 4294967760
+: int64 4294967807
 : string
 | app
 : string
@@ -69460,7 +75045,7 @@
 : string
 | postgres
 < row
-: int64 4294967761
+: int64 4294967808
 : string
 | app
 : string
@@ -69472,7 +75057,7 @@
 : string
 | postgres
 < row
-: int64 4294967762
+: int64 4294967809
 : string
 | app
 : string
@@ -69484,7 +75069,19 @@
 : string
 | postgres
 < row
-: int64 4294967763
+: int64 4294967810
+: string
+| app
+: string
+| ticket
+: int64 8192
+: int64 16384
+: int64 0
+: null
+: string
+| postgres
+< row
+: int64 4294967811
 : string
 | audit
 : string
@@ -69496,7 +75093,7 @@
 : string
 | postgres
 < row
-: int64 4294967764
+: int64 4294967812
 : string
 | public
 : string
@@ -69508,7 +75105,7 @@
 : string
 | postgres
 < row
-: int64 4294967765
+: int64 4294967813
 : string
 | public
 : string
@@ -69735,7 +75332,8 @@
 | remote
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -69749,8 +75347,9 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 < row
-: int64 4294967766
+: int64 4294967814
 : string
 | app
 : string
@@ -69760,8 +75359,10 @@
 |     name
 |    FROM app.customer;
 : null
+: string
+| CASCADED
 < row
-: int64 4294967767
+: int64 4294967815
 : string
 | app
 : string
@@ -69775,8 +75376,23 @@
 |   WHERE (c.mood = 'happy'::app.mood);
 : string
 | happy ones
+: null
 < row
-: int64 4294967768
+: int64 4294967816
+: string
+| app
+: string
+| open_tickets
+: string
+|  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (note IS NOT NULL);
+: null
+: string
+| LOCAL
+< row
+: int64 4294967817
 : string
 | app
 : string
@@ -69785,8 +75401,9 @@
 |  SELECT id
 |    FROM app.customer;
 : null
+: null
 < row
-: int64 4294967769
+: int64 4294967818
 : string
 | app
 : string
@@ -69795,8 +75412,9 @@
 |  SELECT name
 |    FROM app.happy_customer;
 : null
+: null
 < row
-: int64 4294967770
+: int64 4294967819
 : string
 | public
 : string
@@ -69804,6 +75422,7 @@
 : string
 |  SELECT count(*) AS n
 |    FROM public.z_source;
+: null
 : null
 > query
 |
@@ -69894,6 +75513,29 @@
 | orders
 : string
 | total
+> query ^
+: string
+| app
+: string
+| open_tickets
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
 > query ^
 : string
 | app
@@ -70043,7 +75685,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967771
+: int64 4294967820
 : string
 | app
 : string
@@ -70579,40 +76221,52 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967772
+: int64 4294967821
 : int64 0
 < row
-: int64 4294967772
+: int64 4294967821
 : int64 0
 < row
-: int64 4294967773
+: int64 4294967822
 : int64 0
 < row
-: int64 4294967773
+: int64 4294967822
 : int64 0
 < row
-: int64 4294967774
+: int64 4294967823
 : int64 0
 < row
-: int64 4294967774
+: int64 4294967823
 : int64 0
 < row
-: int64 4294967775
+: int64 4294967824
 : int64 0
 < row
-: int64 4294967775
+: int64 4294967824
 : int64 0
 < row
-: int64 4294967775
+: int64 4294967824
 : int64 0
 < row
-: int64 4294967776
+: int64 4294967825
 : int64 0
 < row
-: int64 4294967776
+: int64 4294967825
 : int64 0
 < row
-: int64 4294967776
+: int64 4294967825
+: int64 0
+< row
+: int64 4294967760
+: int64 0
+< row
+: int64 4294967761
+: int64 0
+< row
+: int64 4294967768
+: int64 0
+< row
+: int64 4294967769
 : int64 0
 > query
 |
@@ -70651,7 +76305,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967777
+: int64 4294967826
 : string
 | app
 : string
@@ -70668,7 +76322,7 @@
 : string
 | adds integers
 < row
-: int64 4294967778
+: int64 4294967827
 : string
 | app
 : string
@@ -70684,7 +76338,7 @@
 |
 : null
 < row
-: int64 4294967779
+: int64 4294967828
 : string
 | app
 : string
@@ -70700,7 +76354,7 @@
 |
 : null
 < row
-: int64 4294967780
+: int64 4294967829
 : string
 | app
 : string
@@ -70717,7 +76371,7 @@
 |
 : null
 < row
-: int64 4294967781
+: int64 4294967830
 : string
 | app
 : string
@@ -70736,7 +76390,7 @@
 |
 : null
 < row
-: int64 4294967782
+: int64 4294967831
 : string
 | app
 : string
@@ -70754,7 +76408,7 @@
 |
 : null
 < row
-: int64 4294967783
+: int64 4294967832
 : string
 | app
 : string
@@ -70774,7 +76428,7 @@
 |
 : null
 < row
-: int64 4294967784
+: int64 4294967833
 : string
 | audit
 : string
@@ -75513,6 +81167,502 @@
 | AS '$libdir/btree_gist', $function$tstz_dist$function$
 |
 : null
+< row
+: int64 4294967773
+: string
+| trgm
+: string
+| gin_extract_query_trgm
+: string
+| text, internal, smallint, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$
+|
+: null
+< row
+: int64 4294967772
+: string
+| trgm
+: string
+| gin_extract_value_trgm
+: string
+| text, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_value_trgm(text, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_value_trgm$function$
+|
+: null
+< row
+: int64 4294967774
+: string
+| trgm
+: string
+| gin_trgm_consistent
+: string
+| internal, smallint, text, integer, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_consistent$function$
+|
+: null
+< row
+: int64 4294967777
+: string
+| trgm
+: string
+| gin_trgm_triconsistent
+: string
+| internal, smallint, text, integer, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)
+|  RETURNS "char"
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_triconsistent$function$
+|
+: null
+< row
+: int64 4294967764
+: string
+| trgm
+: string
+| gtrgm_compress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_compress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_compress$function$
+|
+: null
+< row
+: int64 4294967762
+: string
+| trgm
+: string
+| gtrgm_consistent
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_consistent(internal, text, smallint, oid, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_consistent$function$
+|
+: null
+< row
+: int64 4294967765
+: string
+| trgm
+: string
+| gtrgm_decompress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_decompress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_decompress$function$
+|
+: null
+< row
+: int64 4294967763
+: string
+| trgm
+: string
+| gtrgm_distance
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_distance(internal, text, smallint, oid, internal)
+|  RETURNS double precision
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_distance$function$
+|
+: null
+< row
+: int64 4294967760
+: string
+| trgm
+: string
+| gtrgm_in
+: string
+| cstring
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_in(cstring)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_in$function$
+|
+: null
+< row
+: int64 4294967787
+: string
+| trgm
+: string
+| gtrgm_options
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_options(internal)
+|  RETURNS void
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE
+| AS '$libdir/pg_trgm', $function$gtrgm_options$function$
+|
+: null
+< row
+: int64 4294967761
+: string
+| trgm
+: string
+| gtrgm_out
+: string
+| trgm.gtrgm
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_out(trgm.gtrgm)
+|  RETURNS cstring
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_out$function$
+|
+: null
+< row
+: int64 4294967766
+: string
+| trgm
+: string
+| gtrgm_penalty
+: string
+| internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_penalty(internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_penalty$function$
+|
+: null
+< row
+: int64 4294967767
+: string
+| trgm
+: string
+| gtrgm_picksplit
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_picksplit(internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_picksplit$function$
+|
+: null
+< row
+: int64 4294967769
+: string
+| trgm
+: string
+| gtrgm_same
+: string
+| trgm.gtrgm, trgm.gtrgm, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_same$function$
+|
+: null
+< row
+: int64 4294967768
+: string
+| trgm
+: string
+| gtrgm_union
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_union(internal, internal)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_union$function$
+|
+: null
+< row
+: int64 4294967742
+: string
+| trgm
+: string
+| set_limit
+: string
+| real
+: string
+| CREATE OR REPLACE FUNCTION trgm.set_limit(real)
+|  RETURNS real
+|  LANGUAGE c
+|  STRICT
+| AS '$libdir/pg_trgm', $function$set_limit$function$
+|
+: null
+< row
+: int64 4294967743
+: string
+| trgm
+: string
+| show_limit
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_limit()
+|  RETURNS real
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_limit$function$
+|
+: null
+< row
+: int64 4294967744
+: string
+| trgm
+: string
+| show_trgm
+: string
+| text
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_trgm(text)
+|  RETURNS text[]
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_trgm$function$
+|
+: null
+< row
+: int64 4294967745
+: string
+| trgm
+: string
+| similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity$function$
+|
+: null
+< row
+: int64 4294967753
+: string
+| trgm
+: string
+| similarity_dist
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_dist(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_dist$function$
+|
+: null
+< row
+: int64 4294967746
+: string
+| trgm
+: string
+| similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_op$function$
+|
+: null
+< row
+: int64 4294967778
+: string
+| trgm
+: string
+| strict_word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity$function$
+|
+: null
+< row
+: int64 4294967780
+: string
+| trgm
+: string
+| strict_word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967784
+: string
+| trgm
+: string
+| strict_word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967783
+: string
+| trgm
+: string
+| strict_word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967779
+: string
+| trgm
+: string
+| strict_word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_op$function$
+|
+: null
+< row
+: int64 4294967748
+: string
+| trgm
+: string
+| word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity$function$
+|
+: null
+< row
+: int64 4294967750
+: string
+| trgm
+: string
+| word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967756
+: string
+| trgm
+: string
+| word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967755
+: string
+| trgm
+: string
+| word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967749
+: string
+| trgm
+: string
+| word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_op$function$
+|
+: null
 > query
 |
 | 	SELECT
@@ -75532,29 +81682,33 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967785
-: int64 4294967754
+: int64 4294967834
+: int64 4294967801
 : int64 31
 < row
-: int64 4294967786
-: int64 4294967754
+: int64 4294967835
+: int64 4294967801
 : int64 1
 < row
-: int64 4294967787
-: int64 4294967754
+: int64 4294967836
+: int64 4294967801
 : int64 2
 < row
-: int64 4294967788
-: int64 4294967758
+: int64 4294967837
+: int64 4294967805
 : int64 1
 < row
-: int64 4294967789
-: int64 4294967764
+: int64 4294967838
+: int64 4294967812
 : int64 1
 < row
-: int64 4294967790
-: int64 4294967761
+: int64 4294967839
+: int64 4294967808
 : int64 2
+< row
+: int64 4294967840
+: int64 4294967810
+: int64 1
 > query
 |
 | 	SELECT
@@ -75591,7 +81745,7 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < row
-: int64 4294967791
+: int64 4294967841
 : string
 | app
 : string
@@ -75608,7 +81762,7 @@
 : string
 | counts by five
 < row
-: int64 4294967787
+: int64 4294967836
 : string
 | app
 : string
@@ -75624,7 +81778,7 @@
 : null
 : null
 < row
-: int64 4294967786
+: int64 4294967835
 : string
 | app
 : string
@@ -75640,7 +81794,7 @@
 : null
 : null
 < row
-: int64 4294967788
+: int64 4294967837
 : string
 | app
 : string
@@ -75656,7 +81810,7 @@
 : null
 : null
 < row
-: int64 4294967785
+: int64 4294967834
 : string
 | app
 : string
@@ -75672,7 +81826,7 @@
 : null
 : null
 < row
-: int64 4294967790
+: int64 4294967839
 : string
 | app
 : string
@@ -75688,7 +81842,23 @@
 : null
 : null
 < row
-: int64 4294967792
+: int64 4294967840
+: string
+| app
+: string
+| ticket_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 100
+: int64 1
+: bool true
+: int64 1
+: null
+: null
+< row
+: int64 4294967842
 : string
 | audit
 : string
@@ -75704,7 +81874,7 @@
 : null
 : null
 < row
-: int64 4294967789
+: int64 4294967838
 : string
 | public
 : string
@@ -75761,6 +81931,15 @@
 | key/value pairs
 < row
 : string
+| pg_trgm
+: string
+| 1.6
+: string
+| trgm
+: string
+| text similarity measurement and index searching based on trigrams
+< row
+: string
 | postgres_fdw
 : string
 | 1.1
@@ -75776,10 +81955,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -75790,7 +81970,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967793
+: int64 4294967843
 : string
 | app
 : string
@@ -75800,7 +81980,7 @@
 : string
 | how it feels
 < row
-: int64 4294967793
+: int64 4294967843
 : string
 | app
 : string
@@ -75810,7 +81990,7 @@
 : string
 | how it feels
 < row
-: int64 4294967793
+: int64 4294967843
 : string
 | app
 : string
@@ -75819,6 +81999,14 @@
 | it's complicated
 : string
 | how it feels
+< row
+: int64 4294967844
+: string
+| public
+: string
+| size
+: null
+: null
 > query
 |
 | 	SELECT
@@ -75864,8 +82052,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967794
-: int64 4294967795
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -75881,8 +82069,8 @@
 : string
 | street line
 < row
-: int64 4294967794
-: int64 4294967795
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -75896,8 +82084,8 @@
 : null
 : null
 < row
-: int64 4294967794
-: int64 4294967795
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -75911,8 +82099,8 @@
 : null
 : null
 < row
-: int64 4294967796
-: int64 4294967797
+: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -75925,8 +82113,8 @@
 : null
 : null
 < row
-: int64 4294967796
-: int64 4294967797
+: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -75939,8 +82127,8 @@
 : null
 : null
 < row
-: int64 4294967798
-: int64 4294967799
+: int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -75983,7 +82171,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967800
+: int64 4294967851
 : string
 | app
 : string
@@ -76035,7 +82223,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967801
+: int64 4294967852
 : string
 | app
 : string
@@ -76074,7 +82262,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967802
+: int64 4294967853
 : string
 | corpus_ddl
 : string
@@ -76090,7 +82278,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967803
+: int64 4294967854
 : string
 | corpus_drop
 : string
@@ -76392,6 +82580,22 @@
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
 | ALTER TABLE app.customer ADD COLUMN moods app.mood[];
+|
+| -- Shapes a dump lost before: a CHECK added NOT VALID, an identity that
+| -- cycles, view and materialized view column comments, a LOCAL check option,
+| -- an interval's fields, and an operator class in its extension's own schema.
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID;
+| CREATE TABLE app.ticket (
+|     id integer GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     waited interval day to second(3),
+|     note text
+| );
+| COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
+| COMMENT ON COLUMN app.order_totals.total IS 'summed';
+| CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE SCHEMA trgm;
+| CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -77446,6 +83650,100 @@
 : int64 4294967773
 < row
 : int64 4294967774
+< row
+: int64 4294967775
+< row
+: int64 4294967776
+< row
+: int64 4294967777
+< row
+: int64 4294967778
+< row
+: int64 4294967779
+< row
+: int64 4294967780
+< row
+: int64 4294967781
+< row
+: int64 4294967782
+< row
+: int64 4294967783
+< row
+: int64 4294967784
+< row
+: int64 4294967785
+< row
+: int64 4294967786
+< row
+: int64 4294967787
+< row
+: int64 4294967788
+< row
+: int64 4294967789
+< row
+: int64 4294967790
+< row
+: int64 4294967791
+< row
+: int64 4294967792
+< row
+: int64 4294967793
+< row
+: int64 4294967794
+< row
+: int64 4294967795
+< row
+: int64 4294967796
+< row
+: int64 4294967797
+< row
+: int64 4294967798
+< row
+: int64 4294967799
+< row
+: int64 4294967800
+< row
+: int64 4294967801
+< row
+: int64 4294967802
+< row
+: int64 4294967803
+< row
+: int64 4294967804
+< row
+: int64 4294967805
+< row
+: int64 4294967806
+< row
+: int64 4294967807
+< row
+: int64 4294967808
+< row
+: int64 4294967809
+< row
+: int64 4294967810
+< row
+: int64 4294967811
+< row
+: int64 4294967812
+< row
+: int64 4294967813
+< row
+: int64 4294967814
+< row
+: int64 4294967815
+< row
+: int64 4294967816
+< row
+: int64 4294967817
+< row
+: int64 4294967818
+< row
+: int64 4294967819
+< row
+: int64 4294967820
+< row
+: int64 4294967821
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -77462,14 +83760,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967775
+: int64 4294967822
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294967776
+: int64 4294967823
 : string
 | app
 : string
@@ -77477,7 +83775,7 @@
 : string
 | the application
 < row
-: int64 4294967777
+: int64 4294967824
 : string
 | audit
 : string
@@ -77491,6 +83789,13 @@
 | pg_database_owner
 : string
 | standard public schema
+< row
+: int64 4294967825
+: string
+| trgm
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -77515,6 +83820,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -77553,6 +83860,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -77577,6 +83885,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -77604,6 +83913,7 @@
 | Value
 : string
 | text
+: null
 : null
 : null
 : null
@@ -77638,6 +83948,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -77668,6 +83979,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -77697,6 +84009,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -77728,6 +84041,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -77754,6 +84068,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -77788,6 +84103,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -77818,6 +84134,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -77844,6 +84161,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -77878,6 +84196,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -77904,6 +84223,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -77938,6 +84258,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -77964,6 +84285,7 @@
 | during
 : string
 | tstzrange
+: null
 : null
 : null
 : null
@@ -77998,6 +84320,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -78024,6 +84347,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -78058,6 +84382,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -78088,6 +84413,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 2
 : null
@@ -78120,6 +84446,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -78147,6 +84474,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -78183,6 +84511,7 @@
 : null
 : null
 : null
+: null
 : int64 5
 : null
 : string
@@ -78211,6 +84540,7 @@
 | mood
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -78246,6 +84576,7 @@
 : null
 : null
 : null
+: null
 : int64 7
 : null
 : string
@@ -78272,6 +84603,7 @@
 | tags
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -78307,6 +84639,7 @@
 : null
 : null
 : null
+: null
 : int64 9
 : null
 : string
@@ -78337,6 +84670,7 @@
 : null
 : null
 : null
+: null
 : int64 10
 : null
 : string
@@ -78363,6 +84697,7 @@
 | doc
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -78398,6 +84733,7 @@
 : int64 12
 : int64 2
 : null
+: null
 : int64 12
 : string
 | 0
@@ -78427,6 +84763,7 @@
 | double precision
 : null
 : int64 53
+: null
 : null
 : null
 : int64 13
@@ -78459,6 +84796,7 @@
 : int64 24
 : null
 : null
+: null
 : int64 14
 : null
 : string
@@ -78489,6 +84827,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 15
 : null
 : string
@@ -78515,6 +84854,7 @@
 | flag
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -78550,6 +84890,7 @@
 : null
 : null
 : int64 3
+: null
 : int64 17
 : string
 | now()
@@ -78581,6 +84922,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 18
 : null
 : string
@@ -78611,6 +84953,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 19
 : null
 : string
@@ -78641,6 +84984,7 @@
 : null
 : null
 : int64 2
+: null
 : int64 20
 : null
 : string
@@ -78671,6 +85015,8 @@
 : null
 : null
 : int64 1
+: string
+| interval(1)
 : int64 21
 : null
 : string
@@ -78698,6 +85044,7 @@
 : string
 | bit
 : int64 3
+: null
 : null
 : null
 : null
@@ -78731,6 +85078,7 @@
 : null
 : null
 : null
+: null
 : int64 23
 : null
 : string
@@ -78757,6 +85105,7 @@
 | ip
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -78791,6 +85140,7 @@
 : null
 : null
 : null
+: null
 : int64 25
 : null
 : string
@@ -78817,6 +85167,7 @@
 | pt
 : string
 | point
+: null
 : null
 : null
 : null
@@ -78851,6 +85202,7 @@
 : null
 : null
 : null
+: null
 : int64 27
 : null
 : string
@@ -78881,6 +85233,7 @@
 : null
 : null
 : null
+: null
 : int64 28
 : null
 : string
@@ -78907,6 +85260,7 @@
 | raw
 : string
 | bytea
+: null
 : null
 : null
 : null
@@ -78942,6 +85296,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 30
 : string
 | nextval('app.counter'::regclass)
@@ -78973,6 +85328,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 31
 : string
 | nextval('app.owned_seq'::regclass)
@@ -79000,6 +85356,7 @@
 | full_name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -79035,6 +85392,7 @@
 : null
 : null
 : null
+: null
 : int64 33
 : null
 : string
@@ -79065,6 +85423,7 @@
 : null
 : null
 : int64 6
+: null
 : int64 34
 : null
 : string
@@ -79091,6 +85450,7 @@
 | moods
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -79125,6 +85485,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -79151,6 +85512,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -79182,6 +85544,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -79216,6 +85579,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -79242,6 +85606,7 @@
 | breed
 : string
 | text
+: null
 : null
 : null
 : null
@@ -79275,6 +85640,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -79306,6 +85672,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -79321,7 +85688,8 @@
 : string
 | text
 : null
-: null
+: string
+| the customer's name
 : string
 | []
 < row
@@ -79337,6 +85705,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -79367,6 +85736,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -79397,6 +85767,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -79427,6 +85798,7 @@
 : null
 : null
 : null
+: null
 : int64 3
 : null
 : string
@@ -79457,6 +85829,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -79486,6 +85859,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -79517,6 +85891,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -79543,6 +85918,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -79577,6 +85953,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -79606,6 +85983,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -79637,6 +86015,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -79663,6 +86042,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -79697,6 +86077,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -79726,6 +86107,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -79757,6 +86139,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -79783,6 +86166,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -79817,6 +86201,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 4
 : null
 : string
@@ -79846,6 +86231,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -79877,6 +86263,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 2
 : null
 : string
@@ -79903,6 +86290,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -79936,6 +86324,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : null
@@ -79967,6 +86356,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -79997,6 +86387,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -80026,6 +86417,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -80057,6 +86449,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -80086,6 +86479,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -80117,6 +86511,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -80130,6 +86525,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| open_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -80146,6 +86603,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -80177,6 +86635,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -80191,7 +86650,8 @@
 : string
 | numeric
 : null
-: null
+: string
+| summed
 : string
 | []
 < row
@@ -80206,6 +86666,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : string
@@ -80238,6 +86699,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -80268,6 +86730,7 @@
 : null
 : null
 : int64 0
+: null
 : int64 3
 : null
 : string
@@ -80294,6 +86757,7 @@
 | total
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -80328,6 +86792,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -80357,6 +86822,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -80388,6 +86854,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -80417,6 +86884,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -80448,6 +86916,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -80478,6 +86947,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : string
 | nextval('app.seq_owner_id_seq'::regclass)
@@ -80505,6 +86975,7 @@
 | payload
 : string
 | text
+: null
 : null
 : null
 : null
@@ -80539,6 +87010,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -80569,6 +87041,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -80599,6 +87072,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -80625,6 +87099,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -80659,6 +87134,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -80689,7 +87165,103 @@
 : null
 : null
 : null
+: null
 : int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: string
+| ALWAYS
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| waited
+: string
+| interval
+: null
+: null
+: null
+: int64 3
+: string
+| interval day to second(3)
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| interval
+: null
+: null
+: string
+| []
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: null
+: int64 3
 : null
 : string
 |
@@ -80715,6 +87287,7 @@
 | name
 : string
 | text
+: null
 : null
 : null
 : null
@@ -80750,6 +87323,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -80776,6 +87350,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -80810,6 +87385,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -80840,6 +87416,7 @@
 : null
 : null
 : null
+: null
 : int64 2
 : null
 : string
@@ -80866,6 +87443,7 @@
 | note
 : string
 | text
+: null
 : null
 : null
 : null
@@ -80900,6 +87478,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -80930,6 +87509,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -80957,6 +87537,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -80990,6 +87571,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -81144,7 +87726,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -81328,7 +87914,8 @@
 : string
 | {t}
 : bool true
-: null
+: string
+| one account per email
 : string
 | 0
 < row
@@ -81769,6 +88356,29 @@
 : null
 : string
 | 0 0
+< row
+: string
+| app
+: string
+| ticket
+: string
+| ticket_note_trgm
+: string
+| gin
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops)
+: string
+| {note}
+: string
+| {gin_trgm_ops}
+: string
+| {f}
+: bool false
+: null
+: string
+| 0
 > query
 |
 | 	SELECT
@@ -81791,7 +88401,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967778
+: int64 4294967826
 : string
 | app
 : string
@@ -81803,7 +88413,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294967779
+: int64 4294967827
 : string
 | app
 : string
@@ -81933,6 +88543,16 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+< row
+: string
+| app
+: string
+| orders
+: string
+| orders_total_check
+: string
+| CHECK (total >= 0::numeric) NOT VALID
+: null
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -82082,7 +88702,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967780
+: int64 4294967828
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -82108,7 +88728,7 @@
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
 < row
-: int64 4294967781
+: int64 4294967829
 : string
 | Mixed Case
 : string
@@ -82120,7 +88740,7 @@
 : string
 | postgres
 < row
-: int64 4294967782
+: int64 4294967830
 : string
 | app
 : string
@@ -82132,7 +88752,7 @@
 : string
 | postgres
 < row
-: int64 4294967783
+: int64 4294967831
 : string
 | app
 : string
@@ -82144,7 +88764,7 @@
 : string
 | postgres
 < row
-: int64 4294967784
+: int64 4294967832
 : string
 | app
 : string
@@ -82156,7 +88776,7 @@
 : string
 | postgres
 < row
-: int64 4294967785
+: int64 4294967833
 : string
 | app
 : string
@@ -82168,7 +88788,7 @@
 : string
 | postgres
 < row
-: int64 4294967786
+: int64 4294967834
 : string
 | app
 : string
@@ -82180,7 +88800,7 @@
 : string
 | postgres
 < row
-: int64 4294967787
+: int64 4294967835
 : string
 | app
 : string
@@ -82193,7 +88813,7 @@
 : string
 | corpus_owner
 < row
-: int64 4294967788
+: int64 4294967836
 : string
 | app
 : string
@@ -82205,7 +88825,7 @@
 : string
 | postgres
 < row
-: int64 4294967789
+: int64 4294967837
 : string
 | app
 : string
@@ -82217,7 +88837,7 @@
 : string
 | postgres
 < row
-: int64 4294967790
+: int64 4294967838
 : string
 | app
 : string
@@ -82229,7 +88849,7 @@
 : string
 | postgres
 < row
-: int64 4294967791
+: int64 4294967839
 : string
 | app
 : string
@@ -82241,7 +88861,7 @@
 : string
 | postgres
 < row
-: int64 4294967792
+: int64 4294967840
 : string
 | app
 : string
@@ -82253,7 +88873,7 @@
 : string
 | postgres
 < row
-: int64 4294967793
+: int64 4294967841
 : string
 | app
 : string
@@ -82265,7 +88885,7 @@
 : string
 | postgres
 < row
-: int64 4294967794
+: int64 4294967842
 : string
 | app
 : string
@@ -82277,7 +88897,7 @@
 : string
 | postgres
 < row
-: int64 4294967795
+: int64 4294967843
 : string
 | app
 : string
@@ -82289,7 +88909,19 @@
 : string
 | postgres
 < row
-: int64 4294967796
+: int64 4294967844
+: string
+| app
+: string
+| ticket
+: int64 8192
+: int64 16384
+: int64 0
+: null
+: string
+| postgres
+< row
+: int64 4294967845
 : string
 | audit
 : string
@@ -82301,7 +88933,7 @@
 : string
 | postgres
 < row
-: int64 4294967797
+: int64 4294967846
 : string
 | public
 : string
@@ -82313,7 +88945,7 @@
 : string
 | postgres
 < row
-: int64 4294967798
+: int64 4294967847
 : string
 | public
 : string
@@ -82540,7 +89172,8 @@
 | remote
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -82554,8 +89187,9 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 < row
-: int64 4294967799
+: int64 4294967848
 : string
 | app
 : string
@@ -82565,8 +89199,10 @@
 |     name
 |    FROM app.customer;
 : null
+: string
+| CASCADED
 < row
-: int64 4294967800
+: int64 4294967849
 : string
 | app
 : string
@@ -82580,8 +89216,23 @@
 |   WHERE (c.mood = 'happy'::app.mood);
 : string
 | happy ones
+: null
 < row
-: int64 4294967801
+: int64 4294967850
+: string
+| app
+: string
+| open_tickets
+: string
+|  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (note IS NOT NULL);
+: null
+: string
+| LOCAL
+< row
+: int64 4294967851
 : string
 | app
 : string
@@ -82590,8 +89241,9 @@
 |  SELECT id
 |    FROM app.customer;
 : null
+: null
 < row
-: int64 4294967802
+: int64 4294967852
 : string
 | app
 : string
@@ -82600,8 +89252,9 @@
 |  SELECT name
 |    FROM app.happy_customer;
 : null
+: null
 < row
-: int64 4294967803
+: int64 4294967853
 : string
 | public
 : string
@@ -82609,6 +89262,7 @@
 : string
 |  SELECT count(*) AS n
 |    FROM public.z_source;
+: null
 : null
 > query
 |
@@ -82699,6 +89353,29 @@
 | orders
 : string
 | total
+> query ^
+: string
+| app
+: string
+| open_tickets
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| ticket
+: string
+| note
 > query ^
 : string
 | app
@@ -82848,7 +89525,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967804
+: int64 4294967854
 : string
 | app
 : string
@@ -83426,40 +90103,52 @@
 : int64 4294967742
 : int64 0
 < row
-: int64 4294967805
+: int64 4294967855
 : int64 0
 < row
-: int64 4294967805
+: int64 4294967855
 : int64 0
 < row
-: int64 4294967806
+: int64 4294967856
 : int64 0
 < row
-: int64 4294967806
+: int64 4294967856
 : int64 0
 < row
-: int64 4294967807
+: int64 4294967857
 : int64 0
 < row
-: int64 4294967807
+: int64 4294967857
 : int64 0
 < row
-: int64 4294967808
+: int64 4294967858
 : int64 0
 < row
-: int64 4294967808
+: int64 4294967858
 : int64 0
 < row
-: int64 4294967808
+: int64 4294967858
 : int64 0
 < row
-: int64 4294967809
+: int64 4294967859
 : int64 0
 < row
-: int64 4294967809
+: int64 4294967859
 : int64 0
 < row
-: int64 4294967809
+: int64 4294967859
+: int64 0
+< row
+: int64 4294967793
+: int64 0
+< row
+: int64 4294967794
+: int64 0
+< row
+: int64 4294967802
+: int64 0
+< row
+: int64 4294967803
 : int64 0
 > query
 |
@@ -83498,7 +90187,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967810
+: int64 4294967860
 : string
 | app
 : string
@@ -83515,7 +90204,7 @@
 : string
 | adds integers
 < row
-: int64 4294967811
+: int64 4294967861
 : string
 | app
 : string
@@ -83531,7 +90220,7 @@
 |
 : null
 < row
-: int64 4294967812
+: int64 4294967862
 : string
 | app
 : string
@@ -83547,7 +90236,7 @@
 |
 : null
 < row
-: int64 4294967813
+: int64 4294967863
 : string
 | app
 : string
@@ -83564,7 +90253,7 @@
 |
 : null
 < row
-: int64 4294967814
+: int64 4294967864
 : string
 | app
 : string
@@ -83583,7 +90272,7 @@
 |
 : null
 < row
-: int64 4294967815
+: int64 4294967865
 : string
 | app
 : string
@@ -83601,7 +90290,7 @@
 |
 : null
 < row
-: int64 4294967816
+: int64 4294967866
 : string
 | app
 : string
@@ -83621,7 +90310,7 @@
 |
 : null
 < row
-: int64 4294967817
+: int64 4294967867
 : string
 | audit
 : string
@@ -88716,6 +95405,502 @@
 | AS '$libdir/btree_gist', $function$tstz_dist$function$
 |
 : null
+< row
+: int64 4294967807
+: string
+| trgm
+: string
+| gin_extract_query_trgm
+: string
+| text, internal, smallint, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$
+|
+: null
+< row
+: int64 4294967806
+: string
+| trgm
+: string
+| gin_extract_value_trgm
+: string
+| text, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_extract_value_trgm(text, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_extract_value_trgm$function$
+|
+: null
+< row
+: int64 4294967808
+: string
+| trgm
+: string
+| gin_trgm_consistent
+: string
+| internal, smallint, text, integer, internal, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_consistent$function$
+|
+: null
+< row
+: int64 4294967811
+: string
+| trgm
+: string
+| gin_trgm_triconsistent
+: string
+| internal, smallint, text, integer, internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)
+|  RETURNS "char"
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gin_trgm_triconsistent$function$
+|
+: null
+< row
+: int64 4294967798
+: string
+| trgm
+: string
+| gtrgm_compress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_compress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_compress$function$
+|
+: null
+< row
+: int64 4294967796
+: string
+| trgm
+: string
+| gtrgm_consistent
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_consistent(internal, text, smallint, oid, internal)
+|  RETURNS boolean
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_consistent$function$
+|
+: null
+< row
+: int64 4294967799
+: string
+| trgm
+: string
+| gtrgm_decompress
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_decompress(internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_decompress$function$
+|
+: null
+< row
+: int64 4294967797
+: string
+| trgm
+: string
+| gtrgm_distance
+: string
+| internal, text, smallint, oid, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_distance(internal, text, smallint, oid, internal)
+|  RETURNS double precision
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_distance$function$
+|
+: null
+< row
+: int64 4294967793
+: string
+| trgm
+: string
+| gtrgm_in
+: string
+| cstring
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_in(cstring)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_in$function$
+|
+: null
+< row
+: int64 4294967821
+: string
+| trgm
+: string
+| gtrgm_options
+: string
+| internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_options(internal)
+|  RETURNS void
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE
+| AS '$libdir/pg_trgm', $function$gtrgm_options$function$
+|
+: null
+< row
+: int64 4294967794
+: string
+| trgm
+: string
+| gtrgm_out
+: string
+| trgm.gtrgm
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_out(trgm.gtrgm)
+|  RETURNS cstring
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_out$function$
+|
+: null
+< row
+: int64 4294967800
+: string
+| trgm
+: string
+| gtrgm_penalty
+: string
+| internal, internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_penalty(internal, internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_penalty$function$
+|
+: null
+< row
+: int64 4294967801
+: string
+| trgm
+: string
+| gtrgm_picksplit
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_picksplit(internal, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_picksplit$function$
+|
+: null
+< row
+: int64 4294967803
+: string
+| trgm
+: string
+| gtrgm_same
+: string
+| trgm.gtrgm, trgm.gtrgm, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)
+|  RETURNS internal
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_same$function$
+|
+: null
+< row
+: int64 4294967802
+: string
+| trgm
+: string
+| gtrgm_union
+: string
+| internal, internal
+: string
+| CREATE OR REPLACE FUNCTION trgm.gtrgm_union(internal, internal)
+|  RETURNS trgm.gtrgm
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$gtrgm_union$function$
+|
+: null
+< row
+: int64 4294967775
+: string
+| trgm
+: string
+| set_limit
+: string
+| real
+: string
+| CREATE OR REPLACE FUNCTION trgm.set_limit(real)
+|  RETURNS real
+|  LANGUAGE c
+|  STRICT
+| AS '$libdir/pg_trgm', $function$set_limit$function$
+|
+: null
+< row
+: int64 4294967776
+: string
+| trgm
+: string
+| show_limit
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_limit()
+|  RETURNS real
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_limit$function$
+|
+: null
+< row
+: int64 4294967777
+: string
+| trgm
+: string
+| show_trgm
+: string
+| text
+: string
+| CREATE OR REPLACE FUNCTION trgm.show_trgm(text)
+|  RETURNS text[]
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$show_trgm$function$
+|
+: null
+< row
+: int64 4294967778
+: string
+| trgm
+: string
+| similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity$function$
+|
+: null
+< row
+: int64 4294967786
+: string
+| trgm
+: string
+| similarity_dist
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_dist(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_dist$function$
+|
+: null
+< row
+: int64 4294967779
+: string
+| trgm
+: string
+| similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$similarity_op$function$
+|
+: null
+< row
+: int64 4294967812
+: string
+| trgm
+: string
+| strict_word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity$function$
+|
+: null
+< row
+: int64 4294967814
+: string
+| trgm
+: string
+| strict_word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967818
+: string
+| trgm
+: string
+| strict_word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967817
+: string
+| trgm
+: string
+| strict_word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967813
+: string
+| trgm
+: string
+| strict_word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$strict_word_similarity_op$function$
+|
+: null
+< row
+: int64 4294967781
+: string
+| trgm
+: string
+| word_similarity
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity$function$
+|
+: null
+< row
+: int64 4294967783
+: string
+| trgm
+: string
+| word_similarity_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_commutator_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_commutator_op$function$
+|
+: null
+< row
+: int64 4294967789
+: string
+| trgm
+: string
+| word_similarity_dist_commutator_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_commutator_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_commutator_op$function$
+|
+: null
+< row
+: int64 4294967788
+: string
+| trgm
+: string
+| word_similarity_dist_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_op(text, text)
+|  RETURNS real
+|  LANGUAGE c
+|  IMMUTABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_dist_op$function$
+|
+: null
+< row
+: int64 4294967782
+: string
+| trgm
+: string
+| word_similarity_op
+: string
+| text, text
+: string
+| CREATE OR REPLACE FUNCTION trgm.word_similarity_op(text, text)
+|  RETURNS boolean
+|  LANGUAGE c
+|  STABLE PARALLEL SAFE STRICT
+| AS '$libdir/pg_trgm', $function$word_similarity_op$function$
+|
+: null
 > query
 |
 | 	SELECT
@@ -88735,29 +95920,33 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967818
-: int64 4294967787
+: int64 4294967868
+: int64 4294967835
 : int64 31
 < row
-: int64 4294967819
-: int64 4294967787
+: int64 4294967869
+: int64 4294967835
 : int64 1
 < row
-: int64 4294967820
-: int64 4294967787
+: int64 4294967870
+: int64 4294967835
 : int64 2
 < row
-: int64 4294967821
-: int64 4294967791
+: int64 4294967871
+: int64 4294967839
 : int64 1
 < row
-: int64 4294967822
-: int64 4294967797
+: int64 4294967872
+: int64 4294967846
 : int64 1
 < row
-: int64 4294967823
-: int64 4294967794
+: int64 4294967873
+: int64 4294967842
 : int64 2
+< row
+: int64 4294967874
+: int64 4294967844
+: int64 1
 > query
 |
 | 	SELECT
@@ -88794,7 +95983,7 @@
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
 < row
-: int64 4294967824
+: int64 4294967875
 : string
 | app
 : string
@@ -88811,7 +96000,7 @@
 : string
 | counts by five
 < row
-: int64 4294967820
+: int64 4294967870
 : string
 | app
 : string
@@ -88827,7 +96016,7 @@
 : null
 : null
 < row
-: int64 4294967819
+: int64 4294967869
 : string
 | app
 : string
@@ -88843,7 +96032,7 @@
 : null
 : null
 < row
-: int64 4294967821
+: int64 4294967871
 : string
 | app
 : string
@@ -88859,7 +96048,7 @@
 : null
 : null
 < row
-: int64 4294967818
+: int64 4294967868
 : string
 | app
 : string
@@ -88875,7 +96064,7 @@
 : null
 : null
 < row
-: int64 4294967823
+: int64 4294967873
 : string
 | app
 : string
@@ -88891,7 +96080,23 @@
 : null
 : null
 < row
-: int64 4294967825
+: int64 4294967874
+: string
+| app
+: string
+| ticket_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 100
+: int64 1
+: bool true
+: int64 1
+: null
+: null
+< row
+: int64 4294967876
 : string
 | audit
 : string
@@ -88907,7 +96112,7 @@
 : null
 : null
 < row
-: int64 4294967822
+: int64 4294967872
 : string
 | public
 : string
@@ -88964,6 +96169,15 @@
 | key/value pairs
 < row
 : string
+| pg_trgm
+: string
+| 1.6
+: string
+| trgm
+: string
+| text similarity measurement and index searching based on trigrams
+< row
+: string
 | postgres_fdw
 : string
 | 1.2
@@ -88979,10 +96193,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -88993,7 +96208,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967826
+: int64 4294967877
 : string
 | app
 : string
@@ -89003,7 +96218,7 @@
 : string
 | how it feels
 < row
-: int64 4294967826
+: int64 4294967877
 : string
 | app
 : string
@@ -89013,7 +96228,7 @@
 : string
 | how it feels
 < row
-: int64 4294967826
+: int64 4294967877
 : string
 | app
 : string
@@ -89022,6 +96237,14 @@
 | it's complicated
 : string
 | how it feels
+< row
+: int64 4294967878
+: string
+| public
+: string
+| size
+: null
+: null
 > query
 |
 | 	SELECT
@@ -89067,8 +96290,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967827
-: int64 4294967828
+: int64 4294967879
+: int64 4294967880
 : string
 | app
 : string
@@ -89084,8 +96307,8 @@
 : string
 | street line
 < row
-: int64 4294967827
-: int64 4294967828
+: int64 4294967879
+: int64 4294967880
 : string
 | app
 : string
@@ -89099,8 +96322,8 @@
 : null
 : null
 < row
-: int64 4294967827
-: int64 4294967828
+: int64 4294967879
+: int64 4294967880
 : string
 | app
 : string
@@ -89114,8 +96337,8 @@
 : null
 : null
 < row
-: int64 4294967829
-: int64 4294967830
+: int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -89128,8 +96351,8 @@
 : null
 : null
 < row
-: int64 4294967829
-: int64 4294967830
+: int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -89142,8 +96365,8 @@
 : null
 : null
 < row
-: int64 4294967831
-: int64 4294967832
+: int64 4294967883
+: int64 4294967884
 : string
 | app
 : string
@@ -89186,7 +96409,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967833
+: int64 4294967885
 : string
 | app
 : string
@@ -89238,7 +96461,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967834
+: int64 4294967886
 : string
 | app
 : string
@@ -89277,7 +96500,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967835
+: int64 4294967887
 : string
 | corpus_ddl
 : string
@@ -89293,7 +96516,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967836
+: int64 4294967888
 : string
 | corpus_drop
 : string

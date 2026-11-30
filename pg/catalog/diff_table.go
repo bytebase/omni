@@ -267,7 +267,7 @@ func partitionInfoEqual(a, b *PartitionInfo) bool {
 			return false
 		}
 	}
-	return true
+	return slices.Equal(a.KeyExprs, b.KeyExprs)
 }
 
 // partitionBoundEqual returns true if two PartitionBound values are equivalent.

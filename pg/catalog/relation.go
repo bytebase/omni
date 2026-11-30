@@ -11,8 +11,9 @@ type InhEntry struct {
 
 // PartitionInfo stores partition key information for a partitioned table.
 type PartitionInfo struct {
-	Strategy   byte    // 'l'=list, 'r'=range, 'h'=hash
-	KeyAttNums []int16 // partition key column attnums
+	Strategy   byte     // 'l'=list, 'r'=range, 'h'=hash
+	KeyAttNums []int16  // partition key column attnums
+	KeyExprs   []string // deparsed expression keys, in order, one per attnum 0
 	NKeyAttrs  int16
 }
 

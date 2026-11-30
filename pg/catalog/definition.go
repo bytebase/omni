@@ -1824,6 +1824,13 @@ func writeMaterializedView(out io.Writer, schema string, view *metadatapb.Materi
 			return err
 		}
 	}
+	for _, column := range view.Columns {
+		if len(column.Comment) > 0 {
+			if err := writeColumnComment(out, schema, view.Name, column); err != nil {
+				return err
+			}
+		}
+	}
 
 	return nil
 }
@@ -1877,7 +1884,11 @@ func writeView(out io.Writer, schema string, view *metadatapb.ViewMetadata) erro
 	if _, err := io.WriteString(out, "\" AS \n"); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, view.Definition); err != nil {
+	definition := view.Definition
+	if view.CheckOption != "" {
+		definition = strings.TrimRight(definition, " \t\n;") + "\n  WITH " + view.CheckOption + " CHECK OPTION;"
+	}
+	if _, err := io.WriteString(out, definition); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\n\n"); err != nil {
@@ -1887,6 +1898,13 @@ func writeView(out io.Writer, schema string, view *metadatapb.ViewMetadata) erro
 	if len(view.Comment) > 0 {
 		if err := writeViewComment(out, schema, view); err != nil {
 			return err
+		}
+	}
+	for _, column := range view.Columns {
+		if len(column.Comment) > 0 {
+			if err := writeColumnComment(out, schema, view.Name, column); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -2029,6 +2047,11 @@ func writeColumnIdentityGeneration(out io.Writer, schema string, generationTypes
 	}
 	if _, err := io.WriteString(out, sequence.CacheSize); err != nil {
 		return err
+	}
+	if sequence.Cycle {
+		if _, err := io.WriteString(out, "\n    CYCLE"); err != nil {
+			return err
+		}
 	}
 	_, err := io.WriteString(out, "\n);\n\n")
 	return err
@@ -2925,6 +2948,9 @@ func writeCreateTable(out io.Writer, schema string, tableName string, columns []
 	}
 
 	for _, check := range checks {
+		if isNotValidCheck(check) {
+			continue
+		}
 		if err := writeItemSep(); err != nil {
 			return err
 		}
@@ -2946,6 +2972,25 @@ func writeCreateTable(out io.Writer, schema string, tableName string, columns []
 
 	_, err := io.WriteString(out, "\n)")
 	return err
+}
+
+// isNotValidCheck reports whether a CHECK was added NOT VALID. CREATE TABLE
+// validates every constraint it declares, so such a CHECK is added after it.
+func isNotValidCheck(check *metadatapb.CheckConstraintMetadata) bool {
+	return strings.HasSuffix(strings.ToUpper(strings.TrimSpace(check.Expression)), " NOT VALID")
+}
+
+func writeNotValidChecks(out io.Writer, schema, table string, checks []*metadatapb.CheckConstraintMetadata) error {
+	for _, check := range checks {
+		if !isNotValidCheck(check) {
+			continue
+		}
+		if _, err := fmt.Fprintf(out, "ALTER TABLE \"%s\".\"%s\" ADD CONSTRAINT \"%s\" CHECK %s;\n\n",
+			escapeIdentifier(schema), escapeIdentifier(table), escapeIdentifier(check.Name), check.Expression); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // isIdentityColumn checks if a column is an identity column.
@@ -3192,6 +3237,9 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 	}
 
 	if _, err := io.WriteString(out, ";\n\n"); err != nil {
+		return err
+	}
+	if err := writeNotValidChecks(out, schema, table.Name, table.CheckConstraints); err != nil {
 		return err
 	}
 
@@ -3506,6 +3554,35 @@ func writeIndex(out io.Writer, schema string, table string, index *metadatapb.In
 	return writeIndexInternal(out, schema, table, index, useOnlyClause, true)
 }
 
+// indexKeyOpclassSchemas returns the schema each key's operator class is
+// qualified with in a CREATE INDEX definition, "" when unqualified.
+// pg_get_indexdef qualifies an operator class outside the search_path, such as
+// an extension's installed in a schema of its own, which a restore needs.
+func indexKeyOpclassSchemas(definition string) []string {
+	if definition == "" {
+		return nil
+	}
+	stmts, err := parseDefinition(definition)
+	if err != nil || len(stmts) == 0 {
+		return nil
+	}
+	idx, ok := stmts[0].(*ast.IndexStmt)
+	if !ok || idx == nil || idx.IndexParams == nil {
+		return nil
+	}
+	var out []string
+	for _, item := range idx.IndexParams.Items {
+		if elem, ok := item.(*ast.IndexElem); ok {
+			schema := ""
+			if elem.Opclass != nil && len(elem.Opclass.Items) == 2 {
+				schema = stringVal(elem.Opclass.Items[0])
+			}
+			out = append(out, schema)
+		}
+	}
+	return out
+}
+
 func writeIndexKeyList(out io.Writer, index *metadatapb.IndexMetadata) error {
 	if _, err := io.WriteString(out, `(`); err != nil {
 		return err
@@ -3514,6 +3591,7 @@ func writeIndexKeyList(out io.Writer, index *metadatapb.IndexMetadata) error {
 	// NULLS ordering is not stored on IndexMetadata; it is read back from the
 	// index definition, which pg_get_indexdef writes only when non-default.
 	nulls := indexKeyNulls(index.Definition)
+	opclassSchemas := indexKeyOpclassSchemas(index.Definition)
 
 	for i, expression := range index.Expressions {
 		if i > 0 {
@@ -3535,7 +3613,11 @@ func writeIndexKeyList(out io.Writer, index *metadatapb.IndexMetadata) error {
 				if _, err := io.WriteString(out, " "); err != nil {
 					return err
 				}
-				if _, err := io.WriteString(out, index.OpclassNames[i]); err != nil {
+				opclass := index.OpclassNames[i]
+				if i < len(opclassSchemas) && opclassSchemas[i] != "" {
+					opclass = quoteIdent(opclassSchemas[i]) + "." + quoteIdent(opclass)
+				}
+				if _, err := io.WriteString(out, opclass); err != nil {
 					return err
 				}
 			}
@@ -3969,6 +4051,9 @@ func writePartitionTable(out io.Writer, parentSchema string, columns []*metadata
 	}
 
 	if _, err := io.WriteString(out, ";\n\n"); err != nil {
+		return err
+	}
+	if err := writeNotValidChecks(out, schema, partition.Name, partition.CheckConstraints); err != nil {
 		return err
 	}
 

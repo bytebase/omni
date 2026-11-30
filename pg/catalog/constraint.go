@@ -942,6 +942,9 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		IndOption:     indOption,
 		OpClasses:     storedOpClasses,
 	}
+	if analyzedWhere != nil {
+		idx.WhereClause = c.DeparseExpr(analyzedWhere, []*RangeTableEntry{c.buildRelationRTE(rel)}, true)
+	}
 	c.registerIndex(schema, idx)
 	c.recordDependency('i', idx.OID, 0, 'r', rel.OID, 0, DepAuto)
 	c.recordColumnDependencies('i', idx.OID, rel.OID, allAttnums, DepAuto)

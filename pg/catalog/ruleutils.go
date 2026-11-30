@@ -2808,15 +2808,15 @@ func (c *Catalog) formatType(typeOID uint32, typmod int32) string {
 	case DATEOID:
 		return "date"
 	case TIMEOID:
-		return "time without time zone"
+		return "time" + datetimeTypmodOut(typmod) + " without time zone"
 	case TIMETZOID:
-		return "time with time zone"
+		return "time" + datetimeTypmodOut(typmod) + " with time zone"
 	case TIMESTAMPOID:
-		return "timestamp without time zone"
+		return "timestamp" + datetimeTypmodOut(typmod) + " without time zone"
 	case TIMESTAMPTZOID:
-		return "timestamp with time zone"
+		return "timestamp" + datetimeTypmodOut(typmod) + " with time zone"
 	case INTERVALOID:
-		return "interval"
+		return "interval" + intervalTypmodOut(typmod)
 	case BYTEAOID:
 		return "bytea"
 	case UUIDOID:
@@ -2878,6 +2878,58 @@ func (c *Catalog) formatType(typeOID uint32, typmod int32) string {
 	}
 
 	return fmt.Sprintf("oid(%d)", typeOID)
+}
+
+// datetimeTypmodOut is a time or timestamp typmod's precision.
+//
+// pg: src/backend/utils/adt/timestamp.c — anytimestamp_typmodout
+func datetimeTypmodOut(typmod int32) string {
+	if typmod < 0 {
+		return ""
+	}
+	return fmt.Sprintf("(%d)", typmod)
+}
+
+// intervalTypmodOut is an interval typmod's fields and precision.
+//
+// pg: src/backend/utils/adt/timestamp.c — intervaltypmodout
+func intervalTypmodOut(typmod int32) string {
+	if typmod < 0 {
+		return ""
+	}
+	fields := ""
+	switch typmod >> 16 & 0x7FFF {
+	case nodes.INTERVAL_MASK_YEAR:
+		fields = " year"
+	case nodes.INTERVAL_MASK_MONTH:
+		fields = " month"
+	case nodes.INTERVAL_MASK_DAY:
+		fields = " day"
+	case nodes.INTERVAL_MASK_HOUR:
+		fields = " hour"
+	case nodes.INTERVAL_MASK_MINUTE:
+		fields = " minute"
+	case nodes.INTERVAL_MASK_SECOND:
+		fields = " second"
+	case nodes.INTERVAL_MASK_YEAR | nodes.INTERVAL_MASK_MONTH:
+		fields = " year to month"
+	case nodes.INTERVAL_MASK_DAY | nodes.INTERVAL_MASK_HOUR:
+		fields = " day to hour"
+	case nodes.INTERVAL_MASK_DAY | nodes.INTERVAL_MASK_HOUR | nodes.INTERVAL_MASK_MINUTE:
+		fields = " day to minute"
+	case nodes.INTERVAL_MASK_DAY | nodes.INTERVAL_MASK_HOUR | nodes.INTERVAL_MASK_MINUTE | nodes.INTERVAL_MASK_SECOND:
+		fields = " day to second"
+	case nodes.INTERVAL_MASK_HOUR | nodes.INTERVAL_MASK_MINUTE:
+		fields = " hour to minute"
+	case nodes.INTERVAL_MASK_HOUR | nodes.INTERVAL_MASK_MINUTE | nodes.INTERVAL_MASK_SECOND:
+		fields = " hour to second"
+	case nodes.INTERVAL_MASK_MINUTE | nodes.INTERVAL_MASK_SECOND:
+		fields = " minute to second"
+	}
+	if precision := typmod & 0xFFFF; precision != intervalFullPrecision {
+		return fmt.Sprintf("%s(%d)", fields, precision)
+	}
+	return fields
 }
 
 // formatTypeOID returns the display name for a type OID without typmod.

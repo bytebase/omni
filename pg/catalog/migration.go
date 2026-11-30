@@ -1098,8 +1098,12 @@ func sortMigrationOps(from, to *Catalog, ops []MigrationOp) []MigrationOp {
 	mainSorted, mainDeferred := topoSortOps(to, mainOps, false)
 	postOps = append(postOps, mainDeferred...)
 
-	// PhasePost: sort by name for determinism.
+	// PhasePost: sort by name for determinism, comments last, after what they
+	// comment on.
 	sort.SliceStable(postOps, func(i, j int) bool {
+		if ci, cj := postOps[i].Type == OpComment, postOps[j].Type == OpComment; ci != cj {
+			return cj
+		}
 		return postOps[i].ObjectName < postOps[j].ObjectName
 	})
 

@@ -20,7 +20,7 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			}
 			sql := formatCommentEntrySQL(to, entry, entry.To)
 			if sql != "" {
-				ops = append(ops, MigrationOp{
+				op := MigrationOp{
 					Type:          OpComment,
 					ObjectName:    entry.ObjDescription,
 					SQL:           sql,
@@ -28,10 +28,20 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					Phase:         PhaseMain,
 					ObjType:       entry.ObjType,
 					Priority:      PriorityMetadata,
-				})
+				}
+				// A foreign key is added in the post phase, so its comment waits for it.
+				if commentOnForeignKey(to, entry) {
+					op.Phase = PhasePost
+					op.Priority = PriorityFKDeferred
+				}
+				ops = append(ops, op)
 			}
 		case DiffDrop:
 			if commentDroppedWithForeignTable(from, diff, entry) || commentDroppedWithNotNullConstraint(from, to, entry) {
+				continue
+			}
+			// Dropping a constraint drops its comment.
+			if _, found := constraintTypeOf(to, entry); entry.ObjType == 'c' && !found {
 				continue
 			}
 			sql := formatCommentEntrySQL(from, entry, "")
@@ -55,6 +65,32 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	})
 
 	return ops
+}
+
+func commentOnForeignKey(to *Catalog, entry CommentDiffEntry) bool {
+	conType, found := constraintTypeOf(to, entry)
+	return found && conType == ConstraintFK
+}
+
+// constraintTypeOf finds the table constraint a comment entry names in c.
+func constraintTypeOf(c *Catalog, entry CommentDiffEntry) (ConstraintType, bool) {
+	if entry.ObjType != 'c' || c == nil {
+		return 0, false
+	}
+	schemaName, relName, conName, ok := commentParts3(entry)
+	if !ok {
+		return 0, false
+	}
+	rel := c.GetRelation(schemaName, relName)
+	if rel == nil {
+		return 0, false
+	}
+	for _, con := range c.consByRel[rel.OID] {
+		if con.Name == conName {
+			return con.Type, true
+		}
+	}
+	return 0, false
 }
 
 func commentDroppedWithForeignTable(from *Catalog, diff *SchemaDiff, entry CommentDiffEntry) bool {

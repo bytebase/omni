@@ -7,6 +7,7 @@ import (
 
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 func pgTable(name string, rows int64, columns ...*metadatapb.ColumnMetadata) *metadatapb.TableMetadata {
@@ -8127,4 +8128,139 @@ func TestUnresolvedUserAllowsBuiltinAliasSpelling(t *testing.T) {
 		paths := []string{"$user", "public"}
 		require.NoError(t, rejectAmbiguousUserTypes(meta, meta, paths, paths, map[string]bool{"bbdataarchive": true}), name)
 	}
+}
+
+// TestExtensionMemberOutsideBundledScriptDoesNotRefuse checks that an
+// extension's own function the bundled script does not define, such as
+// btree_gist's gbt_bit_same over a type the script leaves out, neither refuses
+// the migration nor is dropped on its own: the extension creates and drops it.
+func TestExtensionMemberOutsideBundledScriptDoesNotRefuse(t *testing.T) {
+	withExtension := &metadatapb.DatabaseSchemaMetadata{
+		Extensions: []*metadatapb.ExtensionMetadata{{Name: "btree_gist", Schema: "public", Version: "1.7"}},
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Name: "public",
+			Functions: []*metadatapb.FunctionMetadata{{
+				Name:       "gbt_bit_same",
+				Signature:  "gbt_bit_same(public.gbtreekey_var, public.gbtreekey_var, internal)",
+				Definition: "CREATE OR REPLACE FUNCTION public.gbt_bit_same(gbtreekey_var, gbtreekey_var, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/btree_gist', $function$gbt_bit_same$function$\n",
+				SkipDump:   true,
+			}},
+		}},
+	}
+	empty := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{Name: "public"}}}
+
+	sql, err := testMetadataMigration(empty, withExtension)
+	require.NoError(t, err)
+	require.Contains(t, sql, `CREATE EXTENSION "btree_gist"`)
+	require.NotContains(t, sql, "gbt_bit_same")
+
+	sql, err = testMetadataMigration(withExtension, empty)
+	require.NoError(t, err)
+	require.Contains(t, sql, `DROP EXTENSION`)
+	require.NotContains(t, sql, "gbt_bit_same")
+}
+
+func TestExpressionPartitionKey(t *testing.T) {
+	to := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{{
+			Name:    "listed",
+			Columns: []*metadatapb.ColumnMetadata{{Name: "code", Type: "text", Nullable: true}},
+			Partitions: []*metadatapb.TablePartitionMetadata{{
+				Name: "listed_x", Type: metadatapb.TablePartitionMetadata_LIST, Expression: "LIST (lower(code))", Value: "FOR VALUES IN ('x')", Schema: "public",
+			}},
+		}},
+	}}}
+	sql, err := testMetadataMigration(nil, to)
+	require.NoError(t, err)
+	require.Contains(t, sql, "PARTITION BY LIST ((lower(code)))")
+
+}
+
+// The foreign key's name sorts after its table's qualified name, which a
+// comment op is named by.
+func TestForeignKeyCommentFollowsForeignKey(t *testing.T) {
+	parent := &metadatapb.TableMetadata{
+		Name:    "parent",
+		Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer"}},
+		Indexes: []*metadatapb.IndexMetadata{{Name: "parent_pkey", Expressions: []string{"id"}, Primary: true, Unique: true, IsConstraint: true, Type: "btree", Descending: []bool{false}, Definition: "CREATE UNIQUE INDEX parent_pkey ON public.parent USING btree (id)"}},
+	}
+	child := &metadatapb.TableMetadata{
+		Name:    "child",
+		Columns: []*metadatapb.ColumnMetadata{{Name: "parent_id", Type: "integer", Nullable: true}},
+		ForeignKeys: []*metadatapb.ForeignKeyMetadata{{
+			Name: "z_parent_fk", Columns: []string{"parent_id"}, ReferencedSchema: "public", ReferencedTable: "parent", ReferencedColumns: []string{"id"},
+			OnDelete: "NO ACTION", OnUpdate: "NO ACTION", MatchType: "SIMPLE", Comment: "belongs to a parent",
+		}},
+	}
+	withFK := newPGTestMetadata([]*metadatapb.TableMetadata{parent, child}, nil)
+	sql, err := testMetadataMigration(nil, withFK)
+	require.NoError(t, err)
+	add := strings.Index(sql, "ADD CONSTRAINT z_parent_fk")
+	comment := strings.Index(sql, `COMMENT ON CONSTRAINT "z_parent_fk"`)
+	require.True(t, add >= 0 && comment > add, "the comment must follow the foreign key:\n%s", sql)
+
+	// Dropping the foreign key drops its comment, which is then no longer there to clear.
+	withoutFK := proto.CloneOf(withFK)
+	withoutFK.Schemas[0].Tables[1].ForeignKeys = nil
+	sql, err = testMetadataMigration(withFK, withoutFK)
+	require.NoError(t, err)
+	require.Contains(t, sql, "DROP CONSTRAINT z_parent_fk")
+	require.NotContains(t, sql, "COMMENT ON CONSTRAINT")
+}
+
+func TestOwnedSequenceTakesTableOwner(t *testing.T) {
+	to := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{{
+			Name:    "t",
+			Owner:   "app_owner",
+			Columns: []*metadatapb.ColumnMetadata{{Name: "n", Type: "bigint", Default: "nextval('public.counter'::regclass)"}},
+		}},
+		Sequences: []*metadatapb.SequenceMetadata{{
+			Name: "counter", DataType: "bigint", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", CacheSize: "1",
+			OwnerTable: "t", OwnerColumn: "n",
+		}},
+	}}}
+	sql, err := testMetadataMigration(nil, to)
+	require.NoError(t, err)
+	setOwner := strings.Index(sql, `ALTER SEQUENCE "public"."counter" OWNER TO app_owner`)
+	ownedBy := strings.Index(sql, `ALTER SEQUENCE "public"."counter" OWNED BY`)
+	require.True(t, setOwner >= 0 && ownedBy > setOwner, "the sequence must take the table's owner before OWNED BY:\n%s", sql)
+}
+
+func TestNewTableKeepsTypmodsIdentityOptionsAndConstraints(t *testing.T) {
+	to := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{{
+			Name: "t",
+			Columns: []*metadatapb.ColumnMetadata{
+				{Name: "ts", Type: "timestamp(3) without time zone", Nullable: true},
+				{Name: "al", Type: "time(2) with time zone", Nullable: true},
+				{Name: "sp", Type: "interval(1)", Nullable: true},
+				{Name: "ds", Type: "interval day to second(3)", Nullable: true},
+				{Name: "id", Type: "integer", IdentityGeneration: metadatapb.ColumnMetadata_ALWAYS},
+			},
+			CheckConstraints:   []*metadatapb.CheckConstraintMetadata{{Name: "t_id_check", Expression: "(id <> 13) NOT VALID"}},
+			ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{{Name: "t_ex", Expression: "EXCLUDE USING gist (id WITH =) WHERE ((sp IS NOT NULL))"}},
+		}},
+		Sequences: []*metadatapb.SequenceMetadata{{
+			Name: "t_id_seq", DataType: "integer", Start: "7", Increment: "3", MinValue: "5", MaxValue: "500",
+			CacheSize: "4", Cycle: true, OwnerTable: "t", OwnerColumn: "id",
+		}},
+	}}}
+	sql, err := testMetadataMigration(nil, to)
+	require.NoError(t, err)
+	for _, want := range []string{
+		`"ts" timestamp(3) without time zone`,
+		`"al" time(2) with time zone`,
+		`"sp" interval(1)`,
+		`"ds" interval day to second(3)`,
+		`GENERATED ALWAYS AS IDENTITY (START WITH 7 INCREMENT BY 3 MINVALUE 5 MAXVALUE 500 CACHE 4 CYCLE)`,
+		`ADD CONSTRAINT t_ex EXCLUDE USING gist (id WITH =) WHERE (`,
+		`ADD CONSTRAINT t_id_check CHECK ((id <> 13)) NOT VALID`,
+	} {
+		require.Contains(t, sql, want)
+	}
+	require.NotContains(t, sql, "CONSTRAINT t_id_check CHECK ((id <> 13)),")
 }

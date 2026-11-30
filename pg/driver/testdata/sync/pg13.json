@@ -404,7 +404,7 @@
               "name":  "span",
               "position":  21,
               "nullable":  true,
-              "type":  "interval"
+              "type":  "interval(1)"
             },
             {
               "name":  "bits",
@@ -526,6 +526,7 @@
               ],
               "type":  "btree",
               "unique":  true,
+              "comment":  "one account per email",
               "definition":  "CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email);",
               "isConstraint":  true,
               "opclassNames":  [
@@ -1160,6 +1161,12 @@
               "comment":  "an order belongs to a customer"
             }
           ],
+          "checkConstraints":  [
+            {
+              "name":  "orders_total_check",
+              "expression":  "(total >= 0::numeric) NOT VALID"
+            }
+          ],
           "owner":  "postgres"
         },
         {
@@ -1294,6 +1301,51 @@
             }
           ],
           "owner":  "postgres"
+        },
+        {
+          "name":  "ticket",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "type":  "integer",
+              "identityGeneration":  "ALWAYS"
+            },
+            {
+              "name":  "waited",
+              "position":  2,
+              "nullable":  true,
+              "type":  "interval day to second(3)"
+            },
+            {
+              "name":  "note",
+              "position":  3,
+              "nullable":  true,
+              "type":  "text"
+            }
+          ],
+          "indexes":  [
+            {
+              "name":  "ticket_note_trgm",
+              "expressions":  [
+                "note"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "gin",
+              "definition":  "CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);",
+              "opclassNames":  [
+                "gin_trgm_ops"
+              ],
+              "opclassDefaults":  [
+                false
+              ]
+            }
+          ],
+          "dataSize":  "8192",
+          "indexSize":  "16384",
+          "owner":  "postgres"
         }
       ],
       "views":  [
@@ -1332,7 +1384,8 @@
               "name":  "names_insert",
               "body":  "CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()"
             }
-          ]
+          ],
+          "checkOption":  "CASCADED"
         },
         {
           "name":  "happy_customer",
@@ -1377,7 +1430,8 @@
               "position":  2,
               "nullable":  true,
               "type":  "text",
-              "collation":  "C"
+              "collation":  "C",
+              "comment":  "the customer's name"
             },
             {
               "name":  "total",
@@ -1386,6 +1440,37 @@
               "type":  "numeric"
             }
           ]
+        },
+        {
+          "name":  "open_tickets",
+          "definition":  " SELECT ticket.id,\n    ticket.note\n   FROM app.ticket\n  WHERE (ticket.note IS NOT NULL);",
+          "dependencyColumns":  [
+            {
+              "schema":  "app",
+              "table":  "ticket",
+              "column":  "id"
+            },
+            {
+              "schema":  "app",
+              "table":  "ticket",
+              "column":  "note"
+            }
+          ],
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer"
+            },
+            {
+              "name":  "note",
+              "position":  2,
+              "nullable":  true,
+              "type":  "text"
+            }
+          ],
+          "checkOption":  "LOCAL"
         },
         {
           "name":  "owner's view",
@@ -1513,7 +1598,8 @@
               "name":  "total",
               "position":  2,
               "nullable":  true,
-              "type":  "numeric"
+              "type":  "numeric",
+              "comment":  "summed"
             }
           ]
         }
@@ -1583,6 +1669,18 @@
           "increment":  "1",
           "cacheSize":  "1",
           "ownerTable":  "seq_owner",
+          "ownerColumn":  "id"
+        },
+        {
+          "name":  "ticket_id_seq",
+          "dataType":  "integer",
+          "start":  "1",
+          "minValue":  "1",
+          "maxValue":  "100",
+          "increment":  "1",
+          "cycle":  true,
+          "cacheSize":  "1",
+          "ownerTable":  "ticket",
           "ownerColumn":  "id"
         }
       ],
@@ -3429,7 +3527,204 @@
         }
       ],
       "owner":  "postgres",
-      "comment":  "standard public schema"
+      "comment":  "standard public schema",
+      "enumTypes":  [
+        {
+          "name":  "size"
+        }
+      ]
+    },
+    {
+      "name":  "trgm",
+      "functions":  [
+        {
+          "name":  "gin_extract_query_trgm",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$\n",
+          "signature":  "gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gin_extract_value_trgm",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gin_extract_value_trgm(text, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gin_extract_value_trgm$function$\n",
+          "signature":  "gin_extract_value_trgm(text, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gin_trgm_consistent",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)\n RETURNS boolean\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gin_trgm_consistent$function$\n",
+          "signature":  "gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gin_trgm_triconsistent",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)\n RETURNS \"char\"\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gin_trgm_triconsistent$function$\n",
+          "signature":  "gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_compress",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_compress(internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_compress$function$\n",
+          "signature":  "gtrgm_compress(internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_consistent",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_consistent(internal, text, smallint, oid, internal)\n RETURNS boolean\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_consistent$function$\n",
+          "signature":  "gtrgm_consistent(internal, text, smallint, oid, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_decompress",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_decompress(internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_decompress$function$\n",
+          "signature":  "gtrgm_decompress(internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_distance",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_distance(internal, text, smallint, oid, internal)\n RETURNS double precision\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_distance$function$\n",
+          "signature":  "gtrgm_distance(internal, text, smallint, oid, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_in",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_in(cstring)\n RETURNS trgm.gtrgm\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_in$function$\n",
+          "signature":  "gtrgm_in(cstring)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_options",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_options(internal)\n RETURNS void\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE\nAS '$libdir/pg_trgm', $function$gtrgm_options$function$\n",
+          "signature":  "gtrgm_options(internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_out",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_out(trgm.gtrgm)\n RETURNS cstring\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_out$function$\n",
+          "signature":  "gtrgm_out(trgm.gtrgm)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_penalty",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_penalty(internal, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_penalty$function$\n",
+          "signature":  "gtrgm_penalty(internal, internal, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_picksplit",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_picksplit(internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_picksplit$function$\n",
+          "signature":  "gtrgm_picksplit(internal, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_same",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_same$function$\n",
+          "signature":  "gtrgm_same(trgm.gtrgm, trgm.gtrgm, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "gtrgm_union",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.gtrgm_union(internal, internal)\n RETURNS trgm.gtrgm\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gtrgm_union$function$\n",
+          "signature":  "gtrgm_union(internal, internal)",
+          "skipDump":  true
+        },
+        {
+          "name":  "set_limit",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.set_limit(real)\n RETURNS real\n LANGUAGE c\n STRICT\nAS '$libdir/pg_trgm', $function$set_limit$function$\n",
+          "signature":  "set_limit(real)",
+          "skipDump":  true
+        },
+        {
+          "name":  "show_limit",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.show_limit()\n RETURNS real\n LANGUAGE c\n STABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$show_limit$function$\n",
+          "signature":  "show_limit()",
+          "skipDump":  true
+        },
+        {
+          "name":  "show_trgm",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.show_trgm(text)\n RETURNS text[]\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$show_trgm$function$\n",
+          "signature":  "show_trgm(text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "similarity",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.similarity(text, text)\n RETURNS real\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$similarity$function$\n",
+          "signature":  "similarity(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "similarity_dist",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.similarity_dist(text, text)\n RETURNS real\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$similarity_dist$function$\n",
+          "signature":  "similarity_dist(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "similarity_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.similarity_op(text, text)\n RETURNS boolean\n LANGUAGE c\n STABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$similarity_op$function$\n",
+          "signature":  "similarity_op(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "strict_word_similarity",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.strict_word_similarity(text, text)\n RETURNS real\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$strict_word_similarity$function$\n",
+          "signature":  "strict_word_similarity(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "strict_word_similarity_commutator_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_commutator_op(text, text)\n RETURNS boolean\n LANGUAGE c\n STABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$strict_word_similarity_commutator_op$function$\n",
+          "signature":  "strict_word_similarity_commutator_op(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "strict_word_similarity_dist_commutator_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_commutator_op(text, text)\n RETURNS real\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$strict_word_similarity_dist_commutator_op$function$\n",
+          "signature":  "strict_word_similarity_dist_commutator_op(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "strict_word_similarity_dist_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_dist_op(text, text)\n RETURNS real\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$strict_word_similarity_dist_op$function$\n",
+          "signature":  "strict_word_similarity_dist_op(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "strict_word_similarity_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.strict_word_similarity_op(text, text)\n RETURNS boolean\n LANGUAGE c\n STABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$strict_word_similarity_op$function$\n",
+          "signature":  "strict_word_similarity_op(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "word_similarity",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.word_similarity(text, text)\n RETURNS real\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$word_similarity$function$\n",
+          "signature":  "word_similarity(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "word_similarity_commutator_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.word_similarity_commutator_op(text, text)\n RETURNS boolean\n LANGUAGE c\n STABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$word_similarity_commutator_op$function$\n",
+          "signature":  "word_similarity_commutator_op(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "word_similarity_dist_commutator_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_commutator_op(text, text)\n RETURNS real\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$word_similarity_dist_commutator_op$function$\n",
+          "signature":  "word_similarity_dist_commutator_op(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "word_similarity_dist_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.word_similarity_dist_op(text, text)\n RETURNS real\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$word_similarity_dist_op$function$\n",
+          "signature":  "word_similarity_dist_op(text, text)",
+          "skipDump":  true
+        },
+        {
+          "name":  "word_similarity_op",
+          "definition":  "CREATE OR REPLACE FUNCTION trgm.word_similarity_op(text, text)\n RETURNS boolean\n LANGUAGE c\n STABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$word_similarity_op$function$\n",
+          "signature":  "word_similarity_op(text, text)",
+          "skipDump":  true
+        }
+      ],
+      "owner":  "postgres"
     }
   ],
   "characterSet":  "UTF8",
@@ -3452,6 +3747,12 @@
       "schema":  "public",
       "version":  "1.7",
       "description":  "key/value pairs"
+    },
+    {
+      "name":  "pg_trgm",
+      "schema":  "trgm",
+      "version":  "1.5",
+      "description":  "text similarity measurement and index searching based on trigrams"
     },
     {
       "name":  "postgres_fdw",

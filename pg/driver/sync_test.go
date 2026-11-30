@@ -467,6 +467,8 @@ SELECT
 	cols.numeric_precision,
 	cols.numeric_scale,
 	cols.datetime_precision,
+	CASE WHEN pa.atttypid = 'pg_catalog.interval'::pg_catalog.regtype
+		THEN pg_catalog.format_type(pa.atttypid, pa.atttypmod) END AS interval_type,
 	cols.ordinal_position,
 	cols.column_default,
 	pa.attgenerated AS generation_kind,

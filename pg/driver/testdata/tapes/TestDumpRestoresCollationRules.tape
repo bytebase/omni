@@ -137,6 +137,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -175,6 +177,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -196,6 +199,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -274,7 +278,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -495,7 +503,8 @@
 < column "partition_comment" "TEXT"
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -509,6 +518,7 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 > query
 |
 | 		WITH rule_data AS (
@@ -705,10 +715,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -1079,6 +1090,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -1117,6 +1130,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -1138,6 +1152,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -1216,7 +1231,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -1437,7 +1456,8 @@
 < column "partition_comment" "TEXT"
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -1451,6 +1471,7 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 > query
 |
 | 		WITH rule_data AS (
@@ -1647,10 +1668,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -1987,6 +2009,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -2025,6 +2049,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -2046,6 +2071,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2124,7 +2150,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -2345,7 +2375,8 @@
 < column "partition_comment" "TEXT"
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -2359,6 +2390,7 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 > query
 |
 | 		WITH rule_data AS (
@@ -2555,10 +2587,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
@@ -2929,6 +2962,8 @@
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 | 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -2967,6 +3002,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_precision" "INT4"
+< column "interval_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -2988,6 +3024,7 @@
 | v
 : string
 | text
+: null
 : null
 : null
 : null
@@ -3066,7 +3103,11 @@
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
-|     obj_description(i.oid) as comment,
+|     -- A primary key's or unique constraint's comment is the constraint's.
+|     COALESCE(
+|         (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+|          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+|         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
 |     ix.indoption as index_options
 | FROM pg_class i
@@ -3287,7 +3328,8 @@
 < column "partition_comment" "TEXT"
 > query
 |
-| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+| SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -3301,6 +3343,7 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "upper" "TEXT"
 > query
 |
 | 		WITH rule_data AS (
@@ -3497,10 +3540,11 @@
 | 		pt.typname as enum_name,
 | 		pe.enumlabel as enum_value,
 | 		pg_catalog.obj_description(pt.oid) as enum_comment
-| 	FROM pg_enum as pe
-| 		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-| 		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-| 	WHERE pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	FROM pg_type as pt
+| 		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+| 		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+| 	WHERE pt.typtype = 'e'
+| 	  AND pn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 | 	  AND pn.nspname NOT LIKE 'pg_temp%'
 | 	  AND pn.nspname NOT LIKE 'pg_toast%'
 | 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;

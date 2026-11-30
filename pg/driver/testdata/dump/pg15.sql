@@ -26,6 +26,10 @@ ALTER SCHEMA "audit" OWNER TO "postgres";
 
 COMMENT ON SCHEMA "public" IS 'standard public schema';
 
+CREATE SCHEMA IF NOT EXISTS "trgm";
+
+ALTER SCHEMA "trgm" OWNER TO "postgres";
+
 CREATE EXTENSION IF NOT EXISTS "btree_gist" WITH SCHEMA "public" VERSION '1.7';
 
 COMMENT ON EXTENSION "btree_gist" IS 'support for indexing common datatypes in GiST';
@@ -37,6 +41,10 @@ COMMENT ON EXTENSION "citext" IS 'data type for case-insensitive character strin
 CREATE EXTENSION IF NOT EXISTS "hstore" WITH SCHEMA "public" VERSION '1.8';
 
 COMMENT ON EXTENSION "hstore" IS 'key/value pairs';
+
+CREATE EXTENSION IF NOT EXISTS "pg_trgm" WITH SCHEMA "trgm" VERSION '1.6';
+
+COMMENT ON EXTENSION "pg_trgm" IS 'text similarity measurement and index searching based on trigrams';
 
 CREATE EXTENSION IF NOT EXISTS "postgres_fdw" WITH SCHEMA "public" VERSION '1.1';
 
@@ -51,6 +59,10 @@ CREATE TYPE "app"."mood" AS ENUM (
 );
 
 COMMENT ON TYPE "app"."mood" IS 'how it feels';
+
+CREATE TYPE "public"."size" AS ENUM (
+
+);
 
 CREATE TYPE "app"."address" AS (
     "street" text COLLATE "C",
@@ -251,7 +263,7 @@ CREATE TABLE "app"."customer" (
     "tstz" timestamp(6) with time zone,
     "born" date,
     "alarm" time(2) with time zone,
-    "span" interval,
+    "span" interval(1),
     "bits" bit(3),
     "vbits" bit varying(8),
     "ip" inet,
@@ -301,6 +313,8 @@ ALTER TABLE "app"."customer" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY 
 ALTER TABLE ONLY "app"."customer" ADD CONSTRAINT "customer_pkey" PRIMARY KEY (id);
 
 ALTER TABLE ONLY "app"."customer" ADD CONSTRAINT "customer_email_key" UNIQUE (email);
+
+COMMENT ON CONSTRAINT "customer_email_key" ON "app"."customer" IS 'one account per email';
 
 CREATE INDEX "customer_brin" ON "app"."customer" USING BRIN (ts) WITH (pages_per_range='16');
 
@@ -470,6 +484,8 @@ CREATE TABLE "app"."orders" (
     "total" numeric
 );
 
+ALTER TABLE "app"."orders" ADD CONSTRAINT "orders_total_check" CHECK (total >= 0::numeric) NOT VALID;
+
 ALTER SEQUENCE "app"."orders_id_seq" OWNED BY "app"."orders"."id";
 
 ALTER TABLE "app"."orders" OWNER TO "postgres";
@@ -531,6 +547,26 @@ ALTER TABLE ONLY "app"."sharded" ATTACH PARTITION "app"."sharded_0" FOR VALUES W
 
 ALTER TABLE ONLY "app"."sharded" ATTACH PARTITION "app"."sharded_1" FOR VALUES WITH (modulus 2, remainder 1);
 
+CREATE TABLE "app"."ticket" (
+    "id" integer NOT NULL,
+    "waited" interval day to second(3),
+    "note" text
+);
+
+ALTER TABLE "app"."ticket" OWNER TO "postgres";
+
+ALTER TABLE "app"."ticket" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME "app"."ticket_id_seq"
+    START WITH 1
+    INCREMENT BY 1
+    MINVALUE 1
+    MAXVALUE 100
+    CACHE 1
+    CYCLE
+);
+
+CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+
 CREATE OR REPLACE FUNCTION app.touch()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -581,7 +617,8 @@ CREATE FOREIGN TABLE "audit"."remote_orders" (
 CREATE VIEW "app"."customer_names" AS 
  SELECT customer.id,
     customer.name
-   FROM app.customer;
+   FROM app.customer
+  WITH CASCADED CHECK OPTION;
 
 CREATE VIEW "app"."owner's view" AS 
  SELECT customer.id
@@ -597,6 +634,8 @@ CREATE VIEW "app"."happy_customer" AS
 
 COMMENT ON VIEW "app"."happy_customer" IS 'happy ones';
 
+COMMENT ON COLUMN "app"."happy_customer"."name" IS 'the customer''s name';
+
 CREATE MATERIALIZED VIEW "app"."order_totals" AS 
  SELECT orders.customer_id,
     sum(orders.total) AS total
@@ -607,6 +646,15 @@ CREATE MATERIALIZED VIEW "app"."order_totals" AS
 CREATE UNIQUE INDEX "order_totals_customer" ON "app"."order_totals" (customer_id);
 
 COMMENT ON MATERIALIZED VIEW "app"."order_totals" IS 'per customer';
+
+COMMENT ON COLUMN "app"."order_totals"."total" IS 'summed';
+
+CREATE VIEW "app"."open_tickets" AS 
+ SELECT ticket.id,
+    ticket.note
+   FROM app.ticket
+  WHERE (ticket.note IS NOT NULL)
+  WITH LOCAL CHECK OPTION;
 
 CREATE VIEW "public"."a_count" AS 
  SELECT count(*) AS n

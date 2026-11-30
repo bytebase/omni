@@ -161,6 +161,9 @@ func parseRawTypmods(typmods *nodes.List) ([]int32, nodes.Node) {
 
 // encodeTypModByName applies PG's type-specific typmod encoding.
 // pg: each type's typmodin function (e.g. varchartypmodin, numerictypmodin)
+// intervalFullPrecision is an interval typmod's precision when it names none.
+const intervalFullPrecision = 0xFFFF
+
 func encodeTypModByName(typName string, rawMods []int32) int32 {
 	if len(rawMods) == 0 {
 		return -1
@@ -174,6 +177,15 @@ func encodeTypModByName(typName string, rawMods []int32) int32 {
 			scale = rawMods[1]
 		}
 		return ((rawMods[0] << 16) | scale) + 4 // VARHDRSZ
+	case "interval":
+		// pg: src/backend/utils/adt/timestamp.c — intervaltypmodin
+		precision := int32(intervalFullPrecision)
+		if len(rawMods) > 1 {
+			precision = rawMods[1]
+		} else if rawMods[0] == nodes.INTERVAL_FULL_RANGE {
+			return -1
+		}
+		return rawMods[0]<<16 | precision
 	default:
 		return rawMods[0]
 	}

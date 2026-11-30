@@ -239,6 +239,22 @@ CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
 ALTER TABLE app.customer ADD COLUMN moods app.mood[];
 
+-- Shapes a dump lost before: a CHECK added NOT VALID, an identity that
+-- cycles, view and materialized view column comments, a LOCAL check option,
+-- an interval's fields, and an operator class in its extension's own schema.
+ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK (total >= 0) NOT VALID;
+CREATE TABLE app.ticket (
+    id integer GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+    waited interval day to second(3),
+    note text
+);
+COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
+COMMENT ON COLUMN app.order_totals.total IS 'summed';
+CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+CREATE SCHEMA trgm;
+CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
+CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+
 -- Event triggers.
 CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
     EXECUTE FUNCTION audit.on_ddl();
