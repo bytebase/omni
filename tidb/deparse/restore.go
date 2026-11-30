@@ -668,7 +668,11 @@ func restoreExpr(b *restorer, node ast.ExprNode) {
 	switch n := node.(type) {
 	case nil:
 	case *ast.IntLit:
-		b.WriteString(strconv.FormatInt(n.Value, 10))
+		if n.Uint != 0 {
+			b.WriteString(strconv.FormatUint(n.Uint, 10))
+		} else {
+			b.WriteString(strconv.FormatInt(n.Value, 10))
+		}
 	case *ast.FloatLit:
 		b.WriteString(restoreFloat(n.Value))
 	case *ast.StringLit:
