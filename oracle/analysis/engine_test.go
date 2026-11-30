@@ -204,7 +204,7 @@ func TestEngineExtractChangesTakeTheDefaultDatabaseAsTheSchema(t *testing.T) {
 	if !reflect.DeepEqual(changes.Resources, []analysis.ChangedResource{{Database: "S1", Table: "T"}}) || changes.DMLCount != 1 {
 		t.Fatalf("changes = %+v", changes)
 	}
-	if !reflect.DeepEqual(changes.DMLStatements, []analysis.DMLStatement{{Text: "UPDATE t SET a = 1;"}}) {
+	if !reflect.DeepEqual(changes.DMLStatements, []analysis.DMLStatement{{Text: "UPDATE t SET a = 1;", Shape: "UPDATE t SET a=?;"}}) {
 		t.Fatalf("DML statements = %+v", changes.DMLStatements)
 	}
 }

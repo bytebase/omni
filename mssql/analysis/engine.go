@@ -224,9 +224,13 @@ func (s lookupSchema) GetView(name string) *metadata.ViewMetadata { return s.sch
 var _ analysis.ChangeExtractor = Engine
 
 // ExtractChanges reports what the statements write, resolving unqualified
-// names in the default database and schema. A statement without a node
-// changes nothing.
+// names in the default database and schema, dbo when none is set. A statement
+// without a node changes nothing.
 func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analysis.ParsedStatement) (*analysis.Changes, error) {
+	schema := request.DefaultSchema
+	if schema == "" {
+		schema = "dbo"
+	}
 	changes := &analysis.Changes{}
 	for _, statement := range statements {
 		if statement.Node == nil {
@@ -236,7 +240,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 		if !ok {
 			return nil, errors.New("expected AST for MSSQL")
 		}
-		appendChanges(changes, ExtractChangedResources(node, request.DefaultDatabase, request.DefaultSchema, statement.Text))
+		appendChanges(changes, ExtractChangedResources(node, request.DefaultDatabase, schema, statement.Text))
 	}
 	return changes, nil
 }
@@ -244,7 +248,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 func appendChanges(changes *analysis.Changes, statement StatementChanges) {
 	changes.Resources = append(changes.Resources, statement.Resources...)
 	for _, text := range statement.DMLStatements {
-		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text})
+		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: analysis.StatementShape(text, false)})
 	}
 	changes.DMLCount += statement.DMLCount
 	changes.InsertCount += statement.InsertCount

@@ -123,7 +123,7 @@ func TestEngineExtractChangesReadTheScript(t *testing.T) {
 		t.Fatalf("resources = %+v", changes.Resources)
 	}
 	// The script's own extractor prefixes the search path, so SearchPath stays nil.
-	wantDML := []analysis.DMLStatement{{Text: "SET LOCAL search_path TO \"s1\";\nDELETE FROM t;"}}
+	wantDML := []analysis.DMLStatement{{Text: "SET LOCAL search_path TO \"s1\";\nDELETE FROM t;", Shape: "SET LOCAL search_path TO\"s1\";DELETE FROM t;"}}
 	if !reflect.DeepEqual(changes.DMLStatements, wantDML) || changes.DMLCount != 1 || changes.InsertCount != 2 {
 		t.Fatalf("changes = %+v", changes)
 	}

@@ -83,7 +83,11 @@ func TestExtractChangedResourcesDML(t *testing.T) {
 	changes := changesOf(t, "INSERT INTO t VALUES (1), (2); INSERT INTO t DEFAULT VALUES; INSERT INTO t SELECT * FROM t; UPDATE t SET a = 1; DELETE FROM t", nil)
 	require.Equal(t, 3, changes.InsertCount)
 	require.Equal(t, 3, changes.DMLCount)
-	require.Equal(t, []DMLStatement{{Text: "INSERT INTO t SELECT * FROM t;"}, {Text: "UPDATE t SET a = 1;"}, {Text: "DELETE FROM t;"}}, changes.DMLStatements)
+	require.Equal(t, []DMLStatement{
+		{Text: "INSERT INTO t SELECT * FROM t;", Shape: "INSERT INTO t SELECT*FROM t;"},
+		{Text: "UPDATE t SET a = 1;", Shape: "UPDATE t SET a=?;"},
+		{Text: "DELETE FROM t;", Shape: "DELETE FROM t;"},
+	}, changes.DMLStatements)
 
 	// A data-modifying CTE makes the INSERT a sample.
 	changes = changesOf(t, "WITH d AS (DELETE FROM t RETURNING *) INSERT INTO t VALUES (1)", nil)
@@ -97,12 +101,12 @@ BEGIN; SET LOCAL search_path = app; UPDATE t SET a = 1; ROLLBACK; UPDATE t SET a
 BEGIN; SET search_path = app; ROLLBACK; UPDATE t SET a = 3;
 SET search_path = app; DISCARD ALL; UPDATE t SET a = 4`, nil)
 	require.Equal(t, []DMLStatement{
-		{Text: "DELETE FROM t;", SearchPath: []string{"app"}},
-		{Text: "DELETE FROM t;"},
-		{Text: "UPDATE t SET a = 1;", SearchPath: []string{"app"}},
-		{Text: "UPDATE t SET a = 2;"},
-		{Text: "UPDATE t SET a = 3;"},
-		{Text: "UPDATE t SET a = 4;"},
+		{Text: "DELETE FROM t;", Shape: "DELETE FROM t;", SearchPath: []string{"app"}},
+		{Text: "DELETE FROM t;", Shape: "DELETE FROM t;"},
+		{Text: "UPDATE t SET a = 1;", Shape: "UPDATE t SET a=?;", SearchPath: []string{"app"}},
+		{Text: "UPDATE t SET a = 2;", Shape: "UPDATE t SET a=?;"},
+		{Text: "UPDATE t SET a = 3;", Shape: "UPDATE t SET a=?;"},
+		{Text: "UPDATE t SET a = 4;", Shape: "UPDATE t SET a=?;"},
 	}, changes.DMLStatements)
 	require.Equal(t, []ChangedResource{
 		{Database: "db", Schema: "app", Table: "t"},
@@ -116,7 +120,7 @@ SET search_path = app; DISCARD ALL; UPDATE t SET a = 4`, nil)
 
 func TestExtractChangedResourcesUnwrapsExplainAnalyze(t *testing.T) {
 	changes := changesOf(t, "SELECT 1; EXPLAIN ANALYZE DELETE FROM t;", nil)
-	require.Equal(t, []DMLStatement{{Text: "DELETE FROM t;"}}, changes.DMLStatements)
+	require.Equal(t, []DMLStatement{{Text: "DELETE FROM t;", Shape: "DELETE FROM t;"}}, changes.DMLStatements)
 
 	const multi = `EXPLAIN (ANALYZE, BUFFERS) WITH d AS (DELETE FROM t RETURNING id) INSERT INTO t2 SELECT id FROM d;
 EXPLAIN ANALYZE MERGE INTO t3 USING t ON t3.id = t.id WHEN MATCHED THEN DELETE;
@@ -126,9 +130,9 @@ EXPLAIN ANALYZE WITH d AS (DELETE FROM t6 RETURNING id) SELECT count(*) FROM d O
 	changes = changesOf(t, multi, nil)
 	require.Equal(t, 3, changes.DMLCount)
 	require.Equal(t, []DMLStatement{
-		{Text: "WITH d AS (DELETE FROM t RETURNING id) INSERT INTO t2 SELECT id FROM d;"},
-		{Text: "MERGE INTO t3 USING t ON t3.id = t.id WHEN MATCHED THEN DELETE;"},
-		{Text: "WITH d AS (DELETE FROM t6 RETURNING id) SELECT count(*) FROM d ORDER BY 1;"},
+		{Text: "WITH d AS (DELETE FROM t RETURNING id) INSERT INTO t2 SELECT id FROM d;", Shape: "WITH d AS(DELETE FROM t RETURNING id)INSERT INTO t2 SELECT id FROM d;"},
+		{Text: "MERGE INTO t3 USING t ON t3.id = t.id WHEN MATCHED THEN DELETE;", Shape: "MERGE INTO t3 USING t ON t3.id=t.id WHEN MATCHED THEN DELETE;"},
+		{Text: "WITH d AS (DELETE FROM t6 RETURNING id) SELECT count(*) FROM d ORDER BY 1;", Shape: "WITH d AS(DELETE FROM t6 RETURNING id)SELECT count(*)FROM d ORDER BY ?;"},
 	}, changes.DMLStatements)
 	require.Equal(t, []ChangedResource{
 		{Database: "db", Schema: "public", Table: "t"},

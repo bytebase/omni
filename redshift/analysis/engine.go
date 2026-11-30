@@ -135,7 +135,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, _ []analysis.Parsed
 	}
 	changes := &analysis.Changes{Resources: extracted.Resources, DMLCount: extracted.DMLCount, InsertCount: extracted.InsertCount}
 	for _, text := range extracted.DMLStatements {
-		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text})
+		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: analysis.StatementShape(text, false)})
 	}
 	return changes, nil
 }
