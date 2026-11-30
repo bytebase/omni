@@ -9,10 +9,9 @@ import (
 )
 
 /*
- * batch.go provides the ability to split a Transact-SQL script into batches.
- * It is based on the github.com/microsoft/go-sqlcmd package, we can move to
- * use it when it's documented and stable.
- * Currently, we references the code from https://sourcegraph.com/github.com/microsoft/go-sqlcmd@fb920dc0da056e58969696128b440e2bf99c105b/-/blob/pkg/sqlcmd/batch.go?L76-170.
+ * batch.go splits a Transact-SQL script into batches at the GO lines the
+ * parser reads. Its line reading follows github.com/microsoft/go-sqlcmd's
+ * batch.go (https://sourcegraph.com/github.com/microsoft/go-sqlcmd@fb920dc0da056e58969696128b440e2bf99c105b/-/blob/pkg/sqlcmd/batch.go?L76-170).
  */
 
 const (
@@ -34,15 +33,8 @@ type Command interface {
 	String() string
 }
 
-var (
-	// lineEnd is the slice to use when appending a line.
-	lineEnd = []rune("\n")
-
-	// commandsBuilder is a map of command names to functions that builds the command from input.
-	commandBuilders = map[string]func(string) Command{
-		"GO": buildGoCommand,
-	}
-)
+// lineEnd is the slice to use when appending a line.
+var lineEnd = []rune("\n")
 
 // GoCommand signals the end of a batch of Transact-SQL statements to the SQL Server Utilities.
 // https://learn.microsoft.com/en-us/sql/t-sql/language-elements/sql-server-utilities-statements-go?view=sql-server-ver16
@@ -55,16 +47,6 @@ type GoCommand struct {
 // String returns the string representation of the command.
 func (g *GoCommand) String() string {
 	return fmt.Sprintf("GO %d", g.Count)
-}
-
-// buildGoCommand reads a line that holds only a GO separator, by the lexer's
-// rule, so that the batches sent are the ones the parser reads.
-func buildGoCommand(input string) Command {
-	_, count, ok := parser.GoSeparator(strings.TrimLeft(input, " \t"))
-	if !ok {
-		return nil
-	}
-	return &GoCommand{Count: uint(count)}
 }
 
 type scan func() (string, int, error)
@@ -90,31 +72,31 @@ func newDefaultScan(statement string) scan {
 }
 
 type Batcher struct {
-	// read provides the next chunk of runes.
+	// read provides the next line.
 	read scan
 	// beginByteOffset is the byte offset of the first byte of the current buffer in the original script.
 	beginByteOffset int
-	// firstByteOffset is the byte offset of the first byte of the current raw content in the original script.
-	firstByteOffset int
 	// buffer is the current batch text.
 	buffer []rune
 	// length is the length of the statement.
 	length int
-	// raw is the unprocessed runes.
-	raw []rune
-	// rawLen is the number of unprocessed rune.
-	rawLen int
-	// quote indicates currently processing a quoted string.
-	quote rune
-	// comment is the state of multi-line comment.
-	comment bool
+	// goLines maps the byte offset of each GO line to its count.
+	goLines map[int]int
 }
 
-// NewBatcher returns a new Batch.
+// NewBatcher returns a new Batch. Its GO lines are the ones the parser reads,
+// so a GO inside a comment or string, by the server's rules, separates nothing.
+// sqlcmd neither nests block comments nor ends a -- comment at a carriage
+// return; where that cuts at a GO line the server reads as inside a comment
+// or string, the batch it sends ends inside one and fails (Msg 113 or 105).
 func NewBatcher(statement string) *Batcher {
-	scanner := newDefaultScan(statement)
+	goLines := map[int]int{}
+	for _, sep := range parser.BatchSeparators(statement) {
+		goLines[strings.LastIndexByte(statement[:sep.Loc], '\n')+1] = int(sep.Ival)
+	}
 	return &Batcher{
-		read: scanner,
+		read:    newDefaultScan(statement),
+		goLines: goLines,
 	}
 }
 
@@ -127,82 +109,17 @@ func (b *Batcher) Batch() *Batch {
 	}
 }
 
-// Next returns the next command in the batch.
+// Next reads the next line, and returns a command when it is a GO line.
 func (b *Batcher) Next() (Command, error) {
-	var i int
-
-	if b.rawLen == 0 {
-		s, firstByteOffset, err := b.read()
-		if err != nil {
-			return nil, err
-		}
-		b.firstByteOffset = firstByteOffset
-		b.raw = []rune(s)
-		b.rawLen = len(b.raw)
+	line, offset, err := b.read()
+	if err != nil {
+		return nil, err
 	}
-
-	var command Command
-	var ok bool
-	var scannedCommand bool
-
-parse:
-	for ; i < b.rawLen; i++ {
-		c, next := b.raw[i], grab(b.raw, i+1, b.rawLen)
-		switch {
-		// we're in a quoted string
-		case b.quote != 0:
-			i, ok = b.readString(b.raw, i, b.rawLen, b.quote)
-			if ok {
-				b.quote = 0
-			}
-		// inside a multiline comment
-		case b.comment:
-			i, ok = readMultilineComment(b.raw, i, b.rawLen)
-			b.comment = !ok
-		// start of a string
-		case c == '\'' || c == '"' || c == '[':
-			b.quote = c
-		// inline sql comment, skip to end of line
-		case c == '-' && next == '-':
-			i = b.rawLen
-		// start a multi-line comment
-		case c == '/' && next == '*':
-			b.comment = true
-			i++
-		// continue processing quoted string or multiline comment
-		case b.quote != 0 || b.comment:
-
-		// A variable reference is neither a command nor a batch boundary:
-		// T-SQL's @v stays in the batch text for the server to bind, and
-		// sqlcmd's $(v) is not substituted here, so a caller that wants
-		// substitution does it before splitting. SQL Server scopes a local
-		// variable to the batch this splitter delimits (error 137 in the next
-		// one), while a temp table the batch created outlives the GO; see the
-		// package doc.
-
-		// Commands have to be alone on the line
-		case !scannedCommand:
-			var cend int
-			scannedCommand = true
-			command, cend = readCommand(b.raw, i, b.rawLen)
-			if command != nil {
-				// remove the command from raw
-				b.raw = append(b.raw[:i], b.raw[cend:]...)
-				break parse
-			}
-		default:
-			// Continue processing normal characters
-		}
+	if count, ok := b.goLines[offset]; ok {
+		return &GoCommand{Count: uint(count)}, nil
 	}
-
-	if command == nil {
-		i = min(i, b.rawLen)
-		b.append(b.raw[:i], lineEnd)
-	}
-	b.raw = b.raw[i:]
-	b.rawLen = len(b.raw)
-
-	return command, nil
+	b.append([]rune(line), lineEnd, offset)
+	return nil, nil
 }
 
 // append appends r to b.Buffer separated by sep when b.Buffer is not already empty.
@@ -212,13 +129,13 @@ parse:
 // MinCapIncrease.
 //
 // After a call to append, b.Len will be len(b.Buf)+len(sep)+len(r). Call Reset
-// to reset the Buf.
-func (b *Batcher) append(r, sep []rune) {
+// to reset the Buf. offset is r's byte offset in the script.
+func (b *Batcher) append(r, sep []rune, offset int) {
 	rlen := len(r)
 	// initial
 	if b.buffer == nil {
 		b.buffer, b.length = r, rlen
-		b.beginByteOffset = b.firstByteOffset
+		b.beginByteOffset = offset
 		return
 	}
 	blen, seplen := b.length, len(sep)
@@ -237,39 +154,7 @@ func (b *Batcher) append(r, sep []rune) {
 	b.length = tlen
 }
 
-// readString seeks to the end of a string returning the position and whether
-// or not the string's end was found.
-// If the string's terminator was not found, then the result will be the passed
-// end.
-func (*Batcher) readString(r []rune, i, end int, quote rune) (int, bool) {
-	var prev, c, next rune
-	for ; i < end; i++ {
-		c, next = r[i], grab(r, i+1, end)
-		switch {
-		case quote == '\'' && c == '\'' && next == '\'',
-			quote == '[' && c == ']' && next == ']':
-			i++
-			continue
-		case quote == '\'' && c == '\'' && prev != '\'',
-			quote == '"' && c == '"',
-			quote == '[' && c == ']':
-			return i, true
-		default:
-			// Continue scanning for string terminator
-		}
-		prev = c
-	}
-	return end, false
-}
-
-// Reset clears the current batch text and replaces it with new runes.
-func (b *Batcher) Reset(r []rune) {
+// Reset clears the current batch text.
+func (b *Batcher) Reset() {
 	b.buffer, b.length = nil, 0
-	b.quote = 0
-	b.comment = false
-	if r != nil {
-		b.raw, b.rawLen = r, len(r)
-	} else {
-		b.rawLen = 0
-	}
 }

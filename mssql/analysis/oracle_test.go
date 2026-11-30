@@ -114,7 +114,7 @@ func oracleBatch(t *testing.T, conn *sql.Conn, script string) []error {
 			continue
 		}
 		errs = append(errs, oracleRunBatch(t, conn, batcher.Batch().Text))
-		batcher.Reset(nil)
+		batcher.Reset()
 	}
 	return errs
 }

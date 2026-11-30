@@ -1428,7 +1428,7 @@ func (l *Lexer) nextTokenInner() Token {
 				l.pos += 4
 				return Token{Type: tokILLEGAL, Str: "--(*", Loc: l.start}
 			}
-			l.skipLineComment()
+			l.pos = LineCommentEnd(l.input, l.pos)
 			continue
 		}
 
@@ -1697,34 +1697,44 @@ func identContAt(s string, i int) bool {
 	return isIdentCont(s[i]) && (s[i] < utf8.RuneSelf || spaceLen(s, i) == 0)
 }
 
-func (l *Lexer) skipLineComment() {
-	l.pos += 2
-	for l.pos < len(l.input) {
-		if l.input[l.pos] == '\n' {
-			l.pos++
-			return
-		}
-		l.pos++
+func (l *Lexer) skipBlockComment() {
+	var closed bool
+	l.pos, closed = BlockCommentEnd(l.input, l.pos)
+	if !closed {
+		l.Err = fmt.Errorf("unterminated block comment")
 	}
 }
 
-func (l *Lexer) skipBlockComment() {
-	l.pos += 2
-	depth := 1
-	for l.pos < len(l.input) && depth > 0 {
-		if l.input[l.pos] == '/' && l.pos+1 < len(l.input) && l.input[l.pos+1] == '*' {
-			depth++
-			l.pos += 2
-		} else if l.input[l.pos] == '*' && l.pos+1 < len(l.input) && l.input[l.pos+1] == '/' {
-			depth--
-			l.pos += 2
-		} else {
-			l.pos++
+// LineCommentEnd returns the end of the -- comment that opens at s[i], past
+// its line break, or len(s). SQL Server ends one at a carriage return as well
+// as a line feed.
+func LineCommentEnd(s string, i int) int {
+	for i += 2; i < len(s); i++ {
+		if s[i] == '\n' || s[i] == '\r' {
+			return i + 1
 		}
 	}
-	if depth > 0 {
-		l.Err = fmt.Errorf("unterminated block comment")
+	return len(s)
+}
+
+// BlockCommentEnd returns the end of the /* comment that opens at s[i], past
+// the */ that closes it, and whether one does; block comments nest. An open
+// comment ends at len(s).
+func BlockCommentEnd(s string, i int) (int, bool) {
+	i += 2
+	depth := 1
+	for i < len(s) && depth > 0 {
+		if s[i] == '/' && i+1 < len(s) && s[i+1] == '*' {
+			depth++
+			i += 2
+		} else if s[i] == '*' && i+1 < len(s) && s[i+1] == '/' {
+			depth--
+			i += 2
+		} else {
+			i++
+		}
 	}
+	return i, depth == 0
 }
 
 func (l *Lexer) lexString() Token {

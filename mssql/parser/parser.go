@@ -84,7 +84,7 @@ func (p *Parser) inSearchCondition() bool { return p.searchCondDepth > 0 }
 func Parse(sql string) (*nodes.List, error) {
 	var stmts []nodes.Node
 	start := 0
-	for _, sep := range batchSeparators(sql) {
+	for _, sep := range BatchSeparators(sql) {
 		// The batch ends at the line break before its GO line.
 		batch, err := parseBatch(sql, start, max(start, strings.LastIndexByte(sql[:sep.Loc], '\n')))
 		if err != nil {
@@ -106,11 +106,14 @@ func Parse(sql string) (*nodes.List, error) {
 	return &nodes.List{Items: stmts}, nil
 }
 
-// batchSeparators returns the GO lines of sql.
-func batchSeparators(sql string) []Token {
+// BatchSeparators returns the GO lines of sql, each from its GO to its line
+// break, with its count in Ival.
+func BatchSeparators(sql string) []Token {
 	var seps []Token
 	l := NewLexer(sql)
-	for tok := l.NextToken(); tok.Type != tokEOF; tok = l.NextToken() {
+	// The lexer returns tokEOF for a "" too, which the GO lines after it
+	// still follow.
+	for tok := l.NextToken(); tok.Type != tokEOF || l.pos < len(sql); tok = l.NextToken() {
 		if tok.Type == tokGO {
 			seps = append(seps, tok)
 		}
