@@ -716,6 +716,11 @@ func columnDefault(col *metadata.ColumnMetadata) (nodes.ExprNode, error) {
 	if err != nil {
 		return nil, fmt.Errorf("default: %w", err)
 	}
+	// information_schema reports a BIT default as its literal, b'101', which
+	// sync quotes like any other text.
+	if lit, ok := expr.(*nodes.StringLit); ok && isBitColumnType(col.GetType()) && isBitOrHexLiteral(lit.Value) {
+		return parseExpr(lit.Value)
+	}
 	return expr, nil
 }
 
@@ -760,6 +765,9 @@ func metadataIndexConstraint(idx *metadata.IndexMetadata, engine string, tableCo
 	}
 	if idx.GetComment() != "" {
 		c.IndexOptions = append(c.IndexOptions, &nodes.IndexOption{Name: "COMMENT", Value: &nodes.StringLit{Value: idx.GetComment()}})
+	}
+	if idx.GetParser() != "" {
+		c.IndexOptions = append(c.IndexOptions, &nodes.IndexOption{Name: "PARSER", Value: &nodes.StringLit{Value: idx.GetParser()}})
 	}
 	if idx.GetKeyBlockSize() > 0 {
 		c.IndexOptions = append(c.IndexOptions, &nodes.IndexOption{Name: "KEY_BLOCK_SIZE", Value: &nodes.IntLit{Value: idx.GetKeyBlockSize()}})

@@ -255,3 +255,36 @@ func TestOracle_AutoIncSupportingKeyIdempotence(t *testing.T) {
 		}
 	}
 }
+
+// TestMigrationCarriesTableStorageOptions alters, creates and resets the
+// storage and statistics options SHOW CREATE TABLE shows, and requires each in
+// the plan and no difference left once the plan is applied.
+func TestMigrationCarriesTableStorageOptions(t *testing.T) {
+	const base = "CREATE DATABASE d; USE d; "
+	from, to := New(), New()
+	execAlterClauses(t, from, base+`CREATE TABLE a (id INT PRIMARY KEY) ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=4 STATS_SAMPLE_PAGES=32;
+		CREATE TABLE r (id INT PRIMARY KEY) COMPRESSION='zlib' STATS_PERSISTENT=1 PACK_KEYS=1 MAX_ROWS=9;
+		CREATE TABLE m (id INT) ENGINE=MyISAM CHECKSUM=1 DELAY_KEY_WRITE=1;`)
+	execAlterClauses(t, to, base+`CREATE TABLE a (id INT PRIMARY KEY) ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8 STATS_SAMPLE_PAGES=64 STATS_AUTO_RECALC=0;
+		CREATE TABLE r (id INT PRIMARY KEY) COMPRESSION='None' STATS_PERSISTENT=DEFAULT;
+		CREATE TABLE m (id INT) ENGINE=MyISAM;
+		CREATE TABLE n (id INT PRIMARY KEY) ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=2 MIN_ROWS=3 AVG_ROW_LENGTH=7 COMPRESSION='lz4';`)
+	plan := GenerateMigration(from, to, Diff(from, to))
+	sql := plan.SQL()
+	for _, want := range []string{
+		"KEY_BLOCK_SIZE=8, STATS_AUTO_RECALC=0, STATS_SAMPLE_PAGES=64",
+		"COMPRESSION='None', STATS_PERSISTENT=DEFAULT, MAX_ROWS=0, PACK_KEYS=DEFAULT",
+		"CHECKSUM=0, DELAY_KEY_WRITE=0",
+		"KEY_BLOCK_SIZE=2 COMPRESSION='lz4' MIN_ROWS=3 AVG_ROW_LENGTH=7",
+	} {
+		if !strings.Contains(sql, want) {
+			t.Errorf("plan lacks %q:\n%s", want, sql)
+		}
+	}
+	for _, op := range plan.Ops {
+		execAlterClauses(t, from, op.SQL+";")
+	}
+	if rest := GenerateMigration(from, to, Diff(from, to)); len(rest.Ops) != 0 {
+		t.Fatalf("migration left a difference:\n%s", rest.SQL())
+	}
+}

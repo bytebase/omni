@@ -1113,3 +1113,45 @@ func TestLoadMetadataUppercaseBuiltinNamedTablespace(t *testing.T) {
 		t.Fatalf("DROP TABLESPACE INNODB_SYSTEM over a loaded table: %v, want 3120", results[0].Error)
 	}
 }
+
+// TestLoadMetadataBitDefaultMigrates changes a BIT default that sync reports
+// quoted, and requires the bit literal back in the plan: a quoted 'b\'1010\”
+// is a string MySQL refuses as a BIT default (1067).
+func TestLoadMetadataBitDefaultMigrates(t *testing.T) {
+	load := func(def string) *Catalog {
+		c := New()
+		if _, err := c.LoadMetadata(context.Background(), snapshotWithTables(&metadata.TableMetadata{
+			Name:    "t",
+			Columns: []*metadata.ColumnMetadata{{Name: "b", Type: "bit(4)", Nullable: true, Default: def}},
+		})); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	from, to := load(`'b\'101\''`), load(`'b\'1010\''`)
+	got := GenerateMigration(from, to, Diff(from, to)).SQL()
+	if !strings.Contains(got, "DEFAULT b'1010'") {
+		t.Errorf("migration:\n%s\nwant DEFAULT b'1010'", got)
+	}
+}
+
+// TestLoadMetadataInstallsReplicaDisabledEventFromMySQL84 loads an event as
+// mysql:8.4.13 shows it, DISABLE ON REPLICA, into the catalog's MySQL 8.0 rules.
+func TestLoadMetadataInstallsReplicaDisabledEventFromMySQL84(t *testing.T) {
+	c := New()
+	report, err := c.LoadMetadata(context.Background(), snapshot(&metadata.SchemaMetadata{
+		Events: []*metadata.EventMetadata{{
+			Name:       "e",
+			Definition: "CREATE DEFINER=`root`@`%` EVENT `e` ON SCHEDULE EVERY 1 HOUR STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE ON REPLICA DO SELECT 1",
+		}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Degraded)+len(report.Missing)+len(report.Incomplete) > 0 {
+		t.Fatalf("event did not load as defined: %+v", report)
+	}
+	if got := snapshotDatabase(t, c).Events["e"].Enable; got != "DISABLE ON SLAVE" {
+		t.Errorf("event status = %q, want DISABLE ON SLAVE", got)
+	}
+}

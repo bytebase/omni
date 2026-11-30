@@ -368,6 +368,10 @@ func formatIndexDefinition(idx *Index, _ *Normalizer) string {
 		fmt.Fprintf(&b, " KEY_BLOCK_SIZE=%d", idx.KeyBlockSize)
 	}
 
+	if idx.Parser != "" {
+		fmt.Fprintf(&b, " WITH PARSER %s", migrationQuoteIdent(idx.Parser))
+	}
+
 	// COMMENT.
 	if idx.Comment != "" {
 		fmt.Fprintf(&b, " COMMENT %s", quoteStringLiteral(idx.Comment))

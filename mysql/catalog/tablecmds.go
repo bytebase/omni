@@ -244,7 +244,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		case "min_rows":
 			tbl.MinRows = opt.Value
 		case "max_rows":
-			tbl.MaxRows = opt.Value
+			tbl.MaxRows = storedMaxRows(opt.Value)
 		case "avg_row_length":
 			tbl.AvgRowLength = opt.Value
 		case "tablespace":
@@ -3603,6 +3603,12 @@ func applyIndexOptions(idx *Index, opts []*nodes.IndexOption) {
 			case *nodes.IntLit:
 				idx.KeyBlockSize = int(n.Value)
 			}
+		case "PARSER":
+			// MySQL stores the plugin name lower-cased: WITH PARSER NGRAM
+			// reads back as `ngram`.
+			if s, ok := opt.Value.(*nodes.StringLit); ok {
+				idx.Parser = strings.ToLower(s.Value)
+			}
 		}
 	}
 }
@@ -4354,6 +4360,7 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 			Visible:      srcIdx.Visible,
 			Comment:      srcIdx.Comment,
 			KeyBlockSize: srcIdx.KeyBlockSize,
+			Parser:       srcIdx.Parser,
 		}
 		cols := make([]*IndexColumn, len(srcIdx.Columns))
 		for i, sc := range srcIdx.Columns {

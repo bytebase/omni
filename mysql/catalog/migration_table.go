@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"sort"
 	"strconv"
@@ -164,6 +165,14 @@ func tableOptionAlterOp(database, name string, from, to *Table, n *Normalizer) (
 			clauses = append(clauses, "ENCRYPTION='Y'")
 		} else {
 			clauses = append(clauses, "ENCRYPTION='N'")
+		}
+	}
+
+	toOptions := tableStorageOptions(to)
+	for i, option := range tableStorageOptions(from) {
+		if target := toOptions[i]; target.value != option.value {
+			value := cmp.Or(target.value, target.reset)
+			clauses = append(clauses, target.name+"="+value)
 		}
 	}
 
@@ -436,6 +445,12 @@ func formatCreateTableOptions(tbl *Table, n *Normalizer) string {
 
 	if canonicalTableEncryption(tbl) == "Y" {
 		parts = append(parts, "ENCRYPTION='Y'")
+	}
+
+	for _, option := range tableStorageOptions(tbl) {
+		if option.value != "" {
+			parts = append(parts, option.name+"="+option.value)
+		}
 	}
 
 	return strings.Join(parts, " ")
