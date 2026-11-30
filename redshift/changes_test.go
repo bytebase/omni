@@ -43,6 +43,28 @@ SELECT * INTO copied_rows FROM public.rows;
 	assertChangedTable(t, summary, currentDatabase, "analytics", "copied_rows", ChangeKindCreate, false)
 }
 
+func TestExtractChangedResourcesScopesSetToItsTransaction(t *testing.T) {
+	summary, err := ExtractChangedResources(`
+BEGIN;
+SET search_path TO analytics;
+CREATE TABLE rolled_back(id INT);
+ROLLBACK;
+CREATE TABLE after_rollback(id INT);
+BEGIN;
+SET LOCAL search_path TO analytics;
+CREATE TABLE local(id INT);
+COMMIT;
+CREATE TABLE after_commit(id INT);
+`, "dev", "public")
+	if err != nil {
+		t.Fatalf("ExtractChangedResources returned error: %v", err)
+	}
+	assertChangedTable(t, summary, "dev", "analytics", "rolled_back", ChangeKindCreate, false)
+	assertChangedTable(t, summary, "dev", "public", "after_rollback", ChangeKindCreate, false)
+	assertChangedTable(t, summary, "dev", "analytics", "local", ChangeKindCreate, false)
+	assertChangedTable(t, summary, "dev", "public", "after_commit", ChangeKindCreate, false)
+}
+
 func assertChangedTable(t *testing.T, summary *ChangeSummary, database, schema, name string, kind ChangeKind, affected bool) {
 	t.Helper()
 	for _, table := range summary.Tables {

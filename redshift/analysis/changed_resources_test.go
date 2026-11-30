@@ -132,6 +132,44 @@ UPDATE t SET c = 2;`,
 			dmlCount: 2,
 		},
 		{
+			name: "rollback_undoes_a_set",
+			statement: `BEGIN;
+SET search_path TO analytics;
+TRUNCATE a;
+UPDATE t SET c = 1;
+ROLLBACK;
+TRUNCATE b;
+UPDATE t SET c = 2;`,
+			tables: []table{
+				{database: "db", schema: "analytics", name: "a", affected: true},
+				{database: "db", schema: "analytics", name: "t"},
+				{database: "db", schema: "public", name: "b", affected: true},
+				{database: "db", schema: "public", name: "t"},
+			},
+			dmlStatements: []string{
+				"SET LOCAL search_path TO \"analytics\";\nUPDATE t SET c = 1;",
+				"UPDATE t SET c = 2;",
+			},
+			dmlCount: 2,
+		},
+		{
+			name: "set_local_ends_at_commit",
+			statement: `BEGIN;
+SET LOCAL search_path TO analytics;
+UPDATE t SET c = 1;
+COMMIT;
+UPDATE t SET c = 2;`,
+			tables: []table{
+				{database: "db", schema: "analytics", name: "t"},
+				{database: "db", schema: "public", name: "t"},
+			},
+			dmlStatements: []string{
+				"SET LOCAL search_path TO \"analytics\";\nUPDATE t SET c = 1;",
+				"UPDATE t SET c = 2;",
+			},
+			dmlCount: 2,
+		},
+		{
 			name: "comment_before_semicolon_between_ddl_and_dml",
 			statement: `ALTER TABLE a ADD COLUMN c INT /* note */;
 INSERT INTO b VALUES (1);

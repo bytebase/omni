@@ -162,7 +162,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	if request.DefaultSchema != "" {
 		searchPath = []string{request.DefaultSchema}
 	}
-	script := &scriptSearchPath{initial: searchPath, current: searchPath}
+	script := &scriptSearchPath{initial: searchPath}
 	for _, statement := range statements {
 		span, err := querySpan(ctx, request, statement, script)
 		if err != nil {
@@ -176,7 +176,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement analysis.QuerySpanStatement, script *scriptSearchPath) (*analysis.ResolvedSpan, error) {
 	opts := ResolveOptions{
 		DefaultDatabase: request.DefaultDatabase,
-		SearchPath:      script.current,
+		SearchPath:      script.current(),
 		GetDatabaseMetadata: func(name string) (*metadata.DatabaseSchemaMetadata, error) {
 			database, err := request.Catalog.GetDatabase(ctx, name)
 			if err != nil || database == nil {

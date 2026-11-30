@@ -77,11 +77,13 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 	if unload, ok := node.(*ast.UnloadStmt); ok {
 		return q.getUnloadQuerySpan(unload, functionStack)
 	}
-	if _, ok := node.(*ast.VariableSetStmt); ok {
+	switch node.(type) {
+	case *ast.VariableSetStmt, *ast.TransactionStmt:
 		if q.scriptSearchPath != nil {
-			q.scriptSearchPath.apply(node)
+			q.scriptSearchPath.changes.Apply(node)
 		}
 		return emptyQuerySpan(queryType), nil
+	default:
 	}
 	if queryType != Select {
 		return emptyQuerySpan(queryType), nil

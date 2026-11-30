@@ -54,11 +54,15 @@ func ExtractChangedResourcesFromStatements(stmts []Statement, currentDatabase, c
 
 	summary := &ChangeSummary{}
 	tableByKey := make(map[string]ChangedTable)
-	searchPath := currentSchema
-
+	var paths SearchPathTracker
 	for _, stmt := range stmts {
 		if stmt.Empty() {
 			continue
+		}
+		// Unqualified names resolve to the first schema of the search path.
+		searchPath := currentSchema
+		if current := paths.Current(); len(current) > 0 {
+			searchPath = current[0]
 		}
 		switch n := stmt.AST.(type) {
 		case *ast.SelectStmt:
@@ -89,11 +93,8 @@ func ExtractChangedResourcesFromStatements(stmts []Statement, currentDatabase, c
 			summary.DeleteCount++
 			summary.DMLCount++
 			addChangedRangeVar(tableByKey, n.Relation, currentDatabase, searchPath, ChangeKindDML, true)
-		case *ast.VariableSetStmt:
-			if schema, ok := searchPathFromSet(n, currentSchema); ok {
-				searchPath = schema
-			}
 		}
+		paths.Apply(stmt.AST)
 	}
 
 	for _, table := range tableByKey {
@@ -180,34 +181,4 @@ func nameParts(node ast.Node) []string {
 	default:
 		return nil
 	}
-}
-
-func searchPathFromSet(stmt *ast.VariableSetStmt, defaultSchema string) (string, bool) {
-	if stmt.Kind == ast.VAR_RESET_ALL {
-		return defaultSchema, true
-	}
-	if !strings.EqualFold(stmt.Name, "search_path") {
-		return "", false
-	}
-	if stmt.Kind == ast.VAR_SET_DEFAULT || stmt.Kind == ast.VAR_RESET {
-		return defaultSchema, true
-	}
-	if stmt.Args == nil {
-		return "", false
-	}
-	for _, arg := range stmt.Args.Items {
-		c, ok := arg.(*ast.A_Const)
-		if !ok {
-			continue
-		}
-		s, ok := c.Val.(*ast.String)
-		if !ok {
-			continue
-		}
-		if s.Str == "" || s.Str == "$user" {
-			continue
-		}
-		return s.Str, true
-	}
-	return "", false
 }

@@ -192,6 +192,17 @@ func TestEngineQuerySpansCarryTheSearchPathAcrossTheScript(t *testing.T) {
 		{name: "a quoted $user", script: []string{`SET search_path TO "$user", s2`, "SELECT id FROM t"}, wantSchema: "s2"},
 		{name: "the first schema of many", script: []string{"SET search_path TO s2, public", "SELECT id FROM t"}, wantSchema: "s2"},
 		{name: "a later schema of many", script: []string{"SET search_path TO s2, public", "SELECT id FROM p"}, wantSchema: "public", wantTable: "p"},
+		{name: "SET LOCAL in a transaction", script: []string{"BEGIN", "SET LOCAL search_path TO s2", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "SET LOCAL ends at COMMIT", script: []string{"BEGIN", "SET LOCAL search_path TO s2", "COMMIT", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "SET LOCAL ends at ROLLBACK", script: []string{"BEGIN", "SET search_path TO public", "SET LOCAL search_path TO s2", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "SET LOCAL ends at END", script: []string{"START TRANSACTION", "SET SESSION search_path TO public", "SET LOCAL search_path TO s2", "END", "SELECT id FROM t"}, wantSchema: "public"},
+		{name: "COMMIT keeps a SET", script: []string{"BEGIN", "SET search_path TO s2", "COMMIT", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "ROLLBACK undoes a SET", script: []string{"BEGIN", "SET search_path TO s2", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "ABORT undoes a SET", script: []string{"SET search_path TO public", "BEGIN", "SET search_path TO s2", "ABORT", "SELECT id FROM t"}, wantSchema: "public"},
+		{name: "ROLLBACK undoes a RESET", script: []string{"SET search_path TO s2", "BEGIN", "RESET search_path", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "a nested BEGIN keeps the outer transaction", script: []string{"BEGIN", "SET search_path TO s2", "BEGIN", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "ROLLBACK outside a transaction keeps a SET", script: []string{"SET search_path TO s2", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "ROLLBACK restores the selected schema", schema: "public", script: []string{"BEGIN", "SET search_path TO s2", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "public"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var statements []analysis.QuerySpanStatement

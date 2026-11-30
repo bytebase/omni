@@ -40,15 +40,14 @@ func ExtractChangedResources(statement, database, schema string) (*StatementChan
 	}
 
 	segments := redshift.Split(statement)
-	searchPath := schema
-	// replaySearchPath is the search path set after the starting one, which the EXPLAIN connection
+	// paths tracks the search path set after the starting one, which the EXPLAIN connection
 	// does not have.
-	var replaySearchPath []string
+	var paths redshift.SearchPathTracker
 	sampleDML := func(stmt redshift.Statement) {
 		changes.DMLCount++
 		text := strings.TrimSpace(sampleText(segments, stmt))
-		if len(replaySearchPath) > 0 {
-			text = withSearchPath(text, replaySearchPath)
+		if replay := paths.Current(); len(replay) > 0 {
+			text = withSearchPath(text, replay)
 		}
 		changes.DMLStatements = append(changes.DMLStatements, text)
 	}
@@ -58,7 +57,11 @@ func ExtractChangedResources(statement, database, schema string) (*StatementChan
 			tableDatabase = database
 		}
 		if tableSchema == "" {
-			tableSchema = searchPath
+			tableSchema = schema
+			// Like redshift.ExtractChangedResources, unqualified names resolve to the first schema.
+			if current := paths.Current(); len(current) > 0 {
+				tableSchema = current[0]
+			}
 		}
 		changes.Resources = append(changes.Resources, ChangedResource{
 			Database:    tableDatabase,
@@ -93,15 +96,9 @@ func ExtractChangedResources(statement, database, schema string) (*StatementChan
 					addTable(rv, true)
 				}
 			}
-		case *ast.VariableSetStmt:
-			if schemas, ok := searchPathFromSet(n); ok {
-				searchPath, replaySearchPath = schema, schemas
-				if len(schemas) > 0 {
-					searchPath = schemas[0]
-				}
-			}
 		default:
 		}
+		paths.Apply(stmt.AST)
 	}
 	return changes, nil
 }
@@ -168,55 +165,18 @@ func insertValuesRowCount(n *ast.InsertStmt) (int, bool) {
 	return 0, false
 }
 
-// searchPathFromSet returns the schemas a SET search_path names, skipping "$user", or none for RESET,
-// RESET ALL or SET ... TO DEFAULT, which restore the starting search path. ok is false for any other
-// statement. Like redshift.ExtractChangedResources, unqualified names resolve to the first schema.
-func searchPathFromSet(n *ast.VariableSetStmt) ([]string, bool) {
-	if n.Kind == ast.VAR_RESET_ALL {
-		return nil, true
-	}
-	if !strings.EqualFold(n.Name, "search_path") {
-		return nil, false
-	}
-	if n.Kind == ast.VAR_SET_DEFAULT || n.Kind == ast.VAR_RESET {
-		return nil, true
-	}
-	if n.Args == nil {
-		return nil, false
-	}
-	var schemas []string
-	for _, arg := range n.Args.Items {
-		c, ok := arg.(*ast.A_Const)
-		if !ok {
-			continue
-		}
-		s, ok := c.Val.(*ast.String)
-		if !ok || s.Str == "" || s.Str == "$user" {
-			continue
-		}
-		schemas = append(schemas, s.Str)
-	}
-	return schemas, len(schemas) > 0
-}
-
 // scriptSearchPath is the search path a script's next statement resolves under.
-// Like ExtractChangedResources, it does not scope SET LOCAL to its transaction.
 type scriptSearchPath struct {
-	initial, current []string
+	initial []string
+	changes redshift.SearchPathTracker
 }
 
-// apply records the search path change node makes, if any.
-func (p *scriptSearchPath) apply(node ast.Node) {
-	set, ok := node.(*ast.VariableSetStmt)
-	if !ok {
-		return
+// current returns the search path the next statement resolves under.
+func (p *scriptSearchPath) current() []string {
+	if current := p.changes.Current(); len(current) > 0 {
+		return current
 	}
-	if schemas, ok := searchPathFromSet(set); ok {
-		p.current = p.initial
-		if len(schemas) > 0 {
-			p.current = schemas
-		}
-	}
+	return p.initial
 }
 
 // searchPathPrefix starts the statement withSearchPath puts before a DML statement.
