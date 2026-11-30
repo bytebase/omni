@@ -230,6 +230,15 @@
           ],
           "triggers":  [
             {
+              "name":  "trg_orders_bi_first",
+              "event":  "INSERT",
+              "timing":  "BEFORE",
+              "body":  "SET NEW.total = NEW.total + 0",
+              "sqlMode":  "STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER",
+              "characterSetClient":  "utf8mb4",
+              "collationConnection":  "utf8mb4_general_ci"
+            },
+            {
               "name":  "trg_orders_bi",
               "event":  "INSERT",
               "timing":  "BEFORE",
@@ -538,6 +547,18 @@
                   "type":  "HASH",
                   "expression":  "`b`"
                 }
+              ],
+              "subpartitionTemplate":  [
+                {
+                  "name":  "p0",
+                  "type":  "HASH",
+                  "expression":  "`b`"
+                },
+                {
+                  "name":  "p1",
+                  "type":  "HASH",
+                  "expression":  "`b`"
+                }
               ]
             },
             {
@@ -616,6 +637,197 @@
                   "value":  "MAXVALUE"
                 }
               ]
+            }
+          ],
+          "hasMaterializedViewLog":  false
+        },
+        {
+          "name":  "p_sub_template",
+          "columns":  [
+            {
+              "name":  "a",
+              "position":  1,
+              "default":  "NULL",
+              "nullable":  true,
+              "type":  "int"
+            },
+            {
+              "name":  "b",
+              "position":  2,
+              "default":  "NULL",
+              "nullable":  true,
+              "type":  "int"
+            }
+          ],
+          "engine":  "InnoDB",
+          "collation":  "utf8mb4_general_ci",
+          "charset":  "utf8mb4",
+          "partitions":  [
+            {
+              "name":  "p0",
+              "type":  "RANGE",
+              "expression":  "`a`",
+              "value":  "10",
+              "subpartitions":  [
+                {
+                  "name":  "p0ss0",
+                  "type":  "LIST",
+                  "expression":  "`b`",
+                  "value":  "1"
+                },
+                {
+                  "name":  "p0ss1",
+                  "type":  "LIST",
+                  "expression":  "`b`",
+                  "value":  "DEFAULT"
+                }
+              ],
+              "subpartitionTemplate":  [
+                {
+                  "name":  "s0",
+                  "type":  "LIST",
+                  "expression":  "`b`",
+                  "value":  "1"
+                },
+                {
+                  "name":  "s1",
+                  "type":  "LIST",
+                  "expression":  "`b`",
+                  "value":  "DEFAULT"
+                }
+              ]
+            },
+            {
+              "name":  "p1",
+              "type":  "RANGE",
+              "expression":  "`a`",
+              "value":  "20",
+              "subpartitions":  [
+                {
+                  "name":  "p1ss0",
+                  "type":  "LIST",
+                  "expression":  "`b`",
+                  "value":  "1"
+                },
+                {
+                  "name":  "p1ss1",
+                  "type":  "LIST",
+                  "expression":  "`b`",
+                  "value":  "DEFAULT"
+                }
+              ]
+            }
+          ],
+          "hasMaterializedViewLog":  false
+        },
+        {
+          "name":  "t_column_facts",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "type":  "int"
+            },
+            {
+              "name":  "n",
+              "position":  2,
+              "default":  "((1 + 1))",
+              "nullable":  true,
+              "type":  "int"
+            },
+            {
+              "name":  "tag",
+              "position":  3,
+              "default":  "(CONCAT('a','b'))",
+              "nullable":  true,
+              "type":  "varchar(20)",
+              "characterSet":  "utf8mb4",
+              "collation":  "utf8mb4_general_ci"
+            },
+            {
+              "name":  "literal",
+              "position":  4,
+              "default":  "'(1 + 1)'",
+              "nullable":  true,
+              "type":  "varchar(20)",
+              "characterSet":  "utf8mb4",
+              "collation":  "utf8mb4_general_ci"
+            },
+            {
+              "name":  "secret",
+              "position":  5,
+              "default":  "NULL",
+              "nullable":  true,
+              "type":  "int",
+              "isInvisible":  true
+            },
+            {
+              "name":  "j",
+              "position":  6,
+              "default":  "NULL",
+              "nullable":  true,
+              "type":  "json"
+            }
+          ],
+          "indexes":  [
+            {
+              "name":  "PRIMARY",
+              "expressions":  [
+                "id"
+              ],
+              "keyLength":  [
+                "-1"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "BTREE",
+              "unique":  true,
+              "primary":  true,
+              "visible":  true
+            },
+            {
+              "name":  "k_lead_tags",
+              "expressions":  [
+                "n",
+                "(json_query(`j`,'$.ids' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch))",
+                "tag"
+              ],
+              "keyLength":  [
+                "-1",
+                "-1",
+                "-1"
+              ],
+              "descending":  [
+                false,
+                false,
+                false
+              ],
+              "type":  "BTREE",
+              "visible":  true
+            },
+            {
+              "name":  "k_tags",
+              "expressions":  [
+                "(json_query(`j`,'$.tags' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch))"
+              ],
+              "keyLength":  [
+                "-1"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "BTREE",
+              "visible":  true
+            }
+          ],
+          "engine":  "InnoDB",
+          "collation":  "utf8mb4_general_ci",
+          "charset":  "utf8mb4",
+          "checkConstraints":  [
+            {
+              "name":  "chk_literal",
+              "expression":  "((`literal` <> 'it\\'s') and (not((`literal` like '%\\\\_%' escape '\\\\'))))"
             }
           ],
           "hasMaterializedViewLog":  false
@@ -771,6 +983,12 @@
         }
       ],
       "events":  [
+        {
+          "name":  "ev_cleanup",
+          "definition":  "CREATE EVENT `ev_cleanup` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN DELETE FROM orders WHERE total < 0;DELETE FROM accounts WHERE status = 'closed'; END",
+          "timeZone":  "SYSTEM",
+          "sqlMode":  "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION"
+        },
         {
           "name":  "ev_daily_check",
           "definition":  "CREATE EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0",
