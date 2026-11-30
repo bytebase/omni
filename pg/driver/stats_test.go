@@ -87,6 +87,15 @@ func TestExplainAndRoles(t *testing.T) {
 			if err != nil || owner != "explain_owner" {
 				t.Fatalf("CurrentDatabaseOwner = %q, %v", owner, err)
 			}
+			sess, err := d.Session(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owner, err = DatabaseOwner(ctx, sess)
+			_ = sess.Close()
+			if err != nil || owner != "explain_owner" {
+				t.Fatalf("DatabaseOwner = %q, %v", owner, err)
+			}
 			user, err := d.CurrentUser(ctx)
 			if err != nil || user != "postgres" {
 				t.Fatalf("CurrentUser = %q, %v", user, err)

@@ -153,3 +153,32 @@ func logTransactionControl(log omnidriver.ExecuteLogger, op omnidriver.Transacti
 		log.TransactionControl(op, err)
 	}
 }
+
+// WithoutSQLPlusCommands blanks the SQL*Plus commands of a script, which
+// Oracle does not execute over a session. They are blanked rather than
+// removed, so every other statement keeps its byte offsets and a logged range
+// still names the script's own text.
+func WithoutSQLPlusCommands(script string) string {
+	var commands []oracleparser.Segment
+	for _, segment := range oracleparser.Split(script) {
+		if segment.Kind == oracleparser.SegmentSQLPlusCommand {
+			commands = append(commands, segment)
+		}
+	}
+	if len(commands) == 0 {
+		return script
+	}
+	blanked := []byte(script)
+	for _, command := range commands {
+		end := command.ByteEnd
+		// The command's line break goes with it, so the next statement starts
+		// at its own first character.
+		for end < len(blanked) && (blanked[end] == '\r' || blanked[end] == '\n') {
+			end++
+		}
+		for i := command.ByteStart; i < end; i++ {
+			blanked[i] = ' '
+		}
+	}
+	return string(blanked)
+}

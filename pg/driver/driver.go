@@ -10,6 +10,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -251,6 +252,26 @@ func (d *Driver) CurrentDatabaseOwner(ctx context.Context) (string, error) {
 		return "", err
 	}
 	return owner, nil
+}
+
+// DatabaseOwner returns the owner role of session's current database. It asks
+// session itself, so a caller can read the owner inside the transaction it
+// then switches roles in.
+func DatabaseOwner(ctx context.Context, session driver.Session) (string, error) {
+	results, err := session.Query(ctx, currentDatabaseOwnerQuery, driver.QueryOptions{})
+	if err != nil {
+		return "", err
+	}
+	if len(results) != 1 {
+		return "", errors.New("failed to get database owner: no result")
+	}
+	if results[0].Err != nil {
+		return "", results[0].Err
+	}
+	if len(results[0].Rows) != 1 || len(results[0].Rows[0]) != 1 || results[0].Rows[0][0].Kind != driver.String {
+		return "", errors.New("failed to get database owner: unexpected result shape")
+	}
+	return results[0].Rows[0][0].String, nil
 }
 
 // CurrentUser returns the session's effective role (CURRENT_USER).

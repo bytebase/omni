@@ -263,3 +263,44 @@ func TestOpenDoesNotConnect(t *testing.T) {
 		t.Error("Open without a user succeeded")
 	}
 }
+
+type ownerSession struct {
+	results []*driver.Result
+	err     error
+	query   string
+}
+
+func (s *ownerSession) Query(_ context.Context, script string, _ driver.QueryOptions) ([]*driver.Result, error) {
+	s.query = script
+	return s.results, s.err
+}
+
+func (*ownerSession) Close() error { return nil }
+
+func TestDatabaseOwnerAnswerShapes(t *testing.T) {
+	ctx := context.Background()
+	errServer := errors.New("permission denied for table pg_authid")
+	owner := &ownerSession{results: []*driver.Result{{Rows: [][]driver.Value{{{Kind: driver.String, String: "app_owner"}}}}}}
+	if got, err := DatabaseOwner(ctx, owner); err != nil || got != "app_owner" {
+		t.Fatalf("DatabaseOwner = %q, %v", got, err)
+	}
+	if owner.query != currentDatabaseOwnerQuery {
+		t.Fatalf("query = %q", owner.query)
+	}
+	for _, tc := range []struct {
+		session *ownerSession
+		want    string
+	}{
+		{session: &ownerSession{err: errServer}, want: errServer.Error()},
+		{session: &ownerSession{}, want: "failed to get database owner: no result"},
+		{session: &ownerSession{results: []*driver.Result{{}, {}}}, want: "failed to get database owner: no result"},
+		{session: &ownerSession{results: []*driver.Result{{Err: errServer}}}, want: errServer.Error()},
+		{session: &ownerSession{results: []*driver.Result{{}}}, want: "failed to get database owner: unexpected result shape"},
+		{session: &ownerSession{results: []*driver.Result{{Rows: [][]driver.Value{{{Kind: driver.Null}}}}}}, want: "failed to get database owner: unexpected result shape"},
+		{session: &ownerSession{results: []*driver.Result{{Rows: [][]driver.Value{{{Kind: driver.String}, {Kind: driver.String}}}}}}, want: "failed to get database owner: unexpected result shape"},
+	} {
+		if got, err := DatabaseOwner(ctx, tc.session); err == nil || err.Error() != tc.want || got != "" {
+			t.Errorf("DatabaseOwner = %q, %v, want error %q", got, err, tc.want)
+		}
+	}
+}
