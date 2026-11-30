@@ -183,6 +183,11 @@ func TestRequireIsNull(t *testing.T) {
 			want: []finding{{0, "n -- note\n = NULL", "`n = NULL` is never true.\n\nUse `IS NULL` instead.", []int{0}}},
 		},
 		{
+			name: "line comments ending at a carriage return",
+			sql:  "-- c\rSELECT * FROM t WHERE n -- note\r= NULL;",
+			want: []finding{{0, "n -- note\r= NULL", "`n = NULL` is never true.\n\nUse `IS NULL` instead.", []int{0}}},
+		},
+		{
 			name: "a bracketed name with an escaped bracket",
 			sql:  "SELECT * FROM t WHERE [a]]  b] =\n NULL;",
 			want: []finding{{0, "[a]]  b] =\n NULL", "`[a]]  b] = NULL` is never true.\n\nUse `IS NULL` instead.", []int{0}}},

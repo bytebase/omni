@@ -93,9 +93,7 @@ func skipTrivia(sql string, start, end int) int {
 		case isSpace(sql[i]), sql[i] == ';':
 			i++
 		case strings.HasPrefix(sql[i:end], "--"):
-			for i < end && sql[i] != '\n' {
-				i++
-			}
+			i = parser.LineCommentEnd(sql[:end], i)
 		case strings.HasPrefix(sql[i:end], "/*"):
 			depth, j := 0, i
 			for j < end {
@@ -213,9 +211,7 @@ func oneLine(text string) string {
 		case c == '-' && i+1 < len(text) && text[i+1] == '-':
 			// A line comment would swallow what follows it on one line:
 			// it is left out, and its line break is a space.
-			for i < len(text) && text[i] != '\n' {
-				i++
-			}
+			i = parser.LineCommentEnd(text, i) - 1
 			space = true
 			continue
 		case c == '\'' || c == '"' || c == '[':

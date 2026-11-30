@@ -133,6 +133,31 @@ func TestEngineReadsAGoLineAsTheEndOfItsBatch(t *testing.T) {
 	}
 }
 
+// The batcher reads a line to its line feed, so a GO line with text after a
+// lone carriage return separates nothing: SQL Server reads GO as an alias.
+func TestEngineReadsAGoBeforeALoneCarriageReturnAsAName(t *testing.T) {
+	for _, script := range []string{"SELECT 1\nGO\rSELECT 2", "SELECT 1\nGO -- c\rSELECT 2"} {
+		list, err := parser.Parse(script)
+		if err != nil || len(list.Items) != 2 || list.Items[0].(*ast.SelectStmt).TargetList.Items[0].(*ast.ResTarget).Name != "GO" {
+			t.Fatalf("Parse(%q) = %v, %v", script, list, err)
+		}
+		for _, segment := range Engine.Split(script) {
+			if segment.Empty {
+				t.Fatalf("Split(%q) = %+v", script, Engine.Split(script))
+			}
+		}
+		if diagnostics := Engine.Diagnose(script); len(diagnostics) != 0 {
+			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
+		}
+	}
+	if _, err := parser.Parse("SELECT 1\nGO 2\rSELECT 2"); err == nil {
+		t.Fatal("Parse accepted GO 2 before a lone carriage return")
+	}
+	if list, err := parser.Parse("SELECT 1\nGO\r\r\nSELECT 2"); err != nil || len(list.Items) != 3 {
+		t.Fatalf("Parse = %v, %v", list, err)
+	}
+}
+
 // SQL Server reports a block comment left open, nested or not, as Msg 113.
 func TestEngineRejectsAnUnterminatedBlockComment(t *testing.T) {
 	for _, script := range []string{"/* a /* b */", "SELECT 1; /* a /* b */", "SELECT 1\nGO\n/* a", "SELECT 1 /* a /* b */"} {

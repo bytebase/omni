@@ -1936,12 +1936,21 @@ func (l *Lexer) atLineStart() bool {
 
 // GoSeparator reports whether text, which begins where a line's leading
 // spaces and tabs end, starts a GO batch separator line: GO, an optional
-// positive count, and nothing else before the line break but spaces, tabs and
+// positive count, and nothing else before the line feed but spaces, tabs and
 // a -- comment. It returns the end of the GO or its count, and the count.
 // This is sqlcmd's rule, measured on SQL Server 2022's sqlcmd, except that
 // sqlcmd also takes GO 0 and one block comment before GO.
+//
+// A carriage return with text after it on the line makes it no separator:
+// the batcher reads a line to its line feed and would drop that text, which
+// the server reads as SQL.
 func GoSeparator(text string) (end, count int, ok bool) {
 	if len(text) < 2 || !strings.EqualFold(text[:2], "go") {
+		return 0, 0, false
+	}
+	text, _, _ = strings.Cut(text, "\n")
+	text = strings.TrimRight(text, "\r")
+	if strings.IndexByte(text, '\r') >= 0 {
 		return 0, 0, false
 	}
 	end, count = 2, 1
@@ -1958,7 +1967,7 @@ func GoSeparator(text string) (end, count int, ok bool) {
 		end, count = j, n
 		i = skipBlanks(text, j)
 	}
-	if i == len(text) || text[i] == '\n' || text[i] == '\r' || strings.HasPrefix(text[i:], "--") {
+	if i == len(text) || strings.HasPrefix(text[i:], "--") {
 		return end, count, true
 	}
 	return 0, 0, false

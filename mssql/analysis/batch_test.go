@@ -113,6 +113,9 @@ func TestBatcherCutsAtLinesHoldingOnlyGo(t *testing.T) {
 		"SELECT 1 --c\r/* a\nGO\n*/\nSELECT 2":     1,
 		"SELECT 'a\nGO\n'":                         1,
 		"SELECT \"\"\nGO\nSELECT 2":                2,
+		"SELECT 1\nGO\r\r\nSELECT 2":               2,
+		"SELECT 1\nGO\rSELECT 2":                   1,
+		"SELECT 1\nGO -- c\rSELECT 2":              1,
 	} {
 		batcher := NewBatcher(script)
 		batches := 0
@@ -131,4 +134,14 @@ func TestBatcherCutsAtLinesHoldingOnlyGo(t *testing.T) {
 			t.Fatalf("NewBatcher(%q) gave %d batches", script, batches)
 		}
 	}
+}
+
+func TestBatcherRangesAreByteOffsets(t *testing.T) {
+	got := getBatchResults(require.New(t), "SELECT N'é€'\nGO\nSELECT N'😀' AS a\nGO 2\nSELECT 3\nGO\rSELECT 4")
+	want := []batchResult{
+		{Statements: Batch{Text: "SELECT N'é€'", Start: 0, End: 15}, Command: "GO 1"},
+		{Statements: Batch{Text: "SELECT N'😀' AS a", Start: 19, End: 38}, Command: "GO 2"},
+		{Statements: Batch{Text: "SELECT 3\nGO\rSELECT 4", Start: 44, End: 64}},
+	}
+	require.Equal(t, want, got)
 }
