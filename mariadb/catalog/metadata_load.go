@@ -1020,7 +1020,15 @@ func metadataViewStmt(v *metadata.ViewMetadata, snapshotDatabase, database strin
 	if err != nil {
 		return nil, err
 	}
-	return &nodes.CreateViewStmt{OrReplace: true, Name: &nodes.TableRef{Name: v.GetName()}, Select: sel, SelectText: body, CheckOption: checkOption}, nil
+	return &nodes.CreateViewStmt{
+		OrReplace:   true,
+		Algorithm:   v.GetAlgorithm(),
+		SqlSecurity: v.GetSqlSecurity(),
+		Name:        &nodes.TableRef{Name: v.GetName()},
+		Select:      sel,
+		SelectText:  body,
+		CheckOption: checkOption,
+	}, nil
 }
 
 // cutViewCheckOption takes the WITH CHECK OPTION MariaDB ends a view's

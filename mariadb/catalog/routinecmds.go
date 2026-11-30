@@ -265,11 +265,35 @@ func formatRoutineParamType(p *nodes.FuncParam) string {
 	return formatParamType(p.TypeName)
 }
 
-// formatParamType formats a DataType for display in a routine parameter list.
-// MySQL 8.0 shows parameter types in UPPERCASE (INT, VARCHAR(100), etc.)
+// formatParamType formats a DataType for display in a routine parameter list,
+// in upper case, with the value list, ZEROFILL, BINARY, CHARSET and COLLATE the
+// parameter declares.
 func formatParamType(dt *nodes.DataType) string {
-	raw := formatDataType(dt)
-	return strings.ToUpper(raw)
+	if dt == nil {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString(strings.ToUpper(formatDataType(dt)))
+	if len(dt.EnumValues) > 0 {
+		values := make([]string, len(dt.EnumValues))
+		for i, v := range dt.EnumValues {
+			values[i] = "'" + escapeEnumValue(v) + "'"
+		}
+		b.WriteString("(" + strings.Join(values, ",") + ")")
+	}
+	if dt.Zerofill {
+		b.WriteString(" ZEROFILL")
+	}
+	if dt.Binary {
+		b.WriteString(" BINARY")
+	}
+	if dt.Charset != "" {
+		b.WriteString(" CHARSET " + dt.Charset)
+	}
+	if dt.Collate != "" {
+		b.WriteString(" COLLATE " + dt.Collate)
+	}
+	return b.String()
 }
 
 // formatAnchoredReturnType formats a RETURNS clause that is MariaDB's ROW(...),

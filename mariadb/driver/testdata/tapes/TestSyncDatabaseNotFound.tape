@@ -19,7 +19,8 @@
 | 			SEQ_IN_INDEX,
 | 			INDEX_TYPE,
 | 			NON_UNIQUE,
-| 			INDEX_COMMENT
+| 			INDEX_COMMENT,
+| 			IGNORED
 | 		FROM information_schema.STATISTICS
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
@@ -35,6 +36,7 @@
 < column "INDEX_TYPE" "VARCHAR" "string"
 < column "NON_UNIQUE" "BIGINT" "int64"
 < column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
 > query
 |
 | 		SELECT

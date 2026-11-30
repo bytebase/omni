@@ -55,6 +55,16 @@ CREATE TABLE metrics_hash (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 PARTITION BY HASH (id) PARTITIONS 4;
 
+CREATE TABLE regions (
+	id INT NOT NULL,
+	region INT NOT NULL,
+	KEY idx_region (region) IGNORED
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+PARTITION BY LIST (region) (
+	PARTITION p_east VALUES IN (1, 2),
+	PARTITION p_other DEFAULT
+);
+
 CREATE SEQUENCE seq_default;
 
 CREATE SEQUENCE seq_custom START WITH 100 INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20 CYCLE COMMENT='sequence comment';
@@ -67,6 +77,9 @@ CREATE VIEW v_named_cols (`renamed_id`) AS SELECT id FROM accounts;
 CREATE VIEW v_named_cols_ref AS
 	SELECT renamed_id FROM v_named_cols;
 
+CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v_invoker AS
+	SELECT id FROM accounts WHERE balance > 0 WITH CASCADED CHECK OPTION;
+
 CREATE FUNCTION fn_format_tag(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT)
 RETURNS VARCHAR(64) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci
 DETERMINISTIC
@@ -74,6 +87,16 @@ NO SQL
 COMMENT 'formats a tag'
 BEGIN
 	RETURN CONCAT(p_prefix, '-', p_id);
+END;
+
+CREATE AGGREGATE FUNCTION agg_total(p_val INT) RETURNS INT
+BEGIN
+	DECLARE total INT DEFAULT 0;
+	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+	LOOP
+		FETCH GROUP NEXT ROW;
+		SET total = total + p_val;
+	END LOOP;
 END;
 
 CREATE PROCEDURE sp_touch_order(IN p_id BIGINT, OUT p_total INT)

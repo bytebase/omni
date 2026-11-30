@@ -305,3 +305,40 @@ CREATE TABLE products (
 		}
 	}
 }
+
+func TestMigration_MetadataViewOptionsAndRoutineParams(t *testing.T) {
+	load := func(view *metadata.ViewMetadata, fn string) *Catalog {
+		c := New()
+		meta := &metadata.DatabaseSchemaMetadata{
+			Name: "d",
+			Schemas: []*metadata.SchemaMetadata{{
+				Tables:    []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int"}}}},
+				Views:     []*metadata.ViewMetadata{view},
+				Functions: []*metadata.FunctionMetadata{{Name: "f", Definition: fn}},
+			}},
+		}
+		report, err := c.LoadMetadataInto(context.Background(), meta, "bbcatalog")
+		if err != nil {
+			t.Fatalf("LoadMetadataInto: %v", err)
+		}
+		requireReport(t, report, nil, nil)
+		return c
+	}
+	from := load(
+		&metadata.ViewMetadata{Name: "v", Definition: "select `t`.`id` AS `id` from `t`"},
+		"CREATE FUNCTION `f`(s VARCHAR(5)) RETURNS int(11)\nRETURN 1",
+	)
+	to := load(
+		&metadata.ViewMetadata{Name: "v", Definition: "select `t`.`id` AS `id` from `t`", Algorithm: "MERGE", SqlSecurity: "INVOKER"},
+		"CREATE FUNCTION `f`(s ENUM('a','b''c'), c VARCHAR(5) CHARSET latin1 COLLATE latin1_bin, z INT(5) ZEROFILL) RETURNS int(11)\nRETURN 1",
+	)
+	got := GenerateMigration(from, to, Diff(from, to)).SQL()
+	for _, want := range []string{
+		"CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW",
+		"(`s` ENUM('a','b''c'), `c` VARCHAR(5) CHARSET latin1 COLLATE latin1_bin, `z` INT(5) ZEROFILL)",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("migration lacks %q:\n%s", want, got)
+		}
+	}
+}

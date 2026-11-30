@@ -2,6 +2,12 @@ SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
 SET @OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@@EXPLICIT_DEFAULTS_FOR_TIMESTAMP, EXPLICIT_DEFAULTS_FOR_TIMESTAMP=1;
 --
+-- Temporary view structure for `v_invoker`
+--
+CREATE VIEW `v_invoker` AS SELECT
+  1 AS `id`;
+
+--
 -- Temporary view structure for `v_named_cols`
 --
 CREATE VIEW `v_named_cols` AS SELECT
@@ -116,7 +122,38 @@ CREATE TABLE `orders` (
   CONSTRAINT `fk_orders_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Table structure for `regions`
+--
+CREATE TABLE `regions` (
+  `id` int NOT NULL,
+  `region` int NOT NULL,
+  KEY `idx_region` (`region`) IGNORED
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+PARTITION BY LIST (`region`)
+(PARTITION `p_east` VALUES IN (1,2) ENGINE=InnoDB,
+ PARTITION `p_other` DEFAULT ENGINE=InnoDB);
+
 SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode;
+--
+-- Function structure for `agg_total`
+--
+SET character_set_client = utf8mb4;
+SET character_set_results = utf8mb4;
+SET collation_connection = utf8mb4_uca1400_ai_ci;
+SET sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
+DELIMITER ;;
+CREATE AGGREGATE FUNCTION `agg_total`(p_val INT) RETURNS int(11)
+BEGIN
+	DECLARE total INT DEFAULT 0;
+	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+	LOOP
+		FETCH GROUP NEXT ROW;
+		SET total = total + p_val;
+	END LOOP;
+END;;
+DELIMITER ;
+
 --
 -- Function structure for `fn_format_tag`
 --
@@ -135,6 +172,11 @@ END;;
 DELIMITER ;
 
 SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode;
+--
+-- View structure for `v_invoker`
+--
+CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW `v_invoker` AS select `accounts`.`id` AS `id` from `accounts` where `accounts`.`balance` > 0 WITH CASCADED CHECK OPTION;
+
 --
 -- View structure for `v_named_cols`
 --
