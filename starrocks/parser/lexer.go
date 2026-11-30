@@ -259,7 +259,8 @@ var asciiStartsToken = func() [128]bool {
 // --- Whitespace & Comments -------------------------------------------------
 
 // skipWhitespaceAndComments skips what StarRocksLex.g4 puts on a hidden
-// channel: WS, SIMPLE_COMMENT (a `--` to the end of the line) and
+// channel: WS, SIMPLE_COMMENT ('--' ~[\r\n]*, which needs no blank after
+// the -- and ends at a carriage return or a line feed) and
 // BRACKETED_COMMENT. The grammar has no `//` and no `#` token, so `//` is two
 // SLASH_SYMBOLs and `SELECT 1 // x` is a syntax error at the second '/'. `#`
 // is dropped one character at a time by NextToken, not ended at.
@@ -269,10 +270,9 @@ func (l *Lexer) skipWhitespaceAndComments() {
 		switch {
 		case ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r':
 			l.pos++
-		case ch == '-' && l.peek(1) == '-' && l.isLineCommentAfterDash():
-			// MySQL-compatible: -- must be followed by space/tab/newline/EOF
+		case ch == '-' && l.peek(1) == '-':
 			l.pos += 2
-			for l.pos < len(l.input) && l.input[l.pos] != '\n' {
+			for l.pos < len(l.input) && l.input[l.pos] != '\n' && l.input[l.pos] != '\r' {
 				l.pos++
 			}
 		case ch == '/' && l.peek(1) == '*' && l.peek(2) != '+':
@@ -282,12 +282,6 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			return
 		}
 	}
-}
-
-// isLineCommentAfterDash checks that the byte after -- is space/tab/newline/EOF.
-func (l *Lexer) isLineCommentAfterDash() bool {
-	c := l.peek(2)
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == 0
 }
 
 func (l *Lexer) scanBlockComment() {

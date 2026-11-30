@@ -85,6 +85,28 @@ func TestEngineParseRejectsAnUnterminatedComment(t *testing.T) {
 	}
 }
 
+// The pinned server dropped t after each script read as not read-only, and
+// ran only SELECT 1 for the others: a hint ends where its comment does.
+func TestEngineValidateQueryEndsHintsAndCommentsWhereDorisDoes(t *testing.T) {
+	for script, want := range map[string]bool{
+		"SELECT 1 /*+ '*/; DROP TABLE t; -- '*/":  false,
+		`SELECT 1 /*+ "*/; DROP TABLE t; -- "*/`:  false,
+		"SELECT 1 /*+ `*/; DROP TABLE t; -- `*/":  false,
+		"SELECT 1 /*+ -- */; DROP TABLE t":        false,
+		"SELECT 1 /*+ x /* y */ */; DROP TABLE t": false,
+		"SELECT 1 -- x\r; DROP TABLE t":           false,
+		"SELECT 1 /*+ x /* y */; DROP TABLE t":    true,
+		"SELECT 1 /*+ x /*+ y */; DROP TABLE t":   true,
+		"SELECT 1 /*+ x; DROP TABLE t":            true,
+		"SELECT 1 /*+":                            true,
+		"SELECT 1 -- x \\\n; DROP TABLE t":        true,
+	} {
+		if readOnly, _, err := Engine.ValidateQuery(script); err != nil || readOnly != want {
+			t.Errorf("ValidateQuery(%q) = %v, %v, want %v", script, readOnly, err, want)
+		}
+	}
+}
+
 func TestEngineExplainIgnoresFormatAndLimit(t *testing.T) {
 	for _, format := range []analysis.ExplainFormat{analysis.ExplainFormatDefault, analysis.ExplainFormatJSON} {
 		if got, err := Engine.Explain("SELECT 1", format); err != nil || got != "EXPLAIN SELECT 1" {

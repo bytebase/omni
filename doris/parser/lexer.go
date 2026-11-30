@@ -18,6 +18,67 @@ type Lexer struct {
 	start      int // start byte of current token
 	errors     []LexError
 	baseOffset int // added to Loc positions on return
+	hint       hintSpan
+}
+
+// hintSpan is the optimizer hint being lexed. Doris reads a hint as a
+// BRACKETED_COMMENT (DorisLexer.g4), so it ends where that comment ends, a
+// quote or -- inside it is text, and the engine accepts one the input ends
+// inside. Its body is lexed with the input cut at its end, and errors in the
+// body are dropped as the engine never sees them.
+type hintSpan struct {
+	active bool
+	closed bool   // a */ ends the hint, rather than the end of the input
+	input  string // the whole input, restored at the hint's end
+	errors int    // len(Lexer.errors) when the hint opened
+}
+
+// openHint starts the hint whose /*+ begins at start.
+func (l *Lexer) openHint(start int) {
+	end, closed := bracketedCommentEnd(l.input, start)
+	if closed {
+		end -= 2
+	}
+	l.hint = hintSpan{active: true, closed: closed, input: l.input, errors: len(l.errors)}
+	l.input = l.input[:end]
+}
+
+// closeHint returns the */ that ends the hint being lexed, or the end of the
+// input.
+func (l *Lexer) closeHint() Token {
+	closed := l.hint.closed
+	l.errors = l.errors[:l.hint.errors]
+	l.input = l.hint.input
+	l.hint = hintSpan{}
+	start := l.pos
+	if !closed {
+		return Token{Kind: tokEOF, Loc: ast.Loc{Start: start, End: start}}
+	}
+	l.pos += 2
+	return Token{Kind: tokHintEnd, Loc: ast.Loc{Start: start, End: l.pos}}
+}
+
+// bracketedCommentEnd returns the end of the comment whose /* begins at
+// start, and whether a */ ends it. BRACKETED_COMMENT nests: each /* inside it
+// opens a comment that its own */ closes.
+func bracketedCommentEnd(s string, start int) (int, bool) {
+	depth := 0
+	for i := start; i+1 < len(s); {
+		switch {
+		case s[i] == '/' && s[i+1] == '*':
+			depth++
+			i += 2
+		case s[i] == '*' && s[i+1] == '/':
+			depth--
+			i += 2
+			if depth == 0 {
+				return i, true
+			}
+		default:
+			i++
+		}
+	}
+	return len(s), false
 }
 
 // NewLexer creates a lexer for the given input.
@@ -74,6 +135,9 @@ func (l *Lexer) NextToken() Token {
 func (l *Lexer) nextTokenInner() Token {
 	l.skipWhitespaceAndComments()
 	if l.pos >= len(l.input) {
+		if l.hint.active {
+			return l.closeHint()
+		}
 		return Token{Kind: tokEOF, Loc: ast.Loc{Start: l.pos, End: l.pos}}
 	}
 	l.start = l.pos
@@ -125,24 +189,20 @@ func isIdentCont(ch byte) bool {
 // --- Whitespace & Comments -------------------------------------------------
 
 // skipWhitespaceAndComments skips what DorisLexer.g4 puts on a hidden
-// channel: WS, SIMPLE_COMMENT (`--`, which needs a blank after it) and
-// BRACKETED_COMMENT. It has no `//` or `#` rule, and the pinned 3.1.4 server
-// agrees: `SELECT 1 // x` is extraneous input '/' and `SELECT 1 # x` is
-// mismatched input '#'. Both reach the parser as tokens and fail there.
+// channel: WS, SIMPLE_COMMENT and BRACKETED_COMMENT. It has no `//` or `#`
+// rule, and the pinned 3.1.4 server agrees: `SELECT 1 // x` is extraneous
+// input '/' and `SELECT 1 # x` is mismatched input '#'. Both reach the parser
+// as tokens and fail there.
 func (l *Lexer) skipWhitespaceAndComments() {
 	for l.pos < len(l.input) {
 		ch := l.input[l.pos]
 		switch {
 		case ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r':
 			l.pos++
-		case ch == '-' && l.peek(1) == '-' && l.isLineCommentAfterDash():
-			// MySQL-compatible: -- must be followed by space/tab/newline/EOF
-			l.pos += 2
-			for l.pos < len(l.input) && l.input[l.pos] != '\n' {
-				l.pos++
-			}
-		case ch == '/' && l.peek(1) == '*' && l.peek(2) != '+':
-			// Block comment (but NOT hint /*+)
+		case ch == '-' && l.peek(1) == '-':
+			l.skipLineComment()
+		case ch == '/' && l.peek(1) == '*' && (l.peek(2) != '+' || l.hint.active):
+			// A /*+ opens a hint, except inside one, where it is a comment.
 			l.scanBlockComment()
 		default:
 			return
@@ -150,27 +210,27 @@ func (l *Lexer) skipWhitespaceAndComments() {
 	}
 }
 
-// isLineCommentAfterDash checks that the byte after -- is space/tab/newline/EOF.
-func (l *Lexer) isLineCommentAfterDash() bool {
-	c := l.peek(2)
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == 0
+// skipLineComment skips SIMPLE_COMMENT, '--' ('\\\n' | ~[\r\n])*: it needs
+// no blank after the --, ends at a carriage return or a line feed, and a
+// backslash before a line feed continues it.
+func (l *Lexer) skipLineComment() {
+	for l.pos += 2; l.pos < len(l.input) && l.input[l.pos] != '\n' && l.input[l.pos] != '\r'; l.pos++ {
+		if l.input[l.pos] == '\\' && l.peek(1) == '\n' {
+			l.pos++
+		}
+	}
 }
 
 func (l *Lexer) scanBlockComment() {
 	start := l.pos
-	l.pos += 2 // consume /*
-	for l.pos < len(l.input)-1 {
-		if l.input[l.pos] == '*' && l.input[l.pos+1] == '/' {
-			l.pos += 2
-			return
-		}
-		l.pos++
+	end, closed := bracketedCommentEnd(l.input, start)
+	l.pos = end
+	if !closed {
+		l.errors = append(l.errors, LexError{
+			Loc: ast.Loc{Start: start, End: l.pos},
+			Msg: errUnterminatedComment,
+		})
 	}
-	l.pos = len(l.input)
-	l.errors = append(l.errors, LexError{
-		Loc: ast.Loc{Start: start, End: l.pos},
-		Msg: errUnterminatedComment,
-	})
 }
 
 // --- String Scanning -------------------------------------------------------
@@ -478,6 +538,7 @@ func (l *Lexer) scanOperator(ch byte) Token {
 		// /*+ starts a hint (check for * then + at positions pos and pos+1)
 		if l.pos+1 < len(l.input) && l.input[l.pos] == '*' && l.input[l.pos+1] == '+' {
 			l.pos += 2
+			l.openHint(start)
 			return Token{Kind: tokHintStart, Loc: ast.Loc{Start: start, End: l.pos}}
 		}
 	case '*':
