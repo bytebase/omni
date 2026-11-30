@@ -21,6 +21,13 @@ func TestCreateDatabase(t *testing.T) {
 	}
 }
 
+func TestCreatedDatabaseName(t *testing.T) {
+	request := analysis.CreateDatabaseRequest{Name: "MyDb", LowerCaseTableNames: 2}
+	if got := analysis.CreatedDatabaseName(Engine, request); got != "MyDb" {
+		t.Errorf("CreatedDatabaseName(%+v) = %q, want %q", request, got, "MyDb")
+	}
+}
+
 func TestCheckCreateDatabase(t *testing.T) {
 	tests := []struct {
 		request analysis.CreateDatabaseRequest

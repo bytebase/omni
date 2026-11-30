@@ -27,8 +27,9 @@ func TestCheckCreateDatabase(t *testing.T) {
 		request analysis.CreateDatabaseRequest
 		wantErr string
 	}{
-		{analysis.CreateDatabaseRequest{}, ""},
-		{analysis.CreateDatabaseRequest{CharacterSet: "x", Collation: "y", Owner: "z"}, ""},
+		{analysis.CreateDatabaseRequest{Collection: "users"}, ""},
+		{analysis.CreateDatabaseRequest{Collection: "users", CharacterSet: "x", Collation: "y", Owner: "z"}, ""},
+		{analysis.CreateDatabaseRequest{Name: "db"}, "collection name is required for MongoDB"},
 	}
 	for _, tt := range tests {
 		err := Engine.CheckCreateDatabase(tt.request)

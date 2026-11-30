@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/bytebase/omni/analysis"
@@ -8,9 +9,10 @@ import (
 
 var _ analysis.DatabaseCreator = Engine
 
-// CheckCreateDatabase requires a character set and a collation.
-func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error {
-	return analysis.RequireCharacterSetAndCollation("ORACLE", request)
+// CheckCreateDatabase refuses every request: Oracle's CREATE DATABASE runs
+// only on an instance started NOMOUNT, never over an open connection.
+func (engine) CheckCreateDatabase(analysis.CreateDatabaseRequest) error {
+	return errors.New("creating Oracle database is not supported")
 }
 
 // CreateDatabase names the database unquoted.

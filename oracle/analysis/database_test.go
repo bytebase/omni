@@ -26,10 +26,8 @@ func TestCheckCreateDatabase(t *testing.T) {
 		request analysis.CreateDatabaseRequest
 		wantErr string
 	}{
-		{analysis.CreateDatabaseRequest{CharacterSet: "utf8mb4", Collation: "utf8mb4_bin"}, ""},
-		{analysis.CreateDatabaseRequest{Collation: "utf8mb4_bin"}, "character set missing for ORACLE"},
-		{analysis.CreateDatabaseRequest{CharacterSet: "utf8mb4"}, "collation missing for ORACLE"},
-		{analysis.CreateDatabaseRequest{}, "character set missing for ORACLE"},
+		{analysis.CreateDatabaseRequest{Name: "db", CharacterSet: "AL32UTF8", Collation: "BINARY"}, "creating Oracle database is not supported"},
+		{analysis.CreateDatabaseRequest{}, "creating Oracle database is not supported"},
 	}
 	for _, tt := range tests {
 		err := Engine.CheckCreateDatabase(tt.request)
