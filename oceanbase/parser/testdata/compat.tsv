@@ -23507,3 +23507,11 @@ accept	accept	engine	suite:blob-type-attributes	ALTER TABLE a ADD c BLOB COLLATE
 accept	accept	engine	suite:optimize	OPTIMIZE TABLE a, b
 reject	reject	engine	suite:optimize	OPTIMIZE NO_WRITE_TO_BINLOG TABLE a
 reject	reject	engine	suite:optimize	OPTIMIZE LOCAL TABLE a
+accept	accept	engine	suite:load-data-mysql-only	LOAD DATA INFILE 's' INTO TABLE a FIELDS TERMINATED BY ','
+reject	reject	engine	suite:load-data-mysql-only	LOAD DATA INFILE 's' INTO TABLE a ROWS IDENTIFIED BY '<r>'
+reject	reject	engine	suite:load-data-mysql-only	LOAD XML INFILE 's' INTO TABLE a
+reject	reject	engine	suite:load-data-mysql-only	LOAD XML INFILE 's' INTO TABLE a ROWS IDENTIFIED BY '<r>'
+reject	reject	engine	suite:load-data-mysql-only	LOAD DATA FROM S3 's3://b/k' INTO TABLE a
+reject	reject	engine	suite:load-data-mysql-only	LOAD DATA FROM S3 PREFIX 's3://b/k' INTO TABLE a
+accept	accept	engine	suite:load-data-mysql-only	LOAD DATA INFILE 's' INTO TABLE a FIELDS TERMINATED BY 0x2c
+accept	accept	engine	suite:load-data-mysql-only	LOAD DATA INFILE 's' INTO TABLE a LINES TERMINATED BY X'0a'

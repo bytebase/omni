@@ -359,7 +359,7 @@ func (p *Parser) parseStopDispatch() (nodes.Node, error) {
 }
 
 // parseLoadDispatch dispatches LOAD statements.
-// LOAD DATA/XML -> load data; LOAD INDEX INTO CACHE -> load index.
+// LOAD DATA -> load data; LOAD INDEX INTO CACHE -> load index.
 func (p *Parser) parseLoadDispatch() (nodes.Node, error) {
 	start := p.pos()
 	p.advance() // consume LOAD
@@ -369,7 +369,7 @@ func (p *Parser) parseLoadDispatch() (nodes.Node, error) {
 		return p.parseLoadIndexIntoCacheStmt(start)
 	}
 
-	// Fall through to LOAD DATA / LOAD XML
+	// Fall through to LOAD DATA
 	return p.parseLoadDataStmt(start)
 }
 

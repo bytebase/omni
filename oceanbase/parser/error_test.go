@@ -209,14 +209,8 @@ func TestParseError_Section_1_4_DMLIgnoredErrors(t *testing.T) {
 		{"rename_user_trunc", "RENAME USER", "expected user name"},
 		// load_data.go: charset identifier (CHARSET alone is a 1064 on LOAD DATA)
 		{"load_data_charset_trunc", "LOAD DATA INFILE 'f' INTO TABLE t CHARACTER SET", "at end of input"},
-		// load_data.go: ROWS IDENTIFIED BY at EOF (3 sites)
-		{"load_rows_trunc", "LOAD XML INFILE 'f' INTO TABLE t ROWS", "at end of input"},
-		{"load_rows_identified_trunc", "LOAD XML INFILE 'f' INTO TABLE t ROWS IDENTIFIED", "at end of input"},
-		{"load_rows_identified_by_trunc", "LOAD DATA INFILE 'f' INTO TABLE t ROWS IDENTIFIED BY", "at end of input"},
-		// load_data.go: Aurora S3 source at EOF (3 sites)
+		// load_data.go: url_spec source at EOF
 		{"load_data_from_trunc", "LOAD DATA FROM", "at end of input"},
-		{"load_data_from_s3_trunc", "LOAD DATA FROM S3", "at end of input"},
-		{"load_data_from_s3_kind_trunc", "LOAD DATA FROM S3 MANIFEST", "at end of input"},
 		// select.go: Aurora INTO OUTFILE S3 options at EOF (5 sites)
 		{"outfile_s3_trunc", "SELECT 1 INTO OUTFILE S3", "at end of input"},
 		{"outfile_s3_format_trunc", "SELECT 1 INTO OUTFILE S3 'u' FORMAT", "at end of input"},

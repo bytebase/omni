@@ -11357,18 +11357,6 @@ func TestReviewBatch110_LoadDataOptionallyEnclosed(t *testing.T) {
 	ParseAndCheck(t, "LOAD DATA INFILE '/tmp/data.csv' INTO TABLE t FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'")
 }
 
-func TestReviewBatch110_LoadXmlBasic(t *testing.T) {
-	ParseAndCheck(t, "LOAD XML INFILE '/tmp/data.xml' INTO TABLE t")
-}
-
-func TestReviewBatch110_LoadXmlRowsIdentifiedBy(t *testing.T) {
-	ParseAndCheck(t, "LOAD XML INFILE '/tmp/data.xml' INTO TABLE t ROWS IDENTIFIED BY '<row>'")
-}
-
-func TestReviewBatch110_LoadXmlCharsetSetClause(t *testing.T) {
-	ParseAndCheck(t, "LOAD XML LOCAL INFILE '/tmp/data.xml' REPLACE INTO TABLE t CHARACTER SET utf8 SET col1 = UPPER(col1)")
-}
-
 func TestReviewBatch110_LoadDataFullSyntax(t *testing.T) {
 	ParseAndCheck(t, "LOAD DATA LOW_PRIORITY LOCAL INFILE '/tmp/data.csv' REPLACE INTO TABLE db1.t1 PARTITION (p0) CHARACTER SET utf8mb4 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' ESCAPED BY '\\\\' LINES STARTING BY '>>' TERMINATED BY '\\n' IGNORE 1 LINES (col1, col2) SET col3 = col1 + col2")
 }
@@ -12460,49 +12448,20 @@ func TestLvalueIdentRejectsAmbiguous4(t *testing.T) {
 	})
 }
 
-// Aurora MySQL S3 extensions: LOAD DATA [FROM] S3, LOAD XML FROM S3, and
-// SELECT ... INTO OUTFILE S3. Aurora registers as the MYSQL engine, so the
-// parser accepts these unconditionally; stock MySQL 8.0 rejects them with
-// ER_PARSE_ERROR, which is why none of them belong in the oracle corpus.
-// Ref: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Integrating.LoadFromS3.html
-// Ref: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Integrating.SaveIntoS3.html
-
-func TestAuroraLoadDataFromS3(t *testing.T) {
-	// The reproduction from bytebase/bytebase#21231.
-	ParseAndCompare(t,
-		"LOAD DATA FROM S3 's3://mybucket/data.txt' INTO TABLE t1 FIELDS TERMINATED BY ',' LINES TERMINATED BY '\\n'",
-		`{LOAD_DATA :loc 0 :from_s3 true :s3_uri "s3://mybucket/data.txt" :table {TABLEREF :loc 54 :name t1} :lines_terminated "\n" :fields_terminated ","}`)
-
-	// FROM is optional since Aurora MySQL 3.05.
-	ParseAndCompare(t,
-		"LOAD DATA S3 's3://b/x' INTO TABLE t1",
-		`{LOAD_DATA :loc 0 :from_s3 true :s3_uri "s3://b/x" :table {TABLEREF :loc 35 :name t1}}`)
-
-	// Explicit FILE / PREFIX / MANIFEST source kinds.
-	ParseAndCompare(t,
-		"LOAD DATA FROM S3 FILE 's3://b/x' REPLACE INTO TABLE t1",
-		`{LOAD_DATA :loc 0 :from_s3 true :s3_kind FILE :s3_uri "s3://b/x" :replace true :table {TABLEREF :loc 53 :name t1}}`)
-	ParseAndCompare(t,
-		"LOAD DATA FROM S3 PREFIX 's3-us-west-2://b/employee_data' IGNORE INTO TABLE employees (ID, FIRSTNAME) SET x = 1",
-		`{LOAD_DATA :loc 0 :from_s3 true :s3_kind PREFIX :s3_uri "s3-us-west-2://b/employee_data" :ignore true :table {TABLEREF :loc 76 :name employees} :columns {COLREF :loc 87 :col ID} {COLREF :loc 91 :col FIRSTNAME} :set {ASSIGN :loc 106 :col {COLREF :loc 106 :col x} :val {INT_LIT :val 1 :loc 110}}}`)
-	ParseAndCompare(t,
-		"LOAD DATA FROM S3 MANIFEST 's3://b/q1.json' INTO TABLE sales PARTITION (p0) CHARACTER SET utf8mb4 IGNORE 1 LINES",
-		`{LOAD_DATA :loc 0 :from_s3 true :s3_kind MANIFEST :s3_uri "s3://b/q1.json" :table {TABLEREF :loc 55 :name sales} :partitions (p0) :charset utf8mb4 :ignore_rows 1}`)
-
-	// Every trailing clause of the INFILE form still applies.
-	ParseAndCheck(t, "LOAD DATA LOW_PRIORITY FROM S3 's3://b/x' INTO TABLE t1")
-	ParseAndCheck(t, "LOAD DATA CONCURRENT FROM S3 's3://b/x' INTO TABLE t1")
-	ParseAndCheck(t, "LOAD DATA FROM S3 's3://b/x' INTO TABLE db1.t1 PARTITION (p0) CHARACTER SET utf8mb4 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' ESCAPED BY '\\\\' LINES STARTING BY '>>' TERMINATED BY '\\n' IGNORE 1 LINES (col1, @var1) SET col2 = @var1/100")
-}
-
-func TestAuroraLoadXMLFromS3(t *testing.T) {
-	ParseAndCompare(t,
-		"LOAD XML FROM S3 's3://b/data.xml' INTO TABLE t1 ROWS IDENTIFIED BY '<row>'",
-		`{LOAD_XML :loc 0 :from_s3 true :s3_uri "s3://b/data.xml" :table {TABLEREF :loc 46 :name t1} :rows_identified_by "<row>"}`)
-	ParseAndCompare(t,
-		"LOAD XML FROM S3 PREFIX 's3://b/data' INTO TABLE t1",
-		`{LOAD_XML :loc 0 :from_s3 true :s3_kind PREFIX :s3_uri "s3://b/data" :table {TABLEREF :loc 49 :name t1}}`)
-	ParseAndCheck(t, "LOAD XML FROM S3 FILE 's3://b/data.xml' REPLACE INTO TABLE t1 CHARACTER SET utf8 IGNORE 1 ROWS (column1, @var1) SET table_column2 = @var1/100")
+// OceanBase has no LOAD XML, ROWS IDENTIFIED BY or Aurora S3 source; compat.tsv's
+// suite:load-data-mysql-only rows hold the server's 1064s.
+func TestLoadDataRefusesMySQLOnlyForms(t *testing.T) {
+	for _, sql := range []string{
+		"LOAD XML INFILE '/x' INTO TABLE t",
+		"LOAD XML INFILE '/x' INTO TABLE t ROWS IDENTIFIED BY '<row>'",
+		"LOAD DATA INFILE '/x' INTO TABLE t ROWS IDENTIFIED BY '<row>'",
+		"LOAD DATA FROM S3 's3://b/x' INTO TABLE t",
+		"LOAD DATA S3 's3://b/x' INTO TABLE t",
+		"LOAD XML FROM S3 's3://b/x' INTO TABLE t",
+	} {
+		ParseExpectError(t, sql)
+	}
+	ParseAndCheck(t, "LOAD DATA INFILE '/x' INTO TABLE t IGNORE 1 ROWS")
 }
 
 func TestAuroraLoadFromS3Rejects(t *testing.T) {
@@ -12643,32 +12602,6 @@ func TestUncategorizedKeywordsAreUnambiguous(t *testing.T) {
 	// is not exercised here: the CREATE ROLE / GRANT ... TO paths do not yet
 	// go through parseRoleIdent, a separate pre-existing gap.)
 	ParseExpectError(t, "CREATE PROCEDURE p() BEGIN while: LOOP LEAVE while; END LOOP; END") // reserved in the PL grammar
-}
-
-func TestLoadDataXMLShareTrailingClauses(t *testing.T) {
-	// sql_yacc.yy has one load_stmt rule for DATA and XML, so PARTITION and
-	// ROWS IDENTIFIED BY parse for both; MySQL 8.0 rejects the odd pairings
-	// semantically (1747 / 1290), not with ER_PARSE_ERROR.
-	ParseAndCompare(t,
-		"LOAD XML INFILE '/x' INTO TABLE t PARTITION (p0)",
-		`{LOAD_XML :loc 0 :infile "/x" :table {TABLEREF :loc 32 :name t} :partitions (p0)}`)
-	ParseAndCompare(t,
-		"LOAD DATA INFILE '/x' INTO TABLE t ROWS IDENTIFIED BY '<row>'",
-		`{LOAD_DATA :loc 0 :infile "/x" :table {TABLEREF :loc 33 :name t} :rows_identified_by "<row>"}`)
-	ParseAndCheck(t, "LOAD XML FROM S3 's3://b/x' INTO TABLE t PARTITION (p0, p1) ROWS IDENTIFIED BY '<row>'")
-	ParseAndCheck(t, "LOAD DATA FROM S3 's3://b/x' INTO TABLE t PARTITION (p0) ROWS IDENTIFIED BY '<row>' FIELDS TERMINATED BY ','")
-
-	// The clause must be complete once ROWS is seen (oracle-verified: 1064).
-	for _, form := range []string{"LOAD DATA", "LOAD XML"} {
-		ParseExpectError(t, form+" INFILE '/x' INTO TABLE t ROWS")
-		ParseExpectError(t, form+" INFILE '/x' INTO TABLE t ROWS IDENTIFIED")
-		ParseExpectError(t, form+" INFILE '/x' INTO TABLE t ROWS IDENTIFIED BY")
-		ParseExpectError(t, form+" INFILE '/x' INTO TABLE t ROWS BY '<row>'")
-		ParseExpectError(t, form+" INFILE '/x' INTO TABLE t ROWS IDENTIFIED BY row")
-	}
-	// IGNORE n ROWS is a different clause and still parses.
-	ParseAndCheck(t, "LOAD DATA INFILE '/x' INTO TABLE t IGNORE 1 ROWS")
-	ParseAndCheck(t, "LOAD XML INFILE '/x' INTO TABLE t ROWS IDENTIFIED BY '<row>' IGNORE 2 ROWS")
 }
 
 // TestBlockCommentDoesNotHidePredicate guards against the depth-nesting bug
