@@ -64,6 +64,14 @@ type Parser struct {
 	// after AS is the procedure's (procedureStatementBody, TSql160.g), and a
 	// RETURN there may take a value.
 	procedureBatch bool
+	// topLevel is set while the statement about to be parsed stands in its
+	// batch itself, outside another statement and, under placement, a
+	// procedure's or trigger's body: only there may one that must begin its
+	// batch stand (batchStatement).
+	topLevel bool
+	// placement holds each batch to where SQL Server lets such a statement
+	// stand in it (ParseScript).
+	placement bool
 }
 
 // enterSearchCondition / leaveSearchCondition push and pop the boolean
@@ -81,12 +89,30 @@ func (p *Parser) inSearchCondition() bool { return p.searchCondDepth > 0 }
 // Parse parses a T-SQL string into an AST list. A GO line ends a batch, and
 // each batch is parsed alone, as SQL Server reads it: its statements end where
 // the batch does, so none reads the GO as a name.
+//
+// A view, procedure, function, trigger, schema, default or rule may follow
+// another statement of its batch, as a desired-state script holds them
+// without GO; ParseScript refuses that, as SQL Server does.
 func Parse(sql string) (*nodes.List, error) {
+	return parse(sql, false)
+}
+
+// ParseScript parses sql as Parse does and holds each batch to where SQL
+// Server lets a statement stand in it, as the server refuses a batch (both
+// measured on SQL Server 2022): a view, procedure, function, trigger, schema,
+// default or rule only first (Msg 111); nothing after a view, function,
+// schema, default or rule; and none of them in a procedure's or trigger's
+// body, which runs to the end of the batch (Msg 156).
+func ParseScript(sql string) (*nodes.List, error) {
+	return parse(sql, true)
+}
+
+func parse(sql string, placement bool) (*nodes.List, error) {
 	var stmts []nodes.Node
 	start := 0
 	for _, sep := range BatchSeparators(sql) {
 		// The batch ends at the line break before its GO line.
-		batch, err := parseBatch(sql, start, max(start, strings.LastIndexByte(sql[:sep.Loc], '\n')))
+		batch, err := parseBatch(sql, start, max(start, strings.LastIndexByte(sql[:sep.Loc], '\n')), placement)
 		if err != nil {
 			return nil, err
 		}
@@ -94,7 +120,7 @@ func Parse(sql string) (*nodes.List, error) {
 		stmts = append(stmts, &nodes.GoStmt{Count: int(sep.Ival), Loc: nodes.Loc{Start: sep.Loc, End: sep.End}})
 		start = sep.End
 	}
-	batch, err := parseBatch(sql, start, len(sql))
+	batch, err := parseBatch(sql, start, len(sql), placement)
 	if err != nil {
 		return nil, err
 	}
@@ -121,12 +147,31 @@ func BatchSeparators(sql string) []Token {
 	return seps
 }
 
-// parseBatch parses the batch sql[start:end], with positions in sql.
-func parseBatch(sql string, start, end int) ([]nodes.Node, error) {
-	p := &Parser{
-		lexer:  &Lexer{input: sql[:end], pos: start},
-		source: sql[:end],
+// ParseStatement parses sql, one statement of a batch that a caller has
+// parsed whole, as its batch reads it: GO in it is a word, as the batch is
+// cut at its GO lines already. The statement may stand where its batch
+// allows the most, first and in a procedure's body, which the whole parse
+// has checked.
+func ParseStatement(sql string) (*nodes.List, error) {
+	p := &Parser{lexer: &Lexer{input: sql, goIsWord: true}, source: sql, procedureBatch: true}
+	stmts, err := p.parseBatch()
+	if err != nil {
+		return nil, err
 	}
+	return &nodes.List{Items: stmts}, nil
+}
+
+// parseBatch parses the batch sql[start:end], with positions in sql.
+func parseBatch(sql string, start, end int, placement bool) ([]nodes.Node, error) {
+	p := &Parser{
+		lexer:     &Lexer{input: sql[:end], pos: start},
+		source:    sql[:end],
+		placement: placement,
+	}
+	return p.parseBatch()
+}
+
+func (p *Parser) parseBatch() ([]nodes.Node, error) {
 	p.advance()
 
 	var stmts []nodes.Node
@@ -137,6 +182,9 @@ func parseBatch(sql string, start, end int) ([]nodes.Node, error) {
 	batchStart := true
 	impliedBatch := false
 	declared := map[string]int{}
+	// Under placement, a view, function, schema, default or rule closes its
+	// batch, and the rest of a procedure's or trigger's batch is its body.
+	closed, body := false, false
 	for p.cur.Type != tokEOF {
 		// Skip semicolons. A batch's first statement may not follow one: SQL
 		// Server refuses `; my_proc` (Msg 102), so the name is no longer the
@@ -151,6 +199,15 @@ func parseBatch(sql string, start, end int) ([]nodes.Node, error) {
 			return nil, p.lexerError()
 		}
 		stmtStart := p.cur.Loc
+		name := p.batchStatement()
+		switch {
+		case !p.placement || len(stmts) == 0:
+		case closed:
+			return nil, p.syntaxErrorAtCur()
+		case name != "" && !body:
+			return nil, p.newCodedParseError(stmtStart, 111, "'"+name+"' must be the first statement in a query batch.")
+		}
+		p.topLevel = !body
 		first := batchStart
 		p.batchStart = first
 		stmt, err := p.parseStmt()
@@ -184,6 +241,10 @@ func parseBatch(sql string, start, end int) ([]nodes.Node, error) {
 				return nil, p.newParseError(at, "Must declare the scalar variable \""+name+"\".")
 			}
 		}
+		if p.placement && len(stmts) == 0 && name != "" {
+			body = runsToBatchEnd(stmt)
+			closed = !body
+		}
 		batchStart = false
 		stmts = append(stmts, stmt)
 	}
@@ -192,6 +253,45 @@ func parseBatch(sql string, start, end int) ([]nodes.Node, error) {
 		return nil, p.lexerError()
 	}
 	return stmts, nil
+}
+
+// batchStatement returns the name SQL Server's Msg 111 gives the statement
+// at p.cur when it must begin its batch, or "" (measured on SQL Server 2022,
+// which names CREATE OR ALTER as CREATE).
+func (p *Parser) batchStatement() string {
+	if p.cur.Type != kwCREATE && p.cur.Type != kwALTER {
+		return ""
+	}
+	verb, object := "CREATE", p.peekNext()
+	switch {
+	case p.cur.Type == kwALTER:
+		verb = "ALTER"
+	case object.Type == kwOR:
+		object = p.peekThird()
+	}
+	switch object.Type {
+	case kwPROC, kwPROCEDURE:
+		return "CREATE/ALTER PROCEDURE"
+	case kwVIEW, kwFUNCTION, kwTRIGGER:
+		return verb + " " + strings.ToUpper(object.Str)
+	case kwSCHEMA, kwDEFAULT, kwRULE:
+		if verb == "CREATE" && p.peekNext().Type != kwOR {
+			return verb + " " + strings.ToUpper(object.Str)
+		}
+	}
+	return ""
+}
+
+// runsToBatchEnd reports whether the statements after stmt in its batch are
+// its body: a procedure's or trigger's not written in a CLR assembly.
+func runsToBatchEnd(stmt nodes.Node) bool {
+	switch v := stmt.(type) {
+	case *nodes.CreateProcedureStmt:
+		return v.ExternalName == ""
+	case *nodes.CreateTriggerStmt:
+		return v.ExternalName == ""
+	}
+	return false
 }
 
 // impliedBatchVariable records the variables stmt declares and returns the
@@ -349,6 +449,8 @@ func (p *Parser) parseStmt() (nodes.StmtNode, error) {
 	// inside it, as an IF body, is not (control_flow.go).
 	batchStart := p.batchStart
 	p.batchStart = false
+	topLevel := p.topLevel
+	p.topLevel = false
 	if err := p.enterNesting(); err != nil {
 		return nil, err
 	}
@@ -367,6 +469,12 @@ func (p *Parser) parseStmt() (nodes.StmtNode, error) {
 		return nil, errCollecting
 	}
 	p.checkCursor()
+	// SQL Server reads such a statement elsewhere as a syntax error at the
+	// word after its CREATE or ALTER (Msg 156, measured).
+	if !topLevel && !p.completing && p.batchStatement() != "" {
+		p.advance()
+		return nil, p.syntaxErrorAtCur()
+	}
 
 	switch p.cur.Type {
 	case kwSELECT:

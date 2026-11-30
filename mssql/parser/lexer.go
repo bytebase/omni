@@ -1386,6 +1386,8 @@ type Lexer struct {
 	// begin, the previous token's end.
 	gapStart int
 	Err      error
+	// goIsWord is set for the text of one batch, which holds no GO line.
+	goIsWord bool
 }
 
 // NewLexer creates a new T-SQL lexer.
@@ -1905,7 +1907,7 @@ func (l *Lexer) lexIdent() Token {
 
 	// Check for multi-word keywords like TRY_CAST, TRY_CONVERT, etc.
 	tok := lookupKeyword(ident)
-	if tok == kwGO && l.atLineStart() {
+	if tok == kwGO && !l.goIsWord && l.atLineStart() {
 		if end, count, ok := GoSeparator(l.input[l.start:]); ok {
 			// The token ends with its line: sqlcmd drops a comment there unread.
 			l.pos = l.start + end
