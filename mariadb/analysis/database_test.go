@@ -21,6 +21,26 @@ func TestCreateDatabase(t *testing.T) {
 	}
 }
 
+func TestCreatedDatabaseName(t *testing.T) {
+	tests := []struct {
+		request analysis.CreateDatabaseRequest
+		want    string
+		script  string
+	}{
+		{analysis.CreateDatabaseRequest{Name: "MyDb", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin"}, "MyDb", "CREATE DATABASE `MyDb` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
+		{analysis.CreateDatabaseRequest{Name: "MyDb", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin", LowerCaseTableNames: 1}, "mydb", "CREATE DATABASE `mydb` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
+		{analysis.CreateDatabaseRequest{Name: "MyDb", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin", LowerCaseTableNames: 2}, "mydb", "CREATE DATABASE `mydb` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
+	}
+	for _, tt := range tests {
+		if got := analysis.CreatedDatabaseName(Engine, tt.request); got != tt.want {
+			t.Errorf("CreatedDatabaseName(%+v) = %q, want %q", tt.request, got, tt.want)
+		}
+		if got := Engine.CreateDatabase(tt.request); got != tt.script {
+			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.script)
+		}
+	}
+}
+
 func TestCheckCreateDatabase(t *testing.T) {
 	tests := []struct {
 		request analysis.CreateDatabaseRequest

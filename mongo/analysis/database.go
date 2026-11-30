@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -9,8 +10,12 @@ import (
 
 var _ analysis.DatabaseCreator = Engine
 
-// CheckCreateDatabase accepts any character set, collation and owner.
-func (engine) CheckCreateDatabase(_ analysis.CreateDatabaseRequest) error {
+// CheckCreateDatabase requires the collection CreateDatabase creates, and
+// accepts any character set, collation and owner.
+func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error {
+	if request.Collection == "" {
+		return errors.New("collection name is required for MongoDB")
+	}
 	return nil
 }
 
