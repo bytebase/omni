@@ -59,8 +59,9 @@ func GetQuerySpan(statement string) (*QuerySpan, error) {
 
 	if len(parseResult.Errors) > 0 {
 		firstErr := parseResult.Errors[0]
+		// SyntaxError.Position.Line is 0-based; the message is 1-based like its column.
 		return nil, fmt.Errorf("syntax error at line %d, column %d: %s",
-			firstErr.Position.Line, firstErr.Position.Column, firstErr.Message)
+			firstErr.Position.Line+1, firstErr.Position.Column, firstErr.Message)
 	}
 
 	if len(parseResult.Requests) == 0 {

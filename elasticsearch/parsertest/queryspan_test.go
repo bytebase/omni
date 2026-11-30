@@ -9,8 +9,8 @@ import (
 
 func TestGetQuerySpan(t *testing.T) {
 	type testCase struct {
-		Description string                `yaml:"description"`
-		Statement   string                `yaml:"statement"`
+		Description string                  `yaml:"description"`
+		Statement   string                  `yaml:"statement"`
 		QueryType   elasticsearch.QueryType `yaml:"queryType"`
 	}
 
@@ -94,5 +94,19 @@ func TestGetQuerySpanDotPathAST(t *testing.T) {
 			}
 			require.Equal(t, tc.segments, got)
 		})
+	}
+}
+
+func TestGetQuerySpanSyntaxErrorPosition(t *testing.T) {
+	for _, tc := range []struct {
+		statement string
+		want      string
+	}{
+		{"3333\nGET _search", "syntax error at line 1, column 1: "},
+		{"GET /a\n{\"b\" 2}", "syntax error at line 2, column 6: "},
+		{"GET /a\n{\n  \"a\": 1,\n  \"b\" 2\n}", "syntax error at line 4, column 7: "},
+	} {
+		_, err := elasticsearch.GetQuerySpan(tc.statement)
+		require.ErrorContains(t, err, tc.want, tc.statement)
 	}
 }
