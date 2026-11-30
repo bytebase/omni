@@ -232,9 +232,9 @@ func TestSplitFallbackUnparseableScripts(t *testing.T) {
 			input: "SELECT 1\nGO-- comment\nGO 2-- count comment\nSELECT FROM",
 			want: []Segment{
 				{Text: "SELECT 1", ByteStart: 0, ByteEnd: 8, Start: Position{1, 1}, End: Position{1, 9}, Empty: false},
-				{Text: "\nGO", ByteStart: 8, ByteEnd: 11, Start: Position{1, 9}, End: Position{2, 3}, Empty: true},
-				{Text: "-- comment\nGO 2", ByteStart: 11, ByteEnd: 26, Start: Position{2, 3}, End: Position{3, 5}, Empty: true},
-				{Text: "-- count comment\nSELECT FROM", ByteStart: 26, ByteEnd: 54, Start: Position{3, 5}, End: Position{4, 12}, Empty: false},
+				{Text: "\nGO-- comment", ByteStart: 8, ByteEnd: 21, Start: Position{1, 9}, End: Position{2, 13}, Empty: true},
+				{Text: "\nGO 2-- count comment", ByteStart: 21, ByteEnd: 42, Start: Position{2, 13}, End: Position{3, 21}, Empty: true},
+				{Text: "\nSELECT FROM", ByteStart: 42, ByteEnd: 54, Start: Position{3, 21}, End: Position{4, 12}, Empty: false},
 			},
 		},
 		{
@@ -284,8 +284,8 @@ func TestSplitFallbackUnparseableScripts(t *testing.T) {
 			name:  "GO followed by --(* is a batch separator, and by an unclosed block comment is not",
 			input: "GO--(* invalid\nGO /* unclosed",
 			want: []Segment{
-				{Text: "GO", ByteStart: 0, ByteEnd: 2, Start: Position{1, 1}, End: Position{1, 3}, Empty: true},
-				{Text: "--(* invalid\nGO /* unclosed", ByteStart: 2, ByteEnd: 29, Start: Position{1, 3}, End: Position{2, 15}, Empty: false},
+				{Text: "GO--(* invalid", ByteStart: 0, ByteEnd: 14, Start: Position{1, 1}, End: Position{1, 15}, Empty: true},
+				{Text: "\nGO /* unclosed", ByteStart: 14, ByteEnd: 29, Start: Position{1, 15}, End: Position{2, 15}, Empty: false},
 			},
 		},
 		{
@@ -367,8 +367,8 @@ func TestSplitBySemicolonDirect(t *testing.T) {
 	assertSplitInvariants(t, crlf, got)
 	require.Equal(t, []Segment{
 		{Text: "SELECT 1", ByteStart: 0, ByteEnd: 8, Start: Position{1, 1}, End: Position{1, 9}, Empty: false},
-		{Text: "\r\nGO", ByteStart: 8, ByteEnd: 12, Start: Position{1, 9}, End: Position{2, 3}, Empty: true},
-		{Text: " -- sep\r\nSELECT FROM", ByteStart: 12, ByteEnd: 32, Start: Position{2, 3}, End: Position{3, 12}, Empty: false},
+		{Text: "\r\nGO -- sep", ByteStart: 8, ByteEnd: 19, Start: Position{1, 9}, End: Position{2, 10}, Empty: true},
+		{Text: "\r\nSELECT FROM", ByteStart: 19, ByteEnd: 32, Start: Position{2, 10}, End: Position{3, 12}, Empty: false},
 	}, got)
 
 	// Unterminated block comment in lexical fallback stays non-empty.

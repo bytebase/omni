@@ -24,7 +24,7 @@ const (
 	tokMONEY                    // money constant ($12.50, £10, €7)
 	tokPSEUDOCOL                // $-prefixed pseudo-column ($action, $IDENTITY, $PARTITION, ...)
 	tokILLEGAL                  // text T-SQL's lexer refuses, which no production takes
-	tokGO                       // a GO batch separator line; Str holds GO and its count, Ival the count
+	tokGO                       // a GO batch separator line, to its line break; Ival holds its count
 
 	// Multi-character operators
 	tokNOTEQUAL   // <> or !=
@@ -1902,7 +1902,7 @@ func (l *Lexer) lexIdent() Token {
 			for l.pos < len(l.input) && l.input[l.pos] != '\n' && l.input[l.pos] != '\r' {
 				l.pos++
 			}
-			return Token{Type: tokGO, Str: l.input[l.start : l.start+end], Ival: int64(count), Loc: l.start}
+			return Token{Type: tokGO, Str: ident, Ival: int64(count), Loc: l.start}
 		}
 	}
 	if tok != tokIDENT {

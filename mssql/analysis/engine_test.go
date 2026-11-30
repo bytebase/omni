@@ -110,6 +110,11 @@ func TestEngineReadsAGoLineAsTheEndOfItsBatch(t *testing.T) {
 			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
 		}
 	}
+	// The rest of a GO line is sqlcmd's comment, which no segment reads again.
+	parsed, err := Engine.Parse("SELECT 1\nGO --(* note\nSELECT 2")
+	if err != nil || len(parsed) != 2 || parsed[1].Text != "\nSELECT 2" {
+		t.Fatalf("Parse = %+v, %v", parsed, err)
+	}
 	// A batch that ends early fails where it ends, before its GO line.
 	end := analysis.Position{Line: 1, Column: 11}
 	if diagnostics := Engine.Diagnose("SELECT 1 +\nGO"); len(diagnostics) != 1 || diagnostics[0].Start != end {
@@ -119,7 +124,7 @@ func TestEngineReadsAGoLineAsTheEndOfItsBatch(t *testing.T) {
 	if _, err := Engine.Parse("SELECT 1 +\nGO"); !errors.As(err, &syntaxErr) || syntaxErr.Position != end {
 		t.Fatalf("Parse err = %#v", err)
 	}
-	parsed, err := Engine.Parse("SELECT 1 GO")
+	parsed, err = Engine.Parse("SELECT 1 GO")
 	if err != nil || len(parsed) != 1 || parsed[0].Node.(*ast.SelectStmt).TargetList.Items[0].(*ast.ResTarget).Name != "GO" {
 		t.Fatalf("Parse = %+v, %v", parsed, err)
 	}

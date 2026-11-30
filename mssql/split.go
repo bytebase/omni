@@ -232,17 +232,18 @@ func splitBySemicolonFrom(sql string, idx *review.Text, start int, prevEnd Posit
 		case 'g', 'G':
 			if atLineStart {
 				atLineStart = false
-				if end, _, ok := parser.GoSeparator(sql[i:]); ok {
+				if _, _, ok := parser.GoSeparator(sql[i:]); ok {
 					if hasContent {
 						emit(lastContentEnd, false)
 					}
-					emit(i+end, true)
-					// The rest of a GO line is a comment, whatever it holds.
+					// The separator runs to its line break: the rest is a
+					// comment, whatever it holds.
 					if lineEnd := strings.IndexAny(sql[i:], "\r\n"); lineEnd >= 0 {
 						i += lineEnd
 					} else {
 						i = len(sql)
 					}
+					emit(i, true)
 					continue
 				}
 			}

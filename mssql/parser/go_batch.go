@@ -9,10 +9,10 @@ import (
 //
 //	GO [count]
 func (p *Parser) parseGoStmt() (*nodes.GoStmt, error) {
-	tok := p.advance() // the lexer reads GO and its count as one token
+	tok := p.advance() // the lexer reads the GO line as one token
 	p.procedureBatch = false
 	return &nodes.GoStmt{
 		Count: int(tok.Ival),
-		Loc:   nodes.Loc{Start: tok.Loc, End: tok.Loc + len(tok.Str)},
+		Loc:   nodes.Loc{Start: tok.Loc, End: tok.End},
 	}, nil
 }

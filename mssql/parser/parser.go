@@ -91,7 +91,7 @@ func Parse(sql string) (*nodes.List, error) {
 			return nil, err
 		}
 		stmts = append(stmts, batch...)
-		stmts = append(stmts, &nodes.GoStmt{Count: int(sep.Ival), Loc: nodes.Loc{Start: sep.Loc, End: sep.Loc + len(sep.Str)}})
+		stmts = append(stmts, &nodes.GoStmt{Count: int(sep.Ival), Loc: nodes.Loc{Start: sep.Loc, End: sep.End}})
 		start = sep.End
 	}
 	batch, err := parseBatch(sql, start, len(sql))
