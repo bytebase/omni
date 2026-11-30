@@ -628,10 +628,13 @@ func restoreRebuiltTableDependents(from, to *Catalog, diff *SchemaDiff, entry Re
 		}
 	}
 	for _, con := range to.ConstraintsOf(rel.OID) {
-		if (con.Type != ConstraintFK && con.Type != ConstraintExclude) || con.ConParentID != 0 || handledCon[con.Name] {
+		if con.ConParentID != 0 || handledCon[con.Name] {
 			continue
 		}
-		ops = append(ops, buildAddConstraintOp(to, entry.SchemaName, entry.Name, con))
+		// CREATE TABLE declares neither these nor a CHECK that is NOT VALID.
+		if con.Type == ConstraintFK || con.Type == ConstraintExclude || con.Type == ConstraintCheck && !con.Validated && con.ConIsLocal {
+			ops = append(ops, buildAddConstraintOp(to, entry.SchemaName, entry.Name, con))
+		}
 	}
 
 	// Inbound FKs from kept, non-rebuilt relations are also dropped by DROP TABLE ... CASCADE.

@@ -8264,3 +8264,24 @@ func TestNewTableKeepsTypmodsIdentityOptionsAndConstraints(t *testing.T) {
 	}
 	require.NotContains(t, sql, "CONSTRAINT t_id_check CHECK ((id <> 13)),")
 }
+
+func TestRebuiltTableKeepsNotValidCheck(t *testing.T) {
+	table := func(partitioned bool) *metadatapb.DatabaseSchemaMetadata {
+		tbl := &metadatapb.TableMetadata{
+			Name:             "t",
+			Columns:          []*metadatapb.ColumnMetadata{{Name: "a", Type: "integer", Nullable: true}, {Name: "d", Type: "date"}},
+			CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "t_a_check", Expression: "(a > 0) NOT VALID"}},
+		}
+		if partitioned {
+			tbl.Partitions = []*metadatapb.TablePartitionMetadata{{
+				Name: "t_2025", Type: metadatapb.TablePartitionMetadata_RANGE, Expression: "RANGE (d)",
+				Value: "FOR VALUES FROM ('2025-01-01') TO ('2026-01-01')", Schema: "public",
+			}}
+		}
+		return newPGTestMetadata([]*metadatapb.TableMetadata{tbl}, nil)
+	}
+	sql, err := testMetadataMigration(table(false), table(true))
+	require.NoError(t, err)
+	require.Contains(t, sql, "PARTITION BY RANGE")
+	require.Contains(t, sql, "ADD CONSTRAINT t_a_check CHECK ((a > 0)) NOT VALID")
+}
