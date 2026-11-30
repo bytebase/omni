@@ -66,6 +66,13 @@
 | -- invisible.
 | CREATE TABLE audit.events (at TIMESTAMPTZ, note STRING);
 |
+| -- Storage parameters, row-level TTL among them, and ON UPDATE, which no
+| -- catalog column states.
+| CREATE TABLE audit.sessions (
+|     id INT8 PRIMARY KEY,
+|     touched TIMESTAMPTZ DEFAULT now() ON UPDATE now()
+| ) WITH (ttl_expire_after = '30 days', ttl_job_cron = '@daily');
+|
 | CREATE VIEW app.customer_orders AS
 |     SELECT c.id, c.name, o.id AS order_id, o.amount
 |     FROM app.customer AS c JOIN app.orders AS o ON o.customer_id = c.id;
@@ -1000,6 +1007,92 @@
 : string
 | audit
 : string
+| sessions
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+< row
+: string
+| audit
+: string
+| sessions
+: string
+| touched
+: string
+| timestamp with time zone
+: null
+: null
+: null
+: int64 2
+: string
+| now()
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| timestamptz
+: null
+: string
+| NO
+: string
+|
+: string
+|
+< row
+: string
+| audit
+: string
+| sessions
+: string
+| crdb_internal_expiration
+: string
+| timestamp with time zone
+: null
+: null
+: null
+: int64 3
+: string
+| current_timestamp() + '30 days'
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| timestamptz
+: null
+: string
+| YES
+: string
+|
+: string
+|
+< row
+: string
+| audit
+: string
 | tickets
 : string
 | id
@@ -1052,6 +1145,28 @@
 |
 : string
 |
+> query
+|
+| SELECT schema_name, descriptor_name, create_nofks
+| FROM crdb_internal.create_statements
+| WHERE database_name = current_database() AND descriptor_type = 'table' AND create_nofks LIKE '%ON UPDATE%'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| audit
+: string
+| sessions
+: string
+| CREATE TABLE audit.sessions (
+| 	id INT8 NOT NULL,
+| 	touched TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ ON UPDATE now():::TIMESTAMPTZ,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '30 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '30 days':::INTERVAL,
+| 	CONSTRAINT sessions_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '30 days':::INTERVAL, ttl_job_cron = '@daily')
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -1203,6 +1318,20 @@
 : string
 | audit
 : string
+| sessions
+: string
+| sessions_pkey
+: string
+| CREATE UNIQUE INDEX sessions_pkey ON omni_testsyncdatabase.audit.sessions USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX sessions_pkey ON audit.sessions (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| audit
+: string
 | tickets
 : string
 | tickets_pkey
@@ -1341,7 +1470,8 @@
 |
 | 	SELECT tbl.schemaname, tbl.tablename,
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
-| 		obj_description(pc.oid, 'pg_class') AS comment
+| 		obj_description(pc.oid, 'pg_class') AS comment,
+| 		array_to_string(pc.reloptions, ', ') AS options
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -1352,6 +1482,7 @@
 < column "tablename" "NAME"
 < column "estimate" "INT8"
 < column "comment" "TEXT"
+< column "options" "TEXT"
 < row
 : string
 | app
@@ -1360,6 +1491,7 @@
 : int64 0
 : string
 | a customer
+: null
 < row
 : string
 | app
@@ -1368,6 +1500,7 @@
 : int64 0
 : string
 | an order
+: null
 < row
 : string
 | audit
@@ -1375,12 +1508,23 @@
 | events
 : int64 0
 : null
+: null
+< row
+: string
+| audit
+: string
+| sessions
+: int64 0
+: null
+: string
+| ttl='on', ttl_expire_after='30 days':::INTERVAL, ttl_job_cron='@daily'
 < row
 : string
 | audit
 : string
 | tickets
 : int64 0
+: null
 : null
 > query
 |

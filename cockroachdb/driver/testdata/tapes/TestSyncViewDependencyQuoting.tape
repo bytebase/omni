@@ -227,6 +227,16 @@
 |
 > query
 |
+| SELECT schema_name, descriptor_name, create_nofks
+| FROM crdb_internal.create_statements
+| WHERE database_name = current_database() AND descriptor_type = 'table' AND create_nofks LIKE '%ON UPDATE%'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "create_nofks" "TEXT"
+> query
+|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -344,7 +354,8 @@
 |
 | 	SELECT tbl.schemaname, tbl.tablename,
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
-| 		obj_description(pc.oid, 'pg_class') AS comment
+| 		obj_description(pc.oid, 'pg_class') AS comment,
+| 		array_to_string(pc.reloptions, ', ') AS options
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -355,6 +366,7 @@
 < column "tablename" "NAME"
 < column "estimate" "INT8"
 < column "comment" "TEXT"
+< column "options" "TEXT"
 < row
 : string
 | app's
@@ -362,12 +374,14 @@
 | pg_class
 : int64 0
 : null
+: null
 < row
 : string
 | app's
 : string
 | t
 : int64 0
+: null
 : null
 > query
 |

@@ -39,7 +39,8 @@ ok:8d06473c1d98	ok:8d06473c1d98	engine	empty	table/create	CREATE TABLE n (id SER
 42701	42701	engine	empty	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, id INT8)
 42703	42703	engine	empty	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, a INT8 CHECK (missing > 0))
 42703	42703	engine	empty	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, INDEX (missing))
-error	ok:3f3abd0a54d0	engine	empty	table/create	CREATE TABLE n (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '1 day')
+ok:3f3abd0a54d0	ok:3f3abd0a54d0	engine	empty	table/create	CREATE TABLE n (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '1 day')
+ok:8dd4859fd568	ok:8dd4859fd568	engine	empty	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, at TIMESTAMPTZ DEFAULT now() ON UPDATE now())
 3F000	3F000	engine	empty	table/create	CREATE TABLE s.n (id INT8 PRIMARY KEY)
 3F000	3F000	engine	empty	table/create	CREATE TABLE s.u (id INT8 PRIMARY KEY)
 3F000	3F000	engine	empty	table/create	CREATE TABLE missing.n (id INT8 PRIMARY KEY)
@@ -56,6 +57,9 @@ ok:a8bc8cc2745b	ok:a8bc8cc2745b	engine	empty	table/alter	ALTER TABLE IF EXISTS m
 42P01	42P01	engine	empty	table/alter	ALTER TABLE t SET SCHEMA s
 42P01	42P01	engine	empty	table/alter	ALTER TABLE k SET SCHEMA s
 42P01	42P01	engine	empty	table/alter	ALTER TABLE s.u RENAME TO u2
+42P01	42P01	engine	empty	table/alter	ALTER TABLE t SET (ttl_expire_after = '1 day')
+42P01	42P01	engine	empty	table/alter	ALTER TABLE t SET (exclude_data_from_backup = true)
+42P01	42P01	engine	empty	table/alter	ALTER TABLE t RESET (ttl)
 42P01	42P01	engine	empty	table/drop	DROP TABLE t
 42P01	42P01	engine	empty	table/drop	DROP TABLE t CASCADE
 ok:a8bc8cc2745b	ok:a8bc8cc2745b	engine	empty	table/drop	DROP TABLE IF EXISTS t
@@ -118,6 +122,8 @@ ok:a8bc8cc2745b	ok:a8bc8cc2745b	engine	empty	table/drop	DROP TABLE IF EXISTS mis
 42P01	42P01	engine	empty	column/alter	ALTER TABLE t ALTER COLUMN missing TYPE STRING
 42P01	42P01	engine	empty	column/alter	ALTER TABLE t ALTER COLUMN b SET NOT VISIBLE
 42P01	42P01	engine	empty	column/alter	ALTER TABLE t ALTER COLUMN b SET VISIBLE
+42P01	42P01	engine	empty	column/alter	ALTER TABLE t ALTER COLUMN b SET ON UPDATE 'x'
+42P01	42P01	engine	empty	column/alter	ALTER TABLE t ALTER COLUMN b DROP ON UPDATE
 42P01	42P01	engine	empty	column/rename	ALTER TABLE t RENAME COLUMN b TO z
 42P01	42P01	engine	empty	column/rename	ALTER TABLE t RENAME b TO z
 42P01	42P01	engine	empty	column/rename	ALTER TABLE t RENAME COLUMN a TO z
@@ -352,7 +358,8 @@ ok:df487e868514	ok:df487e868514	engine	table	table/create	CREATE TABLE n (id INT
 42701	42701	engine	table	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, id INT8)
 42703	42703	engine	table	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, a INT8 CHECK (missing > 0))
 42703	42703	engine	table	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, INDEX (missing))
-error	ok:58117e5138a4	engine	table	table/create	CREATE TABLE n (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '1 day')
+ok:58117e5138a4	ok:58117e5138a4	engine	table	table/create	CREATE TABLE n (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '1 day')
+ok:f08617c09af5	ok:f08617c09af5	engine	table	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, at TIMESTAMPTZ DEFAULT now() ON UPDATE now())
 3F000	3F000	engine	table	table/create	CREATE TABLE s.n (id INT8 PRIMARY KEY)
 3F000	3F000	engine	table	table/create	CREATE TABLE s.u (id INT8 PRIMARY KEY)
 3F000	3F000	engine	table	table/create	CREATE TABLE missing.n (id INT8 PRIMARY KEY)
@@ -369,6 +376,9 @@ ok:cecca0f41107	ok:cecca0f41107	engine	table	table/alter	ALTER TABLE IF EXISTS m
 3F000	3F000	engine	table	table/alter	ALTER TABLE t SET SCHEMA s
 42P01	42P01	engine	table	table/alter	ALTER TABLE k SET SCHEMA s
 42P01	42P01	engine	table	table/alter	ALTER TABLE s.u RENAME TO u2
+ok:f1d6b0a0c467	ok:f1d6b0a0c467	engine	table	table/alter	ALTER TABLE t SET (ttl_expire_after = '1 day')
+ok:d71710cbbdf6	ok:d71710cbbdf6	engine	table	table/alter	ALTER TABLE t SET (exclude_data_from_backup = true)
+ok:cecca0f41107	ok:cecca0f41107	engine	table	table/alter	ALTER TABLE t RESET (ttl)
 ok:a8bc8cc2745b	ok:a8bc8cc2745b	engine	table	table/drop	DROP TABLE t
 ok:a8bc8cc2745b	ok:a8bc8cc2745b	engine	table	table/drop	DROP TABLE t CASCADE
 ok:a8bc8cc2745b	ok:a8bc8cc2745b	engine	table	table/drop	DROP TABLE IF EXISTS t
@@ -431,6 +441,8 @@ ok:85eea73a925e	ok:85eea73a925e	engine	table	column/alter	ALTER TABLE t ALTER CO
 42703	42703	engine	table	column/alter	ALTER TABLE t ALTER COLUMN missing TYPE STRING
 ok:c156ba48172b	ok:c156ba48172b	engine	table	column/alter	ALTER TABLE t ALTER COLUMN b SET NOT VISIBLE
 ok:cecca0f41107	ok:cecca0f41107	engine	table	column/alter	ALTER TABLE t ALTER COLUMN b SET VISIBLE
+ok:842ac6005a68	ok:842ac6005a68	engine	table	column/alter	ALTER TABLE t ALTER COLUMN b SET ON UPDATE 'x'
+ok:cecca0f41107	ok:cecca0f41107	engine	table	column/alter	ALTER TABLE t ALTER COLUMN b DROP ON UPDATE
 ok:d699da6f151d	ok:d699da6f151d	engine	table	column/rename	ALTER TABLE t RENAME COLUMN b TO z
 ok:d699da6f151d	ok:d699da6f151d	engine	table	column/rename	ALTER TABLE t RENAME b TO z
 ok:94b3f3e5a225	ok:94b3f3e5a225	engine	table	column/rename	ALTER TABLE t RENAME COLUMN a TO z
@@ -665,7 +677,8 @@ ok:aeb878d19caf	ok:aeb878d19caf	engine	objects	table/create	CREATE TABLE n (id I
 42701	42701	engine	objects	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, id INT8)
 42703	42703	engine	objects	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, a INT8 CHECK (missing > 0))
 42703	42703	engine	objects	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, INDEX (missing))
-error	ok:d6d1deac9fbf	engine	objects	table/create	CREATE TABLE n (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '1 day')
+ok:d6d1deac9fbf	ok:d6d1deac9fbf	engine	objects	table/create	CREATE TABLE n (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '1 day')
+ok:cfe49ae03b76	ok:cfe49ae03b76	engine	objects	table/create	CREATE TABLE n (id INT8 PRIMARY KEY, at TIMESTAMPTZ DEFAULT now() ON UPDATE now())
 ok:a6a3396b72d5	ok:a6a3396b72d5	engine	objects	table/create	CREATE TABLE s.n (id INT8 PRIMARY KEY)
 42P07	42P07	engine	objects	table/create	CREATE TABLE s.u (id INT8 PRIMARY KEY)
 3F000	3F000	engine	objects	table/create	CREATE TABLE missing.n (id INT8 PRIMARY KEY)
@@ -682,6 +695,9 @@ ok:dbf557421b83	ok:dbf557421b83	engine	objects	table/alter	ALTER TABLE IF EXISTS
 2BP01	2BP01	engine	objects	table/alter	ALTER TABLE t SET SCHEMA s
 ok:c51a5890bebb	ok:c51a5890bebb	engine	objects	table/alter	ALTER TABLE k SET SCHEMA s
 ok:e07065a95219	ok:e07065a95219	engine	objects	table/alter	ALTER TABLE s.u RENAME TO u2
+ok:405ad17861d6	ok:405ad17861d6	engine	objects	table/alter	ALTER TABLE t SET (ttl_expire_after = '1 day')
+ok	XXUUU	engine	objects	table/alter	ALTER TABLE t SET (exclude_data_from_backup = true)
+ok:dbf557421b83	ok:dbf557421b83	engine	objects	table/alter	ALTER TABLE t RESET (ttl)
 2BP01	2BP01	engine	objects	table/drop	DROP TABLE t
 ok:f35a2a177de7	ok:f35a2a177de7	engine	objects	table/drop	DROP TABLE t CASCADE
 2BP01	2BP01	engine	objects	table/drop	DROP TABLE IF EXISTS t
@@ -744,6 +760,8 @@ ok:88b13a3d715a	ok:88b13a3d715a	engine	objects	column/alter	ALTER TABLE t ALTER 
 42703	42703	engine	objects	column/alter	ALTER TABLE t ALTER COLUMN missing TYPE STRING
 ok:c2dfa2839cc9	ok:c2dfa2839cc9	engine	objects	column/alter	ALTER TABLE t ALTER COLUMN b SET NOT VISIBLE
 ok:dbf557421b83	ok:dbf557421b83	engine	objects	column/alter	ALTER TABLE t ALTER COLUMN b SET VISIBLE
+ok:cf38bdf06f25	ok:cf38bdf06f25	engine	objects	column/alter	ALTER TABLE t ALTER COLUMN b SET ON UPDATE 'x'
+ok:dbf557421b83	ok:dbf557421b83	engine	objects	column/alter	ALTER TABLE t ALTER COLUMN b DROP ON UPDATE
 2BP01	2BP01	engine	objects	column/rename	ALTER TABLE t RENAME COLUMN b TO z
 2BP01	2BP01	engine	objects	column/rename	ALTER TABLE t RENAME b TO z
 2BP01	2BP01	engine	objects	column/rename	ALTER TABLE t RENAME COLUMN a TO z

@@ -41,8 +41,6 @@ func TestLoadSDLRefuses(t *testing.T) {
 		"function twice":     "CREATE FUNCTION f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 1 $$; CREATE FUNCTION f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 2 $$",
 		"not valid":          "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8); ALTER TABLE t ADD CONSTRAINT positive CHECK (a > 0) NOT VALID",
 		"rowid reference":    "CREATE TABLE p (a INT8); CREATE TABLE c (id INT8 PRIMARY KEY, pid INT8 REFERENCES p)",
-		"storage params":     "CREATE TABLE t (id INT8 PRIMARY KEY, expires_at TIMESTAMPTZ) WITH (ttl_expiration_expression = 'expires_at')",
-		"on update":          "CREATE TABLE t (id INT8 PRIMARY KEY, updated TIMESTAMPTZ DEFAULT now() ON UPDATE now())",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := catalog.LoadSDL(sdl)

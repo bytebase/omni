@@ -479,6 +479,48 @@
           ]
         },
         {
+          "name": "sessions",
+          "columns": [
+            {
+              "name": "id",
+              "position": 1,
+              "type": "bigint"
+            },
+            {
+              "name": "touched",
+              "position": 2,
+              "default": "now()",
+              "onUpdate": "now():::TIMESTAMPTZ",
+              "nullable": true,
+              "type": "timestamp with time zone"
+            },
+            {
+              "name": "crdb_internal_expiration",
+              "position": 3,
+              "default": "current_timestamp() + '30 days'",
+              "onUpdate": "current_timestamp():::TIMESTAMPTZ + '30 days':::INTERVAL",
+              "type": "timestamp with time zone",
+              "isInvisible": true
+            }
+          ],
+          "indexes": [
+            {
+              "name": "sessions_pkey",
+              "expressions": [
+                "id"
+              ],
+              "descending": [
+                false
+              ],
+              "type": "btree",
+              "unique": true,
+              "primary": true,
+              "definition": "CREATE UNIQUE INDEX sessions_pkey ON omni_testsyncdatabase.audit.sessions USING btree (id ASC)"
+            }
+          ],
+          "createOptions": "ttl='on', ttl_expire_after='30 days':::INTERVAL, ttl_job_cron='@daily'"
+        },
+        {
           "name": "tickets",
           "columns": [
             {

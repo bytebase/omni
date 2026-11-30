@@ -390,6 +390,7 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadatapb.TableMetadata) {
 	columns, primary, checks := tableShape(table)
 	r.writeCreateTable(buf, schema, table.Name, columns, primary, checks)
+	writeStorageParams(buf, table)
 	buf.WriteString(";\n\n")
 	if table.Owner != "" {
 		fmt.Fprintf(buf, "ALTER TABLE %s.%s OWNER TO %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(table.Owner))
@@ -526,8 +527,20 @@ func (r renderer) writeColumnDefinition(buf *strings.Builder, column *metadatapb
 		buf.WriteString(" DEFAULT ")
 		buf.WriteString(defaultExpression(column.Default))
 	}
+	if column.OnUpdate != "" {
+		buf.WriteString(" ON UPDATE ")
+		buf.WriteString(defaultExpression(column.OnUpdate))
+	}
 	if !column.Nullable {
 		buf.WriteString(" NOT NULL")
+	}
+}
+
+// writeStorageParams writes a table's storage parameters, row-level TTL among
+// them, which the sync keeps in CreateOptions as CockroachDB lists them.
+func writeStorageParams(buf *strings.Builder, table *metadatapb.TableMetadata) {
+	if table.CreateOptions != "" {
+		fmt.Fprintf(buf, " WITH (%s)", table.CreateOptions)
 	}
 }
 

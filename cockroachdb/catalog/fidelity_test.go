@@ -135,6 +135,16 @@ CREATE MATERIALIZED VIEW fid_routines.m_renamed (item_count) AS SELECT count(*) 
 `,
 		},
 		{
+			name: "storage-on-update",
+			sql: `CREATE SCHEMA fid_store;
+CREATE TABLE fid_store.expiring (id INT8 PRIMARY KEY, created TIMESTAMPTZ NOT NULL DEFAULT now()) WITH (ttl_expire_after = '3 days', ttl_job_cron = '@daily');
+CREATE TABLE fid_store.expires_at (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expiration_expression = 'expires', ttl_select_batch_size = 100);
+CREATE TABLE fid_store.tuned (id INT8 PRIMARY KEY) WITH (sql_stats_automatic_collection_enabled = false, exclude_data_from_backup = true);
+CREATE TABLE fid_store.touched (id INT8 PRIMARY KEY, at TIMESTAMPTZ DEFAULT now() ON UPDATE now(), n INT8 ON UPDATE 0, s STRING ON UPDATE 'it''s');
+COMMENT ON TABLE fid_store.touched IS 'reads ON UPDATE';
+`,
+		},
+		{
 			name: "cross-schema",
 			sql: `CREATE SCHEMA fid_a;
 CREATE SCHEMA "Fid Mixed";
