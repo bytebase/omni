@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"errors"
+	"math"
 	"net"
 	"slices"
 	"strings"
@@ -449,7 +450,7 @@ func TestSessionTimestampZonePrecisionAndTimetz(t *testing.T) {
 	if row[2].Kind != driver.Timestamp || row[2].Precision != 6 || row[2].Time.Location() != time.UTC {
 		t.Fatalf("ts_default = %+v", row[2])
 	}
-	if got := FormatTimestamp(row[3].Time, true); got != "10000-01-01 08:00:00+08:00" {
+	if got := FormatTimestamp(row[3].Time, true); got != "10000-01-01 08:00:00+08" {
 		t.Fatalf("tz_far formatted = %q", got)
 	}
 	if got := FormatTimestamp(row[4].Time, false); got != "0001-12-31 15:00:00 BC" {
@@ -457,6 +458,67 @@ func TestSessionTimestampZonePrecisionAndTimetz(t *testing.T) {
 	}
 	if row[5].Kind != driver.String || row[5].String != "12:34:56.123000+08" {
 		t.Fatalf("timetz = %+v, want zero-padded 12:34:56.123000+08", row[5])
+	}
+}
+
+// TestSessionDateAndRealMatchPsql reads DATE and REAL cells from the server's
+// text representation and holds them to what psql prints for the same values.
+func TestSessionDateAndRealMatchPsql(t *testing.T) {
+	ws := startWireServer(t, "UTC", func(_ uint32, _ string, _ [][]byte) wireReply {
+		return wireReply{
+			fields: []pgproto3.FieldDescription{
+				{Name: []byte("d_bc"), DataTypeOID: pgtype.DateOID, TypeModifier: -1},
+				{Name: []byte("d_ad"), DataTypeOID: pgtype.DateOID, TypeModifier: -1},
+				{Name: []byte("r"), DataTypeOID: pgtype.Float4OID, TypeModifier: -1},
+				{Name: []byte("r_pi"), DataTypeOID: pgtype.Float4OID, TypeModifier: -1},
+				{Name: []byte("r_nan"), DataTypeOID: pgtype.Float4OID, TypeModifier: -1},
+				{Name: []byte("d"), DataTypeOID: pgtype.Float8OID, TypeModifier: -1},
+			},
+			rows: [][][]byte{{
+				[]byte("0044-03-15 BC"),
+				[]byte("0001-01-01"),
+				[]byte("0.1"),
+				[]byte("3.14159"),
+				[]byte("NaN"),
+				[]byte("0.1"),
+			}},
+			tags: []string{"SELECT 1"},
+		}
+	})
+
+	d, err := Open(context.Background(), ws.config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	sess, err := d.Session(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+
+	results, err := sess.Query(context.Background(), "SELECT 1;", driver.QueryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := results[0].Rows[0]
+	if row[0].Kind != driver.String || row[0].String != "0044-03-15 BC" {
+		t.Errorf("d_bc = %+v, want 0044-03-15 BC", row[0])
+	}
+	if row[1].Kind != driver.String || row[1].String != "0001-01-01" {
+		t.Errorf("d_ad = %+v, want 0001-01-01", row[1])
+	}
+	if row[2].Kind != driver.Float64 || row[2].Float64 != 0.1 {
+		t.Errorf("r = %+v, want 0.1", row[2])
+	}
+	if row[3].Kind != driver.Float64 || row[3].Float64 != 3.14159 {
+		t.Errorf("r_pi = %+v, want 3.14159", row[3])
+	}
+	if row[4].Kind != driver.Float64 || !math.IsNaN(row[4].Float64) {
+		t.Errorf("r_nan = %+v, want NaN", row[4])
+	}
+	if row[5].Kind != driver.Float64 || row[5].Float64 != 0.1 {
+		t.Errorf("d = %+v, want 0.1", row[5])
 	}
 }
 

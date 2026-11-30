@@ -211,6 +211,20 @@ func TestConvertValue(t *testing.T) {
 			want:     driver.Value{Kind: driver.String, String: "2026-03-04"},
 		},
 		{
+			name:     "a BC date keeps its era",
+			typeName: "DATE",
+			meta:     columnMeta{databaseTypeName: "DATE"},
+			value:    &pgtype.Date{Time: time.Date(-43, 3, 15, 0, 0, 0, 0, time.UTC), Valid: true},
+			want:     driver.Value{Kind: driver.String, String: "0044-03-15 BC"},
+		},
+		{
+			name:     "a REAL keeps the digits the server prints",
+			typeName: "FLOAT4",
+			meta:     columnMeta{databaseTypeName: "FLOAT4"},
+			value:    &sql.NullFloat64{Float64: float64(float32(0.1)), Valid: true},
+			want:     driver.Value{Kind: driver.Float64, Float64: 0.1},
+		},
+		{
 			name:     "an infinite date",
 			typeName: "DATE",
 			meta:     columnMeta{databaseTypeName: "DATE"},
@@ -278,6 +292,7 @@ func TestPadZeroes(t *testing.T) {
 		{raw: "12:34:56.123+02:00", acc: 6, want: "12:34:56.123000+02:00"},
 		{raw: "12:34:56.123-02:00", acc: 6, want: "12:34:56.123000-02:00"},
 		{raw: "-00:02:45.25", acc: 6, want: "-00:02:45.250000"},
+		{raw: "-1 days +00:00:01.5", acc: 6, want: "-1 days +00:00:01.500000"},
 	} {
 		if got := padZeroes(tc.raw, tc.acc); got != tc.want {
 			t.Errorf("padZeroes(%q, %d) = %q, want %q", tc.raw, tc.acc, got, tc.want)

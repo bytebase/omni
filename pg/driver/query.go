@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -341,6 +342,9 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any, locati
 		}
 	case *sql.NullFloat64:
 		if raw.Valid {
+			if typeName == "FLOAT4" {
+				return driver.Value{Kind: driver.Float64, Float64: shortestFloat32(raw.Float64)}
+			}
 			return driver.Value{Kind: driver.Float64, Float64: raw.Float64}
 		}
 	case *pgtype.Date:
@@ -349,7 +353,7 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any, locati
 				return driver.Value{Kind: driver.String, String: raw.InfinityModifier.String()}
 			}
 			if typeName == "DATE" {
-				return driver.Value{Kind: driver.String, String: raw.Time.Format(time.DateOnly)}
+				return driver.Value{Kind: driver.String, String: formatDate(raw.Time)}
 			}
 		}
 	case *pgtype.Timestamptz:
@@ -371,20 +375,60 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any, locati
 }
 
 // FormatTimestamp renders t in PostgreSQL's text representation: a space
-// separator, no zone for timestamp without time zone, and a " BC" suffix for
-// years before 1 AD (Go year 0 is 1 BC).
+// separator, no zone for timestamp without time zone, the offset as psql prints
+// it (+08, +05:30, -04:56:02), and a " BC" suffix for years before 1 AD.
 func FormatTimestamp(t time.Time, withZone bool) string {
-	year := t.Year()
-	suffix := ""
-	if year <= 0 {
-		year = 1 - year
-		suffix = " BC"
-	}
-	s := fmt.Sprintf("%04d-%s", year, t.Format("01-02 15:04:05.999999999"))
+	date, suffix := splitEra(t)
+	s := date + t.Format(" 15:04:05.999999999")
 	if withZone {
-		s += t.Format("-07:00")
+		s += formatOffset(t)
 	}
 	return s + suffix
+}
+
+// formatDate renders a finite DATE in PostgreSQL's text representation.
+func formatDate(t time.Time) string {
+	date, suffix := splitEra(t)
+	return date + suffix
+}
+
+// splitEra returns t's date with a year PostgreSQL would print and the era
+// suffix that goes at the end of the value; Go's year 0 is 1 BC.
+func splitEra(t time.Time) (string, string) {
+	year, suffix := t.Year(), ""
+	if year <= 0 {
+		year, suffix = 1-year, " BC"
+	}
+	return fmt.Sprintf("%04d-%s", year, t.Format("01-02")), suffix
+}
+
+// formatOffset renders t's UTC offset with minutes and seconds only when they
+// are not zero, as PostgreSQL does.
+func formatOffset(t time.Time) string {
+	_, offset := t.Zone()
+	sign := '+'
+	if offset < 0 {
+		sign, offset = '-', -offset
+	}
+	s := fmt.Sprintf("%c%02d", sign, offset/3600)
+	if offset%3600 != 0 {
+		s += fmt.Sprintf(":%02d", offset/60%60)
+	}
+	if offset%60 != 0 {
+		s += fmt.Sprintf(":%02d", offset%60)
+	}
+	return s
+}
+
+// shortestFloat32 returns the float64 nearest the shortest decimal that
+// identifies a REAL value, which is what PostgreSQL prints for it; pgx widens a
+// REAL to float64 exactly, so 0.1 would otherwise read 0.10000000149011612.
+func shortestFloat32(f float64) float64 {
+	shortest, err := strconv.ParseFloat(strconv.FormatFloat(f, 'g', -1, 32), 64)
+	if err != nil {
+		return f
+	}
+	return shortest
 }
 
 // padZeroes pads the fractional seconds of a TIME, TIMETZ or INTERVAL text
@@ -394,16 +438,11 @@ func padZeroes(rawStr string, acc int) string {
 	if dotIndex < 0 {
 		return rawStr
 	}
+	// A sign after the fraction starts a TIMETZ offset; one before it is part of
+	// an INTERVAL ("-1 days +00:00:01.5").
 	endIndex := len(rawStr)
-	if plusIndex := strings.Index(rawStr, "+"); plusIndex >= 0 {
-		endIndex = plusIndex
-	} else if minusIndex := strings.Index(rawStr, "-"); minusIndex >= 0 {
-		if minusIndex > dotIndex {
-			endIndex = minusIndex
-		}
-	}
-	if endIndex <= dotIndex {
-		return rawStr
+	if zoneIndex := strings.IndexAny(rawStr[dotIndex:], "+-"); zoneIndex >= 0 {
+		endIndex = dotIndex + zoneIndex
 	}
 	decimalPart := rawStr[dotIndex+1 : endIndex]
 	if len(decimalPart) < acc {
