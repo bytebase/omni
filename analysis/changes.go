@@ -38,6 +38,10 @@ type StatementChanges struct {
 type DMLStatement struct {
 	// Text is the statement as the caller runs it.
 	Text string
+	// Shape is Text's StatementShape under the engine's lexical rules, so
+	// statements with one Shape and SearchPath differ only in literals,
+	// spacing, and comments.
+	Shape string
 	// SearchPath is the search path the statement runs under when an earlier
 	// statement changed it, and nil when it runs under the initial one.
 	SearchPath []string
@@ -59,7 +63,11 @@ type Changes struct {
 // ChangeRequest is a script whose changes are extracted.
 type ChangeRequest struct {
 	DefaultDatabase string
-	DefaultSchema   string
+	// DefaultSchema pins the schema unqualified names resolve in; empty leaves
+	// it to the engine: the synced search path (PostgreSQL, CockroachDB), public
+	// (Redshift), or dbo (SQL Server). Oracle resolves them in the default
+	// database, its schema, and the MySQL family has no schemas.
+	DefaultSchema string
 	// Database is the default database's synced metadata, or nil when it is
 	// not synced.
 	Database *Database

@@ -353,8 +353,19 @@ func TestEngineExtractChangesResolveInTheDefaultDatabaseAndSchema(t *testing.T) 
 	if !reflect.DeepEqual(changes.Resources, want) || changes.DMLCount != 1 || changes.InsertCount != 2 {
 		t.Fatalf("changes = %+v", changes)
 	}
-	if !reflect.DeepEqual(changes.DMLStatements, []analysis.DMLStatement{{Text: "UPDATE t SET a = 1;"}}) {
+	if !reflect.DeepEqual(changes.DMLStatements, []analysis.DMLStatement{{Text: "UPDATE t SET a = 1;", Shape: "UPDATE t SET a=?;"}}) {
 		t.Fatalf("DML statements = %+v", changes.DMLStatements)
+	}
+}
+
+func TestEngineExtractChangesResolveUnpinnedSchemaInDbo(t *testing.T) {
+	changes, err := Engine.ExtractChanges(analysis.ChangeRequest{DefaultDatabase: "db"}, mssqlChangeStatements(t, "UPDATE t SET a = 1;\nGO\nDELETE FROM s2.t2;"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []analysis.ChangedResource{{Database: "db", Schema: "dbo", Table: "t"}, {Database: "db", Schema: "s2", Table: "t2"}}
+	if !reflect.DeepEqual(changes.Resources, want) {
+		t.Fatalf("resources = %+v", changes.Resources)
 	}
 }
 
