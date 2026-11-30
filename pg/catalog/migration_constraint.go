@@ -36,6 +36,16 @@ func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						}
 					}
 				}
+				// CREATE TABLE declares neither an exclusion constraint nor a
+				// CHECK that is NOT VALID.
+				for _, con := range to.ConstraintsOf(rel.To.OID) {
+					if con.ConParentID != 0 {
+						continue
+					}
+					if con.Type == ConstraintExclude || con.Type == ConstraintCheck && !con.Validated && con.ConIsLocal {
+						ops = append(ops, buildAddConstraintOp(to, rel.SchemaName, rel.Name, con))
+					}
+				}
 			}
 		}
 	}
@@ -359,6 +369,9 @@ func formatExcludeConstraintExpr(c *Catalog, con *Constraint) string {
 	if len(con.IncludeColumns) > 0 {
 		incNames := resolveAttnumsToNames(c, con.RelOID, con.IncludeColumns)
 		expr += fmt.Sprintf(" INCLUDE (%s)", joinQuoted(incNames))
+	}
+	if backing != nil && backing.WhereClause != "" {
+		expr += " WHERE (" + backing.WhereClause + ")"
 	}
 	if con.Deferrable {
 		expr += " DEFERRABLE"

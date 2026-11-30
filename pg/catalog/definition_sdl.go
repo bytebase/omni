@@ -1146,6 +1146,9 @@ func writeViewSDL(out io.Writer, schemaName string, view *metadatapb.ViewMetadat
 	definition := strings.TrimSpace(view.Definition)
 	// Remove trailing semicolon if present
 	definition = strings.TrimSuffix(definition, ";")
+	if view.CheckOption != "" {
+		definition += "\n  WITH " + view.CheckOption + " CHECK OPTION"
+	}
 
 	_, err := io.WriteString(out, definition)
 	return err

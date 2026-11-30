@@ -4938,6 +4938,11 @@ func unloadableChanges(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata, sour
 		if newObjects[key] == nil && (standIns[key] || sourceDrops[key].Type != "" || (oldParents[key] != "" && newObjects[oldParents[key]] == nil)) {
 			continue
 		}
+		// An extension's member changes only with its extension, which the
+		// migration creates or drops, so a bundled script's missing member is moot.
+		if extensionMember(oldObjects[key], newObjects[key]) {
+			continue
+		}
 		if !proto.Equal(oldObjects[key], newObjects[key]) {
 			changed = append(changed, key+": "+err.Error())
 		}
@@ -4947,6 +4952,23 @@ func unloadableChanges(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata, sour
 	}
 	slices.Sort(changed)
 	return fmt.Errorf("cannot generate a migration for objects whose definitions could not be loaded: %s", strings.Join(changed, "; "))
+}
+
+// extensionMember reports whether each side that has the object marks it as
+// an extension's.
+func extensionMember(sides ...proto.Message) bool {
+	member := false
+	for _, m := range sides {
+		if m == nil {
+			continue
+		}
+		o, ok := m.(interface{ GetSkipDump() bool })
+		if !ok || !o.GetSkipDump() {
+			return false
+		}
+		member = true
+	}
+	return member
 }
 
 func snapshotObjects(meta *metadatapb.DatabaseSchemaMetadata) map[string]proto.Message {
@@ -5127,9 +5149,10 @@ func sourceOnlyMissingDrops(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata,
 	if len(missing) == 0 {
 		return drops
 	}
-	newObjects := snapshotObjects(newMeta)
+	oldObjects, newObjects := snapshotObjects(oldMeta), snapshotObjects(newMeta)
 	add := func(key string, op MigrationOp) {
-		if !missing[key] || newObjects[key] != nil {
+		// DROP EXTENSION drops its members; the server refuses to drop one alone.
+		if !missing[key] || newObjects[key] != nil || extensionMember(oldObjects[key]) {
 			return
 		}
 		op.Phase = PhasePre

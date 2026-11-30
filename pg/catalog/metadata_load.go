@@ -939,6 +939,12 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 			View:  &nodes.RangeVar{Schemaname: o.schema, Relname: o.name, Relpersistence: 'p'},
 			Query: o.body,
 		}
+		switch strings.ToUpper(o.view.GetCheckOption()) {
+		case "LOCAL":
+			stmt.WithCheckOption = 1
+		case "CASCADED":
+			stmt.WithCheckOption = 2
+		}
 		// The view's columns take the names the sync read, as a column list
 		// gives them: CockroachDB stores CREATE VIEW v (a, b) AS SELECT x, y
 		// with the definition alone, which names x and y. A list that does

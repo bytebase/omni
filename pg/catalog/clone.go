@@ -151,6 +151,7 @@ func (c *Catalog) Clone() *Catalog {
 				pi.KeyAttNums = make([]int16, len(r.PartitionInfo.KeyAttNums))
 				copy(pi.KeyAttNums, r.PartitionInfo.KeyAttNums)
 			}
+			pi.KeyExprs = slices.Clone(r.PartitionInfo.KeyExprs)
 			cr.PartitionInfo = &pi
 		}
 		// PartitionBound: deep copy if non-nil.

@@ -1057,6 +1057,8 @@ SELECT
 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
+	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
+		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
 	a.attnum AS ordinal_position,
 	%s AS column_default,
 	%s AS generation_kind,
@@ -1099,9 +1101,9 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 	for rows.Next() {
 		column := &metadatapb.ColumnMetadata{}
 		var schemaName, tableName, nullable, generationKind string
-		var characterMaxLength, numericPrecision, numericScale, datetimePrecision, defaultStr, generationExpression, collation, collationSchema, udtSchema, udtName, identityGeneration, comment sql.NullString
+		var characterMaxLength, numericPrecision, numericScale, datetimePrecision, intervalType, defaultStr, generationExpression, collation, collationSchema, udtSchema, udtName, identityGeneration, comment sql.NullString
 		var columnOptions string
-		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &datetimePrecision, &column.Position, &defaultStr, &generationKind, &generationExpression, &nullable, &collation, &collationSchema, &udtSchema, &udtName, &identityGeneration, &comment, &columnOptions); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &datetimePrecision, &intervalType, &column.Position, &defaultStr, &generationKind, &generationExpression, &nullable, &collation, &collationSchema, &udtSchema, &udtName, &identityGeneration, &comment, &columnOptions); err != nil {
 			return nil, err
 		}
 		options, err := decodeOptionList(columnOptions)
@@ -1176,6 +1178,11 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 					// For plain "time" or "timestamp"
 					column.Type = fmt.Sprintf("%s(%s)", column.Type, datetimePrecision.String)
 				}
+			}
+		case "interval":
+			// Its fields and precision, as in interval day to second(3).
+			if intervalType.Valid {
+				column.Type = intervalType.String
 			}
 		default:
 			// Keep the type as is
@@ -1276,7 +1283,8 @@ func getMaterializedViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Colu
 }
 
 var listViewQuery = `
-SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid)
+SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
+	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
 FROM pg_catalog.pg_views v
 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'` + fmt.Sprintf(`
@@ -1299,10 +1307,11 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 		view := &metadatapb.ViewMetadata{}
 		var oid int
 		var schemaName string
-		var def, comment sql.NullString
-		if err := rows.Scan(&oid, &schemaName, &view.Name, &def, &comment); err != nil {
+		var def, comment, checkOption sql.NullString
+		if err := rows.Scan(&oid, &schemaName, &view.Name, &def, &comment, &checkOption); err != nil {
 			return nil, nil, err
 		}
+		view.CheckOption = checkOption.String
 		// Skip system views.
 		if pganalysis.IsSystemView(view.Name) {
 			continue
@@ -1617,10 +1626,11 @@ func getEnumTypes(txn *sql.Tx, extensionDepend map[int]bool) (map[string][]*meta
 		pt.typname as enum_name,
 		pe.enumlabel as enum_value,
 		pg_catalog.obj_description(pt.oid) as enum_comment
-	FROM pg_enum as pe
-		LEFT JOIN pg_type as pt ON pe.enumtypid = pt.oid
-		LEFT JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
-	WHERE pn.nspname NOT IN (%s)
+	FROM pg_type as pt
+		JOIN pg_namespace as pn ON pt.typnamespace = pn.oid
+		LEFT JOIN pg_enum as pe ON pe.enumtypid = pt.oid
+	WHERE pt.typtype = 'e'
+	  AND pn.nspname NOT IN (%s)
 	  AND pn.nspname NOT LIKE 'pg_temp%%'
 	  AND pn.nspname NOT LIKE 'pg_toast%%'
 	ORDER BY pn.nspname, pt.typname, pe.enumsortorder;`
@@ -1638,8 +1648,8 @@ func getEnumTypes(txn *sql.Tx, extensionDepend map[int]bool) (map[string][]*meta
 	var currentEnumValues []string
 	for rows.Next() {
 		var oid int
-		var schemaName, enumName, enumValue string
-		var comment sql.NullString
+		var schemaName, enumName string
+		var enumValue, comment sql.NullString
 		if err := rows.Scan(&oid, &schemaName, &enumName, &enumValue, &comment); err != nil {
 			return nil, err
 		}
@@ -1663,7 +1673,10 @@ func getEnumTypes(txn *sql.Tx, extensionDepend map[int]bool) (map[string][]*meta
 			}
 			currentSkipDump = extensionDepend[oid]
 		}
-		currentEnumValues = append(currentEnumValues, enumValue)
+		// An enum created with no labels has none to read.
+		if enumValue.Valid {
+			currentEnumValues = append(currentEnumValues, enumValue.String)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -2153,7 +2166,11 @@ SELECT
         ) THEN true
         ELSE false
     END as is_constraint,
-    obj_description(i.oid) as comment,
+    -- A primary key's or unique constraint's comment is the constraint's.
+    COALESCE(
+        (SELECT obj_description(c.oid, 'pg_constraint') FROM pg_constraint c
+         WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
+        obj_description(i.oid)) as comment,
     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
     ix.indoption as index_options
 FROM pg_class i

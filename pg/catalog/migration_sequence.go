@@ -35,7 +35,7 @@ func generateSequenceDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				Priority:      PrioritySequence,
 			})
 			if owner := sequenceOwner(to, entry.To); owner != "" {
-				ops = append(ops, sequenceOwnedByOp(entry.SchemaName, entry.To, owner, PhasePost))
+				ops = append(ops, sequenceOwnedByOps(to, entry.SchemaName, entry.To, owner)...)
 			}
 
 		case DiffDrop:
@@ -104,7 +104,7 @@ func generateSequenceDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					Priority:      PrioritySequence,
 				})
 				if toOwner != "" {
-					ops = append(ops, sequenceOwnedByOp(entry.SchemaName, entry.To, toOwner, PhasePost))
+					ops = append(ops, sequenceOwnedByOps(to, entry.SchemaName, entry.To, toOwner)...)
 				}
 				// Unchanged grants make no diff, so give them back.
 				ops = append(ops, restoreGrantOps(to, 's', entry.To.OID)...)
@@ -117,7 +117,7 @@ func generateSequenceDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					ops = append(ops, sequenceOwnedByOp(entry.SchemaName, entry.From, "NONE", PhasePre))
 				}
 				if toOwner != "" {
-					ops = append(ops, sequenceOwnedByOp(entry.SchemaName, entry.To, toOwner, PhasePost))
+					ops = append(ops, sequenceOwnedByOps(to, entry.SchemaName, entry.To, toOwner)...)
 				}
 			}
 			if fromPers != toPers {
@@ -154,7 +154,7 @@ func generateSequenceDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	}
 
 	// Deterministic ordering: drops first, then creates, then alters; within each group by (schema, name).
-	sort.Slice(ops, func(i, j int) bool {
+	sort.SliceStable(ops, func(i, j int) bool {
 		oi, oj := seqOpOrder(ops[i].Type), seqOpOrder(ops[j].Type)
 		if oi != oj {
 			return oi < oj
@@ -235,6 +235,23 @@ func sequenceOwnedByOp(schemaName string, seq *Sequence, owner string, phase Mig
 		ObjOID:        seq.OID,
 		Priority:      PrioritySequence,
 	}
+}
+
+// sequenceOwnedByOps links seq to the column that owns it, after giving seq
+// that column's table owner when the migration sets one: PostgreSQL refuses an
+// owned sequence whose owner differs from its table's.
+func sequenceOwnedByOps(to *Catalog, schemaName string, seq *Sequence, owner string) []MigrationOp {
+	ownedBy := sequenceOwnedByOp(schemaName, seq, owner, PhasePost)
+	rel := to.GetRelationByOID(seq.OwnerRelOID)
+	if rel == nil || rel.Schema == nil {
+		return []MigrationOp{ownedBy}
+	}
+	if _, ok := buildTableOwnerOp(rel.Schema.Name, rel.Name, rel); !ok {
+		return []MigrationOp{ownedBy}
+	}
+	setOwner := ownedBy
+	setOwner.SQL = fmt.Sprintf("ALTER SEQUENCE %s OWNER TO %s", formatSequenceTargetName(schemaName, seq), quoteIdentifier(rel.OwnerName))
+	return []MigrationOp{setOwner, ownedBy}
 }
 
 // seqOpOrder returns a sort key: drops < creates < alters.
