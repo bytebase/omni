@@ -1,9 +1,11 @@
 package analysis
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/cockroachdb/internal/testcontainer"
 )
 
 func TestCreateDatabase(t *testing.T) {
@@ -39,5 +41,27 @@ func TestCheckCreateDatabase(t *testing.T) {
 		if got != tt.wantErr {
 			t.Errorf("CheckCreateDatabase(%+v) = %q, want %q", tt.request, got, tt.wantErr)
 		}
+	}
+}
+
+// TestCreateDatabaseOnEngine runs the script on the pinned server and reads
+// back the database it created.
+func TestCreateDatabaseOnEngine(t *testing.T) {
+	db := testcontainer.Open(t)
+	if _, err := db.Exec("CREATE ROLE created_owner"); err != nil {
+		t.Fatal(err)
+	}
+	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: "created", CharacterSet: "UTF8", Owner: "created_owner"})
+	for _, statement := range strings.Split(script, "\n") {
+		if _, err := db.Exec(statement); err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+	}
+	var owner string
+	if err := db.QueryRow("SELECT owner FROM [SHOW DATABASES] WHERE database_name = 'created'").Scan(&owner); err != nil {
+		t.Fatal(err)
+	}
+	if owner != "created_owner" {
+		t.Errorf("created database has owner %q", owner)
 	}
 }

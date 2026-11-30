@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/clickhouse/internal/testcontainer"
 )
 
 func TestCreateDatabase(t *testing.T) {
@@ -40,5 +41,22 @@ func TestCheckCreateDatabase(t *testing.T) {
 		if got != tt.wantErr {
 			t.Errorf("CheckCreateDatabase(%+v) = %q, want %q", tt.request, got, tt.wantErr)
 		}
+	}
+}
+
+// TestCreateDatabaseOnEngine runs the script on the pinned server and reads
+// back the database it created.
+func TestCreateDatabaseOnEngine(t *testing.T) {
+	db := testcontainer.Open(t)
+	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: "created"})
+	if _, err := db.Exec(script); err != nil {
+		t.Fatalf("%s: %v", script, err)
+	}
+	var count uint64
+	if err := db.QueryRow("SELECT count() FROM system.databases WHERE name = 'created'").Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Errorf("found %d databases named created", count)
 	}
 }

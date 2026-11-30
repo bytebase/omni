@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/mysql/internal/testcontainer"
 )
 
 func TestCreateDatabase(t *testing.T) {
@@ -40,5 +41,22 @@ func TestCheckCreateDatabase(t *testing.T) {
 		if got != tt.wantErr {
 			t.Errorf("CheckCreateDatabase(%+v) = %q, want %q", tt.request, got, tt.wantErr)
 		}
+	}
+}
+
+// TestCreateDatabaseOnEngine runs the script on the pinned server and reads
+// back the database it created.
+func TestCreateDatabaseOnEngine(t *testing.T) {
+	db := testcontainer.OpenEmpty(t)
+	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: "created", CharacterSet: "latin1", Collation: "latin1_bin"})
+	if _, err := db.Exec(script); err != nil {
+		t.Fatalf("%s: %v", script, err)
+	}
+	var charset, collation string
+	if err := db.QueryRow("SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'created'").Scan(&charset, &collation); err != nil {
+		t.Fatal(err)
+	}
+	if charset != "latin1" || collation != "latin1_bin" {
+		t.Errorf("created database has character set %q, collation %q", charset, collation)
 	}
 }
