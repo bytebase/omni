@@ -100,6 +100,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 	tblCharsetExplicit := false
 	tblCollationExplicit := false
 	ttlEnableSet := false
+	// A table that names no placement policy takes its database's, which
+	// SHOW CREATE TABLE then states; a temporary table takes none.
+	if !stmt.Temporary && !stmt.Global {
+		tbl.PlacementPolicy = db.PlacementPolicy
+	}
 	for _, opt := range stmt.Options {
 		switch toLower(opt.Name) {
 		case "engine":
@@ -2033,6 +2038,15 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 		KeyBlockSize: srcTbl.KeyBlockSize,
 		Compression:  srcTbl.Compression,
 		Temporary:    stmt.Temporary,
+		// LIKE copies TiDB's table options, not the database's placement.
+		ShardRowIDBits:  srcTbl.ShardRowIDBits,
+		PreSplitRegions: srcTbl.PreSplitRegions,
+		AutoIDCache:     srcTbl.AutoIDCache,
+		PlacementPolicy: srcTbl.PlacementPolicy,
+		TTLColumn:       srcTbl.TTLColumn,
+		TTLInterval:     srcTbl.TTLInterval,
+		TTLEnable:       srcTbl.TTLEnable,
+		TTLJobInterval:  srcTbl.TTLJobInterval,
 		// CREATE GLOBAL TEMPORARY TABLE ... LIKE t carries its own ON COMMIT,
 		// so these come from the statement and not from the source table.
 		GlobalTemporary: stmt.Global,
@@ -2052,6 +2066,10 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 			Collation:     srcCol.Collation,
 			Comment:       srcCol.Comment,
 			OnUpdate:      srcCol.OnUpdate,
+
+			AutoRandom:          srcCol.AutoRandom,
+			AutoRandomShardBits: srcCol.AutoRandomShardBits,
+			AutoRandomRangeBits: srcCol.AutoRandomRangeBits,
 		}
 		if srcCol.Default != nil {
 			def := *srcCol.Default
@@ -2162,6 +2180,13 @@ func extractTTLParts(val string) (string, string, error) {
 		// Shape: <col> + INTERVAL <n> <unit>
 		if e.Op == nodes.BinOpAdd {
 			if col, ok := ttlColumnName(e.Left); ok {
+				// TiDB stores a string interval with the connection's
+				// charset introducer: INTERVAL _utf8mb4'1' DAY.
+				if iv, ok := e.Right.(*nodes.IntervalExpr); ok {
+					if s, ok := iv.Value.(*nodes.StringLit); ok && s.Charset == "" {
+						s.Charset = "_utf8mb4"
+					}
+				}
 				return col, deparse.Deparse(e.Right), nil
 			}
 		}

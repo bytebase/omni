@@ -28,8 +28,9 @@ import (
 //
 // Some changes TiDB cannot make in place: a clustered primary key, AUTO_RANDOM
 // and AUTO_INCREMENT added or removed, a stored generated column, a column
-// another generated column reads, a narrower charset. The plan still states
-// them, and the op carries a Warning; TiDB refuses the statement.
+// another generated column reads, a narrower charset, PRE_SPLIT_REGIONS, and
+// AUTO_ID_CACHE to or from 1. The plan still states them, and the op carries
+// a Warning; TiDB refuses the statement.
 func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	plan := &MigrationPlan{}
 	if diff == nil || diff.IsEmpty() {

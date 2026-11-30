@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/tidb/catalog"
 	"github.com/bytebase/omni/tidb/internal/testcontainer"
 )
 
@@ -429,3 +431,199 @@ CREATE TABLE p_quoted (` + "`a,b`" + ` INT, c INT) PARTITION BY KEY (` + "`a,b`"
 		t.Errorf("restored TiDB database differs from source (-source +restored):\n%s", diff)
 	}
 }
+
+// TestTableOptionsRoundTrip holds TiDB's own table options (TTL, AUTO_ID_CACHE,
+// AUTO_RANDOM, SHARD_ROW_ID_BITS, PRE_SPLIT_REGIONS, PLACEMENT POLICY) to the
+// server on each path a schema takes: a synced snapshot dumps and restores to
+// the same schema, the catalog Exec builds from the script is the snapshot's
+// schema, and the migration from one snapshot to the other, applied, stores
+// what the other stores. A pair TiDB cannot migrate in place names the
+// warning the refused statement carries.
+func TestTableOptionsRoundTrip(t *testing.T) {
+	const policies = "CREATE PLACEMENT POLICY p1 FOLLOWERS=1; CREATE PLACEMENT POLICY p2 FOLLOWERS=2"
+	const ttl = "CREATE TABLE t (id int PRIMARY KEY, ts datetime, ts2 datetime)"
+	const autoInc = "CREATE TABLE t (id bigint AUTO_INCREMENT PRIMARY KEY)"
+	const options = "CREATE TABLE s (id bigint AUTO_INCREMENT, ts datetime, PRIMARY KEY (id) NONCLUSTERED) SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 AUTO_ID_CACHE=100 PLACEMENT POLICY=p2 TTL = ts + INTERVAL '1' DAY TTL_ENABLE='OFF' TTL_JOB_INTERVAL='3h'"
+	pairs := []struct{ name, a, b, refused string }{
+		{name: "ttl added", a: ttl, b: ttl + " TTL = ts + INTERVAL 1 DAY"},
+		{name: "ttl removed", a: ttl + " TTL = ts + INTERVAL 1 DAY TTL_ENABLE = 'OFF' TTL_JOB_INTERVAL = '3h'", b: ttl},
+		{name: "ttl interval", a: ttl + " TTL = ts + INTERVAL 1 DAY", b: ttl + " TTL = ts + INTERVAL 12 HOUR"},
+		{name: "ttl string interval", a: ttl, b: ttl + " TTL = ts + INTERVAL '1 2' DAY_HOUR"},
+		{name: "ttl disabled", a: ttl + " TTL = ts + INTERVAL 1 DAY", b: ttl + " TTL = ts + INTERVAL 1 DAY TTL_ENABLE = 'OFF'"},
+		{name: "ttl enabled", a: ttl + " TTL = ts + INTERVAL 1 DAY TTL_ENABLE = 'OFF'", b: ttl + " TTL = ts + INTERVAL 1 DAY"},
+		{name: "ttl job interval", a: ttl + " TTL = ts + INTERVAL 1 DAY", b: ttl + " TTL = ts + INTERVAL 1 DAY TTL_JOB_INTERVAL = '24h'"},
+		{name: "ttl job interval reset", a: ttl + " TTL = ts + INTERVAL 1 DAY TTL_JOB_INTERVAL = '2h'", b: ttl + " TTL = ts + INTERVAL 1 DAY"},
+		{name: "ttl column", a: ttl + " TTL = ts + INTERVAL 1 DAY", b: ttl + " TTL = ts2 + INTERVAL 1 DAY"},
+		{name: "auto id cache added", a: autoInc, b: autoInc + " AUTO_ID_CACHE = 100"},
+		{name: "auto id cache changed", a: autoInc + " AUTO_ID_CACHE = 100", b: autoInc + " AUTO_ID_CACHE = 200"},
+		{name: "auto id cache removed", a: autoInc + " AUTO_ID_CACHE = 100", b: autoInc},
+		{name: "auto id cache set to 1", a: autoInc, b: autoInc + " AUTO_ID_CACHE = 1", refused: "AUTO_ID_CACHE between 1"},
+		{name: "auto id cache 1 removed", a: autoInc + " AUTO_ID_CACHE = 1", b: autoInc, refused: "AUTO_ID_CACHE between 1"},
+		{name: "auto random table", a: "CREATE TABLE keep (a int)", b: "CREATE TABLE keep (a int); CREATE TABLE t (id bigint AUTO_RANDOM(5, 54) PRIMARY KEY)"},
+		{name: "auto random widened", a: "CREATE TABLE t (id bigint AUTO_RANDOM(5) PRIMARY KEY)", b: "CREATE TABLE t (id bigint AUTO_RANDOM(6) PRIMARY KEY)"},
+		{name: "auto random narrowed from default", a: "CREATE TABLE t (id bigint AUTO_RANDOM PRIMARY KEY)", b: "CREATE TABLE t (id bigint AUTO_RANDOM(4) PRIMARY KEY)", refused: "AUTO_RANDOM"},
+		{name: "auto random range bits", a: "CREATE TABLE t (id bigint AUTO_RANDOM(5) PRIMARY KEY)", b: "CREATE TABLE t (id bigint AUTO_RANDOM(5, 60) PRIMARY KEY)", refused: "range bits"},
+		{name: "shard added", a: "CREATE TABLE t (a int)", b: "CREATE TABLE t (a int) SHARD_ROW_ID_BITS = 4"},
+		{name: "shard removed", a: "CREATE TABLE t (a int) SHARD_ROW_ID_BITS = 4", b: "CREATE TABLE t (a int)"},
+		{name: "pre split table", a: "CREATE TABLE keep (a int)", b: "CREATE TABLE keep (a int); CREATE TABLE t (id bigint PRIMARY KEY NONCLUSTERED) SHARD_ROW_ID_BITS = 3 PRE_SPLIT_REGIONS = 3"},
+		{name: "pre split changed", a: "CREATE TABLE t (a int) SHARD_ROW_ID_BITS = 4 PRE_SPLIT_REGIONS = 2", b: "CREATE TABLE t (a int) SHARD_ROW_ID_BITS = 4 PRE_SPLIT_REGIONS = 3", refused: "PRE_SPLIT_REGIONS"},
+		{name: "placement added", a: "CREATE TABLE t (a int)", b: "CREATE TABLE t (a int) PLACEMENT POLICY = p1"},
+		{name: "placement changed", a: "CREATE TABLE t (a int) PLACEMENT POLICY = p1", b: "CREATE TABLE t (a int) PLACEMENT POLICY = p2"},
+		{name: "placement removed", a: "CREATE TABLE t (a int) PLACEMENT POLICY = p1", b: "CREATE TABLE t (a int)"},
+		{name: "database placement", a: "ALTER DATABASE PLACEMENT POLICY = p1; CREATE TABLE d (a int) PLACEMENT POLICY = DEFAULT", b: "ALTER DATABASE PLACEMENT POLICY = p1; CREATE TABLE d (a int) PLACEMENT POLICY = DEFAULT; CREATE TABLE t (a int)"},
+		{name: "like copies options", a: options + "; CREATE TABLE r (id bigint AUTO_RANDOM(6, 60) PRIMARY KEY)", b: options + "; CREATE TABLE r (id bigint AUTO_RANDOM(6, 60) PRIMARY KEY); CREATE TABLE sl LIKE s; CREATE TABLE rl LIKE r"},
+	}
+
+	const dbA, dbB = "omni_opt_a", "omni_opt_b"
+	testcontainer.Reset(t, func(ctx context.Context, db *sql.DB) error {
+		for _, stmt := range append([]string{"DROP DATABASE IF EXISTS " + dbA, "DROP DATABASE IF EXISTS " + dbB}, strings.Split(policies, "; ")...) {
+			if _, err := db.ExecContext(ctx, stmt); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	ctx := context.Background()
+	db := testcontainer.Open(t)
+	t.Cleanup(func() { _ = db.Close() })
+	db.SetMaxOpenConns(1)
+	mustExec := func(t *testing.T, stmt string) {
+		t.Helper()
+		if _, err := db.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	recreate := func(t *testing.T, name string) {
+		t.Helper()
+		mustExec(t, "DROP DATABASE IF EXISTS "+name)
+		mustExec(t, "CREATE DATABASE "+name)
+		mustExec(t, "USE "+name)
+	}
+	syncDB := func(t *testing.T, name string) *metadatapb.DatabaseSchemaMetadata {
+		t.Helper()
+		mustExec(t, "USE "+name)
+		meta, err := (&Driver{db: db, databaseName: name}).SyncDatabase(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return meta
+	}
+	// stored is SHOW CREATE of the database and its tables, less the database
+	// name and the AUTO_INCREMENT and AUTO_RANDOM_BASE counters.
+	stored := func(t *testing.T, name string) string {
+		t.Helper()
+		var parts []string
+		var ignored, create string
+		if err := db.QueryRowContext(ctx, "SHOW CREATE DATABASE "+name).Scan(&ignored, &create); err != nil {
+			t.Fatal(err)
+		}
+		parts = append(parts, strings.ReplaceAll(create, name, "db"))
+		rows, err := db.QueryContext(ctx, "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var tables []string
+		for rows.Next() {
+			var table string
+			if err := rows.Scan(&table); err != nil {
+				t.Fatal(err)
+			}
+			tables = append(tables, table)
+		}
+		if err := rows.Close(); err != nil {
+			t.Fatal(err)
+		}
+		for _, table := range tables {
+			if err := db.QueryRowContext(ctx, "SHOW CREATE TABLE "+name+"."+quoteBacktick(table)).Scan(&ignored, &create); err != nil {
+				t.Fatal(err)
+			}
+			parts = append(parts, tableCounters.ReplaceAllString(create, ""))
+		}
+		return strings.Join(parts, "\n")
+	}
+	loadAs := func(t *testing.T, meta *metadatapb.DatabaseSchemaMetadata, name string) *catalog.Catalog {
+		t.Helper()
+		c := catalog.New()
+		if _, err := c.LoadMetadataInto(ctx, meta, name); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	ignoreName := protocmp.IgnoreFields(&metadatapb.DatabaseSchemaMetadata{}, "name")
+
+	for _, p := range pairs {
+		t.Run(p.name, func(t *testing.T) {
+			sides := []struct {
+				db, script string
+				meta       *metadatapb.DatabaseSchemaMetadata
+				want       string
+			}{{db: dbA, script: p.a}, {db: dbB, script: p.b}}
+			for i := range sides {
+				s := &sides[i]
+				recreate(t, s.db)
+				for _, stmt := range strings.Split(s.script, "; ") {
+					mustExec(t, stmt)
+				}
+				s.meta, s.want = syncDB(t, s.db), stored(t, s.db)
+
+				var dump strings.Builder
+				if err := (&Driver{}).Dump(ctx, &dump, s.meta); err != nil {
+					t.Fatal(err)
+				}
+				recreate(t, s.db)
+				for _, stmt := range splitLikeMySQLClient(dump.String()) {
+					mustExec(t, stmt)
+				}
+				if diff := restoreDiff(s.meta, syncDB(t, s.db)); diff != "" {
+					t.Errorf("%s: restored snapshot differs (-source +restored):\n%s", s.db, diff)
+				}
+				if got := stored(t, s.db); got != s.want {
+					t.Errorf("%s: restored schema differs\n--- got\n%s\n--- want\n%s", s.db, got, s.want)
+				}
+
+				execd := catalog.New()
+				results, err := execd.Exec(policies+"; CREATE DATABASE "+s.db+"; USE "+s.db+"; "+s.script, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, r := range results {
+					if r.Error != nil {
+						t.Fatalf("catalog: line %d: %v", r.Line, r.Error)
+					}
+				}
+				snapshot := loadAs(t, s.meta, s.db)
+				if d := catalog.Diff(execd, snapshot); !d.IsEmpty() {
+					t.Errorf("%s: the script's catalog and the snapshot differ:\n%s", s.db, catalog.GenerateMigration(execd, snapshot, d).SQL())
+				}
+			}
+
+			from, to := loadAs(t, sides[0].meta, dbA), loadAs(t, sides[1].meta, dbA)
+			plan := catalog.GenerateMigration(from, to, catalog.Diff(from, to))
+			mustExec(t, "USE "+dbA)
+			for _, op := range plan.Ops {
+				_, err := db.ExecContext(ctx, op.SQL)
+				switch {
+				case err == nil:
+					continue
+				case p.refused == "":
+					t.Fatalf("TiDB refuses %q: %v\nplan:\n%s", op.SQL, err, plan.SQL())
+				case !strings.Contains(op.Warning, p.refused):
+					t.Fatalf("TiDB refuses %q (%v), and its warning %q does not name %s", op.SQL, err, op.Warning, p.refused)
+				}
+				return
+			}
+			if p.refused != "" {
+				t.Fatalf("listed as refused (%s), but TiDB applies the plan:\n%s", p.refused, plan.SQL())
+			}
+			if diff := cmp.Diff(sides[1].meta, syncDB(t, dbA), protocmp.Transform(), ignoreName,
+				protocmp.IgnoreFields(&metadatapb.TableMetadata{}, "data_size", "index_size", "data_free", "row_count")); diff != "" {
+				t.Errorf("migrated snapshot differs (-want +got):\n%s\nplan:\n%s", diff, plan.SQL())
+			}
+			if got := stored(t, dbA); got != sides[1].want {
+				t.Errorf("migrated schema differs\n--- got\n%s\n--- want\n%s\nplan:\n%s", got, sides[1].want, plan.SQL())
+			}
+		})
+	}
+}
+
+var tableCounters = regexp.MustCompile(` AUTO_INCREMENT=\d+| /\*T!\[auto_rand_base\] AUTO_RANDOM_BASE=\d+ \*/`)
