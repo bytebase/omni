@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/bytebase/omni/oracle/ast"
@@ -22,6 +24,26 @@ var ErrNoBackupableDML = errors.New("no parse results")
 type Version struct {
 	First  int
 	Second int
+}
+
+var versionPattern = regexp.MustCompile(`(\d+)\.(\d+)`)
+
+// ParseVersion reads the release from the first "<major>.<minor>" in a version
+// string or banner, such as "Oracle Database 19c ... Release 19.3.0.0.0".
+func ParseVersion(banner string) (*Version, error) {
+	match := versionPattern.FindStringSubmatch(banner)
+	if len(match) < 3 {
+		return nil, fmt.Errorf("failed to parse version from banner: %s", banner)
+	}
+	first, err := strconv.Atoi(match[1])
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse first version from banner: %s", banner)
+	}
+	second, err := strconv.Atoi(match[2])
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse second version from banner: %s", banner)
+	}
+	return &Version{First: first, Second: second}, nil
 }
 
 // GTE returns true if the version is greater than or equal to the base version.

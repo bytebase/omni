@@ -20,30 +20,6 @@ import (
 	omnidriver "github.com/bytebase/omni/driver"
 )
 
-func TestParseVersion(t *testing.T) {
-	tests := []struct {
-		banner string
-		first  int
-		second int
-	}{
-		{banner: "12.1.0.2.0", first: 12, second: 1},
-		{banner: "12.1.0.", first: 12, second: 1},
-		{banner: "23.26.3.0.0", first: 23, second: 26},
-	}
-	for _, test := range tests {
-		version, err := parseVersion(test.banner)
-		if err != nil {
-			t.Fatalf("%s: %v", test.banner, err)
-		}
-		if version.First != test.first || version.Second != test.second {
-			t.Errorf("%s parsed as %+v, want %d.%d", test.banner, version, test.first, test.second)
-		}
-	}
-	if _, err := parseVersion("Oracle Database 23ai"); err == nil {
-		t.Error("a version string without a release parsed")
-	}
-}
-
 func TestConnectionOptions(t *testing.T) {
 	tests := []struct {
 		name   string

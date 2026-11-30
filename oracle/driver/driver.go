@@ -281,14 +281,14 @@ func (d *Driver) Version(ctx context.Context) (*oracleanalysis.Version, error) {
 	const query = "SELECT version_full FROM product_component_version WHERE product LIKE 'Oracle%'"
 	var fullVersion string
 	if err := d.db.QueryRowContext(ctx, query).Scan(&fullVersion); err == nil {
-		if version, parseErr := parseVersion(fullVersion); parseErr == nil {
+		if version, parseErr := oracleanalysis.ParseVersion(fullVersion); parseErr == nil {
 			return version, nil
 		}
 	}
 	if d.engineVersion == "" {
 		return nil, errors.New("engine version is not set")
 	}
-	return parseVersion(d.engineVersion)
+	return oracleanalysis.ParseVersion(d.engineVersion)
 }
 
 // OwnsPrivateDatabaseLink reports whether the driver's account owns a private
