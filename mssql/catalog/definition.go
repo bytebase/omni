@@ -722,7 +722,7 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 					continue
 				}
 				body := qualifyTriggerDefinition(creationDefinition(trigger.Body), schema.Name, table.Name, false)
-				fmt.Fprintf(out, "%s\n\nGO\n\n", strings.TrimRight(body, ";"))
+				writeModuleBatch(out, body)
 			}
 		}
 		for _, view := range schema.Views {
@@ -734,7 +734,7 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 					continue
 				}
 				body := qualifyTriggerDefinition(creationDefinition(trigger.Body), schema.Name, view.Name, false)
-				fmt.Fprintf(out, "%s\n\nGO\n\n", strings.TrimRight(body, ";"))
+				writeModuleBatch(out, body)
 			}
 		}
 	}
@@ -1258,7 +1258,7 @@ func writeColumnFiltered(out *strings.Builder, column *metadata.ColumnMetadata, 
 	if column.IsIdentity {
 		fmt.Fprintf(out, " IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
 	}
-	if column.Collation != "" {
+	if column.Collation != "" && !isAliasType(column.Type) {
 		fmt.Fprintf(out, " COLLATE %s", column.Collation)
 	}
 	if includeDefault && column.GetDefault() != "" {
@@ -1311,12 +1311,16 @@ func hasRestorableDefinition(definition string) bool {
 	return trimmed != "" && !(strings.HasPrefix(trimmed, "/* Definition of ") && strings.HasSuffix(trimmed, " is encrypted. */"))
 }
 
+// writeModuleBatch writes a module's stored text as a batch of its own,
+// trimmed: SQL Server keeps the blank lines around a batch in the module text,
+// so an untrimmed restore grows the text on every dump and restore.
+func writeModuleBatch(out *strings.Builder, definition string) {
+	fmt.Fprintf(out, "%s\n\nGO\n\n", strings.TrimSpace(definition))
+}
+
 func writeView(out *strings.Builder, schemaName string, view *metadata.ViewMetadata) {
-	// A synced definition keeps the trailing semicolon the CREATE VIEW was run
-	// with. Trimming and adding one back makes a dump of a dump identical:
-	// appending unconditionally would add a semicolon on every restore.
 	def := qualifyModuleDefinition(creationDefinition(view.Definition), schemaName, false)
-	fmt.Fprintf(out, "%s;\n\nGO\n\n", strings.TrimRight(strings.TrimSpace(def), ";"))
+	writeModuleBatch(out, def)
 	if schemaName == "" || !hasRestorableDefinition(view.Definition) {
 		return
 	}
@@ -1351,7 +1355,7 @@ func viewIndexes(view *metadata.ViewMetadata) []*metadata.IndexMetadata {
 
 func writeFunction(out *strings.Builder, schemaName string, function *metadata.FunctionMetadata) {
 	def := qualifyModuleDefinition(creationDefinition(function.Definition), schemaName, false)
-	fmt.Fprintf(out, "%s\n\nGO\n\n", def)
+	writeModuleBatch(out, def)
 	if schemaName != "" && function.Comment != "" && hasRestorableDefinition(function.Definition) {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateFunctionCommentSQL("ADD", schemaName, function.Name, function.Comment))
 	}
@@ -1359,7 +1363,7 @@ func writeFunction(out *strings.Builder, schemaName string, function *metadata.F
 
 func writeProcedure(out *strings.Builder, schemaName string, procedure *metadata.ProcedureMetadata) {
 	def := qualifyModuleDefinition(creationDefinition(procedure.Definition), schemaName, false)
-	fmt.Fprintf(out, "%s\n\nGO\n\n", def)
+	writeModuleBatch(out, def)
 	if schemaName != "" && procedure.Comment != "" && hasRestorableDefinition(procedure.Definition) {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateExtendedPropertySQL("ADD", "PROCEDURE", schemaName, procedure.Name, procedure.Comment))
 	}

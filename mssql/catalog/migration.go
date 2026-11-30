@@ -327,6 +327,10 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		fmt.Fprintf(&buf, "DROP SCHEMA %s;\nGO\n", quote(schemaDiff.SchemaName))
 	}
 
+	// CREATE SCHEMA must open its batch, and a drop above may have left one open.
+	if len(schemasToCreate) > 0 && buf.Len() > 0 && !strings.HasSuffix(buf.String(), "GO\n") {
+		buf.WriteString("GO\n")
+	}
 	dropPhaseHasContent := buf.Len() > 0
 	createPhaseWillHaveContent := len(schemasToCreate) > 0 ||
 		hasCreateOrAlterTables(diff) || hasViewsToCreate ||
@@ -707,20 +711,31 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	}
 
 	for _, procDiff := range diff.Procedures {
-		switch procDiff.Action {
-		case DiffCreate:
-			buf.WriteString(qualifyModuleDefinition(creationDefinition(procDiff.NewProcedure.Definition), procDiff.SchemaName, false))
-			if !strings.HasSuffix(strings.TrimSpace(procDiff.NewProcedure.Definition), ";") {
-				buf.WriteString(";")
+		if procDiff.Action != DiffCreate && procDiff.Action != DiffAlter {
+			continue
+		}
+		if procDiff.Action == DiffAlter {
+			// A comment change alone keeps the procedure: an encrypted one
+			// cannot be recreated from its synced text.
+			if procedureDefinitionsEqual(procDiff.OldProcedure.Definition, procDiff.NewProcedure.Definition) {
+				action := "UPDATE"
+				switch {
+				case procDiff.OldProcedure.Comment == "":
+					action = "ADD"
+				case procDiff.NewProcedure.Comment == "":
+					action = "DROP"
+				}
+				buf.WriteString(generateExtendedPropertySQL(action, "PROCEDURE", procDiff.SchemaName, procDiff.ProcedureName, procDiff.NewProcedure.Comment))
+				buf.WriteString(";\nGO\n")
+				continue
 			}
-			buf.WriteString("\nGO\n")
-		case DiffAlter:
 			fmt.Fprintf(&buf, "DROP PROCEDURE %s.%s;\nGO\n", quote(procDiff.SchemaName), quote(procDiff.ProcedureName))
-			buf.WriteString(qualifyModuleDefinition(creationDefinition(procDiff.NewProcedure.Definition), procDiff.SchemaName, false))
-			if !strings.HasSuffix(strings.TrimSpace(procDiff.NewProcedure.Definition), ";") {
-				buf.WriteString(";")
-			}
-			buf.WriteString("\nGO\n")
+		}
+		buf.WriteString(qualifyModuleDefinition(creationDefinition(procDiff.NewProcedure.Definition), procDiff.SchemaName, false))
+		buf.WriteString("\nGO\n")
+		if procDiff.NewProcedure.Comment != "" && hasRestorableDefinition(procDiff.NewProcedure.Definition) {
+			buf.WriteString(generateExtendedPropertySQL("ADD", "PROCEDURE", procDiff.SchemaName, procDiff.ProcedureName, procDiff.NewProcedure.Comment))
+			buf.WriteString(";\nGO\n")
 		}
 	}
 
@@ -2134,9 +2149,6 @@ func createViewsAndFunctionsInOrder(viewsToCreate []*ViewDiffEntry, funcCreates 
 	}
 	writeViewEntry := func(viewDiff *ViewDiffEntry) {
 		buf.WriteString(qualifyModuleDefinition(creationDefinition(viewDiff.NewView.Definition), viewDiff.SchemaName, false))
-		if !strings.HasSuffix(strings.TrimSpace(viewDiff.NewView.Definition), ";") {
-			buf.WriteString(";")
-		}
 		buf.WriteString("\nGO\n")
 		for _, index := range viewIndexes(viewDiff.NewView) {
 			buf.WriteString(generateCreateIndex(viewDiff.SchemaName, viewDiff.ViewName, index))
@@ -3026,9 +3038,6 @@ func writeFunctionMigration(buf *strings.Builder, funcDiff *FunctionDiffEntry) {
 		return
 	}
 	buf.WriteString(qualifyModuleDefinition(creationDefinition(funcDiff.NewFunction.Definition), funcDiff.SchemaName, false))
-	if !strings.HasSuffix(strings.TrimSpace(funcDiff.NewFunction.Definition), ";") {
-		buf.WriteString(";")
-	}
 	buf.WriteString("\nGO\n")
 	if funcDiff.NewFunction.Comment != "" {
 		buf.WriteString(generateFunctionCommentSQL("ADD", funcDiff.SchemaName, funcDiff.FunctionName, funcDiff.NewFunction.Comment))
@@ -3065,7 +3074,7 @@ func writeTriggerMigration(buf *strings.Builder, schemaName, targetName string, 
 	if trigger == nil || trigger.Body == "" {
 		return
 	}
-	buf.WriteString(strings.TrimRight(strings.TrimSpace(qualifyTriggerDefinition(creationDefinition(trigger.Body), schemaName, targetName, false)), ";"))
+	buf.WriteString(qualifyTriggerDefinition(creationDefinition(trigger.Body), schemaName, targetName, false))
 	buf.WriteString("\nGO\n")
 }
 
@@ -3142,7 +3151,7 @@ func generateColumnDefinitionFiltered(column *metadata.ColumnMetadata, includeDe
 		return buf.String()
 	}
 	buf.WriteString(column.Type)
-	if column.Collation != "" {
+	if column.Collation != "" && !isAliasType(column.Type) {
 		fmt.Fprintf(&buf, " COLLATE %s", column.Collation)
 	}
 	if column.IsIdentity {
@@ -3180,7 +3189,7 @@ func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry,
 			droppedDefaultForAlter = true
 		}
 		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), colDiff.NewColumn.Type)
-		if colDiff.NewColumn.Collation != "" {
+		if colDiff.NewColumn.Collation != "" && !isAliasType(colDiff.NewColumn.Type) {
 			fmt.Fprintf(&buf, " COLLATE %s", colDiff.NewColumn.Collation)
 		}
 		if colDiff.NewColumn.Nullable {
@@ -3539,9 +3548,6 @@ func createViewsInOrder(diff *SchemaDiff, rebuiltViews []viewWithSchema, buf *st
 	}
 	writeView := func(viewDiff *ViewDiffEntry) {
 		buf.WriteString(qualifyModuleDefinition(creationDefinition(viewDiff.NewView.Definition), viewDiff.SchemaName, false))
-		if !strings.HasSuffix(strings.TrimSpace(viewDiff.NewView.Definition), ";") {
-			buf.WriteString(";")
-		}
 		buf.WriteString("\nGO\n")
 		for _, index := range viewIndexes(viewDiff.NewView) {
 			buf.WriteString(generateCreateIndex(viewDiff.SchemaName, viewDiff.ViewName, index))

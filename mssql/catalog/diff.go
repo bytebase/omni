@@ -613,6 +613,14 @@ func normalizeType(value string) string {
 	return base + params
 }
 
+// isAliasType reports whether a column type names a user-defined type. The
+// type carries its own collation, and SQL Server refuses COLLATE on it (Msg 452).
+func isAliasType(columnType string) bool {
+	base, _, _ := strings.Cut(strings.ToLower(columnType), "(")
+	base = strings.Trim(strings.Join(strings.Fields(base), ""), "[]")
+	return base != "" && !isComputedColumnType(columnType) && !isBuiltinSQLServerType(base)
+}
+
 func isBuiltinSQLServerType(name string) bool {
 	switch name {
 	case "bigint", "int", "integer", "smallint", "tinyint", "bit",
@@ -1005,7 +1013,7 @@ func compareViews(diff *SchemaDiff, schemaName string, oldSchema, newSchema *met
 		}
 		// A view's indexes change with it: the migration drops and recreates
 		// the view, then its indexes.
-		if !oldView.GetSkipDump() && (oldView.Definition != newView.Definition || oldView.Comment != newView.Comment || !triggerListsEqual(oldView.Triggers, newView.Triggers) || !viewIndexListsEqual(oldView.Indexes, newView.Indexes)) {
+		if !oldView.GetSkipDump() && (strings.TrimSpace(oldView.Definition) != strings.TrimSpace(newView.Definition) || oldView.Comment != newView.Comment || !triggerListsEqual(oldView.Triggers, newView.Triggers) || !viewIndexListsEqual(oldView.Indexes, newView.Indexes)) {
 			diff.Views = append(diff.Views, &ViewDiffEntry{Action: DiffAlter, SchemaName: schemaName, ViewName: name, OldView: oldView, NewView: newView})
 		}
 	}
@@ -1144,7 +1152,7 @@ func compareProcedures(diff *SchemaDiff, schemaName string, oldSchema, newSchema
 			})
 			continue
 		}
-		if !oldProcedure.SkipDump && !procedureDefinitionsEqual(oldProcedure.Definition, newProcedure.Definition) {
+		if !oldProcedure.SkipDump && (!procedureDefinitionsEqual(oldProcedure.Definition, newProcedure.Definition) || oldProcedure.Comment != newProcedure.Comment) {
 			diff.Procedures = append(diff.Procedures, &ProcedureDiffEntry{
 				Action:        DiffAlter,
 				SchemaName:    schemaName,
