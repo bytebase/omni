@@ -321,12 +321,15 @@ func TestDatabaseDefinitionWritesSyncedStatements(t *testing.T) {
 			Tables: []*metadatapb.TableMetadata{
 				{Name: ".inner_id.00000000-0000-0000-0000-000000000000", Engine: "MergeTree", SkipDump: true, CreateOptions: "CREATE TABLE db.`.inner_id.00000000-0000-0000-0000-000000000000` (`k` UInt32) ENGINE = MergeTree ORDER BY k"},
 				{Name: "a_names", Engine: "Dictionary", CreateOptions: "CREATE TABLE db.a_names (`id` UInt64) ENGINE = Dictionary('db.names')"},
-				{Name: "a_view", Engine: "MaterializedView", CreateOptions: "CREATE MATERIALIZED VIEW db.a_view TO db.totals (`k` UInt32) AS SELECT k FROM db.signs"},
-				{Name: "names", Engine: "Dictionary", CreateOptions: "CREATE DICTIONARY db.names (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'signs')) LIFETIME(MIN 0 MAX 0) LAYOUT(FLAT())"},
+				{Name: "a_forward", Engine: "MaterializedView", CreateOptions: "CREATE MATERIALIZED VIEW db.a_forward TO db.z_storage (`k` UInt32) AS SELECT k FROM db.signs"},
+				{Name: "names", Engine: "Dictionary", CreateOptions: "CREATE DICTIONARY db.names (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_source' DB 'db')) LIFETIME(MIN 0 MAX 0) LAYOUT(FLAT())"},
 				{Name: "signs", Engine: "CollapsingMergeTree", SortingKeys: []string{"k"}, CreateOptions: "CREATE TABLE db.signs (`k` UInt32 CODEC(Delta(4), ZSTD(1)), `sign` Int8) ENGINE = CollapsingMergeTree(sign) PARTITION BY k % 4 ORDER BY k TTL now() + toIntervalDay(1) SETTINGS index_granularity = 8192"},
+				{Name: "z_storage", Engine: "MaterializedView", CreateOptions: "CREATE MATERIALIZED VIEW db.z_storage TO db.totals (`k` UInt32) AS SELECT k FROM db.signs"},
 			},
 			Views: []*metadatapb.ViewMetadata{
-				{Name: "a_reads_view", Definition: "CREATE VIEW db.a_reads_view (`k` UInt32) AS SELECT k FROM db.a_view"},
+				{Name: "a_reads_view", Definition: "CREATE VIEW db.a_reads_view (`k` UInt32) AS SELECT k FROM db.a_forward"},
+				{Name: "a_reads_names", Definition: "CREATE VIEW db.a_reads_names (`id` UInt64) AS SELECT id FROM db.a_names"},
+				{Name: "z_source", Definition: "CREATE VIEW db.z_source (`id` UInt64) AS SELECT toUInt64(k) AS id FROM db.signs"},
 			},
 		}},
 	}
@@ -335,14 +338,34 @@ func TestDatabaseDefinitionWritesSyncedStatements(t *testing.T) {
 	require.NoError(t, err)
 
 	want := `--
+-- Table structure for ` + "`names`" + `
+--
+CREATE DICTIONARY db.names (` + "`id`" + ` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_source' DB 'db')) LIFETIME(MIN 0 MAX 0) LAYOUT(FLAT());
+
+--
 -- Table structure for ` + "`signs`" + `
 --
 CREATE TABLE db.signs (` + "`k`" + ` UInt32 CODEC(Delta(4), ZSTD(1)), ` + "`sign`" + ` Int8) ENGINE = CollapsingMergeTree(sign) PARTITION BY k % 4 ORDER BY k TTL now() + toIntervalDay(1) SETTINGS index_granularity = 8192;
 
 --
--- Table structure for ` + "`names`" + `
+-- View structure for ` + "`z_source`" + `
 --
-CREATE DICTIONARY db.names (` + "`id`" + ` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'signs')) LIFETIME(MIN 0 MAX 0) LAYOUT(FLAT());
+CREATE VIEW db.z_source (` + "`id`" + ` UInt64) AS SELECT toUInt64(k) AS id FROM db.signs;
+
+--
+-- View structure for ` + "`z_storage`" + `
+--
+CREATE MATERIALIZED VIEW db.z_storage TO db.totals (` + "`k`" + ` UInt32) AS SELECT k FROM db.signs;
+
+--
+-- View structure for ` + "`a_forward`" + `
+--
+CREATE MATERIALIZED VIEW db.a_forward TO db.z_storage (` + "`k`" + ` UInt32) AS SELECT k FROM db.signs;
+
+--
+-- View structure for ` + "`a_reads_view`" + `
+--
+CREATE VIEW db.a_reads_view (` + "`k`" + ` UInt32) AS SELECT k FROM db.a_forward;
 
 --
 -- Table structure for ` + "`a_names`" + `
@@ -350,18 +373,13 @@ CREATE DICTIONARY db.names (` + "`id`" + ` UInt64) PRIMARY KEY id SOURCE(CLICKHO
 CREATE TABLE db.a_names (` + "`id`" + ` UInt64) ENGINE = Dictionary('db.names');
 
 --
--- View structure for ` + "`a_view`" + `
+-- View structure for ` + "`a_reads_names`" + `
 --
-CREATE MATERIALIZED VIEW db.a_view TO db.totals (` + "`k`" + ` UInt32) AS SELECT k FROM db.signs;
-
---
--- View structure for ` + "`a_reads_view`" + `
---
-CREATE VIEW db.a_reads_view (` + "`k`" + ` UInt32) AS SELECT k FROM db.a_view;
+CREATE VIEW db.a_reads_names (` + "`id`" + ` UInt64) AS SELECT id FROM db.a_names;
 `
 	require.Equal(t, want, got)
 
-	got, err = GetTableDefinition("a_view", meta.Schemas[0].Tables[2])
+	got, err = GetTableDefinition("a_forward", meta.Schemas[0].Tables[2])
 	require.NoError(t, err)
-	require.Contains(t, got, "CREATE MATERIALIZED VIEW db.a_view TO db.totals")
+	require.Contains(t, got, "CREATE MATERIALIZED VIEW db.a_forward TO db.z_storage")
 }

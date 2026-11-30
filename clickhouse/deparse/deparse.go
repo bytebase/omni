@@ -77,15 +77,9 @@ func writeTables(w io.StringWriter, to *metadatapb.DatabaseSchemaMetadata, state
 		if !ok {
 			continue
 		}
-		// Follow the order of the input tables, except that a table on the
-		// Dictionary engine loads its dictionary, and so the dictionary's
-		// source, when it is created.
-		tables := slices.Clone(schema.Tables)
-		slices.SortStableFunc(tables, func(x, y *metadatapb.TableMetadata) int {
-			return dictionaryTableRank(x) - dictionaryTableRank(y)
-		})
-		for _, table := range tables {
-			if table == nil || table.SkipDump {
+		// Follow the order of the input tables.
+		for _, table := range schema.Tables {
+			if table == nil || table.SkipDump || readsDictionary(table) {
 				continue
 			}
 			ts, ok := schemaState.tables[table.Name]
@@ -119,43 +113,53 @@ func writeViews(w io.StringWriter, to *metadatapb.DatabaseSchemaMetadata, state 
 		if !ok {
 			continue
 		}
+		// A table on the Dictionary engine loads its dictionary when it is
+		// created, and so reads the dictionary's source, which can be a view.
+		// It goes after the views unless one of them reads it.
+		views := definedViews(schema)
+		for _, table := range schema.Tables {
+			if table != nil && readsDictionary(table) {
+				views = append(views, &metadatapb.ViewMetadata{Name: table.Name, Definition: table.CreateOptions})
+			}
+		}
 		// Emit views in dependency order while preserving snapshot order among independent views.
-		for _, view := range orderViewsByDependency(definedViews(schema), to.Name) {
+		for _, view := range orderViewsByDependency(views, to.Name) {
 			if view == nil {
 				continue
 			}
-			vs, ok := schemaState.views[view.Name]
-			if !ok {
-				continue
-			}
-			if _, err := w.WriteString(getViewAnnouncement(vs.name)); err != nil {
-				return err
-			}
-
 			buf := &strings.Builder{}
-			if err := vs.toString(buf); err != nil {
-				return err
+			vs, ok := schemaState.views[view.Name]
+			if ok {
+				if _, err := w.WriteString(getViewAnnouncement(vs.name)); err != nil {
+					return err
+				}
+				if err := vs.toString(buf); err != nil {
+					return err
+				}
+			} else if ts, ok := schemaState.tables[view.Name]; ok {
+				if _, err := w.WriteString(getTableAnnouncement(ts.name)); err != nil {
+					return err
+				}
+				if err := ts.toString(buf); err != nil {
+					return err
+				}
+				delete(schemaState.tables, ts.name)
+			} else {
+				continue
 			}
 			if _, err := w.WriteString(buf.String()); err != nil {
 				return err
 			}
-			delete(schemaState.views, vs.name)
+			delete(schemaState.views, view.Name)
 		}
 	}
 	return nil
 }
 
-// dictionaryTableRank orders tables before dictionaries, and dictionaries
-// before the tables that read them.
-func dictionaryTableRank(table *metadatapb.TableMetadata) int {
-	switch {
-	case table == nil || table.Engine != "Dictionary":
-		return 0
-	case strings.HasPrefix(table.CreateOptions, "CREATE DICTIONARY "):
-		return 1
-	default:
-		return 2
-	}
+// readsDictionary reports whether a synced table is a table on the Dictionary
+// engine, rather than a dictionary, whose statement the sync recorded.
+func readsDictionary(table *metadatapb.TableMetadata) bool {
+	return table.Engine == "Dictionary" && table.CreateOptions != "" && !strings.HasPrefix(table.CreateOptions, "CREATE DICTIONARY ")
 }
 
 // definedViews is the schema's views followed by its materialized views, which
@@ -382,7 +386,9 @@ func referencedRelations(sql, dbName string) []string {
 			continue
 		}
 		isFrom := strings.EqualFold(tokens[i].text, "FROM")
-		isJoin := strings.EqualFold(tokens[i].text, "JOIN")
+		// A materialized view's TO names the table it writes, which can be
+		// another materialized view.
+		isJoin := strings.EqualFold(tokens[i].text, "JOIN") || strings.EqualFold(tokens[i].text, "TO")
 		if !isFrom && !isJoin {
 			continue
 		}

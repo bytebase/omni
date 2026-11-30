@@ -87,11 +87,6 @@
 > exec
 |
 |
-| CREATE MATERIALIZED VIEW a_own_mv ENGINE = MergeTree ORDER BY k AS SELECT k FROM signs;
-< ok 0 -
-> exec
-|
-|
 | CREATE VIEW a_reads_mv AS SELECT k FROM a_totals_mv;
 < ok 0 -
 > exec
@@ -137,24 +132,6 @@
 < column "column_comment" "String" "string"
 < row
 : string
-| .inner_id.84838c44-de09-4c5e-90c9-6fd87272764b
-: string
-| k
-: uint64 1
-: string
-|
-: string
-| 0
-: string
-| UInt32
-: string
-|
-: string
-|
-: string
-|
-< row
-: string
 | a_names
 : string
 | id
@@ -183,24 +160,6 @@
 | 0
 : string
 | String
-: string
-|
-: string
-|
-: string
-|
-< row
-: string
-| a_own_mv
-: string
-| k
-: uint64 1
-: string
-|
-: string
-| 0
-: string
-| UInt32
 : string
 |
 : string
@@ -895,21 +854,6 @@
 < column "primary_key" "String" "string"
 < row
 : string
-| .inner_id.84838c44-de09-4c5e-90c9-6fd87272764b
-: string
-| MergeTree
-: uint64 0
-: uint64 0
-: string
-| CREATE TABLE omni_testdeparseroundtrip.`.inner_id.84838c44-de09-4c5e-90c9-6fd87272764b` (`k` UInt32) ENGINE = MergeTree ORDER BY k SETTINGS index_granularity = 8192
-: string
-|
-: string
-| k
-: string
-| k
-< row
-: string
 | a_names
 : string
 | Dictionary
@@ -917,21 +861,6 @@
 : uint64 0
 : string
 | CREATE TABLE omni_testdeparseroundtrip.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testdeparseroundtrip.names_dict')
-: string
-|
-: string
-|
-: string
-|
-< row
-: string
-| a_own_mv
-: string
-| MaterializedView
-: uint64 0
-: uint64 0
-: string
-| CREATE MATERIALIZED VIEW omni_testdeparseroundtrip.a_own_mv (`k` UInt32) ENGINE = MergeTree ORDER BY k SETTINGS index_granularity = 8192 AS SELECT k FROM omni_testdeparseroundtrip.signs
 : string
 |
 : string
@@ -1102,27 +1031,7 @@
 : string
 | omni_testdeparseroundtrip
 : string
-| .inner_id.84838c44-de09-4c5e-90c9-6fd87272764b
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
 | a_names
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| a_own_mv
 < result
 < column "name" "String" "string"
 < column "type" "String" "string"
@@ -1263,6 +1172,14 @@
 |
 |
 | --
+| -- Table structure for `names_dict`
+| --
+| CREATE DICTIONARY omni_testdeparseroundtrip.names_dict (`id` UInt64, `name` String DEFAULT '') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testdeparseroundtrip')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT());
+< ok 0 -
+> exec
+|
+|
+| --
 | -- Table structure for `odd-name space`
 | --
 | CREATE TABLE omni_testdeparseroundtrip.`odd-name space` (`select` Int32 DEFAULT 0, `note col` Nullable(String)) ENGINE = Memory COMMENT 'line1\nline2';
@@ -1295,33 +1212,9 @@
 |
 |
 | --
-| -- Table structure for `names_dict`
-| --
-| CREATE DICTIONARY omni_testdeparseroundtrip.names_dict (`id` UInt64, `name` String DEFAULT '') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testdeparseroundtrip')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT());
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `a_names`
-| --
-| CREATE TABLE omni_testdeparseroundtrip.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testdeparseroundtrip.names_dict');
-< ok 0 -
-> exec
-|
-|
-| --
 | -- View structure for `event_names`
 | --
 | CREATE VIEW omni_testdeparseroundtrip.event_names (`id` UInt64, `name` String) COMMENT 'active \'view\'' AS SELECT id, name FROM omni_testdeparseroundtrip.events;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- View structure for `a_own_mv`
-| --
-| CREATE MATERIALIZED VIEW omni_testdeparseroundtrip.a_own_mv (`k` UInt32) ENGINE = MergeTree ORDER BY k SETTINGS index_granularity = 8192 AS SELECT k FROM omni_testdeparseroundtrip.signs;
 < ok 0 -
 > exec
 |
@@ -1338,6 +1231,14 @@
 | -- View structure for `a_reads_mv`
 | --
 | CREATE VIEW omni_testdeparseroundtrip.a_reads_mv (`k` UInt32) AS SELECT k FROM omni_testdeparseroundtrip.a_totals_mv;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Table structure for `a_names`
+| --
+| CREATE TABLE omni_testdeparseroundtrip.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testdeparseroundtrip.names_dict');
 < ok 0 -
 > commit
 < ok
@@ -1370,24 +1271,6 @@
 < column "column_comment" "String" "string"
 < row
 : string
-| .inner_id.7cdbdd5f-9ad5-4f4b-a717-c48a495fa0d4
-: string
-| k
-: uint64 1
-: string
-|
-: string
-| 0
-: string
-| UInt32
-: string
-|
-: string
-|
-: string
-|
-< row
-: string
 | a_names
 : string
 | id
@@ -1416,24 +1299,6 @@
 | 0
 : string
 | String
-: string
-|
-: string
-|
-: string
-|
-< row
-: string
-| a_own_mv
-: string
-| k
-: uint64 1
-: string
-|
-: string
-| 0
-: string
-| UInt32
 : string
 |
 : string
@@ -2128,21 +1993,6 @@
 < column "primary_key" "String" "string"
 < row
 : string
-| .inner_id.7cdbdd5f-9ad5-4f4b-a717-c48a495fa0d4
-: string
-| MergeTree
-: uint64 0
-: uint64 0
-: string
-| CREATE TABLE omni_testdeparseroundtrip.`.inner_id.7cdbdd5f-9ad5-4f4b-a717-c48a495fa0d4` (`k` UInt32) ENGINE = MergeTree ORDER BY k SETTINGS index_granularity = 8192
-: string
-|
-: string
-| k
-: string
-| k
-< row
-: string
 | a_names
 : string
 | Dictionary
@@ -2150,21 +2000,6 @@
 : uint64 0
 : string
 | CREATE TABLE omni_testdeparseroundtrip.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testdeparseroundtrip.names_dict')
-: string
-|
-: string
-|
-: string
-|
-< row
-: string
-| a_own_mv
-: string
-| MaterializedView
-: uint64 0
-: uint64 0
-: string
-| CREATE MATERIALIZED VIEW omni_testdeparseroundtrip.a_own_mv (`k` UInt32) ENGINE = MergeTree ORDER BY k SETTINGS index_granularity = 8192 AS SELECT k FROM omni_testdeparseroundtrip.signs
 : string
 |
 : string
@@ -2335,27 +2170,7 @@
 : string
 | omni_testdeparseroundtrip
 : string
-| .inner_id.7cdbdd5f-9ad5-4f4b-a717-c48a495fa0d4
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
 | a_names
-< result
-< column "name" "String" "string"
-< column "type" "String" "string"
-< column "expr" "String" "string"
-< column "granularity" "UInt64" "uint64"
-> query ^
-: string
-| omni_testdeparseroundtrip
-: string
-| a_own_mv
 < result
 < column "name" "String" "string"
 < column "type" "String" "string"

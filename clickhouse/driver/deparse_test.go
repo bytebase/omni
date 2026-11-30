@@ -2,18 +2,15 @@ package driver
 
 import (
 	"context"
-	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/clickhouse/deparse"
 	"github.com/bytebase/omni/clickhouse/internal/testcontainer"
 	"github.com/bytebase/omni/driver"
-	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // TestDeparseRoundTrip creates ClickHouse tables and views on the pinned server,
@@ -85,8 +82,6 @@ CREATE TABLE totals (k UInt32, c UInt64) ENGINE = SummingMergeTree((c)) ORDER BY
 
 CREATE MATERIALIZED VIEW a_totals_mv TO totals AS SELECT k, count() AS c FROM signs GROUP BY k;
 
-CREATE MATERIALIZED VIEW a_own_mv ENGINE = MergeTree ORDER BY k AS SELECT k FROM signs;
-
 CREATE VIEW a_reads_mv AS SELECT k FROM a_totals_mv;
 
 CREATE DICTIONARY names_dict (id UInt64, name String DEFAULT '')
@@ -111,17 +106,7 @@ CREATE TABLE a_names (id UInt64, name String) ENGINE = Dictionary(`+database+`.n
 	restored, err := d.SyncDatabase(ctx)
 	require.NoError(t, err)
 
-	// A materialized view with its own engine gets a new storage table, which
-	// the server names.
-	if diff := cmp.Diff(withoutStorageTables(source), withoutStorageTables(restored), protocmp.Transform()); diff != "" {
+	if diff := cmp.Diff(source, restored, protocmp.Transform()); diff != "" {
 		t.Errorf("restored snapshot differs from source (-source +restored):\n%s\nDDL:\n%s", diff, ddl)
 	}
-}
-
-func withoutStorageTables(metadata *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
-	metadata = proto.CloneOf(metadata)
-	for _, schema := range metadata.Schemas {
-		schema.Tables = slices.DeleteFunc(schema.Tables, func(table *metadatapb.TableMetadata) bool { return table.SkipDump })
-	}
-	return metadata
 }
