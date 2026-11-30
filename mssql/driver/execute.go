@@ -133,7 +133,7 @@ func forEachBatch(script string, run func(driver.Command) error) error {
 				return err
 			}
 		}
-		batch.Reset(nil)
+		batch.Reset()
 	}
 }
 

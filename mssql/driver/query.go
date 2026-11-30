@@ -102,7 +102,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 				return append(results, extras...), nil
 			}
 		}
-		batch.Reset(nil)
+		batch.Reset()
 	}
 	results = append(results, extras...)
 	if len(results) == 0 {

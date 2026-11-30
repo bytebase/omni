@@ -71,14 +71,13 @@ func Split(sql string) []Segment {
 			switch sql[i] {
 			case '-':
 				if isTSQLLineComment(sql, i, limit) {
-					i, _ = skipTSQLLineComment(sql, i, limit)
+					i = parser.LineCommentEnd(sql[:limit], i)
 				} else {
 					i++
 				}
 			case '/':
 				if i+1 < limit && sql[i+1] == '*' {
-					end, _ := skipTSQLBlockComment(sql[:limit], i)
-					i = end
+					i, _ = parser.BlockCommentEnd(sql[:limit], i)
 				} else {
 					i++
 				}
@@ -176,11 +175,8 @@ func splitBySemicolonFrom(sql string, idx *review.Text, start int, prevEnd Posit
 		switch ch {
 		case '-':
 			if isTSQLLineComment(sql, i, len(sql)) {
-				var endedLine bool
-				i, endedLine = skipTSQLLineComment(sql, i, len(sql))
-				if endedLine {
-					atLineStart = sql[i-1] == '\n'
-				}
+				i = parser.LineCommentEnd(sql, i)
+				atLineStart = sql[i-1] == '\n'
 			} else if strings.HasPrefix(sql[i:], "--(*") {
 				// SQL Server rejects --(* as an illegal ODBC initiator rather
 				// than a line comment; advance past all four bytes as content.
@@ -196,7 +192,7 @@ func splitBySemicolonFrom(sql string, idx *review.Text, start int, prevEnd Posit
 			}
 		case '/':
 			if i+1 < len(sql) && sql[i+1] == '*' {
-				end, closed := skipTSQLBlockComment(sql, i)
+				end, closed := parser.BlockCommentEnd(sql, i)
 				i = end
 				if !closed {
 					// Unterminated block comment is malformed SQL, not empty trivia.
@@ -269,47 +265,6 @@ func splitBySemicolonFrom(sql string, idx *review.Text, start int, prevEnd Posit
 // a comment.
 func isTSQLLineComment(sql string, i, limit int) bool {
 	return i+1 < limit && sql[i] == '-' && sql[i+1] == '-' && !strings.HasPrefix(sql[i:limit], "--(*")
-}
-
-// skipTSQLLineComment advances past a T-SQL "--" line comment through its line
-// terminator (\r\n, \n, or \r) and reports whether a line break was consumed.
-func skipTSQLLineComment(sql string, i, limit int) (int, bool) {
-	i += 2
-	for i < limit && sql[i] != '\n' && sql[i] != '\r' {
-		i++
-	}
-	if i >= limit {
-		return i, false
-	}
-	if sql[i] == '\r' {
-		i++
-		if i < limit && sql[i] == '\n' {
-			i++
-		}
-		return i, true
-	}
-	i++ // '\n'
-	return i, true
-}
-
-// skipTSQLBlockComment skips a T-SQL block comment starting at "/*", honoring
-// nested /* ... */ pairs. It returns the next byte offset and whether the
-// comment was properly terminated.
-func skipTSQLBlockComment(sql string, i int) (int, bool) {
-	i += 2
-	depth := 1
-	for i < len(sql) && depth > 0 {
-		if sql[i] == '/' && i+1 < len(sql) && sql[i+1] == '*' {
-			depth++
-			i += 2
-		} else if sql[i] == '*' && i+1 < len(sql) && sql[i+1] == '/' {
-			depth--
-			i += 2
-		} else {
-			i++
-		}
-	}
-	return i, depth == 0
 }
 
 // skipTSQLDelimited skips a T-SQL string literal ('...'), double-quoted

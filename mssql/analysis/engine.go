@@ -95,7 +95,7 @@ func parseBatches(script string) error {
 		if err != nil {
 			return nil
 		}
-		batcher.Reset(nil)
+		batcher.Reset()
 	}
 }
 

@@ -150,6 +150,25 @@ func TestEngineRejectsAnUnterminatedBlockComment(t *testing.T) {
 	}
 }
 
+// SQL Server ends a -- comment at a carriage return and nests block comments,
+// so a GO line inside a comment separates nothing anywhere.
+func TestEngineReadsCommentsAsTheServerDoes(t *testing.T) {
+	parsed, err := Engine.Parse("SELECT 1 AS a --c\r, 2 AS b")
+	if err != nil || len(parsed) != 1 || len(parsed[0].Node.(*ast.SelectStmt).TargetList.Items) != 2 {
+		t.Fatalf("Parse = %+v, %v", parsed, err)
+	}
+	for _, script := range []string{"SELECT 1\n/* a /* b */\nGO\n*/\nSELECT 2", "SELECT 1 --c\r/* a\nGO\n*/\nSELECT 2"} {
+		for _, segment := range Engine.Split(script) {
+			if segment.Empty {
+				t.Fatalf("Split(%q) = %+v", script, Engine.Split(script))
+			}
+		}
+		if parsed, err := Engine.Parse(script); err != nil || len(parsed) != 2 {
+			t.Fatalf("Parse(%q) = %+v, %v", script, parsed, err)
+		}
+	}
+}
+
 func TestEngineDiagnose(t *testing.T) {
 	if diagnostics := Engine.Diagnose("SELECT 1;"); diagnostics == nil || len(diagnostics) != 0 {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)
