@@ -352,7 +352,8 @@ func readRows(rows *sql.Rows, maxResultBytes int64) (*omnidriver.Result, []local
 // makeValueByTypeName creates appropriate Go types for Oracle column types.
 //
 // DATE: date. TIMESTAMPDTY: timestamp. TIMESTAMPTZ_DTY: timestamp with time
-// zone. TIMESTAMPLTZ_DTY: timezone with local time zone.
+// zone. TIMESTAMPLTZ_DTY: timezone with local time zone. RAW: RAW. LONGRAW:
+// LONG RAW, and BLOB, which the client fetches inline under that name.
 func makeValueByTypeName(typeName string) any {
 	switch typeName {
 	case "VARCHAR", "TEXT", "UUID":
@@ -363,7 +364,7 @@ func makeValueByTypeName(typeName string) any {
 		return new(sql.NullInt64)
 	case "FLOAT", "DOUBLE", "FLOAT4", "FLOAT8":
 		return new(sql.NullFloat64)
-	case "BIT", "VARBIT":
+	case "BIT", "VARBIT", "RAW", "LONGRAW":
 		return new([]byte)
 	case "DATE", "TIMESTAMPDTY", "TIMESTAMPLTZ_DTY", "TIMESTAMPTZ_DTY":
 		return new(sql.NullTime)

@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"strings"
@@ -145,10 +146,73 @@ func TestQueryTimeZone(t *testing.T) {
 	if got := row[0].Time.UTC().Format("2006-01-02 15:04:05"); got != "2026-03-04 03:06:07" {
 		t.Errorf("TIMESTAMP WITH TIME ZONE = %s, want the 03:06:07 UTC instant", got)
 	}
-	// go-ora names BLOB LONGVARBINARY, which the driver reads as text, as
-	// Bytebase does.
-	if row[1].Kind != omnidriver.String || len(row[1].String) == 0 {
-		t.Errorf("BLOB = %+v, want the client's text", row[1])
+	if row[1].Kind != omnidriver.Bytes || !bytes.Equal(row[1].Bytes, []byte{0x01}) {
+		t.Errorf("BLOB = %+v, want the bytes 01", row[1])
+	}
+}
+
+func TestQueryBinary(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	execCorpus(t, d.db, `
+CREATE USER OMNI_APP NO AUTHENTICATION QUOTA UNLIMITED ON USERS;
+GRANT CREATE SESSION, CREATE TABLE TO OMNI_APP;
+CREATE TABLE OMNI_APP.B (ID NUMBER(4) PRIMARY KEY, R RAW(16), L BLOB);
+CREATE TABLE OMNI_APP.LR (ID NUMBER(4) PRIMARY KEY, LR LONG RAW);
+INSERT INTO OMNI_APP.B VALUES (1, HEXTORAW('00FF41'), HEXTORAW('00FF41'));
+INSERT INTO OMNI_APP.B VALUES (2, NULL, EMPTY_BLOB());
+INSERT INTO OMNI_APP.B VALUES (3, NULL, NULL);
+INSERT INTO OMNI_APP.LR VALUES (1, HEXTORAW('00FF41'));
+INSERT INTO OMNI_APP.LR VALUES (2, NULL);
+DECLARE
+	B BLOB;
+BEGIN
+	DBMS_LOB.CREATETEMPORARY(B, TRUE);
+	FOR I IN 1..20 LOOP
+		DBMS_LOB.WRITEAPPEND(B, 2000, UTL_RAW.COPIES(HEXTORAW('AB'), 2000));
+	END LOOP;
+	INSERT INTO OMNI_APP.B VALUES (4, NULL, B);
+END;
+`)
+	s, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+
+	results, err := s.Query(ctx, "SELECT R, L FROM OMNI_APP.B ORDER BY ID; SELECT LR FROM OMNI_APP.LR ORDER BY ID", omnidriver.QueryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 2 || results[0].Err != nil || results[1].Err != nil {
+		t.Fatalf("results = %+v", results)
+	}
+	binary := omnidriver.Value{Kind: omnidriver.Bytes, Bytes: []byte{0x00, 0xFF, 0x41}}
+	null := omnidriver.Value{Kind: omnidriver.Null}
+	// Oracle stores an empty RAW as NULL, and the client reads an EMPTY_BLOB()
+	// as NULL too.
+	want := [][][]omnidriver.Value{
+		{
+			{binary, binary},
+			{null, null},
+			{null, null},
+			{null, {Kind: omnidriver.Bytes, Bytes: bytes.Repeat([]byte{0xAB}, 40000)}},
+		},
+		{{binary}, {null}},
+	}
+	for i, result := range results {
+		if diff := cmp.Diff(want[i], result.Rows); diff != "" {
+			t.Errorf("result %d rows (-want +got):\n%s", i, diff)
+		}
+	}
+	wantColumns := [][]omnidriver.Column{
+		{{Name: "R", TypeName: "RAW"}, {Name: "L", TypeName: "LONGRAW"}},
+		{{Name: "LR", TypeName: "LONGRAW"}},
+	}
+	for i, result := range results {
+		if diff := cmp.Diff(wantColumns[i], result.Columns); diff != "" {
+			t.Errorf("result %d columns (-want +got):\n%s", i, diff)
+		}
 	}
 }
 
