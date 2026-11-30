@@ -80,9 +80,30 @@
               "default": "now()",
               "nullable": true,
               "type": "timestamp with time zone"
+            },
+            {
+              "name": "crdb_internal_created_shard_4",
+              "position": 12,
+              "type": "bigint",
+              "generation": {
+                "type": "TYPE_VIRTUAL",
+                "expression": "mod(fnv32(md5(crdb_internal.datums_to_bytes(created))), 4)"
+              },
+              "isInvisible": true
             }
           ],
           "indexes": [
+            {
+              "name": "by_time",
+              "expressions": [
+                "created"
+              ],
+              "descending": [
+                false
+              ],
+              "type": "btree",
+              "definition": "CREATE INDEX by_time ON app.customer (created ASC) USING HASH STORING (ratio) WITH (bucket_count=4)"
+            },
             {
               "name": "customer_alt_id_key",
               "expressions": [
@@ -126,6 +147,10 @@
             {
               "name": "check_balance",
               "expression": "((balance >= 0))"
+            },
+            {
+              "name": "check_crdb_internal_created_shard_4",
+              "expression": "((crdb_internal_created_shard_4 IN (0, 1, 2, 3)))"
             },
             {
               "name": "customer_email_check",
@@ -180,6 +205,18 @@
           ],
           "indexes": [
             {
+              "name": "by_time",
+              "expressions": [
+                "placed_at"
+              ],
+              "descending": [
+                false
+              ],
+              "type": "btree",
+              "comment": "when placed",
+              "definition": "CREATE INDEX by_time ON omni_testsyncdatabase.app.orders USING btree (placed_at ASC)"
+            },
+            {
               "name": "orders_customer_idx",
               "expressions": [
                 "customer_id"
@@ -218,7 +255,8 @@
               ],
               "onDelete": "CASCADE",
               "onUpdate": "RESTRICT",
-              "matchType": "SIMPLE"
+              "matchType": "SIMPLE",
+              "comment": "its customer"
             }
           ],
           "checkConstraints": [
@@ -374,7 +412,8 @@
             "happy",
             "sad",
             "it's complicated"
-          ]
+          ],
+          "comment": "how it feels"
         }
       ],
       "compositeTypes": [

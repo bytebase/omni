@@ -463,17 +463,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -481,6 +482,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -492,6 +494,8 @@
 | child_comma_pkey
 : string
 | CREATE UNIQUE INDEX child_comma_pkey ON omni_testsyncforeignkeyquotedschema.app.child_comma USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX child_comma_pkey ON app.child_comma (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -505,6 +509,8 @@
 : string
 | CREATE UNIQUE INDEX child_paren_pkey ON omni_testsyncforeignkeyquotedschema.app.child_paren USING btree (rowid ASC)
 : string
+| CREATE UNIQUE INDEX child_paren_pkey ON app.child_paren (rowid ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -516,6 +522,8 @@
 | child_ref_pkey
 : string
 | CREATE UNIQUE INDEX child_ref_pkey ON omni_testsyncforeignkeyquotedschema.app.child_ref USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX child_ref_pkey ON app.child_ref (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -529,6 +537,8 @@
 : string
 | CREATE UNIQUE INDEX parent_comma_pkey ON omni_testsyncforeignkeyquotedschema.app.parent_comma USING btree ("last,first" ASC)
 : string
+| CREATE UNIQUE INDEX parent_comma_pkey ON app.parent_comma ("last,first" ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -540,6 +550,8 @@
 | parent_paren_pkey
 : string
 | CREATE UNIQUE INDEX parent_paren_pkey ON omni_testsyncforeignkeyquotedschema.app.parent_paren USING btree ("x(y" ASC)
+: string
+| CREATE UNIQUE INDEX parent_paren_pkey ON app.parent_paren ("x(y" ASC)
 : string
 | PRIMARY KEY
 : null
@@ -553,6 +565,8 @@
 : string
 | CREATE UNIQUE INDEX parent_ref_pkey ON omni_testsyncforeignkeyquotedschema.app.parent_ref USING btree ("references" ASC)
 : string
+| CREATE UNIQUE INDEX parent_ref_pkey ON app.parent_ref ("references" ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -565,6 +579,8 @@
 : string
 | CREATE UNIQUE INDEX child_pkey ON omni_testsyncforeignkeyquotedschema."sales.eu".child USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX child_pkey ON "sales.eu".child (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -576,6 +592,8 @@
 | parent_pkey
 : string
 | CREATE UNIQUE INDEX parent_pkey ON omni_testsyncforeignkeyquotedschema."sales.eu".parent USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX parent_pkey ON "sales.eu".parent (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -605,7 +623,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -627,6 +646,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | app
@@ -646,6 +666,7 @@
 | s
 : string
 | FOREIGN KEY ("last,first") REFERENCES app.parent_comma("last,first")
+: null
 < row
 : string
 | app
@@ -665,6 +686,7 @@
 | s
 : string
 | FOREIGN KEY ("x(y") REFERENCES app.parent_paren("x(y")
+: null
 < row
 : string
 | app
@@ -684,6 +706,7 @@
 | s
 : string
 | FOREIGN KEY ("references") REFERENCES app.parent_ref("references")
+: null
 < row
 : string
 | sales.eu
@@ -703,6 +726,7 @@
 | s
 : string
 | FOREIGN KEY (parent_id) REFERENCES "sales.eu".parent(id)
+: null
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -891,7 +915,8 @@
 < column "create_statement" "TEXT"
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -901,6 +926,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)

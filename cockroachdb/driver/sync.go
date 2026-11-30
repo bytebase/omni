@@ -189,7 +189,8 @@ SELECT
 	confdeltype AS delete_option,
 	confupdtype AS update_option,
 	confmatchtype AS match_option,
-	pg_get_constraintdef(c.oid) AS fk_def
+	pg_get_constraintdef(c.oid) AS fk_def,
+	obj_description(c.oid, 'pg_constraint') AS fk_comment
 FROM
 	pg_constraint c
 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -213,6 +214,7 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 	for rows.Next() {
 		var fkMetadata metadatapb.ForeignKeyMetadata
 		var fkSchema, fkTable, fkDefinition string
+		var comment sql.NullString
 		if err := rows.Scan(
 			&fkSchema,
 			&fkTable,
@@ -223,6 +225,7 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 			&fkMetadata.OnUpdate,
 			&fkMetadata.MatchType,
 			&fkDefinition,
+			&comment,
 		); err != nil {
 			return nil, err
 		}
@@ -230,6 +233,7 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 		fkMetadata.OnDelete = convertForeignKeyActionCode(fkMetadata.OnDelete)
 		fkMetadata.OnUpdate = convertForeignKeyActionCode(fkMetadata.OnUpdate)
 		fkMetadata.MatchType = convertForeignKeyMatchType(fkMetadata.MatchType)
+		fkMetadata.Comment = comment.String
 
 		if fkMetadata.Columns, fkMetadata.ReferencedColumns, err = getForeignKeyColumnsAndReferencedColumns(fkDefinition); err != nil {
 			return nil, err
@@ -946,8 +950,11 @@ func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata,
 	return checksMap, rows.Err()
 }
 
+// listEnumTypeQuery reads each enum's comment by its descriptor ID, which is
+// its pg_type oid less 100000; obj_description does not find it by the oid.
 var listEnumTypeQuery = `
-SELECT pn.nspname, pt.typname, pe.enumlabel
+SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 FROM pg_enum pe
 JOIN pg_type pt ON pe.enumtypid = pt.oid
 JOIN pg_namespace pn ON pt.typnamespace = pn.oid` + fmt.Sprintf(`
@@ -961,22 +968,23 @@ func getEnumTypes(txn *sql.Tx) (map[string][]*metadatapb.EnumTypeMetadata, error
 		return nil, err
 	}
 	defer rows.Close()
-	var currentSchema, currentName string
+	var currentSchema, currentName, currentComment string
 	var values []string
 	flush := func() {
 		if currentSchema == "" {
 			return
 		}
-		enumMap[currentSchema] = append(enumMap[currentSchema], &metadatapb.EnumTypeMetadata{Name: currentName, Values: values})
+		enumMap[currentSchema] = append(enumMap[currentSchema], &metadatapb.EnumTypeMetadata{Name: currentName, Values: values, Comment: currentComment})
 	}
 	for rows.Next() {
 		var schemaName, typeName, value string
-		if err := rows.Scan(&schemaName, &typeName, &value); err != nil {
+		var comment sql.NullString
+		if err := rows.Scan(&schemaName, &typeName, &value, &comment); err != nil {
 			return nil, err
 		}
 		if currentSchema != schemaName || currentName != typeName {
 			flush()
-			currentSchema, currentName, values = schemaName, typeName, nil
+			currentSchema, currentName, currentComment, values = schemaName, typeName, comment.String, nil
 		}
 		values = append(values, value)
 	}
@@ -1077,18 +1085,22 @@ func getSequences(txn *sql.Tx) (map[string][]*metadatapb.SequenceMetadata, error
 	return sequenceMap, nil
 }
 
+// listIndexQuery joins each index to its table by oid, not by name and
+// schema: an index name is scoped to its table, so two tables of a schema can
+// each have an index of one name.
 var listIndexQuery = `
-SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 	FROM information_schema.table_constraints
 	WHERE constraint_schema = idx.schemaname
 	AND constraint_name = idx.indexname
 	AND table_schema = idx.schemaname
 	AND table_name = idx.tablename
 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-	obj_description(c.oid, 'pg_class') AS comment
+	obj_description(idx.crdb_oid, 'pg_class') AS comment
 FROM pg_indexes AS idx
-LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'` + fmt.Sprintf(`
+JOIN pg_namespace n ON n.nspname = idx.schemaname
+JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname` + fmt.Sprintf(`
 WHERE idx.schemaname NOT IN (%s)
 ORDER BY idx.schemaname, idx.tablename, idx.indexname;`, crrawanalysis.SystemSchemaWhereClause)
 
@@ -1104,13 +1116,20 @@ func getIndexes(txn *sql.Tx) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 	for rows.Next() {
 		index := &metadatapb.IndexMetadata{}
 		var schemaName, tableName, statement string
-		var constraintType sql.NullString
-		var comment sql.NullString
-		if err := rows.Scan(&schemaName, &tableName, &index.Name, &statement, &constraintType, &comment); err != nil {
+		var createStatement, constraintType, comment sql.NullString
+		if err := rows.Scan(&schemaName, &tableName, &index.Name, &statement, &createStatement, &constraintType, &comment); err != nil {
 			return nil, err
 		}
 
+		// FIXME(zp): Get expression.
+		index.Type = getIndexMethodType(statement)
 		indexDef, err := crrawanalysis.ParseIndexDefinition(statement)
+		if err != nil && createStatement.Valid {
+			// pg_indexes writes a hash-sharded index's STORING after its WITH,
+			// which CockroachDB's parser rejects; crdb_internal states it in order.
+			statement = createStatement.String
+			indexDef, err = crrawanalysis.ParseIndexDefinition(statement)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -1118,9 +1137,6 @@ func getIndexes(txn *sql.Tx) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 		index.Descending = indexDef.Descending
 		index.Definition = statement
 		index.Unique = indexDef.Unique
-
-		// FIXME(zp): Get expression.
-		index.Type = getIndexMethodType(statement)
 		if constraintType.Valid {
 			switch constraintType.String {
 			case "PRIMARY KEY":

@@ -1402,17 +1402,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -1420,6 +1421,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -1431,6 +1433,8 @@
 | amounts_amount_idx
 : string
 | CREATE INDEX amounts_amount_idx ON omni_testsdlmigrationfidelity.fid_m.amounts USING btree (amount ASC)
+: string
+| CREATE INDEX amounts_amount_idx ON fid_m.amounts (amount ASC)
 : null
 : null
 < row
@@ -1443,17 +1447,7 @@
 : string
 | CREATE UNIQUE INDEX amounts_pkey ON omni_testsdlmigrationfidelity.fid_m.amounts USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| cached_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.cached_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX amounts_pkey ON fid_m.amounts (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1467,6 +1461,8 @@
 : string
 | CREATE UNIQUE INDEX calc_pkey ON omni_testsdlmigrationfidelity.fid_m.calc USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX calc_pkey ON fid_m.calc (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1479,6 +1475,8 @@
 : string
 | CREATE UNIQUE INDEX child2_pkey ON omni_testsdlmigrationfidelity.fid_m.child2 USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX child2_pkey ON fid_m.child2 (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1490,6 +1488,8 @@
 | codes_code_key
 : string
 | CREATE UNIQUE INDEX codes_code_key ON omni_testsdlmigrationfidelity.fid_m.codes USING btree (code ASC) STORING (label)
+: string
+| CREATE UNIQUE INDEX codes_code_key ON fid_m.codes (code ASC) STORING (label)
 : null
 : null
 < row
@@ -1502,6 +1502,8 @@
 : string
 | CREATE UNIQUE INDEX codes_pkey ON omni_testsdlmigrationfidelity.fid_m.codes USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX codes_pkey ON fid_m.codes (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1513,6 +1515,8 @@
 | customers_joined_key
 : string
 | CREATE UNIQUE INDEX customers_joined_key ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (joined ASC) STORING (email)
+: string
+| CREATE UNIQUE INDEX customers_joined_key ON fid_m.customers (joined ASC) STORING (email)
 : null
 : string
 | joins
@@ -1525,6 +1529,8 @@
 | customers_nick_idx
 : string
 | CREATE INDEX customers_nick_idx ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (nick DESC)
+: string
+| CREATE INDEX customers_nick_idx ON fid_m.customers (nick DESC)
 : null
 : null
 < row
@@ -1537,17 +1543,7 @@
 : string
 | CREATE UNIQUE INDEX customers_pkey ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| ids
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.ids USING btree (value ASC)
+| CREATE UNIQUE INDEX customers_pkey ON fid_m.customers (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1561,6 +1557,8 @@
 : string
 | CREATE UNIQUE INDEX moods_pkey ON omni_testsdlmigrationfidelity.fid_m.moods USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX moods_pkey ON fid_m.moods (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1573,17 +1571,7 @@
 : string
 | CREATE UNIQUE INDEX orders_pkey ON omni_testsdlmigrationfidelity.fid_m.orders USING btree (id ASC, line ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| owned_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.owned_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX orders_pkey ON fid_m.orders (id ASC, line ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1597,6 +1585,8 @@
 : string
 | CREATE UNIQUE INDEX owners_pkey ON omni_testsdlmigrationfidelity.fid_m.owners USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX owners_pkey ON fid_m.owners (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1609,6 +1599,8 @@
 : string
 | CREATE UNIQUE INDEX paints_pkey ON omni_testsdlmigrationfidelity.fid_m.paints USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX paints_pkey ON fid_m.paints (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1620,6 +1612,8 @@
 | parent2_id_key
 : string
 | CREATE UNIQUE INDEX parent2_id_key ON omni_testsdlmigrationfidelity.fid_m.parent2 USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX parent2_id_key ON fid_m.parent2 (id ASC)
 : null
 : null
 < row
@@ -1631,6 +1625,8 @@
 | parent2_pkey
 : string
 | CREATE UNIQUE INDEX parent2_pkey ON omni_testsdlmigrationfidelity.fid_m.parent2 USING btree (replacement ASC)
+: string
+| CREATE UNIQUE INDEX parent2_pkey ON fid_m.parent2 (replacement ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1644,6 +1640,8 @@
 : string
 | CREATE UNIQUE INDEX prices_pkey ON omni_testsdlmigrationfidelity.fid_m.prices USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX prices_pkey ON fid_m.prices (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1655,6 +1653,8 @@
 | rekey_pkey
 : string
 | CREATE UNIQUE INDEX rekey_pkey ON omni_testsdlmigrationfidelity.fid_m.rekey USING btree (replacement ASC)
+: string
+| CREATE UNIQUE INDEX rekey_pkey ON fid_m.rekey (replacement ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1668,17 +1668,7 @@
 : string
 | CREATE UNIQUE INDEX rekey2_pkey ON omni_testsdlmigrationfidelity.fid_m.rekey2 USING btree (replacement ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| reset_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.reset_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX rekey2_pkey ON fid_m.rekey2 (replacement ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1692,6 +1682,8 @@
 : string
 | CREATE UNIQUE INDEX seqkey_pkey ON omni_testsdlmigrationfidelity.fid_m.seqkey USING btree (replacement ASC)
 : string
+| CREATE UNIQUE INDEX seqkey_pkey ON fid_m.seqkey (replacement ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1703,6 +1695,8 @@
 | stt_pkey
 : string
 | CREATE UNIQUE INDEX stt_pkey ON omni_testsdlmigrationfidelity.fid_m.stt USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX stt_pkey ON fid_m.stt (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1716,6 +1710,8 @@
 : string
 | CREATE UNIQUE INDEX tickets_pkey ON omni_testsdlmigrationfidelity.fid_m.tickets USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX tickets_pkey ON fid_m.tickets (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1728,6 +1724,8 @@
 : string
 | CREATE UNIQUE INDEX uses_pkey ON omni_testsdlmigrationfidelity.fid_m.uses USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX uses_pkey ON fid_m.uses (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1739,6 +1737,8 @@
 | audit_pkey
 : string
 | CREATE UNIQUE INDEX audit_pkey ON omni_testsdlmigrationfidelity.fid_new.audit USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX audit_pkey ON fid_new.audit (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1799,7 +1799,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -1821,6 +1822,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | fid_m
@@ -1840,6 +1842,7 @@
 | s
 : string
 | FOREIGN KEY (pid) REFERENCES fid_m.parent2(id)
+: null
 < row
 : string
 | fid_m
@@ -1859,6 +1862,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id) ON DELETE CASCADE
+: null
 < row
 : string
 | fid_m
@@ -1878,6 +1882,7 @@
 | s
 : string
 | FOREIGN KEY (code) REFERENCES fid_m.codes(code)
+: null
 < row
 : string
 | fid_new
@@ -1897,6 +1902,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id)
+: null
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -2263,7 +2269,8 @@
 | CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -2273,6 +2280,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 < row
 : string
 | fid_m
@@ -2280,6 +2288,7 @@
 | Mood
 : string
 | ok
+: null
 < row
 : string
 | fid_m
@@ -2287,6 +2296,7 @@
 | level
 : string
 | low
+: null
 < row
 : string
 | fid_m
@@ -2294,6 +2304,7 @@
 | level
 : string
 | mid
+: null
 < row
 : string
 | fid_m
@@ -2301,6 +2312,7 @@
 | level
 : string
 | high
+: null
 < row
 : string
 | fid_m
@@ -2308,6 +2320,7 @@
 | st
 : string
 | new
+: null
 < row
 : string
 | fid_m
@@ -2315,6 +2328,7 @@
 | status
 : string
 | new
+: null
 < row
 : string
 | fid_m
@@ -2322,6 +2336,7 @@
 | status
 : string
 | paid
+: null
 < row
 : string
 | fid_m
@@ -2329,6 +2344,7 @@
 | status
 : string
 | done
+: null
 < row
 : string
 | fid_m
@@ -2336,6 +2352,7 @@
 | status
 : string
 | void
+: null
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -3827,17 +3844,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -3845,6 +3863,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -3856,6 +3875,8 @@
 | amounts_amount_idx
 : string
 | CREATE INDEX amounts_amount_idx ON omni_testsdlmigrationfidelity.fid_m.amounts USING btree (amount ASC)
+: string
+| CREATE INDEX amounts_amount_idx ON fid_m.amounts (amount ASC)
 : null
 : null
 < row
@@ -3868,17 +3889,7 @@
 : string
 | CREATE UNIQUE INDEX amounts_pkey ON omni_testsdlmigrationfidelity.fid_m.amounts USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| cached_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.cached_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX amounts_pkey ON fid_m.amounts (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -3892,6 +3903,8 @@
 : string
 | CREATE UNIQUE INDEX calc_pkey ON omni_testsdlmigrationfidelity.fid_m.calc USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX calc_pkey ON fid_m.calc (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -3904,6 +3917,8 @@
 : string
 | CREATE UNIQUE INDEX child2_pkey ON omni_testsdlmigrationfidelity.fid_m.child2 USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX child2_pkey ON fid_m.child2 (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -3915,6 +3930,8 @@
 | codes_code_key
 : string
 | CREATE UNIQUE INDEX codes_code_key ON omni_testsdlmigrationfidelity.fid_m.codes USING btree (code ASC)
+: string
+| CREATE UNIQUE INDEX codes_code_key ON fid_m.codes (code ASC)
 : null
 : null
 < row
@@ -3927,6 +3944,8 @@
 : string
 | CREATE UNIQUE INDEX codes_pkey ON omni_testsdlmigrationfidelity.fid_m.codes USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX codes_pkey ON fid_m.codes (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -3938,6 +3957,8 @@
 | customers_email_idx
 : string
 | CREATE INDEX customers_email_idx ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (email ASC)
+: string
+| CREATE INDEX customers_email_idx ON fid_m.customers (email ASC)
 : null
 : null
 < row
@@ -3949,6 +3970,8 @@
 | customers_nick_idx
 : string
 | CREATE INDEX customers_nick_idx ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (nick ASC)
+: string
+| CREATE INDEX customers_nick_idx ON fid_m.customers (nick ASC)
 : null
 : null
 < row
@@ -3960,6 +3983,8 @@
 | customers_pkey
 : string
 | CREATE UNIQUE INDEX customers_pkey ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX customers_pkey ON fid_m.customers (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -3973,6 +3998,8 @@
 : string
 | CREATE UNIQUE INDEX gone_pkey ON omni_testsdlmigrationfidelity.fid_m.gone USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX gone_pkey ON fid_m.gone (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -3985,29 +4012,7 @@
 : string
 | CREATE UNIQUE INDEX gone_owner_pkey ON omni_testsdlmigrationfidelity.fid_m.gone_owner USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| gone_owner_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.gone_owner_seq USING btree (value ASC)
-: string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| ids
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.ids USING btree (value ASC)
+| CREATE UNIQUE INDEX gone_owner_pkey ON fid_m.gone_owner (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4021,17 +4026,7 @@
 : string
 | CREATE UNIQUE INDEX orders_pkey ON omni_testsdlmigrationfidelity.fid_m.orders USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| owned_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.owned_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX orders_pkey ON fid_m.orders (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4045,6 +4040,8 @@
 : string
 | CREATE UNIQUE INDEX owners_pkey ON omni_testsdlmigrationfidelity.fid_m.owners USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX owners_pkey ON fid_m.owners (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -4056,6 +4053,8 @@
 | paints_pkey
 : string
 | CREATE UNIQUE INDEX paints_pkey ON omni_testsdlmigrationfidelity.fid_m.paints USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX paints_pkey ON fid_m.paints (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4069,6 +4068,8 @@
 : string
 | CREATE UNIQUE INDEX parent2_pkey ON omni_testsdlmigrationfidelity.fid_m.parent2 USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX parent2_pkey ON fid_m.parent2 (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -4080,6 +4081,8 @@
 | prices_pkey
 : string
 | CREATE UNIQUE INDEX prices_pkey ON omni_testsdlmigrationfidelity.fid_m.prices USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX prices_pkey ON fid_m.prices (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4093,6 +4096,8 @@
 : string
 | CREATE UNIQUE INDEX rekey_pkey ON omni_testsdlmigrationfidelity.fid_m.rekey USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX rekey_pkey ON fid_m.rekey (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -4105,17 +4110,7 @@
 : string
 | CREATE UNIQUE INDEX rekey2_pkey ON omni_testsdlmigrationfidelity.fid_m.rekey2 USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| reset_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.reset_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX rekey2_pkey ON fid_m.rekey2 (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4129,17 +4124,7 @@
 : string
 | CREATE UNIQUE INDEX seqkey_pkey ON omni_testsdlmigrationfidelity.fid_m.seqkey USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| sk_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.sk_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX seqkey_pkey ON fid_m.seqkey (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4153,17 +4138,7 @@
 : string
 | CREATE UNIQUE INDEX stt_pkey ON omni_testsdlmigrationfidelity.fid_m.stt USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| ticket_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.ticket_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX stt_pkey ON fid_m.stt (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4177,6 +4152,8 @@
 : string
 | CREATE UNIQUE INDEX tickets_pkey ON omni_testsdlmigrationfidelity.fid_m.tickets USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX tickets_pkey ON fid_m.tickets (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -4188,6 +4165,8 @@
 | uses_pkey
 : string
 | CREATE UNIQUE INDEX uses_pkey ON omni_testsdlmigrationfidelity.fid_m.uses USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX uses_pkey ON fid_m.uses (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4238,7 +4217,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -4260,6 +4240,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | fid_m
@@ -4279,6 +4260,7 @@
 | s
 : string
 | FOREIGN KEY (pid) REFERENCES fid_m.parent2(id)
+: null
 < row
 : string
 | fid_m
@@ -4298,6 +4280,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id)
+: null
 < row
 : string
 | fid_m
@@ -4317,6 +4300,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id)
+: null
 < row
 : string
 | fid_m
@@ -4336,6 +4320,7 @@
 | s
 : string
 | FOREIGN KEY (code) REFERENCES fid_m.codes(code)
+: null
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -4764,7 +4749,8 @@
 | CREATE SEQUENCE fid_m.ticket_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -4774,6 +4760,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 < row
 : string
 | fid_gone
@@ -4781,6 +4768,7 @@
 | kind
 : string
 | x
+: null
 < row
 : string
 | fid_m
@@ -4788,6 +4776,7 @@
 | Mood
 : string
 | ok
+: null
 < row
 : string
 | fid_m
@@ -4795,6 +4784,7 @@
 | level
 : string
 | high
+: null
 < row
 : string
 | fid_m
@@ -4802,6 +4792,7 @@
 | shade
 : string
 | light
+: null
 < row
 : string
 | fid_m
@@ -4809,6 +4800,7 @@
 | shade
 : string
 | dark
+: null
 < row
 : string
 | fid_m
@@ -4816,6 +4808,7 @@
 | st
 : string
 | old
+: null
 < row
 : string
 | fid_m
@@ -4823,6 +4816,7 @@
 | st
 : string
 | new
+: null
 < row
 : string
 | fid_m
@@ -4830,6 +4824,7 @@
 | status
 : string
 | new
+: null
 < row
 : string
 | fid_m
@@ -4837,6 +4832,7 @@
 | status
 : string
 | done
+: null
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -6395,17 +6391,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -6413,6 +6410,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -6424,6 +6422,8 @@
 | amounts_amount_idx
 : string
 | CREATE INDEX amounts_amount_idx ON omni_testsdlmigrationfidelity.fid_m.amounts USING btree (amount ASC)
+: string
+| CREATE INDEX amounts_amount_idx ON fid_m.amounts (amount ASC)
 : null
 : null
 < row
@@ -6436,17 +6436,7 @@
 : string
 | CREATE UNIQUE INDEX amounts_pkey ON omni_testsdlmigrationfidelity.fid_m.amounts USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| cached_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.cached_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX amounts_pkey ON fid_m.amounts (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6460,6 +6450,8 @@
 : string
 | CREATE UNIQUE INDEX calc_pkey ON omni_testsdlmigrationfidelity.fid_m.calc USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX calc_pkey ON fid_m.calc (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6472,6 +6464,8 @@
 : string
 | CREATE UNIQUE INDEX child2_pkey ON omni_testsdlmigrationfidelity.fid_m.child2 USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX child2_pkey ON fid_m.child2 (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6483,6 +6477,8 @@
 | codes_code_key
 : string
 | CREATE UNIQUE INDEX codes_code_key ON omni_testsdlmigrationfidelity.fid_m.codes USING btree (code ASC) STORING (label)
+: string
+| CREATE UNIQUE INDEX codes_code_key ON fid_m.codes (code ASC) STORING (label)
 : null
 : null
 < row
@@ -6495,6 +6491,8 @@
 : string
 | CREATE UNIQUE INDEX codes_pkey ON omni_testsdlmigrationfidelity.fid_m.codes USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX codes_pkey ON fid_m.codes (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6506,6 +6504,8 @@
 | customers_joined_key
 : string
 | CREATE UNIQUE INDEX customers_joined_key ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (joined ASC) STORING (email)
+: string
+| CREATE UNIQUE INDEX customers_joined_key ON fid_m.customers (joined ASC) STORING (email)
 : null
 : string
 | joins
@@ -6518,6 +6518,8 @@
 | customers_nick_idx
 : string
 | CREATE INDEX customers_nick_idx ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (nick DESC)
+: string
+| CREATE INDEX customers_nick_idx ON fid_m.customers (nick DESC)
 : null
 : null
 < row
@@ -6530,17 +6532,7 @@
 : string
 | CREATE UNIQUE INDEX customers_pkey ON omni_testsdlmigrationfidelity.fid_m.customers USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| ids
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.ids USING btree (value ASC)
+| CREATE UNIQUE INDEX customers_pkey ON fid_m.customers (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6554,6 +6546,8 @@
 : string
 | CREATE UNIQUE INDEX moods_pkey ON omni_testsdlmigrationfidelity.fid_m.moods USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX moods_pkey ON fid_m.moods (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6566,17 +6560,7 @@
 : string
 | CREATE UNIQUE INDEX orders_pkey ON omni_testsdlmigrationfidelity.fid_m.orders USING btree (id ASC, line ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| owned_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.owned_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX orders_pkey ON fid_m.orders (id ASC, line ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6590,6 +6574,8 @@
 : string
 | CREATE UNIQUE INDEX owners_pkey ON omni_testsdlmigrationfidelity.fid_m.owners USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX owners_pkey ON fid_m.owners (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6602,6 +6588,8 @@
 : string
 | CREATE UNIQUE INDEX paints_pkey ON omni_testsdlmigrationfidelity.fid_m.paints USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX paints_pkey ON fid_m.paints (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6613,6 +6601,8 @@
 | parent2_id_key
 : string
 | CREATE UNIQUE INDEX parent2_id_key ON omni_testsdlmigrationfidelity.fid_m.parent2 USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX parent2_id_key ON fid_m.parent2 (id ASC)
 : null
 : null
 < row
@@ -6624,6 +6614,8 @@
 | parent2_pkey
 : string
 | CREATE UNIQUE INDEX parent2_pkey ON omni_testsdlmigrationfidelity.fid_m.parent2 USING btree (replacement ASC)
+: string
+| CREATE UNIQUE INDEX parent2_pkey ON fid_m.parent2 (replacement ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6637,6 +6629,8 @@
 : string
 | CREATE UNIQUE INDEX prices_pkey ON omni_testsdlmigrationfidelity.fid_m.prices USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX prices_pkey ON fid_m.prices (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6648,6 +6642,8 @@
 | rekey_pkey
 : string
 | CREATE UNIQUE INDEX rekey_pkey ON omni_testsdlmigrationfidelity.fid_m.rekey USING btree (replacement ASC)
+: string
+| CREATE UNIQUE INDEX rekey_pkey ON fid_m.rekey (replacement ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6661,17 +6657,7 @@
 : string
 | CREATE UNIQUE INDEX rekey2_pkey ON omni_testsdlmigrationfidelity.fid_m.rekey2 USING btree (replacement ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_m
-: string
-| reset_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_m.reset_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX rekey2_pkey ON fid_m.rekey2 (replacement ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6685,6 +6671,8 @@
 : string
 | CREATE UNIQUE INDEX seqkey_pkey ON omni_testsdlmigrationfidelity.fid_m.seqkey USING btree (replacement ASC)
 : string
+| CREATE UNIQUE INDEX seqkey_pkey ON fid_m.seqkey (replacement ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6696,6 +6684,8 @@
 | stt_pkey
 : string
 | CREATE UNIQUE INDEX stt_pkey ON omni_testsdlmigrationfidelity.fid_m.stt USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX stt_pkey ON fid_m.stt (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6709,6 +6699,8 @@
 : string
 | CREATE UNIQUE INDEX tickets_pkey ON omni_testsdlmigrationfidelity.fid_m.tickets USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX tickets_pkey ON fid_m.tickets (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6721,6 +6713,8 @@
 : string
 | CREATE UNIQUE INDEX uses_pkey ON omni_testsdlmigrationfidelity.fid_m.uses USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX uses_pkey ON fid_m.uses (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6732,6 +6726,8 @@
 | audit_pkey
 : string
 | CREATE UNIQUE INDEX audit_pkey ON omni_testsdlmigrationfidelity.fid_new.audit USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX audit_pkey ON fid_new.audit (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6792,7 +6788,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -6814,6 +6811,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | fid_m
@@ -6833,6 +6831,7 @@
 | s
 : string
 | FOREIGN KEY (pid) REFERENCES fid_m.parent2(id)
+: null
 < row
 : string
 | fid_m
@@ -6852,6 +6851,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id) ON DELETE CASCADE
+: null
 < row
 : string
 | fid_m
@@ -6871,6 +6871,7 @@
 | s
 : string
 | FOREIGN KEY (code) REFERENCES fid_m.codes(code)
+: null
 < row
 : string
 | fid_new
@@ -6890,6 +6891,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id)
+: null
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -7256,7 +7258,8 @@
 | CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -7266,6 +7269,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 < row
 : string
 | fid_m
@@ -7273,6 +7277,7 @@
 | Mood
 : string
 | ok
+: null
 < row
 : string
 | fid_m
@@ -7280,6 +7285,7 @@
 | level
 : string
 | low
+: null
 < row
 : string
 | fid_m
@@ -7287,6 +7293,7 @@
 | level
 : string
 | mid
+: null
 < row
 : string
 | fid_m
@@ -7294,6 +7301,7 @@
 | level
 : string
 | high
+: null
 < row
 : string
 | fid_m
@@ -7301,6 +7309,7 @@
 | st
 : string
 | new
+: null
 < row
 : string
 | fid_m
@@ -7308,6 +7317,7 @@
 | status
 : string
 | new
+: null
 < row
 : string
 | fid_m
@@ -7315,6 +7325,7 @@
 | status
 : string
 | paid
+: null
 < row
 : string
 | fid_m
@@ -7322,6 +7333,7 @@
 | status
 : string
 | done
+: null
 < row
 : string
 | fid_m
@@ -7329,6 +7341,7 @@
 | status
 : string
 | void
+: null
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -8565,17 +8578,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -8583,6 +8597,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -8594,6 +8609,8 @@
 | ab_pkey
 : string
 | CREATE UNIQUE INDEX ab_pkey ON omni_testsdlmigrationfidelity.fid_v.ab USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX ab_pkey ON fid_v.ab (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -8607,6 +8624,8 @@
 : string
 | CREATE UNIQUE INDEX grow_pkey ON omni_testsdlmigrationfidelity.fid_v.grow USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX grow_pkey ON fid_v.grow (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -8618,6 +8637,8 @@
 | items_pkey
 : string
 | CREATE UNIQUE INDEX items_pkey ON omni_testsdlmigrationfidelity.fid_v.items USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX items_pkey ON fid_v.items (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -8631,6 +8652,8 @@
 : string
 | CREATE UNIQUE INDEX keep_pkey ON omni_testsdlmigrationfidelity.fid_v.keep USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX keep_pkey ON fid_v.keep (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -8642,6 +8665,8 @@
 | keyed_pkey
 : string
 | CREATE UNIQUE INDEX keyed_pkey ON omni_testsdlmigrationfidelity.fid_v.keyed USING btree (n ASC)
+: string
+| CREATE UNIQUE INDEX keyed_pkey ON fid_v.keyed (n ASC)
 : string
 | PRIMARY KEY
 : null
@@ -8655,6 +8680,8 @@
 : string
 | CREATE UNIQUE INDEX m_named_pkey ON omni_testsdlmigrationfidelity.fid_v.m_named USING btree (rowid ASC)
 : string
+| CREATE UNIQUE INDEX m_named_pkey ON fid_v.m_named (rowid ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -8666,6 +8693,8 @@
 | pab_pkey
 : string
 | CREATE UNIQUE INDEX pab_pkey ON omni_testsdlmigrationfidelity.fid_v.pab USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX pab_pkey ON fid_v.pab (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -8679,6 +8708,8 @@
 : string
 | CREATE UNIQUE INDEX puse_pkey ON omni_testsdlmigrationfidelity.fid_v.puse USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX puse_pkey ON fid_v.puse (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -8690,6 +8721,8 @@
 | scored_pkey
 : string
 | CREATE UNIQUE INDEX scored_pkey ON omni_testsdlmigrationfidelity.fid_v.scored USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX scored_pkey ON fid_v.scored (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -8703,6 +8736,8 @@
 : string
 | CREATE UNIQUE INDEX tagged_pkey ON omni_testsdlmigrationfidelity.fid_v.tagged USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX tagged_pkey ON fid_v.tagged (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -8715,6 +8750,8 @@
 : string
 | CREATE UNIQUE INDEX totals_pkey ON omni_testsdlmigrationfidelity.fid_v.totals USING btree (rowid ASC)
 : string
+| CREATE UNIQUE INDEX totals_pkey ON fid_v.totals (rowid ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -8726,6 +8763,8 @@
 | totals_total_idx
 : string
 | CREATE INDEX totals_total_idx ON omni_testsdlmigrationfidelity.fid_v.totals USING btree (total ASC)
+: string
+| CREATE INDEX totals_total_idx ON fid_v.totals (total ASC)
 : null
 : null
 > query
@@ -8764,7 +8803,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -8786,6 +8826,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -9557,7 +9598,8 @@
 < column "create_statement" "TEXT"
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -9567,6 +9609,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -10856,17 +10899,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -10874,6 +10918,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -10885,6 +10930,8 @@
 | ab_pkey
 : string
 | CREATE UNIQUE INDEX ab_pkey ON omni_testsdlmigrationfidelity.fid_v.ab USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX ab_pkey ON fid_v.ab (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -10898,6 +10945,8 @@
 : string
 | CREATE UNIQUE INDEX ct1_pkey ON omni_testsdlmigrationfidelity.fid_v.ct1 USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX ct1_pkey ON fid_v.ct1 (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -10909,6 +10958,8 @@
 | ct2_pkey
 : string
 | CREATE UNIQUE INDEX ct2_pkey ON omni_testsdlmigrationfidelity.fid_v.ct2 USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX ct2_pkey ON fid_v.ct2 (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -10922,6 +10973,8 @@
 : string
 | CREATE UNIQUE INDEX grow_pkey ON omni_testsdlmigrationfidelity.fid_v.grow USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX grow_pkey ON fid_v.grow (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -10933,6 +10986,8 @@
 | items_pkey
 : string
 | CREATE UNIQUE INDEX items_pkey ON omni_testsdlmigrationfidelity.fid_v.items USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX items_pkey ON fid_v.items (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -10946,6 +11001,8 @@
 : string
 | CREATE UNIQUE INDEX keep_pkey ON omni_testsdlmigrationfidelity.fid_v.keep USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX keep_pkey ON fid_v.keep (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -10957,6 +11014,8 @@
 | keyed_pkey
 : string
 | CREATE UNIQUE INDEX keyed_pkey ON omni_testsdlmigrationfidelity.fid_v.keyed USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX keyed_pkey ON fid_v.keyed (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -10970,6 +11029,8 @@
 : string
 | CREATE UNIQUE INDEX m_named_pkey ON omni_testsdlmigrationfidelity.fid_v.m_named USING btree (rowid ASC)
 : string
+| CREATE UNIQUE INDEX m_named_pkey ON fid_v.m_named (rowid ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -10981,6 +11042,8 @@
 | old_items_pkey
 : string
 | CREATE UNIQUE INDEX old_items_pkey ON omni_testsdlmigrationfidelity.fid_v.old_items USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX old_items_pkey ON fid_v.old_items (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -10994,17 +11057,7 @@
 : string
 | CREATE UNIQUE INDEX pab_pkey ON omni_testsdlmigrationfidelity.fid_v.pab USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_v
-: string
-| pseq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsdlmigrationfidelity.fid_v.pseq USING btree (value ASC)
+| CREATE UNIQUE INDEX pab_pkey ON fid_v.pab (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -11018,6 +11071,8 @@
 : string
 | CREATE UNIQUE INDEX puse_pkey ON omni_testsdlmigrationfidelity.fid_v.puse USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX puse_pkey ON fid_v.puse (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -11030,6 +11085,8 @@
 : string
 | CREATE UNIQUE INDEX tagged_pkey ON omni_testsdlmigrationfidelity.fid_v.tagged USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX tagged_pkey ON fid_v.tagged (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -11041,6 +11098,8 @@
 | totals_name_idx
 : string
 | CREATE INDEX totals_name_idx ON omni_testsdlmigrationfidelity.fid_v.totals USING btree (name ASC)
+: string
+| CREATE INDEX totals_name_idx ON fid_v.totals (name ASC)
 : null
 : null
 < row
@@ -11052,6 +11111,8 @@
 | totals_pkey
 : string
 | CREATE UNIQUE INDEX totals_pkey ON omni_testsdlmigrationfidelity.fid_v.totals USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX totals_pkey ON fid_v.totals (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -11091,7 +11152,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -11113,6 +11175,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -11953,7 +12016,8 @@
 | CREATE SEQUENCE fid_v.pseq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -11963,6 +12027,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -13363,17 +13428,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -13381,6 +13447,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -13392,6 +13459,8 @@
 | ab_pkey
 : string
 | CREATE UNIQUE INDEX ab_pkey ON omni_testsdlmigrationfidelity.fid_v.ab USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX ab_pkey ON fid_v.ab (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -13405,6 +13474,8 @@
 : string
 | CREATE UNIQUE INDEX grow_pkey ON omni_testsdlmigrationfidelity.fid_v.grow USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX grow_pkey ON fid_v.grow (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -13416,6 +13487,8 @@
 | items_pkey
 : string
 | CREATE UNIQUE INDEX items_pkey ON omni_testsdlmigrationfidelity.fid_v.items USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX items_pkey ON fid_v.items (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -13429,6 +13502,8 @@
 : string
 | CREATE UNIQUE INDEX keep_pkey ON omni_testsdlmigrationfidelity.fid_v.keep USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX keep_pkey ON fid_v.keep (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -13440,6 +13515,8 @@
 | keyed_pkey
 : string
 | CREATE UNIQUE INDEX keyed_pkey ON omni_testsdlmigrationfidelity.fid_v.keyed USING btree (n ASC)
+: string
+| CREATE UNIQUE INDEX keyed_pkey ON fid_v.keyed (n ASC)
 : string
 | PRIMARY KEY
 : null
@@ -13453,6 +13530,8 @@
 : string
 | CREATE UNIQUE INDEX m_named_pkey ON omni_testsdlmigrationfidelity.fid_v.m_named USING btree (rowid ASC)
 : string
+| CREATE UNIQUE INDEX m_named_pkey ON fid_v.m_named (rowid ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -13464,6 +13543,8 @@
 | pab_pkey
 : string
 | CREATE UNIQUE INDEX pab_pkey ON omni_testsdlmigrationfidelity.fid_v.pab USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX pab_pkey ON fid_v.pab (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -13477,6 +13558,8 @@
 : string
 | CREATE UNIQUE INDEX puse_pkey ON omni_testsdlmigrationfidelity.fid_v.puse USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX puse_pkey ON fid_v.puse (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -13488,6 +13571,8 @@
 | scored_pkey
 : string
 | CREATE UNIQUE INDEX scored_pkey ON omni_testsdlmigrationfidelity.fid_v.scored USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX scored_pkey ON fid_v.scored (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -13501,6 +13586,8 @@
 : string
 | CREATE UNIQUE INDEX tagged_pkey ON omni_testsdlmigrationfidelity.fid_v.tagged USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX tagged_pkey ON fid_v.tagged (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -13513,6 +13600,8 @@
 : string
 | CREATE UNIQUE INDEX totals_pkey ON omni_testsdlmigrationfidelity.fid_v.totals USING btree (rowid ASC)
 : string
+| CREATE UNIQUE INDEX totals_pkey ON fid_v.totals (rowid ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -13524,6 +13613,8 @@
 | totals_total_idx
 : string
 | CREATE INDEX totals_total_idx ON omni_testsdlmigrationfidelity.fid_v.totals USING btree (total ASC)
+: string
+| CREATE INDEX totals_total_idx ON fid_v.totals (total ASC)
 : null
 : null
 > query
@@ -13562,7 +13653,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -13584,6 +13676,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -14355,7 +14448,8 @@
 < column "create_statement" "TEXT"
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -14365,6 +14459,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)

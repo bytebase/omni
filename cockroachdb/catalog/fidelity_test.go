@@ -83,6 +83,12 @@ CREATE TABLE fid_cols.order_lines (
 CREATE TABLE fid_cols.events (at TIMESTAMPTZ, note STRING);
 CREATE TABLE fid_cols.custom_key (rowid_custom INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(), v INT8, PRIMARY KEY (rowid_custom));
 CREATE TABLE fid_cols.sharded (id INT8 NOT NULL, small INT4, PRIMARY KEY (id) USING HASH WITH (bucket_count = 4));
+COMMENT ON TYPE fid_cols.mood IS 'how it''s going';
+COMMENT ON CONSTRAINT order_lines_customer_id_fkey ON fid_cols.order_lines IS 'its customer';
+CREATE INDEX customers_alt_idx ON fid_cols.customers (alt_id) USING HASH STORING (email) WITH (bucket_count = 4);
+CREATE INDEX by_value ON fid_cols.custom_key (v);
+CREATE INDEX by_value ON fid_cols.sharded (small);
+COMMENT ON INDEX fid_cols.sharded@by_value IS 'small';
 `,
 		},
 		{
