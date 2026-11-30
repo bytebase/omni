@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -49,6 +50,18 @@ func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 // Close releases the session's connection.
 func (s *session) Close() error {
 	return s.conn.Close()
+}
+
+// SessionSurvived reports whether session can still run statements after
+// Query returned results. A server exception leaves the connection in sync
+// but a decode or protocol error leaves it unusable, and the error does not
+// say which, so after a failed statement it asks the server.
+func SessionSurvived(ctx context.Context, session driver.Session, results []*driver.Result) bool {
+	if !slices.ContainsFunc(results, func(result *driver.Result) bool { return result.Err != nil }) {
+		return true
+	}
+	answers, err := session.Query(ctx, "SELECT 1", driver.QueryOptions{})
+	return err == nil && len(answers) == 1 && answers[0].Err == nil
 }
 
 // Query runs each statement of script in order and returns one Result per

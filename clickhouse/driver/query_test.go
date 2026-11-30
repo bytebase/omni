@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	sqldriver "database/sql/driver"
+	"errors"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -417,5 +419,70 @@ func TestReadRowsReportsAClientPanic(t *testing.T) {
 	result, err := readRows(rows, 0)
 	if result != nil || err == nil || !strings.Contains(err.Error(), "cannot decode") {
 		t.Errorf("readRows = %+v, %v", result, err)
+	}
+}
+
+type answerSession struct {
+	results []*driver.Result
+	err     error
+	queries []string
+}
+
+func (s *answerSession) Query(_ context.Context, script string, _ driver.QueryOptions) ([]*driver.Result, error) {
+	s.queries = append(s.queries, script)
+	return s.results, s.err
+}
+
+func (*answerSession) Close() error { return nil }
+
+func TestSessionSurvived(t *testing.T) {
+	ctx := context.Background()
+	failed := []*driver.Result{{}, {Err: errors.New("decode error")}}
+	for _, tc := range []struct {
+		name    string
+		results []*driver.Result
+		session *answerSession
+		want    bool
+		asked   bool
+	}{
+		{name: "no failure", results: []*driver.Result{{}}, session: &answerSession{}, want: true},
+		{name: "no results", session: &answerSession{}, want: true},
+		{name: "answers", results: failed, session: &answerSession{results: []*driver.Result{{}}}, want: true, asked: true},
+		{name: "query error", results: failed, session: &answerSession{err: sqldriver.ErrBadConn}, asked: true},
+		{name: "result error", results: failed, session: &answerSession{results: []*driver.Result{{Err: errors.New("stale")}}}, asked: true},
+		{name: "no answer", results: failed, session: &answerSession{}, asked: true},
+		{name: "two answers", results: failed, session: &answerSession{results: []*driver.Result{{}, {}}}, asked: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := SessionSurvived(ctx, tc.session, tc.results); got != tc.want {
+				t.Errorf("SessionSurvived = %v, want %v", got, tc.want)
+			}
+			var want []string
+			if tc.asked {
+				want = []string{"SELECT 1"}
+			}
+			if !slices.Equal(tc.session.queries, want) {
+				t.Errorf("queries = %q, want %q", tc.session.queries, want)
+			}
+		})
+	}
+}
+
+// TestSessionSurvivedServerException holds that a server exception leaves the
+// connection in sync, so the session survives it.
+func TestSessionSurvivedServerException(t *testing.T) {
+	d := setupQuery(t)
+	ctx := context.Background()
+	session, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = session.Close() }()
+	results, err := session.Query(ctx, "SELECT nope FROM q", driver.QueryOptions{})
+	if err != nil || len(results) != 1 || results[0].Err == nil {
+		t.Fatalf("results = %+v, %v", results, err)
+	}
+	if !SessionSurvived(ctx, session, results) {
+		t.Fatal("SessionSurvived = false after a server exception")
 	}
 }

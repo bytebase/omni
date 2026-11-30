@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"net"
 	"slices"
 	"strings"
@@ -302,5 +303,72 @@ func TestDatabaseOwnerAnswerShapes(t *testing.T) {
 		if got, err := DatabaseOwner(ctx, tc.session); err == nil || err.Error() != tc.want || got != "" {
 			t.Errorf("DatabaseOwner = %q, %v, want error %q", got, err, tc.want)
 		}
+	}
+}
+
+func TestOwnerRoleStatement(t *testing.T) {
+	ctx := context.Background()
+	session := &ownerSession{results: []*driver.Result{{Rows: [][]driver.Value{{{Kind: driver.String, String: `o'w"ner`}}}}}}
+	if got, err := OwnerRoleStatement(ctx, session); err != nil || got != `SET SESSION ROLE "o'w""ner";` {
+		t.Fatalf("OwnerRoleStatement = %q, %v", got, err)
+	}
+	if session.query != currentDatabaseOwnerQuery {
+		t.Fatalf("query = %q", session.query)
+	}
+	errServer := errors.New("permission denied for table pg_authid")
+	if got, err := OwnerRoleStatement(ctx, &ownerSession{err: errServer}); !errors.Is(err, errServer) || got != "" {
+		t.Fatalf("OwnerRoleStatement = %q, %v, want error %v", got, err, errServer)
+	}
+}
+
+// TestOwnerRoleStatementSwitchesRole runs the statement on a server inside a
+// transaction, as a tenant-mode probe does, and rolls it back.
+func TestOwnerRoleStatementSwitchesRole(t *testing.T) {
+	ctx := context.Background()
+	d := openQueryDriver(t, testcontainer.Default)
+	mustExec(t, d.db, `CREATE ROLE "o'w""ner" NOLOGIN;`)
+	mustExec(t, d.db, fmt.Sprintf(`ALTER DATABASE %s OWNER TO "o'w""ner";`, quoteIdent(d.databaseName)))
+	d.db.SetMaxOpenConns(1)
+	session, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = session.Close() }()
+	statement, err := OwnerRoleStatement(ctx, session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	currentUser := func() string {
+		t.Helper()
+		results, err := session.Query(ctx, "SELECT CURRENT_USER", driver.QueryOptions{})
+		if err != nil || len(results) != 1 || results[0].Err != nil || len(results[0].Rows) != 1 {
+			t.Fatalf("SELECT CURRENT_USER = %+v, %v", results, err)
+		}
+		return results[0].Rows[0][0].String
+	}
+	for _, script := range []string{"BEGIN;", statement} {
+		if results, err := session.Query(ctx, script, driver.QueryOptions{}); err != nil || results[0].Err != nil {
+			t.Fatalf("%s: %+v, %v", script, results, err)
+		}
+	}
+	if got := currentUser(); got != `o'w"ner` {
+		t.Fatalf("CURRENT_USER after %s = %q", statement, got)
+	}
+	if results, err := session.Query(ctx, "ROLLBACK;", driver.QueryOptions{}); err != nil || results[0].Err != nil {
+		t.Fatalf("ROLLBACK: %+v, %v", results, err)
+	}
+	if got := currentUser(); got != "postgres" {
+		t.Fatalf("CURRENT_USER after ROLLBACK = %q", got)
+	}
+}
+
+func TestOpenNeon(t *testing.T) {
+	d, err := Open(context.Background(), baseConfig(), Options{Neon: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = d.Close() }()
+	if !d.neon {
+		t.Error("Open dropped Options.Neon")
 	}
 }
