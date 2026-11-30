@@ -477,7 +477,7 @@ func writeView(out io.Writer, view *metadata.ViewMetadata) error {
 	}
 
 	// Definition.
-	if _, err := io.WriteString(out, "CREATE OR REPLACE VIEW "+quoteIdent(view.Name)+viewColumnListClause(view)+" AS "); err != nil {
+	if _, err := io.WriteString(out, createViewPrefix(view)+" AS "); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, view.Definition); err != nil {
@@ -485,6 +485,21 @@ func writeView(out io.Writer, view *metadata.ViewMetadata) error {
 	}
 	_, err := io.WriteString(out, ";\n\n")
 	return err
+}
+
+// createViewPrefix is a view's CREATE OR REPLACE up to its body, with the
+// ALGORITHM and SQL SECURITY it records when they are not the defaults.
+func createViewPrefix(view *metadata.ViewMetadata) string {
+	var b strings.Builder
+	b.WriteString("CREATE OR REPLACE")
+	if algorithm := strings.ToUpper(view.Algorithm); algorithm != "" && algorithm != "UNDEFINED" {
+		b.WriteString(" ALGORITHM=" + algorithm)
+	}
+	if security := strings.ToUpper(view.SqlSecurity); security != "" && security != "DEFINER" {
+		b.WriteString(" SQL SECURITY " + security)
+	}
+	b.WriteString(" VIEW " + quoteIdent(view.Name) + viewColumnListClause(view))
+	return b.String()
 }
 
 // viewColumnListClause returns the column list a CREATE VIEW must state for its
@@ -1670,7 +1685,7 @@ func writeViewSDL(buf *strings.Builder, dbName string, view *metadata.ViewMetada
 		}
 		return nil
 	}
-	if _, err := fmt.Fprintf(buf, "CREATE OR REPLACE VIEW %s%s AS\n%s;\n\n", quoteIdent(view.Name), viewColumnListClause(view), body); err != nil {
+	if _, err := fmt.Fprintf(buf, "%s AS\n%s;\n\n", createViewPrefix(view), body); err != nil {
 		return err
 	}
 	return nil

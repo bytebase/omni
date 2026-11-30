@@ -68,6 +68,17 @@
 | PARTITION BY HASH (id) PARTITIONS 4;
 < ok 0 0
 > exec
+| CREATE TABLE regions (
+| 	id INT NOT NULL,
+| 	region INT NOT NULL,
+| 	KEY idx_region (region) IGNORED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+| PARTITION BY LIST (region) (
+| 	PARTITION p_east VALUES IN (1, 2),
+| 	PARTITION p_other DEFAULT
+| );
+< ok 0 0
+> exec
 | CREATE SEQUENCE seq_default;
 < ok 0 0
 > exec
@@ -85,6 +96,10 @@
 | 	SELECT renamed_id FROM v_named_cols;
 < ok 0 0
 > exec
+| CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v_invoker AS
+| 	SELECT id FROM accounts WHERE balance > 0 WITH CASCADED CHECK OPTION;
+< ok 0 0
+> exec
 | CREATE FUNCTION fn_format_tag(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT)
 | RETURNS VARCHAR(64) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci
 | DETERMINISTIC
@@ -92,6 +107,17 @@
 | COMMENT 'formats a tag'
 | BEGIN
 | 	RETURN CONCAT(p_prefix, '-', p_id);
+| END;
+< ok 0 0
+> exec
+| CREATE AGGREGATE FUNCTION agg_total(p_val INT) RETURNS INT
+| BEGIN
+| 	DECLARE total INT DEFAULT 0;
+| 	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+| 	LOOP
+| 		FETCH GROUP NEXT ROW;
+| 		SET total = total + p_val;
+| 	END LOOP;
 | END;
 < ok 0 0
 > exec
@@ -141,7 +167,8 @@
 | 			SEQ_IN_INDEX,
 | 			INDEX_TYPE,
 | 			NON_UNIQUE,
-| 			INDEX_COMMENT
+| 			INDEX_COMMENT,
+| 			IGNORED
 | 		FROM information_schema.STATISTICS
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
@@ -157,6 +184,7 @@
 < column "INDEX_TYPE" "VARCHAR" "string"
 < column "NON_UNIQUE" "BIGINT" "int64"
 < column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
 < row
 : bytes
 | accounts
@@ -173,6 +201,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | accounts
@@ -189,6 +219,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | accounts
@@ -205,6 +237,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | explicit_period
@@ -221,6 +255,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | explicit_period
@@ -237,6 +273,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -253,6 +291,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -269,6 +309,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -285,6 +327,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | metrics_hash
@@ -301,6 +345,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | metrics_range
@@ -317,6 +363,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | orders
@@ -333,6 +381,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | orders
@@ -349,6 +399,26 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
+< row
+: bytes
+| regions
+: bytes
+| idx_region
+: bytes
+| region
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -877,6 +947,46 @@
 |
 < row
 : bytes
+| regions
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| regions
+: bytes
+| region
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
 | seq_custom
 : bytes
 | next_not_cached_value
@@ -1352,6 +1462,27 @@
 |
 : bytes
 | 'How many cycles have been done'
+: null
+: bytes
+|
+< row
+: bytes
+| v_invoker
+: bytes
+| id
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
 : null
 : bytes
 |
@@ -1483,6 +1614,11 @@
 < column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
+| v_invoker
+: bytes
+| select `omni_sync_corpus`.`accounts`.`id` AS `id` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`balance` > 0
+< row
+: bytes
 | v_named_cols
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `renamed_id` from `omni_sync_corpus`.`accounts`
@@ -1496,6 +1632,22 @@
 | v_open_accounts
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`status` = 'open'
+> query
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v_invoker
+: bytes
+| CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v_invoker` AS select `accounts`.`id` AS `id` from `accounts` where `accounts`.`balance` > 0 WITH CASCADED CHECK OPTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
 > query
 | SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
@@ -1672,19 +1824,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -1692,6 +1831,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -1864,6 +2016,38 @@
 | MAXVALUE
 : bytes
 | last
+< row
+: bytes
+| regions
+: bytes
+| p_east
+: null
+: bytes
+| LIST
+: null
+: bytes
+| `region`
+: null
+: bytes
+| 1,2
+: bytes
+|
+< row
+: bytes
+| regions
+: bytes
+| p_other
+: null
+: bytes
+| LIST
+: null
+: bytes
+| `region`
+: null
+: bytes
+| 0
+: bytes
+|
 > query
 | SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
 < result
@@ -1898,6 +2082,23 @@
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
 > query
+| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| regions
+: bytes
+| CREATE TABLE `regions` (
+|   `id` int(11) NOT NULL,
+|   `region` int(11) NOT NULL,
+|   KEY `idx_region` (`region`) IGNORED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+|  PARTITION BY LIST (`region`)
+| (PARTITION `p_east` VALUES IN (1,2) ENGINE = InnoDB,
+|  PARTITION `p_other` DEFAULT ENGINE = InnoDB)
+> query
 |
 | 		SELECT
 | 			ROUTINE_NAME,
@@ -1922,6 +2123,21 @@
 < column "COLLATION_CONNECTION" "VARCHAR" "string"
 < column "DATABASE_COLLATION" "VARCHAR" "string"
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| agg_total
+: bytes
+| FUNCTION
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
 < row
 : bytes
 | fn_format_tag
@@ -1952,6 +2168,36 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | reads order total
+> query
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| agg_total
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` AGGREGATE FUNCTION `agg_total`(p_val INT) RETURNS int(11)
+| BEGIN
+| 	DECLARE total INT DEFAULT 0;
+| 	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+| 	LOOP
+| 		FETCH GROUP NEXT ROW;
+| 		SET total = total + p_val;
+| 	END LOOP;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
 > query
 | SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
@@ -2179,6 +2425,29 @@
 | utf8mb4
 < row
 : bytes
+| regions
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_unicode_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | seq_custom
 : bytes
 | SEQUENCE
@@ -2244,6 +2513,29 @@
 |
 : bytes
 | ''
+: bytes
+|
+< row
+: bytes
+| v_invoker
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
 : bytes
 |
 < row
@@ -2446,6 +2738,17 @@
 | PARTITION BY HASH (id) PARTITIONS 4;
 < ok 0 0
 > exec
+| CREATE TABLE regions (
+| 	id INT NOT NULL,
+| 	region INT NOT NULL,
+| 	KEY idx_region (region) IGNORED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+| PARTITION BY LIST (region) (
+| 	PARTITION p_east VALUES IN (1, 2),
+| 	PARTITION p_other DEFAULT
+| );
+< ok 0 0
+> exec
 | CREATE SEQUENCE seq_default;
 < ok 0 0
 > exec
@@ -2463,6 +2766,10 @@
 | 	SELECT renamed_id FROM v_named_cols;
 < ok 0 0
 > exec
+| CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v_invoker AS
+| 	SELECT id FROM accounts WHERE balance > 0 WITH CASCADED CHECK OPTION;
+< ok 0 0
+> exec
 | CREATE FUNCTION fn_format_tag(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT)
 | RETURNS VARCHAR(64) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci
 | DETERMINISTIC
@@ -2470,6 +2777,17 @@
 | COMMENT 'formats a tag'
 | BEGIN
 | 	RETURN CONCAT(p_prefix, '-', p_id);
+| END;
+< ok 0 0
+> exec
+| CREATE AGGREGATE FUNCTION agg_total(p_val INT) RETURNS INT
+| BEGIN
+| 	DECLARE total INT DEFAULT 0;
+| 	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+| 	LOOP
+| 		FETCH GROUP NEXT ROW;
+| 		SET total = total + p_val;
+| 	END LOOP;
 | END;
 < ok 0 0
 > exec
@@ -2516,7 +2834,8 @@
 | 			SEQ_IN_INDEX,
 | 			INDEX_TYPE,
 | 			NON_UNIQUE,
-| 			INDEX_COMMENT
+| 			INDEX_COMMENT,
+| 			IGNORED
 | 		FROM information_schema.STATISTICS
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
@@ -2532,6 +2851,7 @@
 < column "INDEX_TYPE" "VARCHAR" "string"
 < column "NON_UNIQUE" "BIGINT" "int64"
 < column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
 < row
 : bytes
 | accounts
@@ -2548,6 +2868,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | accounts
@@ -2564,6 +2886,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | accounts
@@ -2580,6 +2904,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | explicit_period
@@ -2596,6 +2922,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | explicit_period
@@ -2612,6 +2940,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -2628,6 +2958,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -2644,6 +2976,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -2660,6 +2994,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | metrics_hash
@@ -2676,6 +3012,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | metrics_range
@@ -2692,6 +3030,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | orders
@@ -2708,6 +3048,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | orders
@@ -2724,6 +3066,26 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
+< row
+: bytes
+| regions
+: bytes
+| idx_region
+: bytes
+| region
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -3252,6 +3614,46 @@
 |
 < row
 : bytes
+| regions
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| regions
+: bytes
+| region
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
 | seq_custom
 : bytes
 | next_not_cached_value
@@ -3567,6 +3969,27 @@
 |
 : bytes
 | 'How many cycles have been done'
+: null
+: bytes
+|
+< row
+: bytes
+| v_invoker
+: bytes
+| id
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
 : null
 : bytes
 |
@@ -3698,6 +4121,11 @@
 < column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
+| v_invoker
+: bytes
+| select `omni_sync_corpus`.`accounts`.`id` AS `id` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`balance` > 0
+< row
+: bytes
 | v_named_cols
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `renamed_id` from `omni_sync_corpus`.`accounts`
@@ -3711,6 +4139,22 @@
 | v_open_accounts
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`status` = 'open'
+> query
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v_invoker
+: bytes
+| CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v_invoker` AS select `accounts`.`id` AS `id` from `accounts` where `accounts`.`balance` > 0 WITH CASCADED CHECK OPTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
 > query
 | SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
@@ -3887,19 +4331,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -3907,6 +4338,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -4079,6 +4523,38 @@
 | MAXVALUE
 : bytes
 | last
+< row
+: bytes
+| regions
+: bytes
+| p_east
+: null
+: bytes
+| LIST
+: null
+: bytes
+| `region`
+: null
+: bytes
+| 1,2
+: bytes
+|
+< row
+: bytes
+| regions
+: bytes
+| p_other
+: null
+: bytes
+| LIST
+: null
+: bytes
+| `region`
+: null
+: bytes
+| 0
+: bytes
+|
 > query
 | SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
 < result
@@ -4113,6 +4589,23 @@
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
 > query
+| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| regions
+: bytes
+| CREATE TABLE `regions` (
+|   `id` int(11) NOT NULL,
+|   `region` int(11) NOT NULL,
+|   KEY `idx_region` (`region`) IGNORED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+|  PARTITION BY LIST (`region`)
+| (PARTITION `p_east` VALUES IN (1,2) ENGINE = InnoDB,
+|  PARTITION `p_other` DEFAULT ENGINE = InnoDB)
+> query
 |
 | 		SELECT
 | 			ROUTINE_NAME,
@@ -4137,6 +4630,21 @@
 < column "COLLATION_CONNECTION" "VARCHAR" "string"
 < column "DATABASE_COLLATION" "VARCHAR" "string"
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| agg_total
+: bytes
+| FUNCTION
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
 < row
 : bytes
 | fn_format_tag
@@ -4167,6 +4675,36 @@
 | utf8mb4_general_ci
 : bytes
 | reads order total
+> query
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| agg_total
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` AGGREGATE FUNCTION `agg_total`(p_val INT) RETURNS int(11)
+| BEGIN
+| 	DECLARE total INT DEFAULT 0;
+| 	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+| 	LOOP
+| 		FETCH GROUP NEXT ROW;
+| 		SET total = total + p_val;
+| 	END LOOP;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
 > query
 | SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
@@ -4394,6 +4932,29 @@
 | utf8mb4
 < row
 : bytes
+| regions
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_unicode_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | seq_custom
 : bytes
 | SEQUENCE
@@ -4438,6 +4999,29 @@
 | ''
 : bytes
 | utf8mb4
+< row
+: bytes
+| v_invoker
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
 < row
 : bytes
 | v_named_cols
@@ -4622,6 +5206,17 @@
 | PARTITION BY HASH (id) PARTITIONS 4;
 < ok 0 0
 > exec
+| CREATE TABLE regions (
+| 	id INT NOT NULL,
+| 	region INT NOT NULL,
+| 	KEY idx_region (region) IGNORED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+| PARTITION BY LIST (region) (
+| 	PARTITION p_east VALUES IN (1, 2),
+| 	PARTITION p_other DEFAULT
+| );
+< ok 0 0
+> exec
 | CREATE SEQUENCE seq_default;
 < ok 0 0
 > exec
@@ -4639,6 +5234,10 @@
 | 	SELECT renamed_id FROM v_named_cols;
 < ok 0 0
 > exec
+| CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v_invoker AS
+| 	SELECT id FROM accounts WHERE balance > 0 WITH CASCADED CHECK OPTION;
+< ok 0 0
+> exec
 | CREATE FUNCTION fn_format_tag(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT)
 | RETURNS VARCHAR(64) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci
 | DETERMINISTIC
@@ -4646,6 +5245,17 @@
 | COMMENT 'formats a tag'
 | BEGIN
 | 	RETURN CONCAT(p_prefix, '-', p_id);
+| END;
+< ok 0 0
+> exec
+| CREATE AGGREGATE FUNCTION agg_total(p_val INT) RETURNS INT
+| BEGIN
+| 	DECLARE total INT DEFAULT 0;
+| 	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+| 	LOOP
+| 		FETCH GROUP NEXT ROW;
+| 		SET total = total + p_val;
+| 	END LOOP;
 | END;
 < ok 0 0
 > exec
@@ -4692,7 +5302,8 @@
 | 			SEQ_IN_INDEX,
 | 			INDEX_TYPE,
 | 			NON_UNIQUE,
-| 			INDEX_COMMENT
+| 			INDEX_COMMENT,
+| 			IGNORED
 | 		FROM information_schema.STATISTICS
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
@@ -4708,6 +5319,7 @@
 < column "INDEX_TYPE" "VARCHAR" "string"
 < column "NON_UNIQUE" "BIGINT" "int64"
 < column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
 < row
 : bytes
 | accounts
@@ -4724,6 +5336,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | accounts
@@ -4740,6 +5354,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | accounts
@@ -4756,6 +5372,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | explicit_period
@@ -4772,6 +5390,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | explicit_period
@@ -4788,6 +5408,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -4804,6 +5426,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -4820,6 +5444,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -4836,6 +5462,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | metrics_hash
@@ -4852,6 +5480,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | metrics_range
@@ -4868,6 +5498,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | orders
@@ -4884,6 +5516,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | orders
@@ -4900,6 +5534,26 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
+< row
+: bytes
+| regions
+: bytes
+| idx_region
+: bytes
+| region
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -5428,6 +6082,46 @@
 |
 < row
 : bytes
+| regions
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| regions
+: bytes
+| region
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
 | seq_custom
 : bytes
 | next_not_cached_value
@@ -5743,6 +6437,27 @@
 |
 : bytes
 | 'How many cycles have been done'
+: null
+: bytes
+|
+< row
+: bytes
+| v_invoker
+: bytes
+| id
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
 : null
 : bytes
 |
@@ -5874,6 +6589,11 @@
 < column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
+| v_invoker
+: bytes
+| select `omni_sync_corpus`.`accounts`.`id` AS `id` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`balance` > 0
+< row
+: bytes
 | v_named_cols
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `renamed_id` from `omni_sync_corpus`.`accounts`
@@ -5887,6 +6607,22 @@
 | v_open_accounts
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`status` = 'open'
+> query
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v_invoker
+: bytes
+| CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v_invoker` AS select `accounts`.`id` AS `id` from `accounts` where `accounts`.`balance` > 0 WITH CASCADED CHECK OPTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
 > query
 | SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
@@ -6063,19 +6799,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -6083,6 +6806,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -6255,6 +6991,38 @@
 | MAXVALUE
 : bytes
 | last
+< row
+: bytes
+| regions
+: bytes
+| p_east
+: null
+: bytes
+| LIST
+: null
+: bytes
+| `region`
+: null
+: bytes
+| 1,2
+: bytes
+|
+< row
+: bytes
+| regions
+: bytes
+| p_other
+: null
+: bytes
+| LIST
+: null
+: bytes
+| `region`
+: null
+: bytes
+| 0
+: bytes
+|
 > query
 | SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
 < result
@@ -6289,6 +7057,23 @@
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
 > query
+| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| regions
+: bytes
+| CREATE TABLE `regions` (
+|   `id` int(11) NOT NULL,
+|   `region` int(11) NOT NULL,
+|   KEY `idx_region` (`region`) IGNORED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+|  PARTITION BY LIST (`region`)
+| (PARTITION `p_east` VALUES IN (1,2) ENGINE = InnoDB,
+|  PARTITION `p_other` DEFAULT ENGINE = InnoDB)
+> query
 |
 | 		SELECT
 | 			ROUTINE_NAME,
@@ -6313,6 +7098,21 @@
 < column "COLLATION_CONNECTION" "VARCHAR" "string"
 < column "DATABASE_COLLATION" "VARCHAR" "string"
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| agg_total
+: bytes
+| FUNCTION
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
 < row
 : bytes
 | fn_format_tag
@@ -6343,6 +7143,36 @@
 | utf8mb4_general_ci
 : bytes
 | reads order total
+> query
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| agg_total
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` AGGREGATE FUNCTION `agg_total`(p_val INT) RETURNS int(11)
+| BEGIN
+| 	DECLARE total INT DEFAULT 0;
+| 	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+| 	LOOP
+| 		FETCH GROUP NEXT ROW;
+| 		SET total = total + p_val;
+| 	END LOOP;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
 > query
 | SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
@@ -6570,6 +7400,29 @@
 | utf8mb4
 < row
 : bytes
+| regions
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_unicode_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | seq_custom
 : bytes
 | SEQUENCE
@@ -6614,6 +7467,29 @@
 | ''
 : bytes
 | utf8mb4
+< row
+: bytes
+| v_invoker
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
 < row
 : bytes
 | v_named_cols
@@ -6798,6 +7674,17 @@
 | PARTITION BY HASH (id) PARTITIONS 4;
 < ok 0 0
 > exec
+| CREATE TABLE regions (
+| 	id INT NOT NULL,
+| 	region INT NOT NULL,
+| 	KEY idx_region (region) IGNORED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+| PARTITION BY LIST (region) (
+| 	PARTITION p_east VALUES IN (1, 2),
+| 	PARTITION p_other DEFAULT
+| );
+< ok 0 0
+> exec
 | CREATE SEQUENCE seq_default;
 < ok 0 0
 > exec
@@ -6815,6 +7702,10 @@
 | 	SELECT renamed_id FROM v_named_cols;
 < ok 0 0
 > exec
+| CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v_invoker AS
+| 	SELECT id FROM accounts WHERE balance > 0 WITH CASCADED CHECK OPTION;
+< ok 0 0
+> exec
 | CREATE FUNCTION fn_format_tag(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT)
 | RETURNS VARCHAR(64) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci
 | DETERMINISTIC
@@ -6822,6 +7713,17 @@
 | COMMENT 'formats a tag'
 | BEGIN
 | 	RETURN CONCAT(p_prefix, '-', p_id);
+| END;
+< ok 0 0
+> exec
+| CREATE AGGREGATE FUNCTION agg_total(p_val INT) RETURNS INT
+| BEGIN
+| 	DECLARE total INT DEFAULT 0;
+| 	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+| 	LOOP
+| 		FETCH GROUP NEXT ROW;
+| 		SET total = total + p_val;
+| 	END LOOP;
 | END;
 < ok 0 0
 > exec
@@ -6868,7 +7770,8 @@
 | 			SEQ_IN_INDEX,
 | 			INDEX_TYPE,
 | 			NON_UNIQUE,
-| 			INDEX_COMMENT
+| 			INDEX_COMMENT,
+| 			IGNORED
 | 		FROM information_schema.STATISTICS
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
@@ -6884,6 +7787,7 @@
 < column "INDEX_TYPE" "VARCHAR" "string"
 < column "NON_UNIQUE" "BIGINT" "int64"
 < column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
 < row
 : bytes
 | accounts
@@ -6900,6 +7804,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | accounts
@@ -6916,6 +7822,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | accounts
@@ -6932,6 +7840,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | explicit_period
@@ -6948,6 +7858,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | explicit_period
@@ -6964,6 +7876,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -6980,6 +7894,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -6996,6 +7912,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | history
@@ -7012,6 +7930,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | metrics_hash
@@ -7028,6 +7948,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | metrics_range
@@ -7044,6 +7966,8 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | orders
@@ -7060,6 +7984,8 @@
 : int64 1
 : bytes
 |
+: bytes
+| NO
 < row
 : bytes
 | orders
@@ -7076,6 +8002,26 @@
 : int64 0
 : bytes
 |
+: bytes
+| NO
+< row
+: bytes
+| regions
+: bytes
+| idx_region
+: bytes
+| region
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -7604,6 +8550,46 @@
 |
 < row
 : bytes
+| regions
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| regions
+: bytes
+| region
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
 | seq_custom
 : bytes
 | next_not_cached_value
@@ -7919,6 +8905,27 @@
 |
 : bytes
 | 'How many cycles have been done'
+: null
+: bytes
+|
+< row
+: bytes
+| v_invoker
+: bytes
+| id
+: uint64 1
+: bytes
+| '0'
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
 : null
 : bytes
 |
@@ -8050,6 +9057,11 @@
 < column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
+| v_invoker
+: bytes
+| select `omni_sync_corpus`.`accounts`.`id` AS `id` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`balance` > 0
+< row
+: bytes
 | v_named_cols
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `renamed_id` from `omni_sync_corpus`.`accounts`
@@ -8063,6 +9075,22 @@
 | v_open_accounts
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`status` = 'open'
+> query
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v_invoker
+: bytes
+| CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v_invoker` AS select `accounts`.`id` AS `id` from `accounts` where `accounts`.`balance` > 0 WITH CASCADED CHECK OPTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
 > query
 | SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
@@ -8239,19 +9267,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -8259,6 +9274,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -8431,6 +9459,38 @@
 | MAXVALUE
 : bytes
 | last
+< row
+: bytes
+| regions
+: bytes
+| p_east
+: null
+: bytes
+| LIST
+: null
+: bytes
+| `region`
+: null
+: bytes
+| 1,2
+: bytes
+|
+< row
+: bytes
+| regions
+: bytes
+| p_other
+: null
+: bytes
+| LIST
+: null
+: bytes
+| `region`
+: null
+: bytes
+| 0
+: bytes
+|
 > query
 | SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
 < result
@@ -8465,6 +9525,23 @@
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
 > query
+| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| regions
+: bytes
+| CREATE TABLE `regions` (
+|   `id` int(11) NOT NULL,
+|   `region` int(11) NOT NULL,
+|   KEY `idx_region` (`region`) IGNORED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+|  PARTITION BY LIST (`region`)
+| (PARTITION `p_east` VALUES IN (1,2) ENGINE = InnoDB,
+|  PARTITION `p_other` DEFAULT ENGINE = InnoDB)
+> query
 |
 | 		SELECT
 | 			ROUTINE_NAME,
@@ -8489,6 +9566,21 @@
 < column "COLLATION_CONNECTION" "VARCHAR" "string"
 < column "DATABASE_COLLATION" "VARCHAR" "string"
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| agg_total
+: bytes
+| FUNCTION
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
 < row
 : bytes
 | fn_format_tag
@@ -8519,6 +9611,36 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | reads order total
+> query
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| agg_total
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` AGGREGATE FUNCTION `agg_total`(p_val INT) RETURNS int(11)
+| BEGIN
+| 	DECLARE total INT DEFAULT 0;
+| 	DECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;
+| 	LOOP
+| 		FETCH GROUP NEXT ROW;
+| 		SET total = total + p_val;
+| 	END LOOP;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
 > query
 | SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
@@ -8746,6 +9868,29 @@
 | utf8mb4
 < row
 : bytes
+| regions
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_unicode_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | seq_custom
 : bytes
 | SEQUENCE
@@ -8788,6 +9933,29 @@
 |
 : bytes
 | ''
+: bytes
+|
+< row
+: bytes
+| v_invoker
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
 : bytes
 |
 < row

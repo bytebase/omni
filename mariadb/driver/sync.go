@@ -193,8 +193,13 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 	}
 	atLeast1021 := sv.atLeast(10, 2, 1)
 
+	// information_schema.STATISTICS has IGNORED from 10.6.0.
+	ignoredColumn := "'NO'"
+	if sv.atLeast(10, 6, 0) {
+		ignoredColumn = "IGNORED"
+	}
 	indexMap := make(map[string]map[string]*metadatapb.IndexMetadata)
-	const indexQuery = `
+	indexQuery := `
 		SELECT
 			TABLE_NAME,
 			INDEX_NAME,
@@ -204,7 +209,8 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 			SEQ_IN_INDEX,
 			INDEX_TYPE,
 			NON_UNIQUE,
-			INDEX_COMMENT
+			INDEX_COMMENT,
+			` + ignoredColumn + `
 		FROM information_schema.STATISTICS
 		WHERE TABLE_SCHEMA = ?
 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX`
@@ -214,7 +220,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 	}
 	defer indexRows.Close()
 	for indexRows.Next() {
-		var tableName, indexName, indexType, comment, expression string
+		var tableName, indexName, indexType, comment, expression, ignored string
 		var columnName, collation sql.NullString
 		var position int
 		var subPart int64
@@ -229,6 +235,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 			&indexType,
 			&nonUnique,
 			&comment,
+			&ignored,
 		); err != nil {
 			return nil, err
 		}
@@ -245,7 +252,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 				Type:    indexType,
 				Unique:  !nonUnique,
 				Primary: indexName == "PRIMARY",
-				Visible: true,
+				Visible: ignored != "YES",
 				Comment: comment,
 			}
 		}
@@ -396,12 +403,8 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 	_ = viewRows.Close()
 
 	for _, viewName := range viewNames {
-		def, err := d.reconcileViewDefinition(ctx, d.databaseName, viewName)
-		if err != nil {
+		if err := d.reconcileViewDefinition(ctx, d.databaseName, viewMap[viewName]); err != nil {
 			return nil, err
-		}
-		if def != "" {
-			viewMap[viewName].Definition = def
 		}
 	}
 
@@ -773,7 +776,12 @@ func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functi
 		return "", err
 	}
 	if idx := strings.Index(f, " FUNCTION "); idx >= 0 {
-		f = "CREATE" + f[idx:]
+		kind := f[idx:]
+		// AGGREGATE follows the DEFINER clause this drops.
+		if strings.HasSuffix(f[:idx], " AGGREGATE") {
+			kind = " AGGREGATE" + kind
+		}
+		f = "CREATE" + kind
 	}
 	return stripReturnsCharset(f), nil
 }
@@ -834,33 +842,30 @@ func (d *Driver) showCreateColumn(ctx context.Context, query, colName string) (s
 	return "", nil
 }
 
-func (d *Driver) reconcileViewDefinition(ctx context.Context, databaseName, viewName string) (string, error) {
-	query := fmt.Sprintf("SHOW CREATE VIEW %s.%s", quoteBacktick(databaseName), quoteBacktick(viewName))
+// reconcileViewDefinition fills the view's body, ALGORITHM and SQL SECURITY
+// from SHOW CREATE VIEW. The latter two are kept only when they are not the
+// defaults, UNDEFINED and DEFINER, which an empty field stands for.
+func (d *Driver) reconcileViewDefinition(ctx context.Context, databaseName string, view *metadatapb.ViewMetadata) error {
+	query := fmt.Sprintf("SHOW CREATE VIEW %s.%s", quoteBacktick(databaseName), quoteBacktick(view.Name))
 	var viewCol, createStmt, csClient, collConn sql.NullString
 	if err := d.db.QueryRowContext(ctx, query).Scan(&viewCol, &createStmt, &csClient, &collConn); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return "", nil
+			return nil
 		}
-		return "", fmt.Errorf("failed to scan row for query: %s: %w", query, err)
+		return fmt.Errorf("failed to scan row for query: %s: %w", query, err)
 	}
-	def, err := getViewDefFromCreateView(createStmt.String)
-	if err != nil {
-		return "", nil
+	matches := viewDefMatcher.FindStringSubmatch(createStmt.String)
+	if matches == nil {
+		return nil
 	}
-	return def, nil
-}
-
-func getViewDefFromCreateView(createView string) (string, error) {
-	matches := viewDefMatcher.FindStringSubmatch(createView)
-	if len(matches) == 0 {
-		return "", fmt.Errorf("failed to match view definition, %s", createView)
+	view.Definition = matches[viewDefMatcher.SubexpIndex("def")]
+	if algorithm := matches[1]; algorithm != "UNDEFINED" {
+		view.Algorithm = algorithm
 	}
-	for i, name := range viewDefMatcher.SubexpNames() {
-		if name == "def" && i < len(matches) {
-			return matches[i], nil
-		}
+	if security := matches[4]; security != "DEFINER" {
+		view.SqlSecurity = security
 	}
-	return "", fmt.Errorf("failed to match view definition, %s", createView)
+	return nil
 }
 
 func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (map[string][]*metadatapb.TablePartitionMetadata, error) {
@@ -968,14 +973,28 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 				_ = showRows.Close()
 				return nil, fmt.Errorf("failed to scan row for %q: %w", showQuery, err)
 			}
-			partitionNum, subPartitionNum := parseMariaDBPartitionCounts(createTable)
+			clause := parseMariaDBPartitionClause(createTable)
+			if clause == nil {
+				continue
+			}
+			// information_schema.PARTITIONS reports a LIST partitioning's
+			// DEFAULT partition as the value 0.
+			defaults := make(map[string]bool)
+			for _, def := range clause.Partitions {
+				if v, ok := def.Values.(*mariadbast.String); ok && v.Str == "DEFAULT" {
+					defaults[def.Name] = true
+				}
+			}
 			for _, p := range partitions {
-				if partitionNum != 0 {
-					p.UseDefault = strconv.Itoa(partitionNum)
+				if clause.NumParts != 0 {
+					p.UseDefault = strconv.Itoa(clause.NumParts)
+				}
+				if defaults[p.Name] {
+					p.Value = "DEFAULT"
 				}
 				for _, sp := range p.Subpartitions {
-					if subPartitionNum != 0 {
-						sp.UseDefault = strconv.Itoa(subPartitionNum)
+					if clause.NumSubParts != 0 {
+						sp.UseDefault = strconv.Itoa(clause.NumSubParts)
 					}
 				}
 			}
@@ -989,19 +1008,19 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 	return result, nil
 }
 
-// parseMariaDBPartitionCounts extracts explicit PARTITIONS N and SUBPARTITIONS N
-// counts from a SHOW CREATE TABLE definition the server already accepted; a
-// definition the parser cannot read leaves both counts unset.
-func parseMariaDBPartitionCounts(createTable string) (partitions, subpartitions int) {
+// parseMariaDBPartitionClause reads the partitioning of a SHOW CREATE TABLE
+// definition the server already accepted; one the parser cannot read is nil,
+// and the partitions keep what information_schema reported.
+func parseMariaDBPartitionClause(createTable string) *mariadbast.PartitionClause {
 	list, err := mariadbparser.Parse(createTable)
 	if err != nil || list == nil || len(list.Items) != 1 {
-		return 0, 0
+		return nil
 	}
 	stmt, ok := list.Items[0].(*mariadbast.CreateTableStmt)
-	if !ok || stmt.Partitions == nil {
-		return 0, 0
+	if !ok {
+		return nil
 	}
-	return stmt.Partitions.NumParts, stmt.Partitions.NumSubParts
+	return stmt.Partitions
 }
 
 func convertPartitionType(tp string) metadatapb.TablePartitionMetadata_Type {

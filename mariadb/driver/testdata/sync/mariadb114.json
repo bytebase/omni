@@ -517,9 +517,74 @@
               "collationConnection": "utf8mb4_uca1400_ai_ci"
             }
           ]
+        },
+        {
+          "name": "regions",
+          "columns": [
+            {
+              "name": "id",
+              "position": 1,
+              "type": "int"
+            },
+            {
+              "name": "region",
+              "position": 2,
+              "type": "int"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "idx_region",
+              "expressions": [
+                "region"
+              ],
+              "keyLength": [
+                "-1"
+              ],
+              "descending": [
+                false
+              ],
+              "type": "BTREE"
+            }
+          ],
+          "engine": "InnoDB",
+          "collation": "utf8mb4_unicode_ci",
+          "charset": "utf8mb4",
+          "rowCount": "2",
+          "dataSize": "32768",
+          "indexSize": "32768",
+          "createOptions": "partitioned",
+          "partitions": [
+            {
+              "name": "p_east",
+              "type": "LIST",
+              "expression": "`region`",
+              "value": "1,2"
+            },
+            {
+              "name": "p_other",
+              "type": "LIST",
+              "expression": "`region`",
+              "value": "DEFAULT"
+            }
+          ]
         }
       ],
       "views": [
+        {
+          "name": "v_invoker",
+          "definition": "select `accounts`.`id` AS `id` from `accounts` where `accounts`.`balance` > 0 WITH CASCADED CHECK OPTION",
+          "columns": [
+            {
+              "name": "id",
+              "position": 1,
+              "default": "'0'",
+              "type": "bigint"
+            }
+          ],
+          "algorithm": "MERGE",
+          "sqlSecurity": "INVOKER"
+        },
         {
           "name": "v_named_cols",
           "definition": "select `accounts`.`id` AS `renamed_id` from `accounts`",
@@ -565,6 +630,14 @@
         }
       ],
       "functions": [
+        {
+          "name": "agg_total",
+          "definition": "CREATE AGGREGATE FUNCTION `agg_total`(p_val INT) RETURNS int(11)\nBEGIN\n\tDECLARE total INT DEFAULT 0;\n\tDECLARE CONTINUE HANDLER FOR NOT FOUND RETURN total;\n\tLOOP\n\t\tFETCH GROUP NEXT ROW;\n\t\tSET total = total + p_val;\n\tEND LOOP;\nEND",
+          "characterSetClient": "utf8mb4",
+          "collationConnection": "utf8mb4_uca1400_ai_ci",
+          "databaseCollation": "utf8mb4_uca1400_ai_ci",
+          "sqlMode": "STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION"
+        },
         {
           "name": "fn_format_tag",
           "definition": "CREATE FUNCTION `fn_format_tag`(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT) RETURNS varchar(64)\n    NO SQL\n    DETERMINISTIC\n    COMMENT 'formats a tag'\nBEGIN\n\tRETURN CONCAT(p_prefix, '-', p_id);\nEND",
