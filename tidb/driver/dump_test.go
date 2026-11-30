@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -186,7 +187,12 @@ func TestDumpRestoresCheckNotEnforcedAndViewOptions(t *testing.T) {
 	id INT PRIMARY KEY,
 	x INT NOT NULL,
 	CONSTRAINT chk_enf CHECK (x > 0),
-	CONSTRAINT chk_ne CHECK (x < 10) NOT ENFORCED
+	CONSTRAINT chk_ne CHECK (x < 10) NOT ENFORCED,
+	CONSTRAINT chk_and CHECK (x > 0 AND x <> 5),
+	KEY k_vis (x),
+	KEY k_inv (x) INVISIBLE,
+	UNIQUE KEY u_inv (id, x) INVISIBLE,
+	KEY k_expr_inv ((x + 1)) INVISIBLE
 );
 
 CREATE TABLE t_ttl (
@@ -206,12 +212,29 @@ CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v_opts AS
 	for _, tbl := range source.Schemas[0].Tables {
 		tables[tbl.Name] = tbl
 	}
-	if tables["t_chk"] == nil || len(tables["t_chk"].CheckConstraints) != 2 {
-		t.Fatalf("unexpected TiDB check constraints: %+v", source.Schemas[0].Tables)
+	if tables["t_chk"] == nil {
+		t.Fatalf("no t_chk: %+v", source.Schemas[0].Tables)
 	}
-	chk := tables["t_chk"].CheckConstraints
-	if chk[0].NotEnforced || !chk[1].NotEnforced {
-		t.Fatalf("unexpected TiDB NotEnforced flags: %+v", chk)
+	checks := map[string]string{}
+	for _, c := range tables["t_chk"].CheckConstraints {
+		checks[c.Name] = c.Expression
+		if c.NotEnforced {
+			checks[c.Name] += " NOT ENFORCED"
+		}
+	}
+	if want := map[string]string{
+		"chk_and": "(`x` > 0 and `x` != 5)",
+		"chk_enf": "(`x` > 0)",
+		"chk_ne":  "(`x` < 10) NOT ENFORCED",
+	}; !maps.Equal(checks, want) {
+		t.Fatalf("TiDB check constraints = %v, want %v", checks, want)
+	}
+	visible := map[string]bool{}
+	for _, idx := range tables["t_chk"].Indexes {
+		visible[idx.Name] = idx.Visible
+	}
+	if want := map[string]bool{"PRIMARY": true, "k_vis": true, "k_inv": false, "u_inv": false, "k_expr_inv": false}; !maps.Equal(visible, want) {
+		t.Fatalf("TiDB index visibility = %v, want %v", visible, want)
 	}
 	ttl := tables["t_ttl"]
 	if ttl == nil || ttl.TtlColumn != "ts" || ttl.TtlInterval != "interval 1 day" || ttl.TtlEnable || ttl.TtlJobInterval != "2h" {

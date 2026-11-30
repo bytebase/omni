@@ -693,6 +693,14 @@ CREATE TABLE defaults (id int PRIMARY KEY,
   i decimal(10,2) DEFAULT '1.50' COMMENT 'price');
 CREATE TABLE gen_cols (a int, b int GENERATED ALWAYS AS (a * 2) VIRTUAL, c varchar(10) GENERATED ALWAYS AS (concat('it''s', a)) STORED);
 `},
+	{"key visibility, check enforcement and view check option", `
+CREATE TABLE vis (id int PRIMARY KEY, a int, b int,
+  KEY k_inv (a) INVISIBLE,
+  UNIQUE KEY u_inv (a, b) INVISIBLE COMMENT 'c',
+  KEY k_expr ((a + 1)) INVISIBLE,
+  CONSTRAINT ck_ne CHECK (a > 0) NOT ENFORCED);
+CREATE VIEW v_local AS SELECT id, a FROM vis WITH LOCAL CHECK OPTION;
+`},
 	{"generation expressions", generationExpressionsTable},
 	{"bit defaults", "CREATE TABLE bits (id int PRIMARY KEY, b1 bit(1) NOT NULL DEFAULT b'0', b8 bit(8) DEFAULT b'101', b16 bit(16) DEFAULT 5, b64 bit(64));"},
 }
@@ -712,7 +720,7 @@ var metadataLoadGaps = map[string]string{
 }
 
 // TestContainerLoadMetadataMatchesTiDB runs each script on TiDB, builds the
-// snapshot Bytebase's TiDB sync would (syncTiDBSnapshot), loads it under
+// snapshot SyncDatabase would (syncTiDBSnapshot), loads it under
 // another database name, and compares the catalog's SHOW CREATE TABLE and SHOW
 // CREATE VIEW with TiDB's, modulo the database name and the order of keys and
 // constraints, which sync records by name.
@@ -862,14 +870,11 @@ func showCreateOnTiDB(t *testing.T, ctr *mysqlContainer, obj string) string {
 	return vals[1].String
 }
 
-// syncTiDBSnapshot reads database name back as Bytebase's TiDB sync does
-// (backend/plugin/db/tidb/sync.go), text transformations included. It departs
-// from that sync where the sync is wrong about TiDB v8.5.5, so the snapshot
-// describes the database: it orders index key parts by SEQ_IN_INDEX and
-// partitions by PARTITION_ORDINAL_POSITION (sync orders neither, and orders
-// partitions by name), reads CHECK constraints from TIDB_CHECK_CONSTRAINTS
-// (TABLE_CONSTRAINTS, which sync joins, lists none), and records a foreign
-// key's REFERENCED_TABLE_SCHEMA (sync leaves it empty).
+// syncTiDBSnapshot reads database name back as tidb/driver's SyncDatabase does,
+// text transformations included, for the fields the catalog compares. It
+// cannot call SyncDatabase, which imports this package. It does not yet read
+// TTL, AUTO_ID_CACHE, placement policies or TiFlash replicas, as SyncDatabase
+// does, so the pairs that differ only there keep syncDrops.
 func syncTiDBSnapshot(t *testing.T, ctr *mysqlContainer, name string) *metadata.DatabaseSchemaMetadata {
 	t.Helper()
 	query := func(q string, scan func(rows *sql.Rows) error) {
@@ -890,20 +895,20 @@ func syncTiDBSnapshot(t *testing.T, ctr *mysqlContainer, name string) *metadata.
 	}
 
 	indexes := map[string][]*metadata.IndexMetadata{}
-	query(`SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION
+	query(`SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX`, func(rows *sql.Rows) error {
-		var table, key, comment string
+		var table, key, comment, visible string
 		var column, expression sql.NullString
 		var nonUnique bool
 		var subPart sql.NullInt64
-		if err := rows.Scan(&table, &key, &column, &nonUnique, &comment, &subPart, &expression); err != nil {
+		if err := rows.Scan(&table, &key, &column, &nonUnique, &comment, &subPart, &expression, &visible); err != nil {
 			return err
 		}
 		var idx *metadata.IndexMetadata
 		if list := indexes[table]; len(list) > 0 && list[len(list)-1].Name == key {
 			idx = list[len(list)-1]
 		} else {
-			idx = &metadata.IndexMetadata{Name: key, Type: "BTREE", Unique: !nonUnique, Primary: key == "PRIMARY", Visible: true, Comment: comment}
+			idx = &metadata.IndexMetadata{Name: key, Type: "BTREE", Unique: !nonUnique, Primary: key == "PRIMARY", Visible: visible == "YES", Comment: comment}
 			indexes[table] = append(indexes[table], idx)
 		}
 		switch {
@@ -948,10 +953,14 @@ func syncTiDBSnapshot(t *testing.T, ctr *mysqlContainer, name string) *metadata.
 	})
 
 	var views []*metadata.ViewMetadata
-	query(`SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME`, func(rows *sql.Rows) error {
+	query(`SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME`, func(rows *sql.Rows) error {
 		v := &metadata.ViewMetadata{}
-		if err := rows.Scan(&v.Name, &v.Definition); err != nil {
+		var checkOption string
+		if err := rows.Scan(&v.Name, &v.Definition, &checkOption); err != nil {
 			return err
+		}
+		if checkOption == "LOCAL" {
+			v.CheckOption = checkOption
 		}
 		v.Columns = columns[v.Name]
 		views = append(views, v)
@@ -992,6 +1001,23 @@ func syncTiDBSnapshot(t *testing.T, ctr *mysqlContainer, name string) *metadata.
 		checks[table] = append(checks[table], check)
 		return nil
 	})
+	// Only SHOW CREATE TABLE says a CHECK is NOT ENFORCED. Tables go in order,
+	// as the tape replays them.
+	for _, table := range slices.Sorted(maps.Keys(checks)) {
+		list := checks[table]
+		var ignored, create string
+		if err := ctr.db.QueryRowContext(ctr.ctx, "SHOW CREATE TABLE "+quoteIdent(name)+"."+quoteIdent(table)).Scan(&ignored, &create); err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(create, "\n") {
+			for _, check := range list {
+				if strings.HasPrefix(strings.TrimSpace(line), "CONSTRAINT "+quoteIdent(check.Name)+" CHECK ") &&
+					strings.HasSuffix(strings.TrimSuffix(line, ","), " /*!80016 NOT ENFORCED */") {
+					check.NotEnforced = true
+				}
+			}
+		}
+	}
 
 	partitions := map[string][]*metadata.TablePartitionMetadata{}
 	query(`SELECT TABLE_NAME, PARTITION_NAME, PARTITION_METHOD, PARTITION_EXPRESSION, PARTITION_DESCRIPTION

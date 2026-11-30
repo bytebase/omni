@@ -35,7 +35,7 @@
 | CREATE TABLE p_key (id int PRIMARY KEY) PARTITION BY KEY (id) PARTITIONS 3
 < ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION
+| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | omni_mdload
@@ -47,6 +47,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | p_key
@@ -59,6 +60,8 @@
 |
 : null
 : null
+: bytes
+| YES
 > query
 | SELECT TABLE_NAME, IFNULL(COLUMN_NAME, ''), ORDINAL_POSITION,
 | 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
@@ -311,12 +314,13 @@
 : bytes
 |
 > query
-| SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+| SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
 : string
 | omni_mdload
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "VIEW_DEFINITION" "TEXT" "string"
+< column "CHECK_OPTION" "VARCHAR" "string"
 > query
 | SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_SCHEMA,
 | 			fks.REFERENCED_TABLE_NAME, kcu.REFERENCED_COLUMN_NAME, fks.DELETE_RULE, fks.UPDATE_RULE, fks.MATCH_OPTION
@@ -852,7 +856,7 @@
 | CREATE TABLE nonclustered (a int, b varchar(10), PRIMARY KEY (a, b) NONCLUSTERED)
 < ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION
+| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | omni_mdload
@@ -864,6 +868,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | ar_bits
@@ -876,6 +881,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | ar_default
@@ -888,6 +895,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | ar_range
@@ -900,6 +909,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | nonclustered
@@ -912,6 +923,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | nonclustered
@@ -924,6 +937,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | sharded_pk
@@ -936,6 +951,8 @@
 |
 : null
 : null
+: bytes
+| YES
 > query
 | SELECT TABLE_NAME, IFNULL(COLUMN_NAME, ''), ORDINAL_POSITION,
 | 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
@@ -1188,12 +1205,13 @@
 : bytes
 |
 > query
-| SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+| SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
 : string
 | omni_mdload
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "VIEW_DEFINITION" "TEXT" "string"
+< column "CHECK_OPTION" "VARCHAR" "string"
 > query
 | SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_SCHEMA,
 | 			fks.REFERENCED_TABLE_NAME, kcu.REFERENCED_COLUMN_NAME, fks.DELETE_RULE, fks.UPDATE_RULE, fks.MATCH_OPTION
@@ -1467,7 +1485,7 @@
 |   KEY ix_array ((cast(j->'$.tags' as unsigned array))))
 < ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION
+| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | omni_mdload
@@ -1479,6 +1497,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | ex
@@ -1491,6 +1510,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | ex
@@ -1504,6 +1525,8 @@
 : null
 : bytes
 | cast(json_extract(`j`, _utf8mb4'$.tags') as unsigned array)
+: bytes
+| YES
 < row
 : bytes
 | ex
@@ -1517,6 +1540,8 @@
 : null
 : bytes
 | cast(json_extract(`j`, _utf8mb4'$."a\\b"') as char(10))
+: bytes
+| YES
 < row
 : bytes
 | ex
@@ -1530,6 +1555,8 @@
 : null
 : bytes
 | lower(`name`)
+: bytes
+| YES
 < row
 : bytes
 | ex
@@ -1542,6 +1569,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | ex
@@ -1554,6 +1583,8 @@
 |
 : int64 4
 : null
+: bytes
+| YES
 < row
 : bytes
 | ex
@@ -1566,6 +1597,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | ex
@@ -1579,6 +1612,8 @@
 : null
 : bytes
 | cast(json_unquote(json_extract(`j`, _utf8mb4'$."it''s"')) as char(10))
+: bytes
+| YES
 > query
 | SELECT TABLE_NAME, IFNULL(COLUMN_NAME, ''), ORDINAL_POSITION,
 | 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
@@ -1663,12 +1698,13 @@
 : bytes
 |
 > query
-| SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+| SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
 : string
 | omni_mdload
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "VIEW_DEFINITION" "TEXT" "string"
+< column "CHECK_OPTION" "VARCHAR" "string"
 > query
 | SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_SCHEMA,
 | 			fks.REFERENCED_TABLE_NAME, kcu.REFERENCED_COLUMN_NAME, fks.DELETE_RULE, fks.UPDATE_RULE, fks.MATCH_OPTION
@@ -1805,7 +1841,7 @@
 | CREATE VIEW v_nested AS SELECT id, count(*) AS n FROM v_join GROUP BY id
 < ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION
+| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | omni_mdload
@@ -1817,6 +1853,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | child
@@ -1829,6 +1866,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | child
@@ -1841,6 +1880,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | child
@@ -1853,6 +1894,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | child
@@ -1865,6 +1908,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | child
@@ -1877,6 +1922,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | parent
@@ -1889,6 +1936,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | parent
@@ -1901,6 +1950,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | parent
@@ -1913,6 +1964,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | parent
@@ -1925,6 +1978,8 @@
 |
 : null
 : null
+: bytes
+| YES
 > query
 | SELECT TABLE_NAME, IFNULL(COLUMN_NAME, ''), ORDINAL_POSITION,
 | 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
@@ -2261,27 +2316,34 @@
 : bytes
 |
 > query
-| SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+| SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
 : string
 | omni_mdload
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "VIEW_DEFINITION" "TEXT" "string"
+< column "CHECK_OPTION" "VARCHAR" "string"
 < row
 : bytes
 | v_alias
 : bytes
 | SELECT `omni_mdload`.`id` AS `id` FROM `omni_mdload`.`parent` AS `omni_mdload` WHERE `omni_mdload`.`k`>1
+: bytes
+| CASCADED
 < row
 : bytes
 | v_join
 : bytes
 | SELECT `c`.`id` AS `id`,`p`.`k` AS `pk`,`omni_mdload`.`c`.`pid` AS `pid` FROM `omni_mdload`.`child` AS `c` JOIN `omni_mdload`.`parent` AS `p` ON `c`.`pid`=`p`.`id`
+: bytes
+| CASCADED
 < row
 : bytes
 | v_nested
 : bytes
 | SELECT `id` AS `id`,COUNT(1) AS `n` FROM `omni_mdload`.`v_join` GROUP BY `id`
+: bytes
+| CASCADED
 > query
 | SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_SCHEMA,
 | 			fks.REFERENCED_TABLE_NAME, kcu.REFERENCED_COLUMN_NAME, fks.DELETE_RULE, fks.UPDATE_RULE, fks.MATCH_OPTION
@@ -2630,7 +2692,7 @@
 | CREATE TABLE gen_cols (a int, b int GENERATED ALWAYS AS (a * 2) VIRTUAL, c varchar(10) GENERATED ALWAYS AS (concat('it''s', a)) STORED)
 < ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION
+| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | omni_mdload
@@ -2642,6 +2704,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | ck
@@ -2654,6 +2717,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | defaults
@@ -2666,6 +2731,8 @@
 |
 : null
 : null
+: bytes
+| YES
 > query
 | SELECT TABLE_NAME, IFNULL(COLUMN_NAME, ''), ORDINAL_POSITION,
 | 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
@@ -3010,12 +3077,13 @@
 : bytes
 | STORED GENERATED
 > query
-| SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+| SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
 : string
 | omni_mdload
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "VIEW_DEFINITION" "TEXT" "string"
+< column "CHECK_OPTION" "VARCHAR" "string"
 > query
 | SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_SCHEMA,
 | 			fks.REFERENCED_TABLE_NAME, kcu.REFERENCED_COLUMN_NAME, fks.DELETE_RULE, fks.UPDATE_RULE, fks.MATCH_OPTION
@@ -3059,6 +3127,23 @@
 | ck_named
 : bytes
 | (`g` > 0 and `c` != _utf8mb4'it''s')
+> query
+| SHOW CREATE TABLE `omni_mdload`.`ck`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| ck
+: bytes
+| CREATE TABLE `ck` (
+|   `id` int NOT NULL,
+|   `c` varchar(10) DEFAULT NULL,
+|   `g` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   CONSTRAINT `ck_named` CHECK ((`g` > 0 and `c` != _utf8mb4'it''s')),
+|   CONSTRAINT `ck_chk_1` CHECK ((`g` < 100))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, PARTITION_METHOD, PARTITION_EXPRESSION, PARTITION_DESCRIPTION
 | 		FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
@@ -3214,6 +3299,416 @@
 | USE omni_mdload
 < ok 0 0
 > exec
+| CREATE TABLE vis (id int PRIMARY KEY, a int, b int,
+|   KEY k_inv (a) INVISIBLE,
+|   UNIQUE KEY u_inv (a, b) INVISIBLE COMMENT 'c',
+|   KEY k_expr ((a + 1)) INVISIBLE,
+|   CONSTRAINT ck_ne CHECK (a > 0) NOT ENFORCED)
+< ok 0 0
+> exec
+| CREATE VIEW v_local AS SELECT id, a FROM vis WITH LOCAL CHECK OPTION
+< ok 0 0
+> query
+| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
+| 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
+: string
+| omni_mdload
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "KEY_NAME" "VARCHAR"
+< column "COLUMN_NAME" "VARCHAR"
+< column "NON_UNIQUE" "BIGINT"
+< column "INDEX_COMMENT" "VARCHAR"
+< column "SUB_PART" "BIGINT"
+< column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
+< row
+: bytes
+| vis
+: bytes
+| PRIMARY
+: bytes
+| id
+: int64 0
+: bytes
+|
+: null
+: null
+: bytes
+| YES
+< row
+: bytes
+| vis
+: bytes
+| k_expr
+: bytes
+| NULL
+: int64 1
+: bytes
+|
+: null
+: bytes
+| `a` + 1
+: bytes
+| NO
+< row
+: bytes
+| vis
+: bytes
+| k_inv
+: bytes
+| a
+: int64 1
+: bytes
+|
+: null
+: null
+: bytes
+| NO
+< row
+: bytes
+| vis
+: bytes
+| u_inv
+: bytes
+| a
+: int64 0
+: bytes
+| c
+: null
+: null
+: bytes
+| NO
+< row
+: bytes
+| vis
+: bytes
+| u_inv
+: bytes
+| b
+: int64 0
+: bytes
+| c
+: null
+: null
+: bytes
+| NO
+> query
+| SELECT TABLE_NAME, IFNULL(COLUMN_NAME, ''), ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE, COLUMN_TYPE, IFNULL(CHARACTER_SET_NAME, ''), IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT), GENERATION_EXPRESSION, EXTRA
+| 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_mdload
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "TEXT"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "TEXT"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "GENERATION_EXPRESSION" "TEXT" "string"
+< column "EXTRA" "VARCHAR"
+< row
+: bytes
+| v_local
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| v_local
+: bytes
+| a
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| vis
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| vis
+: bytes
+| a
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| vis
+: bytes
+| b
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+> query
+| SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+: string
+| omni_mdload
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< column "CHECK_OPTION" "VARCHAR" "string"
+< row
+: bytes
+| v_local
+: bytes
+| SELECT `id` AS `id`,`a` AS `a` FROM `omni_mdload`.`vis`
+: bytes
+| LOCAL
+> query
+| SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_SCHEMA,
+| 			fks.REFERENCED_TABLE_NAME, kcu.REFERENCED_COLUMN_NAME, fks.DELETE_RULE, fks.UPDATE_RULE, fks.MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS fks
+| 			JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
+| 			ON fks.CONSTRAINT_SCHEMA = kcu.TABLE_SCHEMA AND fks.TABLE_NAME = kcu.TABLE_NAME AND fks.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME
+| 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
+| 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION
+: string
+| omni_mdload
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+> query
+| SELECT TABLE_NAME, CONSTRAINT_NAME, CHECK_CLAUSE FROM information_schema.TIDB_CHECK_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ? ORDER BY TABLE_NAME, CONSTRAINT_NAME
+: string
+| omni_mdload
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< row
+: bytes
+| vis
+: bytes
+| ck_ne
+: bytes
+| (`a` > 0)
+> query
+| SHOW CREATE TABLE `omni_mdload`.`vis`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| vis
+: bytes
+| CREATE TABLE `vis` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   KEY `k_inv` (`a`) /*!80000 INVISIBLE */,
+|   UNIQUE KEY `u_inv` (`a`,`b`) /*!80000 INVISIBLE */ COMMENT 'c',
+|   KEY `k_expr` ((`a` + 1)) /*!80000 INVISIBLE */,
+|   CONSTRAINT `ck_ne` CHECK ((`a` > 0)) /*!80016 NOT ENFORCED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+| SELECT TABLE_NAME, PARTITION_NAME, PARTITION_METHOD, PARTITION_EXPRESSION, PARTITION_DESCRIPTION
+| 		FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
+: string
+| omni_mdload
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "PARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+> query
+| SELECT TABLE_NAME, TABLE_TYPE, IFNULL(ENGINE, ''), IFNULL(TABLE_COLLATION, ''), QUOTE(IFNULL(TABLE_COMMENT, '')),
+| 			IFNULL(TIDB_ROW_ID_SHARDING_INFO, ''), IFNULL(TIDB_PK_TYPE, ''), IFNULL(CREATE_OPTIONS, '')
+| 		FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+: string
+| omni_mdload
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR"
+< column "IFNULL(ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "QUOTE(IFNULL(TABLE_COMMENT, ''))" "VARCHAR"
+< column "IFNULL(TIDB_ROW_ID_SHARDING_INFO, '')" "VARCHAR" "string"
+< column "IFNULL(TIDB_PK_TYPE, '')" "VARCHAR" "string"
+< column "IFNULL(CREATE_OPTIONS, '')" "VARCHAR" "string"
+< row
+: bytes
+| v_local
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+: bytes
+| NONCLUSTERED
+: bytes
+|
+< row
+: bytes
+| vis
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_bin
+: bytes
+| ''
+: bytes
+| NOT_SHARDED(PK_IS_HANDLE)
+: bytes
+| CLUSTERED
+: bytes
+|
+> query
+| SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
+: string
+| omni_mdload
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_bin
+> query
+| SHOW CREATE TABLE `vis`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| vis
+: bytes
+| CREATE TABLE `vis` (
+|   `id` int NOT NULL,
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL,
+|   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
+|   KEY `k_inv` (`a`) /*!80000 INVISIBLE */,
+|   UNIQUE KEY `u_inv` (`a`,`b`) /*!80000 INVISIBLE */ COMMENT 'c',
+|   KEY `k_expr` ((`a` + 1)) /*!80000 INVISIBLE */,
+|   CONSTRAINT `ck_ne` CHECK ((`a` > 0)) /*!80016 NOT ENFORCED */
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+> query
+| SHOW CREATE VIEW `v_local`
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| v_local
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_local` (`id`, `a`) AS SELECT `id` AS `id`,`a` AS `a` FROM `omni_mdload`.`vis`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| USE test
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_mdload
+< ok 0 0
+> exec
+| CREATE DATABASE omni_mdload
+< ok 0 0
+> exec
+| USE omni_mdload
+< ok 0 0
+> exec
 | CREATE TABLE gen_exprs (a int, b int, s varchar(20), j json,
 |  g1 int AS (a * (b + 1)),
 |  g2 int AS ((a + b) * 2),
@@ -3234,7 +3729,7 @@
 |  g17 int AS (coalesce(a, b, 0)))
 < ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION
+| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | omni_mdload
@@ -3246,6 +3741,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
 | SELECT TABLE_NAME, IFNULL(COLUMN_NAME, ''), ORDINAL_POSITION,
 | 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
@@ -3708,12 +4204,13 @@
 : bytes
 | VIRTUAL GENERATED
 > query
-| SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+| SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
 : string
 | omni_mdload
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "VIEW_DEFINITION" "TEXT" "string"
+< column "CHECK_OPTION" "VARCHAR" "string"
 > query
 | SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_SCHEMA,
 | 			fks.REFERENCED_TABLE_NAME, kcu.REFERENCED_COLUMN_NAME, fks.DELETE_RULE, fks.UPDATE_RULE, fks.MATCH_OPTION
@@ -3847,7 +4344,7 @@
 | CREATE TABLE bits (id int PRIMARY KEY, b1 bit(1) NOT NULL DEFAULT b'0', b8 bit(8) DEFAULT b'101', b16 bit(16) DEFAULT 5, b64 bit(64))
 < ok 0 0
 > query
-| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION
+| SELECT TABLE_NAME, KEY_NAME, COLUMN_NAME, NON_UNIQUE, INDEX_COMMENT, SUB_PART, EXPRESSION, IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
 : string
 | omni_mdload
@@ -3859,6 +4356,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | bits
@@ -3871,6 +4369,8 @@
 |
 : null
 : null
+: bytes
+| YES
 > query
 | SELECT TABLE_NAME, IFNULL(COLUMN_NAME, ''), ORDINAL_POSITION,
 | 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
@@ -4000,12 +4500,13 @@
 : bytes
 |
 > query
-| SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
+| SELECT TABLE_NAME, VIEW_DEFINITION, CHECK_OPTION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
 : string
 | omni_mdload
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
 < column "VIEW_DEFINITION" "TEXT" "string"
+< column "CHECK_OPTION" "VARCHAR" "string"
 > query
 | SELECT fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.COLUMN_NAME, kcu.REFERENCED_TABLE_SCHEMA,
 | 			fks.REFERENCED_TABLE_NAME, kcu.REFERENCED_COLUMN_NAME, fks.DELETE_RULE, fks.UPDATE_RULE, fks.MATCH_OPTION

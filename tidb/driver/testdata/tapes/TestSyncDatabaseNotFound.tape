@@ -18,7 +18,8 @@
 | 			NON_UNIQUE,
 | 			INDEX_COMMENT,
 | 			SUB_PART,
-| 			EXPRESSION
+| 			EXPRESSION,
+| 			IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
@@ -33,6 +34,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 > query
 |
 | 		SELECT
@@ -118,17 +120,15 @@
 > query
 |
 | 		SELECT
-| 			TABLE_NAME,
 | 			CONSTRAINT_NAME,
 | 			CHECK_CLAUSE
-| 		FROM information_schema.TIDB_CHECK_CONSTRAINTS
+| 		FROM information_schema.CHECK_CONSTRAINTS
 | 		WHERE CONSTRAINT_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		ORDER BY CONSTRAINT_NAME
 | 	
 : string
 | omni_no_such_database
 < result
-< column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "CHECK_CLAUSE" "TEXT" "string"
 > query

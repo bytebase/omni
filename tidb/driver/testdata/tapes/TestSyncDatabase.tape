@@ -86,7 +86,8 @@
 | 			NON_UNIQUE,
 | 			INDEX_COMMENT,
 | 			SUB_PART,
-| 			EXPRESSION
+| 			EXPRESSION,
+| 			IS_VISIBLE
 | 		FROM information_schema.TIDB_INDEXES
 | 		WHERE TABLE_SCHEMA = ?
 | 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX
@@ -101,6 +102,7 @@
 < column "INDEX_COMMENT" "VARCHAR"
 < column "SUB_PART" "BIGINT"
 < column "EXPRESSION" "VARCHAR"
+< column "IS_VISIBLE" "VARCHAR"
 < row
 : bytes
 | accounts
@@ -114,6 +116,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | accounts
@@ -127,6 +131,8 @@
 |
 : int64 32
 : null
+: bytes
+| YES
 < row
 : bytes
 | accounts
@@ -141,6 +147,8 @@
 : null
 : bytes
 | lower(`status`)
+: bytes
+| YES
 < row
 : bytes
 | accounts
@@ -154,6 +162,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | metrics_range
@@ -167,6 +177,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | metrics_shard
@@ -180,6 +192,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | sharded_events
@@ -193,6 +207,8 @@
 |
 : null
 : null
+: bytes
+| YES
 < row
 : bytes
 | sharded_events
@@ -206,6 +222,8 @@
 |
 : null
 : null
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -854,17 +872,15 @@
 > query
 |
 | 		SELECT
-| 			TABLE_NAME,
 | 			CONSTRAINT_NAME,
 | 			CHECK_CLAUSE
-| 		FROM information_schema.TIDB_CHECK_CONSTRAINTS
+| 		FROM information_schema.CHECK_CONSTRAINTS
 | 		WHERE CONSTRAINT_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		ORDER BY CONSTRAINT_NAME
 | 	
 : string
 | omni_sync_corpus
 < result
-< column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "CHECK_CLAUSE" "TEXT" "string"
 > query

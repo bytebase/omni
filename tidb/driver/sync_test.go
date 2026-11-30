@@ -276,11 +276,11 @@ func (fakeSyncConn) QueryContext(_ context.Context, query string, _ []sqldriver.
 		return &fakeRows{cols: []string{"VERSION()"}, rows: [][]sqldriver.Value{{"8.0.11-TiDB-v8.5.5"}}}, nil
 	case strings.Contains(query, "FROM information_schema.TIDB_INDEXES"):
 		return &fakeRows{
-			cols: []string{"TABLE_NAME", "KEY_NAME", "COLUMN_NAME", "SEQ_IN_INDEX", "NON_UNIQUE", "INDEX_COMMENT", "SUB_PART", "EXPRESSION"},
+			cols: []string{"TABLE_NAME", "KEY_NAME", "COLUMN_NAME", "SEQ_IN_INDEX", "NON_UNIQUE", "INDEX_COMMENT", "SUB_PART", "EXPRESSION", "IS_VISIBLE"},
 			rows: [][]sqldriver.Value{
-				{"t_vec", "PRIMARY", "id", int64(1), false, "", nil, nil},
-				{"t_vec", "idx_v", nil, int64(1), true, "", nil, "VEC_COSINE_DISTANCE(v)"},
-				{"t_vec", "uk_k", "k", int64(1), false, "", nil, nil},
+				{"t_vec", "PRIMARY", "id", int64(1), false, "", nil, nil, "YES"},
+				{"t_vec", "idx_v", nil, int64(1), true, "", nil, "VEC_COSINE_DISTANCE(v)", "YES"},
+				{"t_vec", "uk_k", "k", int64(1), false, "", nil, nil, "YES"},
 			},
 		}, nil
 	case strings.Contains(query, "FROM information_schema.COLUMNS"):
@@ -298,12 +298,12 @@ func (fakeSyncConn) QueryContext(_ context.Context, query string, _ []sqldriver.
 		return &fakeRows{cols: []string{"TABLE_NAME", "VIEW_DEFINITION", "SECURITY_TYPE", "CHECK_OPTION"}}, nil
 	case strings.Contains(query, "FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS"):
 		return &fakeRows{cols: []string{"TABLE_SCHEMA", "TABLE_NAME", "CONSTRAINT_NAME", "COLUMN_NAME", "REFERENCED_TABLE_SCHEMA", "REFERENCED_TABLE_NAME", "REFERENCED_COLUMN_NAME", "DELETE_RULE", "UPDATE_RULE", "MATCH_OPTION"}}, nil
-	case strings.Contains(query, "FROM information_schema.TIDB_CHECK_CONSTRAINTS"):
+	case strings.Contains(query, "FROM information_schema.CHECK_CONSTRAINTS"):
 		return &fakeRows{
-			cols: []string{"TABLE_NAME", "CONSTRAINT_NAME", "CHECK_CLAUSE"},
+			cols: []string{"CONSTRAINT_NAME", "CHECK_CLAUSE"},
 			rows: [][]sqldriver.Value{
-				{"t_other", "chk_shared", "(`m` < 100)"},
-				{"t_vec", "chk_shared", "(`k` > 0)"},
+				{"chk_other", "(`m` < 100)"},
+				{"chk_vec", "(`k` > 0)"},
 			},
 		}, nil
 	case strings.Contains(query, "FROM information_schema.TIFLASH_REPLICA"):
@@ -330,7 +330,7 @@ func (fakeSyncConn) QueryContext(_ context.Context, query string, _ []sqldriver.
 			ddl := "CREATE TABLE `t_other` (\n" +
 				"  `id` int NOT NULL,\n" +
 				"  `m` int NOT NULL,\n" +
-				"  CONSTRAINT `chk_shared` CHECK ((`m` < 100))\n" +
+				"  CONSTRAINT `chk_other` CHECK ((`m` < 100))\n" +
 				") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
 			return &fakeRows{cols: []string{"Table", "Create Table"}, rows: [][]sqldriver.Value{{"t_other", ddl}}}, nil
 		}
@@ -341,7 +341,7 @@ func (fakeSyncConn) QueryContext(_ context.Context, query string, _ []sqldriver.
 			"  PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,\n" +
 			"  UNIQUE KEY `uk_k` (`k`) /*T![global_index] GLOBAL */,\n" +
 			"  VECTOR INDEX `idx_v`((VEC_COSINE_DISTANCE(`v`))) USING HNSW,\n" +
-			"  CONSTRAINT `chk_shared` CHECK ((`k` > 0))\n" +
+			"  CONSTRAINT `chk_vec` CHECK ((`k` > 0))\n" +
 			") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMPRESSION='`custom`' /*T![placement] PLACEMENT POLICY=`p_hot` */"
 		return &fakeRows{cols: []string{"Table", "Create Table"}, rows: [][]sqldriver.Value{{"t_vec", ddl}}}, nil
 	case strings.Contains(query, "FROM information_schema.SCHEMATA"):
