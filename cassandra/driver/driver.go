@@ -85,6 +85,14 @@ type Driver struct {
 	live *liveClient
 }
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them. It returns none: Cassandra
+// states no plan, and Session.Query runs a statement whatever Explain says, so
+// a caller must not ask for one.
+func ExplainFormats() []string {
+	return nil
+}
+
 // Open returns a driver for the cluster and keyspace cfg names. It does not
 // reach the cluster; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {

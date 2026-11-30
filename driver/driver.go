@@ -16,7 +16,13 @@
 //
 // whose *Driver implements Driver and each capability interface the engine
 // supports (Syncer, Dumper, Querier, Executor). Open does not reach the
-// server; Ping does. A Driver is safe for concurrent use.
+// server; Ping does. A Driver is safe for concurrent use. The package also
+// exposes
+//
+//	func ExplainFormats() []string
+//
+// the QueryOptions.ExplainFormat names its Explain plans in; none means a
+// caller must not set Explain.
 //
 // A capability only some engines have, or one that a session rather than the
 // driver answers, is a probe interface in probe.go: a caller that must know it

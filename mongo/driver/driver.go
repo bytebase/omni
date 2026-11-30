@@ -153,6 +153,13 @@ func endpoint(host, port string) (string, error) {
 	return net.JoinHostPort(host, port), nil
 }
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them. MongoDB states a plan only as
+// the JSON of explain.
+func ExplainFormats() []string {
+	return []string{"JSON"}
+}
+
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.
 func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error) {

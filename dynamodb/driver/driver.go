@@ -126,6 +126,13 @@ type Driver struct {
 	region       string
 }
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them. It returns none: Session.Query
+// refuses Explain.
+func ExplainFormats() []string {
+	return nil
+}
+
 // Open returns a driver for the endpoint cfg names. It does not reach the
 // endpoint; Ping does.
 func Open(ctx context.Context, cfg driver.Config) (*Driver, error) {

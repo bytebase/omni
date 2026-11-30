@@ -90,6 +90,12 @@ const (
 	defaultPort = 1521
 )
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them.
+func ExplainFormats() []string {
+	return []string{"TEXT", "JSON"}
+}
+
 // Open returns a driver for the server, service and schema cfg names. It reaches
 // the server when Config.Database names a schema, so a schema the account cannot
 // switch to fails here rather than at the first statement.
