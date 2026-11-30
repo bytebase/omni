@@ -7,6 +7,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestParseVersion(t *testing.T) {
+	tests := []struct {
+		banner string
+		want   *Version
+	}{
+		{banner: "12.1.0.2.0", want: &Version{First: 12, Second: 1}},
+		{banner: "12.1.0.", want: &Version{First: 12, Second: 1}},
+		{banner: "23.26.3.0.0", want: &Version{First: 23, Second: 26}},
+		{banner: "Oracle Database 19c Enterprise Edition Release 19.3.0.0.0 - Production", want: &Version{First: 19, Second: 3}},
+		{banner: "Oracle Database 11g Express Edition Release 11.2.0.2.0", want: &Version{First: 11, Second: 2}},
+	}
+	for _, test := range tests {
+		got, err := ParseVersion(test.banner)
+		require.NoError(t, err, test.banner)
+		require.Equal(t, test.want, got, test.banner)
+	}
+
+	_, err := ParseVersion("Oracle Database 23ai")
+	require.EqualError(t, err, "failed to parse version from banner: Oracle Database 23ai")
+	_, err = ParseVersion("99999999999999999999.1")
+	require.EqualError(t, err, "failed to parse first version from banner: 99999999999999999999.1")
+	_, err = ParseVersion("1.99999999999999999999")
+	require.EqualError(t, err, "failed to parse second version from banner: 1.99999999999999999999")
+}
+
 func TestTransformDMLToSelect(t *testing.T) {
 	opts := BackupOptions{SourceDatabase: "DB", TargetDatabase: "BACKUP", TablePrefix: "rollback"}
 

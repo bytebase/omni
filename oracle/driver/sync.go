@@ -42,24 +42,6 @@ type indexKey struct {
 	Index  string
 }
 
-// parseVersion reads the release out of the version string, such as "23.26.3.0.0".
-func parseVersion(banner string) (*oracleanalysis.Version, error) {
-	re := regexp.MustCompile(`(\d+)\.(\d+)`)
-	match := re.FindStringSubmatch(banner)
-	if len(match) < 3 {
-		return nil, fmt.Errorf("failed to parse version from banner: %s", banner)
-	}
-	first, err := strconv.Atoi(match[1])
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse first version from banner %s: %w", banner, err)
-	}
-	second, err := strconv.Atoi(match[2])
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse second version from banner %s: %w", banner, err)
-	}
-	return &oracleanalysis.Version{First: first, Second: second}, nil
-}
-
 // convertYesNo reads the YES/NO spelling Oracle reports for a nullable column.
 func convertYesNo(s string) (bool, error) {
 	switch s {
