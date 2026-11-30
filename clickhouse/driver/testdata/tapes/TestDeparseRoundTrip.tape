@@ -44,6 +44,65 @@
 |
 | CREATE VIEW event_names AS SELECT id, name FROM events COMMENT 'active ''view''';
 < ok 0 -
+> exec
+|
+|
+| CREATE TABLE measures (
+|   id UInt64 CODEC(Delta, ZSTD(3)),
+|   day Date,
+|   version UInt32,
+|   label LowCardinality(String),
+|   big Int128,
+|   pair Tuple(a Int32, b String),
+|   nest Nested(k String, v UInt32),
+|   doubled UInt64 MATERIALIZED id * 2,
+|   shown String ALIAS concat(label, '!'),
+|   raw String EPHEMERAL '',
+|   note String TTL day + INTERVAL 1 DAY,
+|   INDEX label_set label TYPE set(100) GRANULARITY 2
+| )
+| ENGINE = ReplacingMergeTree(version)
+| PARTITION BY toYYYYMM(day)
+| PRIMARY KEY id
+| ORDER BY (id, day)
+| SAMPLE BY id
+| TTL day + INTERVAL 1 YEAR
+| SETTINGS index_granularity = 4096;
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE signs (k UInt32, sign Int8) ENGINE = CollapsingMergeTree(sign) ORDER BY k;
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE totals (k UInt32, c UInt64) ENGINE = SummingMergeTree((c)) ORDER BY k;
+< ok 0 -
+> exec
+|
+|
+| CREATE MATERIALIZED VIEW a_totals_mv TO totals AS SELECT k, count() AS c FROM signs GROUP BY k;
+< ok 0 -
+> exec
+|
+|
+| CREATE VIEW a_reads_mv AS SELECT k FROM a_totals_mv;
+< ok 0 -
+> exec
+|
+|
+| CREATE DICTIONARY names_dict (id UInt64, name String DEFAULT '')
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testdeparseroundtrip'))
+| LAYOUT(FLAT())
+| LIFETIME(MIN 0 MAX 300);
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE a_names (id UInt64, name String) ENGINE = Dictionary(omni_testdeparseroundtrip.names_dict);
+< ok 0 -
 > query
 |
 | 		SELECT
@@ -71,6 +130,96 @@
 < column "ifNull(character_set_name, '')" "String" "string"
 < column "ifNull(collation_name, '')" "String" "string"
 < column "column_comment" "String" "string"
+< row
+: string
+| a_names
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_names
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_reads_mv
+: string
+| k
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_totals_mv
+: string
+| k
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_totals_mv
+: string
+| c
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | event_names
@@ -271,6 +420,258 @@
 |
 < row
 : string
+| measures
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| day
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| Date
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| version
+: uint64 3
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| label
+: uint64 4
+: string
+|
+: string
+| 0
+: string
+| LowCardinality(String)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| big
+: uint64 5
+: string
+|
+: string
+| 0
+: string
+| Int128
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| pair
+: uint64 6
+: string
+|
+: string
+| 0
+: string
+| Tuple(a Int32, b String)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| nest.k
+: uint64 7
+: string
+|
+: string
+| 0
+: string
+| Array(String)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| nest.v
+: uint64 8
+: string
+|
+: string
+| 0
+: string
+| Array(UInt32)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| doubled
+: uint64 9
+: string
+| id * 2
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| shown
+: uint64 10
+: string
+| concat(label, '!')
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| raw
+: uint64 11
+: string
+| ''
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| note
+: uint64 12
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| names_dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| names_dict
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | odd-name space
 : string
 | select
@@ -323,6 +724,78 @@
 |
 : string
 |
+< row
+: string
+| signs
+: string
+| k
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| signs
+: string
+| sign
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| Int8
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| totals
+: string
+| k
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| totals
+: string
+| c
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
 > query
 |
 | 		SELECT table, name, default_kind, default_expression
@@ -336,6 +809,24 @@
 < column "name" "String" "string"
 < column "default_kind" "String" "string"
 < column "default_expression" "String" "string"
+< row
+: string
+| measures
+: string
+| doubled
+: string
+| MATERIALIZED
+: string
+| id * 2
+< row
+: string
+| measures
+: string
+| shown
+: string
+| ALIAS
+: string
+| concat(label, '!')
 > query
 |
 | 		SELECT
@@ -361,6 +852,51 @@
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
+< row
+: string
+| a_names
+: string
+| Dictionary
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdeparseroundtrip.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testdeparseroundtrip.names_dict')
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_reads_mv
+: string
+| View
+: uint64 0
+: uint64 0
+: string
+| CREATE VIEW omni_testdeparseroundtrip.a_reads_mv (`k` UInt32) AS SELECT k FROM omni_testdeparseroundtrip.a_totals_mv
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_totals_mv
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
+: string
+| CREATE MATERIALIZED VIEW omni_testdeparseroundtrip.a_totals_mv TO omni_testdeparseroundtrip.totals (`k` UInt32, `c` UInt64) AS SELECT k, count() AS c FROM omni_testdeparseroundtrip.signs GROUP BY k
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | event_names
@@ -393,6 +929,36 @@
 | id
 < row
 : string
+| measures
+: string
+| ReplacingMergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdeparseroundtrip.measures (`id` UInt64 CODEC(Delta(8), ZSTD(3)), `day` Date, `version` UInt32, `label` LowCardinality(String), `big` Int128, `pair` Tuple(a Int32, b String), `nest.k` Array(String), `nest.v` Array(UInt32), `doubled` UInt64 MATERIALIZED id * 2, `shown` String ALIAS concat(label, '!'), `raw` String EPHEMERAL '', `note` String TTL day + toIntervalDay(1), INDEX label_set label TYPE set(100) GRANULARITY 2) ENGINE = ReplacingMergeTree(version) PARTITION BY toYYYYMM(day) PRIMARY KEY id ORDER BY (id, day) SAMPLE BY id TTL day + toIntervalYear(1) SETTINGS index_granularity = 4096
+: string
+|
+: string
+| id, day
+: string
+| id
+< row
+: string
+| names_dict
+: string
+| Dictionary
+: uint64 0
+: uint64 0
+: string
+| CREATE DICTIONARY omni_testdeparseroundtrip.names_dict (`id` UInt64, `name` String DEFAULT '') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testdeparseroundtrip')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | odd-name space
 : string
 | Memory
@@ -422,6 +988,36 @@
 |
 : string
 |
+< row
+: string
+| signs
+: string
+| CollapsingMergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdeparseroundtrip.signs (`k` UInt32, `sign` Int8) ENGINE = CollapsingMergeTree(sign) ORDER BY k SETTINGS index_granularity = 8192
+: string
+|
+: string
+| k
+: string
+| k
+< row
+: string
+| totals
+: string
+| SummingMergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdeparseroundtrip.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree((c)) ORDER BY k SETTINGS index_granularity = 8192
+: string
+|
+: string
+| k
+: string
+| k
 > query
 |
 | 		SELECT
@@ -432,6 +1028,26 @@
 | 		FROM system.data_skipping_indices
 | 		WHERE database = $1 AND table = $2
 | 		ORDER BY name
+: string
+| omni_testdeparseroundtrip
+: string
+| a_names
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
+| a_totals_mv
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
 : string
 | omni_testdeparseroundtrip
 : string
@@ -453,6 +1069,34 @@
 : string
 | omni_testdeparseroundtrip
 : string
+| measures
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+< row
+: string
+| label_set
+: string
+| set
+: string
+| label
+: uint64 2
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
+| names_dict
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
 | odd-name space
 < result
 < column "name" "String" "string"
@@ -464,6 +1108,26 @@
 | omni_testdeparseroundtrip
 : string
 | scratch
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
+| signs
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
+| totals
 < result
 < column "name" "String" "string"
 < column "type" "String" "string"
@@ -494,22 +1158,23 @@
 | --
 | -- Table structure for `events`
 | --
-| CREATE TABLE `events` (
-|   `id` UInt64,
-|   `name` String COMMENT 'the \'event\' name\\v1',
-|   `at` DateTime64(3, 'UTC'),
-|   `amount` Nullable(Decimal(12, 2)) DEFAULT NULL,
-|   `tags` Array(String),
-|   `attrs` Map(String, String),
-|   `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info',
-|   `seen` Date DEFAULT '2026-01-02',
-|   `retries` UInt32 DEFAULT 3,
-|   INDEX `name_bloom` name TYPE bloom_filter GRANULARITY 4
-| )
-| ENGINE = MergeTree
-| ORDER BY (id, name)
-| PRIMARY KEY id
-| COMMENT 'events \'table\'';
+| CREATE TABLE omni_testdeparseroundtrip.events (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `attrs` Map(String, String), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `retries` UInt32 DEFAULT 3, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192 COMMENT 'events \'table\'';
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Table structure for `measures`
+| --
+| CREATE TABLE omni_testdeparseroundtrip.measures (`id` UInt64 CODEC(Delta(8), ZSTD(3)), `day` Date, `version` UInt32, `label` LowCardinality(String), `big` Int128, `pair` Tuple(a Int32, b String), `nest.k` Array(String), `nest.v` Array(UInt32), `doubled` UInt64 MATERIALIZED id * 2, `shown` String ALIAS concat(label, '!'), `raw` String EPHEMERAL '', `note` String TTL day + toIntervalDay(1), INDEX label_set label TYPE set(100) GRANULARITY 2) ENGINE = ReplacingMergeTree(version) PARTITION BY toYYYYMM(day) PRIMARY KEY id ORDER BY (id, day) SAMPLE BY id TTL day + toIntervalYear(1) SETTINGS index_granularity = 4096;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Table structure for `names_dict`
+| --
+| CREATE DICTIONARY omni_testdeparseroundtrip.names_dict (`id` UInt64, `name` String DEFAULT '') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testdeparseroundtrip')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT());
 < ok 0 -
 > exec
 |
@@ -517,12 +1182,7 @@
 | --
 | -- Table structure for `odd-name space`
 | --
-| CREATE TABLE `odd-name space` (
-|   `select` Int32 DEFAULT 0,
-|   `note col` Nullable(String) DEFAULT NULL
-| )
-| ENGINE = Memory
-| COMMENT 'line1\nline2';
+| CREATE TABLE omni_testdeparseroundtrip.`odd-name space` (`select` Int32 DEFAULT 0, `note col` Nullable(String)) ENGINE = Memory COMMENT 'line1\nline2';
 < ok 0 -
 > exec
 |
@@ -530,11 +1190,23 @@
 | --
 | -- Table structure for `scratch`
 | --
-| CREATE TABLE `scratch` (
-|   `k` Int32
-| )
-| ENGINE = ReplacingMergeTree
-| ORDER BY tuple();
+| CREATE TABLE omni_testdeparseroundtrip.scratch (`k` Int32) ENGINE = ReplacingMergeTree ORDER BY tuple() SETTINGS index_granularity = 8192;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Table structure for `signs`
+| --
+| CREATE TABLE omni_testdeparseroundtrip.signs (`k` UInt32, `sign` Int8) ENGINE = CollapsingMergeTree(sign) ORDER BY k SETTINGS index_granularity = 8192;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Table structure for `totals`
+| --
+| CREATE TABLE omni_testdeparseroundtrip.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree((c)) ORDER BY k SETTINGS index_granularity = 8192;
 < ok 0 -
 > exec
 |
@@ -543,6 +1215,30 @@
 | -- View structure for `event_names`
 | --
 | CREATE VIEW omni_testdeparseroundtrip.event_names (`id` UInt64, `name` String) COMMENT 'active \'view\'' AS SELECT id, name FROM omni_testdeparseroundtrip.events;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- View structure for `a_totals_mv`
+| --
+| CREATE MATERIALIZED VIEW omni_testdeparseroundtrip.a_totals_mv TO omni_testdeparseroundtrip.totals (`k` UInt32, `c` UInt64) AS SELECT k, count() AS c FROM omni_testdeparseroundtrip.signs GROUP BY k;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- View structure for `a_reads_mv`
+| --
+| CREATE VIEW omni_testdeparseroundtrip.a_reads_mv (`k` UInt32) AS SELECT k FROM omni_testdeparseroundtrip.a_totals_mv;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Table structure for `a_names`
+| --
+| CREATE TABLE omni_testdeparseroundtrip.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testdeparseroundtrip.names_dict');
 < ok 0 -
 > commit
 < ok
@@ -573,6 +1269,96 @@
 < column "ifNull(character_set_name, '')" "String" "string"
 < column "ifNull(collation_name, '')" "String" "string"
 < column "column_comment" "String" "string"
+< row
+: string
+| a_names
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_names
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_reads_mv
+: string
+| k
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_totals_mv
+: string
+| k
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_totals_mv
+: string
+| c
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | event_names
@@ -670,7 +1456,7 @@
 | amount
 : uint64 4
 : string
-| NULL
+|
 : string
 | 1
 : string
@@ -773,6 +1559,258 @@
 |
 < row
 : string
+| measures
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| day
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| Date
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| version
+: uint64 3
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| label
+: uint64 4
+: string
+|
+: string
+| 0
+: string
+| LowCardinality(String)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| big
+: uint64 5
+: string
+|
+: string
+| 0
+: string
+| Int128
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| pair
+: uint64 6
+: string
+|
+: string
+| 0
+: string
+| Tuple(a Int32, b String)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| nest.k
+: uint64 7
+: string
+|
+: string
+| 0
+: string
+| Array(String)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| nest.v
+: uint64 8
+: string
+|
+: string
+| 0
+: string
+| Array(UInt32)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| doubled
+: uint64 9
+: string
+| id * 2
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| shown
+: uint64 10
+: string
+| concat(label, '!')
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| raw
+: uint64 11
+: string
+| ''
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| measures
+: string
+| note
+: uint64 12
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| names_dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| names_dict
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | odd-name space
 : string
 | select
@@ -796,7 +1834,7 @@
 | note col
 : uint64 2
 : string
-| NULL
+|
 : string
 | 1
 : string
@@ -825,6 +1863,78 @@
 |
 : string
 |
+< row
+: string
+| signs
+: string
+| k
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| signs
+: string
+| sign
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| Int8
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| totals
+: string
+| k
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| totals
+: string
+| c
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
 > query
 |
 | 		SELECT table, name, default_kind, default_expression
@@ -838,6 +1948,24 @@
 < column "name" "String" "string"
 < column "default_kind" "String" "string"
 < column "default_expression" "String" "string"
+< row
+: string
+| measures
+: string
+| doubled
+: string
+| MATERIALIZED
+: string
+| id * 2
+< row
+: string
+| measures
+: string
+| shown
+: string
+| ALIAS
+: string
+| concat(label, '!')
 > query
 |
 | 		SELECT
@@ -865,6 +1993,51 @@
 < column "primary_key" "String" "string"
 < row
 : string
+| a_names
+: string
+| Dictionary
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdeparseroundtrip.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testdeparseroundtrip.names_dict')
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_reads_mv
+: string
+| View
+: uint64 0
+: uint64 0
+: string
+| CREATE VIEW omni_testdeparseroundtrip.a_reads_mv (`k` UInt32) AS SELECT k FROM omni_testdeparseroundtrip.a_totals_mv
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_totals_mv
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
+: string
+| CREATE MATERIALIZED VIEW omni_testdeparseroundtrip.a_totals_mv TO omni_testdeparseroundtrip.totals (`k` UInt32, `c` UInt64) AS SELECT k, count() AS c FROM omni_testdeparseroundtrip.signs GROUP BY k
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | event_names
 : string
 | View
@@ -886,7 +2059,7 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdeparseroundtrip.events (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)) DEFAULT NULL, `tags` Array(String), `attrs` Map(String, String), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `retries` UInt32 DEFAULT 3, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192 COMMENT 'events \'table\''
+| CREATE TABLE omni_testdeparseroundtrip.events (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `attrs` Map(String, String), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `retries` UInt32 DEFAULT 3, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192 COMMENT 'events \'table\''
 : string
 | events 'table'
 : string
@@ -895,13 +2068,43 @@
 | id
 < row
 : string
+| measures
+: string
+| ReplacingMergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdeparseroundtrip.measures (`id` UInt64 CODEC(Delta(8), ZSTD(3)), `day` Date, `version` UInt32, `label` LowCardinality(String), `big` Int128, `pair` Tuple(a Int32, b String), `nest.k` Array(String), `nest.v` Array(UInt32), `doubled` UInt64 MATERIALIZED id * 2, `shown` String ALIAS concat(label, '!'), `raw` String EPHEMERAL '', `note` String TTL day + toIntervalDay(1), INDEX label_set label TYPE set(100) GRANULARITY 2) ENGINE = ReplacingMergeTree(version) PARTITION BY toYYYYMM(day) PRIMARY KEY id ORDER BY (id, day) SAMPLE BY id TTL day + toIntervalYear(1) SETTINGS index_granularity = 4096
+: string
+|
+: string
+| id, day
+: string
+| id
+< row
+: string
+| names_dict
+: string
+| Dictionary
+: uint64 0
+: uint64 0
+: string
+| CREATE DICTIONARY omni_testdeparseroundtrip.names_dict (`id` UInt64, `name` String DEFAULT '') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testdeparseroundtrip')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | odd-name space
 : string
 | Memory
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdeparseroundtrip.`odd-name space` (`select` Int32 DEFAULT 0, `note col` Nullable(String) DEFAULT NULL) ENGINE = Memory COMMENT 'line1\nline2'
+| CREATE TABLE omni_testdeparseroundtrip.`odd-name space` (`select` Int32 DEFAULT 0, `note col` Nullable(String)) ENGINE = Memory COMMENT 'line1\nline2'
 : string
 | line1
 | line2
@@ -924,6 +2127,36 @@
 |
 : string
 |
+< row
+: string
+| signs
+: string
+| CollapsingMergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdeparseroundtrip.signs (`k` UInt32, `sign` Int8) ENGINE = CollapsingMergeTree(sign) ORDER BY k SETTINGS index_granularity = 8192
+: string
+|
+: string
+| k
+: string
+| k
+< row
+: string
+| totals
+: string
+| SummingMergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdeparseroundtrip.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree((c)) ORDER BY k SETTINGS index_granularity = 8192
+: string
+|
+: string
+| k
+: string
+| k
 > query
 |
 | 		SELECT
@@ -934,6 +2167,26 @@
 | 		FROM system.data_skipping_indices
 | 		WHERE database = $1 AND table = $2
 | 		ORDER BY name
+: string
+| omni_testdeparseroundtrip
+: string
+| a_names
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
+| a_totals_mv
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
 : string
 | omni_testdeparseroundtrip
 : string
@@ -955,6 +2208,34 @@
 : string
 | omni_testdeparseroundtrip
 : string
+| measures
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+< row
+: string
+| label_set
+: string
+| set
+: string
+| label
+: uint64 2
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
+| names_dict
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
 | odd-name space
 < result
 < column "name" "String" "string"
@@ -966,6 +2247,26 @@
 | omni_testdeparseroundtrip
 : string
 | scratch
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
+| signs
+< result
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
+> query ^
+: string
+| omni_testdeparseroundtrip
+: string
+| totals
 < result
 < column "name" "String" "string"
 < column "type" "String" "string"

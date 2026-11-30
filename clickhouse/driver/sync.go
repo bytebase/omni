@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -21,6 +22,9 @@ var (
 		"information_schema": true,
 		"INFORMATION_SCHEMA": true,
 	}
+	// storageTable matches the tables the server keeps for an object, which a
+	// dump leaves out (dumpStorageTablePattern).
+	storageTable = regexp.MustCompile(dumpStorageTablePattern)
 	// unknownDatabase is ClickHouse's UNKNOWN_DATABASE.
 	unknownDatabase int32 = 81
 	// systemDatabaseClause is built in sorted order so a recording's query
@@ -242,13 +246,19 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			})
 			continue
 		}
+		// CreateOptions holds the server's CREATE statement, as a view's
+		// Definition does: engine arguments, PARTITION BY, SAMPLE BY, TTL,
+		// SETTINGS, codecs, a materialized view's query and a dictionary's
+		// source have no other field.
 		table := &metadatapb.TableMetadata{
-			Name:     row.name,
-			Columns:  columnMap[row.name],
-			Engine:   row.engine,
-			RowCount: row.rowCount,
-			DataSize: row.totalBytes,
-			Comment:  row.comment,
+			Name:          row.name,
+			Columns:       columnMap[row.name],
+			Engine:        row.engine,
+			RowCount:      row.rowCount,
+			DataSize:      row.totalBytes,
+			CreateOptions: row.definition,
+			Comment:       row.comment,
+			SkipDump:      storageTable.MatchString(row.name),
 		}
 		indexes, err := d.getDataSkippingIndices(ctx, databaseName, row.name)
 		if err != nil {

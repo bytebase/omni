@@ -79,7 +79,7 @@ func writeTables(w io.StringWriter, to *metadatapb.DatabaseSchemaMetadata, state
 		}
 		// Follow the order of the input tables.
 		for _, table := range schema.Tables {
-			if table == nil {
+			if table == nil || table.SkipDump || readsDictionary(table) {
 				continue
 			}
 			ts, ok := schemaState.tables[table.Name]
@@ -113,30 +113,72 @@ func writeViews(w io.StringWriter, to *metadatapb.DatabaseSchemaMetadata, state 
 		if !ok {
 			continue
 		}
+		// A table on the Dictionary engine loads its dictionary when it is
+		// created, and so reads the dictionary's source, which can be a view.
+		// It goes after the views unless one of them reads it.
+		views := definedViews(schema)
+		for _, table := range schema.Tables {
+			if table != nil && readsDictionary(table) {
+				views = append(views, &metadatapb.ViewMetadata{Name: table.Name, Definition: table.CreateOptions})
+			}
+		}
 		// Emit views in dependency order while preserving snapshot order among independent views.
-		for _, view := range orderViewsByDependency(schema.Views, to.Name) {
+		for _, view := range orderViewsByDependency(views, to.Name) {
 			if view == nil {
 				continue
 			}
-			vs, ok := schemaState.views[view.Name]
-			if !ok {
-				continue
-			}
-			if _, err := w.WriteString(getViewAnnouncement(vs.name)); err != nil {
-				return err
-			}
-
 			buf := &strings.Builder{}
-			if err := vs.toString(buf); err != nil {
-				return err
+			vs, ok := schemaState.views[view.Name]
+			if ok {
+				if _, err := w.WriteString(getViewAnnouncement(vs.name)); err != nil {
+					return err
+				}
+				if err := vs.toString(buf); err != nil {
+					return err
+				}
+			} else if ts, ok := schemaState.tables[view.Name]; ok {
+				if _, err := w.WriteString(getTableAnnouncement(ts.name)); err != nil {
+					return err
+				}
+				if err := ts.toString(buf); err != nil {
+					return err
+				}
+				delete(schemaState.tables, ts.name)
+			} else {
+				continue
 			}
 			if _, err := w.WriteString(buf.String()); err != nil {
 				return err
 			}
-			delete(schemaState.views, vs.name)
+			delete(schemaState.views, view.Name)
 		}
 	}
 	return nil
+}
+
+// readsDictionary reports whether a synced table is a table on the Dictionary
+// engine, rather than a dictionary, whose statement the sync recorded.
+func readsDictionary(table *metadatapb.TableMetadata) bool {
+	return table.Engine == "Dictionary" && table.CreateOptions != "" && !strings.HasPrefix(table.CreateOptions, "CREATE DICTIONARY ")
+}
+
+// definedViews is the schema's views followed by its materialized views, which
+// a sync lists as tables. A materialized view reads tables and views, and a view
+// can read it, so both are ordered together.
+func definedViews(schema *metadatapb.SchemaMetadata) []*metadatapb.ViewMetadata {
+	views := slices.Clone(schema.Views)
+	for _, table := range schema.Tables {
+		if table != nil && isMaterializedView(table) {
+			views = append(views, &metadatapb.ViewMetadata{Name: table.Name, Definition: table.CreateOptions})
+		}
+	}
+	return views
+}
+
+// isMaterializedView reports whether a synced table is a materialized view
+// whose statement the sync recorded.
+func isMaterializedView(table *metadatapb.TableMetadata) bool {
+	return table.Engine == "MaterializedView" && table.CreateOptions != ""
 }
 
 // orderViewsByDependency topologically orders views so that any view reading
@@ -344,7 +386,9 @@ func referencedRelations(sql, dbName string) []string {
 			continue
 		}
 		isFrom := strings.EqualFold(tokens[i].text, "FROM")
-		isJoin := strings.EqualFold(tokens[i].text, "JOIN")
+		// A materialized view's TO names the table it writes, which can be
+		// another materialized view.
+		isJoin := strings.EqualFold(tokens[i].text, "JOIN") || strings.EqualFold(tokens[i].text, "TO")
 		if !isFrom && !isJoin {
 			continue
 		}
@@ -511,12 +555,12 @@ func convertToSchemaState(schema *metadatapb.SchemaMetadata) *schemaState {
 	state := newSchemaState()
 	state.name = schema.Name
 	for i, table := range schema.Tables {
-		if table == nil {
+		if table == nil || isMaterializedView(table) {
 			continue
 		}
 		state.tables[table.Name] = convertToTableState(i, table)
 	}
-	for i, view := range schema.Views {
+	for i, view := range definedViews(schema) {
 		if view == nil {
 			continue
 		}
@@ -534,6 +578,7 @@ type tableState struct {
 	primaryKeys []string
 	comment     string
 	engine      string
+	statement   string
 }
 
 type indexState struct {
@@ -560,6 +605,10 @@ func (idx *indexState) toString(buf *strings.Builder) error {
 }
 
 func (t *tableState) toString(buf *strings.Builder) error {
+	if t.statement != "" {
+		_, err := buf.WriteString(trimStatement(t.statement) + ";\n")
+		return err
+	}
 	if _, err := fmt.Fprintf(buf, "CREATE TABLE %s (\n  ", quoteIdentifier(t.name)); err != nil {
 		return err
 	}
@@ -710,6 +759,7 @@ func convertToTableState(id int, table *metadatapb.TableMetadata) *tableState {
 	state := newTableState(id, table.Name)
 	state.comment = table.Comment
 	state.engine = table.Engine
+	state.statement = table.CreateOptions
 	state.sortingKeys = table.SortingKeys
 	for i, column := range table.Columns {
 		if column == nil {

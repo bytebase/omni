@@ -128,6 +128,7 @@
             }
           ],
           "engine": "MergeTree",
+          "createOptions": "CREATE TABLE omni_testsyncdatabase.events (`id` UInt64, `name` String COMMENT 'the event name', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `attrs` Map(String, String), `fixed` FixedString(4), `flag` Bool, `level` Enum8('info' = 1, 'warn' = 2), `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `counts` Map(LowCardinality(String), Array(UInt64)) DEFAULT map('a', [1, 2]), `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192 COMMENT 'events the sync reads'",
           "comment": "events the sync reads",
           "sortingKeys": [
             "id",
@@ -167,6 +168,7 @@
             }
           ],
           "engine": "MergeTree",
+          "createOptions": "CREATE TABLE omni_testsyncdatabase.skipped (`url` String, `body` String, INDEX url_bloom url TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree ORDER BY url SETTINGS index_granularity = 8192",
           "sortingKeys": [
             "url"
           ]
