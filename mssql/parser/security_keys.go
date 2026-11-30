@@ -1881,7 +1881,7 @@ func isStmtStart(t int) bool {
 	case kwSELECT, kwINSERT, kwUPDATE, kwDELETE, kwCREATE, kwALTER, kwDROP,
 		kwGRANT, kwREVOKE, kwDENY, kwEXEC, kwEXECUTE, kwDECLARE, kwSET,
 		kwIF, kwWHILE, kwBEGIN, kwRETURN, kwGOTO, kwWAITFOR,
-		kwPRINT, kwRAISERROR, kwTHROW, kwUSE, kwGO,
+		kwPRINT, kwRAISERROR, kwTHROW, kwUSE, tokGO,
 		kwCOMMIT, kwROLLBACK, kwSAVE, kwTRUNCATE, kwMERGE,
 		kwOPEN, kwFETCH, kwCLOSE, kwDEALLOCATE, kwBACKUP:
 		return true

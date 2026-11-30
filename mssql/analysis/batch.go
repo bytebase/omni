@@ -3,9 +3,9 @@ package analysis
 import (
 	"fmt"
 	"io"
-	"regexp"
-	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 /*
@@ -42,9 +42,6 @@ var (
 	commandBuilders = map[string]func(string) Command{
 		"GO": buildGoCommand,
 	}
-
-	// goCommandMatcher matches a Go Command.
-	goCommandMatcher = regexp.MustCompile(fmt.Sprintf(`(?im)^[\t ]*?%s(?:[ ]+(.*$)|$)`, regexp.QuoteMeta("GO")))
 )
 
 // GoCommand signals the end of a batch of Transact-SQL statements to the SQL Server Utilities.
@@ -60,32 +57,14 @@ func (g *GoCommand) String() string {
 	return fmt.Sprintf("GO %d", g.Count)
 }
 
+// buildGoCommand reads a line that holds only a GO separator, by the lexer's
+// rule, so that the batches sent are the ones the parser reads.
 func buildGoCommand(input string) Command {
-	matches := goCommandMatcher.FindStringSubmatch(input)
-	if matches == nil {
+	_, count, ok := parser.GoSeparator(strings.TrimLeft(input, " \t"))
+	if !ok {
 		return nil
 	}
-	if len(matches) != 2 {
-		return nil
-	}
-
-	var n int
-	var err error
-	if matches[1] == "" {
-		n = 1
-	} else {
-		n, err = strconv.Atoi(matches[1])
-		if err != nil {
-			return nil
-		}
-		if n < 1 {
-			return nil
-		}
-	}
-
-	return &GoCommand{
-		Count: uint(n),
-	}
+	return &GoCommand{Count: uint(count)}
 }
 
 type scan func() (string, int, error)

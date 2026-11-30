@@ -16,15 +16,17 @@ func grab(r []rune, i, end int) rune {
 }
 
 // readCommand reads to the next control character to find
-// a command in the string. Command regexes constrain matches
-// to the beginning of the string, and all commands consume
-// an entire line.
+// a command in the string. A command holds its whole line, which only a
+// carriage return or the line's end may follow.
 func readCommand(r []rune, i, end int) (Command, int) {
 	for ; i < end; i++ {
 		next := grab(r, i, end)
 		if next == 0 || (unicode.IsControl(next) && next != '\t') {
 			break
 		}
+	}
+	if i < end && r[i] != '\r' {
+		return nil, i
 	}
 
 	for _, builder := range commandBuilders {

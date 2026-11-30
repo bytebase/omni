@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 	"github.com/bytebase/omni/review"
 )
 
@@ -114,7 +115,7 @@ func Split(sql string) []Segment {
 	// and comments become Empty segments while malformed trailing tokens (such
 	// as unterminated strings or block comments) stay non-empty.
 	if prevByte < len(sql) {
-		atLineStart := prevByte == 0 || sql[prevByte-1] == '\n' || sql[prevByte-1] == '\r'
+		atLineStart := prevByte == 0 || sql[prevByte-1] == '\n'
 		result = append(result, splitBySemicolonFrom(sql, idx, prevByte, prevEnd, atLineStart)...)
 	}
 	if len(result) == 0 {
@@ -163,11 +164,12 @@ func splitBySemicolonFrom(sql string, idx *review.Text, start int, prevEnd Posit
 		ch := sql[i]
 		if ch == '\n' || ch == '\r' {
 			i++
-			atLineStart = true
+			atLineStart = ch == '\n'
 			continue
 		}
 		if size, ok := matchTSQLInlineSpace(sql, i); ok {
-			// Horizontal whitespace preserves GO eligibility at line start.
+			// Only spaces and tabs may precede GO on its line.
+			atLineStart = atLineStart && (ch == ' ' || ch == '\t')
 			i += size
 			continue
 		}
@@ -177,7 +179,7 @@ func splitBySemicolonFrom(sql string, idx *review.Text, start int, prevEnd Posit
 				var endedLine bool
 				i, endedLine = skipTSQLLineComment(sql, i, len(sql))
 				if endedLine {
-					atLineStart = true
+					atLineStart = sql[i-1] == '\n'
 				}
 			} else if strings.HasPrefix(sql[i:], "--(*") {
 				// SQL Server rejects --(* as an illegal ODBC initiator rather
@@ -194,21 +196,14 @@ func splitBySemicolonFrom(sql string, idx *review.Text, start int, prevEnd Posit
 			}
 		case '/':
 			if i+1 < len(sql) && sql[i+1] == '*' {
-				commentStart := i
 				end, closed := skipTSQLBlockComment(sql, i)
 				i = end
 				if !closed {
 					// Unterminated block comment is malformed SQL, not empty trivia.
 					hasContent = true
 					lastContentEnd = i
-					atLineStart = false
-				} else if strings.ContainsAny(sql[commentStart:end], "\r\n") {
-					// A closed multi-line block comment leaves the scanner at
-					// line-leading trivia on its closing line, preserving GO eligibility.
-					atLineStart = true
 				}
-				// A single-line closed block comment preserves atLineStart without
-				// rescanning leading comments on each iteration.
+				atLineStart = false
 			} else {
 				i++
 				hasContent = true
@@ -237,12 +232,17 @@ func splitBySemicolonFrom(sql string, idx *review.Text, start int, prevEnd Posit
 		case 'g', 'G':
 			if atLineStart {
 				atLineStart = false
-				if goEnd, ok := matchGoAt(sql, i); ok {
+				if end, _, ok := parser.GoSeparator(sql[i:]); ok {
 					if hasContent {
 						emit(lastContentEnd, false)
 					}
-					emit(goEnd, true)
-					i = goEnd
+					emit(i+end, true)
+					// The rest of a GO line is a comment, whatever it holds.
+					if lineEnd := strings.IndexAny(sql[i:], "\r\n"); lineEnd >= 0 {
+						i += lineEnd
+					} else {
+						i = len(sql)
+					}
 					continue
 				}
 			}
@@ -289,105 +289,6 @@ func skipTSQLLineComment(sql string, i, limit int) (int, bool) {
 	}
 	i++ // '\n'
 	return i, true
-}
-
-// matchGoAt checks whether sql[pos:] (already positioned at 'g'/'G' after
-// line-leading whitespace or closed block comments) is a standalone T-SQL GO
-// batch separator: case-insensitive "GO", optional positive integer repeat
-// count, and only horizontal whitespace, closed block comments, or a line
-// comment until the end of the line or input. It returns the byte offset
-// immediately after GO (or its repeat count).
-func matchGoAt(sql string, pos int) (int, bool) {
-	if pos+2 > len(sql) || (sql[pos] != 'g' && sql[pos] != 'G') || (sql[pos+1] != 'o' && sql[pos+1] != 'O') {
-		return 0, false
-	}
-	j := pos + 2
-	if !isGoBoundary(sql, j) {
-		return 0, false
-	}
-	goEnd := j
-
-	j, sawNewline, ok := skipGoInlineTrivia(sql, j)
-	if !ok {
-		return 0, false
-	}
-	if sawNewline {
-		return goEnd, true
-	}
-	if j > goEnd && j < len(sql) && sql[j] >= '0' && sql[j] <= '9' {
-		numStart := j
-		nonZero := false
-		for j < len(sql) && sql[j] >= '0' && sql[j] <= '9' {
-			if sql[j] != '0' {
-				nonZero = true
-			}
-			j++
-		}
-		if !nonZero || !isGoBoundary(sql, j) {
-			return 0, false
-		}
-		if j > numStart {
-			goEnd = j
-		}
-		j, sawNewline, ok = skipGoInlineTrivia(sql, j)
-		if !ok {
-			return 0, false
-		}
-		if sawNewline {
-			return goEnd, true
-		}
-	}
-
-	if j == len(sql) || sql[j] == '\r' || sql[j] == '\n' || isTSQLLineComment(sql, j, len(sql)) {
-		return goEnd, true
-	}
-	return 0, false
-}
-
-// skipGoInlineTrivia skips horizontal whitespace and closed block comments on
-// a GO line. If a closed block comment contains a line break (\r or \n), the
-// GO line has ended and sawNewline is returned true so tokens on the comment's
-// closing line are not validated against the GO line.
-func skipGoInlineTrivia(sql string, j int) (pos int, sawNewline bool, ok bool) {
-	for j < len(sql) {
-		if size, isSpace := matchTSQLInlineSpace(sql, j); isSpace {
-			j += size
-			continue
-		}
-		if sql[j] == '/' && j+1 < len(sql) && sql[j+1] == '*' {
-			end, closed := skipTSQLBlockComment(sql, j)
-			if !closed {
-				return 0, false, false
-			}
-			if strings.ContainsAny(sql[j:end], "\r\n") {
-				return end, true, true
-			}
-			j = end
-			continue
-		}
-		break
-	}
-	return j, false, true
-}
-
-func isGoBoundary(sql string, pos int) bool {
-	if pos >= len(sql) {
-		return true
-	}
-	if sql[pos] == '\r' || sql[pos] == '\n' {
-		return true
-	}
-	if _, ok := matchTSQLInlineSpace(sql, pos); ok {
-		return true
-	}
-	switch sql[pos] {
-	case '-':
-		return isTSQLLineComment(sql, pos, len(sql))
-	case '/':
-		return pos+1 < len(sql) && sql[pos+1] == '*'
-	default:
-		return false
-	}
 }
 
 // skipTSQLBlockComment skips a T-SQL block comment starting at "/*", honoring

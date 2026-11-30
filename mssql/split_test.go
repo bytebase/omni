@@ -238,54 +238,38 @@ func TestSplitFallbackUnparseableScripts(t *testing.T) {
 			},
 		},
 		{
-			name:  "GO preceded by leading block comment on its line or closing a multiline comment",
+			name:  "GO after a block comment on its line is not a batch separator",
 			input: "SELECT 1\n/* batch */ GO\nSELECT 2 /* multi\n*/ GO 2\nSELECT FROM",
 			want: []Segment{
-				{Text: "SELECT 1", ByteStart: 0, ByteEnd: 8, Start: Position{1, 1}, End: Position{1, 9}, Empty: false},
-				{Text: "\n/* batch */ GO", ByteStart: 8, ByteEnd: 23, Start: Position{1, 9}, End: Position{2, 15}, Empty: true},
-				{Text: "\nSELECT 2", ByteStart: 23, ByteEnd: 32, Start: Position{2, 15}, End: Position{3, 9}, Empty: false},
-				{Text: " /* multi\n*/ GO 2", ByteStart: 32, ByteEnd: 49, Start: Position{3, 9}, End: Position{4, 8}, Empty: true},
-				{Text: "\nSELECT FROM", ByteStart: 49, ByteEnd: 61, Start: Position{4, 8}, End: Position{5, 12}, Empty: false},
+				{Text: "SELECT 1\n/* batch */ GO\nSELECT 2 /* multi\n*/ GO 2\nSELECT FROM", ByteStart: 0, ByteEnd: 61, Start: Position{1, 1}, End: Position{5, 12}, Empty: false},
 			},
 		},
 		{
-			name:  "CR-only line endings recognize GO separators",
+			name:  "GO after a lone carriage return is not a batch separator",
 			input: "SELECT 1\rGO\rGO 2\rSELECT FROM",
 			want: []Segment{
-				{Text: "SELECT 1", ByteStart: 0, ByteEnd: 8, Start: Position{1, 1}, End: Position{1, 9}, Empty: false},
-				{Text: "\rGO", ByteStart: 8, ByteEnd: 11, Start: Position{1, 9}, End: Position{1, 12}, Empty: true},
-				{Text: "\rGO 2", ByteStart: 11, ByteEnd: 16, Start: Position{1, 12}, End: Position{1, 17}, Empty: true},
-				{Text: "\rSELECT FROM", ByteStart: 16, ByteEnd: 28, Start: Position{1, 17}, End: Position{1, 29}, Empty: false},
+				{Text: "SELECT 1\rGO\rGO 2\rSELECT FROM", ByteStart: 0, ByteEnd: 28, Start: Position{1, 1}, End: Position{1, 29}, Empty: false},
 			},
 		},
 		{
-			name:  "GO surrounded by Unicode SQL Server whitespace (NBSP and ideographic space)",
+			name:  "GO beside Unicode whitespace is not a batch separator",
 			input: "SELECT 1\n\u00a0GO\u00a0\nGO\u00a02\u3000\nSELECT FROM",
 			want: []Segment{
-				{Text: "SELECT 1", ByteStart: 0, ByteEnd: 8, Start: Position{1, 1}, End: Position{1, 9}, Empty: false},
-				{Text: "\n\u00a0GO", ByteStart: 8, ByteEnd: 13, Start: Position{1, 9}, End: Position{2, 4}, Empty: true},
-				{Text: "\u00a0\nGO\u00a02", ByteStart: 13, ByteEnd: 21, Start: Position{2, 4}, End: Position{3, 5}, Empty: true},
-				{Text: "\u3000\nSELECT FROM", ByteStart: 21, ByteEnd: 36, Start: Position{3, 5}, End: Position{4, 12}, Empty: false},
+				{Text: "SELECT 1\n\u00a0GO\u00a0\nGO\u00a02\u3000\nSELECT FROM", ByteStart: 0, ByteEnd: 36, Start: Position{1, 1}, End: Position{4, 12}, Empty: false},
 			},
 		},
 		{
-			name:  "GO followed by multiline trailing block comment before SQL on closing line",
+			name:  "GO followed by a multiline block comment is not a batch separator",
 			input: "SELECT 1\nGO /*\n*/ SELECT FROM",
 			want: []Segment{
-				{Text: "SELECT 1", ByteStart: 0, ByteEnd: 8, Start: Position{1, 1}, End: Position{1, 9}, Empty: false},
-				{Text: "\nGO", ByteStart: 8, ByteEnd: 11, Start: Position{1, 9}, End: Position{2, 3}, Empty: true},
-				{Text: " /*\n*/ SELECT FROM", ByteStart: 11, ByteEnd: 29, Start: Position{2, 3}, End: Position{3, 15}, Empty: false},
+				{Text: "SELECT 1\nGO /*\n*/ SELECT FROM", ByteStart: 0, ByteEnd: 29, Start: Position{1, 1}, End: Position{3, 15}, Empty: false},
 			},
 		},
 		{
-			name:  "GO followed by closed block comment with or without whitespace",
+			name:  "GO followed by a block comment is not a batch separator",
 			input: "SELECT 1\nGO /* comment */\nGO/* tight */\nGO 2/* count */\nSELECT FROM",
 			want: []Segment{
-				{Text: "SELECT 1", ByteStart: 0, ByteEnd: 8, Start: Position{1, 1}, End: Position{1, 9}, Empty: false},
-				{Text: "\nGO", ByteStart: 8, ByteEnd: 11, Start: Position{1, 9}, End: Position{2, 3}, Empty: true},
-				{Text: " /* comment */\nGO", ByteStart: 11, ByteEnd: 28, Start: Position{2, 3}, End: Position{3, 3}, Empty: true},
-				{Text: "/* tight */\nGO 2", ByteStart: 28, ByteEnd: 44, Start: Position{3, 3}, End: Position{4, 5}, Empty: true},
-				{Text: "/* count */\nSELECT FROM", ByteStart: 44, ByteEnd: 67, Start: Position{4, 5}, End: Position{5, 12}, Empty: false},
+				{Text: "SELECT 1\nGO /* comment */\nGO/* tight */\nGO 2/* count */\nSELECT FROM", ByteStart: 0, ByteEnd: 67, Start: Position{1, 1}, End: Position{5, 12}, Empty: false},
 			},
 		},
 		{
@@ -297,10 +281,11 @@ func TestSplitFallbackUnparseableScripts(t *testing.T) {
 			},
 		},
 		{
-			name:  "GO followed by rejected --(* or unclosed block comment is not a batch separator",
+			name:  "GO followed by --(* is a batch separator, and by an unclosed block comment is not",
 			input: "GO--(* invalid\nGO /* unclosed",
 			want: []Segment{
-				{Text: "GO--(* invalid\nGO /* unclosed", ByteStart: 0, ByteEnd: 29, Start: Position{1, 1}, End: Position{2, 15}, Empty: false},
+				{Text: "GO", ByteStart: 0, ByteEnd: 2, Start: Position{1, 1}, End: Position{1, 3}, Empty: true},
+				{Text: "--(* invalid\nGO /* unclosed", ByteStart: 2, ByteEnd: 29, Start: Position{1, 3}, End: Position{2, 15}, Empty: false},
 			},
 		},
 		{
@@ -395,15 +380,12 @@ func TestSplitBySemicolonDirect(t *testing.T) {
 		{Text: " /* unterminated", ByteStart: 9, ByteEnd: 25, Start: Position{1, 10}, End: Position{1, 26}, Empty: false},
 	}, gotComment)
 
-	// CR-only line endings after line comments also restore GO eligibility.
+	// A line comment ending at a lone carriage return leaves GO mid-line.
 	crComment := "SELECT 1\rGO\r-- sep\rGO 2\rSELECT FROM"
 	gotCR := SplitBySemicolon(crComment)
 	assertSplitInvariants(t, crComment, gotCR)
 	require.Equal(t, []Segment{
-		{Text: "SELECT 1", ByteStart: 0, ByteEnd: 8, Start: Position{1, 1}, End: Position{1, 9}, Empty: false},
-		{Text: "\rGO", ByteStart: 8, ByteEnd: 11, Start: Position{1, 9}, End: Position{1, 12}, Empty: true},
-		{Text: "\r-- sep\rGO 2", ByteStart: 11, ByteEnd: 23, Start: Position{1, 12}, End: Position{1, 24}, Empty: true},
-		{Text: "\rSELECT FROM", ByteStart: 23, ByteEnd: 35, Start: Position{1, 24}, End: Position{1, 36}, Empty: false},
+		{Text: crComment, ByteStart: 0, ByteEnd: 35, Start: Position{1, 1}, End: Position{1, 36}, Empty: false},
 	}, gotCR)
 
 	// Repeated multiline block comments stay linear-time without rescanning.

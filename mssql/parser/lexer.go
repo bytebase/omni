@@ -24,6 +24,7 @@ const (
 	tokMONEY                    // money constant ($12.50, £10, €7)
 	tokPSEUDOCOL                // $-prefixed pseudo-column ($action, $IDENTITY, $PARTITION, ...)
 	tokILLEGAL                  // text T-SQL's lexer refuses, which no production takes
+	tokGO                       // a GO batch separator line; Str holds GO and its count, Ival the count
 
 	// Multi-character operators
 	tokNOTEQUAL   // <> or !=
@@ -1381,7 +1382,10 @@ type Lexer struct {
 	input string
 	pos   int
 	start int
-	Err   error
+	// gapStart is where the whitespace and comments before the current token
+	// begin, the previous token's end.
+	gapStart int
+	Err      error
 }
 
 // NewLexer creates a new T-SQL lexer.
@@ -1402,6 +1406,7 @@ func (l *Lexer) nextTokenInner() Token {
 	// again after each comment nested one call per comment and overflowed
 	// the stack on long scripts.
 	var ch byte
+	l.gapStart = l.pos
 	for {
 		l.skipWhitespace()
 		if l.pos >= len(l.input) {
@@ -1890,11 +1895,70 @@ func (l *Lexer) lexIdent() Token {
 
 	// Check for multi-word keywords like TRY_CAST, TRY_CONVERT, etc.
 	tok := lookupKeyword(ident)
+	if tok == kwGO && l.atLineStart() {
+		if end, count, ok := GoSeparator(l.input[l.start:]); ok {
+			// The token ends with its line: sqlcmd drops a comment there unread.
+			l.pos = l.start + end
+			for l.pos < len(l.input) && l.input[l.pos] != '\n' && l.input[l.pos] != '\r' {
+				l.pos++
+			}
+			return Token{Type: tokGO, Str: l.input[l.start : l.start+end], Ival: int64(count), Loc: l.start}
+		}
+	}
 	if tok != tokIDENT {
 		return Token{Type: tok, Str: ident, Loc: l.start}
 	}
 
 	return Token{Type: tokIDENT, Str: ident, Loc: l.start}
+}
+
+// atLineStart reports whether only spaces and tabs precede the current token
+// on its line.
+func (l *Lexer) atLineStart() bool {
+	gap := l.input[l.gapStart:l.start]
+	if i := strings.LastIndexByte(gap, '\n'); i >= 0 {
+		gap = gap[i+1:]
+	} else if l.gapStart > 0 {
+		return false
+	}
+	return strings.Trim(gap, " \t") == ""
+}
+
+// GoSeparator reports whether text, which begins where a line's leading
+// spaces and tabs end, starts a GO batch separator line: GO, an optional
+// positive count, and nothing else before the line break but spaces, tabs and
+// a -- comment. It returns the end of the GO or its count, and the count.
+// This is sqlcmd's rule, measured on SQL Server 2022's sqlcmd, except that
+// sqlcmd also takes GO 0 and one block comment before GO.
+func GoSeparator(text string) (end, count int, ok bool) {
+	if len(text) < 2 || !strings.EqualFold(text[:2], "go") {
+		return 0, 0, false
+	}
+	end, count = 2, 1
+	i := skipBlanks(text, end)
+	if i > end && i < len(text) && isDigit(text[i]) {
+		j := i
+		for j < len(text) && isDigit(text[j]) {
+			j++
+		}
+		n, err := strconv.Atoi(text[i:j])
+		if err != nil || n < 1 {
+			return 0, 0, false
+		}
+		end, count = j, n
+		i = skipBlanks(text, j)
+	}
+	if i == len(text) || text[i] == '\n' || text[i] == '\r' || strings.HasPrefix(text[i:], "--") {
+		return end, count, true
+	}
+	return 0, 0, false
+}
+
+func skipBlanks(s string, i int) int {
+	for i < len(s) && (s[i] == ' ' || s[i] == '\t') {
+		i++
+	}
+	return i
 }
 
 // checkNumberRange records an error for a literal SQL Server's parser

@@ -88,6 +88,63 @@ func TestEngineParseReadsEachBatchWhole(t *testing.T) {
 	}
 }
 
+// A GO line ends its batch, so a statement whose last item is optional never
+// reads it as that item. GO elsewhere is a name.
+func TestEngineReadsAGoLineAsTheEndOfItsBatch(t *testing.T) {
+	for script, text := range map[string]string{
+		"SELECT 1;\nGO":           "SELECT 1;",
+		"UPDATE STATISTICS a\nGO": "UPDATE STATISTICS a",
+		"FETCH FROM GLOBAL\nGO":   "FETCH FROM GLOBAL",
+		"my_proc\nGO -- end":      "my_proc",
+		"ROLLBACK TRAN\r\n  go\t": "ROLLBACK TRAN",
+	} {
+		segments := Engine.Split(script)
+		if len(segments) < 2 || segments[0].Text != text || !segments[1].Empty || !segments[len(segments)-1].Empty {
+			t.Fatalf("Split(%q) = %+v", script, segments)
+		}
+		parsed, err := Engine.Parse(script)
+		if err != nil || len(parsed) != 1 || parsed[0].Text != text {
+			t.Fatalf("Parse(%q) = %+v, %v", script, parsed, err)
+		}
+		if diagnostics := Engine.Diagnose(script); len(diagnostics) != 0 {
+			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
+		}
+	}
+	// A batch that ends early fails where it ends, before its GO line.
+	end := analysis.Position{Line: 1, Column: 11}
+	if diagnostics := Engine.Diagnose("SELECT 1 +\nGO"); len(diagnostics) != 1 || diagnostics[0].Start != end {
+		t.Fatalf("Diagnose = %+v", diagnostics)
+	}
+	var syntaxErr *analysis.SyntaxError
+	if _, err := Engine.Parse("SELECT 1 +\nGO"); !errors.As(err, &syntaxErr) || syntaxErr.Position != end {
+		t.Fatalf("Parse err = %#v", err)
+	}
+	parsed, err := Engine.Parse("SELECT 1 GO")
+	if err != nil || len(parsed) != 1 || parsed[0].Node.(*ast.SelectStmt).TargetList.Items[0].(*ast.ResTarget).Name != "GO" {
+		t.Fatalf("Parse = %+v, %v", parsed, err)
+	}
+	if diagnostics := Engine.Diagnose("SELECT 1; GO"); len(diagnostics) != 1 || diagnostics[0].Start != (analysis.Position{Line: 1, Column: 11}) {
+		t.Fatalf("Diagnose = %+v", diagnostics)
+	}
+}
+
+// SQL Server reports a block comment left open, nested or not, as Msg 113.
+func TestEngineRejectsAnUnterminatedBlockComment(t *testing.T) {
+	for _, script := range []string{"/* a /* b */", "SELECT 1; /* a /* b */", "SELECT 1\nGO\n/* a", "SELECT 1 /* a /* b */"} {
+		_, err := Engine.Parse(script)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || syntaxErr.RawMessage != "unterminated block comment" {
+			t.Fatalf("Parse(%q) err = %#v", script, err)
+		}
+		if diagnostics := Engine.Diagnose(script); len(diagnostics) != 1 {
+			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
+		}
+		if _, _, err := Engine.ValidateQuery(script); err == nil {
+			t.Fatalf("ValidateQuery(%q) accepted", script)
+		}
+	}
+}
+
 func TestEngineDiagnose(t *testing.T) {
 	if diagnostics := Engine.Diagnose("SELECT 1;"); diagnostics == nil || len(diagnostics) != 0 {
 		t.Fatalf("Diagnose of valid SQL = %#v", diagnostics)

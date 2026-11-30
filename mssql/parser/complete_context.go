@@ -184,14 +184,10 @@ func statementBoundsFromTokens(sql string, tokens []completionScopeToken, cursor
 				startTok = i + 1
 				startByte = tok.End
 			}
-		case kwGO:
-			if tok.depth == 0 {
-				if nextIdx, sepEnd, ok := goBatchSeparatorEnd(sql, tokens, i); ok && sepEnd < cursorOffset {
-					startTok = nextIdx
-					startByte = sepEnd
-					i = nextIdx
-					continue
-				}
+		case tokGO:
+			if tok.End < cursorOffset {
+				startTok = i + 1
+				startByte = tok.End
 			}
 		}
 		i++
@@ -209,49 +205,13 @@ func statementBoundsFromTokens(sql string, tokens []completionScopeToken, cursor
 			endByte = tok.Loc
 			break
 		}
-		if tok.Type == kwGO && tok.depth == 0 {
-			if _, _, ok := goBatchSeparatorEnd(sql, tokens, i); ok {
-				endTok = i
-				endByte = tok.Loc
-				break
-			}
+		if tok.Type == tokGO {
+			endTok = i
+			endByte = tok.Loc
+			break
 		}
 	}
 	return startTok, endTok, startByte, endByte
-}
-
-func goBatchSeparatorEnd(sql string, tokens []completionScopeToken, i int) (int, int, bool) {
-	if i < 0 || i >= len(tokens) || tokens[i].Type != kwGO {
-		return 0, 0, false
-	}
-	if i > 0 && sameLine(sql, tokens[i-1].End, tokens[i].Loc) && tokens[i-1].Type != ';' {
-		return 0, 0, false
-	}
-	endTok := tokens[i].Token
-	nextIdx := i + 1
-	if nextIdx < len(tokens) && tokens[nextIdx].Type == tokICONST && sameLine(sql, tokens[i].End, tokens[nextIdx].Loc) {
-		endTok = tokens[nextIdx].Token
-		nextIdx++
-	}
-	if nextIdx < len(tokens) && sameLine(sql, endTok.End, tokens[nextIdx].Loc) {
-		return 0, 0, false
-	}
-	return nextIdx, endTok.End, true
-}
-
-func sameLine(sql string, start, end int) bool {
-	if start < 0 {
-		start = 0
-	}
-	if end > len(sql) {
-		end = len(sql)
-	}
-	for i := start; i < end; i++ {
-		if sql[i] == '\n' || sql[i] == '\r' {
-			return false
-		}
-	}
-	return true
 }
 
 func collectCTEs(tokens []completionScopeToken) ([]RangeReference, int) {
@@ -688,7 +648,7 @@ func findKeywordAtDepth(tokens []completionScopeToken, typ, start, end, depth in
 
 func firstNonTerminator(tokens []completionScopeToken) int {
 	for i, tok := range tokens {
-		if tok.Type != ';' && tok.Type != kwGO {
+		if tok.Type != ';' && tok.Type != tokGO {
 			return i
 		}
 	}

@@ -2,7 +2,6 @@ package review
 
 import (
 	"context"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -947,42 +946,4 @@ func (b *builder) refTooLong(tr *ast.TableRef, r objRef) bool {
 		return b.tooLong(tr.Object, !strings.HasPrefix(tr.Object, "##"), r.rng)
 	}
 	return b.tooLong(tr.Object, false, r.rng) || tr.Schema != "" && b.tooLong(tr.Schema, false, r.rng)
-}
-
-// goLine matches a GO line as Bytebase's batcher reads it, as sqlcmd
-// does: blanks, GO, and blanks and a count or nothing.
-//
-// mirrors: mssql/analysis/batch.go — goCommandMatcher
-var goLine = regexp.MustCompile(`(?i)^[\t ]*?GO(?:[ ]+(.*)|)$`)
-
-// goCount returns how many times Bytebase sends the batch before a GO,
-// or 0 when Bytebase does not take the GO statement's line for one:
-// Bytebase splits only at a line holding GO alone, while omni parses GO
-// anywhere a statement may start.
-func goCount(sql string, loc ast.Loc) int {
-	if loc.Start < 0 || loc.Start > len(sql) {
-		return 0
-	}
-	start := strings.LastIndexByte(sql[:loc.Start], '\n') + 1
-	end := start
-	// The batcher reads a line up to its first control character but a
-	// tab.
-	for end < len(sql) && (sql[end] >= 0x20 || sql[end] == '\t') && sql[end] != 0x7f {
-		end++
-	}
-	if end < loc.End {
-		return 0
-	}
-	m := goLine.FindStringSubmatch(sql[start:end])
-	if m == nil {
-		return 0
-	}
-	if m[1] == "" {
-		return 1
-	}
-	n, err := strconv.Atoi(m[1])
-	if err != nil || n < 1 {
-		return 0
-	}
-	return n
 }

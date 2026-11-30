@@ -5429,10 +5429,11 @@
 | syn
 > exec
 | SELECT 1
-| GO -- note
+< ok 1 -
+> exec
 | CREATE TABLE dbo.t (a int);
 < error
-| 2714 6 16 3 There is already an object named 't' in the database.
+| 2714 6 16 1 There is already an object named 't' in the database.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -

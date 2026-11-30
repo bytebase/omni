@@ -212,7 +212,7 @@ func TestWalkThroughFindings(t *testing.T) {
 		{"if keeps the walk going", "IF 1 = 1 DROP TABLE dbo.nokey;\nCREATE TABLE dbo.r (a int);", 1, "Table `dbo.r` already exists."},
 		{"try ends the walk", "BEGIN TRY DROP TABLE dbo.nosuch END TRY BEGIN CATCH END CATCH;\nCREATE TABLE dbo.t (a int);", -1, ""},
 		{"GO forgets temporary tables", "CREATE TABLE #x (a int);\nGO\nCREATE TABLE #x (a int);", -1, ""},
-		{"GO not alone ends the walk", "SELECT 1 GO\nCREATE TABLE dbo.t (a int);", -1, ""},
+		{"GO not alone is a name", "SELECT 1 GO\nCREATE TABLE dbo.t (a int);", 1, "Table `dbo.t` already exists."},
 		{"GO twice ends the walk", "CREATE TABLE dbo.x (a int)\nGO 2\nCREATE TABLE dbo.t (a int);", -1, ""},
 		{"USE elsewhere", "USE master;\nCREATE TABLE dbo.t (a int);", -1, ""},
 		{"USE back", "USE master;\nUSE shop;\nCREATE TABLE dbo.t (a int);", 2, "Table `dbo.t` already exists."},

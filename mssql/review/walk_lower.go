@@ -222,14 +222,12 @@ func (n *walkNote) as(code review.FindingCode) *walkNote {
 	return n
 }
 
-// goStmt follows a GO, which ends a batch. Bytebase splits only at a GO
-// alone on its line, and repeats the batch for a count; omni parses GO
-// anywhere a statement may start, so a GO Bytebase would not split at, or
-// a count, ends the walk. A temporary table outlives a GO only in
+// goStmt follows a GO, which ends a batch. Bytebase repeats the batch for a
+// count, which ends the walk. A temporary table outlives a GO only in
 // transaction mode, and the database a USE selected only there too
 // (spec §1, verified with go-mssqldb).
 func (b *builder) goStmt(v *ast.GoStmt) bool {
-	if goCount(b.w.sql, v.Loc) != 1 || v.Count != 1 {
+	if v.Count != 1 {
 		return false
 	}
 	b.Session(func() {
