@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -13,6 +14,7 @@ import (
 	omnioracle "github.com/bytebase/omni/oracle"
 	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
 	"github.com/bytebase/omni/oracle/ast"
+	goora "github.com/sijms/go-ora/v2"
 )
 
 // Query runs each non-empty statement of script in order on the session's
@@ -311,9 +313,13 @@ func readRows(rows *sql.Rows, maxResultBytes int64) (*omnidriver.Result, []local
 	}
 	columns := make([]omnidriver.Column, len(columnNames))
 	for i, columnType := range columnTypes {
+		typeName := strings.ToUpper(columnType.DatabaseTypeName())
+		if name, ok := wireTypeNames[typeName]; ok {
+			typeName = name
+		}
 		columns[i] = omnidriver.Column{
 			Name:     columnNames[i],
-			TypeName: strings.ToUpper(columnType.DatabaseTypeName()),
+			TypeName: typeName,
 		}
 	}
 	res := &omnidriver.Result{Columns: columns}
@@ -349,6 +355,12 @@ func readRows(rows *sql.Rows, maxResultBytes int64) (*omnidriver.Result, []local
 	return res, localZones, nil
 }
 
+// wireTypeNames names the types the client names by their wire codes.
+var wireTypeNames = map[string]string{
+	"TNSTYPE(127)":   "VECTOR",
+	"OCIFILELOCATOR": "BFILE",
+}
+
 // makeValueByTypeName creates appropriate Go types for Oracle column types.
 //
 // DATE: date. TIMESTAMPDTY: timestamp. TIMESTAMPTZ_DTY: timestamp with time
@@ -368,6 +380,8 @@ func makeValueByTypeName(typeName string) any {
 		return new([]byte)
 	case "DATE", "TIMESTAMPDTY", "TIMESTAMPLTZ_DTY", "TIMESTAMPTZ_DTY":
 		return new(sql.NullTime)
+	case "VECTOR", "BFILE":
+		return new(any)
 	default:
 		return new(sql.NullString)
 	}
@@ -400,8 +414,65 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any) omnidr
 		if raw.Valid {
 			return convertTimestamp(typeName, columnType, raw.Time)
 		}
+	case *any:
+		switch v := (*raw).(type) {
+		case []float32, []float64, []byte:
+			return omnidriver.Value{Kind: omnidriver.String, String: vectorText(v)}
+		case goora.BFile:
+			return omnidriver.Value{Kind: omnidriver.String, String: bfileText(v.GetDirName(), v.GetFileName())}
+		}
 	}
 	return omnidriver.Value{Kind: omnidriver.Null}
+}
+
+// vectorText renders a VECTOR as Oracle prints it (VECTOR_SERIALIZE). The
+// client reads a FLOAT32 or FLOAT64 vector as floats and an INT8 vector as its
+// bytes; Oracle sends a BINARY or SPARSE vector to the client as text.
+func vectorText(vector any) string {
+	var dimensions []string
+	switch v := vector.(type) {
+	case []float32:
+		for _, f := range v {
+			dimensions = append(dimensions, vectorFloat(float64(f), 32))
+		}
+	case []float64:
+		for _, f := range v {
+			dimensions = append(dimensions, vectorFloat(f, 64))
+		}
+	case []byte:
+		for _, b := range v {
+			dimensions = append(dimensions, strconv.Itoa(int(int8(b))))
+		}
+	}
+	return "[" + strings.Join(dimensions, ",") + "]"
+}
+
+// vectorFloat renders one dimension as Oracle does: zero as 0, any other value
+// in scientific notation with the digits that read it back (9 for a FLOAT32, 17
+// for a FLOAT64), trailing zeros trimmed to one decimal, and a three-digit
+// exponent.
+func vectorFloat(f float64, bitSize int) string {
+	if f == 0 {
+		return "0"
+	}
+	digits := 16
+	if bitSize == 32 {
+		digits = 8
+	}
+	mantissa, exponent, _ := strings.Cut(strconv.FormatFloat(f, 'E', digits, bitSize), "E")
+	mantissa = strings.TrimRight(mantissa, "0")
+	if strings.HasSuffix(mantissa, ".") {
+		mantissa += "0"
+	}
+	power, _ := strconv.Atoi(exponent)
+	return fmt.Sprintf("%sE%+04d", mantissa, power)
+}
+
+// bfileText names the file a BFILE locates as the BFILENAME call that builds
+// the locator. The file itself stays on the server.
+func bfileText(directory, file string) string {
+	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+	return "BFILENAME(" + quote(directory) + ", " + quote(file) + ")"
 }
 
 // convertTimestamp handles Oracle timestamp type conversions. The client
