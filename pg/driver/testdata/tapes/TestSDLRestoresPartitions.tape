@@ -188,9 +188,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -228,8 +228,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -255,7 +254,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -285,7 +283,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -317,7 +314,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -348,7 +344,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -378,7 +373,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -406,7 +400,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -441,7 +434,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -471,7 +463,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -499,7 +490,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -534,7 +524,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -564,7 +553,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -592,7 +580,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -627,7 +614,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -657,7 +643,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -685,7 +670,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -720,7 +704,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -751,7 +734,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -781,7 +763,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -813,7 +794,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -844,7 +824,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -874,7 +853,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -906,7 +884,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -933,7 +910,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -968,7 +944,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -995,7 +970,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -1030,7 +1004,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -1061,7 +1034,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -1092,7 +1064,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -1122,7 +1093,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -1154,7 +1124,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -1184,7 +1153,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -1216,7 +1184,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -1246,7 +1213,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -1278,7 +1244,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -1308,7 +1273,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -1340,7 +1304,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -1371,7 +1334,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -1398,7 +1360,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -3113,9 +3074,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -3153,8 +3114,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -3180,7 +3140,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3210,7 +3169,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -3242,7 +3200,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -3273,7 +3230,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3303,7 +3259,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -3331,7 +3286,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -3366,7 +3320,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3396,7 +3349,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -3424,7 +3376,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -3459,7 +3410,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3489,7 +3439,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -3517,7 +3466,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -3552,7 +3500,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3582,7 +3529,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -3610,7 +3556,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -3645,7 +3590,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3676,7 +3620,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -3706,7 +3649,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -3738,7 +3680,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -3769,7 +3710,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3799,7 +3739,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -3831,7 +3770,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3858,7 +3796,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -3893,7 +3830,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -3924,7 +3860,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -3954,7 +3889,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -3986,7 +3920,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -4017,7 +3950,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -4047,7 +3979,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -4079,7 +4010,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -4109,7 +4039,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -4141,7 +4070,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -4171,7 +4099,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -4203,7 +4130,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -4233,7 +4159,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -4265,7 +4190,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -4296,7 +4220,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -4323,7 +4246,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -5956,9 +5878,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -5996,8 +5918,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -6023,7 +5944,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6053,7 +5973,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -6085,7 +6004,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -6116,7 +6034,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6146,7 +6063,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -6174,7 +6090,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -6209,7 +6124,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6239,7 +6153,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -6267,7 +6180,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -6302,7 +6214,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6332,7 +6243,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -6360,7 +6270,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -6395,7 +6304,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6425,7 +6333,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -6453,7 +6360,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -6488,7 +6394,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6519,7 +6424,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -6549,7 +6453,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -6581,7 +6484,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -6612,7 +6514,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6642,7 +6543,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -6674,7 +6574,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6701,7 +6600,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -6736,7 +6634,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6763,7 +6660,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -6798,7 +6694,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6829,7 +6724,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -6860,7 +6754,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6890,7 +6783,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -6922,7 +6814,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -6952,7 +6843,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -6984,7 +6874,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -7014,7 +6903,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -7046,7 +6934,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -7076,7 +6963,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -7108,7 +6994,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -7139,7 +7024,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -7166,7 +7050,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -8880,9 +8763,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -8920,8 +8803,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -8947,7 +8829,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -8977,7 +8858,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -9009,7 +8889,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -9040,7 +8919,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9070,7 +8948,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -9098,7 +8975,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -9133,7 +9009,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9163,7 +9038,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -9191,7 +9065,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -9226,7 +9099,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9256,7 +9128,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -9284,7 +9155,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -9319,7 +9189,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9349,7 +9218,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -9377,7 +9245,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -9412,7 +9279,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9443,7 +9309,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -9473,7 +9338,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -9505,7 +9369,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -9536,7 +9399,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9566,7 +9428,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -9598,7 +9459,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9625,7 +9485,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -9660,7 +9519,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9691,7 +9549,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -9721,7 +9578,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -9753,7 +9609,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -9784,7 +9639,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9814,7 +9668,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -9846,7 +9699,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9876,7 +9728,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -9908,7 +9759,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -9938,7 +9788,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -9970,7 +9819,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -10000,7 +9848,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -10032,7 +9879,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -10063,7 +9909,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -10090,7 +9935,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -11722,9 +11566,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -11762,8 +11606,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -11789,7 +11632,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -11819,7 +11661,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -11851,7 +11692,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -11882,7 +11722,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -11912,7 +11751,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -11940,7 +11778,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -11975,7 +11812,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12005,7 +11841,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -12033,7 +11868,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -12068,7 +11902,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12098,7 +11931,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -12126,7 +11958,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -12161,7 +11992,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12191,7 +12021,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -12219,7 +12048,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -12254,7 +12082,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12285,7 +12112,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -12315,7 +12141,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -12347,7 +12172,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -12378,7 +12202,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12408,7 +12231,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -12440,7 +12262,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12467,7 +12288,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -12502,7 +12322,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12529,7 +12348,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -12564,7 +12382,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12595,7 +12412,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -12626,7 +12442,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12656,7 +12471,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -12688,7 +12502,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12718,7 +12531,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -12750,7 +12562,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12780,7 +12591,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -12812,7 +12622,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12842,7 +12651,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -12874,7 +12682,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12905,7 +12712,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -12932,7 +12738,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -14646,9 +14451,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -14686,8 +14491,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -14713,7 +14517,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -14743,7 +14546,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -14775,7 +14577,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -14806,7 +14607,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -14836,7 +14636,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -14864,7 +14663,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -14899,7 +14697,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -14929,7 +14726,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -14957,7 +14753,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -14992,7 +14787,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15022,7 +14816,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -15050,7 +14843,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -15085,7 +14877,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15115,7 +14906,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -15143,7 +14933,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -15178,7 +14967,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15209,7 +14997,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -15239,7 +15026,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -15271,7 +15057,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -15302,7 +15087,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15332,7 +15116,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -15364,7 +15147,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15391,7 +15173,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -15426,7 +15207,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15457,7 +15237,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -15487,7 +15266,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -15519,7 +15297,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -15550,7 +15327,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15580,7 +15356,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -15612,7 +15387,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15642,7 +15416,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -15674,7 +15447,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15704,7 +15476,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -15736,7 +15507,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15766,7 +15536,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -15798,7 +15567,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15829,7 +15597,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -15856,7 +15623,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -17488,9 +17254,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -17528,8 +17294,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -17555,7 +17320,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -17585,7 +17349,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -17617,7 +17380,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -17648,7 +17410,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -17678,7 +17439,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -17706,7 +17466,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -17741,7 +17500,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -17771,7 +17529,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -17799,7 +17556,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -17834,7 +17590,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -17864,7 +17619,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -17892,7 +17646,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -17927,7 +17680,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -17957,7 +17709,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -17985,7 +17736,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -18020,7 +17770,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18051,7 +17800,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -18081,7 +17829,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -18113,7 +17860,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -18144,7 +17890,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18174,7 +17919,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -18206,7 +17950,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18233,7 +17976,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -18268,7 +18010,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18295,7 +18036,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -18330,7 +18070,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18361,7 +18100,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -18392,7 +18130,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18422,7 +18159,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -18454,7 +18190,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18484,7 +18219,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -18516,7 +18250,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18546,7 +18279,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -18578,7 +18310,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18608,7 +18339,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -18640,7 +18370,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18671,7 +18400,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -18698,7 +18426,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -20413,9 +20140,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -20453,8 +20180,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -20480,7 +20206,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -20510,7 +20235,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -20542,7 +20266,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -20573,7 +20296,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -20603,7 +20325,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -20631,7 +20352,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -20666,7 +20386,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -20696,7 +20415,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -20724,7 +20442,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -20759,7 +20476,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -20789,7 +20505,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -20817,7 +20532,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -20852,7 +20566,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -20882,7 +20595,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -20910,7 +20622,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -20945,7 +20656,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -20976,7 +20686,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -21006,7 +20715,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -21038,7 +20746,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -21069,7 +20776,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21099,7 +20805,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -21131,7 +20836,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21158,7 +20862,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -21193,7 +20896,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21224,7 +20926,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -21254,7 +20955,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -21286,7 +20986,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -21317,7 +21016,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21347,7 +21045,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -21379,7 +21076,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21409,7 +21105,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -21441,7 +21136,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21471,7 +21165,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -21503,7 +21196,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21533,7 +21225,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -21565,7 +21256,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21596,7 +21286,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -21623,7 +21312,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -23256,9 +22944,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -23296,8 +22984,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -23323,7 +23010,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -23353,7 +23039,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -23385,7 +23070,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -23416,7 +23100,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -23446,7 +23129,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -23474,7 +23156,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -23509,7 +23190,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -23539,7 +23219,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -23567,7 +23246,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -23602,7 +23280,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -23632,7 +23309,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -23660,7 +23336,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -23695,7 +23370,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -23725,7 +23399,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -23753,7 +23426,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -23788,7 +23460,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -23819,7 +23490,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -23849,7 +23519,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -23881,7 +23550,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -23912,7 +23580,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -23942,7 +23609,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -23974,7 +23640,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24001,7 +23666,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -24036,7 +23700,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24063,7 +23726,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -24098,7 +23760,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24129,7 +23790,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -24160,7 +23820,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24190,7 +23849,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -24222,7 +23880,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24252,7 +23909,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -24284,7 +23940,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24314,7 +23969,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -24346,7 +24000,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24376,7 +24029,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -24408,7 +24060,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24439,7 +24090,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -24466,7 +24116,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -26181,9 +25830,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -26221,8 +25870,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -26248,7 +25896,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26278,7 +25925,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -26310,7 +25956,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -26341,7 +25986,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26371,7 +26015,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -26399,7 +26042,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -26434,7 +26076,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26464,7 +26105,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -26492,7 +26132,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -26527,7 +26166,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26557,7 +26195,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -26585,7 +26222,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -26620,7 +26256,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26650,7 +26285,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -26678,7 +26312,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -26713,7 +26346,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26744,7 +26376,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -26774,7 +26405,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -26806,7 +26436,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -26837,7 +26466,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26867,7 +26495,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -26899,7 +26526,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26926,7 +26552,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -26961,7 +26586,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -26992,7 +26616,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -27022,7 +26645,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -27054,7 +26676,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -27085,7 +26706,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -27115,7 +26735,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -27147,7 +26766,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -27177,7 +26795,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -27209,7 +26826,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -27239,7 +26855,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -27271,7 +26886,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -27301,7 +26915,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -27333,7 +26946,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -27364,7 +26976,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -27391,7 +27002,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -29024,9 +28634,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -29064,8 +28674,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -29091,7 +28700,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29121,7 +28729,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -29153,7 +28760,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -29184,7 +28790,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29214,7 +28819,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -29242,7 +28846,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -29277,7 +28880,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29307,7 +28909,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -29335,7 +28936,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -29370,7 +28970,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29400,7 +28999,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -29428,7 +29026,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -29463,7 +29060,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29493,7 +29089,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -29521,7 +29116,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -29556,7 +29150,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29587,7 +29180,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -29617,7 +29209,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -29649,7 +29240,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -29680,7 +29270,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29710,7 +29299,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -29742,7 +29330,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29769,7 +29356,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -29804,7 +29390,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29831,7 +29416,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -29866,7 +29450,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29897,7 +29480,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -29928,7 +29510,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -29958,7 +29539,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -29990,7 +29570,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -30020,7 +29599,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -30052,7 +29630,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -30082,7 +29659,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -30114,7 +29690,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -30144,7 +29719,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -30176,7 +29750,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -30207,7 +29780,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -30234,7 +29806,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -31949,9 +31520,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -31989,8 +31560,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -32016,7 +31586,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32046,7 +31615,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -32078,7 +31646,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -32109,7 +31676,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32139,7 +31705,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -32167,7 +31732,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -32202,7 +31766,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32232,7 +31795,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -32260,7 +31822,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -32295,7 +31856,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32325,7 +31885,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -32353,7 +31912,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -32388,7 +31946,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32418,7 +31975,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -32446,7 +32002,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -32481,7 +32036,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32512,7 +32066,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -32542,7 +32095,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -32574,7 +32126,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -32605,7 +32156,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32635,7 +32185,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -32667,7 +32216,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32694,7 +32242,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -32729,7 +32276,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32760,7 +32306,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -32790,7 +32335,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -32822,7 +32366,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -32853,7 +32396,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32883,7 +32425,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -32915,7 +32456,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -32945,7 +32485,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -32977,7 +32516,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -33007,7 +32545,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -33039,7 +32576,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -33069,7 +32605,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -33101,7 +32636,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -33132,7 +32666,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -33159,7 +32692,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -34792,9 +34324,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -34832,8 +34364,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -34859,7 +34390,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -34889,7 +34419,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -34921,7 +34450,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -34952,7 +34480,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -34982,7 +34509,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -35010,7 +34536,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -35045,7 +34570,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35075,7 +34599,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -35103,7 +34626,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -35138,7 +34660,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35168,7 +34689,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -35196,7 +34716,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -35231,7 +34750,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35261,7 +34779,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -35289,7 +34806,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -35324,7 +34840,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35355,7 +34870,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -35385,7 +34899,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -35417,7 +34930,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -35448,7 +34960,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35478,7 +34989,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -35510,7 +35020,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35537,7 +35046,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -35572,7 +35080,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35599,7 +35106,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -35634,7 +35140,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35665,7 +35170,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -35696,7 +35200,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35726,7 +35229,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -35758,7 +35260,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35788,7 +35289,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -35820,7 +35320,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35850,7 +35349,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -35882,7 +35380,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35912,7 +35409,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -35944,7 +35440,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -35975,7 +35470,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -36002,7 +35496,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -37717,9 +37210,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -37757,8 +37250,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -37784,7 +37276,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -37814,7 +37305,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -37846,7 +37336,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : null
 : string
@@ -37877,7 +37366,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -37907,7 +37395,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -37935,7 +37422,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -37970,7 +37456,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38000,7 +37485,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -38028,7 +37512,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -38063,7 +37546,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38093,7 +37575,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -38121,7 +37602,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -38156,7 +37636,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38186,7 +37665,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -38214,7 +37692,6 @@
 | Region
 : string
 | text
-: null
 : null
 : null
 : null
@@ -38249,7 +37726,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38280,7 +37756,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -38310,7 +37785,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -38342,7 +37816,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 2
 : null
 : string
@@ -38373,7 +37846,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38403,7 +37875,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 2
 : null
@@ -38435,7 +37906,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38462,7 +37932,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null
@@ -38497,7 +37966,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38528,7 +37996,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -38558,7 +38025,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -38590,7 +38056,6 @@
 : null
 : null
 : null
-: null
 : int64 2
 : null
 : string
@@ -38621,7 +38086,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38651,7 +38115,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -38683,7 +38146,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38713,7 +38175,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -38745,7 +38206,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38775,7 +38235,6 @@
 : null
 : null
 : null
-: int64 0
 : null
 : int64 2
 : null
@@ -38807,7 +38266,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38837,7 +38295,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -38869,7 +38326,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38900,7 +38356,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 1
 : null
 : string
@@ -38927,7 +38382,6 @@
 | v
 : string
 | text
-: null
 : null
 : null
 : null

@@ -386,7 +386,7 @@
               "name":  "tstz",
               "position":  18,
               "nullable":  true,
-              "type":  "timestamp(6) with time zone"
+              "type":  "timestamp with time zone"
             },
             {
               "name":  "born",
@@ -489,7 +489,7 @@
               "name":  "updated_at",
               "position":  34,
               "nullable":  true,
-              "type":  "timestamp(6) with time zone"
+              "type":  "timestamp with time zone"
             },
             {
               "name":  "moods",

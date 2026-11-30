@@ -25,6 +25,7 @@ import (
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 	pganalysis "github.com/bytebase/omni/pg/analysis"
+	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
@@ -466,9 +467,9 @@ SELECT
 	cols.character_maximum_length,
 	cols.numeric_precision,
 	cols.numeric_scale,
-	cols.datetime_precision,
-	CASE WHEN pa.atttypid = 'pg_catalog.interval'::pg_catalog.regtype
-		THEN pg_catalog.format_type(pa.atttypid, pa.atttypmod) END AS interval_type,
+	CASE WHEN pa.atttypid IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+		THEN pg_catalog.format_type(pa.atttypid, pa.atttypmod) END AS datetime_type,
 	cols.ordinal_position,
 	cols.column_default,
 	pa.attgenerated AS generation_kind,
@@ -754,5 +755,57 @@ func TestSyncForeignTablesWithoutTablePrivilege(t *testing.T) {
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("foreign tables (-want +got):\n%s", diff)
+	}
+}
+
+// TestSyncTimePrecision: a time column keeps the precision it names and no
+// other, so the synced schema has nothing to change against its own DDL.
+func TestSyncTimePrecision(t *testing.T) {
+	const ddl = `CREATE SCHEMA app;
+CREATE TABLE app.clock (
+    t time,
+    t_p time(3),
+    ttz time with time zone,
+    ts timestamp,
+    ts_6 timestamp(6),
+    tstz timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    tstz_0 timestamp(0) with time zone,
+    iv interval,
+    iv_p interval day to second(2)
+);`
+	d := openDriver(t, testcontainer.Default)
+	mustExec(t, d.db, ddl)
+	m, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, column := range findTable(t, m, "app", "clock").GetColumns() {
+		got[column.GetName()] = column.GetType()
+	}
+	want := map[string]string{
+		"t":      "time without time zone",
+		"t_p":    "time(3) without time zone",
+		"ttz":    "time with time zone",
+		"ts":     "timestamp without time zone",
+		"ts_6":   "timestamp(6) without time zone",
+		"tstz":   "timestamp with time zone",
+		"tstz_0": "timestamp(0) with time zone",
+		"iv":     "interval",
+		"iv_p":   "interval day to second(2)",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("column types (-want +got):\n%s", diff)
+	}
+	sdl, err := sdlDefinition(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := catalog.BuildSDLMigrationPlan(sdl, ddl, catalog.SDLMigrationOptions{SkipSchemas: []string{"public"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan != nil {
+		t.Errorf("the synced schema migrates to its own DDL with:\n%s", plan.SQL())
 	}
 }
