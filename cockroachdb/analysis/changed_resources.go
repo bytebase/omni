@@ -65,51 +65,15 @@ func ExtractChangedResourcesFromParsed(stmts []ParsedStatement, database string,
 // first schema that has it in metadata, and a new table to the first schema.
 // EXPLAIN ANALYZE counts as the statement it runs.
 func ExtractChangedResources(stmts statements.Statements, database string, searchPath []string, metadata ChangeMetadata) Changes {
-	if len(searchPath) == 0 {
-		searchPath = []string{"public"}
-	}
-	initialSearchPath := searchPath
-	// sessionSearchPath leaves out SET LOCAL, which lasts until the transaction ends.
-	sessionSearchPath := searchPath
-	// sessionGeneration counts non-local SETs, so restoring a savepoint can tell
-	// one made since it even when the value it assigned equals the saved one.
-	sessionGeneration := 0
-	// savepoints holds the search path each savepoint saw, so ROLLBACK TO SAVEPOINT
-	// restores it; a savepoint is scoped to its transaction.
-	type searchPathSnapshot struct {
-		searchPath        []string
-		sessionGeneration int
-	}
-	savepoints := map[tree.Name]searchPathSnapshot{}
-	var savepointOrder []tree.Name
-	// restoreSavepoint makes a savepoint's search path current and drops the
-	// savepoints nested after it.
-	restoreSavepoint := func(name tree.Name) bool {
-		index := slices.Index(savepointOrder, name)
-		if index < 0 {
-			return false
-		}
-		snapshot := savepoints[name]
-		if sessionGeneration == snapshot.sessionGeneration {
-			searchPath = snapshot.searchPath
-		} else {
-			// A non-local SET since the savepoint is not rolled back.
-			searchPath = sessionSearchPath
-		}
-		for _, later := range savepointOrder[index+1:] {
-			delete(savepoints, later)
-		}
-		savepointOrder = savepointOrder[:index+1]
-		return true
-	}
+	paths := newSearchPathTracker(searchPath)
 	changes := Changes{}
 	schemaOf := func(table string) string {
 		if metadata != nil {
-			if schema := metadata.RelationSchema(searchPath, table); schema != "" {
+			if schema := metadata.RelationSchema(paths.current, table); schema != "" {
 				return schema
 			}
 		}
-		return searchPath[0]
+		return paths.current[0]
 	}
 	addTable := func(name *tree.TableName, affectedTable bool) {
 		db, schema, table := resolveTableName(name, database, schemaOf(name.Table()))
@@ -134,7 +98,7 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 		if metadata == nil {
 			return
 		}
-		schemas := searchPath
+		schemas := paths.current
 		if index.Table.ExplicitSchema {
 			schemas = []string{index.Table.Schema()}
 		}
@@ -159,8 +123,8 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 		changes.DMLCount++
 		statement := DMLStatement{Text: strings.TrimSpace(text)}
 		// The EXPLAIN connection starts with the initial search path, so a changed one is replayed.
-		if !slices.Equal(searchPath, initialSearchPath) {
-			statement.SearchPath = searchPath
+		if !slices.Equal(paths.current, paths.initial) {
+			statement.SearchPath = paths.current
 		}
 		changes.DMLStatements = append(changes.DMLStatements, statement)
 	}
@@ -171,6 +135,7 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 		if explain, ok := stmt.(*tree.ExplainAnalyze); ok {
 			stmt, text = explain.Statement, tree.AsString(explain.Statement)
 		}
+		paths.apply(stmt)
 		switch n := stmt.(type) {
 		case *tree.Insert:
 			mutationCount := addMutations(n)
@@ -188,14 +153,14 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 				addDML(text)
 			}
 		case *tree.CreateTable:
-			db, schema, table := resolveTableName(&n.Table, database, searchPath[0])
+			db, schema, table := resolveTableName(&n.Table, database, paths.current[0])
 			changes.Resources = append(changes.Resources, ChangedResource{Database: db, Schema: schema, Table: table})
 			if n.AsSource != nil && addMutations(n.AsSource) > 0 {
 				addDML(text)
 			}
 		case *tree.CreateView:
 			if n.Materialized {
-				db, schema, table := resolveTableName(&n.Name, database, searchPath[0])
+				db, schema, table := resolveTableName(&n.Name, database, paths.current[0])
 				changes.Resources = append(changes.Resources, ChangedResource{Database: db, Schema: schema, Table: table})
 			}
 		case *tree.Import:
@@ -265,42 +230,6 @@ func ExtractChangedResources(stmts statements.Statements, database string, searc
 			case n.TableOrIndex.Table.ObjectName != "":
 				addTable(&n.TableOrIndex.Table, true)
 			default:
-			}
-		case *tree.BeginTransaction:
-			savepoints = map[tree.Name]searchPathSnapshot{}
-			savepointOrder = nil
-		case *tree.Savepoint:
-			if index := slices.Index(savepointOrder, n.Name); index >= 0 {
-				savepointOrder = slices.Delete(savepointOrder, index, index+1)
-			}
-			savepoints[n.Name] = searchPathSnapshot{searchPath: searchPath, sessionGeneration: sessionGeneration}
-			savepointOrder = append(savepointOrder, n.Name)
-		case *tree.RollbackToSavepoint:
-			// CockroachDB rolls a SET LOCAL back to the savepoint; a SET since then stays.
-			restoreSavepoint(n.Savepoint)
-		case *tree.ReleaseSavepoint:
-			// CockroachDB also rolls a SET LOCAL back when the savepoint is released.
-			if restoreSavepoint(n.Savepoint) {
-				delete(savepoints, n.Savepoint)
-				savepointOrder = savepointOrder[:len(savepointOrder)-1]
-			}
-		case *tree.Discard:
-			if n.Mode == tree.DiscardModeAll {
-				searchPath, sessionSearchPath = initialSearchPath, initialSearchPath
-				sessionGeneration++
-			}
-		case *tree.CommitTransaction, *tree.RollbackTransaction:
-			// Unlike PostgreSQL, CockroachDB keeps a SET made in a transaction that rolls back.
-			searchPath = sessionSearchPath
-			savepoints = map[tree.Name]searchPathSnapshot{}
-			savepointOrder = nil
-		case *tree.SetVar:
-			if n.ResetAll || strings.EqualFold(n.Name, "search_path") {
-				searchPath = getSearchPath(n, initialSearchPath)
-				if !n.Local {
-					sessionSearchPath = searchPath
-					sessionGeneration++
-				}
 			}
 		default:
 		}

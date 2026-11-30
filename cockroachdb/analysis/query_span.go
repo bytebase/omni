@@ -76,6 +76,15 @@ var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
 // sets the span's NotFoundError. Statements other than a SELECT of user tables
 // return their QueryType and the relations they read, with no Results.
 func ResolveQuerySpan(_ context.Context, statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
+	stmt, err := parseSpanStatement(statement)
+	if err != nil {
+		return nil, err
+	}
+	return resolveStatementSpan(stmt, opts)
+}
+
+// parseSpanStatement parses the one statement a query span is resolved for.
+func parseSpanStatement(statement string) (tree.Statement, error) {
 	stmts, err := Parse(statement)
 	if err != nil {
 		return nil, &SyntaxError{Err: err, Position: extractParseErrorInfo(statement, err).Position}
@@ -83,7 +92,11 @@ func ResolveQuerySpan(_ context.Context, statement string, opts ResolveOptions) 
 	if len(stmts) != 1 {
 		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts))
 	}
-	stmt := stmts[0].AST
+	return stmts[0].AST, nil
+}
+
+// resolveStatementSpan is ResolveQuerySpan on a parsed statement.
+func resolveStatementSpan(stmt tree.Statement, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
 	explain, explainAnalyze := stmt.(*tree.ExplainAnalyze)
 	if explainAnalyze {
 		stmt = explain.Statement

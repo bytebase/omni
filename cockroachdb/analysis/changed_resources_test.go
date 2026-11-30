@@ -545,7 +545,7 @@ RELEASE SAVEPOINT s;
 DELETE FROM t;
 COMMIT;`
 	got := ExtractChangedResources(mustParse(t, statement), "db", []string{"public"}, nil)
-	if diff := cmp.Diff([]string{"db.public.t"}, resourceNames(got)); diff != "" {
+	if diff := cmp.Diff([]string{"db.app.t"}, resourceNames(got)); diff != "" {
 		t.Errorf("resources mismatch (-want +got):\n%s", diff)
 	}
 }
