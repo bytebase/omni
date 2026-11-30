@@ -1121,3 +1121,24 @@ func TestLoadMetadataMaterializedView(t *testing.T) {
 		t.Fatalf("a view reading the materialized view does not analyze: %v", err)
 	}
 }
+
+// TestLoadMetadataBitDefaultMigrates changes a BIT default that sync reports
+// quoted, and requires the bit literal back in the plan: a quoted 'b\'1010\”
+// is a string OceanBase refuses as a BIT default (1067).
+func TestLoadMetadataBitDefaultMigrates(t *testing.T) {
+	load := func(def string) *Catalog {
+		c := New()
+		if _, err := c.LoadMetadata(context.Background(), snapshotWithTables(&metadata.TableMetadata{
+			Name:    "t",
+			Columns: []*metadata.ColumnMetadata{{Name: "b", Type: "bit(4)", Nullable: true, Default: def}},
+		})); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	from, to := load(`'b\'101\''`), load(`'b\'1010\''`)
+	got := GenerateMigration(from, to, Diff(from, to)).SQL()
+	if !strings.Contains(got, "DEFAULT b'1010'") {
+		t.Errorf("migration:\n%s\nwant DEFAULT b'1010'", got)
+	}
+}

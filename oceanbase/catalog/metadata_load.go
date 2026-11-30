@@ -865,6 +865,11 @@ func columnDefault(col *metadata.ColumnMetadata) (nodes.ExprNode, error) {
 	if err != nil {
 		return nil, fmt.Errorf("default: %w", err)
 	}
+	// information_schema reports a BIT default as its literal, b'101', which
+	// sync quotes like any other text.
+	if lit, ok := expr.(*nodes.StringLit); ok && isBitColumnType(col.GetType()) && isBitOrHexLiteral(lit.Value) {
+		return parseExpr(lit.Value)
+	}
 	return expr, nil
 }
 
