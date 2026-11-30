@@ -494,6 +494,43 @@ func columnChangeFidelity(t *testing.T, sourceSQL, targetSQL string) {
 	got, err := catalog.DatabaseDefinition(filterTo(restored, target), catalog.DefinitionOptions{})
 	require.NoError(t, err)
 	require.Equal(t, want, got, "migration %q", plan.SQL())
+	after := catalog.New()
+	require.NoError(t, after.LoadMetadata(ctx, filterTo(restored, target)))
+	again := catalog.GenerateMigration(after, to, catalog.Diff(after, to))
+	require.True(t, again.IsEmpty(), "after %q the server still differs: %s", plan.SQL(), again.SQL())
+}
+
+// TestModuleMigrationFidelity migrates to new modules, a procedure comment, an
+// alias-typed column and a schema created after a dropped index. The server
+// must store each module's text as the target holds it, or the next diff
+// recreates the module.
+func TestModuleMigrationFidelity(t *testing.T) {
+	const prelude = `IF TYPE_ID('dbo.fid_phone') IS NULL EXEC('CREATE TYPE [dbo].[fid_phone] FROM VARCHAR(20) NOT NULL');
+GO
+CREATE SCHEMA [fid_mod];
+GO
+`
+	columnChangeFidelity(t, prelude+`CREATE TABLE [fid_mod].[t] ([id] INT NOT NULL, [n] INT NULL, CONSTRAINT [PK_t] PRIMARY KEY ([id]));
+GO
+CREATE INDEX [IX_t_n] ON [fid_mod].[t] ([n]);
+GO
+`, prelude+`CREATE TABLE [fid_mod].[t] ([id] INT NOT NULL, [n] INT NULL, [p] [dbo].[fid_phone], CONSTRAINT [PK_t] PRIMARY KEY ([id]));
+GO
+CREATE VIEW [fid_mod].[v] AS SELECT [id] FROM [fid_mod].[t]
+GO
+CREATE FUNCTION [fid_mod].[f]() RETURNS INT AS BEGIN RETURN 1 END
+GO
+CREATE PROCEDURE [fid_mod].[p] AS SELECT 1
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'procedure note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p';
+GO
+CREATE TRIGGER [fid_mod].[tr] ON [fid_mod].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+GO
+CREATE SCHEMA [fid_mod_new];
+GO
+CREATE TABLE [fid_mod_new].[x] ([id] INT NOT NULL, CONSTRAINT [PK_x] PRIMARY KEY ([id]));
+GO
+`)
 }
 
 // TestChangedFunctionCheckFidelity round-trips replacing a function called by

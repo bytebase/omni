@@ -430,7 +430,7 @@
     AS
     BEGIN
       RETURN @FirstName + ' ' + @LastName
-    END;
+    END
     GO
 - description: Drop function
   oldSchema: |
@@ -475,7 +475,7 @@
       SELECT Id, Name, Email
       FROM Employees
       WHERE DepartmentId = @DepartmentId
-    );
+    )
     GO
 - description: Create inline table-valued function
   oldSchema: ""
@@ -510,7 +510,7 @@
       FROM Users
       WHERE IsActive = 1
       RETURN
-    END;
+    END
     GO
 - description: Create simple procedure
   oldSchema: ""
@@ -527,7 +527,7 @@
     AS
     BEGIN
       SELECT * FROM Users WHERE Id = @UserId
-    END;
+    END
     GO
 - description: Drop procedure
   oldSchema: |
@@ -562,7 +562,7 @@
       SELECT @UserCount = COUNT(*)
       FROM Users
       WHERE DepartmentId = @DepartmentId
-    END;
+    END
     GO
 - description: Alter procedure
   oldSchema: |
@@ -596,7 +596,7 @@
       UPDATE Users
       SET Name = @Name, Email = @Email
       WHERE Id = @UserId
-    END;
+    END
     GO
 - description: Create procedure with transaction
   oldSchema: ""
@@ -635,7 +635,7 @@
         ROLLBACK TRANSACTION
         THROW
       END CATCH
-    END;
+    END
     GO
 - description: Create single view
   oldSchema: ""

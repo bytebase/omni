@@ -177,7 +177,7 @@
     FROM dbo.users u
     LEFT JOIN dbo.orders o ON u.id = o.user_id
     WHERE u.created_at >= DATEADD(month, -6, GETDATE())
-    GROUP BY u.id, u.name, u.email;
+    GROUP BY u.id, u.name, u.email
 
     GO
 
@@ -363,7 +363,7 @@
 
     GO
 
-    CREATE VIEW [dbo].[v_employee_list] AS SELECT employee_id, name FROM dbo.employees WHERE employee_id > 0;
+    CREATE VIEW [dbo].[v_employee_list] AS SELECT employee_id, name FROM dbo.employees WHERE employee_id > 0
 
     GO
 
@@ -555,15 +555,15 @@
 
     GO
 
-    CREATE VIEW [dbo].[v_customer_orders] AS SELECT c.customer_id, c.name, o.order_id, o.total FROM dbo.customers c JOIN dbo.orders o ON c.customer_id = o.customer_id;
+    CREATE VIEW [dbo].[v_customer_orders] AS SELECT c.customer_id, c.name, o.order_id, o.total FROM dbo.customers c JOIN dbo.orders o ON c.customer_id = o.customer_id
 
     GO
 
-    CREATE VIEW [dbo].[v_customer_summary] AS SELECT customer_id, name, COUNT(order_id) as order_count, SUM(total) as total_amount FROM dbo.v_customer_orders GROUP BY customer_id, name;
+    CREATE VIEW [dbo].[v_customer_summary] AS SELECT customer_id, name, COUNT(order_id) as order_count, SUM(total) as total_amount FROM dbo.v_customer_orders GROUP BY customer_id, name
 
     GO
 
-    CREATE VIEW [dbo].[v_top_customers] AS SELECT TOP 10 * FROM dbo.v_customer_summary ORDER BY total_amount DESC;
+    CREATE VIEW [dbo].[v_top_customers] AS SELECT TOP 10 * FROM dbo.v_customer_summary ORDER BY total_amount DESC
 
     GO
 
@@ -624,11 +624,11 @@
 
     GO
 
-    CREATE VIEW [sales].[v_product_list] AS SELECT product_id, name FROM sales.products;
+    CREATE VIEW [sales].[v_product_list] AS SELECT product_id, name FROM sales.products
 
     GO
 
-    CREATE VIEW [reporting].[v_all_products] AS SELECT * FROM sales.v_product_list;
+    CREATE VIEW [reporting].[v_all_products] AS SELECT * FROM sales.v_product_list
 
     GO
 

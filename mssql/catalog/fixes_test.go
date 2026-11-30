@@ -2278,3 +2278,104 @@ func TestViewPartitionFunctionMustExist(t *testing.T) {
 	require.NoError(t, err)
 	require.ErrorContains(t, view(), "Invalid object name '$partition.pf'.")
 }
+
+func loadMetadata(t *testing.T, meta *metadata.DatabaseSchemaMetadata) *Catalog {
+	t.Helper()
+	c := New()
+	require.NoError(t, c.LoadMetadata(context.Background(), meta))
+	return c
+}
+
+func TestMigrationOpensBatchForCreateSchema(t *testing.T) {
+	from, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, [n] int NULL, CONSTRAINT [PK_t] PRIMARY KEY ([id]));
+CREATE INDEX [IX_t_n] ON [dbo].[t] ([n]);`)
+	require.NoError(t, err)
+	to, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, [n] int NULL, CONSTRAINT [PK_t] PRIMARY KEY ([id]));
+GO
+CREATE SCHEMA [s];`)
+	require.NoError(t, err)
+	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.Contains(t, sql, "DROP INDEX [IX_t_n] ON [dbo].[t];\nGO\n")
+	require.Contains(t, sql, "GO\n\nCREATE SCHEMA [s];")
+}
+
+func TestMigrationKeepsModuleTextVerbatim(t *testing.T) {
+	table := &metadata.TableMetadata{
+		Name:    "t",
+		Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int"}},
+		Triggers: []*metadata.TriggerMetadata{{
+			Name: "tr", Event: "INSERT", Timing: "AFTER",
+			Body: "CREATE TRIGGER [dbo].[tr] ON [dbo].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;",
+		}},
+	}
+	from := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "dbo"}}})
+	to := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:       "dbo",
+		Tables:     []*metadata.TableMetadata{table},
+		Views:      []*metadata.ViewMetadata{{Name: "v", Definition: "CREATE VIEW [dbo].[v] AS SELECT [id] FROM [dbo].[t]"}},
+		Functions:  []*metadata.FunctionMetadata{{Name: "f", Definition: "CREATE FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END"}},
+		Procedures: []*metadata.ProcedureMetadata{{Name: "p", Definition: "CREATE PROCEDURE [dbo].[p] AS SELECT 1"}},
+	}}})
+	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+	for _, want := range []string{
+		"CREATE TRIGGER [dbo].[tr] ON [dbo].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;\nGO\n",
+		"CREATE VIEW [dbo].[v] AS SELECT [id] FROM [dbo].[t]\nGO\n",
+		"CREATE FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END\nGO\n",
+		"CREATE PROCEDURE [dbo].[p] AS SELECT 1\nGO\n",
+	} {
+		require.Contains(t, sql, want)
+	}
+}
+
+func TestViewComparisonIgnoresSurroundingWhitespace(t *testing.T) {
+	view := func(definition string) *Catalog {
+		return loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Name:  "dbo",
+			Views: []*metadata.ViewMetadata{{Name: "v", Definition: definition}},
+		}}})
+	}
+	require.True(t, Diff(view("CREATE VIEW [dbo].[v] AS SELECT 1 AS n"), view("\nCREATE VIEW [dbo].[v] AS SELECT 1 AS n\n")).IsEmpty())
+	require.False(t, Diff(view("CREATE VIEW [dbo].[v] AS SELECT 1 AS n"), view("CREATE VIEW [dbo].[v] AS SELECT 2 AS n")).IsEmpty())
+}
+
+func TestDefinitionTrimsModuleText(t *testing.T) {
+	def, err := DatabaseDefinition(&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:       "dbo",
+		Views:      []*metadata.ViewMetadata{{Name: "v", Definition: "\nCREATE VIEW [dbo].[v] AS SELECT 1 AS n\n"}},
+		Procedures: []*metadata.ProcedureMetadata{{Name: "p", Definition: "\nCREATE PROCEDURE [dbo].[p] AS SELECT 1;\n"}},
+	}}}, DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, def, "CREATE VIEW [dbo].[v] AS SELECT 1 AS n\n\nGO\n")
+	require.Contains(t, def, "CREATE PROCEDURE [dbo].[p] AS SELECT 1;\n\nGO\n")
+	require.NotContains(t, def, "\n\n\nCREATE")
+}
+
+func TestMigrationWritesProcedureComments(t *testing.T) {
+	procedure := func(comment string) *Catalog {
+		return loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Name:       "dbo",
+			Procedures: []*metadata.ProcedureMetadata{{Name: "p", Definition: "CREATE PROCEDURE [dbo].[p] AS SELECT 1", Comment: comment}},
+		}}})
+	}
+	empty := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "dbo"}}})
+	created := GenerateMigration(empty, procedure("it's p"), Diff(empty, procedure("it's p"))).SQL()
+	require.Contains(t, created, "EXEC sp_addextendedproperty 'MS_Description', N'it''s p', 'SCHEMA', 'dbo', 'PROCEDURE', 'p';")
+	changed := GenerateMigration(procedure(""), procedure("note"), Diff(procedure(""), procedure("note"))).SQL()
+	require.Contains(t, changed, "N'note', 'SCHEMA', 'dbo', 'PROCEDURE', 'p'")
+}
+
+func TestAliasTypedColumnHasNoCollate(t *testing.T) {
+	column := &metadata.ColumnMetadata{Name: "z", Type: "[s].[zip]", Nullable: true, Collation: "SQL_Latin1_General_CP1_CI_AS"}
+	to := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:   "s",
+		Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{column}}},
+	}}})
+	def, err := to.Definition(DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, def, "    [z] [s].[zip]\n")
+	require.NotContains(t, def, "COLLATE")
+	empty := loadMetadata(t, &metadata.DatabaseSchemaMetadata{})
+	sql := GenerateMigration(empty, to, Diff(empty, to)).SQL()
+	require.Contains(t, sql, "[z] [s].[zip] NULL")
+	require.NotContains(t, sql, "COLLATE")
+}
