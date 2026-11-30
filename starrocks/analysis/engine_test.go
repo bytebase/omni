@@ -109,7 +109,7 @@ func TestEngineRejectsAnUnterminatedHint(t *testing.T) {
 			t.Errorf("ValidateQuery(%q) accepts it", tc.script)
 		}
 	}
-	for _, script := range []string{"SELECT /*+ SET_VAR(a=1) */ 1", "SELECT 1; /*+ x */"} {
+	for _, script := range []string{"SELECT /*+ SET_VAR(a=1) */ 1", "SELECT 1; /*+ x */", "SELECT 1 /*+ x -- y */", "SELECT 1 /*+ x /* y */"} {
 		if _, err := Engine.Parse(script); err != nil {
 			t.Errorf("Parse(%q) = %v", script, err)
 		}
