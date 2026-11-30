@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ClickHouse/clickhouse-go/v2/lib/chcol"
 	"github.com/google/uuid"
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/encoding/wkt"
@@ -129,7 +130,14 @@ func (s *session) runExec(ctx context.Context, statement string) (*driver.Result
 }
 
 // readRows reads one result set, stopping at maxResultBytes.
-func readRows(rows *sql.Rows, maxResultBytes int64) (*driver.Result, error) {
+func readRows(rows *sql.Rows, maxResultBytes int64) (result *driver.Result, err error) {
+	// The client panics decoding some values, such as a Map whose keys or
+	// values are Int128, UInt128, Int256 or UInt256.
+	defer func() {
+		if r := recover(); r != nil {
+			result, err = nil, fmt.Errorf("the ClickHouse client cannot decode this result: %v", r)
+		}
+	}()
 	columnNames, err := rows.Columns()
 	if err != nil {
 		return nil, err
@@ -145,7 +153,7 @@ func readRows(rows *sql.Rows, maxResultBytes int64) (*driver.Result, error) {
 			TypeName: strings.ToUpper(columnType.DatabaseTypeName()),
 		}
 	}
-	result := &driver.Result{Columns: columns}
+	result = &driver.Result{Columns: columns}
 	if len(columns) == 0 {
 		return result, nil
 	}
@@ -266,6 +274,9 @@ func convertValue(typeName string, _ *sql.ColumnType, value any) driver.Value {
 	if v, ok := value.(*uuid.UUID); ok && v != nil {
 		return driver.Value{Kind: driver.String, String: v.String()}
 	}
+	if v, ok := value.(*chcol.Variant); ok && v != nil {
+		return variantValue(v.Any())
+	}
 	if v, ok := value.(*orb.Point); ok && v != nil {
 		return driver.Value{Kind: driver.String, String: wkt.MarshalString(*v)}
 	}
@@ -343,10 +354,34 @@ func convertValue(typeName string, _ *sql.ColumnType, value any) driver.Value {
 	return driver.Value{Kind: driver.Null}
 }
 
-// timestampValue is a Date, DateTime or DateTime64 in the contract's temporal
-// kinds: a wall clock for a type without a zone, an instant in its zone for one
-// with a zone, and the fractional digits the type names.
+// variantValue is the value a Variant or Dynamic holds: a string as it is, and
+// anything else as JSON, unquoted when that is a JSON string.
+func variantValue(value any) driver.Value {
+	if value == nil {
+		return driver.Value{Kind: driver.Null}
+	}
+	if s, ok := value.(string); ok {
+		return driver.Value{Kind: driver.String, String: s}
+	}
+	b, err := json.Marshal(normalizeJSONValue(value))
+	if err != nil {
+		return driver.Value{Kind: driver.String, String: fmt.Sprint(value)}
+	}
+	var s string
+	if json.Unmarshal(b, &s) == nil {
+		return driver.Value{Kind: driver.String, String: s}
+	}
+	return driver.Value{Kind: driver.String, String: string(b)}
+}
+
+// timestampValue is a Date or Date32 as its date, and a DateTime or DateTime64
+// in the contract's temporal kinds: a wall clock for a type without a zone, an
+// instant in its zone for one with a zone, and the fractional digits the type
+// names.
 func timestampValue(typeName string, t time.Time) driver.Value {
+	if base := strings.ToUpper(baseTemporalType(typeName)); base == "DATE" || base == "DATE32" {
+		return driver.Value{Kind: driver.String, String: t.Format(time.DateOnly)}
+	}
 	precision := temporalPrecision(typeName)
 	if isZonedTemporal(typeName) {
 		return driver.Value{Kind: driver.TimestampTZ, Time: t, Precision: precision}
@@ -416,9 +451,13 @@ func formatDuration(d time.Duration) string {
 // document can hold: a ClickHouse Map(Float64, ...) arrives as
 // map[float64]..., and encoding/json refuses such a key.
 func normalizeJSONValue(value any) any {
-	switch value.(type) {
+	switch v := value.(type) {
 	case json.Marshaler, encoding.TextMarshaler:
 		return value
+	case big.Int:
+		// The client hands an Int128 to Int256 inside a tuple, map or variant
+		// by value, and only *big.Int marshals as a number.
+		return json.Number(v.String())
 	}
 	rv := reflect.ValueOf(value)
 	if !rv.IsValid() {

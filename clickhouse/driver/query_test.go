@@ -2,6 +2,9 @@ package driver
 
 import (
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -114,7 +117,7 @@ func TestQuery(t *testing.T) {
 		{Kind: driver.Float64, Float64: 2.5},
 		{Kind: driver.String, String: "a"},
 		{Kind: driver.Bool, Bool: true},
-		{Kind: driver.Timestamp, Time: time.Date(2026, 3, 4, 0, 0, 0, 0, time.UTC)},
+		{Kind: driver.String, String: "2026-03-04"},
 		{Kind: driver.TimestampTZ, Time: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)},
 		{Kind: driver.TimestampTZ, Time: time.Date(2026, 3, 4, 5, 6, 7, 891000000, time.UTC), Precision: 3},
 		{Kind: driver.Int32, Int64: 42},
@@ -373,5 +376,46 @@ func TestQueryExplainAnalyzeReturnsPlan(t *testing.T) {
 	}
 	if len(result.Rows) == 0 {
 		t.Error("EXPLAIN ANALYZE returned no rows")
+	}
+}
+
+// panickingRows stands for the client's rows when decoding a value panics, as
+// it does for a Map of Int128 values.
+type panickingRows struct{}
+
+func (panickingRows) Columns() []string { return []string{"m"} }
+func (panickingRows) Close() error      { return nil }
+func (panickingRows) Next([]sqldriver.Value) error {
+	panic("reflect.Value.SetMapIndex: value of type big.Int is not assignable to type *big.Int")
+}
+func (panickingRows) ColumnTypeDatabaseTypeName(int) string { return "Map(String, Int128)" }
+
+type panickingConn struct{}
+
+func (panickingConn) Prepare(string) (sqldriver.Stmt, error) { return nil, io.EOF }
+func (panickingConn) Close() error                           { return nil }
+func (panickingConn) Begin() (sqldriver.Tx, error)           { return nil, io.EOF }
+func (panickingConn) Query(string, []sqldriver.Value) (sqldriver.Rows, error) {
+	return panickingRows{}, nil
+}
+
+type panickingConnector struct{}
+
+func (panickingConnector) Connect(context.Context) (sqldriver.Conn, error) {
+	return panickingConn{}, nil
+}
+func (panickingConnector) Driver() sqldriver.Driver { return nil }
+
+func TestReadRowsReportsAClientPanic(t *testing.T) {
+	db := sql.OpenDB(panickingConnector{})
+	defer db.Close()
+	rows, err := db.Query("SELECT map('k', toInt128(1)) AS m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	result, err := readRows(rows, 0)
+	if result != nil || err == nil || !strings.Contains(err.Error(), "cannot decode") {
+		t.Errorf("readRows = %+v, %v", result, err)
 	}
 }
