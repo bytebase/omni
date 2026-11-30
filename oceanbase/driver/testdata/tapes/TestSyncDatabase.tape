@@ -2503,17 +2503,22 @@
 > query
 |
 | 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
 | 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
 | 	
 : string
 | omni_sync_corpus
@@ -2524,7 +2529,9 @@
 < column "CHARACTER_SET_CLIENT" "VARCHAR"
 < column "COLLATION_CONNECTION" "VARCHAR"
 < column "DATABASE_COLLATION" "VARCHAR"
-< column "IFNULL(ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 < row
 : bytes
 | fn_escaped
@@ -2540,6 +2547,10 @@
 | utf8mb4_general_ci
 : bytes
 | it's C:\path
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
 < row
 : bytes
 | fn_format_tag
@@ -2555,6 +2566,10 @@
 | utf8mb4_general_ci
 : bytes
 | formats a tag
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
 < row
 : bytes
 | sp_touch_order
@@ -2570,6 +2585,10 @@
 | utf8mb4_general_ci
 : bytes
 | reads an order's total from C:\orders
+: bytes
+|
+: bytes
+|
 > query
 | SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_escaped`
 < result

@@ -239,35 +239,35 @@ DELIMITER ;
 -- Materialized view structure for `mv_accounts`
 --
 SET sql_mode = DEFAULT;
-CREATE MATERIALIZED VIEW `mv_accounts` COMMENT 'owners\' materialized accounts' AS select `omni_sync_corpus`.`accounts`.`id` AS `id`,`omni_sync_corpus`.`accounts`.`email` AS `email` from `omni_sync_corpus`.`accounts`;
+CREATE MATERIALIZED VIEW `mv_accounts` COMMENT 'owners\' materialized accounts' AS select `accounts`.`id` AS `id`,`accounts`.`email` AS `email` from `accounts`;
 
 CREATE INDEX `idx_mv_email` ON `mv_accounts` (`email`);
 
 --
 -- View structure for `v_open_accounts`
 --
-CREATE OR REPLACE VIEW `v_open_accounts` AS select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where (`omni_sync_corpus`.`accounts`.`status` = 'open');
+CREATE OR REPLACE VIEW `v_open_accounts` AS select `accounts`.`id` AS `acct_id`,`accounts`.`email` AS `acct_email` from `accounts` where (`accounts`.`status` = 'open');
 
 --
 -- Materialized view structure for `mv_open_accounts`
 --
 SET sql_mode = DEFAULT;
-CREATE MATERIALIZED VIEW `mv_open_accounts` AS select `omni_sync_corpus`.`v_open_accounts`.`acct_id` AS `acct_id` from `omni_sync_corpus`.`v_open_accounts`;
+CREATE MATERIALIZED VIEW `mv_open_accounts` AS select `v_open_accounts`.`acct_id` AS `acct_id` from `v_open_accounts`;
 
 --
 -- View structure for `v_mv_emails`
 --
-CREATE OR REPLACE VIEW `v_mv_emails` AS select `mv_accounts`.`email` AS `email` from `omni_sync_corpus`.`mv_accounts` `mv_accounts`;
+CREATE OR REPLACE VIEW `v_mv_emails` AS select `mv_accounts`.`email` AS `email` from `mv_accounts` `mv_accounts`;
 
 --
 -- View structure for `v_named_cols`
 --
-CREATE OR REPLACE VIEW `v_named_cols` AS select `omni_sync_corpus`.`accounts`.`id` AS `renamed_id` from `omni_sync_corpus`.`accounts`;
+CREATE OR REPLACE VIEW `v_named_cols` AS select `accounts`.`id` AS `renamed_id` from `accounts`;
 
 --
 -- View structure for `v_named_cols_ref`
 --
-CREATE OR REPLACE VIEW `v_named_cols_ref` AS select `omni_sync_corpus`.`v_named_cols`.`renamed_id` AS `renamed_id` from `omni_sync_corpus`.`v_named_cols`;
+CREATE OR REPLACE VIEW `v_named_cols_ref` AS select `v_named_cols`.`renamed_id` AS `renamed_id` from `v_named_cols`;
 
 --
 -- Procedure structure for `sp_touch_order`
