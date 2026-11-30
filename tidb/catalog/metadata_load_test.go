@@ -872,8 +872,9 @@ func showCreateOnTiDB(t *testing.T, ctr *mysqlContainer, obj string) string {
 
 // syncTiDBSnapshot reads database name back as tidb/driver's SyncDatabase does,
 // text transformations included, for the fields the catalog compares. It
-// cannot call SyncDatabase, which imports this package. It leaves out TTL and
-// AUTO_ID_CACHE, which SyncDatabase reads and LoadMetadata does not yet load.
+// cannot call SyncDatabase, which imports this package. It does not yet read
+// TTL, AUTO_ID_CACHE, placement policies or TiFlash replicas, as SyncDatabase
+// does, so the pairs that differ only there keep syncDrops.
 func syncTiDBSnapshot(t *testing.T, ctr *mysqlContainer, name string) *metadata.DatabaseSchemaMetadata {
 	t.Helper()
 	query := func(q string, scan func(rows *sql.Rows) error) {
