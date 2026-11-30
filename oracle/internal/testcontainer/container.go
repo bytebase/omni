@@ -17,6 +17,7 @@ import (
 	"io"
 	"net"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"sort"
@@ -97,7 +98,7 @@ END;`
 // did not.
 func Open(t testing.TB, user string) *sql.DB {
 	t.Helper()
-	s := &tape.Server{Pins: Pins, Codec: Codec{}, Live: func(t testing.TB, pin enginetest.Pin) driver.Connector {
+	s := &tape.Server{Pins: Pins, Codec: Codec{}, Types: answerTypes, Live: func(t testing.TB, pin enginetest.Pin) driver.Connector {
 		t.Helper()
 		return live(t, &server, pin, user, false)
 	}}
@@ -109,11 +110,20 @@ func Open(t testing.TB, user string) *sql.DB {
 // clauses). Outside a recording, it replays t's tape without starting a server.
 func OpenExtended(t testing.TB, user string) *sql.DB {
 	t.Helper()
-	s := &tape.Server{Pins: Pins, Codec: Codec{}, Live: func(t testing.TB, pin enginetest.Pin) driver.Connector {
+	s := &tape.Server{Pins: Pins, Codec: Codec{}, Types: answerTypes, Live: func(t testing.TB, pin enginetest.Pin) driver.Connector {
 		t.Helper()
 		return live(t, &extendedServer, pin, user, true)
 	}}
 	return tape.Open(t, s, Default)
+}
+
+// answerTypes are what go-ora answers beyond a tape's own values: a FLOAT32 or
+// FLOAT64 VECTOR as a slice of floats. A BFILE is go-ora's struct with
+// unexported fields, which a tape does not hold: a recording that reads one
+// fails.
+var answerTypes = []tape.Type{
+	{Type: reflect.TypeOf([]float32(nil))},
+	{Type: reflect.TypeOf([]float64(nil))},
 }
 
 type oracleServer struct {

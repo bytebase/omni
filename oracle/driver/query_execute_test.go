@@ -216,6 +216,74 @@ END;
 	}
 }
 
+func TestQueryVectorJSONAndXML(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	execCorpus(t, d.db, `
+CREATE USER OMNI_APP NO AUTHENTICATION QUOTA UNLIMITED ON USERS;
+GRANT CREATE SESSION, CREATE TABLE TO OMNI_APP;
+CREATE TABLE OMNI_APP.V (ID NUMBER(4) PRIMARY KEY, F32 VECTOR(4, FLOAT32), F64 VECTOR(2, FLOAT64), I8 VECTOR(3, INT8), J JSON);
+INSERT INTO OMNI_APP.V VALUES (1, TO_VECTOR('[1.5,0,-2,0.1]', 4, FLOAT32), TO_VECTOR('[0.1,1e-300]', 2, FLOAT64), TO_VECTOR('[1,-2,127]', 3, INT8), JSON('{"a":1,"b":[true,null,"x"]}'));
+INSERT INTO OMNI_APP.V VALUES (2, NULL, NULL, NULL, NULL);
+CREATE TABLE OMNI_APP.X (ID NUMBER(4) PRIMARY KEY, X XMLTYPE);
+INSERT INTO OMNI_APP.X VALUES (1, XMLTYPE('<r><a>1</a></r>'));
+`)
+	s, err := d.Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+
+	// go-ora misreads a NULL XMLTYPE and loses its place in the reply, so the
+	// XMLTYPE table holds no NULL.
+	results, err := s.Query(ctx, `SELECT F32, F64, I8, VECTOR_SERIALIZE(F32), VECTOR_SERIALIZE(F64), VECTOR_SERIALIZE(I8) FROM OMNI_APP.V ORDER BY ID;
+SELECT J FROM OMNI_APP.V ORDER BY ID;
+SELECT X FROM OMNI_APP.X`, omnidriver.QueryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 3 || results[0].Err != nil || results[1].Err != nil || results[2].Err != nil {
+		t.Fatalf("results = %+v", results)
+	}
+	// A vector reads as Oracle prints it.
+	vectors := results[0]
+	if len(vectors.Rows) != 2 {
+		t.Fatalf("vector rows = %+v", vectors.Rows)
+	}
+	for i := range 3 {
+		if got, want := vectors.Rows[0][i], vectors.Rows[0][i+3]; got.Kind != omnidriver.String || got.String != want.String {
+			t.Errorf("%s = %+v, want %q", vectors.Columns[i].Name, got, want.String)
+		}
+		if got := vectors.Rows[1][i]; got.Kind != omnidriver.Null {
+			t.Errorf("NULL %s = %+v", vectors.Columns[i].Name, got)
+		}
+		if got := vectors.Columns[i].TypeName; got != "VECTOR" {
+			t.Errorf("%s type = %s, want VECTOR", vectors.Columns[i].Name, got)
+		}
+	}
+	text := func(s string) omnidriver.Value { return omnidriver.Value{Kind: omnidriver.String, String: s} }
+	want := [][][]omnidriver.Value{
+		{{text(`{"a":1,"b":[true,null,"x"]}`)}, {{Kind: omnidriver.Null}}},
+		{{text("<r>\n  <a>1</a>\n</r>\n")}},
+	}
+	for i, result := range results[1:] {
+		if diff := cmp.Diff(want[i], result.Rows); diff != "" {
+			t.Errorf("result %d rows (-want +got):\n%s", i+1, diff)
+		}
+	}
+}
+
+func TestBFileText(t *testing.T) {
+	for _, tc := range []struct{ directory, file, want string }{
+		{"DATA_DIR", "report.pdf", "BFILENAME('DATA_DIR', 'report.pdf')"},
+		{"O'DIR", "a'b.txt", "BFILENAME('O''DIR', 'a''b.txt')"},
+	} {
+		if got := bfileText(tc.directory, tc.file); got != tc.want {
+			t.Errorf("bfileText(%q, %q) = %q, want %q", tc.directory, tc.file, got, tc.want)
+		}
+	}
+}
+
 // TestQuerySchema pins that QueryOptions.Schema selects the schema an
 // unqualified statement resolves in.
 func TestQuerySchema(t *testing.T) {
