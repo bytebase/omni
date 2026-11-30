@@ -81,6 +81,24 @@
 > exec
 | CREATE TABLE fid_cols.sharded (id INT8 NOT NULL, small INT4, PRIMARY KEY (id) USING HASH WITH (bucket_count = 4));
 < ok 0 -
+> exec
+| COMMENT ON TYPE fid_cols.mood IS 'how it''s going';
+< ok 0 -
+> exec
+| COMMENT ON CONSTRAINT order_lines_customer_id_fkey ON fid_cols.order_lines IS 'its customer';
+< ok 0 -
+> exec
+| CREATE INDEX customers_alt_idx ON fid_cols.customers (alt_id) USING HASH STORING (email) WITH (bucket_count = 4);
+< ok 0 -
+> exec
+| CREATE INDEX by_value ON fid_cols.custom_key (v);
+< ok 0 -
+> exec
+| CREATE INDEX by_value ON fid_cols.sharded (small);
+< ok 0 -
+> exec
+| COMMENT ON INDEX fid_cols.sharded@by_value IS 'small';
+< ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
 < result
@@ -654,6 +672,34 @@
 : string
 | fid_cols
 : string
+| customers
+: string
+| crdb_internal_alt_id_shard_4
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 16
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+| mod(fnv32(md5(crdb_internal.datums_to_bytes(alt_id))), 4)
+: string
+| v
+< row
+: string
+| fid_cols
+: string
 | events
 : string
 | at
@@ -933,17 +979,18 @@
 | v
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -951,8 +998,22 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
+< row
+: string
+| fid_cols
+: string
+| custom_key
+: string
+| by_value
+: string
+| CREATE INDEX by_value ON omni_testdefinitionfidelity.fid_cols.custom_key USING btree (v ASC)
+: string
+| CREATE INDEX by_value ON fid_cols.custom_key (v ASC)
+: null
+: null
 < row
 : string
 | fid_cols
@@ -962,6 +1023,8 @@
 | custom_key_pkey
 : string
 | CREATE UNIQUE INDEX custom_key_pkey ON omni_testdefinitionfidelity.fid_cols.custom_key USING btree (rowid_custom ASC)
+: string
+| CREATE UNIQUE INDEX custom_key_pkey ON fid_cols.custom_key (rowid_custom ASC)
 : string
 | PRIMARY KEY
 : null
@@ -974,6 +1037,21 @@
 | customers_alt_id_key
 : string
 | CREATE UNIQUE INDEX customers_alt_id_key ON omni_testdefinitionfidelity.fid_cols.customers USING btree (alt_id ASC)
+: string
+| CREATE UNIQUE INDEX customers_alt_id_key ON fid_cols.customers (alt_id ASC)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_alt_idx
+: string
+| CREATE INDEX customers_alt_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (alt_id ASC) USING HASH WITH (bucket_count=4) STORING (email)
+: string
+| CREATE INDEX customers_alt_idx ON fid_cols.customers (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4)
 : null
 : null
 < row
@@ -985,6 +1063,8 @@
 | customers_created_idx
 : string
 | CREATE INDEX customers_created_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (created ASC) NOT VISIBLE
+: string
+| CREATE INDEX customers_created_idx ON fid_cols.customers (created ASC) NOT VISIBLE
 : null
 : null
 < row
@@ -996,6 +1076,8 @@
 | customers_doc_idx
 : string
 | CREATE INDEX customers_doc_idx ON omni_testdefinitionfidelity.fid_cols.customers USING gin (doc)
+: string
+| CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc)
 : null
 : null
 < row
@@ -1007,6 +1089,8 @@
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (lower(email) ASC)
+: string
+| CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC)
 : null
 : null
 < row
@@ -1018,6 +1102,8 @@
 | customers_name_idx
 : string
 | CREATE INDEX customers_name_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (name DESC) STORING (balance)
+: string
+| CREATE INDEX customers_name_idx ON fid_cols.customers (name DESC) STORING (balance)
 : null
 : string
 | names
@@ -1031,6 +1117,8 @@
 : string
 | CREATE UNIQUE INDEX customers_pkey ON omni_testdefinitionfidelity.fid_cols.customers USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX customers_pkey ON fid_cols.customers (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1042,6 +1130,8 @@
 | customers_ratio_idx
 : string
 | CREATE INDEX customers_ratio_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
+: string
+| CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
 : null
 : null
 < row
@@ -1053,6 +1143,8 @@
 | customers_small_idx
 : string
 | CREATE INDEX customers_small_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (small ASC) WHERE (small > 0)
+: string
+| CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE small > 0:::INT8
 : null
 : null
 < row
@@ -1064,6 +1156,8 @@
 | events_pkey
 : string
 | CREATE UNIQUE INDEX events_pkey ON omni_testdefinitionfidelity.fid_cols.events USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX events_pkey ON fid_cols.events (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1077,8 +1171,24 @@
 : string
 | CREATE UNIQUE INDEX order_lines_pkey ON omni_testdefinitionfidelity.fid_cols.order_lines USING btree (order_id ASC, line DESC)
 : string
+| CREATE UNIQUE INDEX order_lines_pkey ON fid_cols.order_lines (order_id ASC, line DESC)
+: string
 | PRIMARY KEY
 : null
+< row
+: string
+| fid_cols
+: string
+| sharded
+: string
+| by_value
+: string
+| CREATE INDEX by_value ON omni_testdefinitionfidelity.fid_cols.sharded USING btree (small ASC)
+: string
+| CREATE INDEX by_value ON fid_cols.sharded (small ASC)
+: null
+: string
+| small
 < row
 : string
 | fid_cols
@@ -1088,6 +1198,8 @@
 | sharded_pkey
 : string
 | CREATE UNIQUE INDEX sharded_pkey ON omni_testdefinitionfidelity.fid_cols.sharded USING btree (id ASC) USING HASH WITH (bucket_count=4)
+: string
+| CREATE UNIQUE INDEX sharded_pkey ON fid_cols.sharded (id ASC) USING HASH WITH (bucket_count=4)
 : string
 | PRIMARY KEY
 : null
@@ -1142,6 +1254,16 @@
 : string
 | customers
 : string
+| check_crdb_internal_alt_id_shard_4
+: string
+| CHECK ((crdb_internal_alt_id_shard_4 IN (0, 1, 2, 3)))
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | check_crdb_internal_ratio_shard_8
 : string
 | CHECK ((crdb_internal_ratio_shard_8 IN (0, 1, 2, 3, 4, 5, 6, 7)))
@@ -1188,7 +1310,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -1210,6 +1333,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | fid_cols
@@ -1229,6 +1353,8 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_cols.customers(id) ON DELETE CASCADE ON UPDATE RESTRICT
+: string
+| its customer
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -1397,7 +1523,8 @@
 < column "create_statement" "TEXT"
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -1407,6 +1534,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 < row
 : string
 | fid_cols
@@ -1414,6 +1542,8 @@
 | mood
 : string
 | happy
+: string
+| how it's going
 < row
 : string
 | fid_cols
@@ -1421,6 +1551,8 @@
 | mood
 : string
 | sad
+: string
+| how it's going
 < row
 : string
 | fid_cols
@@ -1428,6 +1560,8 @@
 | mood
 : string
 | it's complicated
+: string
+| how it's going
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -1538,6 +1672,9 @@
 | );
 < ok 0 -
 > exec
+| COMMENT ON TYPE "fid_cols"."mood" IS 'how it''s going';
+< ok 0 -
+> exec
 | SET default_tablespace = '';
 < ok 0 -
 > exec
@@ -1546,6 +1683,9 @@
 |     "v" bigint,
 |     CONSTRAINT "custom_key_pkey" PRIMARY KEY (rowid_custom ASC)
 | );
+< ok 0 -
+> exec
+| CREATE INDEX by_value ON fid_cols.custom_key (v ASC);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_cols"."customers" (
@@ -1580,6 +1720,9 @@
 < ok 0 -
 > exec
 | CREATE UNIQUE INDEX customers_alt_id_key ON fid_cols.customers (alt_id ASC);
+< ok 0 -
+> exec
+| CREATE INDEX customers_alt_idx ON fid_cols.customers (alt_id ASC) USING HASH STORING (email) WITH ('bucket_count' = 4);
 < ok 0 -
 > exec
 | CREATE INDEX customers_created_idx ON fid_cols.customers (created ASC) NOT VISIBLE;
@@ -1626,11 +1769,20 @@
 | );
 < ok 0 -
 > exec
+| CREATE INDEX by_value ON fid_cols.sharded (small ASC);
+< ok 0 -
+> exec
+| COMMENT ON INDEX "fid_cols"."sharded"@"by_value" IS 'small';
+< ok 0 -
+> exec
 | ALTER TABLE "fid_cols"."order_lines"
 |     ADD CONSTRAINT "order_lines_customer_id_fkey" FOREIGN KEY ("customer_id")
 |     REFERENCES "fid_cols"."customers" ("id")
 |     ON DELETE CASCADE
 |     ON UPDATE RESTRICT;
+< ok 0 -
+> exec
+| COMMENT ON CONSTRAINT "order_lines_customer_id_fkey" ON "fid_cols"."order_lines" IS 'its customer';
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
@@ -2179,13 +2331,41 @@
 : string
 | customers
 : string
+| crdb_internal_alt_id_shard_4
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 14
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+| mod(fnv32(md5(crdb_internal.datums_to_bytes(alt_id))), 4)
+: string
+| v
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | crdb_internal_ratio_shard_8
 : string
 | bigint
 : null
 : int64 64
 : int64 0
-: int64 15
+: int64 16
 : null
 : string
 | NO
@@ -2484,17 +2664,18 @@
 | v
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -2502,8 +2683,22 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
+< row
+: string
+| fid_cols
+: string
+| custom_key
+: string
+| by_value
+: string
+| CREATE INDEX by_value ON omni_testdefinitionfidelity.fid_cols.custom_key USING btree (v ASC)
+: string
+| CREATE INDEX by_value ON fid_cols.custom_key (v ASC)
+: null
+: null
 < row
 : string
 | fid_cols
@@ -2513,6 +2708,8 @@
 | custom_key_pkey
 : string
 | CREATE UNIQUE INDEX custom_key_pkey ON omni_testdefinitionfidelity.fid_cols.custom_key USING btree (rowid_custom ASC)
+: string
+| CREATE UNIQUE INDEX custom_key_pkey ON fid_cols.custom_key (rowid_custom ASC)
 : string
 | PRIMARY KEY
 : null
@@ -2525,6 +2722,21 @@
 | customers_alt_id_key
 : string
 | CREATE UNIQUE INDEX customers_alt_id_key ON omni_testdefinitionfidelity.fid_cols.customers USING btree (alt_id ASC)
+: string
+| CREATE UNIQUE INDEX customers_alt_id_key ON fid_cols.customers (alt_id ASC)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_alt_idx
+: string
+| CREATE INDEX customers_alt_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (alt_id ASC) USING HASH WITH (bucket_count=4) STORING (email)
+: string
+| CREATE INDEX customers_alt_idx ON fid_cols.customers (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4)
 : null
 : null
 < row
@@ -2536,6 +2748,8 @@
 | customers_created_idx
 : string
 | CREATE INDEX customers_created_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (created ASC) NOT VISIBLE
+: string
+| CREATE INDEX customers_created_idx ON fid_cols.customers (created ASC) NOT VISIBLE
 : null
 : null
 < row
@@ -2547,6 +2761,8 @@
 | customers_doc_idx
 : string
 | CREATE INDEX customers_doc_idx ON omni_testdefinitionfidelity.fid_cols.customers USING gin (doc)
+: string
+| CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc)
 : null
 : null
 < row
@@ -2558,6 +2774,8 @@
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (lower(email) ASC)
+: string
+| CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC)
 : null
 : null
 < row
@@ -2569,6 +2787,8 @@
 | customers_name_idx
 : string
 | CREATE INDEX customers_name_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (name DESC) STORING (balance)
+: string
+| CREATE INDEX customers_name_idx ON fid_cols.customers (name DESC) STORING (balance)
 : null
 : string
 | names
@@ -2582,6 +2802,8 @@
 : string
 | CREATE UNIQUE INDEX customers_pkey ON omni_testdefinitionfidelity.fid_cols.customers USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX customers_pkey ON fid_cols.customers (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -2593,6 +2815,8 @@
 | customers_ratio_idx
 : string
 | CREATE INDEX customers_ratio_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
+: string
+| CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
 : null
 : null
 < row
@@ -2604,6 +2828,8 @@
 | customers_small_idx
 : string
 | CREATE INDEX customers_small_idx ON omni_testdefinitionfidelity.fid_cols.customers USING btree (small ASC) WHERE (small > 0)
+: string
+| CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE small > 0:::INT8
 : null
 : null
 < row
@@ -2615,6 +2841,8 @@
 | events_pkey
 : string
 | CREATE UNIQUE INDEX events_pkey ON omni_testdefinitionfidelity.fid_cols.events USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX events_pkey ON fid_cols.events (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -2628,8 +2856,24 @@
 : string
 | CREATE UNIQUE INDEX order_lines_pkey ON omni_testdefinitionfidelity.fid_cols.order_lines USING btree (order_id ASC, line DESC)
 : string
+| CREATE UNIQUE INDEX order_lines_pkey ON fid_cols.order_lines (order_id ASC, line DESC)
+: string
 | PRIMARY KEY
 : null
+< row
+: string
+| fid_cols
+: string
+| sharded
+: string
+| by_value
+: string
+| CREATE INDEX by_value ON omni_testdefinitionfidelity.fid_cols.sharded USING btree (small ASC)
+: string
+| CREATE INDEX by_value ON fid_cols.sharded (small ASC)
+: null
+: string
+| small
 < row
 : string
 | fid_cols
@@ -2639,6 +2883,8 @@
 | sharded_pkey
 : string
 | CREATE UNIQUE INDEX sharded_pkey ON omni_testdefinitionfidelity.fid_cols.sharded USING btree (id ASC) USING HASH WITH (bucket_count=4)
+: string
+| CREATE UNIQUE INDEX sharded_pkey ON fid_cols.sharded (id ASC) USING HASH WITH (bucket_count=4)
 : string
 | PRIMARY KEY
 : null
@@ -2693,6 +2939,16 @@
 : string
 | customers
 : string
+| check_crdb_internal_alt_id_shard_4
+: string
+| CHECK ((crdb_internal_alt_id_shard_4 IN (0, 1, 2, 3)))
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | check_crdb_internal_ratio_shard_8
 : string
 | CHECK ((crdb_internal_ratio_shard_8 IN (0, 1, 2, 3, 4, 5, 6, 7)))
@@ -2739,7 +2995,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -2761,6 +3018,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | fid_cols
@@ -2780,6 +3038,8 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_cols.customers(id) ON DELETE CASCADE ON UPDATE RESTRICT
+: string
+| its customer
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -2948,7 +3208,8 @@
 < column "create_statement" "TEXT"
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -2958,6 +3219,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 < row
 : string
 | fid_cols
@@ -2965,6 +3227,8 @@
 | mood
 : string
 | happy
+: string
+| how it's going
 < row
 : string
 | fid_cols
@@ -2972,6 +3236,8 @@
 | mood
 : string
 | sad
+: string
+| how it's going
 < row
 : string
 | fid_cols
@@ -2979,6 +3245,8 @@
 | mood
 : string
 | it's complicated
+: string
+| how it's going
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -4124,17 +4392,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -4142,6 +4411,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -4154,17 +4424,7 @@
 : string
 | CREATE UNIQUE INDEX a_mcount_pkey ON omni_testdefinitionfidelity.fid_routines.a_mcount USING btree (rowid ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_routines
-: string
-| counter
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testdefinitionfidelity.fid_routines.counter USING btree (value ASC)
+| CREATE UNIQUE INDEX a_mcount_pkey ON fid_routines.a_mcount (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4177,6 +4437,8 @@
 | item_totals_name_idx
 : string
 | CREATE INDEX item_totals_name_idx ON omni_testdefinitionfidelity.fid_routines.item_totals USING btree (name ASC)
+: string
+| CREATE INDEX item_totals_name_idx ON fid_routines.item_totals (name ASC)
 : null
 : null
 < row
@@ -4188,6 +4450,8 @@
 | item_totals_pkey
 : string
 | CREATE UNIQUE INDEX item_totals_pkey ON omni_testdefinitionfidelity.fid_routines.item_totals USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX item_totals_pkey ON fid_routines.item_totals (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4201,6 +4465,8 @@
 : string
 | CREATE UNIQUE INDEX items_pkey ON omni_testdefinitionfidelity.fid_routines.items USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX items_pkey ON fid_routines.items (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -4213,17 +4479,7 @@
 : string
 | CREATE UNIQUE INDEX m_renamed_pkey ON omni_testdefinitionfidelity.fid_routines.m_renamed USING btree (rowid ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_routines
-: string
-| plain
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testdefinitionfidelity.fid_routines.plain USING btree (value ASC)
+| CREATE UNIQUE INDEX m_renamed_pkey ON fid_routines.m_renamed (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4237,6 +4493,8 @@
 : string
 | CREATE UNIQUE INDEX scored_pkey ON omni_testdefinitionfidelity.fid_routines.scored USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX scored_pkey ON fid_routines.scored (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -4248,6 +4506,8 @@
 | t1_pkey
 : string
 | CREATE UNIQUE INDEX t1_pkey ON omni_testdefinitionfidelity.fid_routines.t1 USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX t1_pkey ON fid_routines.t1 (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4261,6 +4521,8 @@
 : string
 | CREATE UNIQUE INDEX t2_pkey ON omni_testdefinitionfidelity.fid_routines.t2 USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX t2_pkey ON fid_routines.t2 (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -4273,17 +4535,7 @@
 : string
 | CREATE UNIQUE INDEX t3_pkey ON omni_testdefinitionfidelity.fid_routines.t3 USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_routines
-: string
-| ticket_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testdefinitionfidelity.fid_routines.ticket_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX t3_pkey ON fid_routines.t3 (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4297,6 +4549,8 @@
 : string
 | CREATE UNIQUE INDEX tickets_pkey ON omni_testdefinitionfidelity.fid_routines.tickets USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX tickets_pkey ON fid_routines.tickets (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -4308,6 +4562,8 @@
 | z_rel_pkey
 : string
 | CREATE UNIQUE INDEX z_rel_pkey ON omni_testdefinitionfidelity.fid_routines.z_rel USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX z_rel_pkey ON fid_routines.z_rel (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -4337,7 +4593,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -4359,6 +4616,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -5010,7 +5268,8 @@
 | CREATE SEQUENCE fid_routines.ticket_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -5020,6 +5279,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -6293,17 +6553,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -6311,6 +6572,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -6323,17 +6585,7 @@
 : string
 | CREATE UNIQUE INDEX a_mcount_pkey ON omni_testdefinitionfidelity.fid_routines.a_mcount USING btree (rowid ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_routines
-: string
-| counter
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testdefinitionfidelity.fid_routines.counter USING btree (value ASC)
+| CREATE UNIQUE INDEX a_mcount_pkey ON fid_routines.a_mcount (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6346,6 +6598,8 @@
 | item_totals_name_idx
 : string
 | CREATE INDEX item_totals_name_idx ON omni_testdefinitionfidelity.fid_routines.item_totals USING btree (name ASC)
+: string
+| CREATE INDEX item_totals_name_idx ON fid_routines.item_totals (name ASC)
 : null
 : null
 < row
@@ -6357,6 +6611,8 @@
 | item_totals_pkey
 : string
 | CREATE UNIQUE INDEX item_totals_pkey ON omni_testdefinitionfidelity.fid_routines.item_totals USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX item_totals_pkey ON fid_routines.item_totals (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6370,6 +6626,8 @@
 : string
 | CREATE UNIQUE INDEX items_pkey ON omni_testdefinitionfidelity.fid_routines.items USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX items_pkey ON fid_routines.items (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6382,17 +6640,7 @@
 : string
 | CREATE UNIQUE INDEX m_renamed_pkey ON omni_testdefinitionfidelity.fid_routines.m_renamed USING btree (rowid ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_routines
-: string
-| plain
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testdefinitionfidelity.fid_routines.plain USING btree (value ASC)
+| CREATE UNIQUE INDEX m_renamed_pkey ON fid_routines.m_renamed (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6406,6 +6654,8 @@
 : string
 | CREATE UNIQUE INDEX scored_pkey ON omni_testdefinitionfidelity.fid_routines.scored USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX scored_pkey ON fid_routines.scored (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6417,6 +6667,8 @@
 | t1_pkey
 : string
 | CREATE UNIQUE INDEX t1_pkey ON omni_testdefinitionfidelity.fid_routines.t1 USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX t1_pkey ON fid_routines.t1 (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6430,6 +6682,8 @@
 : string
 | CREATE UNIQUE INDEX t2_pkey ON omni_testdefinitionfidelity.fid_routines.t2 USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX t2_pkey ON fid_routines.t2 (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6442,17 +6696,7 @@
 : string
 | CREATE UNIQUE INDEX t3_pkey ON omni_testdefinitionfidelity.fid_routines.t3 USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| fid_routines
-: string
-| ticket_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testdefinitionfidelity.fid_routines.ticket_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX t3_pkey ON fid_routines.t3 (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6466,6 +6710,8 @@
 : string
 | CREATE UNIQUE INDEX tickets_pkey ON omni_testdefinitionfidelity.fid_routines.tickets USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX tickets_pkey ON fid_routines.tickets (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -6477,6 +6723,8 @@
 | z_rel_pkey
 : string
 | CREATE UNIQUE INDEX z_rel_pkey ON omni_testdefinitionfidelity.fid_routines.z_rel USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX z_rel_pkey ON fid_routines.z_rel (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -6506,7 +6754,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -6528,6 +6777,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -7179,7 +7429,8 @@
 | CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -7189,6 +7440,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -7874,17 +8126,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -7892,6 +8145,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -7903,6 +8157,8 @@
 | Children_pkey
 : string
 | CREATE UNIQUE INDEX "Children_pkey" ON omni_testdefinitionfidelity."Fid Mixed"."Children" USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX "Children_pkey" ON "Fid Mixed"."Children" (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -7916,6 +8172,8 @@
 : string
 | CREATE UNIQUE INDEX parents_pkey ON omni_testdefinitionfidelity.fid_a.parents USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX parents_pkey ON fid_a.parents (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -7927,6 +8185,8 @@
 | t_p_pkey
 : string
 | CREATE UNIQUE INDEX t_p_pkey ON omni_testdefinitionfidelity.fid_a.t_p USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX t_p_pkey ON fid_a.t_p (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -7940,6 +8200,8 @@
 : string
 | CREATE UNIQUE INDEX uses_a_pkey ON omni_testdefinitionfidelity.fid_a.uses_a USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX uses_a_pkey ON fid_a.uses_a (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -7951,6 +8213,8 @@
 | uses_b_pkey
 : string
 | CREATE UNIQUE INDEX uses_b_pkey ON omni_testdefinitionfidelity.fid_a.uses_b USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX uses_b_pkey ON fid_a.uses_b (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -7964,6 +8228,8 @@
 : string
 | CREATE UNIQUE INDEX uses_g_pkey ON omni_testdefinitionfidelity.fid_a.uses_g USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX uses_g_pkey ON fid_a.uses_g (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -7975,6 +8241,8 @@
 | uses_k_pkey
 : string
 | CREATE UNIQUE INDEX uses_k_pkey ON omni_testdefinitionfidelity.fid_a.uses_k USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX uses_k_pkey ON fid_a.uses_k (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -8004,7 +8272,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -8026,6 +8295,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | Fid Mixed
@@ -8045,6 +8315,7 @@
 | s
 : string
 | FOREIGN KEY ("Parent Id") REFERENCES fid_a.parents(id)
+: null
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -8554,7 +8825,8 @@
 < column "create_statement" "TEXT"
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -8564,6 +8836,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 < row
 : string
 | Fid Mixed
@@ -8571,6 +8844,7 @@
 | Kind
 : string
 | first
+: null
 < row
 : string
 | Fid Mixed
@@ -8578,6 +8852,7 @@
 | Kind
 : string
 | second
+: null
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
@@ -9467,17 +9742,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -9485,6 +9761,7 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
@@ -9496,6 +9773,8 @@
 | Children_pkey
 : string
 | CREATE UNIQUE INDEX "Children_pkey" ON omni_testdefinitionfidelity."Fid Mixed"."Children" USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX "Children_pkey" ON "Fid Mixed"."Children" (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -9509,6 +9788,8 @@
 : string
 | CREATE UNIQUE INDEX parents_pkey ON omni_testdefinitionfidelity.fid_a.parents USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX parents_pkey ON fid_a.parents (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -9520,6 +9801,8 @@
 | t_p_pkey
 : string
 | CREATE UNIQUE INDEX t_p_pkey ON omni_testdefinitionfidelity.fid_a.t_p USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX t_p_pkey ON fid_a.t_p (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -9533,6 +9816,8 @@
 : string
 | CREATE UNIQUE INDEX uses_a_pkey ON omni_testdefinitionfidelity.fid_a.uses_a USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX uses_a_pkey ON fid_a.uses_a (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -9544,6 +9829,8 @@
 | uses_b_pkey
 : string
 | CREATE UNIQUE INDEX uses_b_pkey ON omni_testdefinitionfidelity.fid_a.uses_b USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX uses_b_pkey ON fid_a.uses_b (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -9557,6 +9844,8 @@
 : string
 | CREATE UNIQUE INDEX uses_g_pkey ON omni_testdefinitionfidelity.fid_a.uses_g USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX uses_g_pkey ON fid_a.uses_g (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -9568,6 +9857,8 @@
 | uses_k_pkey
 : string
 | CREATE UNIQUE INDEX uses_k_pkey ON omni_testdefinitionfidelity.fid_a.uses_k USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX uses_k_pkey ON fid_a.uses_k (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -9597,7 +9888,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -9619,6 +9911,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | Fid Mixed
@@ -9638,6 +9931,7 @@
 | s
 : string
 | FOREIGN KEY ("Parent Id") REFERENCES fid_a.parents(id)
+: null
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -10147,7 +10441,8 @@
 < column "create_statement" "TEXT"
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -10157,6 +10452,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 < row
 : string
 | Fid Mixed
@@ -10164,6 +10460,7 @@
 | Kind
 : string
 | first
+: null
 < row
 : string
 | Fid Mixed
@@ -10171,6 +10468,7 @@
 | Kind
 : string
 | second
+: null
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)

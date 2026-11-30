@@ -50,6 +50,13 @@ CREATE TABLE app.orders (
 );
 COMMENT ON TABLE app.orders IS 'an order';
 CREATE INDEX orders_customer_idx ON app.orders (customer_id);
+COMMENT ON CONSTRAINT orders_customer_id_fkey ON app.orders IS 'its customer';
+-- pg_indexes states a hash-sharded index's STORING after its WITH, which
+-- CockroachDB's parser rejects.
+CREATE INDEX by_time ON app.customer (created) USING HASH STORING (ratio) WITH (bucket_count = 4);
+-- An index name is scoped to its table, so another table can reuse it.
+CREATE INDEX by_time ON app.orders (placed_at);
+COMMENT ON INDEX app.orders@by_time IS 'when placed';
 
 -- No primary key: CockroachDB adds a hidden rowid, which the sync marks
 -- invisible.

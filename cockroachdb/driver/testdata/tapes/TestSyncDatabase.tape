@@ -54,6 +54,13 @@
 | );
 | COMMENT ON TABLE app.orders IS 'an order';
 | CREATE INDEX orders_customer_idx ON app.orders (customer_id);
+| COMMENT ON CONSTRAINT orders_customer_id_fkey ON app.orders IS 'its customer';
+| -- pg_indexes states a hash-sharded index's STORING after its WITH, which
+| -- CockroachDB's parser rejects.
+| CREATE INDEX by_time ON app.customer (created) USING HASH STORING (ratio) WITH (bucket_count = 4);
+| -- An index name is scoped to its table, so another table can reuse it.
+| CREATE INDEX by_time ON app.orders (placed_at);
+| COMMENT ON INDEX app.orders@by_time IS 'when placed';
 |
 | -- No primary key: CockroachDB adds a hidden rowid, which the sync marks
 | -- invisible.
@@ -510,6 +517,34 @@
 |
 : string
 |
+< row
+: string
+| app
+: string
+| customer
+: string
+| crdb_internal_created_shard_4
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 12
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+| mod(fnv32(md5(crdb_internal.datums_to_bytes(created))), 4)
+: string
+| v
 < row
 : string
 | app
@@ -1019,17 +1054,18 @@
 |
 > query
 |
-| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, (SELECT constraint_type
+| SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
 | 	AND constraint_name = idx.indexname
 | 	AND table_schema = idx.schemaname
 | 	AND table_name = idx.tablename
 | 	AND constraint_type = 'PRIMARY KEY') AS constraint_type,
-| 	obj_description(c.oid, 'pg_class') AS comment
+| 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 | FROM pg_indexes AS idx
-| LEFT JOIN pg_namespace n ON n.nspname = idx.schemaname
-| LEFT JOIN pg_class c ON c.relname = idx.indexname AND c.relnamespace = n.oid AND c.relkind = 'i'
+| JOIN pg_namespace n ON n.nspname = idx.schemaname
+| JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
+| LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname
 | WHERE idx.schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY idx.schemaname, idx.tablename, idx.indexname;
 < result
@@ -1037,19 +1073,21 @@
 < column "tablename" "NAME"
 < column "indexname" "NAME"
 < column "indexdef" "TEXT"
+< column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
 < row
 : string
 | app
 : string
-| counter
+| customer
 : string
-| primary
+| by_time
 : string
-| CREATE UNIQUE INDEX "primary" ON omni_testsyncdatabase.app.counter USING btree (value ASC)
+| CREATE INDEX by_time ON omni_testsyncdatabase.app.customer USING btree (created ASC) USING HASH WITH (bucket_count=4) STORING (ratio)
 : string
-| PRIMARY KEY
+| CREATE INDEX by_time ON app.customer (created ASC) USING HASH STORING (ratio) WITH (bucket_count=4)
+: null
 : null
 < row
 : string
@@ -1060,6 +1098,8 @@
 | customer_alt_id_key
 : string
 | CREATE UNIQUE INDEX customer_alt_id_key ON omni_testsyncdatabase.app.customer USING btree (alt_id ASC)
+: string
+| CREATE UNIQUE INDEX customer_alt_id_key ON app.customer (alt_id ASC)
 : null
 : null
 < row
@@ -1071,6 +1111,8 @@
 | customer_name_idx
 : string
 | CREATE INDEX customer_name_idx ON omni_testsyncdatabase.app.customer USING btree (name DESC) STORING (balance)
+: string
+| CREATE INDEX customer_name_idx ON app.customer (name DESC) STORING (balance)
 : null
 : string
 | names
@@ -1084,6 +1126,8 @@
 : string
 | CREATE UNIQUE INDEX customer_pkey ON omni_testsyncdatabase.app.customer USING btree (id ASC)
 : string
+| CREATE UNIQUE INDEX customer_pkey ON app.customer (id ASC)
+: string
 | PRIMARY KEY
 : null
 < row
@@ -1096,8 +1140,24 @@
 : string
 | CREATE UNIQUE INDEX order_totals_pkey ON omni_testsyncdatabase.app.order_totals USING btree (rowid ASC)
 : string
+| CREATE UNIQUE INDEX order_totals_pkey ON app.order_totals (rowid ASC)
+: string
 | PRIMARY KEY
 : null
+< row
+: string
+| app
+: string
+| orders
+: string
+| by_time
+: string
+| CREATE INDEX by_time ON omni_testsyncdatabase.app.orders USING btree (placed_at ASC)
+: string
+| CREATE INDEX by_time ON app.orders (placed_at ASC)
+: null
+: string
+| when placed
 < row
 : string
 | app
@@ -1107,6 +1167,8 @@
 | orders_customer_idx
 : string
 | CREATE INDEX orders_customer_idx ON omni_testsyncdatabase.app.orders USING btree (customer_id ASC)
+: string
+| CREATE INDEX orders_customer_idx ON app.orders (customer_id ASC)
 : null
 : null
 < row
@@ -1119,17 +1181,7 @@
 : string
 | CREATE UNIQUE INDEX orders_pkey ON omni_testsyncdatabase.app.orders USING btree (id ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| audit
-: string
-| big_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsyncdatabase.audit.big_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX orders_pkey ON app.orders (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1143,17 +1195,7 @@
 : string
 | CREATE UNIQUE INDEX events_pkey ON omni_testsyncdatabase.audit.events USING btree (rowid ASC)
 : string
-| PRIMARY KEY
-: null
-< row
-: string
-| audit
-: string
-| ticket_seq
-: string
-| primary
-: string
-| CREATE UNIQUE INDEX "primary" ON omni_testsyncdatabase.audit.ticket_seq USING btree (value ASC)
+| CREATE UNIQUE INDEX events_pkey ON audit.events (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1166,6 +1208,8 @@
 | tickets_pkey
 : string
 | CREATE UNIQUE INDEX tickets_pkey ON omni_testsyncdatabase.audit.tickets USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX tickets_pkey ON audit.tickets (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1200,6 +1244,16 @@
 : string
 | customer
 : string
+| check_crdb_internal_created_shard_4
+: string
+| CHECK ((crdb_internal_created_shard_4 IN (0, 1, 2, 3)))
+: null
+< row
+: string
+| app
+: string
+| customer
+: string
 | customer_email_check
 : string
 | CHECK ((email != ''::STRING))
@@ -1225,7 +1279,8 @@
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def
+| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -1247,6 +1302,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "fk_comment" "TEXT"
 < row
 : string
 | app
@@ -1266,6 +1322,8 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON DELETE CASCADE ON UPDATE RESTRICT
+: string
+| its customer
 > query
 | SELECT
 | 		foreign_table.foreign_table_schema,
@@ -1648,7 +1706,8 @@
 | CREATE SEQUENCE audit.ticket_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
-| SELECT pn.nspname, pt.typname, pe.enumlabel
+| SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_enum pe
 | JOIN pg_type pt ON pe.enumtypid = pt.oid
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
@@ -1658,6 +1717,7 @@
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
+< column "description" "TEXT"
 < row
 : string
 | app
@@ -1665,6 +1725,8 @@
 | mood
 : string
 | happy
+: string
+| how it feels
 < row
 : string
 | app
@@ -1672,6 +1734,8 @@
 | mood
 : string
 | sad
+: string
+| how it feels
 < row
 : string
 | app
@@ -1679,6 +1743,8 @@
 | mood
 : string
 | it's complicated
+: string
+| how it feels
 > query
 |
 | SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
