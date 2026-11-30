@@ -85,12 +85,21 @@ func StripDatashareQualifier(statement, databaseName string) string {
 		}
 		b.WriteString(statement[last:token.Loc])
 		last = tokens[i+1].End
+		// FROM"shared".facts would otherwise read FROMfacts.
+		if token.Loc > 0 && last < len(statement) && identifierByte(statement[token.Loc-1]) && identifierByte(statement[last]) {
+			b.WriteByte(' ')
+		}
 	}
 	if last == 0 {
 		return statement
 	}
 	b.WriteString(statement[last:])
 	return b.String()
+}
+
+// identifierByte reports whether c can continue an unquoted identifier or keyword.
+func identifierByte(c byte) bool {
+	return c == '_' || c == '$' || c >= 0x80 || ('0' <= c && c <= '9') || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
 }
 
 // relationListStart and relationListEnd are the keywords that open and close a

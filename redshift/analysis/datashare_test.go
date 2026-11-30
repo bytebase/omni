@@ -113,6 +113,11 @@ func TestStripDatashareQualifier(t *testing.T) {
 			statement: `SELECT * FROM shared.a JOIN (SELECT 1 AS n) AS s ON true JOIN shared.b ON true`,
 			want:      `SELECT * FROM a JOIN (SELECT 1 AS n) AS s ON true JOIN b ON true`,
 		},
+		{
+			name:      "a quoted database name right after a keyword keeps the keyword apart",
+			statement: `SELECT * FROM"shared".facts JOIN"shared"."dims" ON true`,
+			want:      `SELECT * FROM facts JOIN"dims" ON true`,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := StripDatashareQualifier(tc.statement, "shared"); got != tc.want {
