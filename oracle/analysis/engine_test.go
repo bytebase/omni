@@ -10,6 +10,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oracle/ast"
+	"github.com/bytebase/omni/oracle/internal/testcontainer"
 	"github.com/bytebase/omni/oracle/parser"
 )
 
@@ -466,5 +467,51 @@ func TestEngineQuerySpansMatchSynonymsAsTheDatabaseMatchesTables(t *testing.T) {
 	}
 	if oracleSynonymSpan(t, true, `SELECT C FROM "pub"`).NotFoundError == nil {
 		t.Fatal(`"pub" resolved in a case-sensitive database`)
+	}
+}
+
+func TestBackupComment(t *testing.T) {
+	tests := []struct {
+		request analysis.BackupCommentRequest
+		want    string
+	}{
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "BBDATAARCHIVE", BackupTable: "_T", Label: "task 101", SourceDatabase: "APP", SourceTable: "TEST"},
+			`COMMENT ON TABLE "BBDATAARCHIVE"."_T" IS 'task 101, source table (APP, TEST)'`,
+		},
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "BBDATAARCHIVE", BackupTable: "_T_A'B", Label: "task 1", SourceDatabase: "A'B", SourceTable: "A'B"},
+			`COMMENT ON TABLE "BBDATAARCHIVE"."_T_A'B" IS 'task 1, source table (A''B, A''B)'`,
+		},
+	}
+	for _, tt := range tests {
+		got, err := Engine.BackupComment(tt.request)
+		if err != nil || got != tt.want {
+			t.Errorf("BackupComment(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
+		}
+	}
+}
+
+// TestBackupCommentOnEngine comments a backup table on the pinned server and
+// reads the comment back.
+func TestBackupCommentOnEngine(t *testing.T) {
+	db := testcontainer.Open(t, "SYSTEM")
+	const name = "A'B c"
+	if _, err := db.Exec("CREATE TABLE " + Engine.QuoteIdentifier(name) + " (id NUMBER)"); err != nil {
+		t.Fatal(err)
+	}
+	statement, err := Engine.BackupComment(analysis.BackupCommentRequest{BackupDatabase: "SYSTEM", BackupTable: name, Label: "task 1", SourceDatabase: name, SourceTable: name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(statement); err != nil {
+		t.Fatalf("%s: %v", statement, err)
+	}
+	var comment string
+	if err := db.QueryRow("SELECT COMMENTS FROM ALL_TAB_COMMENTS WHERE OWNER = 'SYSTEM' AND TABLE_NAME = " + quoteString(name)).Scan(&comment); err != nil {
+		t.Fatal(err)
+	}
+	if want := analysis.BackupCommentText("task 1", name, name); comment != want {
+		t.Errorf("comment = %q, want %q", comment, want)
 	}
 }

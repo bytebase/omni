@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/metadata"
 )
@@ -45,6 +46,35 @@ type Backup struct {
 // BackupGenerator returns the backups a script's DML statements need.
 type BackupGenerator interface {
 	Backups(ctx context.Context, request BackupRequest, script string) ([]Backup, error)
+}
+
+// BackupCommentRequest is a backup table that Backups wrote and the source
+// its comment records.
+type BackupCommentRequest struct {
+	BackupDatabase string
+	BackupTable    string
+	// Label says what took the backup, such as a task.
+	Label          string
+	SourceDatabase string
+	// SourceSchema is the backup's SourceSchema; empty is the engine's
+	// default schema.
+	SourceSchema string
+	SourceTable  string
+}
+
+// BackupCommenter writes the statement that records a backup table's source
+// in the table's comment.
+type BackupCommenter interface {
+	// BackupComment returns the statement that sets the backup table's
+	// comment to BackupCommentText of the request's label and source names.
+	BackupComment(request BackupCommentRequest) (string, error)
+}
+
+// BackupCommentText is a backup table's comment: the label, then the source's
+// names in parentheses, as in "task 1, source table (db, t)". Bytebase reads
+// the names back to apply the source table's masking to the backup.
+func BackupCommentText(label string, names ...string) string {
+	return label + ", source table (" + strings.Join(names, ", ") + ")"
 }
 
 // RestoreRequest is one backup to restore.

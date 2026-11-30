@@ -257,6 +257,7 @@ func appendChanges(changes *analysis.Changes, statement StatementChanges) {
 var (
 	_ analysis.BackupGenerator  = Engine
 	_ analysis.RestoreGenerator = Engine
+	_ analysis.BackupCommenter  = Engine
 )
 
 // Backups backs up the script's UPDATE and DELETE statements, whose
@@ -283,6 +284,25 @@ func (e engine) Backups(_ context.Context, request analysis.BackupRequest, scrip
 		})
 	}
 	return result, nil
+}
+
+// BackupComment records the source database, schema, dbo when empty, and table
+// in the MS_Description of the backup table, which Backups writes into dbo.
+// The statement runs in the backup database from any connection.
+func (e engine) BackupComment(request analysis.BackupCommentRequest) (string, error) {
+	schema := request.SourceSchema
+	if schema == "" {
+		schema = defaultSchema
+	}
+	comment, err := e.StringLiteral(analysis.BackupCommentText(request.Label, request.SourceDatabase, schema, request.SourceTable))
+	if err != nil {
+		return "", err
+	}
+	table, err := e.StringLiteral(request.BackupTable)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("EXEC %s.sys.sp_addextendedproperty 'MS_Description', %s, 'SCHEMA', '%s', 'TABLE', %s", e.QuoteIdentifier(request.BackupDatabase), comment, defaultSchema, table), nil
 }
 
 // RestoreSQL restores the rows the UPDATE and DELETE statements in the

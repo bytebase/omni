@@ -11,6 +11,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/internal/testcontainer"
 	"github.com/bytebase/omni/mssql/parser"
 )
 
@@ -517,5 +518,64 @@ func TestEngineBackupsCompareTheUseDatabaseByTheRequestsCaseSensitivity(t *testi
 	}
 	if _, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "db", BackupDatabase: "bbdataarchive", CaseSensitive: true}, script); err == nil {
 		t.Fatal("a case-sensitive USE of another database must fail")
+	}
+}
+
+// commentedName holds every character a backup comment's statement escapes.
+const commentedName = "a'b\"c]d"
+
+func TestBackupComment(t *testing.T) {
+	tests := []struct {
+		request analysis.BackupCommentRequest
+		want    string
+	}{
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "bbdataarchive", BackupTable: "_t", Label: "task 101", SourceDatabase: "app", SourceSchema: "s", SourceTable: "test"},
+			`EXEC "bbdataarchive".sys.sp_addextendedproperty 'MS_Description', N'task 101, source table (app, s, test)', 'SCHEMA', 'dbo', 'TABLE', N'_t'`,
+		},
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "bbdataarchive", BackupTable: "_t", Label: "task 101", SourceDatabase: "app", SourceTable: "test"},
+			`EXEC "bbdataarchive".sys.sp_addextendedproperty 'MS_Description', N'task 101, source table (app, dbo, test)', 'SCHEMA', 'dbo', 'TABLE', N'_t'`,
+		},
+		{
+			analysis.BackupCommentRequest{BackupDatabase: commentedName, BackupTable: commentedName, Label: "task 1", SourceDatabase: commentedName, SourceSchema: commentedName, SourceTable: commentedName},
+			`EXEC "a'b""c]d".sys.sp_addextendedproperty 'MS_Description', N'task 1, source table (a''b"c]d, a''b"c]d, a''b"c]d)', 'SCHEMA', 'dbo', 'TABLE', N'a''b"c]d'`,
+		},
+	}
+	for _, tt := range tests {
+		got, err := Engine.BackupComment(tt.request)
+		if err != nil || got != tt.want {
+			t.Errorf("BackupComment(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
+		}
+	}
+}
+
+// TestBackupCommentOnEngine comments a backup table in dbo of the test's
+// database from a session in master, and reads the comment back.
+func TestBackupCommentOnEngine(t *testing.T) {
+	db := testcontainer.Open(t)
+	database := testcontainer.Database(t)
+	if _, err := db.Exec("CREATE TABLE dbo." + Engine.QuoteIdentifier(commentedName) + " (id INT)"); err != nil {
+		t.Fatal(err)
+	}
+	statement, err := Engine.BackupComment(analysis.BackupCommentRequest{BackupDatabase: database, BackupTable: commentedName, Label: "task 1", SourceDatabase: commentedName, SourceSchema: commentedName, SourceTable: commentedName})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("USE master"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(statement); err != nil {
+		t.Fatalf("%s: %v", statement, err)
+	}
+	if _, err := db.Exec("USE " + Engine.QuoteIdentifier(database)); err != nil {
+		t.Fatal(err)
+	}
+	var comment string
+	if err := db.QueryRow("SELECT CAST(value AS nvarchar(max)) FROM sys.extended_properties WHERE major_id = OBJECT_ID(@p1) AND minor_id = 0 AND name = 'MS_Description'", "dbo."+Engine.QuoteIdentifier(commentedName)).Scan(&comment); err != nil {
+		t.Fatal(err)
+	}
+	if want := analysis.BackupCommentText("task 1", commentedName, commentedName, commentedName); comment != want {
+		t.Errorf("comment = %q, want %q", comment, want)
 	}
 }

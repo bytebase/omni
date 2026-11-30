@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"reflect"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/tidb/ast"
+	"github.com/bytebase/omni/tidb/internal/testcontainer"
 	"github.com/bytebase/omni/tidb/parser"
 )
 
@@ -270,5 +272,75 @@ func TestEngineRestoreSQLReadsTheSourceTablesColumnsFirst(t *testing.T) {
 	if _, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "missing", Catalog: tidbBackupCatalog()}, request.Script); err == nil ||
 		err.Error() != `failed to classify columns: failed to get database metadata for Database "missing"` {
 		t.Fatalf("Backups err = %v", err)
+	}
+}
+
+// commentedName holds every character a backup comment's statement escapes.
+const commentedName = "a'b\"c`d\\"
+
+func TestBackupComment(t *testing.T) {
+	tests := []struct {
+		request analysis.BackupCommentRequest
+		want    string
+	}{
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "bbdataarchive", BackupTable: "_rollback_test_db", Label: "task 101", SourceDatabase: "app", SourceTable: "test"},
+			"ALTER TABLE `bbdataarchive`.`_rollback_test_db` COMMENT = 'task 101, source table (app, test)'",
+		},
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "bbdataarchive", BackupTable: "_t_" + commentedName, Label: "task 1", SourceDatabase: commentedName, SourceTable: commentedName},
+			"ALTER TABLE `bbdataarchive`.`_t_a'b\"c``d\\` COMMENT = 'task 1, source table (a''b\"c`d\\\\, a''b\"c`d\\\\)'",
+		},
+	}
+	for _, tt := range tests {
+		got, err := Engine.BackupComment(tt.request)
+		if err != nil || got != tt.want {
+			t.Errorf("BackupComment(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
+		}
+	}
+}
+
+// TestBackupCommentOnEngine comments a backup table on the pinned server and
+// reads the comment back.
+func TestBackupCommentOnEngine(t *testing.T) {
+	const database = "omni_t_tidb_analysis_backup_comment"
+	testcontainer.Reset(t, func(ctx context.Context, db *sql.DB) error {
+		for _, statement := range []string{"DROP DATABASE IF EXISTS " + database, "CREATE DATABASE " + database} {
+			if _, err := db.ExecContext(ctx, statement); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	readBackBackupComment(t, testcontainer.OpenWith(t, testcontainer.Options{Database: database}))
+}
+
+// readBackBackupComment comments a table of the selected database whose names
+// hold every character the statement escapes, and reads the comment back.
+func readBackBackupComment(t *testing.T, db *sql.DB) {
+	t.Helper()
+	var database string
+	if err := db.QueryRow("SELECT DATABASE()").Scan(&database); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("DROP TABLE IF EXISTS " + quoteIdentifier(commentedName)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("CREATE TABLE " + quoteIdentifier(commentedName) + " (id INT)"); err != nil {
+		t.Fatal(err)
+	}
+	statement, err := Engine.BackupComment(analysis.BackupCommentRequest{BackupDatabase: database, BackupTable: commentedName, Label: "task 1", SourceDatabase: commentedName, SourceTable: commentedName})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(statement); err != nil {
+		t.Fatalf("%s: %v", statement, err)
+	}
+	var comment string
+	if err := db.QueryRow("SELECT TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?", commentedName).Scan(&comment); err != nil {
+		t.Fatal(err)
+	}
+	if want := analysis.BackupCommentText("task 1", commentedName, commentedName); comment != want {
+		t.Errorf("comment = %q, want %q", comment, want)
 	}
 }
