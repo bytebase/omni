@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"reflect"
 	"testing"
@@ -303,11 +304,25 @@ func TestBackupComment(t *testing.T) {
 // TestBackupCommentOnEngine comments a backup table on the pinned server and
 // reads the comment back.
 func TestBackupCommentOnEngine(t *testing.T) {
-	db := testcontainer.OpenEmpty(t)
+	db := testcontainer.OpenDatabase(t, "backup_comment")
+	readBackBackupComment(t, db)
+}
+
+// readBackBackupComment comments a table of the selected database whose names
+// hold every character the statement escapes, and reads the comment back.
+func readBackBackupComment(t *testing.T, db *sql.DB) {
+	t.Helper()
+	var database string
+	if err := db.QueryRow("SELECT DATABASE()").Scan(&database); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("DROP TABLE IF EXISTS " + quoteIdentifier(commentedName)); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := db.Exec("CREATE TABLE " + quoteIdentifier(commentedName) + " (id INT)"); err != nil {
 		t.Fatal(err)
 	}
-	statement, err := Engine.BackupComment(analysis.BackupCommentRequest{BackupDatabase: "test", BackupTable: commentedName, Label: "task 1", SourceDatabase: commentedName, SourceTable: commentedName})
+	statement, err := Engine.BackupComment(analysis.BackupCommentRequest{BackupDatabase: database, BackupTable: commentedName, Label: "task 1", SourceDatabase: commentedName, SourceTable: commentedName})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +330,7 @@ func TestBackupCommentOnEngine(t *testing.T) {
 		t.Fatalf("%s: %v", statement, err)
 	}
 	var comment string
-	if err := db.QueryRow("SELECT TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'test' AND TABLE_NAME = ?", commentedName).Scan(&comment); err != nil {
+	if err := db.QueryRow("SELECT TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?", commentedName).Scan(&comment); err != nil {
 		t.Fatal(err)
 	}
 	if want := analysis.BackupCommentText("task 1", commentedName, commentedName); comment != want {
