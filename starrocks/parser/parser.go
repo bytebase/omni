@@ -145,7 +145,6 @@ type rawQuery struct {
 func (p *Parser) nextToken() Token {
 	tok := p.lexer.NextToken()
 	for tok.Kind == tokHintStart {
-		start := tok
 		var hint []Token
 		for {
 			tok = p.lexer.NextToken()
@@ -155,7 +154,6 @@ func (p *Parser) nextToken() Token {
 			hint = append(hint, tok)
 		}
 		if tok.Kind == tokEOF {
-			p.unterminatedHint(start)
 			return tok
 		}
 		p.recordHint(hint)
@@ -204,21 +202,6 @@ func (p *Parser) recordHint(tokens []Token) {
 			}
 		}
 	}
-}
-
-// unterminatedHint records a lex error for the optimizer hint that opens at
-// start when no */ follows it. StarRocks ends a hint at the first */ in the
-// text (OPTIMIZER_HINT in StarRocksLex.g4), even one the lexer reads as part
-// of a comment inside the hint.
-func (p *Parser) unterminatedHint(start Token) {
-	if strings.Contains(p.lexer.input[start.Loc.End-p.lexer.baseOffset:], "*/") {
-		return
-	}
-	p.lexer.errors = append(p.lexer.errors, LexError{
-		// The lexer keeps errors before baseOffset; Errors() adds it.
-		Loc: ast.Loc{Start: start.Loc.Start - p.lexer.baseOffset, End: len(p.lexer.input)},
-		Msg: "unterminated optimizer hint",
-	})
 }
 
 // advance consumes the current token and moves to the next one.

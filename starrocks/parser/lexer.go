@@ -33,6 +33,42 @@ type Lexer struct {
 	start      int // start byte of current token
 	errors     []LexError
 	baseOffset int // added to Loc positions on return
+	hint       hintSpan
+}
+
+// hintSpan is the optimizer hint being lexed. StarRocksLex.g4's
+// OPTIMIZER_HINT is '/*+' .*? '*/': the hint ends at the first */ whatever
+// it is inside, so its body is lexed with input cut there, and errors in the
+// body (an unclosed quote or comment) are dropped as the engine never sees
+// them.
+type hintSpan struct {
+	active bool
+	input  string // the whole input, restored at the hint's end
+	errors int    // len(Lexer.errors) when the hint opened
+}
+
+const errUnterminatedHint = "unterminated optimizer hint"
+
+// openHint starts the hint whose /*+ ends at l.pos. A hint with no */ after
+// it is a lex error, and its tokens run to the end of the input.
+func (l *Lexer) openHint(start int) {
+	end := strings.Index(l.input[l.pos:], "*/")
+	if end < 0 {
+		l.errors = append(l.errors, LexError{Loc: ast.Loc{Start: start, End: len(l.input)}, Msg: errUnterminatedHint})
+		return
+	}
+	l.hint = hintSpan{active: true, input: l.input, errors: len(l.errors)}
+	l.input = l.input[:l.pos+end]
+}
+
+// closeHint returns the */ that ends the hint being lexed.
+func (l *Lexer) closeHint() Token {
+	l.errors = l.errors[:l.hint.errors]
+	l.input = l.hint.input
+	l.hint = hintSpan{}
+	start := l.pos
+	l.pos += 2
+	return Token{Kind: tokHintEnd, Loc: ast.Loc{Start: start, End: l.pos}}
 }
 
 // NewLexer creates a lexer for the given input.
@@ -90,6 +126,9 @@ func (l *Lexer) nextTokenInner() Token {
 	for {
 		l.skipWhitespaceAndComments()
 		if l.pos >= len(l.input) {
+			if l.hint.active {
+				return l.closeHint()
+			}
 			return Token{Kind: tokEOF, Loc: ast.Loc{Start: l.pos, End: l.pos}}
 		}
 		r, size := utf8.DecodeRuneInString(l.input[l.pos:])
@@ -669,6 +708,7 @@ func (l *Lexer) scanOperator(ch byte) Token {
 		// /*+ starts a hint (check for * then + at positions pos and pos+1)
 		if l.pos+1 < len(l.input) && l.input[l.pos] == '*' && l.input[l.pos+1] == '+' {
 			l.pos += 2
+			l.openHint(start)
 			return Token{Kind: tokHintStart, Loc: ast.Loc{Start: start, End: l.pos}}
 		}
 	case '*':
