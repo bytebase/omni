@@ -257,6 +257,7 @@ func appendChanges(changes *analysis.Changes, statement StatementChanges) {
 var (
 	_ analysis.BackupGenerator  = Engine
 	_ analysis.RestoreGenerator = Engine
+	_ analysis.BackupCommenter  = Engine
 )
 
 // Backups backs up the script's UPDATE and DELETE statements, whose
@@ -298,6 +299,14 @@ func (engine) Backups(_ context.Context, request analysis.BackupRequest, script 
 		})
 	}
 	return result, nil
+}
+
+// BackupComment records the source database and table in the backup table's
+// comment. COMMENT ON takes a single literal, which the names keep far below
+// Oracle's literal limit.
+func (e engine) BackupComment(request analysis.BackupCommentRequest) (string, error) {
+	comment := quoteString(analysis.BackupCommentText(request.Label, request.SourceDatabase, request.SourceTable))
+	return fmt.Sprintf("COMMENT ON TABLE %s.%s IS %s", e.QuoteIdentifier(request.BackupDatabase), e.QuoteIdentifier(request.BackupTable), comment), nil
 }
 
 // RestoreSQL restores the rows the statements in the backup's range that

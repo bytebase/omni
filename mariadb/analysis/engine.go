@@ -217,6 +217,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 var (
 	_ analysis.BackupGenerator  = Engine
 	_ analysis.RestoreGenerator = Engine
+	_ analysis.BackupCommenter  = Engine
 )
 
 // Backups backs up the script's UPDATE and DELETE statements, an unqualified
@@ -249,6 +250,16 @@ func (engine) Backups(ctx context.Context, request analysis.BackupRequest, scrip
 		})
 	}
 	return result, nil
+}
+
+// BackupComment records the source database and table in the backup table's
+// comment.
+func (e engine) BackupComment(request analysis.BackupCommentRequest) (string, error) {
+	comment, err := e.StringLiteral(analysis.BackupCommentText(request.Label, request.SourceDatabase, request.SourceTable))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("ALTER TABLE %s.%s COMMENT = %s", quoteIdentifier(request.BackupDatabase), quoteIdentifier(request.BackupTable), comment), nil
 }
 
 // columnClassifier is ClassifyColumns over catalog, naming the database the

@@ -296,6 +296,7 @@ func (m changeLookup) IndexTable(searchPath []string, name string) (string, stri
 var (
 	_ analysis.BackupGenerator  = Engine
 	_ analysis.RestoreGenerator = Engine
+	_ analysis.BackupCommenter  = Engine
 )
 
 // Backups resolves the script's tables along the default database's search
@@ -344,6 +345,20 @@ func (engine) Backups(ctx context.Context, request analysis.BackupRequest, scrip
 		})
 	}
 	return result, nil
+}
+
+// BackupComment records the source schema, public when empty, and table in
+// the backup table's comment.
+func (e engine) BackupComment(request analysis.BackupCommentRequest) (string, error) {
+	schema := request.SourceSchema
+	if schema == "" {
+		schema = "public"
+	}
+	comment, err := e.StringLiteral(analysis.BackupCommentText(request.Label, schema, request.SourceTable))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("COMMENT ON TABLE %s.%s IS %s", quoteIdentifier(request.BackupDatabase), quoteIdentifier(request.BackupTable), comment), nil
 }
 
 // restoreCommentLimit is how many characters of the backed-up statements the

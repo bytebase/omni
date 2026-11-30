@@ -468,3 +468,25 @@ func TestEngineQuerySpansMatchSynonymsAsTheDatabaseMatchesTables(t *testing.T) {
 		t.Fatal(`"pub" resolved in a case-sensitive database`)
 	}
 }
+
+func TestBackupComment(t *testing.T) {
+	tests := []struct {
+		request analysis.BackupCommentRequest
+		want    string
+	}{
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "BBDATAARCHIVE", BackupTable: "_T", Label: "task 101", SourceDatabase: "APP", SourceTable: "TEST"},
+			`COMMENT ON TABLE "BBDATAARCHIVE"."_T" IS 'task 101, source table (APP, TEST)'`,
+		},
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "BBDATAARCHIVE", BackupTable: "_T_A'B", Label: "task 1", SourceDatabase: "A'B", SourceTable: "A'B"},
+			`COMMENT ON TABLE "BBDATAARCHIVE"."_T_A'B" IS 'task 1, source table (A''B, A''B)'`,
+		},
+	}
+	for _, tt := range tests {
+		got, err := Engine.BackupComment(tt.request)
+		if err != nil || got != tt.want {
+			t.Errorf("BackupComment(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
+		}
+	}
+}

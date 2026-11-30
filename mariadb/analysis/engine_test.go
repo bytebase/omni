@@ -263,3 +263,28 @@ func TestEngineBackupsAndRestoreSQLNameADatabaseTheCatalogDoesNotList(t *testing
 		t.Fatalf("RestoreSQL of a range past the DELETE: err = %v", err)
 	}
 }
+
+// commentedName holds every character a backup comment's statement escapes.
+const commentedName = "a'b\"c`d\\"
+
+func TestBackupComment(t *testing.T) {
+	tests := []struct {
+		request analysis.BackupCommentRequest
+		want    string
+	}{
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "bbdataarchive", BackupTable: "_rollback_test_db", Label: "task 101", SourceDatabase: "app", SourceTable: "test"},
+			"ALTER TABLE `bbdataarchive`.`_rollback_test_db` COMMENT = 'task 101, source table (app, test)'",
+		},
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "bbdataarchive", BackupTable: "_t_" + commentedName, Label: "task 1", SourceDatabase: commentedName, SourceTable: commentedName},
+			"ALTER TABLE `bbdataarchive`.`_t_a'b\"c``d\\` COMMENT = 'task 1, source table (a''b\"c`d\\\\, a''b\"c`d\\\\)'",
+		},
+	}
+	for _, tt := range tests {
+		got, err := Engine.BackupComment(tt.request)
+		if err != nil || got != tt.want {
+			t.Errorf("BackupComment(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
+		}
+	}
+}

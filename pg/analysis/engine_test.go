@@ -10,6 +10,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
 func TestEngineSplitAndParse(t *testing.T) {
@@ -364,5 +365,58 @@ func TestEngineRestoreSQLNeedsAStatementInRange(t *testing.T) {
 	if _, err := Engine.Backups(context.Background(), analysis.BackupRequest{DefaultDatabase: "other", Catalog: backupEngineCatalog()}, "UPDATE t SET a = 1;"); err == nil ||
 		err.Error() != `failed to prepare transformation: database metadata for database "other" not found (database not synced)` {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// commentedName holds every character a backup comment's statement escapes.
+const commentedName = "a'b\"c\\"
+
+func TestBackupComment(t *testing.T) {
+	tests := []struct {
+		request analysis.BackupCommentRequest
+		want    string
+	}{
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "bbdataarchive", BackupTable: "_t", Label: "task 101", SourceDatabase: "db", SourceSchema: "s", SourceTable: "test"},
+			`COMMENT ON TABLE "bbdataarchive"."_t" IS 'task 101, source table (s, test)'`,
+		},
+		{
+			analysis.BackupCommentRequest{BackupDatabase: "bbdataarchive", BackupTable: "_t", Label: "task 101", SourceDatabase: "db", SourceTable: "test"},
+			`COMMENT ON TABLE "bbdataarchive"."_t" IS 'task 101, source table (public, test)'`,
+		},
+		{
+			analysis.BackupCommentRequest{BackupDatabase: commentedName, BackupTable: commentedName, Label: "task 1", SourceSchema: commentedName, SourceTable: commentedName},
+			`COMMENT ON TABLE "a'b""c\"."a'b""c\" IS E'task 1, source table (a''b"c\\, a''b"c\\)'`,
+		},
+	}
+	for _, tt := range tests {
+		got, err := Engine.BackupComment(tt.request)
+		if err != nil || got != tt.want {
+			t.Errorf("BackupComment(%+v) = %q, %v, want %q", tt.request, got, err, tt.want)
+		}
+	}
+}
+
+// TestBackupCommentOnEngine comments a backup table on the pinned server and
+// reads the comment back.
+func TestBackupCommentOnEngine(t *testing.T) {
+	db := testcontainer.Open(t)
+	table := quoteIdentifier(commentedName) + "." + quoteIdentifier(commentedName)
+	if _, err := db.Exec("CREATE SCHEMA " + quoteIdentifier(commentedName) + "; CREATE TABLE " + table + " (id INT)"); err != nil {
+		t.Fatal(err)
+	}
+	statement, err := Engine.BackupComment(analysis.BackupCommentRequest{BackupDatabase: commentedName, BackupTable: commentedName, Label: "task 1", SourceSchema: commentedName, SourceTable: commentedName})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(statement); err != nil {
+		t.Fatalf("%s: %v", statement, err)
+	}
+	var comment string
+	if err := db.QueryRow("SELECT obj_description($1::regclass, 'pg_class')", table).Scan(&comment); err != nil {
+		t.Fatal(err)
+	}
+	if want := analysis.BackupCommentText("task 1", commentedName, commentedName); comment != want {
+		t.Errorf("comment = %q, want %q", comment, want)
 	}
 }
