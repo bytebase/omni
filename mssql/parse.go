@@ -42,7 +42,17 @@ func (s *Statement) Empty() bool {
 // Parse splits and parses a SQL string into statements.
 // Each statement includes the text, AST, and byte/line positions.
 func Parse(sql string) ([]Statement, error) {
-	list, err := parser.Parse(sql)
+	return statements(sql, parser.Parse)
+}
+
+// ParseScript is Parse through parser.ParseScript: it also refuses a
+// statement where SQL Server refuses it in its batch.
+func ParseScript(sql string) ([]Statement, error) {
+	return statements(sql, parser.ParseScript)
+}
+
+func statements(sql string, parse func(string) (*ast.List, error)) ([]Statement, error) {
+	list, err := parse(sql)
 	if err != nil {
 		return nil, err
 	}

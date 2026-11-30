@@ -1,11 +1,13 @@
 package mssql
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/mssql/ast"
+	"github.com/bytebase/omni/mssql/parser"
 )
 
 // procBatchSQL builds the customer-shaped fixture from BYT-10207: an optional
@@ -53,7 +55,8 @@ END;
 // inside the procedure body as statement boundaries whenever a preceding
 // statement was not separated by GO, cutting the procedure into fragments
 // that then failed to parse standalone. Parse must keep the procedure whole
-// regardless of whether the preceding statement is followed by GO.
+// regardless of whether the preceding statement is followed by GO; the server
+// runs it only after a GO, which ParseScript holds the script to.
 func TestParseProcedureAfterStatementWithoutGO(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -118,6 +121,17 @@ func TestParseProcedureAfterStatementWithoutGO(t *testing.T) {
 			}
 			if proc.ByteEnd != len(sql)-1 {
 				t.Errorf("procedure ByteEnd = %d, want %d (end of input minus trailing newline)", proc.ByteEnd, len(sql)-1)
+			}
+
+			// SQL Server refuses the batch without GO (Msg 111) at the CREATE.
+			_, err = ParseScript(sql)
+			var parseErr *parser.ParseError
+			if tt.priorStmt && !tt.withGO {
+				if !errors.As(err, &parseErr) || parseErr.Code != 111 || parseErr.Position != nodeLoc(proc.AST).Start {
+					t.Errorf("ParseScript err = %#v, want Msg 111 at the CREATE", err)
+				}
+			} else if err != nil {
+				t.Errorf("ParseScript err = %v", err)
 			}
 		})
 	}

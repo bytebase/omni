@@ -47,8 +47,8 @@ func (engine) Split(script string) []analysis.Statement {
 }
 
 // Parse parses each non-empty segment and returns one statement per node it
-// holds, each carrying its segment. A syntax error is positioned in the
-// script.
+// holds, each carrying its segment and positioned in its text. A syntax error
+// is positioned in the script.
 func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	if err := parseBatches(script); err != nil {
 		return nil, err
@@ -58,24 +58,22 @@ func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 		if segment.Empty {
 			continue
 		}
-		statements, err := mssql.Parse(segment.Text)
+		list, err := parser.ParseStatement(segment.Text)
 		if err != nil {
 			return nil, segmentSyntaxError(script, segment, err)
 		}
-		for _, statement := range statements {
-			if statement.Empty() {
-				continue
-			}
-			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: statement.AST})
+		for _, node := range list.Items {
+			parsed = append(parsed, analysis.ParsedStatement{Statement: segment, Node: node})
 		}
 	}
 	return parsed, nil
 }
 
 // parseBatches parses whole each batch, the text between GO lines that the
-// driver sends as one request. SQL Server reads a procedure named without EXEC
-// as a call only as a batch's first statement, which every segment parsed
-// alone is, so `SELECT 1; my_proc;` passes segment by segment.
+// driver sends as one request, and holds it to where SQL Server lets each
+// statement stand (mssql.ParseScript): every segment parsed alone is its
+// batch's first, so `SELECT 1; my_proc;` and `SELECT 1; CREATE VIEW ...` pass
+// segment by segment.
 func parseBatches(script string) error {
 	batcher := NewBatcher(script)
 	for {
@@ -88,7 +86,7 @@ func parseBatches(script string) error {
 		}
 		batch := batcher.Batch()
 		if batch.Text != "" {
-			if _, parseErr := mssql.Parse(batch.Text); parseErr != nil {
+			if _, parseErr := mssql.ParseScript(batch.Text); parseErr != nil {
 				return segmentSyntaxError(script, analysis.Statement{Text: batch.Text, Start: batch.Start}, parseErr)
 			}
 		}
@@ -133,7 +131,7 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 
 // ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
-	statements, err := mssql.Parse(script)
+	statements, err := mssql.ParseScript(script)
 	if err != nil {
 		return false, false, err
 	}

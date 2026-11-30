@@ -150,11 +150,65 @@ func TestEngineReadsAGoBeforeALoneCarriageReturnAsAName(t *testing.T) {
 			t.Fatalf("Diagnose(%q) = %+v", script, diagnostics)
 		}
 	}
+	// Parse reads each segment as the script does, though one ends with GO.
+	for _, script := range []string{"SELECT 1\nGO\rSELECT 2", "SELECT 1\nGO SELECT 2"} {
+		parsed, err := Engine.Parse(script)
+		if err != nil || len(parsed) != 2 || parsed[0].Text != "SELECT 1\nGO" || parsed[0].Node.(*ast.SelectStmt).TargetList.Items[0].(*ast.ResTarget).Name != "GO" {
+			t.Fatalf("Engine.Parse(%q) = %+v, %v", script, parsed, err)
+		}
+	}
 	if _, err := parser.Parse("SELECT 1\nGO 2\rSELECT 2"); err == nil {
 		t.Fatal("Parse accepted GO 2 before a lone carriage return")
 	}
 	if list, err := parser.Parse("SELECT 1\nGO\r\r\nSELECT 2"); err != nil || len(list.Items) != 3 {
 		t.Fatalf("Parse = %v, %v", list, err)
+	}
+}
+
+// A statement after a procedure in its batch is the procedure's body, where
+// RETURN may take a value.
+func TestEngineParseReadsAStatementInItsBatch(t *testing.T) {
+	parsed, err := Engine.Parse("CREATE PROCEDURE p AS SELECT 1\nRETURN 1\nGO\nSELECT 2")
+	if err != nil || len(parsed) != 3 || parsed[1].Text != "\nRETURN 1" {
+		t.Fatalf("Parse = %+v, %v", parsed, err)
+	}
+	if loc := ast.NodeLoc(parsed[1].Node.(ast.Node)); loc != (ast.Loc{Start: 1, End: 9}) {
+		t.Fatalf("RETURN at %+v, want its place in its segment", loc)
+	}
+}
+
+// SQL Server refuses a view after another statement in its batch (Msg 111),
+// which Split still reads as two statements.
+func TestEngineRefusesAStatementThatMustBeginItsBatch(t *testing.T) {
+	script := "SELECT 1\nCREATE VIEW v AS SELECT 1 AS a"
+	message := "'CREATE VIEW' must be the first statement in a query batch."
+	_, err := Engine.Parse(script)
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || *syntaxErr != (analysis.SyntaxError{
+		Position:   analysis.Position{Line: 2, Column: 1},
+		Message:    "Syntax error at line 2: " + message,
+		RawMessage: message,
+	}) {
+		t.Fatalf("Parse err = %#v", err)
+	}
+	if diagnostics := Engine.Diagnose(script); len(diagnostics) != 1 || diagnostics[0].Start != (analysis.Position{Line: 2, Column: 1}) {
+		t.Fatalf("Diagnose = %+v", diagnostics)
+	}
+	if _, _, err := Engine.ValidateQuery(script); err == nil {
+		t.Fatal("ValidateQuery accepted")
+	}
+	if segments := Engine.Split(script); len(segments) != 2 || segments[1].Empty {
+		t.Fatalf("Split = %+v", segments)
+	}
+	separated := "SELECT 1\nGO\nCREATE VIEW v AS SELECT 1 AS a"
+	if parsed, err := Engine.Parse(separated); err != nil || len(parsed) != 2 {
+		t.Fatalf("Parse = %+v, %v", parsed, err)
+	}
+	if diagnostics := Engine.Diagnose(separated); len(diagnostics) != 0 {
+		t.Fatalf("Diagnose = %+v", diagnostics)
+	}
+	if _, _, err := Engine.ValidateQuery(separated); err != nil {
+		t.Fatal(err)
 	}
 }
 

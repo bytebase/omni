@@ -30,7 +30,7 @@ func Diagnose(statement string) *SyntaxError {
 		statement += ";"
 	}
 
-	_, err := mssql.Parse(statement)
+	_, err := mssql.ParseScript(statement)
 	if err == nil {
 		return nil
 	}

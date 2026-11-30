@@ -125,10 +125,10 @@ func TestNamingIdentifierNoKeyword(t *testing.T) {
 		},
 		{
 			name: "try block and while",
-			sql:  "BEGIN TRY CREATE TABLE [select] (id INT); END TRY BEGIN CATCH CREATE DATABASE [from]; END CATCH\nWHILE 1 = 0 CREATE SCHEMA [where];",
+			sql:  "BEGIN TRY CREATE TABLE [select] (id INT); END TRY BEGIN CATCH CREATE DATABASE [from]; END CATCH\nWHILE 1 = 0 CREATE INDEX [where] ON t (a);",
 			want: append(
 				keywords("BEGIN TRY CREATE TABLE [select] (id INT); END TRY BEGIN CATCH CREATE DATABASE [from]; END CATCH", "select", "from"),
-				keywords("WHILE 1 = 0 CREATE SCHEMA [where]", "where")...),
+				keywords("WHILE 1 = 0 CREATE INDEX [where] ON t (a)", "where")...),
 		},
 		{
 			name: "create schema elements",
