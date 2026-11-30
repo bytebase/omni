@@ -60,6 +60,12 @@ type Driver struct {
 // defaultDatabase is the database a Config with none connects to.
 const defaultDatabase = "postgres"
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them.
+func ExplainFormats() []string {
+	return []string{"TEXT", "JSON"}
+}
+
 // Open returns a driver for the server and database cfg names. Open does not
 // reach the server; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {

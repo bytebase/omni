@@ -32,7 +32,8 @@ type QueryOptions struct {
 	// Limit caps the rows a statement returns by rewriting it; 0 is no cap.
 	Limit int
 	// Explain runs each statement's plan instead of the statement, in
-	// ExplainFormat when the engine offers more than one.
+	// ExplainFormat when the engine offers more than one: one of the names
+	// its package's ExplainFormats returns.
 	Explain       bool
 	ExplainFormat string
 	// MaxResultBytes stops reading a statement's rows once their size

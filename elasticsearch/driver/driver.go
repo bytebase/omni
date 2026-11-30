@@ -107,6 +107,13 @@ type Driver struct {
 	transport *http.Transport
 }
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them. A search's profile is its
+// one plan, and it is JSON.
+func ExplainFormats() []string {
+	return []string{"JSON"}
+}
+
 // Open returns a driver for the endpoint cfg names. It does not reach the
 // endpoint; Ping does.
 func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error) {

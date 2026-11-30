@@ -179,6 +179,13 @@ type Driver struct {
 	instancePath string
 }
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them. Spanner states a plan only as
+// its JSON query plan.
+func ExplainFormats() []string {
+	return []string{"JSON"}
+}
+
 // Open returns a driver for the instance and database cfg names. It reads the
 // database's dialect and refuses a PostgreSQL-dialect database, and does not
 // otherwise reach the server; Ping does.

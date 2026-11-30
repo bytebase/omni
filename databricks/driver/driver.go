@@ -142,6 +142,12 @@ type Driver struct {
 	catalog     string
 }
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them.
+func ExplainFormats() []string {
+	return []string{"TEXT"}
+}
+
 // Open returns a driver for the workspace and catalog cfg names. It builds the
 // SDK client but does not reach the workspace; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {

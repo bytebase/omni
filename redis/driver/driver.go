@@ -139,6 +139,13 @@ type Driver struct {
 	databaseName string
 }
 
+// ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
+// plans in, in the order a caller offers them. It returns none: Session.Query
+// refuses Explain.
+func ExplainFormats() []string {
+	return nil
+}
+
 // Open returns a driver for the server cfg names. It does not reach the server;
 // Ping does.
 func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error) {
