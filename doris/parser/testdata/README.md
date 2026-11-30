@@ -21,7 +21,7 @@ a fresh server wrote the same file.
 | `DorisParser.g4`, every form of a keyword choice at every site, with near-misses | 592 | 592 | 0 | 0 |
 | `DorisLegacyParser.g4`, every form of a keyword choice at every site, with near-misses | 413 | 413 | 0 | 0 |
 
-Every row agrees: the 17,399 generated rows and the 375 `suite:` rows below.
+Every row agrees: the 17,399 generated rows and the 383 `suite:` rows below.
 #1461 closed the last 201 of them, the tails the grammar derives and omni read
 loosely: `INTERVAL 1 a` with a unit that is not one, `opt_partition`'s
 argument lists, the identifier set `nonReserved`, `EXPLAIN`'s table, function
@@ -59,9 +59,10 @@ scanner never makes (`../../testdata/tokens.tsv`).
 since (the `BUILD INDEX` partition forms, `SHOW ROUTINE LOAD WHERE`, the
 `* EXCEPT`, `QUALIFY` and `WITH RECURSIVE` forms `doris/analysis`'s span
 suite found, and the `SHOW ANALYZE`, `SHOW ROUTINE LOAD TASK` and `CREATE JOB`
-forms around the second pass's gaps), and `suite:comments` holds the 7 `//`
-and `#` lines Doris has no comment for, each judged by the same recording;
-all 375 agree. A statement
+forms around the second pass's gaps), and `suite:comments` holds 15 lines:
+the `//` and `#` Doris has no comment for, and the hints, nested comments and
+`--` comments that end where Doris ends them, each judged by the same
+recording; all 383 agree. A statement
 added to a suite is a row with `?` in both verdict cells, judged by a
 recording:
 

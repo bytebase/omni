@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -502,6 +503,28 @@ func TestHints_StartToken(t *testing.T) {
 	}
 }
 
+func TestHints_EndWhereTheirCommentEnds(t *testing.T) {
+	// A hint is a BRACKETED_COMMENT: a comment inside it nests, a quote or --
+	// inside it does not hide its */, and neither an error inside it nor the
+	// input ending inside it is reported.
+	for input, want := range map[string][]TokenKind{
+		"/*+ a /* b */ c */ d": {tokHintStart, tokIdent, tokIdent, tokHintEnd, tokIdent},
+		"/*+ a /*+ b */ */ c":  {tokHintStart, tokIdent, tokHintEnd, tokIdent},
+		"/*+ '*/ c":            {tokHintStart, tokInvalid, tokHintEnd, tokIdent},
+		"/*+ -- */ c":          {tokHintStart, tokHintEnd, tokIdent},
+		"/*+ a /* b */ c":      {tokHintStart, tokIdent, tokIdent},
+	} {
+		tokens, errs := Tokenize(input)
+		var got []TokenKind
+		for _, tok := range tokens[:len(tokens)-1] {
+			got = append(got, tok.Kind)
+		}
+		if !slices.Equal(got, want) || len(errs) != 0 {
+			t.Errorf("%q: got %v %v, want %v", input, got, errs, want)
+		}
+	}
+}
+
 // ---- 8. Hex/Bit literals ----------------------------------------------------
 
 func TestHexLiteral_Uppercase(t *testing.T) {
@@ -914,24 +937,15 @@ func TestKeywordToken_NonKeyword(t *testing.T) {
 	}
 }
 
-// ---- 13. MySQL-strict dash-dash --------------------------------------------
+// ---- 13. Dash-dash ----------------------------------------------------------
 
-func TestDashDash_NoSpaceShouldNotBeComment(t *testing.T) {
-	// "--5" is NOT a comment (no space/tab/newline after --), so it produces
-	// two minus tokens followed by an integer, not a skipped comment.
-	kinds := tokenizeKinds(t, "--5")
-	if len(kinds) == 0 {
-		t.Fatal("--5: expected tokens, got none (should not be treated as comment)")
-	}
-	// The integer 5 must appear somewhere in the token stream.
-	foundInt := false
-	for _, k := range kinds {
-		if k == tokInt {
-			foundInt = true
+func TestDashDash_LineCommentEnd(t *testing.T) {
+	// The pinned server reads SELECT 1 --1 as SELECT 1. A -- comment ends at a
+	// carriage return, and a backslash before a line feed continues it.
+	for input, want := range map[string][]TokenKind{"--5": nil, "-- x\r5": {tokInt}, "-- x\r\n5": {tokInt}, "-- x\\\n5": nil, "-- x\\\r\n5": {tokInt}} {
+		if got := tokenizeKinds(t, input); !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, want %v", input, got, want)
 		}
-	}
-	if !foundInt {
-		t.Errorf("--5: expected tokInt in output, got %v", kinds)
 	}
 }
 

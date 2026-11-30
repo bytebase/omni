@@ -116,6 +116,16 @@ func TestEngineRejectsAnUnterminatedHint(t *testing.T) {
 	}
 }
 
+// The pinned server dropped t after each script: a -- comment ends at a
+// carriage return.
+func TestEngineValidateQueryEndsALineCommentAtACarriageReturn(t *testing.T) {
+	for _, script := range []string{"SELECT 1 -- x\r; DROP TABLE t", "SELECT 1 --x\n; DROP TABLE t"} {
+		if readOnly, _, err := Engine.ValidateQuery(script); err != nil || readOnly {
+			t.Errorf("ValidateQuery(%q) = %v, %v, want a statement that is not read-only", script, readOnly, err)
+		}
+	}
+}
+
 func TestEngineExplainIgnoresFormatAndLimit(t *testing.T) {
 	for _, format := range []analysis.ExplainFormat{analysis.ExplainFormatDefault, analysis.ExplainFormatJSON} {
 		if got, err := Engine.Explain("SELECT 1", format); err != nil || got != "EXPLAIN SELECT 1" {

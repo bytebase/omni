@@ -13679,6 +13679,8 @@ accept	accept	engine	suite:comments	SELECT 1 /*+ '*/; SELECT 2; -- '*/
 accept	accept	engine	suite:comments	SELECT /*+ 'abc */ 1
 accept	accept	engine	suite:comments	SELECT 1 /*+ a /*+ b */
 accept	accept	engine	suite:comments	SELECT 1 /*+ x /* y */; SELECT 2
+accept	accept	engine	suite:comments	SELECT 1 --x FROM
+accept	accept	engine	suite:comments	SELECT 1 --1
 reject	reject	engine	suite:copy-into	COPY INTO t FROM @stage
 reject	reject	engine	suite:copy-into	COPY INTO t FROM 'stage/path'
 reject	reject	engine	suite:copy-into	COPY INTO t FROM @stage PROPERTIES ("k"="v")

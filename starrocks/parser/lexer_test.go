@@ -941,24 +941,15 @@ func TestKeywordToken_NonKeyword(t *testing.T) {
 	}
 }
 
-// ---- 13. MySQL-strict dash-dash --------------------------------------------
+// ---- 13. Dash-dash ----------------------------------------------------------
 
-func TestDashDash_NoSpaceShouldNotBeComment(t *testing.T) {
-	// "--5" is NOT a comment (no space/tab/newline after --), so it produces
-	// two minus tokens followed by an integer, not a skipped comment.
-	kinds := tokenizeKinds(t, "--5")
-	if len(kinds) == 0 {
-		t.Fatal("--5: expected tokens, got none (should not be treated as comment)")
-	}
-	// The integer 5 must appear somewhere in the token stream.
-	foundInt := false
-	for _, k := range kinds {
-		if k == tokInt {
-			foundInt = true
+func TestDashDash_LineCommentEnd(t *testing.T) {
+	// The pinned server reads SELECT 1 --1 as SELECT 1, and a -- comment ends
+	// at a carriage return.
+	for input, want := range map[string][]TokenKind{"--5": nil, "-- x\r5": {tokInt}, "-- x\r\n5": {tokInt}, "-- x\\\n5": {tokInt}} {
+		if got := tokenizeKinds(t, input); !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, want %v", input, got, want)
 		}
-	}
-	if !foundInt {
-		t.Errorf("--5: expected tokInt in output, got %v", kinds)
 	}
 }
 

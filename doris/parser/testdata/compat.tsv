@@ -17774,3 +17774,11 @@ reject	reject	engine	suite:comments	# x
 reject	reject	engine	suite:comments	CREATE TABLE t (a INT) # x
 accept	accept	engine	suite:comments	SELECT 1 -- x
 accept	accept	engine	suite:comments	SELECT 1 /* x */
+reject	reject	engine	suite:comments	SELECT 1 /*+ -- */ FROM
+accept	accept	engine	suite:comments	SELECT 1 /*+ '*/ , 2
+accept	accept	engine	suite:comments	SELECT 1 /*+ "*/ , 2
+reject	reject	engine	suite:comments	SELECT 1 /*+ '*/'
+accept	accept	engine	suite:comments	SELECT 1 /*+ a /*+ b */ FROM
+reject	reject	engine	suite:comments	SELECT 1 /*+ a /* b */ */ FROM
+accept	accept	engine	suite:comments	SELECT 1 /* a /* b */ */ */
+accept	accept	engine	suite:comments	SELECT 1 --x FROM
