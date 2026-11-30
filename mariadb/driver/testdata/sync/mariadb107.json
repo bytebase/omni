@@ -640,7 +640,7 @@
         },
         {
           "name": "fn_format_tag",
-          "definition": "CREATE FUNCTION `fn_format_tag`(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT) RETURNS varchar(64)\n    NO SQL\n    DETERMINISTIC\n    COMMENT 'formats a tag'\nBEGIN\n\tRETURN CONCAT(p_prefix, '-', p_id);\nEND",
+          "definition": "CREATE FUNCTION `fn_format_tag`(p_prefix VARCHAR(16) CHARSET utf8mb4, p_id BIGINT) RETURNS varchar(64) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci\n    NO SQL\n    DETERMINISTIC\n    COMMENT 'formats a tag'\nBEGIN\n\tRETURN CONCAT(p_prefix, '-', p_id);\nEND",
           "characterSetClient": "utf8mb4",
           "collationConnection": "utf8mb4_general_ci",
           "databaseCollation": "utf8mb4_general_ci",

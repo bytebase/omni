@@ -362,3 +362,37 @@ CREATE TABLE t_spatial (id INT PRIMARY KEY, position POINT NOT NULL, SPATIAL KEY
 		t.Errorf("restored OceanBase database differs from source (-source +restored):\n%s", diff)
 	}
 }
+
+// TestDumpRestoresQuotedBodies pins what information_schema reports
+// differently from SHOW CREATE: escaped CHECK clauses and trigger bodies, a
+// CHECK on a bare function call, a FULLTEXT parser, and a BIT default.
+func TestDumpRestoresQuotedBodies(t *testing.T) {
+	const setup = "CREATE TABLE t (\n" +
+		"\tid INT PRIMARY KEY,\n" +
+		"\tkind VARCHAR(10),\n" +
+		"\tdoc JSON,\n" +
+		"\tbody TEXT,\n" +
+		"\tflags BIT(4) DEFAULT b'101',\n" +
+		"\tFULLTEXT KEY ft_body (body) WITH PARSER ngram,\n" +
+		"\tCONSTRAINT chk_quote CHECK (kind <> 'it''s'),\n" +
+		"\tCONSTRAINT chk_backslash CHECK (kind <> 'a\\\\b'),\n" +
+		"\tCONSTRAINT chk_call CHECK (JSON_VALID(doc))\n" +
+		");\n\n" +
+		"CREATE TRIGGER trg_quote BEFORE INSERT ON t FOR EACH ROW SET NEW.kind = CONCAT(NEW.kind, 'it''s', 'a\\\\b', 'x\\'y');"
+	source, restored, err := dumpAndRestore(t, "omni_ob_quoted_roundtrip", setup)
+	if err != nil {
+		t.Fatalf("restoring OceanBase dump: %v", err)
+	}
+	tbl := source.Schemas[0].Tables[0]
+	if body := tbl.Triggers[0].Body; body != `SET NEW.kind = CONCAT(NEW.kind, 'it''s', 'a\\b', 'x\'y')` {
+		t.Errorf("trigger body = %q", body)
+	}
+	for _, idx := range tbl.Indexes {
+		if idx.Name == "ft_body" && idx.Parser != "ngram" {
+			t.Errorf("ft_body parser = %q, want ngram", idx.Parser)
+		}
+	}
+	if diff := restoreDiff(source, restored); diff != "" {
+		t.Errorf("restored OceanBase database differs from source (-source +restored):\n%s", diff)
+	}
+}

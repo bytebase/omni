@@ -14,6 +14,7 @@ import (
 
 	"github.com/bytebase/omni/driver"
 	mariadbast "github.com/bytebase/omni/mariadb/ast"
+	"github.com/bytebase/omni/mariadb/deparse"
 	mariadbparser "github.com/bytebase/omni/mariadb/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 	gomysql "github.com/go-sql-driver/mysql"
@@ -53,7 +54,7 @@ var (
 		return strings.Join(quoted, ", ")
 	}()
 
-	viewDefMatcher = regexp.MustCompile("CREATE ALGORITHM=(UNDEFINED|MERGE|TEMPTABLE) DEFINER=`([^`]+)`@`([^`]+)` SQL SECURITY (DEFINER|INVOKER) VIEW `([^`]+)`(?:\\.`([^`]+)`)?( \\(`(?:[^`]|``)+`(?:, ?`(?:[^`]|``)+`)*\\))? AS (?P<def>.+)")
+	viewDefMatcher = regexp.MustCompile("CREATE ALGORITHM=(UNDEFINED|MERGE|TEMPTABLE) DEFINER=`((?:[^`]|``)+)`@`((?:[^`]|``)+)` SQL SECURITY (DEFINER|INVOKER) VIEW `((?:[^`]|``)+)`(?:\\.`((?:[^`]|``)+)`)?( \\(`(?:[^`]|``)+`(?:, ?`(?:[^`]|``)+`)*\\))? AS (?P<def>.+)")
 
 	columnTypeCanonicalSynonyms = map[string]string{
 		"tinyint(4)":     "tinyint",
@@ -363,10 +364,10 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		for checkRows.Next() {
 			check := &metadatapb.CheckConstraintMetadata{}
 			var tableName string
+			// CHECK_CLAUSE is the SQL text SHOW CREATE TABLE writes, unlike MySQL's.
 			if err := checkRows.Scan(&tableName, &check.Name, &check.Expression); err != nil {
 				return nil, err
 			}
-			check.Expression = unescapeCheckClause(check.Expression)
 			checkMap[tableName] = append(checkMap[tableName], check)
 		}
 		if err := checkRows.Err(); err != nil {
@@ -684,7 +685,44 @@ func (d *Driver) getTriggerList(ctx context.Context, databaseName string) (map[s
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", triggersQuery, err)
 	}
+	_ = rows.Close()
+	for _, triggers := range triggerMap {
+		for _, trigger := range triggers {
+			// ACTION_STATEMENT unescapes the body's string literals: 'a\\b' reads
+			// back as 'a\b' (mariadb:11.4.13). SHOW CREATE TRIGGER keeps the
+			// statement as written, so a body that can hold a literal is read there.
+			if !strings.ContainsAny(trigger.Body, `'"\`) {
+				continue
+			}
+			body, err := d.showCreateTriggerBody(ctx, databaseName, trigger.Name)
+			if err != nil {
+				return nil, err
+			}
+			if body != "" {
+				trigger.Body = body
+			}
+		}
+	}
 	return triggerMap, nil
+}
+
+// showCreateTriggerBody returns the body of the trigger's original statement,
+// or "" when that statement does not parse.
+func (d *Driver) showCreateTriggerBody(ctx context.Context, databaseName, triggerName string) (string, error) {
+	query := fmt.Sprintf("SHOW CREATE TRIGGER %s.%s", quoteBacktick(databaseName), quoteBacktick(triggerName))
+	statement, err := d.showCreateColumn(ctx, query, "SQL Original Statement")
+	if err != nil {
+		return "", err
+	}
+	list, err := mariadbparser.Parse(statement)
+	if err != nil || list == nil || len(list.Items) != 1 {
+		return "", nil
+	}
+	stmt, ok := list.Items[0].(*mariadbast.CreateTriggerStmt)
+	if !ok {
+		return "", nil
+	}
+	return strings.TrimSpace(stmt.BodyText), nil
 }
 
 func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*metadatapb.FunctionMetadata, []*metadatapb.ProcedureMetadata, error) {
@@ -752,7 +790,7 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 				Comment:             r.comment,
 			})
 		} else {
-			def, err := d.getCreateFunctionStmt(ctx, databaseName, r.name)
+			def, err := d.getCreateFunctionStmt(ctx, databaseName, r.name, r.databaseCollate)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -770,7 +808,7 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 	return functions, procedures, nil
 }
 
-func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functionName string) (string, error) {
+func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functionName, databaseCollation string) (string, error) {
 	f, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE FUNCTION %s.%s", quoteBacktick(databaseName), quoteBacktick(functionName)), "Create Function")
 	if err != nil || f == "" {
 		return "", err
@@ -783,7 +821,7 @@ func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functi
 		}
 		f = "CREATE" + kind
 	}
-	return stripReturnsCharset(f), nil
+	return stripReturnsCharset(f, databaseCollation), nil
 }
 
 func (d *Driver) getCreateProcedureStmt(ctx context.Context, databaseName, procName string) (string, error) {
@@ -951,6 +989,11 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 		return nil, fmt.Errorf("failed to scan row: %w", err)
 	}
 	_ = rows.Close()
+	for _, partitions := range result {
+		for _, p := range partitions {
+			p.Comment = subpartitionedComment(p)
+		}
+	}
 
 	tableNames := make([]string, 0, len(result))
 	for tbl, parts := range result {
@@ -1006,6 +1049,23 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 		_ = showRows.Close()
 	}
 	return result, nil
+}
+
+// subpartitionedComment returns the comment of a partition. Each row of
+// information_schema.PARTITIONS is a subpartition of a subpartitioned table,
+// and MariaDB keeps a partition's COMMENT only as the comment of each of its
+// subpartitions that names none, so a partition has a comment of its own
+// only when all its subpartitions share one.
+func subpartitionedComment(p *metadatapb.TablePartitionMetadata) string {
+	if len(p.Subpartitions) == 0 {
+		return p.Comment
+	}
+	for _, sp := range p.Subpartitions[1:] {
+		if sp.Comment != p.Subpartitions[0].Comment {
+			return ""
+		}
+	}
+	return p.Subpartitions[0].Comment
 }
 
 // parseMariaDBPartitionClause reads the partitioning of a SHOW CREATE TABLE
@@ -1140,11 +1200,10 @@ func canonicalColumnTypeSynonym(columnType string) string {
 	return columnType
 }
 
-func unescapeCheckClause(clause string) string {
-	return strings.ReplaceAll(clause, `\'`, `'`)
-}
-
-func stripReturnsCharset(def string) string {
+// stripReturnsCharset drops the character set SHOW CREATE FUNCTION states for
+// a string return type, where the database's own collation gives it back: a
+// function created in the database without one returns the database's.
+func stripReturnsCharset(def, databaseCollation string) string {
 	returnsIdx := strings.Index(def, " RETURNS ")
 	if returnsIdx == -1 {
 		return def
@@ -1155,6 +1214,16 @@ func stripReturnsCharset(def string) string {
 	}
 	charsetIdx := strings.Index(def[returnsIdx:returnsIdx+lineEnd], " CHARSET ")
 	if charsetIdx == -1 {
+		return def
+	}
+	// The attribute reads "CHARSET cs COLLATE coll" (mariadb:11.4.13), or
+	// "CHARSET cs" when the collation is the character set's default.
+	attr := strings.Fields(def[returnsIdx+charsetIdx : returnsIdx+lineEnd])
+	collation := deparse.DefaultCollations[strings.ToLower(attr[1])]
+	if len(attr) >= 4 && strings.EqualFold(attr[2], "COLLATE") {
+		collation = attr[3]
+	}
+	if collation == "" || !strings.EqualFold(collation, databaseCollation) {
 		return def
 	}
 	return def[:returnsIdx+charsetIdx] + def[returnsIdx+lineEnd:]

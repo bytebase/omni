@@ -52,52 +52,122 @@ func TestDumpRestores(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := context.Background()
 	for _, role := range roles {
 		t.Run(role, func(t *testing.T) {
-			const dbName = "omni_dump_roundtrip"
-			d := openTestDriver(t, role, dbName)
-			execCorpus(t, d.db, string(corpus))
+			setup := string(corpus)
 			if role == "default" {
-				execCorpus(t, d.db, "CREATE SEQUENCE seq_typed AS INT UNSIGNED START WITH 7 MAXVALUE 4000000000;")
+				setup += "\n\nCREATE SEQUENCE seq_typed AS INT UNSIGNED START WITH 7 MAXVALUE 4000000000;"
 			}
-
-			source, err := d.SyncDatabase(ctx)
+			source, restored, err := dumpAndRestore(t, role, "omni_dump_roundtrip", setup)
 			if err != nil {
-				t.Fatal(err)
+				t.Fatalf("restoring dump on %s: %v", role, err)
 			}
-			var dumpBuf strings.Builder
-			if err := d.Dump(ctx, &dumpBuf, source); err != nil {
-				t.Fatal(err)
-			}
-
-			for _, stmt := range []string{
-				"DROP DATABASE " + quoteBacktick(dbName),
-				"CREATE DATABASE " + quoteBacktick(dbName),
-				"USE " + quoteBacktick(dbName),
-			} {
-				if _, err := d.db.ExecContext(ctx, stmt); err != nil {
-					t.Fatalf("%s: %v", stmt, err)
-				}
-			}
-			for _, stmt := range splitLikeMySQLClient(dumpBuf.String()) {
-				if _, err := d.db.ExecContext(ctx, stmt); err != nil {
-					t.Fatalf("restoring statement on %s:\n%s\nerr: %v", role, stmt, err)
-				}
-			}
-
-			restored, err := d.SyncDatabase(ctx)
-			if err != nil {
-				t.Fatal(err)
-			}
-			diff := cmp.Diff(source, restored, protocmp.Transform(),
-				protocmp.IgnoreFields(&metadatapb.TableMetadata{}, "data_size", "index_size", "data_free", "row_count"),
-			)
-			if diff != "" {
+			if diff := restoreDiff(source, restored); diff != "" {
 				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
 			}
 		})
 	}
+}
+
+// TestDumpRestoresQuotedBodiesAndCharsets pins what information_schema reports
+// differently from SHOW CREATE: escaped CHECK clauses and trigger bodies, a
+// function's RETURNS character set, subpartition comments, and a view whose
+// name holds a backtick.
+func TestDumpRestoresQuotedBodiesAndCharsets(t *testing.T) {
+	const setup = "CREATE TABLE t (\n" +
+		"\tid INT PRIMARY KEY,\n" +
+		"\tkind VARCHAR(10),\n" +
+		"\tdoc LONGTEXT,\n" +
+		"\tCONSTRAINT chk_quote CHECK (kind <> 'it''s'),\n" +
+		"\tCONSTRAINT chk_backslash CHECK (kind <> 'a\\\\b'),\n" +
+		"\tCONSTRAINT chk_call CHECK (JSON_VALID(doc))\n" +
+		");\n\n" +
+		"CREATE TABLE sp (id INT NOT NULL, d INT NOT NULL) PARTITION BY RANGE (d) SUBPARTITION BY KEY (id) (\n" +
+		"\tPARTITION p0 VALUES LESS THAN (10) COMMENT 'pc0' (SUBPARTITION s0, SUBPARTITION s1 COMMENT 's1c'),\n" +
+		"\tPARTITION p1 VALUES LESS THAN MAXVALUE (SUBPARTITION s2 COMMENT 's2c', SUBPARTITION s3)\n" +
+		");\n\n" +
+		"CREATE TRIGGER trg_quote BEFORE INSERT ON t FOR EACH ROW SET NEW.kind = CONCAT(NEW.kind, 'a\\\\b', 'it\\'s');\n\n" +
+		"CREATE FUNCTION fn_latin() RETURNS VARCHAR(10) CHARSET latin1 DETERMINISTIC RETURN 'a';\n\n" +
+		"CREATE FUNCTION fn_bin() RETURNS VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_bin DETERMINISTIC RETURN 'a';\n\n" +
+		"CREATE VIEW `v ``q``` AS SELECT id FROM t;"
+	for _, role := range roles {
+		t.Run(role, func(t *testing.T) {
+			source, restored, err := dumpAndRestore(t, role, "omni_sync_quoted_roundtrip", setup)
+			if err != nil {
+				t.Fatalf("restoring dump on %s: %v", role, err)
+			}
+			schema := source.Schemas[0]
+			tables := map[string]*metadatapb.TableMetadata{}
+			for _, tbl := range schema.Tables {
+				tables[tbl.Name] = tbl
+			}
+			if v := schema.Views[0]; strings.Contains(v.Definition, "omni_sync_quoted_roundtrip") {
+				t.Errorf("view %s keeps its database qualifier: %s", v.Name, v.Definition)
+			}
+			if body := tables["t"].Triggers[0].Body; body != `SET NEW.kind = CONCAT(NEW.kind, 'a\\b', 'it\'s')` {
+				t.Errorf("trigger body = %q", body)
+			}
+			for _, check := range tables["t"].CheckConstraints {
+				if check.Name == "chk_quote" && check.Expression != "`kind` <> 'it\\'s'" {
+					t.Errorf("chk_quote = %q", check.Expression)
+				}
+			}
+			for _, fn := range schema.Functions {
+				if want := map[string]string{"fn_latin": "CHARSET latin1", "fn_bin": "COLLATE utf8mb4_bin"}[fn.Name]; !strings.Contains(fn.Definition, want) {
+					t.Errorf("function %s lost its RETURNS %s: %s", fn.Name, want, fn.Definition)
+				}
+			}
+			if p := tables["sp"].Partitions; p[0].Comment != "" || p[0].Subpartitions[0].Comment != "pc0" {
+				t.Errorf("sp partitions = %+v", p)
+			}
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
+			}
+		})
+	}
+}
+
+func restoreDiff(source, restored *metadatapb.DatabaseSchemaMetadata) string {
+	return cmp.Diff(source, restored, protocmp.Transform(),
+		protocmp.IgnoreFields(&metadatapb.TableMetadata{}, "data_size", "index_size", "data_free", "row_count"),
+	)
+}
+
+func dumpAndRestore(t *testing.T, role, dbName, setup string) (*metadatapb.DatabaseSchemaMetadata, *metadatapb.DatabaseSchemaMetadata, error) {
+	t.Helper()
+	ctx := context.Background()
+	d := openTestDriver(t, role, dbName)
+	execCorpus(t, d.db, setup)
+
+	source, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dumpBuf strings.Builder
+	if err := d.Dump(ctx, &dumpBuf, source); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, stmt := range []string{
+		"DROP DATABASE " + quoteBacktick(dbName),
+		"CREATE DATABASE " + quoteBacktick(dbName),
+		"USE " + quoteBacktick(dbName),
+	} {
+		if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	for _, stmt := range splitLikeMySQLClient(dumpBuf.String()) {
+		if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+			return source, nil, err
+		}
+	}
+
+	restored, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return source, restored, nil
 }
 
 func splitLikeMySQLClient(script string) []string {
