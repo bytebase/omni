@@ -33,18 +33,24 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to get databases: %w", err)
 	}
-	var userDatabases []*metadatapb.DatabaseSchemaMetadata
-	for _, database := range databases {
-		if pganalysis.IsSystemDatabase(database.Name) {
-			continue
-		}
-		userDatabases = append(userDatabases, database)
-	}
 	return &driver.Instance{
 		Version:   version,
-		Databases: userDatabases,
+		Databases: userDatabases(databases, d.neon),
 		Roles:     roles,
 	}, nil
+}
+
+// userDatabases leaves out the system databases, and on Neon the postgres
+// database, which other servers commonly hold application schemas in.
+func userDatabases(databases []*metadatapb.DatabaseSchemaMetadata, neon bool) []*metadatapb.DatabaseSchemaMetadata {
+	var user []*metadatapb.DatabaseSchemaMetadata
+	for _, database := range databases {
+		if pganalysis.IsSystemDatabase(database.Name) || (neon && database.Name == "postgres") {
+			continue
+		}
+		user = append(user, database)
+	}
+	return user
 }
 
 // SyncDatabase reads the schema of the database the driver is connected to.

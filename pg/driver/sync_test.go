@@ -809,3 +809,20 @@ CREATE TABLE app.clock (
 		t.Errorf("the synced schema migrates to its own DDL with:\n%s", plan.SQL())
 	}
 }
+
+func TestUserDatabases(t *testing.T) {
+	databases := []*metadatapb.DatabaseSchemaMetadata{{Name: "template0"}, {Name: "template1"}, {Name: "postgres"}, {Name: "appdb"}}
+	names := func(neon bool) []string {
+		var got []string
+		for _, database := range userDatabases(databases, neon) {
+			got = append(got, database.Name)
+		}
+		return got
+	}
+	if got := names(false); !slices.Equal(got, []string{"postgres", "appdb"}) {
+		t.Errorf("userDatabases = %v", got)
+	}
+	if got := names(true); !slices.Equal(got, []string{"appdb"}) {
+		t.Errorf("userDatabases on Neon = %v", got)
+	}
+}

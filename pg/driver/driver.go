@@ -40,6 +40,9 @@ type Options struct {
 	// PostgreSQL refuses a non-superuser (GRANT, CREATE EXTENSION, CREATE
 	// EVENT TRIGGER, COMMENT ON EXTENSION/EVENT TRIGGER).
 	TenantMode bool
+	// Neon marks a Neon server, which reserves the postgres database for the
+	// service, so SyncInstance leaves it out.
+	Neon bool
 }
 
 // Driver is an open PostgreSQL driver: a pool of connections to one
@@ -49,6 +52,7 @@ type Driver struct {
 	databaseName  string
 	engineVersion string
 	tenantMode    bool
+	neon          bool
 
 	noticesMu sync.Mutex
 	notices   map[*pgconn.PgConn]*[]driver.Message
@@ -72,6 +76,7 @@ func Open(ctx context.Context, cfg driver.Config, opts ...Options) (*Driver, err
 		databaseName:  pgxConfig.Database,
 		engineVersion: cfg.EngineVersion,
 		tenantMode:    opt.TenantMode,
+		neon:          opt.Neon,
 		notices:       make(map[*pgconn.PgConn]*[]driver.Message),
 	}
 	pgxConfig.OnNotice = d.onNotice
@@ -272,6 +277,17 @@ func DatabaseOwner(ctx context.Context, session driver.Session) (string, error) 
 		return "", errors.New("failed to get database owner: unexpected result shape")
 	}
 	return results[0].Rows[0][0].String, nil
+}
+
+// OwnerRoleStatement returns the statement that switches a session to the
+// owner of session's current database, the role tenant mode runs statements
+// as. A transaction that rolls back undoes the switch.
+func OwnerRoleStatement(ctx context.Context, session driver.Session) (string, error) {
+	owner, err := DatabaseOwner(ctx, session)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("SET SESSION ROLE %s;", quoteIdent(owner)), nil
 }
 
 // CurrentUser returns the session's effective role (CURRENT_USER).
