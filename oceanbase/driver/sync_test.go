@@ -286,8 +286,8 @@ func TestSyncForeignKeyReferencedDatabase(t *testing.T) {
 }
 
 // TestTriggerBody pins the header ACTION_STATEMENT repeats. The pinned server's answers
-// cover a plain body and a BEGIN…END one; a quoted name, and a body that holds the header's
-// own words, pin the scan.
+// cover a plain body, a BEGIN…END one and an order clause; a quoted name, a body that
+// holds the header's own words, and a label named like an order clause pin the scan.
 func TestTriggerBody(t *testing.T) {
 	for _, tc := range []struct {
 		name, statement, want string
@@ -311,6 +311,21 @@ func TestTriggerBody(t *testing.T) {
 			name:      "body holds the header's words",
 			statement: "TRIGGER t1 BEFORE UPDATE ON t FOR EACH ROW SET NEW.x = 'FOR EACH ROW'",
 			want:      "SET NEW.x = 'FOR EACH ROW'",
+		},
+		{
+			name:      "follows clause",
+			statement: "TRIGGER trg_2 BEFORE INSERT ON trg_t FOR EACH ROW FOLLOWS `trg 1` SET NEW.v = 2",
+			want:      "SET NEW.v = 2",
+		},
+		{
+			name:      "precedes clause",
+			statement: "TRIGGER trg_0 BEFORE INSERT ON trg_t FOR EACH ROW precedes trg_1 SET NEW.v = 0",
+			want:      "SET NEW.v = 0",
+		},
+		{
+			name:      "label named follows",
+			statement: "TRIGGER trg_l BEFORE UPDATE ON trg_t FOR EACH ROW follows: BEGIN SET NEW.v = 3; END follows",
+			want:      "follows: BEGIN SET NEW.v = 3; END follows",
 		},
 		{
 			name:      "already a body",

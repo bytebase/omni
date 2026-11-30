@@ -141,12 +141,10 @@ CREATE TABLE `p_sub` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 /*!50100 PARTITION BY RANGE (`a`)
 SUBPARTITION BY HASH (`b`)
-(PARTITION `p0` VALUES LESS THAN (10) ENGINE=InnoDB
- (SUBPARTITION `p0sp0` ENGINE=InnoDB,
-  SUBPARTITION `p0sp1` ENGINE=InnoDB),
- PARTITION `p1` VALUES LESS THAN (20) ENGINE=InnoDB
- (SUBPARTITION `p1sp0` ENGINE=InnoDB,
-  SUBPARTITION `p1sp1` ENGINE=InnoDB)) */;
+SUBPARTITION TEMPLATE (SUBPARTITION `p0` ENGINE=InnoDB,
+ SUBPARTITION `p1` ENGINE=InnoDB)
+(PARTITION `p0` VALUES LESS THAN (10) ENGINE=InnoDB,
+ PARTITION `p1` VALUES LESS THAN (20) ENGINE=InnoDB) */;
 
 --
 -- Table structure for `p_sub_named`
@@ -162,6 +160,36 @@ SUBPARTITION BY RANGE (`b`)
   SUBPARTITION `s1` VALUES LESS THAN MAXVALUE ENGINE=InnoDB),
  PARTITION `p1` VALUES IN (2) ENGINE=InnoDB
  (SUBPARTITION `s2` VALUES LESS THAN MAXVALUE ENGINE=InnoDB)) */;
+
+--
+-- Table structure for `p_sub_template`
+--
+CREATE TABLE `p_sub_template` (
+  `a` int DEFAULT NULL,
+  `b` int DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+/*!50100 PARTITION BY RANGE (`a`)
+SUBPARTITION BY LIST (`b`)
+SUBPARTITION TEMPLATE (SUBPARTITION `s0` VALUES IN (1) ENGINE=InnoDB,
+ SUBPARTITION `s1` VALUES IN (DEFAULT) ENGINE=InnoDB)
+(PARTITION `p0` VALUES LESS THAN (10) ENGINE=InnoDB,
+ PARTITION `p1` VALUES LESS THAN (20) ENGINE=InnoDB) */;
+
+--
+-- Table structure for `t_column_facts`
+--
+CREATE TABLE `t_column_facts` (
+  `id` int NOT NULL,
+  `n` int DEFAULT ((1 + 1)),
+  `tag` varchar(20) DEFAULT (CONCAT('a','b')),
+  `literal` varchar(20) DEFAULT '(1 + 1)',
+  `secret` int DEFAULT NULL /*!80023 INVISIBLE */,
+  `j` json,
+  PRIMARY KEY (`id`),
+  KEY `k_lead_tags` (`n`, (json_query(`j`,'$.ids' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch)), `tag`),
+  KEY `k_tags` ((json_query(`j`,'$.tags' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch))),
+  CONSTRAINT `chk_literal` CHECK ((`literal` <> 'it\'s') and (not((`literal` like '%\\_%' escape '\\'))))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Table structure for `ext_feed`
@@ -258,6 +286,15 @@ END;;
 DELIMITER ;
 
 --
+-- Event structure for `ev_cleanup`
+--
+SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
+SET time_zone = DEFAULT;
+DELIMITER ;;
+CREATE EVENT `ev_cleanup` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN DELETE FROM orders WHERE total < 0;DELETE FROM accounts WHERE status = 'closed'; END;;
+DELIMITER ;
+
+--
 -- Event structure for `ev_daily_check`
 --
 SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
@@ -273,6 +310,19 @@ SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_D
 SET time_zone = DEFAULT;
 DELIMITER ;;
 CREATE EVENT `ev_once` ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE COMMENT 'owner''s \\new once' DO DELETE FROM orders;;
+DELIMITER ;
+
+--
+-- Trigger structure for `trg_orders_bi_first`
+--
+SET character_set_client = utf8mb4;
+SET character_set_results = utf8mb4;
+SET collation_connection = utf8mb4_general_ci;
+SET sql_mode = 'STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER';
+DELIMITER ;;
+CREATE TRIGGER `trg_orders_bi_first`
+BEFORE INSERT ON `orders` FOR EACH ROW
+SET NEW.total = NEW.total + 0;;
 DELIMITER ;
 
 --

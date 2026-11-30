@@ -56,6 +56,22 @@
 | CREATE TABLE p_auto (a INT PRIMARY KEY) PARTITION BY RANGE () SIZE ('128MB');
 < ok 0 0
 > exec
+| CREATE TABLE p_sub_template (a INT, b INT) PARTITION BY RANGE (a) SUBPARTITION BY LIST (b) SUBPARTITION TEMPLATE (SUBPARTITION s0 VALUES IN (1), SUBPARTITION s1 VALUES IN (DEFAULT)) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20));
+< ok 0 0
+> exec
+| CREATE TABLE t_column_facts (
+| 	id INT PRIMARY KEY,
+| 	n INT DEFAULT ((1 + 1)),
+| 	tag VARCHAR(20) DEFAULT (CONCAT('a', 'b')),
+| 	literal VARCHAR(20) DEFAULT '(1 + 1)',
+| 	secret INT INVISIBLE,
+| 	j JSON,
+| 	KEY k_tags ((CAST(j->'$.tags' AS UNSIGNED ARRAY))),
+| 	KEY k_lead_tags (n, (CAST(j->'$.ids' AS UNSIGNED ARRAY)), tag),
+| 	CONSTRAINT chk_literal CHECK (literal <> 'it''s' AND literal NOT LIKE '%\\_%')
+| );
+< ok 0 0
+> exec
 | CREATE EXTERNAL TABLE ext_feed (c1 INT, c2 VARCHAR(10) COMMENT 'owner''s note') LOCATION = '/tmp' PATTERN = '.*[.]csv' AUTO_REFRESH = IMMEDIATE FORMAT = (TYPE = 'CSV');
 < ok 0 0
 > exec
@@ -99,7 +115,13 @@
 | CREATE TRIGGER trg_orders_bi BEFORE INSERT ON orders FOR EACH ROW BEGIN IF NEW.total < 0 THEN SET NEW.total = 0; END IF; END;
 < ok 0 0
 > exec
+| CREATE TRIGGER trg_orders_bi_first BEFORE INSERT ON orders FOR EACH ROW PRECEDES trg_orders_bi SET NEW.total = NEW.total + 0;
+< ok 0 0
+> exec
 | CREATE EVENT ev_daily_check ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE DO DELETE FROM orders WHERE total < 0;
+< ok 0 0
+> exec
+| CREATE EVENT ev_cleanup ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE DO BEGIN DELETE FROM orders WHERE total < 0; DELETE FROM accounts WHERE status = 'closed'; END;
 < ok 0 0
 > exec
 | CREATE EVENT ev_once ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE ENABLE COMMENT 'owner''s \\new once' DO DELETE FROM orders;
@@ -276,7 +298,171 @@
 |
 < row
 : bytes
-| __mv_container_0000000000000001
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| n
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| SYS_NC_mvi_24
+: bytes
+| A
+: int64 -1
+: bytes
+| json_query(`j`,'$.ids' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch)
+: uint64 2
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| tag
+: bytes
+| A
+: int64 -1
+: null
+: uint64 3
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 4
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| __doc_id_0000000000000001
+: bytes
+| A
+: int64 -1
+: null
+: uint64 5
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_tags
+: bytes
+| SYS_NC_mvi_22
+: bytes
+| A
+: int64 -1
+: bytes
+| json_query(`j`,'$.tags' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch)
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_tags
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 2
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_tags
+: bytes
+| __doc_id_0000000000000001
+: bytes
+| A
+: int64 -1
+: null
+: uint64 3
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
+| __mv_container_0000000000000002
 : bytes
 | idx_mv_email
 : bytes
@@ -1107,6 +1293,185 @@
 : null
 < row
 : bytes
+| p_sub_template
+: bytes
+| a
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| p_sub_template
+: bytes
+| b
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| n
+: uint64 2
+: bytes
+| '(1 + 1)'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| tag
+: uint64 3
+: bytes
+| 'CONCAT(\'a\',\'b\')'
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| literal
+: uint64 4
+: bytes
+| '(1 + 1)'
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| secret
+: uint64 5
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+| INVISIBLE
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| j
+: uint64 6
+: null
+: bytes
+| YES
+: bytes
+| json
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
 | v_mv_emails
 : bytes
 | email
@@ -1217,7 +1582,7 @@
 : null
 < row
 : bytes
-| __mv_container_0000000000000001
+| __mv_container_0000000000000002
 : bytes
 | id
 : uint64 1
@@ -1239,7 +1604,7 @@
 : null
 < row
 : bytes
-| __mv_container_0000000000000001
+| __mv_container_0000000000000002
 : bytes
 | email
 : uint64 2
@@ -1261,7 +1626,7 @@
 : null
 < row
 : bytes
-| __mv_container_0000000000000002
+| __mv_container_0000000000000003
 : bytes
 | acct_id
 : uint64 1
@@ -1302,6 +1667,15 @@
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "CHECK_CLAUSE" "TEXT" "string"
 < column "ENFORCED" "VARCHAR"
+< row
+: bytes
+| t_column_facts
+: bytes
+| chk_literal
+: bytes
+| ((`literal` <> 'it\'s') and (not((`literal` like '%\\_%' escape '\\'))))
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -1437,6 +1811,23 @@
 < column "COLLATION_CONNECTION" "VARCHAR" "string"
 < row
 : bytes
+| trg_orders_bi_first
+: bytes
+| orders
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| TRIGGER trg_orders_bi_first BEFORE INSERT ON orders FOR EACH ROW PRECEDES trg_orders_bi SET NEW.total = NEW.total + 0
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
 | trg_orders_bi
 : bytes
 | orders
@@ -1487,6 +1878,33 @@
 < column "IFNULL(TIME_ZONE, '')" "VARCHAR"
 < column "IFNULL(SQL_MODE, '')" "TEXT"
 < column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+< row
+: bytes
+| ev_cleanup
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| DELETE FROM orders WHERE total < 0;DELETE FROM accounts WHERE status = 'closed';
 < row
 : bytes
 | ev_daily_check
@@ -1996,6 +2414,90 @@
 | 2
 : bytes
 | MAXVALUE
+: bytes
+|
+< row
+: bytes
+| p_sub_template
+: bytes
+| p0
+: bytes
+| p0ss0
+: bytes
+| RANGE
+: bytes
+| LIST
+: bytes
+| `a`
+: bytes
+| `b`
+: bytes
+| 10
+: bytes
+| 1
+: bytes
+|
+< row
+: bytes
+| p_sub_template
+: bytes
+| p0
+: bytes
+| p0ss1
+: bytes
+| RANGE
+: bytes
+| LIST
+: bytes
+| `a`
+: bytes
+| `b`
+: bytes
+| 10
+: bytes
+| DEFAULT
+: bytes
+|
+< row
+: bytes
+| p_sub_template
+: bytes
+| p1
+: bytes
+| p1ss0
+: bytes
+| RANGE
+: bytes
+| LIST
+: bytes
+| `a`
+: bytes
+| `b`
+: bytes
+| 20
+: bytes
+| 1
+: bytes
+|
+< row
+: bytes
+| p_sub_template
+: bytes
+| p1
+: bytes
+| p1ss1
+: bytes
+| RANGE
+: bytes
+| LIST
+: bytes
+| `a`
+: bytes
+| `b`
+: bytes
+| 20
+: bytes
+| DEFAULT
 : bytes
 |
 > query
@@ -2460,6 +2962,52 @@
 | utf8mb4
 < row
 : bytes
+| p_sub_template
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| t_column_facts
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | v_mv_emails
 : bytes
 | VIEW
@@ -2552,7 +3100,7 @@
 | utf8mb4
 < row
 : bytes
-| __mv_container_0000000000000001
+| __mv_container_0000000000000002
 : bytes
 | BASE TABLE
 : bytes
@@ -2575,7 +3123,7 @@
 | utf8mb4
 < row
 : bytes
-| __mv_container_0000000000000002
+| __mv_container_0000000000000003
 : bytes
 | BASE TABLE
 : bytes
@@ -2632,14 +3180,14 @@
 : bytes
 | mv_accounts
 : bytes
-| __mv_container_0000000000000001
+| __mv_container_0000000000000002
 : bytes
 | select `omni_dump_roundtrip`.`accounts`.`id` AS `id`,`omni_dump_roundtrip`.`accounts`.`email` AS `email` from `omni_dump_roundtrip`.`accounts`
 < row
 : bytes
 | mv_open_accounts
 : bytes
-| __mv_container_0000000000000002
+| __mv_container_0000000000000003
 : bytes
 | select `omni_dump_roundtrip`.`v_open_accounts`.`acct_id` AS `acct_id` from `omni_dump_roundtrip`.`v_open_accounts`
 > query
@@ -2844,6 +3392,45 @@
 | partition `p1` values in (2) (
 | subpartition `s2` values less than (MAXVALUE)))
 > query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`p_sub_template`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| p_sub_template
+: bytes
+| CREATE TABLE `p_sub_template` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+|  partition by range(`a`) subpartition by list(`b`) subpartition template (
+| subpartition `s0` values in (1),
+| subpartition `s1` values in (DEFAULT))
+| (partition `p0` values less than (10),
+| partition `p1` values less than (20))
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`t_column_facts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t_column_facts
+: bytes
+| CREATE TABLE `t_column_facts` (
+|   `id` int(11) NOT NULL,
+|   `n` int(11) DEFAULT ((1 + 1)),
+|   `tag` varchar(20) DEFAULT (CONCAT('a','b')),
+|   `literal` varchar(20) DEFAULT '(1 + 1)',
+|   `secret` int(11) INVISIBLE DEFAULT NULL,
+|   `j` json DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   INDEX `k_tags` ((json_query(`j`,'$.tags' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch))) BLOCK_SIZE 16384,
+|   INDEX `k_lead_tags` (`n`, (json_query(`j`,'$.ids' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch)), `tag`) BLOCK_SIZE 16384,
+|   CONSTRAINT `chk_literal` CHECK (((`literal` <> 'it\'s') and (not((`literal` like '%\\_%' escape '\\')))))
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -3017,12 +3604,10 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 | /*!50100 PARTITION BY RANGE (`a`)
 | SUBPARTITION BY HASH (`b`)
-| (PARTITION `p0` VALUES LESS THAN (10) ENGINE=InnoDB
-|  (SUBPARTITION `p0sp0` ENGINE=InnoDB,
-|   SUBPARTITION `p0sp1` ENGINE=InnoDB),
-|  PARTITION `p1` VALUES LESS THAN (20) ENGINE=InnoDB
-|  (SUBPARTITION `p1sp0` ENGINE=InnoDB,
-|   SUBPARTITION `p1sp1` ENGINE=InnoDB)) */
+| SUBPARTITION TEMPLATE (SUBPARTITION `p0` ENGINE=InnoDB,
+|  SUBPARTITION `p1` ENGINE=InnoDB)
+| (PARTITION `p0` VALUES LESS THAN (10) ENGINE=InnoDB,
+|  PARTITION `p1` VALUES LESS THAN (20) ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `p_sub_named` (
@@ -3036,6 +3621,32 @@
 |   SUBPARTITION `s1` VALUES LESS THAN MAXVALUE ENGINE=InnoDB),
 |  PARTITION `p1` VALUES IN (2) ENGINE=InnoDB
 |  (SUBPARTITION `s2` VALUES LESS THAN MAXVALUE ENGINE=InnoDB)) */
+< ok 0 0
+> exec
+| CREATE TABLE `p_sub_template` (
+|   `a` int DEFAULT NULL,
+|   `b` int DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+| /*!50100 PARTITION BY RANGE (`a`)
+| SUBPARTITION BY LIST (`b`)
+| SUBPARTITION TEMPLATE (SUBPARTITION `s0` VALUES IN (1) ENGINE=InnoDB,
+|  SUBPARTITION `s1` VALUES IN (DEFAULT) ENGINE=InnoDB)
+| (PARTITION `p0` VALUES LESS THAN (10) ENGINE=InnoDB,
+|  PARTITION `p1` VALUES LESS THAN (20) ENGINE=InnoDB) */
+< ok 0 0
+> exec
+| CREATE TABLE `t_column_facts` (
+|   `id` int NOT NULL,
+|   `n` int DEFAULT ((1 + 1)),
+|   `tag` varchar(20) DEFAULT (CONCAT('a','b')),
+|   `literal` varchar(20) DEFAULT '(1 + 1)',
+|   `secret` int DEFAULT NULL /*!80023 INVISIBLE */,
+|   `j` json,
+|   PRIMARY KEY (`id`),
+|   KEY `k_lead_tags` (`n`, (json_query(`j`,'$.ids' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch)), `tag`),
+|   KEY `k_tags` ((json_query(`j`,'$.tags' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch))),
+|   CONSTRAINT `chk_literal` CHECK ((`literal` <> 'it\'s') and (not((`literal` like '%\\_%' escape '\\'))))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
 | CREATE EXTERNAL TABLE `ext_feed` (
@@ -3141,6 +3752,15 @@
 | SET time_zone = DEFAULT
 < ok 0 0
 > exec
+| CREATE EVENT `ev_cleanup` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN DELETE FROM orders WHERE total < 0;DELETE FROM accounts WHERE status = 'closed'; END
+< ok 0 0
+> exec
+| SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION'
+< ok 0 0
+> exec
+| SET time_zone = DEFAULT
+< ok 0 0
+> exec
 | CREATE EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 < ok 0 0
 > exec
@@ -3151,6 +3771,23 @@
 < ok 0 0
 > exec
 | CREATE EVENT `ev_once` ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE COMMENT 'owner''s \\new once' DO DELETE FROM orders
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER'
+< ok 0 0
+> exec
+| CREATE TRIGGER `trg_orders_bi_first`
+| BEFORE INSERT ON `orders` FOR EACH ROW
+| SET NEW.total = NEW.total + 0
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -3341,7 +3978,171 @@
 |
 < row
 : bytes
-| __mv_container_0000000000000003
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| n
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| SYS_NC_mvi_22
+: bytes
+| A
+: int64 -1
+: bytes
+| json_query(`j`,'$.ids' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch)
+: uint64 2
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| tag
+: bytes
+| A
+: int64 -1
+: null
+: uint64 3
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 4
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_lead_tags
+: bytes
+| __doc_id_0000000000000004
+: bytes
+| A
+: int64 -1
+: null
+: uint64 5
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_tags
+: bytes
+| SYS_NC_mvi_24
+: bytes
+| A
+: int64 -1
+: bytes
+| json_query(`j`,'$.tags' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch)
+: uint64 1
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_tags
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 2
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| k_tags
+: bytes
+| __doc_id_0000000000000004
+: bytes
+| A
+: int64 -1
+: null
+: uint64 3
+: bytes
+| BTREE
+: int64 1
+: int64 1
+: bytes
+|
+< row
+: bytes
+| t_column_facts
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: uint64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
+| __mv_container_0000000000000005
 : bytes
 | idx_mv_email
 : bytes
@@ -4172,6 +4973,185 @@
 : null
 < row
 : bytes
+| p_sub_template
+: bytes
+| a
+: uint64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| p_sub_template
+: bytes
+| b
+: uint64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| n
+: uint64 2
+: bytes
+| '(1 + 1)'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| tag
+: uint64 3
+: bytes
+| 'CONCAT(\'a\',\'b\')'
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| literal
+: uint64 4
+: bytes
+| '(1 + 1)'
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| secret
+: uint64 5
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+| INVISIBLE
+: null
+< row
+: bytes
+| t_column_facts
+: bytes
+| j
+: uint64 6
+: null
+: bytes
+| YES
+: bytes
+| json
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
+< row
+: bytes
 | v_mv_emails
 : bytes
 | email
@@ -4282,7 +5262,7 @@
 : null
 < row
 : bytes
-| __mv_container_0000000000000003
+| __mv_container_0000000000000005
 : bytes
 | id
 : uint64 1
@@ -4304,7 +5284,7 @@
 : null
 < row
 : bytes
-| __mv_container_0000000000000003
+| __mv_container_0000000000000005
 : bytes
 | email
 : uint64 2
@@ -4326,7 +5306,7 @@
 : null
 < row
 : bytes
-| __mv_container_0000000000000004
+| __mv_container_0000000000000006
 : bytes
 | acct_id
 : uint64 1
@@ -4367,6 +5347,15 @@
 < column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "CHECK_CLAUSE" "TEXT" "string"
 < column "ENFORCED" "VARCHAR"
+< row
+: bytes
+| t_column_facts
+: bytes
+| chk_literal
+: bytes
+| ((`literal` <> 'it\'s') and (not((`literal` like '%\\_%' escape '\\'))))
+: bytes
+| YES
 > query
 |
 | 		SELECT
@@ -4502,6 +5491,25 @@
 < column "COLLATION_CONNECTION" "VARCHAR" "string"
 < row
 : bytes
+| trg_orders_bi_first
+: bytes
+| orders
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| TRIGGER `trg_orders_bi_first`
+| BEFORE INSERT ON `orders` FOR EACH ROW
+| SET NEW.total = NEW.total + 0
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
 | trg_orders_bi
 : bytes
 | orders
@@ -4554,6 +5562,33 @@
 < column "IFNULL(TIME_ZONE, '')" "VARCHAR"
 < column "IFNULL(SQL_MODE, '')" "TEXT"
 < column "IFNULL(EVENT_DEFINITION, '')" "TEXT"
+< row
+: bytes
+| ev_cleanup
+: bytes
+| RECURRING
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| DELETE FROM orders WHERE total < 0;DELETE FROM accounts WHERE status = 'closed';
 < row
 : bytes
 | ev_daily_check
@@ -5065,6 +6100,90 @@
 | MAXVALUE
 : bytes
 |
+< row
+: bytes
+| p_sub_template
+: bytes
+| p0
+: bytes
+| p0ss0
+: bytes
+| RANGE
+: bytes
+| LIST
+: bytes
+| `a`
+: bytes
+| `b`
+: bytes
+| 10
+: bytes
+| 1
+: bytes
+|
+< row
+: bytes
+| p_sub_template
+: bytes
+| p0
+: bytes
+| p0ss1
+: bytes
+| RANGE
+: bytes
+| LIST
+: bytes
+| `a`
+: bytes
+| `b`
+: bytes
+| 10
+: bytes
+| DEFAULT
+: bytes
+|
+< row
+: bytes
+| p_sub_template
+: bytes
+| p1
+: bytes
+| p1ss0
+: bytes
+| RANGE
+: bytes
+| LIST
+: bytes
+| `a`
+: bytes
+| `b`
+: bytes
+| 20
+: bytes
+| 1
+: bytes
+|
+< row
+: bytes
+| p_sub_template
+: bytes
+| p1
+: bytes
+| p1ss1
+: bytes
+| RANGE
+: bytes
+| LIST
+: bytes
+| `a`
+: bytes
+| `b`
+: bytes
+| 20
+: bytes
+| DEFAULT
+: bytes
+|
 > query
 |
 | 		SELECT
@@ -5527,6 +6646,52 @@
 | utf8mb4
 < row
 : bytes
+| p_sub_template
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| t_column_facts
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | v_mv_emails
 : bytes
 | VIEW
@@ -5619,7 +6784,7 @@
 | utf8mb4
 < row
 : bytes
-| __mv_container_0000000000000003
+| __mv_container_0000000000000005
 : bytes
 | BASE TABLE
 : bytes
@@ -5642,7 +6807,7 @@
 | utf8mb4
 < row
 : bytes
-| __mv_container_0000000000000004
+| __mv_container_0000000000000006
 : bytes
 | BASE TABLE
 : bytes
@@ -5699,14 +6864,14 @@
 : bytes
 | mv_accounts
 : bytes
-| __mv_container_0000000000000003
+| __mv_container_0000000000000005
 : bytes
 | select `omni_dump_roundtrip_restored`.`accounts`.`id` AS `id`,`omni_dump_roundtrip_restored`.`accounts`.`email` AS `email` from `omni_dump_roundtrip_restored`.`accounts`
 < row
 : bytes
 | mv_open_accounts
 : bytes
-| __mv_container_0000000000000004
+| __mv_container_0000000000000006
 : bytes
 | select `omni_dump_roundtrip_restored`.`v_open_accounts`.`acct_id` AS `acct_id` from `omni_dump_roundtrip_restored`.`v_open_accounts`
 > query
@@ -5885,13 +7050,11 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-|  partition by range(`a`) subpartition by hash(`b`)
-| (partition `p0` values less than (10) (
-| subpartition `p0sp0`,
-| subpartition `p0sp1`),
-| partition `p1` values less than (20) (
-| subpartition `p1sp0`,
-| subpartition `p1sp1`))
+|  partition by range(`a`) subpartition by hash(`b`) subpartition template (
+| subpartition `p0`,
+| subpartition `p1`)
+| (partition `p0` values less than (10),
+| partition `p1` values less than (20))
 > query
 | SHOW CREATE TABLE `omni_dump_roundtrip_restored`.`p_sub_named`
 < result
@@ -5911,6 +7074,45 @@
 | subpartition `s1` values less than (MAXVALUE)),
 | partition `p1` values in (2) (
 | subpartition `s2` values less than (MAXVALUE)))
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip_restored`.`p_sub_template`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| p_sub_template
+: bytes
+| CREATE TABLE `p_sub_template` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
+|  partition by range(`a`) subpartition by list(`b`) subpartition template (
+| subpartition `s0` values in (1),
+| subpartition `s1` values in (DEFAULT))
+| (partition `p0` values less than (10),
+| partition `p1` values less than (20))
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip_restored`.`t_column_facts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
+< row
+: bytes
+| t_column_facts
+: bytes
+| CREATE TABLE `t_column_facts` (
+|   `id` int(11) NOT NULL,
+|   `n` int(11) DEFAULT ((1 + 1)),
+|   `tag` varchar(20) DEFAULT (CONCAT('a','b')),
+|   `literal` varchar(20) DEFAULT '(1 + 1)',
+|   `secret` int(11) INVISIBLE DEFAULT NULL,
+|   `j` json DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   INDEX `k_lead_tags` (`n`, (json_query(`j`,'$.ids' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch)), `tag`) BLOCK_SIZE 16384,
+|   INDEX `k_tags` ((json_query(`j`,'$.tags' RETURNING unsigned WITHOUT ARRAY WRAPPER asis error on error null on empty null on mismatch))) BLOCK_SIZE 16384,
+|   CONSTRAINT `chk_literal` CHECK (((`literal` <> 'it\'s') and (not((`literal` like '%\\_%' escape '\\')))))
+| ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
 > query
 |
 | 		SELECT

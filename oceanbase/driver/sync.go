@@ -379,7 +379,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 			v := uint32(srid.Int64)
 			column.Srid = &v
 		}
-		if stockMySQL && isInvisibleColumnExtra(extra) {
+		if (stockMySQL || isOceanBase) && isInvisibleColumnExtra(extra) {
 			column.IsInvisible = true
 		}
 		columnMap[tableName] = append(columnMap[tableName], column)
@@ -420,7 +420,11 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 			if err := checkRows.Scan(&tableName, &check.Name, &check.Expression, &enforced); err != nil {
 				return nil, err
 			}
-			check.Expression = unescapeCheckClause(check.Expression)
+			// OceanBase states CHECK_CLAUSE as the SQL text itself, where \' is a string
+			// literal's escaped quote.
+			if !isOceanBase {
+				check.Expression = unescapeCheckClause(check.Expression)
+			}
 			check.NotEnforced = strings.EqualFold(enforced, "NO")
 			checkMap[tableName] = append(checkMap[tableName], check)
 		}
@@ -980,6 +984,18 @@ func createEventStatement(r *eventRow) string {
 	if r.comment != "" {
 		fmt.Fprintf(&b, " COMMENT '%s'", escapeEventComment(r.comment, r.sqlMode))
 	}
+	// OceanBase stores a BEGIN ... END body as its statements alone, each ending in a
+	// semicolon, and takes the statements after the first as statements of their own
+	// unless BEGIN ... END encloses them again.
+	statements := 0
+	for _, seg := range oceanbaseparser.Split(body) {
+		if !seg.Empty() {
+			statements++
+		}
+	}
+	if statements > 1 {
+		body = "BEGIN " + body + "; END"
+	}
 	fmt.Fprintf(&b, " DO %s", body)
 	return b.String()
 }
@@ -1064,7 +1080,7 @@ func triggerBody(statement string) string {
 			case next < len(header) && strings.EqualFold(word, header[next]):
 				next++
 				if next == len(header) {
-					return strings.TrimSpace(statement[i:])
+					return withoutTriggerOrder(strings.TrimSpace(statement[i:]))
 				}
 			case strings.EqualFold(word, header[0]):
 				next = 1
@@ -1076,6 +1092,32 @@ func triggerBody(statement string) string {
 		}
 	}
 	return statement
+}
+
+// withoutTriggerOrder cuts the FOLLOWS or PRECEDES clause that OceanBase keeps at the
+// start of a body. MySQL leaves it out of ACTION_STATEMENT and states the order in
+// ACTION_ORDER, which the sync keeps as the order of a table's triggers.
+func withoutTriggerOrder(body string) string {
+	for _, keyword := range []string{"FOLLOWS", "PRECEDES"} {
+		if len(body) <= len(keyword) || !strings.EqualFold(body[:len(keyword)], keyword) || isNameByte(body[len(keyword)]) {
+			continue
+		}
+		rest := strings.TrimLeft(body[len(keyword):], " \t\r\n")
+		end := 0
+		if rest != "" && rest[0] == '`' {
+			end = skipQuoted(rest, 0)
+		} else {
+			for end < len(rest) && isNameByte(rest[end]) {
+				end++
+			}
+		}
+		// A label (follows: BEGIN ... END) is not an order clause.
+		if end == 0 || strings.HasPrefix(strings.TrimSpace(rest[end:]), ":") {
+			return body
+		}
+		return strings.TrimSpace(rest[end:])
+	}
+	return body
 }
 
 // isNameByte reports whether c can appear in an unquoted keyword or identifier.
@@ -1947,9 +1989,47 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 			continue
 		}
 		t.ColumnGroups = strings.Join(strings.Fields(stmt.ColumnGroup), " ")
+		reconcileExpressionDefaults(t, stmt.Columns)
+		if stmt.Partitions != nil {
+			reconcileSubpartitionTemplate(t, stmt.Partitions.SubPartTemplate)
+		}
 		reconcileIndexesFromShowCreate(t, stmt.Constraints)
 	}
 	return nil
+}
+
+// reconcileExpressionDefaults marks a column's DEFAULT (expr) as an expression.
+// information_schema.COLUMNS states it as the string DEFAULT '(expr)' would, with no
+// DEFAULT_GENERATED in EXTRA; SHOW CREATE TABLE prints it in parentheses.
+func reconcileExpressionDefaults(t *metadatapb.TableMetadata, defs []*oceanbaseast.ColumnDef) {
+	for _, def := range defs {
+		if def == nil {
+			continue
+		}
+		if _, ok := def.DefaultValue.(*oceanbaseast.ParenExpr); !ok {
+			continue
+		}
+		for _, column := range t.Columns {
+			if strings.EqualFold(column.Name, def.Name) && strings.HasPrefix(column.Default, "'") {
+				column.Default = "(" + unquoteMySQLString(column.Default) + ")"
+			}
+		}
+	}
+}
+
+// reconcileSubpartitionTemplate records a SUBPARTITION TEMPLATE, which only SHOW CREATE
+// TABLE states. information_schema.PARTITIONS lists each partition's subpartitions as
+// the template made them, in its order, named <partition>s<template subpartition>.
+func reconcileSubpartitionTemplate(t *metadatapb.TableMetadata, template []*oceanbaseast.SubPartitionDef) {
+	if len(template) == 0 || len(t.Partitions) == 0 || len(t.Partitions[0].Subpartitions) != len(template) {
+		return
+	}
+	first := t.Partitions[0]
+	for i, def := range template {
+		sub := proto.CloneOf(first.Subpartitions[i])
+		sub.Name = def.Name
+		first.SubpartitionTemplate = append(first.SubpartitionTemplate, sub)
+	}
 }
 
 func reconcileIndexesFromShowCreate(t *metadatapb.TableMetadata, constraints []*oceanbaseast.Constraint) {
@@ -1987,6 +2067,13 @@ func reconcileIndexesFromShowCreate(t *metadatapb.TableMetadata, constraints []*
 					idx.Descending = append(idx.Descending, false)
 				}
 			}
+		}
+		// STATISTICS lists a multi-valued key's own parts, then the table's rowkey
+		// and a hidden __doc_id_<n> column, which SHOW CREATE TABLE leaves out.
+		if n := len(con.IndexColumns); n < len(idx.Expressions) {
+			idx.Expressions = idx.Expressions[:n]
+			idx.KeyLength = idx.KeyLength[:n]
+			idx.Descending = idx.Descending[:n]
 		}
 		if con.Type == oceanbaseast.ConstrFulltextIndex {
 			idx.Parser, idx.ParserProperties = fulltextParser(con.IndexOptions)
