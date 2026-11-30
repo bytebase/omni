@@ -1010,8 +1010,9 @@ func (p *Parser) parseJsonValueFuncExpr() (nodes.Node, error) {
 //	    json_key_uniqueness_constraint_opt
 //	    json_returning_clause_opt ')'
 //
-// After parsing, FILTER and OVER clauses are handled by the caller.
-func (p *Parser) parseJsonObjectAgg() (nodes.Node, error) {
+// In a c_expr, filter_clause and over_clause follow (gram.y func_expr);
+// windowed says whether they may.
+func (p *Parser) parseJsonObjectAgg(windowed bool) (nodes.Node, error) {
 	loc := p.pos()
 	p.advance() // consume JSON_OBJECTAGG
 	if _, err := p.expect('('); err != nil {
@@ -1047,9 +1048,10 @@ func (p *Parser) parseJsonObjectAgg() (nodes.Node, error) {
 		UniqueKeys:   uniqueKeys,
 	}
 
-	// Apply filter_clause and over_clause
-	if err := p.applyJsonAggClauses(agg.Constructor); err != nil {
-		return nil, err
+	if windowed {
+		if err := p.applyJsonAggClauses(agg.Constructor); err != nil {
+			return nil, err
+		}
 	}
 
 	agg.Loc = nodes.Loc{Start: loc, End: p.prev.End}
@@ -1062,7 +1064,9 @@ func (p *Parser) parseJsonObjectAgg() (nodes.Node, error) {
 //	    json_array_aggregate_order_by_clause_opt
 //	    json_array_constructor_null_clause_opt
 //	    json_returning_clause_opt ')'
-func (p *Parser) parseJsonArrayAgg() (nodes.Node, error) {
+//
+// windowed is as for parseJsonObjectAgg.
+func (p *Parser) parseJsonArrayAgg(windowed bool) (nodes.Node, error) {
 	loc := p.pos()
 	p.advance() // consume JSON_ARRAYAGG
 	if _, err := p.expect('('); err != nil {
@@ -1098,9 +1102,10 @@ func (p *Parser) parseJsonArrayAgg() (nodes.Node, error) {
 		AbsentOnNull: absentOnNull,
 	}
 
-	// Apply filter_clause and over_clause
-	if err := p.applyJsonAggClauses(agg.Constructor); err != nil {
-		return nil, err
+	if windowed {
+		if err := p.applyJsonAggClauses(agg.Constructor); err != nil {
+			return nil, err
+		}
 	}
 
 	agg.Loc = nodes.Loc{Start: loc, End: p.prev.End}

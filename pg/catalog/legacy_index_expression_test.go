@@ -167,6 +167,12 @@ func TestCanonicalizeIndexKeyExpression(t *testing.T) {
 		{"(NOT (a > 1))", "(NOT (a > 1))"},
 		{"NOT (a > 1)", "(NOT (a > 1))"},
 		{"(left(name, 2))", "left(name, 2)"},
+		{"ROW(a, b)", "(ROW(a, b))"},
+		{"(ROW(a, b))", "(ROW(a, b))"},
+		{"row(a)", "(row(a))"},
+		{"(COALESCE(a, b))", "COALESCE(a, b)"},
+		{"EXTRACT(year FROM a)", "EXTRACT(year FROM a)"},
+		{"row.f(a)", "row.f(a)"},
 
 		{"(length($$($$) + length($$)$$))", "(length($$($$) + length($$)$$))"},
 		{"length($$($$) + length($$)$$)", "(length($$($$) + length($$)$$))"},

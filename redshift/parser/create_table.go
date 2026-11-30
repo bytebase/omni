@@ -2103,25 +2103,21 @@ func (p *Parser) parsePartElem() (*nodes.PartitionElem, error) {
 		}, nil
 	}
 
-	// Try as ColId first (checking if next is not '(' which would make it a function)
-	if p.isColId() {
-		next := p.peekNext()
-		if next.Type != '(' {
-			name, err := p.parseColId()
-			if err != nil {
-				return nil, err
-			}
-			collation, opclass, err := p.parsePartElemTail()
-			if err != nil {
-				return nil, err
-			}
-			return &nodes.PartitionElem{
-				Name:      name,
-				Collation: collation,
-				Opclass:   opclass,
-				Loc:       nodes.NoLoc(),
-			}, nil
+	if p.isColIdElemStart() {
+		name, err := p.parseColId()
+		if err != nil {
+			return nil, err
 		}
+		collation, opclass, err := p.parsePartElemTail()
+		if err != nil {
+			return nil, err
+		}
+		return &nodes.PartitionElem{
+			Name:      name,
+			Collation: collation,
+			Opclass:   opclass,
+			Loc:       nodes.NoLoc(),
+		}, nil
 	}
 
 	// func_expr_windowless

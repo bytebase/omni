@@ -208,7 +208,8 @@ func (p *Parser) parseIndexElem() (*nodes.IndexElem, error) {
 	loc := p.pos()
 	elem := &nodes.IndexElem{}
 
-	if p.cur.Type == '(' {
+	switch {
+	case p.cur.Type == '(':
 		// Expression index: '(' a_expr ')'
 		p.advance()
 		expr, err := p.parseAExpr(0)
@@ -222,50 +223,13 @@ func (p *Parser) parseIndexElem() (*nodes.IndexElem, error) {
 		if _, err := p.expect(')'); err != nil {
 			return nil, err
 		}
-		collation, err := p.parseOptCollate()
+	case p.isColIdElemStart():
+		name, err := p.parseColId()
 		if err != nil {
 			return nil, err
 		}
-		elem.Collation = collation
-		opclass, opclassopts, err := p.parseIndexElemOpclass()
-		if err != nil {
-			return nil, err
-		}
-		elem.Opclass, elem.Opclassopts = opclass, opclassopts
-		elem.Ordering = nodes.SortByDir(p.parseOptAscDesc())
-		elem.NullsOrdering = nodes.SortByNulls(p.parseOptNullsOrder())
-	} else if p.isColId() {
-		// Could be ColId or func_expr_windowless (function call starting with a name).
-		// Route calls through the shared expression parser so SQL/JSON function
-		// syntaxes such as JSON_QUERY(... PASSING ...) are handled consistently.
-		if p.peekNext().Type == '(' {
-			expr, err := p.parseFuncExprWindowless()
-			if err != nil {
-				return nil, err
-			}
-			elem.Expr = expr
-		} else {
-			name, err := p.parseColId()
-			if err != nil {
-				return nil, err
-			}
-			elem.Name = name
-		}
-
-		collation, err := p.parseOptCollate()
-		if err != nil {
-			return nil, err
-		}
-		elem.Collation = collation
-		opclass, opclassopts, err := p.parseIndexElemOpclass()
-		if err != nil {
-			return nil, err
-		}
-		elem.Opclass, elem.Opclassopts = opclass, opclassopts
-		elem.Ordering = nodes.SortByDir(p.parseOptAscDesc())
-		elem.NullsOrdering = nodes.SortByNulls(p.parseOptNullsOrder())
-	} else {
-		// func_expr_windowless (non-identifier start, e.g. special function syntax)
+		elem.Name = name
+	default:
 		expr, err := p.parseFuncExprWindowless()
 		if err != nil {
 			return nil, err
@@ -274,19 +238,20 @@ func (p *Parser) parseIndexElem() (*nodes.IndexElem, error) {
 			return nil, p.syntaxErrorAtCur()
 		}
 		elem.Expr = expr
-		collation, err := p.parseOptCollate()
-		if err != nil {
-			return nil, err
-		}
-		elem.Collation = collation
-		opclass, opclassopts, err := p.parseIndexElemOpclass()
-		if err != nil {
-			return nil, err
-		}
-		elem.Opclass, elem.Opclassopts = opclass, opclassopts
-		elem.Ordering = nodes.SortByDir(p.parseOptAscDesc())
-		elem.NullsOrdering = nodes.SortByNulls(p.parseOptNullsOrder())
 	}
+
+	collation, err := p.parseOptCollate()
+	if err != nil {
+		return nil, err
+	}
+	elem.Collation = collation
+	opclass, opclassopts, err := p.parseIndexElemOpclass()
+	if err != nil {
+		return nil, err
+	}
+	elem.Opclass, elem.Opclassopts = opclass, opclassopts
+	elem.Ordering = nodes.SortByDir(p.parseOptAscDesc())
+	elem.NullsOrdering = nodes.SortByNulls(p.parseOptNullsOrder())
 
 	elem.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 	return elem, nil

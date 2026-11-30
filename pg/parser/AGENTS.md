@@ -48,6 +48,7 @@ All defined in `first_sets.go` and documented inline. Read the doc comment on ea
 | `isJsonFormatStart`, `isRowsFromStart`, `isBareAliasStart` | FORMAT before JSON; ROWS before FROM; a ColId that leads no clause or join after a table_ref | `keywordLeads` and the ColId category | No — each is one keyword or a category; `TestClauseLeadPredicates` checks them on the statements that decide |
 | `isXmlRootNoValueStart`, `isJsonNestedColumnStart`, `isFrameCurrentRowStart` | NO before VALUE; NESTED before PATH or a string; CURRENT before ROW | `keywordLeads` | No — one keyword each; `TestClauseLeadPredicates` checks them on the statements that decide |
 | `isCreateStmtTailStart` | `createStmtTailLeadTokens` (3) | set only | No — `(`, OF and PARTITION start nothing else after CREATE TABLE's name; `TestIsCreateStmtTailStartMatchesSlice` checks the whole `Keywords` table |
+| `startsIndirectFuncName`, `isColIdElemStart` | a ColId before `.` or `[`; a ColId before none of `(`, `.`, `[` | `isColId` and the token after it | Yes — `TestFuncExprWindowlessMatchesPG` via index, partition, statistics and FROM elements |
 | `isBareColLabelStart` | `asLabelOnlyKeywords` (39, the complement) | IDENT, or a keyword not in the set | Yes — `TestBareColumnLabelsMatchPG` via `SELECT 1 X` |
 
 `startsTableConstraint` is the call-site form of `isTableConstraintStart`. EXCLUDE is the one unreserved lead, so it starts a constraint only when `USING` or `(` follows it, and names a column otherwise (`CREATE TABLE t (exclude int)`).

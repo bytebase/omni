@@ -158,6 +158,14 @@ func isBareFunctionCall(s string) bool {
 	if parser.IsReservedKeyword(s[:i]) {
 		return false
 	}
+	// An unqualified col_name_keyword heads no func_name, only a
+	// func_expr_common_subexpr such as COALESCE(a, b); ROW(a, b) is an a_expr,
+	// so let the parser tell them apart.
+	if kw := parser.LookupKeyword(s[:i]); kw != nil && kw.Category == parser.ColNameKeyword && (i == len(s) || s[i] != '.') {
+		if _, err := parser.Parse("CREATE INDEX i ON t (" + s + ")"); err != nil {
+			return false
+		}
+	}
 	if i < len(s) && s[i] == '.' {
 		if j := scanIndexFuncIdent(s, i+1); j > i+1 {
 			i = j

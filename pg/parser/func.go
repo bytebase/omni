@@ -4,30 +4,60 @@ import (
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
-// parseFuncExprWindowless parses func_expr_windowless.
+// parseFuncExprWindowless parses the function call an index, partition or
+// statistics element and a FROM item take: no WITHIN GROUP, FILTER or OVER,
+// and no constant or other c_expr. A col_name_keyword leads a
+// func_expr_common_subexpr or, before an indirection, a func_name.
 //
-// func_expr_windowless is func_application or func_expr_common_subexpr,
-// but without OVER/FILTER/WITHIN GROUP (no window function support).
-//
-// It is used in places where window functions are not allowed, such as
-// index expressions, partition key expressions, func_table, etc.
-//
-// Ref: gram.y func_expr_windowless
+// Ref: gram.y func_expr_windowless, func_name
 //
 //	func_expr_windowless:
 //	    func_application
 //	    | func_expr_common_subexpr
+//	    | json_aggregate_func
+//	func_name:
+//	    type_function_name
+//	    | ColId indirection
 func (p *Parser) parseFuncExprWindowless() (nodes.Node, error) {
-	// func_expr_common_subexpr keywords are handled by parseCExpr which
-	// already dispatches COALESCE, GREATEST, LEAST, CAST, etc.
-	// For func_application, we need a name followed by '('.
-	// We delegate to parseCExpr which handles both cases, telling it the
-	// call at this position takes no typed constant (gram.y's
-	// func_expr_windowless has no AexprConst).
-	saved := p.funcOnlyAt
-	p.funcOnlyAt = p.pos() + 1
-	defer func() { p.funcOnlyAt = saved }()
-	return p.parseCExpr()
+	if p.collectMode() {
+		return p.parseCExpr()
+	}
+	loc := p.pos()
+	if !p.startsIndirectFuncName() {
+		if p.isColNameKeyword() && (p.peekNext().Type != '(' || !p.isFuncExprCommonSubexprStart()) {
+			p.advance()
+			return nil, p.syntaxErrorAtCur()
+		}
+		switch {
+		case p.cur.Type == JSON_OBJECTAGG:
+			return p.parseJsonObjectAgg(false)
+		case p.cur.Type == JSON_ARRAYAGG:
+			return p.parseJsonArrayAgg(false)
+		case p.isFuncExprCommonSubexprStart():
+			return p.parseCExpr()
+		case !p.isTypeFunctionName():
+			return nil, p.syntaxErrorAtCur()
+		}
+	}
+	name, err := p.parseFuncName()
+	if err != nil {
+		return nil, err
+	}
+	// check_func_name: an indirection in a func_name holds only names.
+	for _, item := range name.Items {
+		if _, ok := item.(*nodes.String); !ok {
+			return nil, p.syntaxErrorAtCur()
+		}
+	}
+	if p.cur.Type != '(' {
+		return nil, p.syntaxErrorAtCur()
+	}
+	fc, err := p.parseFuncApplication(name, loc)
+	if err != nil {
+		return nil, err
+	}
+	setNodeLoc(fc, loc, p.prev.End)
+	return fc, nil
 }
 
 // parseWindowClause parses an optional WINDOW clause in a SELECT statement.

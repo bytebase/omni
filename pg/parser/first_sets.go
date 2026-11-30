@@ -263,6 +263,21 @@ func (p *Parser) startsColNameKeywordColumnRef() bool {
 	return !p.isAExprConstTypeCast()
 }
 
+// startsIndirectFuncName reports whether the current token is a ColId that an
+// indirection follows, where a func_expr_windowless starts: the head of a
+// func_name (gram.y func_name: ColId indirection), as in s.f(a).
+func (p *Parser) startsIndirectFuncName() bool {
+	next := p.peekNext().Type
+	return p.isColId() && (next == '.' || next == '[')
+}
+
+// isColIdElemStart reports whether an index, partition or statistics element
+// is a bare ColId (gram.y index_elem, part_elem, stats_param), not a
+// func_expr_windowless that the ColId begins with a '(' or an indirection.
+func (p *Parser) isColIdElemStart() bool {
+	return p.isColId() && p.peekNext().Type != '(' && !p.startsIndirectFuncName()
+}
+
 // selectLimitLeadTokens is the FIRST set of select_limit: a limit_clause
 // starts with LIMIT or FETCH, an offset_clause with OFFSET.
 //
