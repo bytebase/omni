@@ -5,12 +5,15 @@ import (
 	"crypto/tls"
 	"errors"
 	"math"
+	"math/big"
 	"net"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/ClickHouse/clickhouse-go/v2/lib/chcol"
+	"github.com/google/go-cmp/cmp"
 	"github.com/google/uuid"
 
 	"github.com/bytebase/omni/driver"
@@ -238,7 +241,6 @@ func TestConvertTemporal(t *testing.T) {
 		kind      driver.Kind
 		precision int32
 	}{
-		{"date", "Date", driver.Timestamp, 0},
 		{"datetime", "DateTime", driver.Timestamp, 0},
 		{"datetime64", "DateTime64(3)", driver.Timestamp, 3},
 		{"zoned datetime", "DateTime('UTC')", driver.TimestampTZ, 0},
@@ -251,6 +253,43 @@ func TestConvertTemporal(t *testing.T) {
 		if got.Kind != tc.kind || got.Precision != tc.precision {
 			t.Errorf("%s: %+v, want %s precision %d", tc.name, got, tc.kind, tc.precision)
 		}
+	}
+}
+
+func TestConvertDate(t *testing.T) {
+	at := time.Date(1900, 1, 2, 0, 0, 0, 0, time.UTC)
+	for _, typeName := range []string{"DATE", "DATE32", "NULLABLE(DATE32)", "LOWCARDINALITY(NULLABLE(DATE))"} {
+		if got := convertValue(typeName, nil, &at); got.Kind != driver.String || got.String != "1900-01-02" {
+			t.Errorf("%s = %+v", typeName, got)
+		}
+	}
+}
+
+func TestConvertVariant(t *testing.T) {
+	for _, tc := range []struct {
+		value any
+		want  driver.Value
+	}{
+		{nil, driver.Value{Kind: driver.Null}},
+		{"text", driver.Value{Kind: driver.String, String: "text"}},
+		{uint64(18446744073709551615), driver.Value{Kind: driver.String, String: "18446744073709551615"}},
+		{*new(big.Int).Lsh(big.NewInt(-1), 127), driver.Value{Kind: driver.String, String: "-170141183460469231731687303715884105728"}},
+		{[]uint8{1, 2}, driver.Value{Kind: driver.String, String: "[1,2]"}},
+		{time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC), driver.Value{Kind: driver.String, String: "2026-03-04T05:06:07Z"}},
+	} {
+		variant := chcol.NewVariant(tc.value)
+		if got := convertValue("DYNAMIC", nil, &variant); !cmp.Equal(got, tc.want) {
+			t.Errorf("%#v = %+v, want %+v", tc.value, got, tc.want)
+		}
+	}
+}
+
+func TestConvertBigIntInComposite(t *testing.T) {
+	var value any = map[string]any{"a": *big.NewInt(-5), "b": []any{*new(big.Int).Lsh(big.NewInt(1), 200)}}
+	got := convertValue("TUPLE(A INT128, B ARRAY(UINT256))", nil, &value)
+	want := `{"a":-5,"b":[1606938044258990275541962092341162602522202993782792835301376]}`
+	if got.Kind != driver.String || got.String != want {
+		t.Errorf("got %+v, want %s", got, want)
 	}
 }
 
