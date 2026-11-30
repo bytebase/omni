@@ -158,7 +158,7 @@ func checkPositions(in string) error {
 	}
 	if len(res.Errors) > 0 {
 		_, err := es.GetQuerySpan(in)
-		want := fmt.Sprintf("syntax error at line %d, column %d: %s", res.Errors[0].Position.Line, res.Errors[0].Position.Column, res.Errors[0].Message)
+		want := fmt.Sprintf("syntax error at line %d, column %d: %s", res.Errors[0].Position.Line+1, res.Errors[0].Position.Column, res.Errors[0].Message)
 		if err == nil || err.Error() != want {
 			return fmt.Errorf("GetQuerySpan: %v, want %s", err, want)
 		}
