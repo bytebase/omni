@@ -165,9 +165,9 @@
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 | 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-| 	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+| 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+| 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+| 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -205,8 +205,7 @@
 < column "character_maximum_length" "INT4"
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
-< column "datetime_precision" "INT4"
-< column "interval_type" "TEXT"
+< column "datetime_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -231,7 +230,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 1
 : null
@@ -259,7 +257,6 @@
 | col_null_default
 : string
 | text
-: null
 : null
 : null
 : null
@@ -294,7 +291,6 @@
 : null
 : null
 : null
-: null
 : int64 3
 : string
 | 'hello'::character varying
@@ -326,7 +322,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 4
 : string
 | 42
@@ -354,7 +349,6 @@
 | col_boolean
 : string
 | boolean
-: null
 : null
 : null
 : null
@@ -389,8 +383,8 @@
 : null
 : null
 : null
-: int64 6
-: null
+: string
+| timestamp without time zone
 : int64 6
 : string
 | now()
@@ -421,7 +415,6 @@
 : null
 : int64 32
 : int64 0
-: null
 : null
 : int64 7
 : string
@@ -454,7 +447,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 8
 : string
 | nextval('public.test_defaults_col_serial_seq'::regclass)
@@ -482,7 +474,6 @@
 | col_enum
 : string
 | USER-DEFINED
-: null
 : null
 : null
 : null
@@ -518,7 +509,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 10
 : string
 | nextval('public.test_sequence'::regclass)
@@ -546,7 +536,6 @@
 | col_array
 : string
 | ARRAY
-: null
 : null
 : null
 : null
@@ -582,7 +571,6 @@
 : null
 : null
 : null
-: null
 : int64 12
 : string
 | '{"key": "value"}'::jsonb
@@ -610,7 +598,6 @@
 | col_binary
 : string
 | bytea
-: null
 : null
 : null
 : null
@@ -646,7 +633,6 @@
 : null
 : null
 : null
-: null
 : int64 14
 : string
 | 'active'::custom_schema.status_type
@@ -678,7 +664,6 @@
 : int64 32
 : int64 0
 : null
-: null
 : int64 15
 : string
 | nextval('custom_schema.my_sequence'::regclass)
@@ -706,7 +691,6 @@
 | col_cross_function
 : string
 | text
-: null
 : null
 : null
 : null

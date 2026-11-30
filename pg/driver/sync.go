@@ -1056,9 +1056,9 @@ SELECT
 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
-	information_schema._pg_datetime_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS datetime_precision,
-	CASE WHEN information_schema._pg_truetypid(a.*, t.*) = 'pg_catalog.interval'::pg_catalog.regtype
-		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS interval_type,
+	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
+			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
+		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
 	a.attnum AS ordinal_position,
 	%s AS column_default,
 	%s AS generation_kind,
@@ -1101,9 +1101,9 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 	for rows.Next() {
 		column := &metadatapb.ColumnMetadata{}
 		var schemaName, tableName, nullable, generationKind string
-		var characterMaxLength, numericPrecision, numericScale, datetimePrecision, intervalType, defaultStr, generationExpression, collation, collationSchema, udtSchema, udtName, identityGeneration, comment sql.NullString
+		var characterMaxLength, numericPrecision, numericScale, datetimeType, defaultStr, generationExpression, collation, collationSchema, udtSchema, udtName, identityGeneration, comment sql.NullString
 		var columnOptions string
-		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &datetimePrecision, &intervalType, &column.Position, &defaultStr, &generationKind, &generationExpression, &nullable, &collation, &collationSchema, &udtSchema, &udtName, &identityGeneration, &comment, &columnOptions); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &datetimeType, &column.Position, &defaultStr, &generationKind, &generationExpression, &nullable, &collation, &collationSchema, &udtSchema, &udtName, &identityGeneration, &comment, &columnOptions); err != nil {
 			return nil, err
 		}
 		options, err := decodeOptionList(columnOptions)
@@ -1164,25 +1164,11 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 				column.Type = fmt.Sprintf("%s(%s)", column.Type, numericPrecision.String)
 			}
 		case "time", "time without time zone", "time with time zone",
-			"timestamp", "timestamp without time zone", "timestamp with time zone":
-			// Handle time/timestamp precision
-			if datetimePrecision.Valid {
-				// For time types, add precision before "without time zone" part
-				if strings.Contains(column.Type, "without time zone") {
-					baseType := strings.Replace(column.Type, " without time zone", "", 1)
-					column.Type = fmt.Sprintf("%s(%s) without time zone", baseType, datetimePrecision.String)
-				} else if strings.Contains(column.Type, "with time zone") {
-					baseType := strings.Replace(column.Type, " with time zone", "", 1)
-					column.Type = fmt.Sprintf("%s(%s) with time zone", baseType, datetimePrecision.String)
-				} else {
-					// For plain "time" or "timestamp"
-					column.Type = fmt.Sprintf("%s(%s)", column.Type, datetimePrecision.String)
-				}
-			}
-		case "interval":
-			// Its fields and precision, as in interval day to second(3).
-			if intervalType.Valid {
-				column.Type = intervalType.String
+			"timestamp", "timestamp without time zone", "timestamp with time zone", "interval":
+			// The precision only when the column names one: information_schema
+			// reports an unnamed time precision as 6, which is a different typmod.
+			if datetimeType.Valid {
+				column.Type = datetimeType.String
 			}
 		default:
 			// Keep the type as is

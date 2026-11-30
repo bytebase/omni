@@ -260,7 +260,7 @@ CREATE TABLE "app"."customer" (
     "small" smallint,
     "flag" boolean DEFAULT true,
     "ts" timestamp(3) without time zone DEFAULT now(),
-    "tstz" timestamp(6) with time zone,
+    "tstz" timestamp with time zone,
     "born" date,
     "alarm" time(2) with time zone,
     "span" interval(1),
@@ -276,7 +276,7 @@ CREATE TABLE "app"."customer" (
     "owned" bigint DEFAULT nextval('app.owned_seq'::regclass),
     "full_name" text GENERATED ALWAYS AS ((((name || ' <'::text) || (email)::text) || '>'::text)) STORED,
     "Quoted Col" text,
-    "updated_at" timestamp(6) with time zone,
+    "updated_at" timestamp with time zone,
     "moods" app._mood,
     CONSTRAINT "customer_balance_check" CHECK (balance >= 0::numeric),
     CONSTRAINT "customer_name_check" CHECK (length(name) > 0)
