@@ -560,10 +560,6 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 		// Nor partitioning.
 		return fmt.Errorf("table %s: PARTITION BY is not supported", n.Table.String())
 	}
-	if len(n.StorageParams) > 0 {
-		// Nor storage parameters, row-level TTL among them.
-		return fmt.Errorf("table %s: storage parameters are not supported", n.Table.String())
-	}
 	schema := schemaOf(&n.Table)
 	s := l.schema(schema)
 	name := string(n.Table.ObjectName)
@@ -571,7 +567,7 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 	if skip, err := repeated(exists, n.IfNotExists, n.Table.String()); skip || err != nil {
 		return err
 	}
-	table := &metadatapb.TableMetadata{Name: string(n.Table.ObjectName)}
+	table := &metadatapb.TableMetadata{Name: string(n.Table.ObjectName), CreateOptions: formatStorageParams(storedParams(n.StorageParams))}
 	s.Tables = append(s.Tables, table)
 	// CockroachDB names a table's own checks and foreign keys before its
 	// columns' ones.
@@ -625,8 +621,7 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 		return fmt.Errorf("column %s: an identity column is not supported", column.Name)
 	}
 	if column.OnUpdateExpr.Expr != nil {
-		// The sync reads no ON UPDATE, so a migration could not keep one.
-		return fmt.Errorf("column %s: ON UPDATE is not supported", column.Name)
+		c.OnUpdate = sdlExpr(column.OnUpdateExpr.Expr)
 	}
 	if column.IsSerial {
 		c.Default = "unique_rowid()"

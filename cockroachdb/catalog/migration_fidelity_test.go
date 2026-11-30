@@ -220,6 +220,28 @@ CREATE TABLE fid_v.scored (id INT8 PRIMARY KEY, score INT8 DEFAULT fid_v.add(1, 
 CREATE VIEW fid_v.cheap AS SELECT p.id FROM fid_v.priced AS p JOIN fid_v.items AS i ON i.id = p.id;
 `,
 		},
+		{
+			name: "storage-on-update",
+			source: `CREATE SCHEMA fid_o;
+CREATE TABLE fid_o.add_ttl (id INT8 PRIMARY KEY);
+CREATE TABLE fid_o.change_ttl (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '3 days', ttl_job_cron = '@daily');
+CREATE TABLE fid_o.drop_ttl (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '3 days', ttl_select_batch_size = 50);
+CREATE TABLE fid_o.drop_batch (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '3 days', ttl_select_batch_size = 50);
+CREATE TABLE fid_o.tuned (id INT8 PRIMARY KEY) WITH (sql_stats_automatic_collection_enabled = false);
+CREATE TABLE fid_o.touched (id INT8 PRIMARY KEY, a TIMESTAMPTZ, b TIMESTAMPTZ ON UPDATE now(), c INT8 ON UPDATE 1);
+CREATE TABLE fid_o.switch_ttl (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expire_after = '3 days');
+`,
+			target: `CREATE SCHEMA fid_o;
+CREATE TABLE fid_o.add_ttl (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '1 day');
+CREATE TABLE fid_o.change_ttl (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '5 days');
+CREATE TABLE fid_o.drop_ttl (id INT8 PRIMARY KEY);
+CREATE TABLE fid_o.drop_batch (id INT8 PRIMARY KEY) WITH (ttl_expire_after = '3 days');
+CREATE TABLE fid_o.tuned (id INT8 PRIMARY KEY) WITH (exclude_data_from_backup = true);
+CREATE TABLE fid_o.touched (id INT8 PRIMARY KEY, a TIMESTAMPTZ ON UPDATE now(), b TIMESTAMPTZ, c INT8 ON UPDATE 2);
+CREATE TABLE fid_o.created (id INT8 PRIMARY KEY, x INT8 ON UPDATE 3) WITH (ttl_expire_after = '2 days');
+CREATE TABLE fid_o.switch_ttl (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expiration_expression = 'expires');
+`,
+		},
 	}
 }
 

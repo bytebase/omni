@@ -868,6 +868,38 @@
 |
 < ok 0 -
 > exec
+| CREATE TABLE n (id INT8 PRIMARY KEY, at TIMESTAMPTZ DEFAULT now() ON UPDATE now())
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.n (
+| 	id INT8 NOT NULL,
+| 	at TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ ON UPDATE now():::TIMESTAMPTZ,
+| 	CONSTRAINT n_pkey PRIMARY KEY (id ASC)
+| );
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+|
+< ok 0 -
+> exec
 | CREATE TABLE s.n (id INT8 PRIMARY KEY)
 < error
 | 3F000 cannot create "s.n" because the target database or schema does not exist
@@ -1150,6 +1182,39 @@
 | ALTER TABLE s.u RENAME TO u2
 < error
 | 42P01 relation "s.u" does not exist
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+|
+< ok 0 -
+> exec
+| ALTER TABLE t SET (ttl_expire_after = '1 day')
+< error
+| 42P01 relation "t" does not exist
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+|
+< ok 0 -
+> exec
+| ALTER TABLE t SET (exclude_data_from_backup = true)
+< error
+| 42P01 relation "t" does not exist
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+|
+< ok 0 -
+> exec
+| ALTER TABLE t RESET (ttl)
+< error
+| 42P01 relation "t" does not exist
 > exec
 | USE defaultdb;
 | DROP DATABASE IF EXISTS sim CASCADE;
@@ -1858,6 +1923,28 @@
 < ok 0 -
 > exec
 | ALTER TABLE t ALTER COLUMN b SET VISIBLE
+< error
+| 42P01 relation "t" does not exist
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+|
+< ok 0 -
+> exec
+| ALTER TABLE t ALTER COLUMN b SET ON UPDATE 'x'
+< error
+| 42P01 relation "t" does not exist
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+|
+< ok 0 -
+> exec
+| ALTER TABLE t ALTER COLUMN b DROP ON UPDATE
 < error
 | 42P01 relation "t" does not exist
 > exec
@@ -5484,7 +5571,7 @@
 > exec
 | CREATE TABLE n (id INT8 PRIMARY KEY, id INT8)
 < error
-| 42701 relation "n" (925): duplicate column name: "id"
+| 42701 relation "n" (938): duplicate column name: "id"
 > exec
 | USE defaultdb;
 | DROP DATABASE IF EXISTS sim CASCADE;
@@ -5547,6 +5634,46 @@
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL,
 | 	CONSTRAINT n_pkey PRIMARY KEY (id ASC)
 | ) WITH (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING);
+< ok 0 -
+> exec
+| CREATE TABLE n (id INT8 PRIMARY KEY, at TIMESTAMPTZ DEFAULT now() ON UPDATE now())
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE TABLE public.n (
+| 	id INT8 NOT NULL,
+| 	at TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ ON UPDATE now():::TIMESTAMPTZ,
+| 	CONSTRAINT n_pkey PRIMARY KEY (id ASC)
+| );
 > exec
 | USE defaultdb;
 | DROP DATABASE IF EXISTS sim CASCADE;
@@ -5929,6 +6056,106 @@
 | ALTER TABLE s.u RENAME TO u2
 < error
 | 42P01 relation "s.u" does not exist
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING);
+< ok 0 -
+> exec
+| ALTER TABLE t SET (ttl_expire_after = '1 day')
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING);
+< ok 0 -
+> exec
+| ALTER TABLE t SET (exclude_data_from_backup = true)
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC)
+| ) WITH (exclude_data_from_backup = true);
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING);
+< ok 0 -
+> exec
+| ALTER TABLE t RESET (ttl)
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC)
+| );
 > exec
 | USE defaultdb;
 | DROP DATABASE IF EXISTS sim CASCADE;
@@ -7451,6 +7678,72 @@
 | CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING);
 < ok 0 -
 > exec
+| ALTER TABLE t ALTER COLUMN b SET ON UPDATE 'x'
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL ON UPDATE 'x':::STRING,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC)
+| );
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING);
+< ok 0 -
+> exec
+| ALTER TABLE t ALTER COLUMN b DROP ON UPDATE
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC)
+| );
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING);
+< ok 0 -
+> exec
 | ALTER TABLE t RENAME COLUMN b TO z
 < ok 0 -
 > query
@@ -8194,7 +8487,7 @@
 > exec
 | ALTER TABLE t DROP CONSTRAINT t_pkey
 < error
-| 0A000 relation "t" (1271): unimplemented: primary key dropped without subsequent addition of new primary key in same transaction
+| 0A000 relation "t" (1303): unimplemented: primary key dropped without subsequent addition of new primary key in same transaction
 | hint: You have attempted to use a feature that is not yet implemented.\nSee: https://go.crdb.dev/issue-v/48026/v25.2
 > exec
 | USE defaultdb;
@@ -14497,7 +14790,7 @@
 > exec
 | CREATE TABLE n (id INT8 PRIMARY KEY, id INT8)
 < error
-| 42701 relation "n" (2338): duplicate column name: "id"
+| 42701 relation "n" (2370): duplicate column name: "id"
 > exec
 | USE defaultdb;
 | DROP DATABASE IF EXISTS sim CASCADE;
@@ -14650,6 +14943,121 @@
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL,
 | 	CONSTRAINT n_pkey PRIMARY KEY (id ASC)
 | ) WITH (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+< row
+: string
+| ALTER TABLE public.c ADD CONSTRAINT c_t_id_fkey FOREIGN KEY (t_id) REFERENCES public.t(id);
+< row
+: string
+| -- Validate foreign key constraints. These can fail if there was unvalidated data during the SHOW CREATE ALL TABLES
+< row
+: string
+| ALTER TABLE public.c VALIDATE CONSTRAINT c_t_id_fkey;
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE SCHEMA s;
+| CREATE TYPE mood AS ENUM ('happy', 'sad');
+| CREATE TYPE pair AS (x INT8, y INT8);
+| CREATE SEQUENCE sq START WITH 10;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING, m mood DEFAULT 'happy', doc JSONB, CONSTRAINT t_a_check CHECK (a >= 0), CONSTRAINT t_b_key UNIQUE (b));
+| CREATE INDEX t_a_idx ON t (a);
+| COMMENT ON TABLE t IS 'the table';
+| COMMENT ON COLUMN t.a IS 'a count';
+| CREATE TABLE c (id INT8 PRIMARY KEY DEFAULT nextval('sq'), t_id INT8 REFERENCES t (id), note STRING);
+| CREATE TABLE k (x INT8, y INT8);
+| CREATE TABLE s.u (id INT8 PRIMARY KEY, v STRING);
+| CREATE VIEW v AS SELECT id, a FROM t;
+| CREATE MATERIALIZED VIEW mv AS SELECT b FROM t;
+< ok 0 -
+> exec
+| CREATE TABLE n (id INT8 PRIMARY KEY, at TIMESTAMPTZ DEFAULT now() ON UPDATE now())
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+< row
+: string
+| CREATE SCHEMA s;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TYPE public.mood AS ENUM ('happy', 'sad');
+< row
+: string
+| CREATE TYPE public.pair AS (x INT8, y INT8);
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SEQUENCE public.sq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 10;
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	m public.mood NULL DEFAULT 'happy':::public.mood,
+| 	doc JSONB NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX t_b_key (b ASC),
+| 	INDEX t_a_idx (a ASC),
+| 	CONSTRAINT t_a_check CHECK (a >= 0:::INT8)
+| );
+| COMMENT ON TABLE public.t IS 'the table';
+| COMMENT ON COLUMN public.t.a IS 'a count';
+< row
+: string
+| CREATE TABLE public.c (
+| 	id INT8 NOT NULL DEFAULT nextval('public.sq'::REGCLASS),
+| 	t_id INT8 NULL,
+| 	note STRING NULL,
+| 	CONSTRAINT c_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE TABLE public.k (
+| 	x INT8 NULL,
+| 	y INT8 NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT k_pkey PRIMARY KEY (rowid ASC)
+| );
+< row
+: string
+| CREATE TABLE s.u (
+| 	id INT8 NOT NULL,
+| 	v STRING NULL,
+| 	CONSTRAINT u_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE VIEW public.v (
+| 	id,
+| 	a
+| ) AS SELECT id, a FROM sim.public.t;
+< row
+: string
+| CREATE MATERIALIZED VIEW public.mv (
+| 	b,
+| 	rowid
+| ) AS SELECT b FROM sim.public.t;
+< row
+: string
+| CREATE TABLE public.n (
+| 	id INT8 NOT NULL,
+| 	at TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ ON UPDATE now():::TIMESTAMPTZ,
+| 	CONSTRAINT n_pkey PRIMARY KEY (id ASC)
+| );
 < row
 : string
 | ALTER TABLE public.c ADD CONSTRAINT c_t_id_fkey FOREIGN KEY (t_id) REFERENCES public.t(id);
@@ -15538,6 +15946,246 @@
 < row
 : string
 | CREATE TABLE s.u2 (
+| 	id INT8 NOT NULL,
+| 	v STRING NULL,
+| 	CONSTRAINT u_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE VIEW public.v (
+| 	id,
+| 	a
+| ) AS SELECT id, a FROM sim.public.t;
+< row
+: string
+| CREATE MATERIALIZED VIEW public.mv (
+| 	b,
+| 	rowid
+| ) AS SELECT b FROM sim.public.t;
+< row
+: string
+| ALTER TABLE public.c ADD CONSTRAINT c_t_id_fkey FOREIGN KEY (t_id) REFERENCES public.t(id);
+< row
+: string
+| -- Validate foreign key constraints. These can fail if there was unvalidated data during the SHOW CREATE ALL TABLES
+< row
+: string
+| ALTER TABLE public.c VALIDATE CONSTRAINT c_t_id_fkey;
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE SCHEMA s;
+| CREATE TYPE mood AS ENUM ('happy', 'sad');
+| CREATE TYPE pair AS (x INT8, y INT8);
+| CREATE SEQUENCE sq START WITH 10;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING, m mood DEFAULT 'happy', doc JSONB, CONSTRAINT t_a_check CHECK (a >= 0), CONSTRAINT t_b_key UNIQUE (b));
+| CREATE INDEX t_a_idx ON t (a);
+| COMMENT ON TABLE t IS 'the table';
+| COMMENT ON COLUMN t.a IS 'a count';
+| CREATE TABLE c (id INT8 PRIMARY KEY DEFAULT nextval('sq'), t_id INT8 REFERENCES t (id), note STRING);
+| CREATE TABLE k (x INT8, y INT8);
+| CREATE TABLE s.u (id INT8 PRIMARY KEY, v STRING);
+| CREATE VIEW v AS SELECT id, a FROM t;
+| CREATE MATERIALIZED VIEW mv AS SELECT b FROM t;
+< ok 0 -
+> exec
+| ALTER TABLE t SET (ttl_expire_after = '1 day')
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+< row
+: string
+| CREATE SCHEMA s;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TYPE public.mood AS ENUM ('happy', 'sad');
+< row
+: string
+| CREATE TYPE public.pair AS (x INT8, y INT8);
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SEQUENCE public.sq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 10;
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	m public.mood NULL DEFAULT 'happy':::public.mood,
+| 	doc JSONB NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX t_b_key (b ASC),
+| 	INDEX t_a_idx (a ASC),
+| 	CONSTRAINT t_a_check CHECK (a >= 0:::INT8)
+| ) WITH (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+| COMMENT ON TABLE public.t IS 'the table';
+| COMMENT ON COLUMN public.t.a IS 'a count';
+< row
+: string
+| CREATE TABLE public.c (
+| 	id INT8 NOT NULL DEFAULT nextval('public.sq'::REGCLASS),
+| 	t_id INT8 NULL,
+| 	note STRING NULL,
+| 	CONSTRAINT c_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE TABLE public.k (
+| 	x INT8 NULL,
+| 	y INT8 NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT k_pkey PRIMARY KEY (rowid ASC)
+| );
+< row
+: string
+| CREATE TABLE s.u (
+| 	id INT8 NOT NULL,
+| 	v STRING NULL,
+| 	CONSTRAINT u_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE VIEW public.v (
+| 	id,
+| 	a
+| ) AS SELECT id, a FROM sim.public.t;
+< row
+: string
+| CREATE MATERIALIZED VIEW public.mv (
+| 	b,
+| 	rowid
+| ) AS SELECT b FROM sim.public.t;
+< row
+: string
+| ALTER TABLE public.c ADD CONSTRAINT c_t_id_fkey FOREIGN KEY (t_id) REFERENCES public.t(id);
+< row
+: string
+| -- Validate foreign key constraints. These can fail if there was unvalidated data during the SHOW CREATE ALL TABLES
+< row
+: string
+| ALTER TABLE public.c VALIDATE CONSTRAINT c_t_id_fkey;
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE SCHEMA s;
+| CREATE TYPE mood AS ENUM ('happy', 'sad');
+| CREATE TYPE pair AS (x INT8, y INT8);
+| CREATE SEQUENCE sq START WITH 10;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING, m mood DEFAULT 'happy', doc JSONB, CONSTRAINT t_a_check CHECK (a >= 0), CONSTRAINT t_b_key UNIQUE (b));
+| CREATE INDEX t_a_idx ON t (a);
+| COMMENT ON TABLE t IS 'the table';
+| COMMENT ON COLUMN t.a IS 'a count';
+| CREATE TABLE c (id INT8 PRIMARY KEY DEFAULT nextval('sq'), t_id INT8 REFERENCES t (id), note STRING);
+| CREATE TABLE k (x INT8, y INT8);
+| CREATE TABLE s.u (id INT8 PRIMARY KEY, v STRING);
+| CREATE VIEW v AS SELECT id, a FROM t;
+| CREATE MATERIALIZED VIEW mv AS SELECT b FROM t;
+< ok 0 -
+> exec
+| ALTER TABLE t SET (exclude_data_from_backup = true)
+< error
+| XXUUU cannot set data in a table with inbound foreign key constraints to be excluded from backup
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE SCHEMA s;
+| CREATE TYPE mood AS ENUM ('happy', 'sad');
+| CREATE TYPE pair AS (x INT8, y INT8);
+| CREATE SEQUENCE sq START WITH 10;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING, m mood DEFAULT 'happy', doc JSONB, CONSTRAINT t_a_check CHECK (a >= 0), CONSTRAINT t_b_key UNIQUE (b));
+| CREATE INDEX t_a_idx ON t (a);
+| COMMENT ON TABLE t IS 'the table';
+| COMMENT ON COLUMN t.a IS 'a count';
+| CREATE TABLE c (id INT8 PRIMARY KEY DEFAULT nextval('sq'), t_id INT8 REFERENCES t (id), note STRING);
+| CREATE TABLE k (x INT8, y INT8);
+| CREATE TABLE s.u (id INT8 PRIMARY KEY, v STRING);
+| CREATE VIEW v AS SELECT id, a FROM t;
+| CREATE MATERIALIZED VIEW mv AS SELECT b FROM t;
+< ok 0 -
+> exec
+| ALTER TABLE t RESET (ttl)
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+< row
+: string
+| CREATE SCHEMA s;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TYPE public.mood AS ENUM ('happy', 'sad');
+< row
+: string
+| CREATE TYPE public.pair AS (x INT8, y INT8);
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SEQUENCE public.sq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 10;
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	m public.mood NULL DEFAULT 'happy':::public.mood,
+| 	doc JSONB NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX t_b_key (b ASC),
+| 	INDEX t_a_idx (a ASC),
+| 	CONSTRAINT t_a_check CHECK (a >= 0:::INT8)
+| );
+| COMMENT ON TABLE public.t IS 'the table';
+| COMMENT ON COLUMN public.t.a IS 'a count';
+< row
+: string
+| CREATE TABLE public.c (
+| 	id INT8 NOT NULL DEFAULT nextval('public.sq'::REGCLASS),
+| 	t_id INT8 NULL,
+| 	note STRING NULL,
+| 	CONSTRAINT c_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE TABLE public.k (
+| 	x INT8 NULL,
+| 	y INT8 NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT k_pkey PRIMARY KEY (rowid ASC)
+| );
+< row
+: string
+| CREATE TABLE s.u (
 | 	id INT8 NOT NULL,
 | 	v STRING NULL,
 | 	CONSTRAINT u_pkey PRIMARY KEY (id ASC)
@@ -20097,6 +20745,222 @@
 | CREATE MATERIALIZED VIEW mv AS SELECT b FROM t;
 < ok 0 -
 > exec
+| ALTER TABLE t ALTER COLUMN b SET ON UPDATE 'x'
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+< row
+: string
+| CREATE SCHEMA s;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TYPE public.mood AS ENUM ('happy', 'sad');
+< row
+: string
+| CREATE TYPE public.pair AS (x INT8, y INT8);
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SEQUENCE public.sq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 10;
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL ON UPDATE 'x':::STRING,
+| 	m public.mood NULL DEFAULT 'happy':::public.mood,
+| 	doc JSONB NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX t_b_key (b ASC),
+| 	INDEX t_a_idx (a ASC),
+| 	CONSTRAINT t_a_check CHECK (a >= 0:::INT8)
+| );
+| COMMENT ON TABLE public.t IS 'the table';
+| COMMENT ON COLUMN public.t.a IS 'a count';
+< row
+: string
+| CREATE TABLE public.c (
+| 	id INT8 NOT NULL DEFAULT nextval('public.sq'::REGCLASS),
+| 	t_id INT8 NULL,
+| 	note STRING NULL,
+| 	CONSTRAINT c_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE TABLE public.k (
+| 	x INT8 NULL,
+| 	y INT8 NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT k_pkey PRIMARY KEY (rowid ASC)
+| );
+< row
+: string
+| CREATE TABLE s.u (
+| 	id INT8 NOT NULL,
+| 	v STRING NULL,
+| 	CONSTRAINT u_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE VIEW public.v (
+| 	id,
+| 	a
+| ) AS SELECT id, a FROM sim.public.t;
+< row
+: string
+| CREATE MATERIALIZED VIEW public.mv (
+| 	b,
+| 	rowid
+| ) AS SELECT b FROM sim.public.t;
+< row
+: string
+| ALTER TABLE public.c ADD CONSTRAINT c_t_id_fkey FOREIGN KEY (t_id) REFERENCES public.t(id);
+< row
+: string
+| -- Validate foreign key constraints. These can fail if there was unvalidated data during the SHOW CREATE ALL TABLES
+< row
+: string
+| ALTER TABLE public.c VALIDATE CONSTRAINT c_t_id_fkey;
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE SCHEMA s;
+| CREATE TYPE mood AS ENUM ('happy', 'sad');
+| CREATE TYPE pair AS (x INT8, y INT8);
+| CREATE SEQUENCE sq START WITH 10;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING, m mood DEFAULT 'happy', doc JSONB, CONSTRAINT t_a_check CHECK (a >= 0), CONSTRAINT t_b_key UNIQUE (b));
+| CREATE INDEX t_a_idx ON t (a);
+| COMMENT ON TABLE t IS 'the table';
+| COMMENT ON COLUMN t.a IS 'a count';
+| CREATE TABLE c (id INT8 PRIMARY KEY DEFAULT nextval('sq'), t_id INT8 REFERENCES t (id), note STRING);
+| CREATE TABLE k (x INT8, y INT8);
+| CREATE TABLE s.u (id INT8 PRIMARY KEY, v STRING);
+| CREATE VIEW v AS SELECT id, a FROM t;
+| CREATE MATERIALIZED VIEW mv AS SELECT b FROM t;
+< ok 0 -
+> exec
+| ALTER TABLE t ALTER COLUMN b DROP ON UPDATE
+< ok 0 -
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL SCHEMAS]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SCHEMA public;
+< row
+: string
+| CREATE SCHEMA s;
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TYPES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TYPE public.mood AS ENUM ('happy', 'sad');
+< row
+: string
+| CREATE TYPE public.pair AS (x INT8, y INT8);
+> query
+| SELECT create_statement FROM [SHOW CREATE ALL TABLES]
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE SEQUENCE public.sq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 10;
+< row
+: string
+| CREATE TABLE public.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL DEFAULT 0:::INT8,
+| 	b STRING NULL,
+| 	m public.mood NULL DEFAULT 'happy':::public.mood,
+| 	doc JSONB NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX t_b_key (b ASC),
+| 	INDEX t_a_idx (a ASC),
+| 	CONSTRAINT t_a_check CHECK (a >= 0:::INT8)
+| );
+| COMMENT ON TABLE public.t IS 'the table';
+| COMMENT ON COLUMN public.t.a IS 'a count';
+< row
+: string
+| CREATE TABLE public.c (
+| 	id INT8 NOT NULL DEFAULT nextval('public.sq'::REGCLASS),
+| 	t_id INT8 NULL,
+| 	note STRING NULL,
+| 	CONSTRAINT c_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE TABLE public.k (
+| 	x INT8 NULL,
+| 	y INT8 NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT k_pkey PRIMARY KEY (rowid ASC)
+| );
+< row
+: string
+| CREATE TABLE s.u (
+| 	id INT8 NOT NULL,
+| 	v STRING NULL,
+| 	CONSTRAINT u_pkey PRIMARY KEY (id ASC)
+| );
+< row
+: string
+| CREATE VIEW public.v (
+| 	id,
+| 	a
+| ) AS SELECT id, a FROM sim.public.t;
+< row
+: string
+| CREATE MATERIALIZED VIEW public.mv (
+| 	b,
+| 	rowid
+| ) AS SELECT b FROM sim.public.t;
+< row
+: string
+| ALTER TABLE public.c ADD CONSTRAINT c_t_id_fkey FOREIGN KEY (t_id) REFERENCES public.t(id);
+< row
+: string
+| -- Validate foreign key constraints. These can fail if there was unvalidated data during the SHOW CREATE ALL TABLES
+< row
+: string
+| ALTER TABLE public.c VALIDATE CONSTRAINT c_t_id_fkey;
+> exec
+| USE defaultdb;
+| DROP DATABASE IF EXISTS sim CASCADE;
+| CREATE DATABASE sim;
+| USE sim;
+| CREATE SCHEMA s;
+| CREATE TYPE mood AS ENUM ('happy', 'sad');
+| CREATE TYPE pair AS (x INT8, y INT8);
+| CREATE SEQUENCE sq START WITH 10;
+| CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 NOT NULL DEFAULT 0, b STRING, m mood DEFAULT 'happy', doc JSONB, CONSTRAINT t_a_check CHECK (a >= 0), CONSTRAINT t_b_key UNIQUE (b));
+| CREATE INDEX t_a_idx ON t (a);
+| COMMENT ON TABLE t IS 'the table';
+| COMMENT ON COLUMN t.a IS 'a count';
+| CREATE TABLE c (id INT8 PRIMARY KEY DEFAULT nextval('sq'), t_id INT8 REFERENCES t (id), note STRING);
+| CREATE TABLE k (x INT8, y INT8);
+| CREATE TABLE s.u (id INT8 PRIMARY KEY, v STRING);
+| CREATE VIEW v AS SELECT id, a FROM t;
+| CREATE MATERIALIZED VIEW mv AS SELECT b FROM t;
+< ok 0 -
+> exec
 | ALTER TABLE t RENAME COLUMN b TO z
 < error
 | 2BP01 cannot rename column "b" because view "mv" depends on it
@@ -22024,7 +22888,7 @@
 > exec
 | ALTER TABLE t DROP CONSTRAINT t_pkey
 < error
-| 0A000 relation "t" (3921): unimplemented: primary key dropped without subsequent addition of new primary key in same transaction
+| 0A000 relation "t" (4038): unimplemented: primary key dropped without subsequent addition of new primary key in same transaction
 | hint: You have attempted to use a feature that is not yet implemented.\nSee: https://go.crdb.dev/issue-v/48026/v25.2
 > exec
 | USE defaultdb;

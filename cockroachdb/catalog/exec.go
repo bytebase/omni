@@ -3468,6 +3468,35 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 			return refuse(codeInvalidTableDef, "column %q is in a primary index", col.Name)
 		}
 		col.Nullable = true
+	case *tree.AlterTableSetOnUpdate:
+		col, err := column(cmd.Column)
+		if err != nil {
+			return err
+		}
+		col.OnUpdate = ""
+		if cmd.Expr != nil {
+			col.OnUpdate = sdlExpr(cmd.Expr)
+		}
+	case *tree.AlterTableSetStorageParams:
+		params, err := storageParams(table.CreateOptions)
+		if err != nil {
+			return err
+		}
+		for _, param := range cmd.StorageParams {
+			params = slices.DeleteFunc(params, func(p tree.StorageParam) bool { return p.Key == param.Key })
+			params = append(params, param)
+		}
+		table.CreateOptions = formatStorageParams(storedParams(params))
+	case *tree.AlterTableResetStorageParams:
+		params, err := storageParams(table.CreateOptions)
+		if err != nil {
+			return err
+		}
+		// Resetting ttl removes every row-level TTL parameter.
+		params = slices.DeleteFunc(params, func(p tree.StorageParam) bool {
+			return slices.Contains(cmd.Params, p.Key) || slices.Contains(cmd.Params, "ttl") && strings.HasPrefix(p.Key, "ttl")
+		})
+		table.CreateOptions = formatStorageParams(params)
 	case *tree.AlterTableSetVisible:
 		col, err := column(cmd.Column)
 		if err != nil {

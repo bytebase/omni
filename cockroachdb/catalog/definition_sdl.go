@@ -120,7 +120,9 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 			buf.WriteString(" ON UPDATE " + fk.OnUpdate)
 		}
 	}
-	buf.WriteString("\n);\n\n")
+	buf.WriteString("\n)")
+	writeStorageParams(buf, table)
+	buf.WriteString(";\n\n")
 	if table.Comment != "" {
 		writeRelationComment(buf, "TABLE", schema, table.Name, table.Comment)
 	}

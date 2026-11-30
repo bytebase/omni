@@ -929,6 +929,13 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				alter(defaultPhase, OpAlterColumn, column.Name, col+"SET DEFAULT "+defaultExpression(column.Default))
 			}
 		}
+		if defaultKey(oldColumn.OnUpdate, oldColumn.Type) != defaultKey(column.OnUpdate, column.Type) {
+			if column.OnUpdate == "" {
+				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"DROP ON UPDATE")
+			} else {
+				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET ON UPDATE "+defaultExpression(column.OnUpdate))
+			}
+		}
 		if oldColumn.Nullable != column.Nullable {
 			if column.Nullable && oldKey != newKey && slices.Contains(oldPrimary.GetExpressions(), column.Name) {
 				// A column leaving the primary key may be NULL only once the
@@ -979,6 +986,19 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		} else if oldFK.Comment != fk.Comment {
 			d.constraintComment(schema, new.Name, fk.Name, fk.Comment)
 		}
+	}
+
+	set, reset, err := storageParamChanges(old.CreateOptions, new.CreateOptions)
+	if err != nil {
+		return fmt.Errorf("table %s.%s: %w", schema, new.Name, err)
+	}
+	// Setting first lets a TTL move from ttl_expire_after to
+	// ttl_expiration_expression without a moment holding neither.
+	if len(set) > 0 {
+		alter(phaseAlterTables, OpAlterTable, new.Name, "SET ("+formatStorageParams(set)+")")
+	}
+	if len(reset) > 0 {
+		alter(phaseAlterTables, OpAlterTable, new.Name, "RESET ("+strings.Join(reset, ", ")+")")
 	}
 
 	if old.Comment != new.Comment {
@@ -1644,4 +1664,45 @@ func (d *differ) constraintComment(schema, table, name, comment string) {
 // statement trims a rendered statement of its terminator and spacing.
 func statement(s string) string {
 	return strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s), ";"))
+}
+
+// storageParamChanges returns the storage parameters to set and the keys to
+// reset to take a table from one CreateOptions to another. Resetting ttl
+// resets every row-level TTL parameter, so a table losing TTL resets ttl
+// alone.
+func storageParamChanges(from, to string) (tree.StorageParams, []string, error) {
+	oldParams, err := storageParams(from)
+	if err != nil {
+		return nil, nil, err
+	}
+	newParams, err := storageParams(to)
+	if err != nil {
+		return nil, nil, err
+	}
+	value := func(params tree.StorageParams, key string) (string, bool) {
+		for _, param := range params {
+			if param.Key == key {
+				return storageParamKey(param.Value), true
+			}
+		}
+		return "", false
+	}
+	_, keepsTTL := value(newParams, "ttl")
+	var reset []string
+	for _, param := range oldParams {
+		if _, ok := value(newParams, param.Key); ok {
+			continue
+		}
+		if !keepsTTL && strings.HasPrefix(param.Key, "ttl") && param.Key != "ttl" {
+			continue
+		}
+		reset = append(reset, param.Key)
+	}
+	var set tree.StorageParams
+	for _, param := range newParams {
+		if old, ok := value(oldParams, param.Key); !ok || old != storageParamKey(param.Value) {
+			set = append(set, param)
+		}
+	}
+	return set, reset, nil
 }

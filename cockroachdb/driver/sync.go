@@ -10,6 +10,8 @@ import (
 
 	"github.com/blang/semver/v4"
 	metadatapb "github.com/bytebase/omni/metadata"
+	crparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 
 	crrawanalysis "github.com/bytebase/omni/cockroachdb/analysis"
 	"github.com/bytebase/omni/driver"
@@ -88,6 +90,9 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	columnMap, err := getTableColumns(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get columns from database %q: %w", d.databaseName, err)
+	}
+	if err := getColumnOnUpdates(txn, columnMap); err != nil {
+		return nil, fmt.Errorf("failed to get column ON UPDATE expressions from database %q: %w", d.databaseName, err)
 	}
 	indexMap, err := getIndexes(txn)
 	if err != nil {
@@ -479,7 +484,8 @@ func getListTableQuery(isAtLeastPG10 bool) string {
 	return `
 	SELECT tbl.schemaname, tbl.tablename,
 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
-		obj_description(pc.oid, 'pg_class') AS comment
+		obj_description(pc.oid, 'pg_class') AS comment,
+		array_to_string(pc.reloptions, ', ') AS options
 	FROM pg_catalog.pg_tables tbl
 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')` + fmt.Sprintf(`
@@ -509,10 +515,13 @@ func getTables(txn *sql.Tx, isAtLeastPG10 bool, columnMap map[tableKey][]*metada
 	for rows.Next() {
 		table := &metadatapb.TableMetadata{}
 		var schemaName string
-		var comment sql.NullString
-		if err := rows.Scan(&schemaName, &table.Name, &table.RowCount, &comment); err != nil {
+		var comment, options sql.NullString
+		if err := rows.Scan(&schemaName, &table.Name, &table.RowCount, &comment, &options); err != nil {
 			return nil, nil, err
 		}
+		// The storage parameters, row-level TTL among them, as CREATE
+		// TABLE's WITH lists them.
+		table.CreateOptions = options.String
 		if comment.Valid {
 			table.Comment = comment.String
 		}
@@ -727,6 +736,53 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 	}
 
 	return columnsMap, nil
+}
+
+// listOnUpdateQuery reads the CREATE TABLE of each table that may have a
+// column with ON UPDATE, which no catalog column states. create_nofks leaves
+// out foreign keys, whose ON UPDATE is an action.
+var listOnUpdateQuery = `
+SELECT schema_name, descriptor_name, create_nofks
+FROM crdb_internal.create_statements
+WHERE database_name = current_database() AND descriptor_type = 'table' AND create_nofks LIKE '%ON UPDATE%'
+ORDER BY schema_name, descriptor_name;`
+
+// getColumnOnUpdates sets each column's ON UPDATE expression from its table's
+// CREATE TABLE.
+func getColumnOnUpdates(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) error {
+	rows, err := txn.Query(listOnUpdateQuery)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var schemaName, tableName, statement string
+		if err := rows.Scan(&schemaName, &tableName, &statement); err != nil {
+			return err
+		}
+		stmts, err := crparser.Parse(statement)
+		if err != nil {
+			return fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
+		}
+		for _, stmt := range stmts {
+			create, ok := stmt.AST.(*tree.CreateTable)
+			if !ok {
+				continue
+			}
+			for _, def := range create.Defs {
+				column, ok := def.(*tree.ColumnTableDef)
+				if !ok || column.OnUpdateExpr.Expr == nil {
+					continue
+				}
+				for _, c := range columnMap[tableKey{Schema: schemaName, Table: tableName}] {
+					if c.Name == string(column.Name) {
+						c.OnUpdate = tree.AsString(column.OnUpdateExpr.Expr)
+					}
+				}
+			}
+		}
+	}
+	return rows.Err()
 }
 
 var listMaterializedViewQuery = `

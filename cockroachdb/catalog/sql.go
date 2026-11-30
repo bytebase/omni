@@ -63,6 +63,59 @@ func relationQuery(query, database string) string {
 	return tree.AsString(stmt)
 }
 
+// storageParams parses a table's storage parameters as CreateOptions holds
+// them.
+func storageParams(options string) (tree.StorageParams, error) {
+	if strings.TrimSpace(options) == "" {
+		return nil, nil
+	}
+	stmt, err := parseOne("CREATE TABLE t () WITH (" + options + ")")
+	if err != nil {
+		return nil, fmt.Errorf("storage parameters %q: %w", options, err)
+	}
+	return stmt.(*tree.CreateTable).StorageParams, nil
+}
+
+// storedParams returns storage parameters as CockroachDB stores them: a table
+// given a TTL expiration also gets ttl = 'on'.
+func storedParams(params tree.StorageParams) tree.StorageParams {
+	hasTTL := params.GetVal("ttl") != nil
+	expires := params.GetVal("ttl_expire_after") != nil || params.GetVal("ttl_expiration_expression") != nil
+	if hasTTL || !expires {
+		return params
+	}
+	return append(tree.StorageParams{{Key: "ttl", Value: tree.NewStrVal("on")}}, params...)
+}
+
+// storageParamKey is a storage parameter's value without the type CockroachDB
+// annotates a stored literal with ('3 days':::INTERVAL).
+func storageParamKey(value tree.Expr) string {
+	switch e := unparen(value).(type) {
+	case *tree.AnnotateTypeExpr:
+		if isLiteral(unparen(e.Expr)) {
+			return tree.AsString(unparen(e.Expr))
+		}
+	case *tree.CastExpr:
+		if isLiteral(unparen(e.Expr)) {
+			return tree.AsString(unparen(e.Expr))
+		}
+	}
+	return tree.AsString(value)
+}
+
+// formatStorageParams lists storage parameters as SHOW CREATE TABLE does,
+// with bare keys.
+func formatStorageParams(params tree.StorageParams) string {
+	parts := make([]string, len(params))
+	for i, param := range params {
+		parts[i] = param.Key
+		if param.Value != nil {
+			parts[i] += " = " + tree.AsString(param.Value)
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
 // queryRelations returns the relations a view's query names, by object ID.
 func queryRelations(query string) []string {
 	stmt, err := parseOne(strings.TrimSuffix(strings.TrimSpace(query), ";"))

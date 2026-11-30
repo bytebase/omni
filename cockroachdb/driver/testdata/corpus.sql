@@ -62,6 +62,13 @@ COMMENT ON INDEX app.orders@by_time IS 'when placed';
 -- invisible.
 CREATE TABLE audit.events (at TIMESTAMPTZ, note STRING);
 
+-- Storage parameters, row-level TTL among them, and ON UPDATE, which no
+-- catalog column states.
+CREATE TABLE audit.sessions (
+    id INT8 PRIMARY KEY,
+    touched TIMESTAMPTZ DEFAULT now() ON UPDATE now()
+) WITH (ttl_expire_after = '30 days', ttl_job_cron = '@daily');
+
 CREATE VIEW app.customer_orders AS
     SELECT c.id, c.name, o.id AS order_id, o.amount
     FROM app.customer AS c JOIN app.orders AS o ON o.customer_id = c.id;
