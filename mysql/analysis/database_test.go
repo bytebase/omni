@@ -1,0 +1,62 @@
+package analysis
+
+import (
+	"testing"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/mysql/internal/testcontainer"
+)
+
+func TestCreateDatabase(t *testing.T) {
+	tests := []struct {
+		request analysis.CreateDatabaseRequest
+		want    string
+	}{
+		{analysis.CreateDatabaseRequest{Name: "db", CharacterSet: "utf8mb4", Collation: "utf8mb4_general_ci"}, "CREATE DATABASE `db` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"},
+		{analysis.CreateDatabaseRequest{Name: "a`b", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin"}, "CREATE DATABASE `a`b` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
+	}
+	for _, tt := range tests {
+		if got := Engine.CreateDatabase(tt.request); got != tt.want {
+			t.Errorf("CreateDatabase(%+v) = %q, want %q", tt.request, got, tt.want)
+		}
+	}
+}
+
+func TestCheckCreateDatabase(t *testing.T) {
+	tests := []struct {
+		request analysis.CreateDatabaseRequest
+		wantErr string
+	}{
+		{analysis.CreateDatabaseRequest{CharacterSet: "utf8mb4", Collation: "utf8mb4_bin"}, ""},
+		{analysis.CreateDatabaseRequest{Collation: "utf8mb4_bin"}, "character set missing for MYSQL"},
+		{analysis.CreateDatabaseRequest{CharacterSet: "utf8mb4"}, "collation missing for MYSQL"},
+		{analysis.CreateDatabaseRequest{}, "character set missing for MYSQL"},
+	}
+	for _, tt := range tests {
+		err := Engine.CheckCreateDatabase(tt.request)
+		got := ""
+		if err != nil {
+			got = err.Error()
+		}
+		if got != tt.wantErr {
+			t.Errorf("CheckCreateDatabase(%+v) = %q, want %q", tt.request, got, tt.wantErr)
+		}
+	}
+}
+
+// TestCreateDatabaseOnEngine runs the script on the pinned server and reads
+// back the database it created.
+func TestCreateDatabaseOnEngine(t *testing.T) {
+	db := testcontainer.OpenEmpty(t)
+	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: "created", CharacterSet: "latin1", Collation: "latin1_bin"})
+	if _, err := db.Exec(script); err != nil {
+		t.Fatalf("%s: %v", script, err)
+	}
+	var charset, collation string
+	if err := db.QueryRow("SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'created'").Scan(&charset, &collation); err != nil {
+		t.Fatal(err)
+	}
+	if charset != "latin1" || collation != "latin1_bin" {
+		t.Errorf("created database has character set %q, collation %q", charset, collation)
+	}
+}
