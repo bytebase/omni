@@ -2503,17 +2503,22 @@
 > query
 |
 | 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
 | 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
 | 	
 : string
 | omni_dump_roundtrip
@@ -2524,7 +2529,9 @@
 < column "CHARACTER_SET_CLIENT" "VARCHAR"
 < column "COLLATION_CONNECTION" "VARCHAR"
 < column "DATABASE_COLLATION" "VARCHAR"
-< column "IFNULL(ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 < row
 : bytes
 | fn_escaped
@@ -2540,6 +2547,10 @@
 | utf8mb4_general_ci
 : bytes
 | it's C:\path
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
 < row
 : bytes
 | fn_format_tag
@@ -2555,6 +2566,10 @@
 | utf8mb4_general_ci
 : bytes
 | formats a tag
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
 < row
 : bytes
 | sp_touch_order
@@ -2570,6 +2585,10 @@
 | utf8mb4_general_ci
 : bytes
 | reads an order's total from C:\orders
+: bytes
+|
+: bytes
+|
 > query
 | SHOW CREATE FUNCTION `omni_dump_roundtrip`.`fn_escaped`
 < result
@@ -3482,6 +3501,27 @@
 | acct_id
 : bytes
 | bigint(20)
+> query
+|
+| 		SELECT SPECIFIC_NAME, IFNULL(COLLATION_NAME, '')
+| 		FROM information_schema.PARAMETERS
+| 		WHERE SPECIFIC_SCHEMA = ? AND ROUTINE_TYPE = 'FUNCTION' AND ORDINAL_POSITION = 0
+| 		ORDER BY SPECIFIC_NAME
+: string
+| omni_dump_roundtrip
+< result
+< column "SPECIFIC_NAME" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< row
+: bytes
+| fn_escaped
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| fn_format_tag
+: bytes
+| utf8mb4_general_ci
 > exec
 | USE `omni_dump_roundtrip_restored`
 < ok 0 0
@@ -3702,28 +3742,28 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| CREATE MATERIALIZED VIEW `mv_accounts` COMMENT 'owners\' materialized accounts' AS select `omni_dump_roundtrip_restored`.`accounts`.`id` AS `id`,`omni_dump_roundtrip_restored`.`accounts`.`email` AS `email` from `omni_dump_roundtrip_restored`.`accounts`
+| CREATE MATERIALIZED VIEW `mv_accounts` COMMENT 'owners\' materialized accounts' AS select `accounts`.`id` AS `id`,`accounts`.`email` AS `email` from `accounts`
 < ok 0 0
 > exec
 | CREATE INDEX `idx_mv_email` ON `mv_accounts` (`email`)
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_open_accounts` AS select `omni_dump_roundtrip_restored`.`accounts`.`id` AS `acct_id`,`omni_dump_roundtrip_restored`.`accounts`.`email` AS `acct_email` from `omni_dump_roundtrip_restored`.`accounts` where (`omni_dump_roundtrip_restored`.`accounts`.`status` = 'open')
+| CREATE OR REPLACE VIEW `v_open_accounts` AS select `accounts`.`id` AS `acct_id`,`accounts`.`email` AS `acct_email` from `accounts` where (`accounts`.`status` = 'open')
 < ok 0 0
 > exec
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| CREATE MATERIALIZED VIEW `mv_open_accounts` AS select `omni_dump_roundtrip_restored`.`v_open_accounts`.`acct_id` AS `acct_id` from `omni_dump_roundtrip_restored`.`v_open_accounts`
+| CREATE MATERIALIZED VIEW `mv_open_accounts` AS select `v_open_accounts`.`acct_id` AS `acct_id` from `v_open_accounts`
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_mv_emails` AS select `mv_accounts`.`email` AS `email` from `omni_dump_roundtrip_restored`.`mv_accounts` `mv_accounts`
+| CREATE OR REPLACE VIEW `v_mv_emails` AS select `mv_accounts`.`email` AS `email` from `mv_accounts` `mv_accounts`
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_named_cols` AS select `omni_dump_roundtrip_restored`.`accounts`.`id` AS `renamed_id` from `omni_dump_roundtrip_restored`.`accounts`
+| CREATE OR REPLACE VIEW `v_named_cols` AS select `accounts`.`id` AS `renamed_id` from `accounts`
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_named_cols_ref` AS select `omni_dump_roundtrip_restored`.`v_named_cols`.`renamed_id` AS `renamed_id` from `omni_dump_roundtrip_restored`.`v_named_cols`
+| CREATE OR REPLACE VIEW `v_named_cols_ref` AS select `v_named_cols`.`renamed_id` AS `renamed_id` from `v_named_cols`
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -6187,17 +6227,22 @@
 > query
 |
 | 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
 | 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
 | 	
 : string
 | omni_dump_roundtrip_restored
@@ -6208,7 +6253,9 @@
 < column "CHARACTER_SET_CLIENT" "VARCHAR"
 < column "COLLATION_CONNECTION" "VARCHAR"
 < column "DATABASE_COLLATION" "VARCHAR"
-< column "IFNULL(ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 < row
 : bytes
 | fn_escaped
@@ -6224,6 +6271,10 @@
 | utf8mb4_general_ci
 : bytes
 | it's C:\path
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
 < row
 : bytes
 | fn_format_tag
@@ -6239,6 +6290,10 @@
 | utf8mb4_general_ci
 : bytes
 | formats a tag
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
 < row
 : bytes
 | sp_touch_order
@@ -6254,6 +6309,10 @@
 | utf8mb4_general_ci
 : bytes
 | reads an order's total from C:\orders
+: bytes
+|
+: bytes
+|
 > query
 | SHOW CREATE FUNCTION `omni_dump_roundtrip_restored`.`fn_escaped`
 < result
@@ -7165,3 +7224,24 @@
 | acct_id
 : bytes
 | bigint(20)
+> query
+|
+| 		SELECT SPECIFIC_NAME, IFNULL(COLLATION_NAME, '')
+| 		FROM information_schema.PARAMETERS
+| 		WHERE SPECIFIC_SCHEMA = ? AND ROUTINE_TYPE = 'FUNCTION' AND ORDINAL_POSITION = 0
+| 		ORDER BY SPECIFIC_NAME
+: string
+| omni_dump_roundtrip_restored
+< result
+< column "SPECIFIC_NAME" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
+< row
+: bytes
+| fn_escaped
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| fn_format_tag
+: bytes
+| utf8mb4_general_ci

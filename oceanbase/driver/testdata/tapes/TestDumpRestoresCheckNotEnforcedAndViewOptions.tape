@@ -494,17 +494,22 @@
 > query
 |
 | 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
 | 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
 | 	
 : string
 | omni_ob_options_roundtrip
@@ -515,7 +520,9 @@
 < column "CHARACTER_SET_CLIENT" "VARCHAR"
 < column "COLLATION_CONNECTION" "VARCHAR"
 < column "DATABASE_COLLATION" "VARCHAR"
-< column "IFNULL(ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
 |
 | 		SELECT
@@ -693,6 +700,17 @@
 < column "MVIEW_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR" "string"
 < column "COLUMN_TYPE" "TEXT"
+> query
+|
+| 		SELECT SPECIFIC_NAME, IFNULL(COLLATION_NAME, '')
+| 		FROM information_schema.PARAMETERS
+| 		WHERE SPECIFIC_SCHEMA = ? AND ROUTINE_TYPE = 'FUNCTION' AND ORDINAL_POSITION = 0
+| 		ORDER BY SPECIFIC_NAME
+: string
+| omni_ob_options_roundtrip
+< result
+< column "SPECIFIC_NAME" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
 > exec
 | USE `omni_ob_options_roundtrip_restored`
 < ok 0 0
@@ -720,7 +738,7 @@
 | CREATE MATERIALIZED VIEW LOG ON `t_chk`
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_opts` AS select `omni_ob_options_roundtrip_restored`.`t_chk`.`id` AS `id`,`omni_ob_options_roundtrip_restored`.`t_chk`.`x` AS `x` from `omni_ob_options_roundtrip_restored`.`t_chk` where (`omni_ob_options_roundtrip_restored`.`t_chk`.`x` > 0) WITH LOCAL CHECK OPTION
+| CREATE OR REPLACE VIEW `v_opts` AS select `t_chk`.`id` AS `id`,`t_chk`.`x` AS `x` from `t_chk` where (`t_chk`.`x` > 0) WITH LOCAL CHECK OPTION
 < ok 0 0
 > exec
 | SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS
@@ -1206,17 +1224,22 @@
 > query
 |
 | 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
+| 			r.ROUTINE_NAME,
+| 			r.ROUTINE_TYPE,
+| 			r.SQL_MODE,
+| 			r.CHARACTER_SET_CLIENT,
+| 			r.COLLATION_CONNECTION,
+| 			r.DATABASE_COLLATION,
+| 			IFNULL(r.ROUTINE_COMMENT, ''),
+| 			IFNULL(p.CHARACTER_SET_NAME, ''),
+| 			IFNULL(p.COLLATION_NAME, '')
 | 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 			INFORMATION_SCHEMA.ROUTINES r
+| 		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+| 			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+| 			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+| 		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+| 		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
 | 	
 : string
 | omni_ob_options_roundtrip_restored
@@ -1227,7 +1250,9 @@
 < column "CHARACTER_SET_CLIENT" "VARCHAR"
 < column "COLLATION_CONNECTION" "VARCHAR"
 < column "DATABASE_COLLATION" "VARCHAR"
-< column "IFNULL(ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(r.ROUTINE_COMMENT, '')" "TEXT"
+< column "IFNULL(p.CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "IFNULL(p.COLLATION_NAME, '')" "VARCHAR"
 > query
 |
 | 		SELECT
@@ -1405,3 +1430,14 @@
 < column "MVIEW_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR" "string"
 < column "COLUMN_TYPE" "TEXT"
+> query
+|
+| 		SELECT SPECIFIC_NAME, IFNULL(COLLATION_NAME, '')
+| 		FROM information_schema.PARAMETERS
+| 		WHERE SPECIFIC_SCHEMA = ? AND ROUTINE_TYPE = 'FUNCTION' AND ORDINAL_POSITION = 0
+| 		ORDER BY SPECIFIC_NAME
+: string
+| omni_ob_options_roundtrip_restored
+< result
+< column "SPECIFIC_NAME" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR"

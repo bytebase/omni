@@ -178,7 +178,7 @@ func TableDefinition(table *metadata.TableMetadata) (string, error) {
 // ViewDefinition renders one view as its mysqldump-style section.
 func ViewDefinition(view *metadata.ViewMetadata) (string, error) {
 	var buf strings.Builder
-	if err := writeView(&buf, view); err != nil {
+	if err := writeView(&buf, "", view); err != nil {
 		return "", err
 	}
 	return buf.String(), nil
@@ -188,7 +188,7 @@ func ViewDefinition(view *metadata.ViewMetadata) (string, error) {
 // carries. OceanBase answers no SHOW CREATE MATERIALIZED VIEW, so the synced query and the
 // container table's indexes are the only statements of the view; a refresh policy has no
 // field in the metadata, and a plain CREATE gives the server's own default.
-func writeMaterializedView(out *strings.Builder, view *metadata.MaterializedViewMetadata) error {
+func writeMaterializedView(out *strings.Builder, dbName string, view *metadata.MaterializedViewMetadata) error {
 	if view.SkipDump || strings.TrimSpace(view.Definition) == "" {
 		return nil
 	}
@@ -243,7 +243,7 @@ func writeMaterializedView(out *strings.Builder, view *metadata.MaterializedView
 			return err
 		}
 	}
-	if _, err := fmt.Fprintf(out, " AS %s;\n", strings.TrimSpace(view.Definition)); err != nil {
+	if _, err := fmt.Fprintf(out, " AS %s;\n", strings.TrimSpace(stripViewBodyDatabaseQualifier(view.Definition, dbName))); err != nil {
 		return err
 	}
 
@@ -510,7 +510,9 @@ func viewCheckOptionClause(view *metadata.ViewMetadata) string {
 	return " WITH " + strings.ToUpper(view.CheckOption) + " CHECK OPTION"
 }
 
-func writeView(out io.Writer, view *metadata.ViewMetadata) error {
+// writeView writes a view whose body drops the qualifier of dbName, which sync
+// puts on every reference, so the dump restores into a database of any name.
+func writeView(out io.Writer, dbName string, view *metadata.ViewMetadata) error {
 	// Header.
 	if _, err := io.WriteString(out, emptyCommentLine); err != nil {
 		return err
@@ -529,7 +531,7 @@ func writeView(out io.Writer, view *metadata.ViewMetadata) error {
 	if err := writeCreateViewPrefix(out, view); err != nil {
 		return err
 	}
-	_, err := io.WriteString(out, " "+view.Definition+viewCheckOptionClause(view)+";\n\n")
+	_, err := io.WriteString(out, " "+stripViewBodyDatabaseQualifier(view.Definition, dbName)+viewCheckOptionClause(view)+";\n\n")
 	return err
 }
 
@@ -2140,7 +2142,7 @@ func writeViewsInDependencyOrder(buf *strings.Builder, dbName string, schema *me
 			name: view.Name,
 			refs: viewReferences(view.Definition, ownDB),
 			write: func(out *strings.Builder) error {
-				return writeView(out, view)
+				return writeView(out, dbName, view)
 			},
 		})
 	}
@@ -2152,7 +2154,7 @@ func writeViewsInDependencyOrder(buf *strings.Builder, dbName string, schema *me
 			name: view.Name,
 			refs: viewReferences(view.Definition, ownDB),
 			write: func(out *strings.Builder) error {
-				return writeMaterializedView(out, view)
+				return writeMaterializedView(out, dbName, view)
 			},
 		})
 	}

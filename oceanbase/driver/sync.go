@@ -1148,19 +1148,27 @@ func skipQuoted(statement string, i int) int {
 }
 
 func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*metadatapb.FunctionMetadata, []*metadatapb.ProcedureMetadata, error) {
+	// A function's return charset is missing from SHOW CREATE FUNCTION, and
+	// ROUTINES.COLLATION_NAME is NULL for every collation but utf8mb4's; the
+	// return value's PARAMETERS row states both.
 	const routinesQuery = `
 		SELECT
-			ROUTINE_NAME,
-			ROUTINE_TYPE,
-			SQL_MODE,
-			CHARACTER_SET_CLIENT,
-			COLLATION_CONNECTION,
-			DATABASE_COLLATION,
-			IFNULL(ROUTINE_COMMENT, '')
+			r.ROUTINE_NAME,
+			r.ROUTINE_TYPE,
+			r.SQL_MODE,
+			r.CHARACTER_SET_CLIENT,
+			r.COLLATION_CONNECTION,
+			r.DATABASE_COLLATION,
+			IFNULL(r.ROUTINE_COMMENT, ''),
+			IFNULL(p.CHARACTER_SET_NAME, ''),
+			IFNULL(p.COLLATION_NAME, '')
 		FROM
-			INFORMATION_SCHEMA.ROUTINES
-		WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
-		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+			INFORMATION_SCHEMA.ROUTINES r
+		LEFT JOIN INFORMATION_SCHEMA.PARAMETERS p
+			ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+			AND p.ROUTINE_TYPE = 'FUNCTION' AND p.ORDINAL_POSITION = 0
+		WHERE r.ROUTINE_SCHEMA = ? AND r.ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+		ORDER BY r.ROUTINE_TYPE, r.ROUTINE_NAME;
 	`
 	rows, err := d.db.QueryContext(ctx, routinesQuery, databaseName)
 	if err != nil {
@@ -1171,12 +1179,13 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 	type routineRow struct {
 		name, routineType, comment                             string
 		sqlMode, charsetClient, collationConn, databaseCollate string
+		returnCharset, returnCollation                         string
 	}
 	var rawRoutines []routineRow
 	for rows.Next() {
-		var name, routineType, comment string
+		var name, routineType, comment, returnCharset, returnCollation string
 		var sqlMode, charsetClient, collationConn, databaseCollate sql.NullString
-		if err := rows.Scan(&name, &routineType, &sqlMode, &charsetClient, &collationConn, &databaseCollate, &comment); err != nil {
+		if err := rows.Scan(&name, &routineType, &sqlMode, &charsetClient, &collationConn, &databaseCollate, &comment, &returnCharset, &returnCollation); err != nil {
 			return nil, nil, err
 		}
 		rawRoutines = append(rawRoutines, routineRow{
@@ -1187,6 +1196,8 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			charsetClient:   charsetClient.String,
 			collationConn:   collationConn.String,
 			databaseCollate: databaseCollate.String,
+			returnCharset:   returnCharset,
+			returnCollation: returnCollation,
 		})
 	}
 	if err := rows.Err(); err != nil {
@@ -1216,6 +1227,7 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			if err != nil {
 				return nil, nil, err
 			}
+			def = withReturnsCharset(def, r.returnCharset, r.returnCollation, r.collationConn)
 			functions = append(functions, &metadatapb.FunctionMetadata{
 				Name:                r.name,
 				Definition:          def,
@@ -1242,7 +1254,29 @@ func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functi
 	if idx := strings.Index(f, " FUNCTION "); idx >= 0 {
 		f = "CREATE" + f[idx:]
 	}
-	return stripReturnsCharset(f), nil
+	return f, nil
+}
+
+// withReturnsCharset states a function's return charset and collation in its
+// definition, which OceanBase gives an unstated one from collation_connection.
+// The dump sets collation_connection to the function's before creating it, so
+// a return collation equal to that one is left unstated.
+func withReturnsCharset(def, charset, collation, collationConnection string) string {
+	if charset == "" || collation == "" || charset == "binary" || collation == collationConnection {
+		return def
+	}
+	list, err := oceanbaseparser.Parse(def)
+	// The definition is the server's own, so one that does not parse is kept as
+	// it is.
+	if err != nil || list == nil || len(list.Items) != 1 {
+		return def
+	}
+	stmt, ok := list.Items[0].(*oceanbaseast.CreateFunctionStmt)
+	if !ok || stmt.Returns == nil || stmt.Returns.Charset != "" || stmt.Returns.Collate != "" {
+		return def
+	}
+	end := stmt.Returns.Loc.End
+	return def[:end] + " CHARSET " + charset + " COLLATE " + collation + def[end:]
 }
 
 // getCreateProcedureStmt is getCreateFunctionStmt for a procedure.
@@ -1462,22 +1496,6 @@ func getCheckConstraintQuery(isMariaDB bool) string {
 			WHERE tc.CONSTRAINT_TYPE = 'CHECK' AND tc.TABLE_SCHEMA = ?
 			ORDER BY tc.TABLE_NAME, cc.CONSTRAINT_NAME
 		`
-}
-
-func stripReturnsCharset(def string) string {
-	returnsIdx := strings.Index(def, " RETURNS ")
-	if returnsIdx == -1 {
-		return def
-	}
-	lineEnd := strings.Index(def[returnsIdx:], "\n")
-	if lineEnd == -1 {
-		return def
-	}
-	charsetIdx := strings.Index(def[returnsIdx:returnsIdx+lineEnd], " CHARSET ")
-	if charsetIdx == -1 {
-		return def
-	}
-	return def[:returnsIdx+charsetIdx] + def[returnsIdx+lineEnd:]
 }
 
 type binaryDefaultFormat int
@@ -1962,8 +1980,9 @@ func normalizeExternalFormat(format string) string {
 }
 
 // reconcileTablesFromShowCreate reads what only a table's SHOW CREATE TABLE
-// states on oceanbase-ce 4.3.5.6: its WITH COLUMN GROUP list, which
-// information_schema does not carry anywhere, and its vector indexes.
+// states on oceanbase-ce 4.3.5.6: its WITH COLUMN GROUP list and COMPRESSION,
+// which information_schema does not carry anywhere, its ROW_FORMAT, and its
+// vector indexes.
 // information_schema.STATISTICS lists a vector index over the hidden columns
 // that hold it (__vid_<n>, __type_<n>), as a BTREE, beside the hidden tables
 // that support it (rowkey_vid_table, vid_rowkey_table, <index>_index_id_table,
@@ -1989,6 +2008,7 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 			continue
 		}
 		t.ColumnGroups = strings.Join(strings.Fields(stmt.ColumnGroup), " ")
+		t.CreateOptions = createOptionsFromShowCreate(stmt.Options)
 		reconcileExpressionDefaults(t, stmt.Columns)
 		if stmt.Partitions != nil {
 			reconcileSubpartitionTemplate(t, stmt.Partitions.SubPartTemplate)
@@ -1996,6 +2016,29 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 		reconcileIndexesFromShowCreate(t, stmt.Constraints)
 	}
 	return nil
+}
+
+// createOptionsFromShowCreate returns the ROW_FORMAT and COMPRESSION a table
+// was given, in CREATE_OPTIONS form, which OceanBase leaves NULL. SHOW CREATE
+// TABLE prints both on every table, so the defaults a table written without
+// them gets, DYNAMIC and the tenant's default_compress_func as shipped, are
+// left out.
+func createOptionsFromShowCreate(options []*oceanbaseast.TableOption) string {
+	var opts []string
+	for _, opt := range options {
+		value := strings.Trim(opt.Value, "'\"")
+		switch strings.ToLower(opt.Name) {
+		case "row_format":
+			if !strings.EqualFold(value, "DYNAMIC") && !strings.EqualFold(value, "DEFAULT") {
+				opts = append(opts, "row_format="+strings.ToUpper(value))
+			}
+		case "compression":
+			if !strings.EqualFold(value, "zstd_1.3.8") {
+				opts = append(opts, "compression='"+value+"'")
+			}
+		}
+	}
+	return strings.Join(opts, " ")
 }
 
 // reconcileExpressionDefaults marks a column's DEFAULT (expr) as an expression.

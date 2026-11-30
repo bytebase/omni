@@ -59,7 +59,7 @@
 : string
 | v_alias
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
 | select `src`.`id` AS `id` from (`src`.`a``b` `src` join `src`.`u` on (`src`.`id` = `src`.`u`.`id`))
@@ -67,7 +67,7 @@
 : string
 | v_fn
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
 | select `src`.`f``n`(1) AS `n`
@@ -140,10 +140,10 @@
 | END
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_alias` AS select `src`.`id` AS `id` from (`src`.`a``b` `src` join `src`.`u` on (`src`.`id` = `src`.`u`.`id`))
+| CREATE OR REPLACE VIEW `v_alias` AS select `src`.`id` AS `id` from (`a``b` `src` join `u` on (`src`.`id` = `u`.`id`))
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_fn` AS select `src`.`f``n`(1) AS `n`
+| CREATE OR REPLACE VIEW `v_fn` AS select `f``n`(1) AS `n`
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -241,8 +241,8 @@
 > query
 | SHOW CREATE TABLE `src`.`a``b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a`b
@@ -260,8 +260,8 @@
 > query
 | SHOW CREATE TABLE `dump`.`a``b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a`b
@@ -279,8 +279,8 @@
 > query
 | SHOW CREATE TABLE `src`.`u`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | u
@@ -292,8 +292,8 @@
 > query
 | SHOW CREATE TABLE `dump`.`u`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | u
@@ -305,8 +305,8 @@
 > query
 | SHOW CREATE TABLE `src`.`th`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | th
@@ -321,8 +321,8 @@
 > query
 | SHOW CREATE TABLE `dump`.`th`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | th
@@ -341,16 +341,16 @@
 : string
 | v_alias
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
-| select `src`.`id` AS `id` from (`src`.`a``b` `src` join `src`.`u` on (`src`.`id` = `src`.`u`.`id`))
+| select `src`.`id` AS `id` from (`dump`.`a``b` `src` join `dump`.`u` on (`src`.`id` = `dump`.`u`.`id`))
 > query
 | SELECT VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = 'src' AND TABLE_NAME = ?
 : string
 | v_alias
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
 | select `src`.`id` AS `id` from (`src`.`a``b` `src` join `src`.`u` on (`src`.`id` = `src`.`u`.`id`))
@@ -361,16 +361,16 @@
 : string
 | v_fn
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
-| select `src`.`f``n`(1) AS `n`
+| select `dump`.`f``n`(1) AS `n`
 > query
 | SELECT VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = 'src' AND TABLE_NAME = ?
 : string
 | v_fn
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
 | select `src`.`f``n`(1) AS `n`
@@ -383,12 +383,12 @@
 > query
 | SHOW CREATE FUNCTION `src`.`f``n`
 < result
-< column "Function" "VARCHAR"
-< column "sql_mode" "VARCHAR"
-< column "Create Function" "TEXT"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
-< column "Database Collation" "VARCHAR"
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
 < row
 : bytes
 | f`n
@@ -411,12 +411,12 @@
 > query
 | SHOW CREATE FUNCTION `dump`.`f``n`
 < result
-< column "Function" "VARCHAR"
-< column "sql_mode" "VARCHAR"
-< column "Create Function" "TEXT"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
-< column "Database Collation" "VARCHAR"
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
 < row
 : bytes
 | f`n
@@ -441,11 +441,11 @@
 : string
 | src
 < result
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < column "ACTION_TIMING" "VARCHAR"
 < column "EVENT_MANIPULATION" "VARCHAR"
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "ACTION_STATEMENT" "TEXT"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
 < row
 : bytes
 | tr1
@@ -461,11 +461,11 @@
 : string
 | dump
 < result
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < column "ACTION_TIMING" "VARCHAR"
 < column "EVENT_MANIPULATION" "VARCHAR"
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "ACTION_STATEMENT" "TEXT"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
 < row
 : bytes
 | tr1
@@ -499,8 +499,8 @@
 > query
 | SHOW CREATE TABLE `src`.`a``b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a`b
@@ -518,8 +518,8 @@
 > query
 | SHOW CREATE TABLE `sdl`.`a``b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | a`b
@@ -537,8 +537,8 @@
 > query
 | SHOW CREATE TABLE `src`.`u`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | u
@@ -550,8 +550,8 @@
 > query
 | SHOW CREATE TABLE `sdl`.`u`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | u
@@ -563,8 +563,8 @@
 > query
 | SHOW CREATE TABLE `src`.`th`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | th
@@ -579,8 +579,8 @@
 > query
 | SHOW CREATE TABLE `sdl`.`th`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "TEXT"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "TEXT" "string"
 < row
 : bytes
 | th
@@ -599,7 +599,7 @@
 : string
 | v_alias
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
 | select `src`.`id` AS `id` from (`sdl`.`a``b` `src` join `sdl`.`u` on (`src`.`id` = `sdl`.`u`.`id`))
@@ -608,7 +608,7 @@
 : string
 | v_alias
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
 | select `src`.`id` AS `id` from (`src`.`a``b` `src` join `src`.`u` on (`src`.`id` = `src`.`u`.`id`))
@@ -619,7 +619,7 @@
 : string
 | v_fn
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
 | select `sdl`.`f``n`(1) AS `n`
@@ -628,7 +628,7 @@
 : string
 | v_fn
 < result
-< column "VIEW_DEFINITION" "TEXT"
+< column "VIEW_DEFINITION" "TEXT" "string"
 < row
 : bytes
 | select `src`.`f``n`(1) AS `n`
@@ -641,12 +641,12 @@
 > query
 | SHOW CREATE FUNCTION `src`.`f``n`
 < result
-< column "Function" "VARCHAR"
-< column "sql_mode" "VARCHAR"
-< column "Create Function" "TEXT"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
-< column "Database Collation" "VARCHAR"
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
 < row
 : bytes
 | f`n
@@ -669,12 +669,12 @@
 > query
 | SHOW CREATE FUNCTION `sdl`.`f``n`
 < result
-< column "Function" "VARCHAR"
-< column "sql_mode" "VARCHAR"
-< column "Create Function" "TEXT"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
-< column "Database Collation" "VARCHAR"
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "TEXT" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
 < row
 : bytes
 | f`n
@@ -699,11 +699,11 @@
 : string
 | src
 < result
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < column "ACTION_TIMING" "VARCHAR"
 < column "EVENT_MANIPULATION" "VARCHAR"
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "ACTION_STATEMENT" "TEXT"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
 < row
 : bytes
 | tr1
@@ -719,11 +719,11 @@
 : string
 | sdl
 < result
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 < column "ACTION_TIMING" "VARCHAR"
 < column "EVENT_MANIPULATION" "VARCHAR"
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "ACTION_STATEMENT" "TEXT"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
 < row
 : bytes
 | tr1

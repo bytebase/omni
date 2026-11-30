@@ -776,12 +776,12 @@ func TestDatabaseDefinitionRestoresSnapshot(t *testing.T) {
 					require.Equal(t, want, got, "table %s", table)
 				}
 			}
-			// information_schema qualifies view bodies with their database, and the
-			// restore script keeps the source's qualifiers, so both are removed.
+			// information_schema qualifies view bodies with their database, so each
+			// side's own is removed.
 			for _, view := range []string{"v_alias", "v_fn"} {
 				got := queryString(t, "SELECT VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?", db, view)
 				want := stripViewBodyDatabaseQualifier(viewDefinition(t, view), "src")
-				require.Equal(t, want, stripViewBodyDatabaseQualifier(stripViewBodyDatabaseQualifier(got, "src"), db), "view %s", view)
+				require.Equal(t, want, stripViewBodyDatabaseQualifier(got, db), "view %s", view)
 			}
 			require.Equal(t, "2", queryString(t, fmt.Sprintf("SELECT n FROM %s.v_fn", quoteIdent(db))))
 			require.Equal(t, showCreate(t, "FUNCTION", "src", "f`n", 2), showCreate(t, "FUNCTION", db, "f`n", 2))
@@ -1162,7 +1162,7 @@ func TestWriteViewsInDependencyOrderIsStable(t *testing.T) {
 // where it is not.
 func TestWriteMaterializedViewStatesSQLMode(t *testing.T) {
 	var buf strings.Builder
-	require.NoError(t, writeMaterializedView(&buf, &metadata.MaterializedViewMetadata{
+	require.NoError(t, writeMaterializedView(&buf, "", &metadata.MaterializedViewMetadata{
 		Name:       "mv",
 		Definition: "select `db`.`t`.`id` AS `id` from `db`.`t`",
 		Comment:    `owners\' materialized accounts`,

@@ -110,6 +110,7 @@ func dumpAndRestore(t *testing.T, dbName, setup string) (*metadatapb.DatabaseSch
 		t.Fatal(err)
 	}
 	sourceColumns := materializedViewColumnTypes(t, db, dbName)
+	sourceReturns := functionReturnCollations(t, db, dbName)
 	var dumpBuf strings.Builder
 	if err := src.Dump(ctx, &dumpBuf, source); err != nil {
 		t.Fatal(err)
@@ -118,10 +119,7 @@ func dumpAndRestore(t *testing.T, dbName, setup string) (*metadatapb.DatabaseSch
 	if _, err := db.ExecContext(ctx, "USE "+quoteBacktick(restoredName)); err != nil {
 		t.Fatal(err)
 	}
-	// Replace source-database qualifiers in view bodies so views bind to the
-	// restored database rather than the source database.
-	rewritten := strings.ReplaceAll(dumpBuf.String(), quoteBacktick(dbName)+".", quoteBacktick(restoredName)+".")
-	for _, stmt := range splitLikeMySQLClient(rewritten) {
+	for _, stmt := range splitLikeMySQLClient(dumpBuf.String()) {
 		if _, err := db.ExecContext(ctx, stmt); err != nil {
 			return source, nil, err
 		}
@@ -132,17 +130,29 @@ func dumpAndRestore(t *testing.T, dbName, setup string) (*metadatapb.DatabaseSch
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Sync qualifies every reference with the view's database, so a restored view
+	// that still names the source database reads it.
+	definitions := map[string]*string{}
 	for _, v := range restored.Schemas[0].Views {
-		v.Definition = strings.ReplaceAll(v.Definition, quoteBacktick(restoredName)+".", quoteBacktick(dbName)+".")
+		definitions[v.Name] = &v.Definition
 	}
 	for _, v := range restored.Schemas[0].MaterializedViews {
-		v.Definition = strings.ReplaceAll(v.Definition, quoteBacktick(restoredName)+".", quoteBacktick(dbName)+".")
+		definitions[v.Name] = &v.Definition
+	}
+	for name, def := range definitions {
+		if strings.Contains(*def, quoteBacktick(dbName)+".") {
+			t.Errorf("restored view %s reads the source database: %s", name, *def)
+		}
+		*def = strings.ReplaceAll(*def, quoteBacktick(restoredName)+".", quoteBacktick(dbName)+".")
 	}
 	// The snapshot carries no materialized view's columns, so the restored container's own
 	// are compared here: a view materialized from a temporary placeholder takes the
 	// placeholder's literal types instead of the real view's.
 	if diff := cmp.Diff(sourceColumns, materializedViewColumnTypes(t, db, restoredName)); diff != "" {
 		t.Errorf("restored materialized view columns differ from source (-source +restored):\n%s", diff)
+	}
+	if diff := cmp.Diff(sourceReturns, functionReturnCollations(t, db, restoredName)); diff != "" {
+		t.Errorf("restored function return collations differ from source (-source +restored):\n%s", diff)
 	}
 	return source, restored, nil
 }
@@ -176,6 +186,34 @@ func materializedViewColumnTypes(t *testing.T, db *sql.DB, dbName string) map[st
 		t.Fatal(err)
 	}
 	return columns
+}
+
+// functionReturnCollations reads the collation of every function's return value in dbName,
+// which the snapshot states only where it differs from the function's collation_connection.
+func functionReturnCollations(t *testing.T, db *sql.DB, dbName string) map[string]string {
+	t.Helper()
+	const query = `
+		SELECT SPECIFIC_NAME, IFNULL(COLLATION_NAME, '')
+		FROM information_schema.PARAMETERS
+		WHERE SPECIFIC_SCHEMA = ? AND ROUTINE_TYPE = 'FUNCTION' AND ORDINAL_POSITION = 0
+		ORDER BY SPECIFIC_NAME`
+	rows, err := db.QueryContext(context.Background(), query, dbName)
+	if err != nil {
+		t.Fatalf("function return collations of %s: %v", dbName, err)
+	}
+	defer rows.Close()
+	collations := make(map[string]string)
+	for rows.Next() {
+		var name, collation string
+		if err := rows.Scan(&name, &collation); err != nil {
+			t.Fatal(err)
+		}
+		collations[name] = collation
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return collations
 }
 
 func splitLikeMySQLClient(script string) []string {
@@ -391,6 +429,66 @@ func TestDumpRestoresQuotedBodies(t *testing.T) {
 		if idx.Name == "ft_body" && idx.Parser != "ngram" {
 			t.Errorf("ft_body parser = %q, want ngram", idx.Parser)
 		}
+	}
+	if diff := restoreDiff(source, restored); diff != "" {
+		t.Errorf("restored OceanBase database differs from source (-source +restored):\n%s", diff)
+	}
+}
+
+// TestDumpRestoresReturnCharsetsTableOptionsAndViews pins what SHOW CREATE leaves
+// out or qualifies: a function's return charset, which SHOW CREATE FUNCTION never
+// states, a table's COMPRESSION and ROW_FORMAT, and view bodies, which name the
+// source database.
+func TestDumpRestoresReturnCharsetsTableOptionsAndViews(t *testing.T) {
+	const setup = `CREATE TABLE t_lz4 (id INT PRIMARY KEY) COMPRESSION = 'lz4_1.0';
+
+CREATE TABLE t_none (id INT PRIMARY KEY) ROW_FORMAT = COMPRESSED COMPRESSION = 'none';
+
+CREATE TABLE t_default (id INT PRIMARY KEY);
+
+CREATE FUNCTION fn_latin1() RETURNS VARCHAR(8) CHARSET latin1 DETERMINISTIC RETURN 'a';
+
+CREATE FUNCTION fn_latin1_bin() RETURNS VARCHAR(8) CHARSET latin1 COLLATE latin1_bin DETERMINISTIC RETURN 'a';
+
+CREATE FUNCTION fn_utf8mb4_bin() RETURNS ENUM('a', 'b') COLLATE utf8mb4_bin DETERMINISTIC RETURN 'a';
+
+CREATE FUNCTION fn_plain() RETURNS VARCHAR(8) DETERMINISTIC RETURN 'a';
+
+CREATE FUNCTION fn_int() RETURNS INT DETERMINISTIC RETURN 1;
+
+CREATE VIEW v_join AS SELECT a.id, fn_latin1() AS tag FROM t_lz4 a JOIN t_none b ON a.id = b.id;
+
+CREATE VIEW v_view AS SELECT id FROM v_join;
+
+CREATE MATERIALIZED VIEW mv_join AS SELECT id FROM v_join;`
+	source, restored, err := dumpAndRestore(t, "omni_ob_charset_roundtrip", setup)
+	if err != nil {
+		t.Fatalf("restoring OceanBase dump: %v", err)
+	}
+	options := map[string]string{}
+	for _, tbl := range source.Schemas[0].Tables {
+		options[tbl.Name] = tbl.CreateOptions
+	}
+	if diff := cmp.Diff(map[string]string{
+		"t_lz4":     "compression='lz4_1.0'",
+		"t_none":    "row_format=COMPRESSED compression='none'",
+		"t_default": "",
+	}, options); diff != "" {
+		t.Errorf("create options (-want +got):\n%s", diff)
+	}
+	returns := map[string]string{}
+	for _, fn := range source.Schemas[0].Functions {
+		_, after, _ := strings.Cut(fn.Definition, " RETURNS ")
+		returns[fn.Name], _, _ = strings.Cut(after, "\n")
+	}
+	if diff := cmp.Diff(map[string]string{
+		"fn_latin1":      "varchar(8) CHARSET latin1 COLLATE latin1_swedish_ci",
+		"fn_latin1_bin":  "varchar(8) CHARSET latin1 COLLATE latin1_bin",
+		"fn_utf8mb4_bin": "enum('a','b') CHARSET utf8mb4 COLLATE utf8mb4_bin",
+		"fn_plain":       "varchar(8)",
+		"fn_int":         "int(11)",
+	}, returns); diff != "" {
+		t.Errorf("function RETURNS clauses (-want +got):\n%s", diff)
 	}
 	if diff := restoreDiff(source, restored); diff != "" {
 		t.Errorf("restored OceanBase database differs from source (-source +restored):\n%s", diff)
