@@ -31,6 +31,19 @@
 : string
 | explain_owner
 > query
+|
+| 		SELECT
+| 			u.rolname
+| 		FROM
+| 			pg_roles AS u JOIN pg_database AS d ON (d.datdba = u.oid)
+| 		WHERE
+| 			d.datname = current_database();
+< result
+< column "rolname" "NAME"
+< row
+: string
+| explain_owner
+> query
 | SELECT CURRENT_USER
 < result
 < column "current_user" "NAME"
@@ -192,6 +205,19 @@
 | 		WHERE
 | 			d.datname = current_database();
 | 		
+< result
+< column "rolname" "NAME"
+< row
+: string
+| explain_owner
+> query
+|
+| 		SELECT
+| 			u.rolname
+| 		FROM
+| 			pg_roles AS u JOIN pg_database AS d ON (d.datdba = u.oid)
+| 		WHERE
+| 			d.datname = current_database();
 < result
 < column "rolname" "NAME"
 < row

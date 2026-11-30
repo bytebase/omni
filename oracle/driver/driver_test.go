@@ -428,3 +428,26 @@ func TestSessionKeepsOneConnAndResetsCurrentSchemaOnClose(t *testing.T) {
 		t.Fatalf("statements = %q, want %q", conn.execs, want)
 	}
 }
+
+func TestWithoutSQLPlusCommands(t *testing.T) {
+	for _, tc := range []struct {
+		script string
+		want   string
+	}{
+		{script: "SELECT 1 FROM DUAL", want: "SELECT 1 FROM DUAL"},
+		{script: "", want: ""},
+		{script: "SET DEFINE OFF\nSELECT 1 AS A FROM DUAL", want: "               SELECT 1 AS A FROM DUAL"},
+		{script: "SET DEFINE OFF\r\nSELECT 1 FROM DUAL;", want: "                SELECT 1 FROM DUAL;"},
+		{script: "SET DEFINE OFF\n\n\nSELECT 1 FROM DUAL;", want: "                 SELECT 1 FROM DUAL;"},
+		{script: "SELECT 1 FROM DUAL;\nPROMPT done\nSELECT 2 FROM DUAL;", want: "SELECT 1 FROM DUAL;             SELECT 2 FROM DUAL;"},
+		{script: "SET DEFINE OFF", want: "              "},
+	} {
+		got := WithoutSQLPlusCommands(tc.script)
+		if got != tc.want {
+			t.Errorf("WithoutSQLPlusCommands(%q) = %q, want %q", tc.script, got, tc.want)
+		}
+		if len(got) != len(tc.script) {
+			t.Errorf("WithoutSQLPlusCommands(%q) changed the length", tc.script)
+		}
+	}
+}
