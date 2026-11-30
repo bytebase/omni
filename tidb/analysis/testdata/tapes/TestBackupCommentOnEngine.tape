@@ -7,7 +7,7 @@
 < column "DATABASE()" "VARCHAR" "string"
 < row
 : bytes
-| test
+| omni_t_tidb_analysis_backup_comment
 > exec
 | DROP TABLE IF EXISTS `a'b"c``d\`
 < ok 0 0
@@ -15,7 +15,7 @@
 | CREATE TABLE `a'b"c``d\` (id INT)
 < ok 0 0
 > exec
-| ALTER TABLE `test`.`a'b"c``d\` COMMENT = 'task 1, source table (a''b"c`d\\, a''b"c`d\\)'
+| ALTER TABLE `omni_t_tidb_analysis_backup_comment`.`a'b"c``d\` COMMENT = 'task 1, source table (a''b"c`d\\, a''b"c`d\\)'
 < ok 0 0
 > query
 | SELECT TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?

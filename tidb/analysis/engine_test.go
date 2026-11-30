@@ -303,8 +303,16 @@ func TestBackupComment(t *testing.T) {
 // TestBackupCommentOnEngine comments a backup table on the pinned server and
 // reads the comment back.
 func TestBackupCommentOnEngine(t *testing.T) {
-	db := testcontainer.Open(t)
-	readBackBackupComment(t, db)
+	const database = "omni_t_tidb_analysis_backup_comment"
+	testcontainer.Reset(t, func(ctx context.Context, db *sql.DB) error {
+		for _, statement := range []string{"DROP DATABASE IF EXISTS " + database, "CREATE DATABASE " + database} {
+			if _, err := db.ExecContext(ctx, statement); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	readBackBackupComment(t, testcontainer.OpenWith(t, testcontainer.Options{Database: database}))
 }
 
 // readBackBackupComment comments a table of the selected database whose names
