@@ -119,24 +119,17 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 }
 
 // QuerySpans resolves each statement against the default database's search
-// path; a selected schema other than public goes before public. A syntax error
-// is positioned in its statement's own text.
+// path, with a selected schema other than public before public, and then as
+// the script's earlier statements changed it. A syntax error is positioned in
+// its statement's own text.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	if request.Catalog.GetDatabase == nil {
 		return nil, errors.New("the catalog cannot look databases up")
 	}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
-	for _, statement := range statements {
-		span, err := querySpan(ctx, request, statement.Text)
-		if err != nil {
-			return nil, err
-		}
-		spans = append(spans, span)
+	if len(statements) == 0 {
+		return spans, nil
 	}
-	return spans, nil
-}
-
-func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement string) (*analysis.ResolvedSpan, error) {
 	database, err := request.Catalog.GetDatabase(ctx, request.DefaultDatabase)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get database metadata for database %q: %w", request.DefaultDatabase, err)
@@ -152,9 +145,31 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 	default:
 		searchPath = []string{request.DefaultSchema, "public"}
 	}
-	span, err := ResolveQuerySpan(ctx, statement, ResolveOptions{
+	paths := newSearchPathTracker(searchPath)
+	for _, statement := range statements {
+		span, err := querySpan(ctx, request, statement.Text, paths)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
+		}
+		spans = append(spans, span)
+	}
+	return spans, nil
+}
+
+// querySpan resolves statement under paths' current search path, then
+// records the search path change it makes.
+func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement string, paths *searchPathTracker) (*analysis.ResolvedSpan, error) {
+	stmt, err := parseSpanStatement(statement)
+	if err != nil {
+		var syntaxErr *SyntaxError
+		if errors.As(err, &syntaxErr) {
+			return nil, spanSyntaxError(statement, syntaxErr)
+		}
+		return nil, err
+	}
+	span, err := resolveStatementSpan(stmt, ResolveOptions{
 		DefaultDatabase: request.DefaultDatabase,
-		SearchPath:      searchPath,
+		SearchPath:      paths.current,
 		Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
 			database, err := request.Catalog.GetDatabase(ctx, name)
 			if err != nil || database == nil {
@@ -164,12 +179,9 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 		}},
 	})
 	if err != nil {
-		var syntaxErr *SyntaxError
-		if errors.As(err, &syntaxErr) {
-			err = spanSyntaxError(statement, syntaxErr)
-		}
-		return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement, err)
+		return nil, err
 	}
+	paths.apply(stmt)
 	return span, nil
 }
 

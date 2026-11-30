@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -180,6 +181,52 @@ func TestEngineQuerySpansPutASelectedSchemaBeforePublic(t *testing.T) {
 		if !spans[0].Results[0].SourceColumns[analysis.ColumnResource{Database: "db", Schema: tc.want, Table: table, Column: "id"}] {
 			t.Fatalf("schema %q, %s: spans = %+v", tc.schema, tc.statement, spans[0])
 		}
+	}
+}
+
+// The cases were checked with SHOW search_path on CockroachDB v25.2.3.
+func TestEngineQuerySpansCarryTheSearchPathAcrossTheScript(t *testing.T) {
+	for _, tc := range []struct {
+		name, schema string
+		script       []string
+		wantSchema   string
+		wantTable    string
+	}{
+		{name: "SET", script: []string{"SET search_path TO s2", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "SET with =", script: []string{"SET search_path = s2", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "a later schema of many", script: []string{"SET search_path TO s2, public", "SELECT id FROM p"}, wantSchema: "public", wantTable: "p"},
+		{name: "a later SET wins", script: []string{"SET search_path TO s2", "SET search_path TO public", "SELECT id FROM t"}, wantSchema: "public"},
+		{name: "RESET", script: []string{"SET search_path TO s2", "RESET search_path", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "RESET ALL", script: []string{"SET search_path TO s2", "RESET ALL", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "SET TO DEFAULT", script: []string{"SET search_path TO s2", "SET search_path TO DEFAULT", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "DISCARD ALL", script: []string{"SET search_path TO s2", "DISCARD ALL", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "another setting", script: []string{"SET search_path TO s2", "RESET statement_timeout", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "a SET replaces the selected schema", schema: "public", script: []string{"SET search_path TO s2", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "RESET restores the selected schema", schema: "public", script: []string{"SET search_path TO s2", "RESET search_path", "SELECT id FROM t"}, wantSchema: "public"},
+		{name: "SET LOCAL ends at COMMIT", script: []string{"BEGIN", "SET search_path TO public", "SET LOCAL search_path TO s2", "SELECT id FROM t", "COMMIT", "SELECT id FROM t"}, wantSchema: "public"},
+		{name: "ROLLBACK keeps a SET", script: []string{"BEGIN", "SET search_path TO s2", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "ROLLBACK TO SAVEPOINT undoes a SET LOCAL", script: []string{"BEGIN", "SAVEPOINT a", "SET LOCAL search_path TO s2", "ROLLBACK TO SAVEPOINT a", "SELECT id FROM t"}, wantSchema: "s1"},
+		{name: "ROLLBACK TO SAVEPOINT keeps a SET", script: []string{"BEGIN", "SAVEPOINT a", "SET search_path TO s2", "ROLLBACK TO SAVEPOINT a", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "RELEASE SAVEPOINT keeps a SET LOCAL", script: []string{"BEGIN", "SAVEPOINT a", "SET LOCAL search_path TO s2", "RELEASE SAVEPOINT a", "SELECT id FROM t"}, wantSchema: "s2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var statements []analysis.QuerySpanStatement
+			for _, text := range tc.script {
+				statements = append(statements, analysis.QuerySpanStatement{Text: text})
+			}
+			spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", DefaultSchema: tc.schema, Catalog: cockroachSpanCatalog()}, statements)
+			if err != nil {
+				t.Fatal(err)
+			}
+			table := tc.wantTable
+			if table == "" {
+				table = "t"
+			}
+			want := analysis.ColumnSet{{Database: "db", Schema: tc.wantSchema, Table: table, Column: "id"}: true}
+			if got := spans[len(spans)-1]; len(got.Results) != 1 || !reflect.DeepEqual(got.Results[0].SourceColumns, want) {
+				t.Fatalf("span = %+v, want source %v", got, want)
+			}
+		})
 	}
 }
 
