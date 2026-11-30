@@ -309,6 +309,7 @@ func canonicalIndex(idx *Index, n *Normalizer) string {
 		"using", canonicalIndexType(idx),
 		"comment", n.CanonicalComment(idx.Comment),
 		"visible", strconv.FormatBool(idx.Visible),
+		"parser", idx.Parser,
 		"cols", strings.Join(parts, ","),
 	)
 }

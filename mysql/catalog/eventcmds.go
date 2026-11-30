@@ -12,7 +12,13 @@ import (
 // statement a user runs, false for an event a snapshot already holds, whose
 // times MySQL judged when it was created.
 func (c *Catalog) createEvent(stmt *nodes.CreateEventStmt, authored bool) error {
-	status, err := c.eventStatus(stmt.Enable)
+	spelled := stmt.Enable
+	if !authored && spelled == "DISABLE ON REPLICA" && c.session.Version < MySQL84 {
+		// A snapshot synced from MySQL 8.4, whose SHOW CREATE EVENT spells
+		// DISABLE ON SLAVE this way; 8.4 still accepts the 8.0 spelling.
+		spelled = "DISABLE ON SLAVE"
+	}
+	status, err := c.eventStatus(spelled)
 	if err != nil {
 		return err
 	}

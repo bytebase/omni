@@ -29,6 +29,12 @@ func charsetForCollation(collation string) string {
 	return ""
 }
 
+// DefaultCollation returns the collation MySQL 8.0 gives charset by default,
+// or "" for a character set it does not know.
+func DefaultCollation(charset string) string {
+	return defaultCollationForCharset[toLower(charset)]
+}
+
 // defaultCollationForCharset returns the default collation for MySQL 8.0 charsets.
 var defaultCollationForCharset = map[string]string{
 	"utf8mb4":  "utf8mb4_0900_ai_ci",
@@ -469,6 +475,10 @@ func showIndex(idx *Index) string {
 	// Comment.
 	if idx.Comment != "" {
 		b.WriteString(fmt.Sprintf(" COMMENT '%s'", escapeComment(idx.Comment)))
+	}
+
+	if idx.Parser != "" {
+		b.WriteString(fmt.Sprintf(" /*!50100 WITH PARSER %s */ ", quoteIdent(idx.Parser)))
 	}
 
 	// Invisible.

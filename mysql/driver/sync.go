@@ -17,6 +17,7 @@ import (
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 	mysqlast "github.com/bytebase/omni/mysql/ast"
+	"github.com/bytebase/omni/mysql/catalog"
 	mysqlparser "github.com/bytebase/omni/mysql/parser"
 	gomysql "github.com/go-sql-driver/mysql"
 	"google.golang.org/protobuf/proto"
@@ -63,7 +64,7 @@ var (
 		return strings.Join(quoted, ", ")
 	}()
 
-	viewDefMatcher = regexp.MustCompile("CREATE ALGORITHM=(UNDEFINED|MERGE|TEMPTABLE) DEFINER=`([^`]+)`@`([^`]+)` SQL SECURITY (DEFINER|INVOKER) VIEW `([^`]+)`(?:\\.`([^`]+)`)?( \\(`(?:[^`]|``)+`(?:, ?`(?:[^`]|``)+`)*\\))? AS (?P<def>.+)")
+	viewDefMatcher = regexp.MustCompile("CREATE ALGORITHM=(UNDEFINED|MERGE|TEMPTABLE) DEFINER=`((?:[^`]|``)+)`@`((?:[^`]|``)+)` SQL SECURITY (DEFINER|INVOKER) VIEW `((?:[^`]|``)+)`(?:\\.`((?:[^`]|``)+)`)?( \\(`(?:[^`]|``)+`(?:, ?`(?:[^`]|``)+`)*\\))? AS (?P<def>.+)")
 
 	columnTypeCanonicalSynonyms = map[string]string{
 		"tinyint(4)":     "tinyint",
@@ -699,7 +700,44 @@ func (d *Driver) getTriggerList(ctx context.Context, databaseName string) (map[s
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", triggersQuery, err)
 	}
+	_ = rows.Close()
+	for _, triggers := range triggerMap {
+		for _, trigger := range triggers {
+			// ACTION_STATEMENT unescapes the body's string literals: ' it''s'
+			// reads back as ' it's' (mysql:8.0.46). SHOW CREATE TRIGGER keeps the
+			// statement as written, so a body that can hold a literal is read there.
+			if !strings.ContainsAny(trigger.Body, `'"\`) {
+				continue
+			}
+			body, err := d.showCreateTriggerBody(ctx, databaseName, trigger.Name)
+			if err != nil {
+				return nil, err
+			}
+			if body != "" {
+				trigger.Body = body
+			}
+		}
+	}
 	return triggerMap, nil
+}
+
+// showCreateTriggerBody returns the body of the trigger's original statement,
+// or "" when that statement does not parse.
+func (d *Driver) showCreateTriggerBody(ctx context.Context, databaseName, triggerName string) (string, error) {
+	query := fmt.Sprintf("SHOW CREATE TRIGGER %s.%s", quoteBacktick(databaseName), quoteBacktick(triggerName))
+	statement, err := d.showCreateColumn(ctx, query, "SQL Original Statement")
+	if err != nil {
+		return "", err
+	}
+	list, err := mysqlparser.Parse(statement)
+	if err != nil || list == nil || len(list.Items) != 1 {
+		return "", nil
+	}
+	stmt, ok := list.Items[0].(*mysqlast.CreateTriggerStmt)
+	if !ok {
+		return "", nil
+	}
+	return strings.TrimSpace(stmt.BodyText), nil
 }
 
 func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*metadatapb.FunctionMetadata, []*metadatapb.ProcedureMetadata, error) {
@@ -768,7 +806,7 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 				Comment:             r.comment,
 			})
 		} else {
-			def, err := d.getCreateFunctionStmt(ctx, databaseName, r.name)
+			def, err := d.getCreateFunctionStmt(ctx, databaseName, r.name, r.databaseCollate)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -786,7 +824,7 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 	return functions, procedures, nil
 }
 
-func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functionName string) (string, error) {
+func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functionName, databaseCollation string) (string, error) {
 	f, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE FUNCTION %s.%s", quoteBacktick(databaseName), quoteBacktick(functionName)), "Create Function")
 	if err != nil || f == "" {
 		return "", err
@@ -794,7 +832,7 @@ func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functi
 	if idx := strings.Index(f, " FUNCTION "); idx >= 0 {
 		f = "CREATE" + f[idx:]
 	}
-	return stripReturnsCharset(f), nil
+	return stripReturnsCharset(f, databaseCollation), nil
 }
 
 func (d *Driver) getCreateProcedureStmt(ctx context.Context, databaseName, procName string) (string, error) {
@@ -987,6 +1025,11 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 		return nil, fmt.Errorf("failed to scan row: %w", err)
 	}
 	_ = rows.Close()
+	for _, partitions := range result {
+		for _, p := range partitions {
+			p.Comment = subpartitionedComment(p)
+		}
+	}
 
 	tableNames := make([]string, 0, len(result))
 	for tbl, parts := range result {
@@ -1039,6 +1082,23 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 		_ = showRows.Close()
 	}
 	return result, nil
+}
+
+// subpartitionedComment returns the comment of a partition. Each row of
+// information_schema.PARTITIONS is a subpartition of a subpartitioned table,
+// and MySQL keeps a partition's COMMENT only as the comment of each of its
+// subpartitions that names none, so a partition has a comment of its own
+// only when all its subpartitions share one.
+func subpartitionedComment(p *metadatapb.TablePartitionMetadata) string {
+	if len(p.Subpartitions) == 0 {
+		return p.Comment
+	}
+	for _, sp := range p.Subpartitions[1:] {
+		if sp.Comment != p.Subpartitions[0].Comment {
+			return ""
+		}
+	}
+	return p.Subpartitions[0].Comment
 }
 
 func parsePartitionCounts(createTable string) (partitions, subpartitions int) {
@@ -1099,8 +1159,8 @@ func parsePartitionDetails(createTable string) partitionDetails {
 }
 
 // reconcileTablesFromShowCreate reads what only SHOW CREATE TABLE states about
-// a table: the general tablespace it was put in and each index's
-// KEY_BLOCK_SIZE. A query per table is a lot on a large database, so it asks
+// a table: the general tablespace it was put in, each index's KEY_BLOCK_SIZE,
+// and each FULLTEXT key's WITH PARSER plugin. A query per table is a lot on a large database, so it asks
 // only for the tables that can carry them. On mysql:8.0.46 an index shows
 // KEY_BLOCK_SIZE only on a non-InnoDB table or one whose own KEY_BLOCK_SIZE is
 // in CREATE_OPTIONS, and a table shows TABLESPACE when InnoDB keeps it in a
@@ -1160,14 +1220,19 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 				continue
 			}
 			for _, opt := range con.IndexOptions {
-				if opt == nil || !strings.EqualFold(opt.Name, "KEY_BLOCK_SIZE") {
-					continue
-				}
-				switch n := opt.Value.(type) {
-				case *mysqlast.Integer:
-					idx.KeyBlockSize = n.Ival
-				case *mysqlast.IntLit:
-					idx.KeyBlockSize = n.Value
+				switch {
+				case opt == nil:
+				case strings.EqualFold(opt.Name, "KEY_BLOCK_SIZE"):
+					switch n := opt.Value.(type) {
+					case *mysqlast.Integer:
+						idx.KeyBlockSize = n.Ival
+					case *mysqlast.IntLit:
+						idx.KeyBlockSize = n.Value
+					}
+				case strings.EqualFold(opt.Name, "PARSER"):
+					if n, ok := opt.Value.(*mysqlast.StringLit); ok {
+						idx.Parser = n.Value
+					}
 				}
 			}
 		}
@@ -1231,6 +1296,12 @@ func showCreateCandidate(t *metadatapb.TableMetadata, shared sharedTablespaceTab
 	}
 	if t.Engine != "" && !strings.EqualFold(t.Engine, "InnoDB") && len(t.Indexes) > 0 {
 		return true
+	}
+	// Only SHOW CREATE TABLE names a FULLTEXT key's WITH PARSER plugin.
+	for _, idx := range t.Indexes {
+		if strings.EqualFold(idx.Type, "FULLTEXT") {
+			return true
+		}
 	}
 	if shared.all {
 		return true
@@ -1370,8 +1441,18 @@ func canonicalColumnTypeSynonym(columnType string) string {
 	return columnType
 }
 
+// unescapeCheckClause undoes the backslash escaping information_schema puts on
+// CHECK_CLAUSE: mysql:8.0.46 reports CHECK (k <> 'it”s') as
+// (`k` <> _utf8mb4\'it\\\'s\'), where SHOW CREATE TABLE has _utf8mb4'it\'s'.
 func unescapeCheckClause(clause string) string {
-	return strings.ReplaceAll(clause, `\'`, `'`)
+	var b strings.Builder
+	for i := 0; i < len(clause); i++ {
+		if clause[i] == '\\' && i+1 < len(clause) {
+			i++
+		}
+		b.WriteByte(clause[i])
+	}
+	return b.String()
 }
 
 func getCheckConstraintQuery(isMariaDB bool) string {
@@ -1402,7 +1483,10 @@ func getCheckConstraintQuery(isMariaDB bool) string {
 		`
 }
 
-func stripReturnsCharset(def string) string {
+// stripReturnsCharset drops the character set SHOW CREATE FUNCTION states for
+// a string return type, where the database's own collation gives it back: a
+// function created in the database without one returns the database's.
+func stripReturnsCharset(def, databaseCollation string) string {
 	returnsIdx := strings.Index(def, " RETURNS ")
 	if returnsIdx == -1 {
 		return def
@@ -1413,6 +1497,16 @@ func stripReturnsCharset(def string) string {
 	}
 	charsetIdx := strings.Index(def[returnsIdx:returnsIdx+lineEnd], " CHARSET ")
 	if charsetIdx == -1 {
+		return def
+	}
+	// The attribute reads "CHARSET cs", or "CHARSET cs COLLATE coll" when the
+	// collation is not the character set's default.
+	attr := strings.Fields(def[returnsIdx+charsetIdx : returnsIdx+lineEnd])
+	collation := catalog.DefaultCollation(attr[1])
+	if len(attr) >= 4 && strings.EqualFold(attr[2], "COLLATE") {
+		collation = attr[3]
+	}
+	if collation == "" || !strings.EqualFold(collation, databaseCollation) {
 		return def
 	}
 	return def[:returnsIdx+charsetIdx] + def[returnsIdx+lineEnd:]

@@ -2277,6 +2277,7 @@ func tableToProto(dbName string, t *Table, sessionTZ resolvedTimeZone) *metadata
 			Visible:      idx.Visible,
 			Comment:      idx.Comment,
 			KeyBlockSize: int64(idx.KeyBlockSize),
+			Parser:       idx.Parser,
 		}
 		for _, col := range idx.Columns {
 			if col.Expr != "" {

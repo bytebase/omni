@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -2538,7 +2539,7 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	case "min_rows":
 		tbl.MinRows = opt.Value
 	case "max_rows":
-		tbl.MaxRows = opt.Value
+		tbl.MaxRows = storedMaxRows(opt.Value)
 	case "avg_row_length":
 		tbl.AvgRowLength = opt.Value
 	case "tablespace":
@@ -3475,4 +3476,23 @@ func checkExprReadsColumn(expr, colName string) bool {
 		}
 	}
 	return generatedExprReferencesColumn(b.String(), colName)
+}
+
+// storedMaxRows is the MAX_ROWS MySQL keeps for value: the integer its
+// leading digits spell, at most 4294967295. mysql:8.0.46 stores MAX_ROWS 1.5
+// as 1 and MAX_ROWS 18446744073709551615 as 4294967295.
+func storedMaxRows(value string) string {
+	value = strings.TrimSpace(value)
+	end := 0
+	for end < len(value) && value[end] >= '0' && value[end] <= '9' {
+		end++
+	}
+	if end == 0 {
+		return value
+	}
+	n, err := strconv.ParseUint(value[:end], 10, 64)
+	if err != nil || n > math.MaxUint32 {
+		return strconv.FormatUint(math.MaxUint32, 10)
+	}
+	return strconv.FormatUint(n, 10)
 }

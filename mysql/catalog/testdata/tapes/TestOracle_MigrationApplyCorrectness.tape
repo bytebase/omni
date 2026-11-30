@@ -18,8 +18,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_eddb4475_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -44,8 +44,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_eddb4475_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -72,8 +72,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_eddb4475.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -100,8 +100,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_binary_modifier_9598d4d9_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -126,8 +126,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_binary_modifier_9598d4d9_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -154,8 +154,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_binary_modifier_9598d4d9.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -182,8 +182,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_notnull_default_e6fd9208_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -208,8 +208,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_notnull_default_e6fd9208_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -236,8 +236,8 @@
 > query
 | SHOW CREATE TABLE pa_add_column_notnull_default_e6fd9208.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -264,8 +264,8 @@
 > query
 | SHOW CREATE TABLE pa_add_generated_column_99c927b9_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -291,8 +291,8 @@
 > query
 | SHOW CREATE TABLE pa_add_generated_column_99c927b9_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -320,8 +320,8 @@
 > query
 | SHOW CREATE TABLE pa_add_generated_column_99c927b9.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -349,8 +349,8 @@
 > query
 | SHOW CREATE TABLE pa_add_invisible_column_ae82ece3_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -375,8 +375,8 @@
 > query
 | SHOW CREATE TABLE pa_add_invisible_column_ae82ece3_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -403,8 +403,8 @@
 > query
 | SHOW CREATE TABLE pa_add_invisible_column_ae82ece3.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -431,8 +431,8 @@
 > query
 | SHOW CREATE TABLE pa_add_timestamp_column_86ad2852_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -457,8 +457,8 @@
 > query
 | SHOW CREATE TABLE pa_add_timestamp_column_86ad2852_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -485,8 +485,8 @@
 > query
 | SHOW CREATE TABLE pa_add_timestamp_column_86ad2852.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -513,8 +513,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_charset_80df01ca_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -538,8 +538,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_charset_80df01ca_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -566,8 +566,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_charset_80df01ca.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -593,8 +593,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_comment_6372d06b_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -618,8 +618,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_comment_6372d06b_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -646,8 +646,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_comment_6372d06b.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -673,8 +673,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_engine_9436e474_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -698,8 +698,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_engine_9436e474_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -726,8 +726,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_engine_9436e474.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -753,8 +753,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_rowformat_add_59de78e7_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -778,8 +778,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_rowformat_add_59de78e7_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -801,13 +801,13 @@
 | CREATE TABLE t (id INT PRIMARY KEY)
 < ok 0 0
 > exec
-| ALTER TABLE `pa_alter_rowformat_add_59de78e7`.`t` ROW_FORMAT=COMPRESSED
+| ALTER TABLE `pa_alter_rowformat_add_59de78e7`.`t` ROW_FORMAT=COMPRESSED, KEY_BLOCK_SIZE=8
 < ok 0 0
 > query
 | SHOW CREATE TABLE pa_alter_rowformat_add_59de78e7.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -815,7 +815,7 @@
 | CREATE TABLE `t` (
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=COMPRESSED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
 
 == TestOracle_MigrationApplyCorrectness/8.0/alter-rowformat-change default#1
 > exec
@@ -833,8 +833,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_rowformat_change_8983aaac_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -858,8 +858,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_rowformat_change_8983aaac_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -886,8 +886,8 @@
 > query
 | SHOW CREATE TABLE pa_alter_rowformat_change_8983aaac.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -913,8 +913,8 @@
 > query
 | SHOW CREATE TABLE pa_create_autoinc_925a4441_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -943,8 +943,8 @@
 > query
 | SHOW CREATE TABLE pa_create_autoinc_925a4441.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -971,8 +971,8 @@
 > query
 | SHOW CREATE TABLE pa_create_boolean_3b873e88_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1003,8 +1003,8 @@
 > query
 | SHOW CREATE TABLE pa_create_boolean_3b873e88.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1032,8 +1032,8 @@
 > query
 | SHOW CREATE TABLE pa_create_char_bit_year_f76ce9bc_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1072,8 +1072,8 @@
 > query
 | SHOW CREATE TABLE pa_create_char_bit_year_f76ce9bc.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1105,8 +1105,8 @@
 > query
 | SHOW CREATE TABLE pa_create_charset_explicit_a87fd03f_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1137,8 +1137,8 @@
 > query
 | SHOW CREATE TABLE pa_create_charset_explicit_a87fd03f.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1166,8 +1166,8 @@
 > query
 | SHOW CREATE TABLE pa_create_collate_only_column_d3abd75c_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1196,8 +1196,8 @@
 > query
 | SHOW CREATE TABLE pa_create_collate_only_column_d3abd75c.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1224,8 +1224,8 @@
 > query
 | SHOW CREATE TABLE pa_create_comment_faa12879_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1254,8 +1254,8 @@
 > query
 | SHOW CREATE TABLE pa_create_comment_faa12879.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1282,8 +1282,8 @@
 > query
 | SHOW CREATE TABLE pa_create_datetime_default_2aa5b909_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1314,8 +1314,8 @@
 > query
 | SHOW CREATE TABLE pa_create_datetime_default_2aa5b909.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1343,8 +1343,8 @@
 > query
 | SHOW CREATE TABLE pa_create_defaults_1b01d526_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1381,8 +1381,8 @@
 > query
 | SHOW CREATE TABLE pa_create_defaults_1b01d526.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1413,8 +1413,8 @@
 > query
 | SHOW CREATE TABLE pa_create_engine_myisam_26fea2f9_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1443,8 +1443,8 @@
 > query
 | SHOW CREATE TABLE pa_create_engine_myisam_26fea2f9.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1471,8 +1471,8 @@
 > query
 | SHOW CREATE TABLE pa_create_enum_set_6dab39d4_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1503,8 +1503,8 @@
 > query
 | SHOW CREATE TABLE pa_create_enum_set_6dab39d4.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1532,8 +1532,8 @@
 > query
 | SHOW CREATE TABLE pa_create_functional_default_24d1fb21_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1564,8 +1564,8 @@
 > query
 | SHOW CREATE TABLE pa_create_functional_default_24d1fb21.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1593,8 +1593,8 @@
 > query
 | SHOW CREATE TABLE pa_create_generated_3c18219d_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1627,8 +1627,8 @@
 > query
 | SHOW CREATE TABLE pa_create_generated_3c18219d.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1657,8 +1657,8 @@
 > query
 | SHOW CREATE TABLE pa_create_int_widths_6c756a45_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1695,8 +1695,8 @@
 > query
 | SHOW CREATE TABLE pa_create_int_widths_6c756a45.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1727,8 +1727,8 @@
 > query
 | SHOW CREATE TABLE pa_create_invisible_column_c34f34c4_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1757,8 +1757,8 @@
 > query
 | SHOW CREATE TABLE pa_create_invisible_column_c34f34c4.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1785,8 +1785,8 @@
 > query
 | SHOW CREATE TABLE pa_create_multi_column_e3de953e_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1821,8 +1821,8 @@
 > query
 | SHOW CREATE TABLE pa_create_multi_column_e3de953e.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1852,8 +1852,8 @@
 > query
 | SHOW CREATE TABLE pa_create_nullability_39e33d6d_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1886,8 +1886,8 @@
 > query
 | SHOW CREATE TABLE pa_create_nullability_39e33d6d.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1916,8 +1916,8 @@
 > query
 | SHOW CREATE TABLE pa_create_numeric_8953d01f_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1954,8 +1954,8 @@
 > query
 | SHOW CREATE TABLE pa_create_numeric_8953d01f.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -1986,8 +1986,8 @@
 > query
 | SHOW CREATE TABLE pa_create_row_format_54b3878_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2009,13 +2009,13 @@
 | CREATE TABLE `pa_create_row_format_54b3878`.`t` (
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPRESSED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
 < ok 0 0
 > query
 | SHOW CREATE TABLE pa_create_row_format_54b3878.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2023,7 +2023,7 @@
 | CREATE TABLE `t` (
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=COMPRESSED
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
 
 == TestOracle_MigrationApplyCorrectness/8.0/create-simple default#1
 > exec
@@ -2041,8 +2041,8 @@
 > query
 | SHOW CREATE TABLE pa_create_simple_7cb4d00e_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2071,8 +2071,8 @@
 > query
 | SHOW CREATE TABLE pa_create_simple_7cb4d00e.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2099,8 +2099,8 @@
 > query
 | SHOW CREATE TABLE pa_create_timestamp_ab0524fc_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2133,8 +2133,8 @@
 > query
 | SHOW CREATE TABLE pa_create_timestamp_ab0524fc.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2163,8 +2163,8 @@
 > query
 | SHOW CREATE TABLE pa_drop_column_513780e5_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2188,8 +2188,8 @@
 > query
 | SHOW CREATE TABLE pa_drop_column_513780e5_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2217,8 +2217,8 @@
 > query
 | SHOW CREATE TABLE pa_drop_column_513780e5.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2244,8 +2244,8 @@
 > query
 | SHOW CREATE TABLE pa_drop_table_775be169_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2291,8 +2291,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_drop_with_base_c17d416_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2316,8 +2316,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_drop_with_base_c17d416_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2349,8 +2349,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_drop_with_base_c17d416.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2376,8 +2376,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_flip_with_base_modify_ba61a425_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2403,8 +2403,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_flip_with_base_modify_ba61a425_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2439,8 +2439,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_flip_with_base_modify_ba61a425.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2468,8 +2468,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_storage_flip_76fab813_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2495,8 +2495,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_storage_flip_76fab813_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2528,8 +2528,8 @@
 > query
 | SHOW CREATE TABLE pa_gen_storage_flip_76fab813.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2557,8 +2557,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_add_autoinc_d963cd2d_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2582,8 +2582,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_add_autoinc_d963cd2d_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2610,8 +2610,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_add_autoinc_d963cd2d.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2637,8 +2637,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_charset_c1e54a02_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2663,8 +2663,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_charset_c1e54a02_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2692,8 +2692,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_charset_c1e54a02.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2720,8 +2720,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_column_to_binary_modifier_f642bbce_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2746,8 +2746,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_column_to_binary_modifier_f642bbce_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2775,8 +2775,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_column_to_binary_modifier_f642bbce.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2803,8 +2803,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_comment_5a789853_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2829,8 +2829,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_comment_5a789853_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2858,8 +2858,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_comment_5a789853.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2886,8 +2886,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_a02318c3_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2912,8 +2912,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_a02318c3_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2941,8 +2941,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_a02318c3.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2969,8 +2969,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_bigint_unsigned_max_983e5e30_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -2995,8 +2995,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_bigint_unsigned_max_983e5e30_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3024,8 +3024,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_bigint_unsigned_max_983e5e30.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3052,8 +3052,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_bit_hex_ee7dda25_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3078,8 +3078,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_bit_hex_ee7dda25_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3107,8 +3107,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_bit_hex_ee7dda25.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3135,8 +3135,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_year_b2dade97_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3161,8 +3161,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_year_b2dade97_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3190,8 +3190,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_default_year_b2dade97.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3218,8 +3218,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_generated_expr_15bcfac1_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3245,8 +3245,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_generated_expr_15bcfac1_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3275,8 +3275,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_generated_expr_15bcfac1.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3304,8 +3304,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_nullability_fc28fda3_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3330,8 +3330,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_nullability_fc28fda3_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3359,8 +3359,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_nullability_fc28fda3.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3387,8 +3387,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_type_e026e43e_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3413,8 +3413,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_type_e026e43e_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3442,8 +3442,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_type_e026e43e.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3470,8 +3470,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_type_width_57_vs_80_6c45b0b5_to.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3496,8 +3496,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_type_width_57_vs_80_6c45b0b5_from.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t
@@ -3525,8 +3525,8 @@
 > query
 | SHOW CREATE TABLE pa_modify_type_width_57_vs_80_6c45b0b5.t
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | t

@@ -14987,6 +14987,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -28639,6 +28656,23 @@
 | entsdl_sf_6
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -42327,6 +42361,103 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_6`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r2_ft1` (`jmx_endpoint`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -55996,6 +56127,103 @@
 | entsdl_sf_6
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_6`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r2_ft1` (`jmx_endpoint`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -69736,6 +69964,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -83445,6 +83690,23 @@
 | entsdl_sf_6
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -167363,6 +167625,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -180973,6 +181252,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -194556,6 +194852,103 @@
 | entsdl_sf_7
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -221547,6 +221940,103 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -235141,6 +235631,103 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -248721,6 +249308,103 @@
 | entsdl_sf_7
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -262404,6 +263088,103 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -276068,6 +276849,103 @@
 | entsdl_sf_7
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -289796,6 +290674,103 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -303501,6 +304476,103 @@
 | entsdl_sf_7
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -317408,6 +318480,184 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   KEY `ent_sf_r5_i4` (`allow_traps`),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| media_type
+: bytes
+| CREATE TABLE `media_type` (
+|   `mediatypeid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `name` varchar(100) NOT NULL DEFAULT '',
+|   `smtp_server` varchar(255) NOT NULL DEFAULT '',
+|   `smtp_helo` varchar(255) NOT NULL DEFAULT '',
+|   `smtp_email` varchar(255) NOT NULL DEFAULT '',
+|   `exec_path` varchar(255) NOT NULL DEFAULT '',
+|   `gsm_modem` varchar(255) NOT NULL DEFAULT '',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `passwd` varchar(255) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '1',
+|   `smtp_port` int NOT NULL DEFAULT '25',
+|   `smtp_security` int NOT NULL DEFAULT '0',
+|   `smtp_verify_peer` int NOT NULL DEFAULT '0',
+|   `smtp_verify_host` int NOT NULL DEFAULT '0',
+|   `smtp_authentication` int NOT NULL DEFAULT '0',
+|   `maxsessions` int NOT NULL DEFAULT '1',
+|   `maxattempts` int NOT NULL DEFAULT '3',
+|   `attempt_interval` varchar(32) NOT NULL DEFAULT '10s',
+|   `message_format` int NOT NULL DEFAULT '1',
+|   `script` text NOT NULL,
+|   `timeout` varchar(32) NOT NULL DEFAULT '30s',
+|   `process_tags` int NOT NULL DEFAULT '0',
+|   `show_event_menu` int NOT NULL DEFAULT '0',
+|   `event_menu_url` varchar(2048) NOT NULL DEFAULT '',
+|   `event_menu_name` varchar(255) NOT NULL DEFAULT '',
+|   `description` text NOT NULL,
+|   `provider` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`mediatypeid`),
+|   UNIQUE KEY `media_type_1` (`name`),
+|   FULLTEXT KEY `ent_sf_r5_ft3` (`timeout`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`users`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| users
+: bytes
+| CREATE TABLE `users` (
+|   `ent_sf_r1_gv1` bigint GENERATED ALWAYS AS ((`userdirectoryid` + 7)) VIRTUAL,
+|   `userid` bigint unsigned NOT NULL,
+|   `username` varchar(100) NOT NULL DEFAULT '',
+|   `name` varchar(100) NOT NULL DEFAULT '',
+|   `surname` varchar(100) NOT NULL DEFAULT '',
+|   `passwd` varchar(60) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `autologin` int NOT NULL DEFAULT '0',
+|   `autologout` varchar(32) NOT NULL DEFAULT '15m',
+|   `lang` varchar(7) NOT NULL DEFAULT 'default',
+|   `refresh` varchar(32) NOT NULL DEFAULT '30s',
+|   `theme` varchar(128) NOT NULL DEFAULT 'default',
+|   `attempt_failed` int NOT NULL DEFAULT '0',
+|   `attempt_ip` varchar(39) NOT NULL DEFAULT '',
+|   `attempt_clock` int NOT NULL DEFAULT '0',
+|   `rows_per_page` int NOT NULL DEFAULT '50',
+|   `timezone` varchar(50) NOT NULL DEFAULT 'default',
+|   `roleid` bigint unsigned DEFAULT NULL,
+|   `userdirectoryid` bigint unsigned DEFAULT NULL,
+|   `ts_provisioned` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`userid`),
+|   UNIQUE KEY `users_1` (`username`),
+|   KEY `users_2` (`userdirectoryid`),
+|   KEY `users_3` (`roleid`),
+|   KEY `ent_sf_r3_i1` (`theme`),
+|   FULLTEXT KEY `ent_sf_r5_ft2` (`timezone`),
+|   CONSTRAINT `c_users_1` FOREIGN KEY (`roleid`) REFERENCES `role` (`roleid`) ON DELETE CASCADE
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -331264,6 +332514,184 @@
 | entsdl_sf_7
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   KEY `ent_sf_r5_i4` (`allow_traps`),
+|   FULLTEXT KEY `ent_sf_r1_ft3` (`query_fields`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| media_type
+: bytes
+| CREATE TABLE `media_type` (
+|   `mediatypeid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `name` varchar(100) NOT NULL DEFAULT '',
+|   `smtp_server` varchar(255) NOT NULL DEFAULT '',
+|   `smtp_helo` varchar(255) NOT NULL DEFAULT '',
+|   `smtp_email` varchar(255) NOT NULL DEFAULT '',
+|   `exec_path` varchar(255) NOT NULL DEFAULT '',
+|   `gsm_modem` varchar(255) NOT NULL DEFAULT '',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `passwd` varchar(255) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '1',
+|   `smtp_port` int NOT NULL DEFAULT '25',
+|   `smtp_security` int NOT NULL DEFAULT '0',
+|   `smtp_verify_peer` int NOT NULL DEFAULT '0',
+|   `smtp_verify_host` int NOT NULL DEFAULT '0',
+|   `smtp_authentication` int NOT NULL DEFAULT '0',
+|   `maxsessions` int NOT NULL DEFAULT '1',
+|   `maxattempts` int NOT NULL DEFAULT '3',
+|   `attempt_interval` varchar(32) NOT NULL DEFAULT '10s',
+|   `message_format` int NOT NULL DEFAULT '1',
+|   `script` text NOT NULL,
+|   `timeout` varchar(32) NOT NULL DEFAULT '30s',
+|   `process_tags` int NOT NULL DEFAULT '0',
+|   `show_event_menu` int NOT NULL DEFAULT '0',
+|   `event_menu_url` varchar(2048) NOT NULL DEFAULT '',
+|   `event_menu_name` varchar(255) NOT NULL DEFAULT '',
+|   `description` text NOT NULL,
+|   `provider` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`mediatypeid`),
+|   UNIQUE KEY `media_type_1` (`name`),
+|   FULLTEXT KEY `ent_sf_r5_ft3` (`timeout`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_7`.`users`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| users
+: bytes
+| CREATE TABLE `users` (
+|   `ent_sf_r1_gv1` bigint GENERATED ALWAYS AS ((`userdirectoryid` + 7)) VIRTUAL,
+|   `userid` bigint unsigned NOT NULL,
+|   `username` varchar(100) NOT NULL DEFAULT '',
+|   `name` varchar(100) NOT NULL DEFAULT '',
+|   `surname` varchar(100) NOT NULL DEFAULT '',
+|   `passwd` varchar(60) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `autologin` int NOT NULL DEFAULT '0',
+|   `autologout` varchar(32) NOT NULL DEFAULT '15m',
+|   `lang` varchar(7) NOT NULL DEFAULT 'default',
+|   `refresh` varchar(32) NOT NULL DEFAULT '30s',
+|   `theme` varchar(128) NOT NULL DEFAULT 'default',
+|   `attempt_failed` int NOT NULL DEFAULT '0',
+|   `attempt_ip` varchar(39) NOT NULL DEFAULT '',
+|   `attempt_clock` int NOT NULL DEFAULT '0',
+|   `rows_per_page` int NOT NULL DEFAULT '50',
+|   `timezone` varchar(50) NOT NULL DEFAULT 'default',
+|   `roleid` bigint unsigned DEFAULT NULL,
+|   `userdirectoryid` bigint unsigned DEFAULT NULL,
+|   `ts_provisioned` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`userid`),
+|   UNIQUE KEY `users_1` (`username`),
+|   KEY `users_2` (`userdirectoryid`),
+|   KEY `users_3` (`roleid`),
+|   KEY `ent_sf_r3_i1` (`theme`),
+|   FULLTEXT KEY `ent_sf_r5_ft2` (`timezone`),
+|   CONSTRAINT `c_users_1` FOREIGN KEY (`roleid`) REFERENCES `role` (`roleid`) ON DELETE CASCADE
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -346214,6 +347642,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -359823,6 +361268,23 @@
 | entsdl_sf_8
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -373468,6 +374930,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -387094,6 +388573,23 @@
 | entsdl_sf_8
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -414040,6 +415536,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -427584,6 +429097,23 @@
 | entsdl_sf_8
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -441262,6 +442792,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -454913,6 +456460,23 @@
 | entsdl_sf_8
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -468617,6 +470181,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -482301,6 +483882,23 @@
 | entsdl_sf_8
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -509370,6 +510968,104 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_8`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `ent_sf_r2_gs3` bigint GENERATED ALWAYS AS ((`follow_redirects` + 7)) STORED,
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r5_ft1` (`history`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -523045,6 +524741,104 @@
 | entsdl_sf_8
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_8`.`items`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| items
+: bytes
+| CREATE TABLE `items` (
+|   `ent_sf_r2_gs3` bigint GENERATED ALWAYS AS ((`follow_redirects` + 7)) STORED,
+|   `itemid` bigint unsigned NOT NULL,
+|   `type` int NOT NULL DEFAULT '0',
+|   `snmp_oid` varchar(512) NOT NULL DEFAULT '',
+|   `hostid` bigint unsigned NOT NULL,
+|   `name` varchar(255) NOT NULL DEFAULT '',
+|   `key_` varchar(2048) NOT NULL DEFAULT '',
+|   `delay` varchar(1024) NOT NULL DEFAULT '0',
+|   `history` varchar(255) NOT NULL DEFAULT '31d',
+|   `trends` varchar(255) NOT NULL DEFAULT '365d',
+|   `status` int NOT NULL DEFAULT '0',
+|   `value_type` int NOT NULL DEFAULT '0',
+|   `trapper_hosts` varchar(255) NOT NULL DEFAULT '',
+|   `units` varchar(255) NOT NULL DEFAULT '',
+|   `formula` varchar(255) NOT NULL DEFAULT '',
+|   `logtimefmt` varchar(64) NOT NULL DEFAULT '',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `valuemapid` bigint unsigned DEFAULT NULL,
+|   `params` text NOT NULL,
+|   `ipmi_sensor` varchar(128) NOT NULL DEFAULT '',
+|   `authtype` int NOT NULL DEFAULT '0',
+|   `username` varchar(255) NOT NULL DEFAULT '',
+|   `password` varchar(255) NOT NULL DEFAULT '',
+|   `publickey` varchar(64) NOT NULL DEFAULT '',
+|   `privatekey` varchar(64) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `interfaceid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `inventory_link` int NOT NULL DEFAULT '0',
+|   `lifetime` varchar(255) NOT NULL DEFAULT '7d',
+|   `evaltype` int NOT NULL DEFAULT '0',
+|   `jmx_endpoint` varchar(255) NOT NULL DEFAULT '',
+|   `master_itemid` bigint unsigned DEFAULT NULL,
+|   `timeout` varchar(255) NOT NULL DEFAULT '',
+|   `url` varchar(2048) NOT NULL DEFAULT '',
+|   `query_fields` text NOT NULL,
+|   `posts` text NOT NULL,
+|   `status_codes` varchar(255) NOT NULL DEFAULT '200',
+|   `follow_redirects` int NOT NULL DEFAULT '1',
+|   `post_type` int NOT NULL DEFAULT '0',
+|   `http_proxy` varchar(255) NOT NULL DEFAULT '',
+|   `headers` text NOT NULL,
+|   `retrieve_mode` int NOT NULL DEFAULT '0',
+|   `request_method` int NOT NULL DEFAULT '0',
+|   `output_format` int NOT NULL DEFAULT '0',
+|   `ssl_cert_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_file` varchar(255) NOT NULL DEFAULT '',
+|   `ssl_key_password` varchar(64) NOT NULL DEFAULT '',
+|   `verify_peer` int NOT NULL DEFAULT '0',
+|   `verify_host` int NOT NULL DEFAULT '0',
+|   `allow_traps` int NOT NULL DEFAULT '0',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `lifetime_type` int NOT NULL DEFAULT '0',
+|   `enabled_lifetime_type` int NOT NULL DEFAULT '2',
+|   `enabled_lifetime` varchar(255) NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`itemid`),
+|   KEY `items_1` (`hostid`,`key_`(764)),
+|   KEY `items_3` (`status`),
+|   KEY `items_4` (`templateid`),
+|   KEY `items_5` (`valuemapid`),
+|   KEY `items_6` (`interfaceid`),
+|   KEY `items_7` (`master_itemid`),
+|   KEY `items_8` (`key_`(768)),
+|   FULLTEXT KEY `ent_sf_r5_ft1` (`history`),
+|   CONSTRAINT `c_items_1` FOREIGN KEY (`hostid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_items_2` FOREIGN KEY (`templateid`) REFERENCES `items` (`itemid`),
+|   CONSTRAINT `c_items_3` FOREIGN KEY (`valuemapid`) REFERENCES `valuemap` (`valuemapid`),
+|   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
+|   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -537995,6 +539789,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -551604,6 +553415,23 @@
 | entsdl_sf_9
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -619260,6 +621088,61 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| hosts
+: bytes
+| CREATE TABLE `hosts` (
+|   `hostid` bigint unsigned NOT NULL,
+|   `proxyid` bigint unsigned DEFAULT NULL,
+|   `host` varchar(128) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '0',
+|   `ipmi_authtype` int NOT NULL DEFAULT '-1',
+|   `ipmi_privilege` int NOT NULL DEFAULT '2',
+|   `ipmi_username` varchar(16) NOT NULL DEFAULT '',
+|   `ipmi_password` varchar(20) NOT NULL DEFAULT '',
+|   `maintenanceid` bigint unsigned DEFAULT NULL,
+|   `maintenance_status` int NOT NULL DEFAULT '0',
+|   `maintenance_type` int NOT NULL DEFAULT '0',
+|   `maintenance_from` int NOT NULL DEFAULT '0',
+|   `name` varchar(128) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `tls_connect` int NOT NULL DEFAULT '1',
+|   `tls_accept` int NOT NULL DEFAULT '1',
+|   `tls_issuer` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_subject` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_psk_identity` varchar(128) NOT NULL DEFAULT '',
+|   `tls_psk` varchar(512) NOT NULL DEFAULT '',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `custom_interfaces` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `name_upper` varchar(128) NOT NULL DEFAULT '',
+|   `vendor_name` varchar(64) NOT NULL DEFAULT '',
+|   `vendor_version` varchar(32) NOT NULL DEFAULT '',
+|   `proxy_groupid` bigint unsigned DEFAULT NULL,
+|   `monitored_by` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`hostid`),
+|   KEY `hosts_1` (`host`),
+|   KEY `hosts_2` (`status`),
+|   KEY `hosts_3` (`proxyid`),
+|   KEY `hosts_4` (`name`),
+|   KEY `hosts_5` (`maintenanceid`),
+|   KEY `hosts_6` (`name_upper`),
+|   KEY `hosts_7` (`templateid`),
+|   KEY `hosts_8` (`proxy_groupid`),
+|   FULLTEXT KEY `ent_sf_r3_ft3` (`description`),
+|   CONSTRAINT `c_hosts_1` FOREIGN KEY (`proxyid`) REFERENCES `proxy` (`proxyid`),
+|   CONSTRAINT `c_hosts_2` FOREIGN KEY (`maintenanceid`) REFERENCES `maintenances` (`maintenanceid`),
+|   CONSTRAINT `c_hosts_3` FOREIGN KEY (`templateid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_hosts_4` FOREIGN KEY (`proxy_groupid`) REFERENCES `proxy_group` (`proxy_groupid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -632739,6 +634622,61 @@
 | entsdl_sf_9
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| hosts
+: bytes
+| CREATE TABLE `hosts` (
+|   `hostid` bigint unsigned NOT NULL,
+|   `proxyid` bigint unsigned DEFAULT NULL,
+|   `host` varchar(128) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '0',
+|   `ipmi_authtype` int NOT NULL DEFAULT '-1',
+|   `ipmi_privilege` int NOT NULL DEFAULT '2',
+|   `ipmi_username` varchar(16) NOT NULL DEFAULT '',
+|   `ipmi_password` varchar(20) NOT NULL DEFAULT '',
+|   `maintenanceid` bigint unsigned DEFAULT NULL,
+|   `maintenance_status` int NOT NULL DEFAULT '0',
+|   `maintenance_type` int NOT NULL DEFAULT '0',
+|   `maintenance_from` int NOT NULL DEFAULT '0',
+|   `name` varchar(128) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `tls_connect` int NOT NULL DEFAULT '1',
+|   `tls_accept` int NOT NULL DEFAULT '1',
+|   `tls_issuer` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_subject` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_psk_identity` varchar(128) NOT NULL DEFAULT '',
+|   `tls_psk` varchar(512) NOT NULL DEFAULT '',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `custom_interfaces` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `name_upper` varchar(128) NOT NULL DEFAULT '',
+|   `vendor_name` varchar(64) NOT NULL DEFAULT '',
+|   `vendor_version` varchar(32) NOT NULL DEFAULT '',
+|   `proxy_groupid` bigint unsigned DEFAULT NULL,
+|   `monitored_by` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`hostid`),
+|   KEY `hosts_1` (`host`),
+|   KEY `hosts_2` (`status`),
+|   KEY `hosts_3` (`proxyid`),
+|   KEY `hosts_4` (`name`),
+|   KEY `hosts_5` (`maintenanceid`),
+|   KEY `hosts_6` (`name_upper`),
+|   KEY `hosts_7` (`templateid`),
+|   KEY `hosts_8` (`proxy_groupid`),
+|   FULLTEXT KEY `ent_sf_r3_ft3` (`description`),
+|   CONSTRAINT `c_hosts_1` FOREIGN KEY (`proxyid`) REFERENCES `proxy` (`proxyid`),
+|   CONSTRAINT `c_hosts_2` FOREIGN KEY (`maintenanceid`) REFERENCES `maintenances` (`maintenanceid`),
+|   CONSTRAINT `c_hosts_3` FOREIGN KEY (`templateid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_hosts_4` FOREIGN KEY (`proxy_groupid`) REFERENCES `proxy_group` (`proxy_groupid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -646225,6 +648163,60 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| hosts
+: bytes
+| CREATE TABLE `hosts` (
+|   `hostid` bigint unsigned NOT NULL,
+|   `proxyid` bigint unsigned DEFAULT NULL,
+|   `host` varchar(128) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '0',
+|   `ipmi_authtype` int NOT NULL DEFAULT '-1',
+|   `ipmi_privilege` int NOT NULL DEFAULT '2',
+|   `ipmi_username` varchar(16) NOT NULL DEFAULT '',
+|   `ipmi_password` varchar(20) NOT NULL DEFAULT '',
+|   `maintenanceid` bigint unsigned DEFAULT NULL,
+|   `maintenance_status` int NOT NULL DEFAULT '0',
+|   `maintenance_type` int NOT NULL DEFAULT '0',
+|   `maintenance_from` int NOT NULL DEFAULT '0',
+|   `name` varchar(128) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `tls_connect` int NOT NULL DEFAULT '1',
+|   `tls_accept` int NOT NULL DEFAULT '1',
+|   `tls_issuer` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_subject` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_psk_identity` varchar(128) NOT NULL DEFAULT '',
+|   `tls_psk` varchar(512) NOT NULL DEFAULT '',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `custom_interfaces` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `name_upper` varchar(128) NOT NULL DEFAULT '',
+|   `vendor_name` varchar(64) NOT NULL DEFAULT '',
+|   `vendor_version` varchar(32) NOT NULL DEFAULT '',
+|   `proxy_groupid` bigint unsigned DEFAULT NULL,
+|   `monitored_by` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`hostid`),
+|   KEY `hosts_1` (`host`),
+|   KEY `hosts_2` (`status`),
+|   KEY `hosts_3` (`proxyid`),
+|   KEY `hosts_4` (`name`),
+|   KEY `hosts_5` (`maintenanceid`),
+|   KEY `hosts_6` (`name_upper`),
+|   KEY `hosts_7` (`templateid`),
+|   KEY `hosts_8` (`proxy_groupid`),
+|   FULLTEXT KEY `ent_sf_r3_ft3` (`description`),
+|   CONSTRAINT `c_hosts_1` FOREIGN KEY (`proxyid`) REFERENCES `proxy` (`proxyid`),
+|   CONSTRAINT `c_hosts_2` FOREIGN KEY (`maintenanceid`) REFERENCES `maintenances` (`maintenanceid`),
+|   CONSTRAINT `c_hosts_3` FOREIGN KEY (`templateid`) REFERENCES `hosts` (`hostid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -659696,6 +661688,60 @@
 | entsdl_sf_9
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| hosts
+: bytes
+| CREATE TABLE `hosts` (
+|   `hostid` bigint unsigned NOT NULL,
+|   `proxyid` bigint unsigned DEFAULT NULL,
+|   `host` varchar(128) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '0',
+|   `ipmi_authtype` int NOT NULL DEFAULT '-1',
+|   `ipmi_privilege` int NOT NULL DEFAULT '2',
+|   `ipmi_username` varchar(16) NOT NULL DEFAULT '',
+|   `ipmi_password` varchar(20) NOT NULL DEFAULT '',
+|   `maintenanceid` bigint unsigned DEFAULT NULL,
+|   `maintenance_status` int NOT NULL DEFAULT '0',
+|   `maintenance_type` int NOT NULL DEFAULT '0',
+|   `maintenance_from` int NOT NULL DEFAULT '0',
+|   `name` varchar(128) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `tls_connect` int NOT NULL DEFAULT '1',
+|   `tls_accept` int NOT NULL DEFAULT '1',
+|   `tls_issuer` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_subject` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_psk_identity` varchar(128) NOT NULL DEFAULT '',
+|   `tls_psk` varchar(512) NOT NULL DEFAULT '',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `custom_interfaces` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `name_upper` varchar(128) NOT NULL DEFAULT '',
+|   `vendor_name` varchar(64) NOT NULL DEFAULT '',
+|   `vendor_version` varchar(32) NOT NULL DEFAULT '',
+|   `proxy_groupid` bigint unsigned DEFAULT NULL,
+|   `monitored_by` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`hostid`),
+|   KEY `hosts_1` (`host`),
+|   KEY `hosts_2` (`status`),
+|   KEY `hosts_3` (`proxyid`),
+|   KEY `hosts_4` (`name`),
+|   KEY `hosts_5` (`maintenanceid`),
+|   KEY `hosts_6` (`name_upper`),
+|   KEY `hosts_7` (`templateid`),
+|   KEY `hosts_8` (`proxy_groupid`),
+|   FULLTEXT KEY `ent_sf_r3_ft3` (`description`),
+|   CONSTRAINT `c_hosts_1` FOREIGN KEY (`proxyid`) REFERENCES `proxy` (`proxyid`),
+|   CONSTRAINT `c_hosts_2` FOREIGN KEY (`maintenanceid`) REFERENCES `maintenances` (`maintenanceid`),
+|   CONSTRAINT `c_hosts_3` FOREIGN KEY (`templateid`) REFERENCES `hosts` (`hostid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -673202,6 +675248,60 @@
 | entsdl_sf_9
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| hosts
+: bytes
+| CREATE TABLE `hosts` (
+|   `hostid` bigint unsigned NOT NULL,
+|   `proxyid` bigint unsigned DEFAULT NULL,
+|   `host` varchar(128) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '0',
+|   `ipmi_authtype` int NOT NULL DEFAULT '-1',
+|   `ipmi_privilege` int NOT NULL DEFAULT '2',
+|   `ipmi_username` varchar(16) NOT NULL DEFAULT '',
+|   `ipmi_password` varchar(20) NOT NULL DEFAULT '',
+|   `maintenanceid` bigint unsigned DEFAULT NULL,
+|   `maintenance_status` int NOT NULL DEFAULT '0',
+|   `maintenance_type` int NOT NULL DEFAULT '0',
+|   `maintenance_from` int NOT NULL DEFAULT '0',
+|   `name` varchar(128) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `templateid` bigint unsigned DEFAULT NULL /*!80023 INVISIBLE */,
+|   `description` text NOT NULL,
+|   `tls_connect` int NOT NULL DEFAULT '1',
+|   `tls_accept` int NOT NULL DEFAULT '1',
+|   `tls_issuer` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_subject` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_psk_identity` varchar(128) NOT NULL DEFAULT '',
+|   `tls_psk` varchar(512) NOT NULL DEFAULT '',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `custom_interfaces` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `name_upper` varchar(128) NOT NULL DEFAULT '',
+|   `vendor_name` varchar(64) NOT NULL DEFAULT '',
+|   `vendor_version` varchar(32) NOT NULL DEFAULT '',
+|   `proxy_groupid` bigint unsigned DEFAULT NULL,
+|   `monitored_by` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`hostid`),
+|   KEY `hosts_1` (`host`),
+|   KEY `hosts_2` (`status`),
+|   KEY `hosts_3` (`proxyid`),
+|   KEY `hosts_4` (`name`),
+|   KEY `hosts_5` (`maintenanceid`),
+|   KEY `hosts_6` (`name_upper`),
+|   KEY `hosts_7` (`templateid`),
+|   KEY `hosts_8` (`proxy_groupid`),
+|   FULLTEXT KEY `ent_sf_r3_ft3` (`description`),
+|   CONSTRAINT `c_hosts_1` FOREIGN KEY (`proxyid`) REFERENCES `proxy` (`proxyid`),
+|   CONSTRAINT `c_hosts_2` FOREIGN KEY (`maintenanceid`) REFERENCES `maintenances` (`maintenanceid`),
+|   CONSTRAINT `c_hosts_3` FOREIGN KEY (`templateid`) REFERENCES `hosts` (`hostid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -700089,6 +702189,60 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| hosts
+: bytes
+| CREATE TABLE `hosts` (
+|   `hostid` bigint unsigned NOT NULL,
+|   `proxyid` bigint unsigned DEFAULT NULL,
+|   `host` varchar(128) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '0',
+|   `ipmi_authtype` int NOT NULL DEFAULT '-1',
+|   `ipmi_privilege` int NOT NULL DEFAULT '2',
+|   `ipmi_username` varchar(16) NOT NULL DEFAULT '',
+|   `ipmi_password` varchar(20) NOT NULL DEFAULT '',
+|   `maintenanceid` bigint unsigned DEFAULT NULL,
+|   `maintenance_status` int NOT NULL DEFAULT '0',
+|   `maintenance_type` int NOT NULL DEFAULT '0',
+|   `maintenance_from` int NOT NULL DEFAULT '0',
+|   `name` varchar(128) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `templateid` bigint unsigned DEFAULT NULL /*!80023 INVISIBLE */,
+|   `description` text NOT NULL,
+|   `tls_connect` int NOT NULL DEFAULT '1',
+|   `tls_accept` int NOT NULL DEFAULT '1',
+|   `tls_issuer` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_subject` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_psk_identity` varchar(128) NOT NULL DEFAULT '',
+|   `tls_psk` varchar(512) NOT NULL DEFAULT '',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `custom_interfaces` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `name_upper` varchar(128) NOT NULL DEFAULT '',
+|   `vendor_name` varchar(64) NOT NULL DEFAULT '',
+|   `vendor_version` varchar(32) NOT NULL DEFAULT '',
+|   `proxy_groupid` bigint unsigned DEFAULT NULL,
+|   `monitored_by` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`hostid`),
+|   KEY `hosts_1` (`host`),
+|   KEY `hosts_2` (`status`),
+|   KEY `hosts_3` (`proxyid`),
+|   KEY `hosts_4` (`name`),
+|   KEY `hosts_5` (`maintenanceid`),
+|   KEY `hosts_6` (`name_upper`),
+|   KEY `hosts_7` (`templateid`),
+|   KEY `hosts_8` (`proxy_groupid`),
+|   FULLTEXT KEY `ent_sf_r3_ft3` (`description`),
+|   CONSTRAINT `c_hosts_1` FOREIGN KEY (`proxyid`) REFERENCES `proxy` (`proxyid`),
+|   CONSTRAINT `c_hosts_2` FOREIGN KEY (`maintenanceid`) REFERENCES `maintenances` (`maintenanceid`),
+|   CONSTRAINT `c_hosts_3` FOREIGN KEY (`templateid`) REFERENCES `hosts` (`hostid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -715038,6 +717192,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -728647,6 +730818,23 @@
 | entsdl_sf_10
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -742285,6 +744473,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -755897,6 +758102,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -769493,6 +771715,23 @@
 | entsdl_sf_10
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -796475,6 +798714,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -809929,6 +812185,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -823366,6 +825639,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -836740,6 +839030,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -850097,6 +852404,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -863426,6 +865750,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -876723,6 +879064,23 @@
 | entsdl_sf_10
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -891682,6 +894040,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -905292,6 +907667,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -918888,6 +921280,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -932471,6 +934880,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -945960,6 +948386,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -959431,6 +961874,23 @@
 | entsdl_sf_11
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -973041,6 +975501,23 @@
 | entsdl_sf_1
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -987949,6 +990426,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1001496,6 +1003990,23 @@
 | entsdl_sf_11
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1015084,6 +1017595,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1028657,6 +1031185,23 @@
 | entsdl_sf_11
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1069260,6 +1071805,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1084200,6 +1086762,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1097809,6 +1100388,23 @@
 | entsdl_sf_12
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1111503,6 +1114099,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1125175,6 +1127788,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1138826,6 +1141456,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1152451,6 +1155098,23 @@
 | entsdl_sf_12
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1166086,6 +1168750,23 @@
 | entsdl_sf_2
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1179741,6 +1182422,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1193394,6 +1196092,23 @@
 | entsdl_sf_12
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1207147,6 +1209862,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1220872,6 +1223604,23 @@
 | entsdl_sf_12
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1234638,6 +1237387,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1248381,6 +1251147,23 @@
 | entsdl_sf_12
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1262170,6 +1264953,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1275922,6 +1278722,23 @@
 | entsdl_sf_2
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1289714,6 +1292531,24 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `ent_sf_r2_c1` bigint unsigned DEFAULT NULL,
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1303484,6 +1306319,24 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `ent_sf_r2_c1` bigint unsigned DEFAULT NULL,
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1317114,6 +1319967,23 @@
 | entsdl_sf_1
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1330892,6 +1333762,24 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `ent_sf_r2_c1` bigint unsigned DEFAULT NULL,
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1344669,6 +1347557,24 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `ent_sf_r2_c1` bigint unsigned DEFAULT NULL,
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1358359,6 +1361265,24 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `ent_sf_r2_c1` bigint unsigned DEFAULT NULL,
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1372023,6 +1374947,24 @@
 | entsdl_sf_2
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `ent_sf_r2_c1` bigint unsigned DEFAULT NULL,
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1385693,6 +1388635,79 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `ent_sf_r2_c1` bigint unsigned DEFAULT NULL,
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| hosts
+: bytes
+| CREATE TABLE `hosts` (
+|   `hostid` bigint unsigned NOT NULL,
+|   `proxyid` bigint unsigned DEFAULT NULL,
+|   `host` varchar(128) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '0',
+|   `ipmi_authtype` int NOT NULL DEFAULT '-1',
+|   `ipmi_privilege` int NOT NULL DEFAULT '2',
+|   `ipmi_username` varchar(16) NOT NULL DEFAULT '',
+|   `ipmi_password` varchar(43) NOT NULL DEFAULT '',
+|   `maintenanceid` bigint unsigned DEFAULT NULL,
+|   `maintenance_status` int NOT NULL DEFAULT '0',
+|   `maintenance_type` int NOT NULL DEFAULT '0',
+|   `maintenance_from` int NOT NULL DEFAULT '0',
+|   `name` varchar(128) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `tls_connect` int NOT NULL DEFAULT '1',
+|   `tls_accept` int NOT NULL DEFAULT '1',
+|   `tls_issuer` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_subject` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_psk_identity` varchar(128) NOT NULL DEFAULT '',
+|   `tls_psk` varchar(512) NOT NULL DEFAULT '',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `custom_interfaces` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `name_upper` varchar(128) NOT NULL DEFAULT '',
+|   `vendor_name` varchar(64) NOT NULL DEFAULT '',
+|   `vendor_version` varchar(32) NOT NULL DEFAULT '',
+|   `proxy_groupid` bigint unsigned DEFAULT NULL,
+|   `monitored_by` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`hostid`),
+|   KEY `hosts_1` (`host`),
+|   KEY `hosts_2` (`status`),
+|   KEY `hosts_3` (`proxyid`),
+|   KEY `hosts_4` (`name`),
+|   KEY `hosts_5` (`maintenanceid`),
+|   KEY `hosts_6` (`name_upper`),
+|   KEY `hosts_7` (`templateid`),
+|   KEY `hosts_8` (`proxy_groupid`),
+|   FULLTEXT KEY `ent_sf_r5_ft0` (`vendor_name`),
+|   CONSTRAINT `c_hosts_1` FOREIGN KEY (`proxyid`) REFERENCES `proxy` (`proxyid`),
+|   CONSTRAINT `c_hosts_2` FOREIGN KEY (`maintenanceid`) REFERENCES `maintenances` (`maintenanceid`),
+|   CONSTRAINT `c_hosts_3` FOREIGN KEY (`templateid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_hosts_4` FOREIGN KEY (`proxy_groupid`) REFERENCES `proxy_group` (`proxy_groupid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1399348,6 +1402363,79 @@
 | entsdl_sf_2
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `ent_sf_r2_c1` bigint unsigned DEFAULT NULL,
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| hosts
+: bytes
+| CREATE TABLE `hosts` (
+|   `hostid` bigint unsigned NOT NULL,
+|   `proxyid` bigint unsigned DEFAULT NULL,
+|   `host` varchar(128) NOT NULL DEFAULT '',
+|   `status` int NOT NULL DEFAULT '0',
+|   `ipmi_authtype` int NOT NULL DEFAULT '-1',
+|   `ipmi_privilege` int NOT NULL DEFAULT '2',
+|   `ipmi_username` varchar(16) NOT NULL DEFAULT '',
+|   `ipmi_password` varchar(43) NOT NULL DEFAULT '',
+|   `maintenanceid` bigint unsigned DEFAULT NULL,
+|   `maintenance_status` int NOT NULL DEFAULT '0',
+|   `maintenance_type` int NOT NULL DEFAULT '0',
+|   `maintenance_from` int NOT NULL DEFAULT '0',
+|   `name` varchar(128) NOT NULL DEFAULT '',
+|   `flags` int NOT NULL DEFAULT '0',
+|   `templateid` bigint unsigned DEFAULT NULL,
+|   `description` text NOT NULL,
+|   `tls_connect` int NOT NULL DEFAULT '1',
+|   `tls_accept` int NOT NULL DEFAULT '1',
+|   `tls_issuer` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_subject` varchar(1024) NOT NULL DEFAULT '',
+|   `tls_psk_identity` varchar(128) NOT NULL DEFAULT '',
+|   `tls_psk` varchar(512) NOT NULL DEFAULT '',
+|   `discover` int NOT NULL DEFAULT '0',
+|   `custom_interfaces` int NOT NULL DEFAULT '0',
+|   `uuid` varchar(32) NOT NULL DEFAULT '',
+|   `name_upper` varchar(128) NOT NULL DEFAULT '',
+|   `vendor_name` varchar(64) NOT NULL DEFAULT '',
+|   `vendor_version` varchar(32) NOT NULL DEFAULT '',
+|   `proxy_groupid` bigint unsigned DEFAULT NULL,
+|   `monitored_by` int NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`hostid`),
+|   KEY `hosts_1` (`host`),
+|   KEY `hosts_2` (`status`),
+|   KEY `hosts_3` (`proxyid`),
+|   KEY `hosts_4` (`name`),
+|   KEY `hosts_5` (`maintenanceid`),
+|   KEY `hosts_6` (`name_upper`),
+|   KEY `hosts_7` (`templateid`),
+|   KEY `hosts_8` (`proxy_groupid`),
+|   FULLTEXT KEY `ent_sf_r5_ft0` (`vendor_name`),
+|   CONSTRAINT `c_hosts_1` FOREIGN KEY (`proxyid`) REFERENCES `proxy` (`proxyid`),
+|   CONSTRAINT `c_hosts_2` FOREIGN KEY (`maintenanceid`) REFERENCES `maintenances` (`maintenanceid`),
+|   CONSTRAINT `c_hosts_3` FOREIGN KEY (`templateid`) REFERENCES `hosts` (`hostid`),
+|   CONSTRAINT `c_hosts_4` FOREIGN KEY (`proxy_groupid`) REFERENCES `proxy_group` (`proxy_groupid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1414316,6 +1417404,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1427925,6 +1431030,23 @@
 | entsdl_sf_3
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1441597,6 +1444719,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1455250,6 +1458389,23 @@
 | entsdl_sf_3
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1468944,6 +1472100,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1482619,6 +1485792,23 @@
 | entsdl_sf_3
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1496442,6 +1499632,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1510025,6 +1513232,23 @@
 | entsdl_sf_1
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1523824,6 +1527048,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1537566,6 +1540807,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1551278,6 +1554536,23 @@
 | entsdl_sf_3
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1565080,6 +1568355,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1578858,6 +1582150,23 @@
 | entsdl_sf_3
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1593808,6 +1597117,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_4`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1607391,6 +1610717,23 @@
 | entsdl_sf_1
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1621001,6 +1624344,23 @@
 | entsdl_sf_4
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_4`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1634703,6 +1638063,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_4`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1648382,6 +1651759,23 @@
 | entsdl_sf_4
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_4`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1773896,6 +1777290,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1787506,6 +1790917,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1801031,6 +1804459,23 @@
 | entsdl_sf_1
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -1896251,6 +1899696,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1965821,6 +1969283,23 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -1979430,6 +1982909,23 @@
 | entsdl_sf_6
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_sf_text
+: bytes
+| CREATE TABLE `ent_sf_text` (
+|   `id` bigint unsigned NOT NULL,
+|   `title` varchar(120) NOT NULL DEFAULT '',
+|   `body` text,
+|   `summary` text,
+|   PRIMARY KEY (`id`),
+|   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT

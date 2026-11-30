@@ -886,7 +886,13 @@ func keyAlgorithmClause(algorithm int32) string {
 }
 
 func printCheckClause(buf *strings.Builder, check *metadata.CheckConstraintMetadata) error {
-	if _, err := fmt.Fprintf(buf, ",\n  CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression); err != nil {
+	expr := check.Expression
+	// information_schema reports a CHECK whose expression is a function call
+	// without the parentheses CHECK needs: json_valid(`doc`).
+	if !wrappedInParens(expr) {
+		expr = "(" + expr + ")"
+	}
+	if _, err := fmt.Fprintf(buf, ",\n  CONSTRAINT %s CHECK %s", quoteIdent(check.Name), expr); err != nil {
 		return err
 	}
 	if check.NotEnforced {
@@ -895,6 +901,33 @@ func printCheckClause(buf *strings.Builder, check *metadata.CheckConstraintMetad
 		}
 	}
 	return nil
+}
+
+// wrappedInParens reports whether expr is one parenthesized group, skipping
+// parentheses inside quoted strings and identifiers.
+func wrappedInParens(expr string) bool {
+	if !strings.HasPrefix(expr, "(") {
+		return false
+	}
+	depth := 0
+	for i := 0; i < len(expr); i++ {
+		switch c := expr[i]; c {
+		case '\'', '"', '`':
+			for i++; i < len(expr) && expr[i] != c; i++ {
+				if expr[i] == '\\' && c != '`' {
+					i++
+				}
+			}
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				return i == len(expr)-1
+			}
+		}
+	}
+	return false
 }
 
 // printForeignKeyClause qualifies the referenced table with its database when that
@@ -1011,6 +1044,12 @@ func printIndexClause(buf *strings.Builder, index *metadata.IndexMetadata, engin
 
 	if index.KeyBlockSize > 0 {
 		if _, err := fmt.Fprintf(buf, " KEY_BLOCK_SIZE=%d", index.KeyBlockSize); err != nil {
+			return err
+		}
+	}
+
+	if index.Parser != "" {
+		if _, err := fmt.Fprintf(buf, " WITH PARSER %s", quoteIdent(index.Parser)); err != nil {
 			return err
 		}
 	}

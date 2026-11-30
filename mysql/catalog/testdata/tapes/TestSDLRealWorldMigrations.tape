@@ -6460,6 +6460,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -12217,6 +12233,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -17872,6 +17904,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -24350,6 +24398,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -30106,6 +30170,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -35913,6 +35993,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -42391,6 +42487,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -48147,6 +48259,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -53914,6 +54042,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -59621,6 +59765,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -66099,6 +66259,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -71855,6 +72031,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -77660,6 +77852,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -84138,6 +84346,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -89895,6 +90119,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -95613,6 +95853,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -102091,6 +102347,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -107856,6 +108128,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -113639,6 +113927,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -120117,6 +120421,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -125874,6 +126194,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -131619,6 +131955,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -138097,6 +138449,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -143853,6 +144221,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -149646,6 +150030,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -155444,6 +155844,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -161922,6 +162338,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -167678,6 +168110,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -173444,6 +173892,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -179922,6 +180386,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -185678,6 +186158,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -191628,6 +192124,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -200546,6 +201058,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -232988,6 +233516,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT
@@ -276579,6 +277123,22 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -283055,6 +283615,22 @@
 | sakila
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sakila`.`film_text`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| film_text
+: bytes
+| CREATE TABLE `film_text` (
+|   `film_id` int NOT NULL,
+|   `title` varchar(255) NOT NULL,
+|   `description` text,
+|   PRIMARY KEY (`film_id`),
+|   FULLTEXT KEY `idx_title_description` (`title`,`description`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3
 > query
 |
 | 		SELECT

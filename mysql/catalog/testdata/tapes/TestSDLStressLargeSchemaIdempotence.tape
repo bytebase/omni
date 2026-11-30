@@ -2589,6 +2589,19 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
+| project
+: bytes
+| fk_proj_dept
+: bytes
+| department
+: bytes
+| CASCADE
+: bytes
+| CASCADE
+: bytes
+| NONE
+< row
+: bytes
 | assignment
 : bytes
 | fk_assign_emp
@@ -2628,32 +2641,6 @@
 | NONE
 < row
 : bytes
-| department
-: bytes
-| fk_dept_manager
-: bytes
-| employee
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_parent
-: bytes
-| department
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
 | doc
 : bytes
 | fk_doc_cat
@@ -2680,19 +2667,6 @@
 | NONE
 < row
 : bytes
-| project
-: bytes
-| fk_proj_dept
-: bytes
-| department
-: bytes
-| CASCADE
-: bytes
-| CASCADE
-: bytes
-| NONE
-< row
-: bytes
 | tag_map
 : bytes
 | fk_tagmap_doc
@@ -2700,6 +2674,32 @@
 | doc
 : bytes
 | CASCADE
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_parent
+: bytes
+| department
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_manager
+: bytes
+| employee
+: bytes
+| SET NULL
 : bytes
 | NO ACTION
 : bytes
@@ -3014,7 +3014,7 @@
 |   `name` varchar(60) NOT NULL,
 |   `value` double NOT NULL DEFAULT '0',
 |   PRIMARY KEY (`id`,`bucket`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
 > query
@@ -3405,7 +3405,7 @@
 : bytes
 | utf8mb4_0900_ai_ci
 : bytes
-| 0
+| 1
 : bytes
 | 65536
 : bytes
@@ -3543,6 +3543,36 @@
 | sdl_stress_big_1
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sdl_stress_big_1`.`employee`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| employee
+: bytes
+| CREATE TABLE `employee` (
+|   `id` int NOT NULL AUTO_INCREMENT,
+|   `dept_id` int NOT NULL,
+|   `first_name` varchar(50) NOT NULL,
+|   `last_name` varchar(50) NOT NULL,
+|   `full_name` varchar(101) GENERATED ALWAYS AS (concat(`first_name`,_utf8mb4' ',`last_name`)) VIRTUAL,
+|   `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+|   `active` tinyint(1) NOT NULL DEFAULT '1',
+|   `salary` decimal(10,2) NOT NULL DEFAULT '0.00',
+|   `hired_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+|   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+|   `rank_kind` enum('junior','mid','senior','staff') NOT NULL DEFAULT 'junior',
+|   `tags` set('remote','contractor','lead') NOT NULL DEFAULT '',
+|   `notes` text,
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `uk_emp_email` (`email`),
+|   KEY `idx_emp_name` (`last_name`,`first_name`),
+|   KEY `idx_emp_notes_prefix` (`notes`(20)),
+|   FULLTEXT KEY `ft_emp_notes` (`notes`),
+|   CONSTRAINT `chk_salary` CHECK ((`salary` >= 0))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
@@ -5906,6 +5936,19 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
+| project
+: bytes
+| fk_proj_dept
+: bytes
+| department
+: bytes
+| CASCADE
+: bytes
+| CASCADE
+: bytes
+| NONE
+< row
+: bytes
 | assignment
 : bytes
 | fk_assign_emp
@@ -5945,32 +5988,6 @@
 | NONE
 < row
 : bytes
-| department
-: bytes
-| fk_dept_manager
-: bytes
-| employee
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_parent
-: bytes
-| department
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
 | doc
 : bytes
 | fk_doc_cat
@@ -5997,19 +6014,6 @@
 | NONE
 < row
 : bytes
-| project
-: bytes
-| fk_proj_dept
-: bytes
-| department
-: bytes
-| CASCADE
-: bytes
-| CASCADE
-: bytes
-| NONE
-< row
-: bytes
 | tag_map
 : bytes
 | fk_tagmap_doc
@@ -6017,6 +6021,32 @@
 | doc
 : bytes
 | CASCADE
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_parent
+: bytes
+| department
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_manager
+: bytes
+| employee
+: bytes
+| SET NULL
 : bytes
 | NO ACTION
 : bytes
@@ -6331,7 +6361,7 @@
 |   `name` varchar(60) NOT NULL,
 |   `value` double NOT NULL DEFAULT '0',
 |   PRIMARY KEY (`id`,`bucket`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
 > query
@@ -6722,7 +6752,7 @@
 : bytes
 | utf8mb4_0900_ai_ci
 : bytes
-| 0
+| 1
 : bytes
 | 65536
 : bytes
@@ -6860,6 +6890,36 @@
 | sdl_stress_big_1
 < result
 < column "NAME" "VARCHAR" "string"
+> query
+| SHOW CREATE TABLE `sdl_stress_big_1`.`employee`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| employee
+: bytes
+| CREATE TABLE `employee` (
+|   `id` int NOT NULL AUTO_INCREMENT,
+|   `dept_id` int NOT NULL,
+|   `first_name` varchar(50) NOT NULL,
+|   `last_name` varchar(50) NOT NULL,
+|   `full_name` varchar(101) GENERATED ALWAYS AS (concat(`first_name`,_utf8mb4' ',`last_name`)) VIRTUAL,
+|   `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+|   `active` tinyint(1) NOT NULL DEFAULT '1',
+|   `salary` decimal(10,2) NOT NULL DEFAULT '0.00',
+|   `hired_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+|   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+|   `rank_kind` enum('junior','mid','senior','staff') NOT NULL DEFAULT 'junior',
+|   `tags` set('remote','contractor','lead') NOT NULL DEFAULT '',
+|   `notes` text,
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `uk_emp_email` (`email`),
+|   KEY `idx_emp_name` (`last_name`,`first_name`),
+|   KEY `idx_emp_notes_prefix` (`notes`(20)),
+|   FULLTEXT KEY `ft_emp_notes` (`notes`),
+|   CONSTRAINT `chk_salary` CHECK ((`salary` >= 0))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT

@@ -290,8 +290,22 @@ func TestColumnDefaultsAndHelpers(t *testing.T) {
 	}
 	fnDef := "CREATE FUNCTION `f`(p_a VARCHAR(10) CHARSET utf8mb4) RETURNS char(36) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci\nRETURN p_a"
 	wantFn := "CREATE FUNCTION `f`(p_a VARCHAR(10) CHARSET utf8mb4) RETURNS char(36)\nRETURN p_a"
-	if got := stripReturnsCharset(fnDef); got != wantFn {
+	if got := stripReturnsCharset(fnDef, "utf8mb4_unicode_ci"); got != wantFn {
 		t.Errorf("stripReturnsCharset = %q, want %q", got, wantFn)
+	}
+	// A return character set other than the database's is the function's own.
+	if got := stripReturnsCharset(fnDef, "utf8mb4_0900_ai_ci"); got != fnDef {
+		t.Errorf("stripReturnsCharset under another collation = %q", got)
+	}
+	latinDef := "CREATE FUNCTION `f`() RETURNS varchar(10) CHARSET latin1\nRETURN 'a'"
+	if got := stripReturnsCharset(latinDef, "utf8mb4_0900_ai_ci"); got != latinDef {
+		t.Errorf("stripReturnsCharset latin1 = %q", got)
+	}
+	if got := stripReturnsCharset(latinDef, "latin1_swedish_ci"); got != "CREATE FUNCTION `f`() RETURNS varchar(10)\nRETURN 'a'" {
+		t.Errorf("stripReturnsCharset latin1 in a latin1 database = %q", got)
+	}
+	if got := unescapeCheckClause(`(` + "`k`" + ` <> _utf8mb4\'it\\\'s\')`); got != "(`k` <> _utf8mb4'it\\'s')" {
+		t.Errorf("unescapeCheckClause escaped quote = %q", got)
 	}
 	if iso, err := utf8ToISO88591("caf\u00e9"); err != nil || iso != "caf\xe9" {
 		t.Errorf("utf8ToISO88591 Latin-1 = %q, %v", iso, err)

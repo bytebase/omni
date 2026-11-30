@@ -1,7 +1,9 @@
 package catalog
 
 import (
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -162,7 +164,50 @@ func tableOptionsChanged(from, to *Table, n *Normalizer) bool {
 	if canonicalTableEncryption(from) != canonicalTableEncryption(to) {
 		return true
 	}
-	return false
+	return !slices.Equal(tableStorageOptions(from), tableStorageOptions(to))
+}
+
+// tableStorageOption is a table option as SHOW CREATE TABLE shows it: value
+// is "" where it shows none, and reset is what ALTER TABLE sets it to then.
+type tableStorageOption struct {
+	name, value, reset string
+}
+
+// tableStorageOptions returns the storage and statistics options of a table
+// that tableOptionsChanged does not compare on their own, in a fixed order.
+func tableStorageOptions(t *Table) []tableStorageOption {
+	unset := func(value string, defaults ...string) string {
+		value = strings.TrimSpace(value)
+		for _, d := range defaults {
+			if strings.EqualFold(value, d) {
+				return ""
+			}
+		}
+		return value
+	}
+	keyBlockSize := ""
+	if t.KeyBlockSize > 0 {
+		keyBlockSize = strconv.Itoa(t.KeyBlockSize)
+	}
+	compression := unset(unquoteTableOption(strings.TrimSpace(t.Compression)), "", "none")
+	if compression != "" {
+		compression = quoteStringLiteral(compression)
+	}
+	return []tableStorageOption{
+		{"KEY_BLOCK_SIZE", keyBlockSize, "0"},
+		// COMPRESSION='None' stays in SHOW CREATE TABLE (mysql:8.0.46), and
+		// compresses nothing.
+		{"COMPRESSION", compression, "'None'"},
+		{"STATS_PERSISTENT", unset(t.StatsPersistent, "", "DEFAULT"), "DEFAULT"},
+		{"STATS_AUTO_RECALC", unset(t.StatsAutoRecalc, "", "DEFAULT"), "DEFAULT"},
+		{"STATS_SAMPLE_PAGES", unset(t.StatsSamplePages, "", "DEFAULT"), "DEFAULT"},
+		{"MIN_ROWS", unset(t.MinRows, "", "0"), "0"},
+		{"MAX_ROWS", unset(t.MaxRows, "", "0"), "0"},
+		{"AVG_ROW_LENGTH", unset(t.AvgRowLength, "", "0"), "0"},
+		{"PACK_KEYS", unset(t.PackKeys, "", "DEFAULT"), "DEFAULT"},
+		{"CHECKSUM", unset(t.Checksum, "", "0"), "0"},
+		{"DELAY_KEY_WRITE", unset(t.DelayKeyWrite, "", "0"), "0"},
+	}
 }
 
 // canonicalTableEncryption is "Y" for an encrypted table and "" otherwise:
