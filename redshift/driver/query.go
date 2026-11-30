@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -290,6 +291,9 @@ func convertValue(typeName string, meta columnMeta, value any, location *time.Lo
 		}
 	case *sql.NullFloat64:
 		if raw.Valid {
+			if typeName == "FLOAT4" {
+				return driver.Value{Kind: driver.Float64, Float64: shortestFloat32(raw.Float64)}
+			}
 			return driver.Value{Kind: driver.Float64, Float64: raw.Float64}
 		}
 	case *pgtype.Date:
@@ -298,7 +302,7 @@ func convertValue(typeName string, meta columnMeta, value any, location *time.Lo
 				return driver.Value{Kind: driver.String, String: raw.InfinityModifier.String()}
 			}
 			if typeName == "DATE" {
-				return driver.Value{Kind: driver.String, String: raw.Time.Format(time.DateOnly)}
+				return driver.Value{Kind: driver.String, String: formatDate(raw.Time)}
 			}
 		}
 	case *pgtype.Timestamptz:
@@ -321,6 +325,27 @@ func convertValue(typeName string, meta columnMeta, value any, location *time.Lo
 	return driver.Value{Kind: driver.Null}
 }
 
+// formatDate renders a finite DATE in PostgreSQL's text representation, with a
+// " BC" suffix for years before 1 AD (Go's year 0 is 1 BC).
+func formatDate(t time.Time) string {
+	year, suffix := t.Year(), ""
+	if year <= 0 {
+		year, suffix = 1-year, " BC"
+	}
+	return fmt.Sprintf("%04d-%s%s", year, t.Format("01-02"), suffix)
+}
+
+// shortestFloat32 returns the float64 nearest the shortest decimal that
+// identifies a REAL value, which is what the server prints for it; pgx widens a
+// REAL to float64 exactly, so 0.1 would otherwise read 0.10000000149011612.
+func shortestFloat32(f float64) float64 {
+	shortest, err := strconv.ParseFloat(strconv.FormatFloat(f, 'g', -1, 32), 64)
+	if err != nil {
+		return f
+	}
+	return shortest
+}
+
 // padZeroes pads the fractional seconds of a TIME, TIMETZ or INTERVAL text value
 // to acc digits, since PostgreSQL omits trailing fractional zeros. The value
 // arrives as text because it cannot be formatted into a time.Time.
@@ -329,16 +354,11 @@ func padZeroes(rawStr string, acc int) string {
 	if dotIndex < 0 {
 		return rawStr
 	}
-	// End index is used to cut off the time zone information. A value's own
-	// sign is not one: an INTERVAL of "-00:02:45.25" starts with it.
+	// A sign after the fraction starts a TIMETZ offset; one before it is part of
+	// an INTERVAL ("-1 days +00:00:01.5").
 	endIndex := len(rawStr)
-	if plusIndex := strings.Index(rawStr, "+"); plusIndex >= 0 {
-		endIndex = plusIndex
-	} else if minusIndex := strings.Index(rawStr, "-"); minusIndex > dotIndex {
-		endIndex = minusIndex
-	}
-	if endIndex <= dotIndex {
-		return rawStr
+	if zoneIndex := strings.IndexAny(rawStr[dotIndex:], "+-"); zoneIndex >= 0 {
+		endIndex = dotIndex + zoneIndex
 	}
 	decimalPart := rawStr[dotIndex+1 : endIndex]
 	if len(decimalPart) < acc {

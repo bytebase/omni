@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -279,6 +280,9 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any, locati
 		}
 	case *sql.NullFloat64:
 		if raw.Valid {
+			if typeName == "FLOAT4" {
+				return driver.Value{Kind: driver.Float64, Float64: shortestFloat32(raw.Float64)}
+			}
 			return driver.Value{Kind: driver.Float64, Float64: raw.Float64}
 		}
 	case *pgtype.Date:
@@ -287,7 +291,7 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any, locati
 				return driver.Value{Kind: driver.String, String: raw.InfinityModifier.String()}
 			}
 			if typeName == "DATE" {
-				return driver.Value{Kind: driver.String, String: raw.Time.Format(time.DateOnly)}
+				return driver.Value{Kind: driver.String, String: formatDate(raw.Time)}
 			}
 		}
 	case *pgtype.Timestamptz:
@@ -309,6 +313,27 @@ func convertValue(typeName string, columnType *sql.ColumnType, value any, locati
 		}
 	}
 	return driver.Value{Kind: driver.Null}
+}
+
+// formatDate renders a finite DATE in PostgreSQL's text representation, with a
+// " BC" suffix for years before 1 AD (Go's year 0 is 1 BC).
+func formatDate(t time.Time) string {
+	year, suffix := t.Year(), ""
+	if year <= 0 {
+		year, suffix = 1-year, " BC"
+	}
+	return fmt.Sprintf("%04d-%s%s", year, t.Format("01-02"), suffix)
+}
+
+// shortestFloat32 returns the float64 nearest the shortest decimal that
+// identifies a REAL value, which is what the server prints for it; pgx widens a
+// REAL to float64 exactly, so 0.1 would otherwise read 0.10000000149011612.
+func shortestFloat32(f float64) float64 {
+	shortest, err := strconv.ParseFloat(strconv.FormatFloat(f, 'g', -1, 32), 64)
+	if err != nil {
+		return f
+	}
+	return shortest
 }
 
 // Padding 0's to nanosecond precision to make sure it's always 6 digits.

@@ -2,8 +2,12 @@ package driver
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	crrawanalysis "github.com/bytebase/omni/cockroachdb/analysis"
 	"github.com/bytebase/omni/driver"
@@ -273,6 +277,24 @@ func TestPadZeroes(t *testing.T) {
 	} {
 		if got := padZeroes(tc.in, 6); got != tc.want {
 			t.Errorf("padZeroes(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestConvertValueMatchesTextOutput(t *testing.T) {
+	for _, tc := range []struct {
+		typeName string
+		value    any
+		want     driver.Value
+	}{
+		{"DATE", &pgtype.Date{Time: time.Date(-43, 3, 15, 0, 0, 0, 0, time.UTC), Valid: true}, driver.Value{Kind: driver.String, String: "0044-03-15 BC"}},
+		{"DATE", &pgtype.Date{Time: time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC), Valid: true}, driver.Value{Kind: driver.String, String: "0001-01-01"}},
+		{"FLOAT4", &sql.NullFloat64{Float64: float64(float32(0.1)), Valid: true}, driver.Value{Kind: driver.Float64, Float64: 0.1}},
+		{"FLOAT8", &sql.NullFloat64{Float64: 0.1, Valid: true}, driver.Value{Kind: driver.Float64, Float64: 0.1}},
+	} {
+		got := convertValue(tc.typeName, nil, tc.value, time.UTC)
+		if got.Kind != tc.want.Kind || got.String != tc.want.String || got.Float64 != tc.want.Float64 {
+			t.Errorf("convertValue(%s) = %+v, want %+v", tc.typeName, got, tc.want)
 		}
 	}
 }

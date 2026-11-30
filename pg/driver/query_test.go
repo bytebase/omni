@@ -39,7 +39,25 @@ func TestFormatTimestamp(t *testing.T) {
 			name:     "year 10000 timestamptz with offset",
 			input:    time.Date(10000, 5, 11, 12, 34, 56, 0, time.FixedZone("", 2*60*60)),
 			withZone: true,
-			want:     "10000-05-11 12:34:56+02:00",
+			want:     "10000-05-11 12:34:56+02",
+		},
+		{
+			name:     "half-hour offset",
+			input:    time.Date(10000, 1, 1, 0, 0, 0, 0, time.FixedZone("", -(3*3600+30*60))),
+			withZone: true,
+			want:     "10000-01-01 00:00:00-03:30",
+		},
+		{
+			name:     "local mean time offset keeps its seconds",
+			input:    time.Date(10000, 1, 1, 0, 0, 0, 0, time.FixedZone("", -(4*3600+56*60+2))),
+			withZone: true,
+			want:     "10000-01-01 00:00:00-04:56:02",
+		},
+		{
+			name:     "BC timestamptz puts the era after the offset",
+			input:    time.Date(-43, 3, 15, 12, 0, 0, 0, time.UTC),
+			withZone: true,
+			want:     "0044-03-15 12:00:00+00 BC",
 		},
 	}
 	for _, tc := range cases {
@@ -65,7 +83,9 @@ func TestPadZeroes(t *testing.T) {
 		{"-00:04:37.530865", 6, "-00:04:37.530865"},
 		{"-00:02:45.25", 6, "-00:02:45.250000"},
 		{"-00:05:00", 6, "-00:05:00"},
-		{"-12:34:56.123-05:00", 6, "-12:34:56.123-05:00"},
+		{"-12:34:56.123-05:00", 6, "-12:34:56.123000-05:00"},
+		{"-1 days +00:00:01.5", 6, "-1 days +00:00:01.500000"},
+		{"-1 days -00:00:01.25", 6, "-1 days -00:00:01.250000"},
 	}
 	for _, tc := range cases {
 		if got := padZeroes(tc.raw, tc.acc); got != tc.want {
