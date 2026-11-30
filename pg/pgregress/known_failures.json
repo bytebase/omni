@@ -251,9 +251,6 @@
   "tablesample.sql": [
     50
   ],
-  "temp.sql": [
-    160
-  ],
   "triggers.sql": [
     181,
     183,
@@ -266,6 +263,7 @@
     179
   ],
   "window.sql": [
+    252,
     256
   ],
   "with.sql": [

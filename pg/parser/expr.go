@@ -1618,22 +1618,27 @@ func (p *Parser) parseBExprInfix(left nodes.Node, prec int) (nodes.Node, error) 
 }
 
 // isFuncExprCommonSubexprStart returns true if the current token can start
-// a func_expr_common_subexpr production. This is used by parseTableRefPrimary
-// to route tokens like USER, CURRENT_USER, etc. to the func_table path,
-// matching PostgreSQL's table_ref grammar where func_table is a separate
-// alternative from relation_expr.
+// a func_expr_common_subexpr or json_aggregate_func production. This is used
+// by parseTableRefPrimary to route tokens like USER, CURRENT_USER, etc. to
+// the func_table path, matching PostgreSQL's table_ref grammar where
+// func_table is a separate alternative from relation_expr.
 func (p *Parser) isFuncExprCommonSubexprStart() bool {
 	switch p.cur.Type {
+	case COLLATION:
+		return p.peekNext().Type == FOR
+	case CURRENT_SCHEMA:
+		// Before '(' it is a func_name (gram.y type_func_name_keyword).
+		return p.peekNext().Type != '('
 	case CAST, COALESCE, GREATEST, LEAST, NULLIF,
 		EXTRACT, NORMALIZE, OVERLAY, POSITION, SUBSTRING, TRIM,
-		GROUPING, COLLATION, TREAT,
+		TREAT, MERGE_ACTION,
 		// PG 16 JSON functions
 		JSON_OBJECT, JSON_ARRAY, JSON_OBJECTAGG, JSON_ARRAYAGG,
 		// XML functions
 		XMLCONCAT, XMLELEMENT, XMLEXISTS, XMLFOREST, XMLPARSE, XMLPI, XMLROOT, XMLSERIALIZE,
 		// SQL value functions
 		CURRENT_DATE, CURRENT_TIME, CURRENT_TIMESTAMP, LOCALTIME, LOCALTIMESTAMP,
-		CURRENT_ROLE, CURRENT_USER, SESSION_USER, USER, CURRENT_CATALOG, CURRENT_SCHEMA, SYSTEM_USER:
+		CURRENT_ROLE, CURRENT_USER, SESSION_USER, USER, CURRENT_CATALOG, SYSTEM_USER:
 		return true
 	case JSON, JSON_SCALAR, JSON_SERIALIZE,
 		JSON_QUERY, JSON_EXISTS, JSON_VALUE:
@@ -1822,9 +1827,9 @@ func (p *Parser) parseCExprInner() (nodes.Node, error) {
 	case JSON_VALUE:
 		return p.parseJsonValueFuncExpr()
 	case JSON_OBJECTAGG:
-		return p.parseJsonObjectAgg()
+		return p.parseJsonObjectAgg(true)
 	case JSON_ARRAYAGG:
-		return p.parseJsonArrayAgg()
+		return p.parseJsonArrayAgg(true)
 
 	// --- XML functions ---
 	case XMLCONCAT:
@@ -1872,6 +1877,11 @@ func (p *Parser) parseCExprInner() (nodes.Node, error) {
 		p.advance()
 		return &nodes.SQLValueFunction{Op: nodes.SVFOP_CURRENT_CATALOG, Typmod: -1, Loc: nodes.NoLoc()}, nil
 	case CURRENT_SCHEMA:
+		// Before '(' CURRENT_SCHEMA, a type_func_name_keyword, is a
+		// func_name, as COLLATION is.
+		if p.peekNext().Type == '(' {
+			return p.parseTypeFuncNameCall()
+		}
 		p.advance()
 		return &nodes.SQLValueFunction{Op: nodes.SVFOP_CURRENT_SCHEMA, Typmod: -1, Loc: nodes.NoLoc()}, nil
 	case SYSTEM_USER:
@@ -3079,6 +3089,8 @@ func (p *Parser) parseColNameKeywordCall() (nodes.Node, error) {
 //	| func_name '(' func_arg_list ',' VARIADIC func_arg_expr opt_sort_clause ')'
 //	| func_name '(' '*' ')' | func_name '(' DISTINCT func_arg_list opt_sort_clause ')'
 //	| func_name '(' ALL func_arg_list opt_sort_clause ')'
+//
+// It reads no WITHIN GROUP, FILTER or OVER, which only func_expr takes.
 func (p *Parser) parseFuncApplication(funcName *nodes.List, loc int) (nodes.Node, error) {
 	return p.parseFuncCall(funcName, loc, false)
 }
@@ -3095,7 +3107,10 @@ func (p *Parser) parseFuncApplicationOrConst(funcName *nodes.List, loc int) (nod
 	return p.parseFuncCall(funcName, loc, true)
 }
 
-func (p *Parser) parseFuncCall(funcName *nodes.List, loc int, typmodConst bool) (nodes.Node, error) {
+// parseFuncCall parses a func_application after its func_name. In a c_expr
+// (cExpr), the AexprConst that shares its prefix and func_expr's WITHIN
+// GROUP, FILTER and OVER may follow.
+func (p *Parser) parseFuncCall(funcName *nodes.List, loc int, cExpr bool) (nodes.Node, error) {
 	p.advance() // consume '('
 
 	fc := &nodes.FuncCall{
@@ -3198,9 +3213,12 @@ func (p *Parser) parseFuncCall(funcName *nodes.List, loc int, typmodConst bool) 
 		if _, err := p.expect(')'); err != nil {
 			return nil, err
 		}
-		if typmodConst && !fc.FuncVariadic && p.cur.Type == SCONST && p.funcOnlyAt != loc+1 {
+		if cExpr && !fc.FuncVariadic && p.cur.Type == SCONST {
 			return p.typmodConst(fc, loc, orderLoc)
 		}
+	}
+	if !cExpr {
+		return fc, nil
 	}
 
 	// within_group_clause: WITHIN GROUP '(' sort_clause ')'

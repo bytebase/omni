@@ -1852,19 +1852,12 @@ func (p *Parser) parseLateralTableRef() (nodes.Node, error) {
 	// (gram.y:14470). Neither alternative admits a bare identifier — a
 	// plain `LATERAL u` is therefore not a grammar production and must
 	// be rejected.
-	funcStart := p.cur
 	funcExpr, err := p.parseFuncExprWindowless()
 	if err != nil {
 		return nil, err
 	}
 	if funcExpr == nil {
 		return nil, p.syntaxErrorAtCur()
-	}
-	// Reject bare relation references (ColumnRef without a following
-	// argument list) — these are not valid func_application shapes.
-	// Matches PG 17's rejection of `FROM t, LATERAL u`.
-	if _, isColRef := funcExpr.(*nodes.ColumnRef); isColRef {
-		return nil, p.syntaxErrorAtTok(funcStart)
 	}
 	rf := &nodes.RangeFunction{
 		Lateral:   true,
@@ -1967,19 +1960,10 @@ func (p *Parser) parseRowsFromTable() (nodes.Node, error) {
 func (p *Parser) parseRelationOrFuncTable() (nodes.Node, error) {
 	// func_name takes no col_name_keyword, so one before '(' starts no
 	// func_application: the col_name_keywords that lead a function of
-	// their own were taken before, as func_expr_common_subexpr, but for
-	// MERGE_ACTION '(' ')'.
+	// their own were taken before, as func_expr_common_subexpr.
 	if p.peekNext().Type == '(' && p.isColNameKeyword() {
-		if p.cur.Type != MERGE_ACTION {
-			p.advance()
-			return nil, p.syntaxErrorAtCur()
-		}
-		funcLoc := p.pos()
-		funcExpr, err := p.parseColNameKeywordCall()
-		if err != nil {
-			return nil, err
-		}
-		return p.finishFuncTable(funcExpr, funcLoc)
+		p.advance()
+		return nil, p.syntaxErrorAtCur()
 	}
 	loc := p.pos()
 	name, err := p.parseColId()

@@ -922,7 +922,7 @@ func (p *Parser) parseStatsParam() (nodes.Node, error) {
 		}
 		return &nodes.StatsElem{Expr: expr, Loc: nodes.Loc{Start: elemLoc, End: p.prev.End}}, nil
 	}
-	if p.isColId() && p.peekNext().Type != '(' {
+	if p.isColIdElemStart() {
 		name, err := p.parseColId()
 		if err != nil {
 			return nil, err
