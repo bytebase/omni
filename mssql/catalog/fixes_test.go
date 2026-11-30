@@ -2360,8 +2360,15 @@ func TestMigrationWritesProcedureComments(t *testing.T) {
 	empty := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "dbo"}}})
 	created := GenerateMigration(empty, procedure("it's p"), Diff(empty, procedure("it's p"))).SQL()
 	require.Contains(t, created, "EXEC sp_addextendedproperty 'MS_Description', N'it''s p', 'SCHEMA', 'dbo', 'PROCEDURE', 'p';")
-	changed := GenerateMigration(procedure(""), procedure("note"), Diff(procedure(""), procedure("note"))).SQL()
-	require.Contains(t, changed, "N'note', 'SCHEMA', 'dbo', 'PROCEDURE', 'p'")
+	for _, tc := range []struct{ from, to, want string }{
+		{"", "note", "EXEC sp_addextendedproperty 'MS_Description', N'note', 'SCHEMA', 'dbo', 'PROCEDURE', 'p';"},
+		{"old", "note", "EXEC sp_updateextendedproperty 'MS_Description', N'note', 'SCHEMA', 'dbo', 'PROCEDURE', 'p';"},
+		{"old", "", "EXEC sp_dropextendedproperty 'MS_Description', 'SCHEMA', 'dbo', 'PROCEDURE', 'p';"},
+	} {
+		changed := GenerateMigration(procedure(tc.from), procedure(tc.to), Diff(procedure(tc.from), procedure(tc.to))).SQL()
+		require.Contains(t, changed, tc.want)
+		require.NotContains(t, changed, "DROP PROCEDURE")
+	}
 }
 
 func TestAliasTypedColumnHasNoCollate(t *testing.T) {

@@ -715,6 +715,20 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			continue
 		}
 		if procDiff.Action == DiffAlter {
+			// A comment change alone keeps the procedure: an encrypted one
+			// cannot be recreated from its synced text.
+			if procedureDefinitionsEqual(procDiff.OldProcedure.Definition, procDiff.NewProcedure.Definition) {
+				action := "UPDATE"
+				switch {
+				case procDiff.OldProcedure.Comment == "":
+					action = "ADD"
+				case procDiff.NewProcedure.Comment == "":
+					action = "DROP"
+				}
+				buf.WriteString(generateExtendedPropertySQL(action, "PROCEDURE", procDiff.SchemaName, procDiff.ProcedureName, procDiff.NewProcedure.Comment))
+				buf.WriteString(";\nGO\n")
+				continue
+			}
 			fmt.Fprintf(&buf, "DROP PROCEDURE %s.%s;\nGO\n", quote(procDiff.SchemaName), quote(procDiff.ProcedureName))
 		}
 		buf.WriteString(qualifyModuleDefinition(creationDefinition(procDiff.NewProcedure.Definition), procDiff.SchemaName, false))

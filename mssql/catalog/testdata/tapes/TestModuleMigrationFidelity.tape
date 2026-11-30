@@ -13,6 +13,12 @@
 > exec
 | CREATE INDEX [IX_t_n] ON [fid_mod].[t] ([n]);
 < ok 0 -
+> exec
+| CREATE PROCEDURE [fid_mod].[p_kept] AS SELECT 2
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'old note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p_kept';
+< ok 2 -
 > begin
 < ok
 > query
@@ -476,6 +482,10 @@
 < result
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
+< row
+: int64 933578364
+: string
+| old note
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
@@ -631,6 +641,15 @@
 < column "procedure_name" "NVARCHAR"
 < column "definition" "NVARCHAR"
 < column "comment" "NVARCHAR"
+< row
+: string
+| fid_mod
+: string
+| p_kept
+: string
+| CREATE PROCEDURE [fid_mod].[p_kept] AS SELECT 2
+: string
+| old note
 > query
 |
 | 	SELECT 
@@ -709,6 +728,7 @@
 > commit
 < ok
 > exec
+| DROP PROCEDURE IF EXISTS [fid_mod].[p_kept];
 | DROP TABLE IF EXISTS [fid_mod].[t];
 | DROP SCHEMA IF EXISTS [fid_mod];
 < ok 0 -
@@ -732,6 +752,12 @@
 < ok 0 -
 > exec
 | EXEC sp_addextendedproperty 'MS_Description', N'procedure note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p';
+< ok 2 -
+> exec
+| CREATE PROCEDURE [fid_mod].[p_kept] AS SELECT 2
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'new note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p_kept';
 < ok 2 -
 > exec
 | CREATE TRIGGER [fid_mod].[tr] ON [fid_mod].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
@@ -838,7 +864,7 @@
 | fid_mod
 : string
 | t
-: int64 933578364
+: int64 949578421
 : int64 1
 : string
 | id
@@ -861,7 +887,7 @@
 | fid_mod
 : string
 | t
-: int64 933578364
+: int64 949578421
 : int64 2
 : string
 | n
@@ -884,7 +910,7 @@
 | fid_mod
 : string
 | t
-: int64 933578364
+: int64 949578421
 : int64 3
 : string
 | p
@@ -908,7 +934,7 @@
 | fid_mod
 : string
 | v
-: int64 965578478
+: int64 981578535
 : int64 1
 : string
 | id
@@ -931,7 +957,7 @@
 | fid_mod_new
 : string
 | x
-: int64 1029578706
+: int64 1061578820
 : int64 1
 : string
 | id
@@ -1218,13 +1244,13 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 933578364
+: int64 949578421
 : string
 | fid_mod
 : string
 | t
 < row
-: int64 1029578706
+: int64 1061578820
 : string
 | fid_mod_new
 : string
@@ -1266,13 +1292,13 @@
 : string
 | trace_xe_event_map
 < row
-: int64 933578364
+: int64 949578421
 : string
 | fid_mod
 : string
 | t
 < row
-: int64 1029578706
+: int64 1061578820
 : string
 | fid_mod_new
 : string
@@ -1286,9 +1312,13 @@
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
 < row
-: int64 997578592
+: int64 1013578649
 : string
 | procedure note
+< row
+: int64 1029578706
+: string
+| new note
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
@@ -1301,10 +1331,10 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 933578364
+: int64 949578421
 : int64 0
 < row
-: int64 1029578706
+: int64 1061578820
 : int64 0
 > query
 |
@@ -1319,13 +1349,13 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 933578364
+: int64 949578421
 : string
 | fid_mod
 : string
 | t
 < row
-: int64 1029578706
+: int64 1061578820
 : string
 | fid_mod_new
 : string
@@ -1361,7 +1391,7 @@
 | fid_mod
 : string
 | v
-: int64 965578478
+: int64 981578535
 : string
 | CREATE VIEW [fid_mod].[v] AS SELECT [id] FROM [fid_mod].[t]
 > query
@@ -1478,6 +1508,15 @@
 | CREATE PROCEDURE [fid_mod].[p] AS SELECT 1
 : string
 | procedure note
+< row
+: string
+| fid_mod
+: string
+| p_kept
+: string
+| CREATE PROCEDURE [fid_mod].[p_kept] AS SELECT 2
+: string
+| new note
 > query
 |
 | 	SELECT 
@@ -1526,7 +1565,7 @@
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < row
-: int64 1013578649
+: int64 1045578763
 : string
 | tr
 : string
@@ -1574,6 +1613,7 @@
 > exec
 | DROP VIEW IF EXISTS [fid_mod].[v];
 | DROP PROCEDURE IF EXISTS [fid_mod].[p];
+| DROP PROCEDURE IF EXISTS [fid_mod].[p_kept];
 | DROP FUNCTION IF EXISTS [fid_mod].[f];
 | DROP TABLE IF EXISTS [fid_mod].[t];
 | DROP TABLE IF EXISTS [fid_mod_new].[x];
@@ -1592,6 +1632,12 @@
 > exec
 | CREATE INDEX [IX_t_n] ON [fid_mod].[t] ([n]);
 < ok 0 -
+> exec
+| CREATE PROCEDURE [fid_mod].[p_kept] AS SELECT 2
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'old note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p_kept';
+< ok 2 -
 > exec
 | DROP INDEX [IX_t_n] ON [fid_mod].[t];
 < ok 0 -
@@ -1619,6 +1665,9 @@
 < ok 0 -
 > exec
 | EXEC sp_addextendedproperty 'MS_Description', N'procedure note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p';
+< ok 2 -
+> exec
+| EXEC sp_updateextendedproperty 'MS_Description', N'new note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p_kept';
 < ok 2 -
 > begin
 < ok
@@ -1716,7 +1765,7 @@
 | fid_mod
 : string
 | t
-: int64 1061578820
+: int64 1093578934
 : int64 1
 : string
 | id
@@ -1739,7 +1788,7 @@
 | fid_mod
 : string
 | t
-: int64 1061578820
+: int64 1093578934
 : int64 2
 : string
 | n
@@ -1762,7 +1811,7 @@
 | fid_mod
 : string
 | t
-: int64 1061578820
+: int64 1093578934
 : int64 3
 : string
 | p
@@ -1786,7 +1835,7 @@
 | fid_mod
 : string
 | v
-: int64 1141579105
+: int64 1189579276
 : int64 1
 : string
 | id
@@ -1809,7 +1858,7 @@
 | fid_mod_new
 : string
 | x
-: int64 1093578934
+: int64 1141579105
 : int64 1
 : string
 | id
@@ -2096,13 +2145,13 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1061578820
+: int64 1093578934
 : string
 | fid_mod
 : string
 | t
 < row
-: int64 1093578934
+: int64 1141579105
 : string
 | fid_mod_new
 : string
@@ -2144,13 +2193,13 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1061578820
+: int64 1093578934
 : string
 | fid_mod
 : string
 | t
 < row
-: int64 1093578934
+: int64 1141579105
 : string
 | fid_mod_new
 : string
@@ -2164,7 +2213,11 @@
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
 < row
-: int64 1173579219
+: int64 1125579048
+: string
+| new note
+< row
+: int64 1221579390
 : string
 | procedure note
 > query
@@ -2179,10 +2232,10 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1061578820
+: int64 1093578934
 : int64 0
 < row
-: int64 1093578934
+: int64 1141579105
 : int64 0
 > query
 |
@@ -2197,13 +2250,13 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1061578820
+: int64 1093578934
 : string
 | fid_mod
 : string
 | t
 < row
-: int64 1093578934
+: int64 1141579105
 : string
 | fid_mod_new
 : string
@@ -2239,7 +2292,7 @@
 | fid_mod
 : string
 | v
-: int64 1141579105
+: int64 1189579276
 : string
 | CREATE VIEW [fid_mod].[v] AS SELECT [id] FROM [fid_mod].[t]
 > query
@@ -2356,6 +2409,15 @@
 | CREATE PROCEDURE [fid_mod].[p] AS SELECT 1
 : string
 | procedure note
+< row
+: string
+| fid_mod
+: string
+| p_kept
+: string
+| CREATE PROCEDURE [fid_mod].[p_kept] AS SELECT 2
+: string
+| new note
 > query
 |
 | 	SELECT 
@@ -2404,7 +2466,7 @@
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < row
-: int64 1125579048
+: int64 1173579219
 : string
 | tr
 : string

@@ -500,7 +500,7 @@ func columnChangeFidelity(t *testing.T, sourceSQL, targetSQL string) {
 	require.True(t, again.IsEmpty(), "after %q the server still differs: %s", plan.SQL(), again.SQL())
 }
 
-// TestModuleMigrationFidelity migrates to new modules, a procedure comment, an
+// TestModuleMigrationFidelity migrates to new modules, procedure comments, an
 // alias-typed column and a schema created after a dropped index. The server
 // must store each module's text as the target holds it, or the next diff
 // recreates the module.
@@ -514,6 +514,10 @@ GO
 GO
 CREATE INDEX [IX_t_n] ON [fid_mod].[t] ([n]);
 GO
+CREATE PROCEDURE [fid_mod].[p_kept] AS SELECT 2
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'old note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p_kept';
+GO
 `, prelude+`CREATE TABLE [fid_mod].[t] ([id] INT NOT NULL, [n] INT NULL, [p] [dbo].[fid_phone], CONSTRAINT [PK_t] PRIMARY KEY ([id]));
 GO
 CREATE VIEW [fid_mod].[v] AS SELECT [id] FROM [fid_mod].[t]
@@ -523,6 +527,10 @@ GO
 CREATE PROCEDURE [fid_mod].[p] AS SELECT 1
 GO
 EXEC sp_addextendedproperty 'MS_Description', N'procedure note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p';
+GO
+CREATE PROCEDURE [fid_mod].[p_kept] AS SELECT 2
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'new note', 'SCHEMA', 'fid_mod', 'PROCEDURE', 'p_kept';
 GO
 CREATE TRIGGER [fid_mod].[tr] ON [fid_mod].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 GO
