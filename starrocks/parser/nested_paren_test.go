@@ -47,3 +47,26 @@ func TestNestedParensStayLinear(t *testing.T) {
 		}
 	}
 }
+
+// TestOptimizerHintsStayLinear guards the lexer's search for a hint's */:
+// once per hint, not once per /*+ inside one or after the last */.
+func TestOptimizerHintsStayLinear(t *testing.T) {
+	const n = 100000
+	for _, tc := range []struct {
+		name    string
+		sql     string
+		wantErr bool
+	}{
+		{"openers inside a hint", "SELECT 1 /*+ " + strings.Repeat("/*+ ", n) + "*/", false},
+		{"unterminated hints", "SELECT 1 " + strings.Repeat("/*+ ", n), true},
+		{"many hints", "SELECT 1 " + strings.Repeat("/*+ a */ ", n), false},
+	} {
+		start := cpuTime(t)
+		if _, err := Parse(tc.sql); (err != nil) != tc.wantErr {
+			t.Fatalf("%s: Parse error = %v, want error %v", tc.name, err, tc.wantErr)
+		}
+		if elapsed := cpuSince(t, start); elapsed > 2*time.Second {
+			t.Errorf("%s: Parse of %d hint openers took %v of CPU time", tc.name, n, elapsed)
+		}
+	}
+}

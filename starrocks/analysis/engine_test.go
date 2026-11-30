@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
@@ -82,6 +83,36 @@ func TestEngineParseRejectsAnUnterminatedComment(t *testing.T) {
 	}
 	if syntaxErr.Position != (analysis.Position{Line: 2, Column: 1}) {
 		t.Fatalf("err = %+v", syntaxErr)
+	}
+}
+
+func TestEngineRejectsAnUnterminatedHint(t *testing.T) {
+	for _, tc := range []struct {
+		script string
+		want   analysis.Position
+	}{
+		{"/*+ x", analysis.Position{Line: 1, Column: 1}},
+		{"SELECT 1;\n/*+ x", analysis.Position{Line: 2, Column: 1}},
+		{"SELECT 1;/*+", analysis.Position{Line: 1, Column: 10}},
+		{"SELECT 1 /*+ x", analysis.Position{Line: 1, Column: 10}},
+		{"SELECT /*+ x */ 1 /*+ y", analysis.Position{Line: 1, Column: 19}},
+	} {
+		_, err := Engine.Parse(tc.script)
+		var syntaxErr *analysis.SyntaxError
+		if !errors.As(err, &syntaxErr) || syntaxErr.Position != tc.want || !strings.Contains(syntaxErr.Message, "unterminated optimizer hint") {
+			t.Errorf("Parse(%q) = %v, want an unterminated hint at %+v", tc.script, err, tc.want)
+		}
+		if diags := Engine.Diagnose(tc.script); len(diags) == 0 {
+			t.Errorf("Diagnose(%q) reports nothing", tc.script)
+		}
+		if _, _, err := Engine.ValidateQuery(tc.script); err == nil {
+			t.Errorf("ValidateQuery(%q) accepts it", tc.script)
+		}
+	}
+	for _, script := range []string{"SELECT /*+ SET_VAR(a=1) */ 1", "SELECT 1; /*+ x */", "SELECT 1 /*+ x -- y */", "SELECT 1 /*+ x /* y */", "SELECT 1 /*+ ; -- */"} {
+		if _, err := Engine.Parse(script); err != nil {
+			t.Errorf("Parse(%q) = %v", script, err)
+		}
 	}
 }
 

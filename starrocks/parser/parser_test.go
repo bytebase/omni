@@ -181,3 +181,15 @@ func TestParseAllDispatchCategories(t *testing.T) {
 		}
 	}
 }
+
+func TestParseRejectsAnUnterminatedHint(t *testing.T) {
+	for script, want := range map[string]ParseError{
+		"SELECT 1;\n/*+ x":           {Position: 10, End: 15, Message: "unterminated optimizer hint"},
+		"SELECT 1; SELECT 2 /*+ x y": {Position: 19, End: 26, Message: "unterminated optimizer hint"},
+	} {
+		_, err := Parse(script)
+		if errs := AllErrors(err); len(errs) != 1 || errs[0] != want {
+			t.Errorf("Parse(%q) = %v, want %+v", script, errs, want)
+		}
+	}
+}
