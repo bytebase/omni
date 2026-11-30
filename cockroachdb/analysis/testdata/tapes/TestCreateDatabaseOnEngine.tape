@@ -5,13 +5,15 @@
 | CREATE ROLE created_owner
 < ok 0 -
 > exec
-| CREATE DATABASE "created" ENCODING "UTF8";
+| CREATE DATABASE "cre""at`ed\" ENCODING "UTF8";
 < ok 0 -
 > exec
-| ALTER DATABASE "created" OWNER TO "created_owner";
+| ALTER DATABASE "cre""at`ed\" OWNER TO "created_owner";
 < ok 0 -
 > query
-| SELECT owner FROM [SHOW DATABASES] WHERE database_name = 'created'
+| SELECT owner FROM [SHOW DATABASES] WHERE database_name = $1
+: string
+| cre"at`ed\
 < result
 < column "owner" "NAME"
 < row

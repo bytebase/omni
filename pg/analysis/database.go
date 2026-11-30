@@ -17,9 +17,10 @@ func (engine) CheckCreateDatabase(request analysis.CreateDatabaseRequest) error 
 // DATABASE, which works where CREATE DATABASE ... OWNER fails because the
 // connected role is not a member of the owner role, as on Amazon RDS.
 func (engine) CreateDatabase(request analysis.CreateDatabaseRequest) string {
+	name := quoteIdentifier(request.Name)
 	collation := ""
 	if request.Collation != "" {
-		collation = fmt.Sprintf(" LC_COLLATE %q", request.Collation)
+		collation = " LC_COLLATE " + quoteIdentifier(request.Collation)
 	}
-	return fmt.Sprintf("CREATE DATABASE \"%s\" ENCODING %q%s;\nALTER DATABASE \"%s\" OWNER TO \"%s\";", request.Name, request.CharacterSet, collation, request.Name, request.Owner)
+	return fmt.Sprintf("CREATE DATABASE %s ENCODING %s%s;\nALTER DATABASE %s OWNER TO %s;", name, quoteIdentifier(request.CharacterSet), collation, name, quoteIdentifier(request.Owner))
 }

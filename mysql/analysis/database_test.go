@@ -13,7 +13,7 @@ func TestCreateDatabase(t *testing.T) {
 		want    string
 	}{
 		{analysis.CreateDatabaseRequest{Name: "db", CharacterSet: "utf8mb4", Collation: "utf8mb4_general_ci"}, "CREATE DATABASE `db` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"},
-		{analysis.CreateDatabaseRequest{Name: "a`b", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin"}, "CREATE DATABASE `a`b` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
+		{analysis.CreateDatabaseRequest{Name: "a`b", CharacterSet: "utf8mb4", Collation: "utf8mb4_bin"}, "CREATE DATABASE `a``b` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"},
 	}
 	for _, tt := range tests {
 		if got := Engine.CreateDatabase(tt.request); got != tt.want {
@@ -44,16 +44,19 @@ func TestCheckCreateDatabase(t *testing.T) {
 	}
 }
 
+// createdName holds every character the scripts escape.
+const createdName = "cre\"at`ed\\"
+
 // TestCreateDatabaseOnEngine runs the script on the pinned server and reads
 // back the database it created.
 func TestCreateDatabaseOnEngine(t *testing.T) {
 	db := testcontainer.OpenEmpty(t)
-	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: "created", CharacterSet: "latin1", Collation: "latin1_bin"})
+	script := Engine.CreateDatabase(analysis.CreateDatabaseRequest{Name: createdName, CharacterSet: "latin1", Collation: "latin1_bin"})
 	if _, err := db.Exec(script); err != nil {
 		t.Fatalf("%s: %v", script, err)
 	}
 	var charset, collation string
-	if err := db.QueryRow("SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'created'").Scan(&charset, &collation); err != nil {
+	if err := db.QueryRow("SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?", createdName).Scan(&charset, &collation); err != nil {
 		t.Fatal(err)
 	}
 	if charset != "latin1" || collation != "latin1_bin" {

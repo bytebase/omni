@@ -15,7 +15,7 @@ func TestCreateDatabase(t *testing.T) {
 		{analysis.CreateDatabaseRequest{Name: "db", Owner: "admin", ConnectedUser: "admin"}, "CREATE DATABASE \"db\";"},
 		{analysis.CreateDatabaseRequest{Name: "db", Owner: "alice"}, "CREATE DATABASE \"db\";"},
 		{analysis.CreateDatabaseRequest{Name: "db", ConnectedUser: "admin"}, "CREATE DATABASE \"db\" WITH\n\tOWNER=\"\";"},
-		{analysis.CreateDatabaseRequest{Name: "a\"b", Owner: "o\"w", ConnectedUser: "admin"}, "CREATE DATABASE \"a\"b\" WITH\n\tOWNER=\"o\\\"w\";"},
+		{analysis.CreateDatabaseRequest{Name: "a\"b", Owner: "o\"w", ConnectedUser: "admin"}, "CREATE DATABASE \"a\"\"b\" WITH\n\tOWNER=\"o\"\"w\";"},
 	}
 	for _, tt := range tests {
 		if got := Engine.CreateDatabase(tt.request); got != tt.want {
