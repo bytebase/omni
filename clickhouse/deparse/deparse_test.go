@@ -313,3 +313,55 @@ func TestDatabaseDefinitionOrdersCommaFromDependentViews(t *testing.T) {
 	require.NoError(t, err)
 	require.Less(t, strings.Index(got, "View structure for `z_base`"), strings.Index(got, "View structure for `a_derived`"))
 }
+
+func TestDatabaseDefinitionWritesSyncedStatements(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{
+		Name: "db",
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Tables: []*metadatapb.TableMetadata{
+				{Name: ".inner_id.00000000-0000-0000-0000-000000000000", Engine: "MergeTree", SkipDump: true, CreateOptions: "CREATE TABLE db.`.inner_id.00000000-0000-0000-0000-000000000000` (`k` UInt32) ENGINE = MergeTree ORDER BY k"},
+				{Name: "a_names", Engine: "Dictionary", CreateOptions: "CREATE TABLE db.a_names (`id` UInt64) ENGINE = Dictionary('db.names')"},
+				{Name: "a_view", Engine: "MaterializedView", CreateOptions: "CREATE MATERIALIZED VIEW db.a_view TO db.totals (`k` UInt32) AS SELECT k FROM db.signs"},
+				{Name: "names", Engine: "Dictionary", CreateOptions: "CREATE DICTIONARY db.names (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'signs')) LIFETIME(MIN 0 MAX 0) LAYOUT(FLAT())"},
+				{Name: "signs", Engine: "CollapsingMergeTree", SortingKeys: []string{"k"}, CreateOptions: "CREATE TABLE db.signs (`k` UInt32 CODEC(Delta(4), ZSTD(1)), `sign` Int8) ENGINE = CollapsingMergeTree(sign) PARTITION BY k % 4 ORDER BY k TTL now() + toIntervalDay(1) SETTINGS index_granularity = 8192"},
+			},
+			Views: []*metadatapb.ViewMetadata{
+				{Name: "a_reads_view", Definition: "CREATE VIEW db.a_reads_view (`k` UInt32) AS SELECT k FROM db.a_view"},
+			},
+		}},
+	}
+
+	got, err := DatabaseDefinition(meta)
+	require.NoError(t, err)
+
+	want := `--
+-- Table structure for ` + "`signs`" + `
+--
+CREATE TABLE db.signs (` + "`k`" + ` UInt32 CODEC(Delta(4), ZSTD(1)), ` + "`sign`" + ` Int8) ENGINE = CollapsingMergeTree(sign) PARTITION BY k % 4 ORDER BY k TTL now() + toIntervalDay(1) SETTINGS index_granularity = 8192;
+
+--
+-- Table structure for ` + "`names`" + `
+--
+CREATE DICTIONARY db.names (` + "`id`" + ` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'signs')) LIFETIME(MIN 0 MAX 0) LAYOUT(FLAT());
+
+--
+-- Table structure for ` + "`a_names`" + `
+--
+CREATE TABLE db.a_names (` + "`id`" + ` UInt64) ENGINE = Dictionary('db.names');
+
+--
+-- View structure for ` + "`a_view`" + `
+--
+CREATE MATERIALIZED VIEW db.a_view TO db.totals (` + "`k`" + ` UInt32) AS SELECT k FROM db.signs;
+
+--
+-- View structure for ` + "`a_reads_view`" + `
+--
+CREATE VIEW db.a_reads_view (` + "`k`" + ` UInt32) AS SELECT k FROM db.a_view;
+`
+	require.Equal(t, want, got)
+
+	got, err = GetTableDefinition("a_view", meta.Schemas[0].Tables[2])
+	require.NoError(t, err)
+	require.Contains(t, got, "CREATE MATERIALIZED VIEW db.a_view TO db.totals")
+}
