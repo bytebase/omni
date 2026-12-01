@@ -561,4 +561,21 @@ func TestMetadataMigrationIdentitySequenceNames(t *testing.T) {
 		catalog.MetadataMigrationOptions{})
 	require.NoError(t, err)
 	require.Less(t, strings.Index(migration, `RENAME TO "public"."numbers"`), strings.Index(migration, `CREATE SEQUENCE "public"."t_id_seq"`), migration)
+
+	// A kept identity's sequence takes t_id_seq before t's new identity is
+	// added, which then makes t_id_seq1.
+	migration, err = catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("a"), {Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}}}}, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "a")}}),
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("a"), identity("t")}, Sequences: []*metadata.SequenceMetadata{sequence("t_id_seq", "a"), sequence("numbers", "t")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_id_seq1" RENAME TO "public"."numbers"`)
+
+	// Another identity's sequence taking the name does not keep a's alive.
+	migration, err = catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("a"), plain("b", calls)}, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "a")}}),
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{plain("b", calls), identity("z")}, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "z")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(migration, `"b" DROP DEFAULT`), strings.Index(migration, `DROP TABLE "public"."a"`), migration)
 }

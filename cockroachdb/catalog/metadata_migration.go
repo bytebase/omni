@@ -484,7 +484,8 @@ func (d *differ) diffSequences() {
 				// It goes with its column or table, after what calls it lets
 				// go, unless the target keeps an identity's sequence of its
 				// name.
-				if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || !isIdentitySequence(d.to.byName[schema.Name], target) {
+				if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || !isIdentitySequence(d.to.byName[schema.Name], target) ||
+					target.OwnerTable != sequence.OwnerTable || target.OwnerColumn != sequence.OwnerColumn {
 					d.droppedSequences[schema.Name+"."+sequence.Name] = true
 				}
 				continue
@@ -1150,14 +1151,29 @@ func (d *differ) renameIdentitySequence(phase int, schema, from string, to *meta
 
 // createdSequenceName is the name ALTER TABLE gives the sequence of an
 // identity it adds to a kept table: <table>_<column>_seq, numbered past the
-// names the source's sequences and the target's other sequences hold.
+// relations that exist then. Those are the kept tables and views, the
+// sequences no identity owns that outlive the drops or the target adds, and
+// the kept identities' sequences, renamed by then.
 func (d *differ) createdSequenceName(schema, table, column string) string {
 	taken := func(name string) bool {
-		if findSequence(d.from.byName[schema], name) != nil && !d.droppedSequences[schema+"."+name] || d.from.table(schema, name) != nil || d.to.table(schema, name) != nil {
+		if d.from.table(schema, name) != nil || d.to.table(schema, name) != nil || findView(d.to.byName[schema], name) != nil || findMaterializedView(d.to.byName[schema], name) != nil {
+			return true
+		}
+		if sequence := findSequence(d.from.byName[schema], name); sequence != nil && !isIdentitySequence(d.from.byName[schema], sequence) && !d.droppedSequences[schema+"."+name] {
 			return true
 		}
 		sequence := findSequence(d.to.byName[schema], name)
-		return sequence != nil && !isIdentitySequence(d.to.byName[schema], sequence)
+		if sequence == nil {
+			return false
+		}
+		if !isIdentitySequence(d.to.byName[schema], sequence) {
+			return true
+		}
+		var old *metadatapb.ColumnMetadata
+		if owner := d.from.table(schema, sequence.OwnerTable); owner != nil {
+			old = findColumn(owner, sequence.OwnerColumn)
+		}
+		return old != nil && old.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
 	}
 	base := table + "_" + column + "_seq"
 	name := base

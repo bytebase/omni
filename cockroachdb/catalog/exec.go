@@ -3392,7 +3392,7 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 		if err != nil {
 			return err
 		}
-		if err := c.l.addColumn(schema, table, def); err != nil {
+		if err := c.l.addColumn(schema, table, def, true); err != nil {
 			return err
 		}
 		return addColumnFamily(table, def)

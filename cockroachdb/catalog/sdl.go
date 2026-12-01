@@ -580,7 +580,7 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 	}
 	for _, def := range n.Defs {
 		if column, ok := def.(*tree.ColumnTableDef); ok {
-			if err := l.addColumn(schema, table, column); err != nil {
+			if err := l.addColumn(schema, table, column, false); err != nil {
 				return err
 			}
 		}
@@ -703,9 +703,9 @@ func addColumnFamily(table *metadatapb.TableMetadata, column *tree.ColumnTableDe
 	return nil
 }
 
-// addColumn adds a column a CREATE TABLE or ALTER TABLE ADD COLUMN declares,
-// with the keys, checks and foreign key it declares inline.
-func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, column *tree.ColumnTableDef) error {
+// addColumn adds a column a CREATE TABLE or, altering, an ALTER TABLE ADD
+// COLUMN declares, with the keys, checks and foreign key it declares inline.
+func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, column *tree.ColumnTableDef, altering bool) error {
 	if findColumn(table, string(column.Name)) != nil {
 		return fmt.Errorf("column %s is added twice", column.Name)
 	}
@@ -723,7 +723,12 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 	}
 	if column.GeneratedIdentity.IsGeneratedAsIdentity {
 		always := column.GeneratedIdentity.GeneratedAsIdentityType == tree.GeneratedAlways
-		if err := l.addIdentity(schema, table, c, always, column.GeneratedIdentity.SeqOptions, identityType(c.Type)); err != nil {
+		// ALTER TABLE gives the sequence INT8 whatever the column's type.
+		dataType := identityType(c.Type)
+		if altering {
+			dataType = "INT8"
+		}
+		if err := l.addIdentity(schema, table, c, always, column.GeneratedIdentity.SeqOptions, dataType); err != nil {
 			return fmt.Errorf("column %s: %w", column.Name, err)
 		}
 	}
@@ -1021,7 +1026,7 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 				// The engine skips it.
 				continue
 			}
-			if err := l.addColumn(schema, table, c.ColumnDef); err != nil {
+			if err := l.addColumn(schema, table, c.ColumnDef, true); err != nil {
 				return err
 			}
 			if err := addColumnFamily(table, c.ColumnDef); err != nil {
