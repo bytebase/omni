@@ -1017,7 +1017,9 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+changes)
 			}
 		case column.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
-			alter(phaseDetachDefaults, OpAlterColumn, column.Name, col+"DROP IDENTITY")
+			// After the defaults that call its sequence are detached and the
+			// tables holding them dropped, before the column takes a default.
+			alter(phaseDropColumns, OpAlterColumn, column.Name, col+"DROP IDENTITY")
 		case oldColumn.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
 			alter(phaseAlterTables, OpAlterColumn, column.Name, fmt.Sprintf("%sADD GENERATED %s AS IDENTITY%s", col, identityGeneration(column), identityOptions(column, newSequence)))
 			d.renameIdentitySequence(phaseAlterTables, schema, d.createdSequenceName(schema, new.Name, column.Name), newSequence)
@@ -1746,15 +1748,12 @@ func findFunction(schema *metadatapb.SchemaMetadata, identity string) *metadatap
 // and replaces the routines whose definition changes.
 func (d *differ) createObjects() {
 	r := d.r
-	// The sequences the migration drops are gone, and the identities of kept
-	// tables hold their sequences' names already.
-	for name := range d.droppedSequences {
-		schema, sequence, _ := strings.Cut(name, ".")
-		delete(r.sequences, schema+"\x00"+sequence)
-	}
-	for _, schema := range d.from.schemas {
+	// New tables are created with the target's sequences in place, but for
+	// the identities of new tables.
+	clear(r.sequences)
+	for _, schema := range d.to.schemas {
 		for _, sequence := range schema.Sequences {
-			if isIdentitySequence(schema, sequence) && !d.droppedSequences[schema.Name+"."+sequence.Name] {
+			if !isIdentitySequence(schema, sequence) || d.from.table(schema.Name, sequence.OwnerTable) != nil {
 				r.sequences[schema.Name+"\x00"+sequence.Name] = true
 			}
 		}

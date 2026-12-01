@@ -119,21 +119,23 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 		case *tree.CreateTable:
 			// An identity's sequence renamed since its table was created is
 			// renamed again from the name CREATE TABLE gives it.
-			var renamed [][2]string
+			schema := n.Table.Schema()
+			var renames [][2]string
 			for _, identity := range identities {
-				if identity.schema != n.Table.Schema() || identity.table != n.Table.Object() {
+				if identity.schema != schema || identity.table != n.Table.Object() {
 					continue
 				}
 				created := createdSequenceName(identity, sequences)
-				sequences[identity.schema+"."+created] = true
+				sequences[schema+"."+created] = true
 				if created != identity.name {
-					fmt.Fprintf(sb, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", tree.NameString(identity.schema), tree.NameString(created), tree.NameString(identity.schema), tree.NameString(identity.name))
-					renamed = append(renamed, [2]string{identity.schema + "." + created, identity.schema + "." + identity.name})
+					renames = append(renames, [2]string{created, identity.name})
 				}
 			}
-			for _, rename := range renamed {
-				delete(sequences, rename[0])
-				sequences[rename[1]] = true
+			taken := func(name string) bool { return sequences[schema+"."+name] }
+			for _, rename := range orderRenames(renames, taken) {
+				fmt.Fprintf(sb, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", tree.NameString(schema), tree.NameString(rename[0]), tree.NameString(schema), tree.NameString(rename[1]))
+				delete(sequences, schema+"."+rename[0])
+				sequences[schema+"."+rename[1]] = true
 			}
 		}
 	}
@@ -256,4 +258,28 @@ func dumpCreateSchemas(ctx context.Context, txn *sql.Tx) (string, error) {
 	}
 
 	return sb.String(), nil
+}
+
+// orderRenames orders sequence renames, from and to, so that none renames to
+// a name another still holds, moving one of a cycle aside to a free name.
+func orderRenames(renames [][2]string, taken func(string) bool) [][2]string {
+	var ordered [][2]string
+	pending := slices.Clone(renames)
+	for len(pending) > 0 {
+		i := slices.IndexFunc(pending, func(p [2]string) bool {
+			return !slices.ContainsFunc(pending, func(q [2]string) bool { return q[0] == p[1] })
+		})
+		if i < 0 {
+			aside := pending[0][0] + "_renaming"
+			for n := 1; taken(aside); n++ {
+				aside = pending[0][0] + "_renaming" + strconv.Itoa(n)
+			}
+			ordered = append(ordered, [2]string{pending[0][0], aside})
+			pending[0][0] = aside
+			continue
+		}
+		ordered = append(ordered, pending[i])
+		pending = slices.Delete(pending, i, i+1)
+	}
+	return ordered
 }

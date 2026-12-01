@@ -783,11 +783,6 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 // name is taken, of dataType: the column's integer type in CREATE TABLE,
 // INT8 in ALTER TABLE.
 func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, c *metadatapb.ColumnMetadata, always bool, options tree.SequenceOptions, dataType string) error {
-	c.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
-	if always {
-		c.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
-	}
-	c.Nullable = false
 	s := l.schema(schema)
 	name := table.Name + "_" + c.Name + "_seq"
 	for n := 1; findSequence(s, name) != nil; n++ {
@@ -797,6 +792,14 @@ func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, 
 	if err := applySequenceOptions(sequence, options, true); err != nil {
 		return err
 	}
+	if err := checkBounds(sequence, true); err != nil {
+		return err
+	}
+	c.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+	if always {
+		c.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
+	}
+	c.Nullable = false
 	s.Sequences = append(s.Sequences, sequence)
 	return nil
 }

@@ -314,7 +314,7 @@ func createdIdentitySequence(column *metadatapb.ColumnMetadata, sequence *metada
 // writeIdentityRenames renames each identity's sequence renamed since its
 // table was created, from the name CREATE TABLE gives it.
 func (r renderer) writeIdentityRenames(buf *strings.Builder, schema, table string, columns []*metadatapb.ColumnMetadata) {
-	var renamed []string
+	var renames [][2]string
 	for _, column := range columns {
 		sequence := r.identities[identityKey(schema, table, column.Name)]
 		if sequence == nil {
@@ -323,14 +323,39 @@ func (r renderer) writeIdentityRenames(buf *strings.Builder, schema, table strin
 		created := r.createdSequenceName(schema, table, column.Name)
 		r.sequences[schema+"\x00"+created] = true
 		if created != sequence.Name {
-			fmt.Fprintf(buf, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", quoteIdent(schema), quoteIdent(created), quoteIdent(schema), quoteIdent(sequence.Name))
-			renamed = append(renamed, created, sequence.Name)
+			renames = append(renames, [2]string{created, sequence.Name})
 		}
 	}
-	for i := 0; i < len(renamed); i += 2 {
-		delete(r.sequences, schema+"\x00"+renamed[i])
-		r.sequences[schema+"\x00"+renamed[i+1]] = true
+	taken := func(name string) bool { return r.sequences[schema+"\x00"+name] }
+	for _, rename := range orderRenames(renames, taken) {
+		fmt.Fprintf(buf, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", quoteIdent(schema), quoteIdent(rename[0]), quoteIdent(schema), quoteIdent(rename[1]))
+		delete(r.sequences, schema+"\x00"+rename[0])
+		r.sequences[schema+"\x00"+rename[1]] = true
 	}
+}
+
+// orderRenames orders sequence renames, from and to, so that none renames to
+// a name another still holds, moving one of a cycle aside to a free name.
+func orderRenames(renames [][2]string, taken func(string) bool) [][2]string {
+	var ordered [][2]string
+	pending := slices.Clone(renames)
+	for len(pending) > 0 {
+		i := slices.IndexFunc(pending, func(p [2]string) bool {
+			return !slices.ContainsFunc(pending, func(q [2]string) bool { return q[0] == p[1] })
+		})
+		if i < 0 {
+			aside := pending[0][0] + "_renaming"
+			for n := 1; taken(aside); n++ {
+				aside = pending[0][0] + "_renaming" + strconv.Itoa(n)
+			}
+			ordered = append(ordered, [2]string{pending[0][0], aside})
+			pending[0][0] = aside
+			continue
+		}
+		ordered = append(ordered, pending[i])
+		pending = slices.Delete(pending, i, i+1)
+	}
+	return ordered
 }
 
 // createdSequenceName is the name CREATE TABLE gives the sequence of an

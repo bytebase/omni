@@ -17327,13 +17327,13 @@
 > commit
 < ok
 > exec
-| ALTER TABLE "fid_i"."t" ALTER COLUMN "b" DROP IDENTITY;
-< ok 0 -
-> exec
 | ALTER TABLE "fid_i"."keeps" ALTER COLUMN "v" DROP DEFAULT;
 < ok 0 -
 > exec
 | DROP TABLE "fid_i"."owner_gone";
+< ok 0 -
+> exec
+| ALTER TABLE "fid_i"."t" ALTER COLUMN "b" DROP IDENTITY;
 < ok 0 -
 > exec
 | ALTER TABLE "fid_i"."refill" DROP COLUMN "y";

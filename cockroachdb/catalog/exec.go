@@ -3417,6 +3417,9 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 		case *tree.GeneratedByDefAsIdentity:
 			options = q.SeqOptions
 		}
+		if err := c.checkSequenceOptions(schema, options); err != nil {
+			return err
+		}
 		// ALTER TABLE gives the sequence INT8 whatever the column's type.
 		return c.l.addIdentity(schema, table, col, always, options, "INT8")
 	case *tree.AlterTableSetIdentity, *tree.AlterTableIdentity, *tree.AlterTableDropIdentity:
@@ -3441,8 +3444,22 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 				col.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
 			}
 		case *tree.AlterTableIdentity:
+			if err := c.checkSequenceOptions(schema, cmd.SeqOptions); err != nil {
+				return err
+			}
+			// RESTART moves the sequence's value, which the catalog does not
+			// hold; the others are checked on a copy, so a refusal changes
+			// nothing.
+			options := slices.DeleteFunc(slices.Clone(cmd.SeqOptions), func(o tree.SequenceOption) bool { return o.Name == tree.SeqOptRestart })
 			if i := slices.IndexFunc(s.Sequences, owned); i >= 0 {
-				return applySequenceOptions(s.Sequences[i], cmd.SeqOptions, false)
+				sequence := proto.CloneOf(s.Sequences[i])
+				if err := applySequenceOptions(sequence, options, false); err != nil {
+					return err
+				}
+				if err := checkBounds(sequence, false); err != nil {
+					return err
+				}
+				s.Sequences[i] = sequence
 			}
 		case *tree.AlterTableDropIdentity:
 			// The sequence goes with the identity, which v25.2.3 refuses

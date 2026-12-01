@@ -427,3 +427,54 @@ func TestMetadataMigrationFreesDroppedSequenceNames(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_id_seq" RENAME TO "public"."numbers"`)
 }
+
+// TestDefinitionOrdersIdentityRenames frees a name before renaming to it, and
+// moves one of a swap aside, since CREATE TABLE creates all of a table's
+// identity sequences at once.
+func TestDefinitionOrdersIdentityRenames(t *testing.T) {
+	sequence := func(name, column string) *metadata.SequenceMetadata {
+		return &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "t", OwnerColumn: column}
+	}
+	columns := []*metadata.ColumnMetadata{
+		{Name: "a", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
+		{Name: "b", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
+	}
+	for _, tc := range []struct {
+		a, b string
+		want []string
+	}{
+		{"t_b_seq", "custom", []string{`"t_b_seq" RENAME TO "public"."custom"`, `"t_a_seq" RENAME TO "public"."t_b_seq"`}},
+		{"t_b_seq", "t_a_seq", []string{`"t_a_seq" RENAME TO "public"."t_a_seq_renaming"`, `"t_b_seq" RENAME TO "public"."t_a_seq"`, `"t_a_seq_renaming" RENAME TO "public"."t_b_seq"`}},
+	} {
+		meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Name: "public", Tables: []*metadata.TableMetadata{{Name: "t", Columns: columns}},
+			Sequences: []*metadata.SequenceMetadata{sequence(tc.a, "a"), sequence(tc.b, "b")},
+		}}}
+		def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
+		require.NoError(t, err)
+		at := -1
+		for _, rename := range tc.want {
+			i := strings.Index(def, rename)
+			require.Greater(t, i, at, def)
+			at = i
+		}
+	}
+}
+
+// TestMetadataMigrationDropsIdentityAfterConsumers drops an identity once the
+// table whose default calls its sequence is gone.
+func TestMetadataMigrationDropsIdentityAfterConsumers(t *testing.T) {
+	source := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables: []*metadata.TableMetadata{
+			{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}},
+			{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", Nullable: true, Default: "nextval('public.a_id_seq'::REGCLASS)"}}},
+		},
+		Sequences: []*metadata.SequenceMetadata{{Name: "a_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "a", OwnerColumn: "id"}},
+	}}}
+	target := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables: []*metadata.TableMetadata{{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}}}},
+	}}}
+	migration, err := catalog.MetadataMigration(source, target, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(migration, `DROP TABLE "public"."z"`), strings.Index(migration, "DROP IDENTITY"), migration)
+}
