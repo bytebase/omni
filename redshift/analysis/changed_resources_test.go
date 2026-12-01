@@ -1,6 +1,8 @@
 package analysis
 
 import (
+	"math"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -247,17 +249,27 @@ DELETE FROM x;`,
 }
 
 func TestExtractChangedResourcesScalesLinearlyForManyDMLStatements(t *testing.T) {
-	smallDuration := timeExtractChangedResources(t, strings.Repeat("UPDATE t SET c = 1;\n", 1000))
-	largeDuration := timeExtractChangedResources(t, strings.Repeat("UPDATE t SET c = 1;\n", 20000))
+	// Interleaved runs see the same machine load, and the fastest of each is the
+	// one load disturbed least.
+	small, large := time.Duration(math.MaxInt64), time.Duration(math.MaxInt64)
+	for range 5 {
+		small = min(small, timeExtractChangedResources(t, 2000))
+		large = min(large, timeExtractChangedResources(t, 32000))
+	}
 
-	require.Lessf(t, largeDuration, smallDuration*40, "20x more statements should not be 40x slower: %s vs %s", largeDuration, smallDuration)
+	// 16x the statements costs about 16x when linear, and over 50x with a scan of
+	// every earlier statement per statement.
+	require.Lessf(t, large, small*40, "16x more statements should not be 40x slower: %s vs %s", large, small)
 }
 
-func timeExtractChangedResources(t *testing.T, statement string) time.Duration {
+func timeExtractChangedResources(t *testing.T, count int) time.Duration {
 	t.Helper()
+	statement := strings.Repeat("UPDATE t SET c = 1;\n", count)
+	runtime.GC()
 	start := time.Now()
 	changes, err := ExtractChangedResources(statement, "db", "public")
+	elapsed := time.Since(start)
 	require.NoError(t, err)
-	require.NotEmpty(t, changes.DMLStatements)
-	return time.Since(start)
+	require.Len(t, changes.DMLStatements, count)
+	return elapsed
 }
