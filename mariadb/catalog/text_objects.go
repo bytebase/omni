@@ -322,9 +322,10 @@ type sdlText struct {
 	header   createHeader
 	text     string
 	database string
-	// session is what the SDL set before it: the sql_mode, "" for none, and
-	// the character set and collation where SET NAMES or the like named them.
+	// session is what the SDL set before it: the sql_mode, known when modeSet,
+	// and the character set and collation where SET NAMES or the like named them.
 	session SessionContext
+	modeSet bool
 }
 
 // sdlTexts finds the statements of an SDL text held as text: every CREATE
@@ -337,14 +338,20 @@ func sdlTexts(sql string) ([]sdlText, string) {
 	var blanked []byte
 	scratch := New()
 	var session SessionContext
-	database := ""
+	modeSet, database := false, ""
 	for _, seg := range mariadbparser.Split(sql) {
 		if seg.Empty() {
 			continue
 		}
 		h, ok := scanCreateHeader(seg.Text)
 		if ok && (h.isPackage || sqlModeReadsAsText(session.SQLMode)) {
-			texts = append(texts, sdlText{header: h, text: seg.Text[h.start:], database: database, session: session})
+			// The text ends at its last token: a comment before the ';' is no part
+			// of it, and would swallow a terminator written after it.
+			text := seg.Text[h.start:]
+			if tokens := mariadbparser.Tokenize(text); len(tokens) > 0 {
+				text = text[:tokens[len(tokens)-1].End]
+			}
+			texts = append(texts, sdlText{header: h, text: text, database: database, session: session, modeSet: modeSet})
 			if blanked == nil {
 				blanked = []byte(sql)
 			}
@@ -373,9 +380,9 @@ func sdlTexts(sql string) ([]sdlText, string) {
 			before := scratch.session
 			_ = scratch.processUtility(stmt, seg.Text)
 			after := scratch.session
-			if after.SQLMode != before.SQLMode {
-				session.SQLMode = after.SQLMode
-				if session.SQLMode == "DEFAULT" {
+			if after.SQLMode != before.SQLMode || isSQLModeSet(stmt) {
+				session.SQLMode, modeSet = after.SQLMode, after.SQLMode != "DEFAULT"
+				if !modeSet {
 					session.SQLMode = ""
 				}
 			}
@@ -401,14 +408,28 @@ func (c *Catalog) installSDLText(t sdlText) error {
 	if err != nil {
 		return err
 	}
-	// The session is known only where the SDL set an sql_mode: an unknown
-	// one compares with no other.
+	// The session is known only where the SDL set an sql_mode, '' among them:
+	// an unknown one compares with no other.
 	var ctx *SessionContext
-	if t.session.SQLMode != "" {
+	if t.modeSet {
 		ctx = &t.session
 	}
 	if t.header.isPackage {
 		return c.definePackageText(db, t.header.name, t.header.isBody, t.header, t.text, ctx)
 	}
 	return c.defineRoutineText(db, t.header.name, t.header.isProcedure, t.header, t.text, ctx)
+}
+
+// isSQLModeSet reports whether stmt is a SET that assigns sql_mode.
+func isSQLModeSet(stmt nodes.Node) bool {
+	set, ok := stmt.(*nodes.SetStmt)
+	if !ok {
+		return false
+	}
+	for _, a := range set.Assignments {
+		if normalizeSetVariableName(a.Column) == "sql_mode" {
+			return true
+		}
+	}
+	return false
 }

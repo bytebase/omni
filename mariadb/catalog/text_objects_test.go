@@ -146,6 +146,17 @@ func TestLoadSDLTakesPackageBodyBeforeSpecification(t *testing.T) {
 	}
 }
 
+func TestLoadSDLKeepsAnEmptySQLModeAndDropsTrailingComments(t *testing.T) {
+	c, err := LoadSDL(dbDDL + "SET sql_mode = '';\nCREATE PACKAGE p PROCEDURE q; END -- note\n;")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := c.GetDatabase("app").Packages["p"]
+	if !p.Spec.HasSessionContext || p.Spec.SQLMode != "" || !strings.HasSuffix(p.Spec.Definition, "END") {
+		t.Errorf("p = %+v", p.Spec)
+	}
+}
+
 func TestLoadSDLRefusesPackageBodyWithoutSpecification(t *testing.T) {
 	for sdl, want := range map[string]string{
 		dbDDL + "CREATE PACKAGE BODY p END;":                  "PACKAGE app.p does not exist",
