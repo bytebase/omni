@@ -1167,7 +1167,8 @@ CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIA
 `
 
 // keyedSchema is a partitioned table whose partition's copy of the primary
-// key keyedChange gives storage parameters of its own.
+// key keyedChange gives storage parameters of its own, as it does a new
+// partition's.
 const keyedSchema = `
 CREATE SCHEMA st;
 CREATE TABLE st.keyed (id int PRIMARY KEY) PARTITION BY RANGE (id);
@@ -1175,4 +1176,6 @@ CREATE TABLE st.keyed_1 PARTITION OF st.keyed FOR VALUES FROM (0) TO (10);
 `
 
 const keyedChange = `ALTER INDEX st.keyed_1_pkey SET (fillfactor = 60);
+CREATE TABLE st.keyed_2 PARTITION OF st.keyed FOR VALUES FROM (10) TO (20);
+ALTER INDEX st.keyed_2_pkey SET (fillfactor = 50);
 `

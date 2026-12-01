@@ -24,9 +24,13 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				for _, idx := range indexes {
 					if idx.ParentIndexOID != 0 {
 						// A new partition copies the indexes its parent has when it is
-						// created; one whose parent index this migration creates after
-						// the partition is created here and attached.
+						// created, with their storage parameters; one whose parent index
+						// this migration creates after the partition is created here and
+						// attached.
 						if idx.ConstraintOID != 0 || !created[idx.ParentIndexOID] {
+							if parent := to.indexes[idx.ParentIndexOID]; parent != nil {
+								ops = append(ops, relOptionOps("INDEX", formatIndexTargetName(relEntry.SchemaName, idx), relEntry.SchemaName, idx.Name, 'i', idx.OID, PriorityIndex, parent.Options, idx.Options)...)
+							}
 							continue
 						}
 						attachOps = append(attachOps, attachIndexOp(to, relEntry.SchemaName, idx))

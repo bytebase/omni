@@ -325,3 +325,22 @@ func TestMigrationIndexStorageParameters(t *testing.T) {
 		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// TestMigrationNewPartitionIndexStorageParameters sets the storage parameters
+// of a new partition's copy of its parent's key, which the partition takes
+// from the parent's.
+func TestMigrationNewPartitionIndexStorageParameters(t *testing.T) {
+	parent := "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id);"
+	from, err := LoadSQL(parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := LoadSQL(parent + "CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER INDEX p1_pkey SET (fillfactor = 60)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(opsSQL(GenerateMigration(from, to, Diff(from, to))), "\n")
+	if !strings.Contains(got, "ALTER INDEX public.p1_pkey SET (fillfactor='60')") {
+		t.Errorf("migration does not set the new partition's key options:\n%s", got)
+	}
+}

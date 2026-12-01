@@ -3222,7 +3222,10 @@
 > commit
 < ok
 > exec
-| ALTER INDEX st.keyed_1_pkey SET (fillfactor='60')
+| CREATE TABLE "st"."keyed_2" PARTITION OF "st"."keyed" FOR VALUES FROM ('10') TO ('20');
+| ALTER INDEX st.keyed_1_pkey SET (fillfactor='60');
+| ALTER TABLE "st"."keyed_2" OWNER TO postgres;
+| ALTER INDEX st.keyed_2_pkey SET (fillfactor='50')
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -3555,6 +3558,36 @@
 : null
 : string
 | []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
 > query
 |
 | SELECT
@@ -3581,6 +3614,15 @@
 | st
 : string
 | keyed_1_pkey
+: string
+| st
+: string
+| keyed_pkey
+< row
+: string
+| st
+: string
+| keyed_2_pkey
 : string
 | st
 : string
@@ -3693,6 +3735,31 @@
 : bool true
 : string
 | CREATE UNIQUE INDEX keyed_1_pkey ON st.keyed_1 USING btree (id) WITH (fillfactor='60')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| keyed_2_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX keyed_2_pkey ON st.keyed_2 USING btree (id) WITH (fillfactor='50')
 : string
 | {id}
 : string
@@ -3961,6 +4028,24 @@
 | r
 : string
 | FOR VALUES FROM (0) TO (10)
+: string
+| RANGE (id)
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| st
+: string
+| keyed
+: string
+| r
+: string
+| FOR VALUES FROM (10) TO (20)
 : string
 | RANGE (id)
 : null
@@ -5542,6 +5627,8 @@
 | CREATE TABLE st.keyed (id int PRIMARY KEY) PARTITION BY RANGE (id);
 | CREATE TABLE st.keyed_1 PARTITION OF st.keyed FOR VALUES FROM (0) TO (10);
 | ALTER INDEX st.keyed_1_pkey SET (fillfactor = 60);
+| CREATE TABLE st.keyed_2 PARTITION OF st.keyed FOR VALUES FROM (10) TO (20);
+| ALTER INDEX st.keyed_2_pkey SET (fillfactor = 50);
 |
 < ok 0 -
 > query
@@ -5893,6 +5980,36 @@
 : null
 : string
 | []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
 > query
 |
 | SELECT
@@ -5919,6 +6036,15 @@
 | st
 : string
 | keyed_1_pkey
+: string
+| st
+: string
+| keyed_pkey
+< row
+: string
+| st
+: string
+| keyed_2_pkey
 : string
 | st
 : string
@@ -6031,6 +6157,31 @@
 : bool true
 : string
 | CREATE UNIQUE INDEX keyed_1_pkey ON st.keyed_1 USING btree (id) WITH (fillfactor='60')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| keyed_2_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX keyed_2_pkey ON st.keyed_2 USING btree (id) WITH (fillfactor='50')
 : string
 | {id}
 : string
@@ -6299,6 +6450,24 @@
 | r
 : string
 | FOR VALUES FROM (0) TO (10)
+: string
+| RANGE (id)
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| st
+: string
+| keyed
+: string
+| r
+: string
+| FOR VALUES FROM (10) TO (20)
 : string
 | RANGE (id)
 : null
@@ -6709,6 +6878,7 @@
 > commit
 < ok
 > exec
+| DROP TABLE "st"."keyed_2" CASCADE;
 | ALTER INDEX st.keyed_1_pkey RESET (fillfactor)
 < ok 0 -
 > query
@@ -33107,6 +33277,8 @@
 | CREATE TABLE st.keyed (id int PRIMARY KEY) PARTITION BY RANGE (id);
 | CREATE TABLE st.keyed_1 PARTITION OF st.keyed FOR VALUES FROM (0) TO (10);
 | ALTER INDEX st.keyed_1_pkey SET (fillfactor = 60);
+| CREATE TABLE st.keyed_2 PARTITION OF st.keyed FOR VALUES FROM (10) TO (20);
+| ALTER INDEX st.keyed_2_pkey SET (fillfactor = 50);
 |
 < ok 0 -
 > query
@@ -33431,6 +33603,36 @@
 : null
 : string
 | []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
 > query
 |
 | SELECT
@@ -33457,6 +33659,15 @@
 | st
 : string
 | keyed_1_pkey
+: string
+| st
+: string
+| keyed_pkey
+< row
+: string
+| st
+: string
+| keyed_2_pkey
 : string
 | st
 : string
@@ -33569,6 +33780,31 @@
 : bool true
 : string
 | CREATE UNIQUE INDEX keyed_1_pkey ON st.keyed_1 USING btree (id) WITH (fillfactor='60')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| keyed_2_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX keyed_2_pkey ON st.keyed_2 USING btree (id) WITH (fillfactor='50')
 : string
 | {id}
 : string
@@ -33837,6 +34073,24 @@
 | r
 : string
 | FOR VALUES FROM (0) TO (10)
+: string
+| RANGE (id)
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| st
+: string
+| keyed
+: string
+| r
+: string
+| FOR VALUES FROM (10) TO (20)
 : string
 | RANGE (id)
 : null
@@ -37468,7 +37722,10 @@
 > commit
 < ok
 > exec
-| ALTER INDEX st.keyed_1_pkey SET (fillfactor='60')
+| CREATE TABLE "st"."keyed_2" PARTITION OF "st"."keyed" FOR VALUES FROM ('10') TO ('20');
+| ALTER INDEX st.keyed_1_pkey SET (fillfactor='60');
+| ALTER TABLE "st"."keyed_2" OWNER TO postgres;
+| ALTER INDEX st.keyed_2_pkey SET (fillfactor='50')
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -37801,6 +38058,36 @@
 : null
 : string
 | []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
 > query
 |
 | SELECT
@@ -37827,6 +38114,15 @@
 | st
 : string
 | keyed_1_pkey
+: string
+| st
+: string
+| keyed_pkey
+< row
+: string
+| st
+: string
+| keyed_2_pkey
 : string
 | st
 : string
@@ -37939,6 +38235,31 @@
 : bool true
 : string
 | CREATE UNIQUE INDEX keyed_1_pkey ON st.keyed_1 USING btree (id) WITH (fillfactor='60')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| keyed_2_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX keyed_2_pkey ON st.keyed_2 USING btree (id) WITH (fillfactor='50')
 : string
 | {id}
 : string
@@ -38207,6 +38528,24 @@
 | r
 : string
 | FOR VALUES FROM (0) TO (10)
+: string
+| RANGE (id)
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| st
+: string
+| keyed
+: string
+| r
+: string
+| FOR VALUES FROM (10) TO (20)
 : string
 | RANGE (id)
 : null
@@ -39788,6 +40127,8 @@
 | CREATE TABLE st.keyed (id int PRIMARY KEY) PARTITION BY RANGE (id);
 | CREATE TABLE st.keyed_1 PARTITION OF st.keyed FOR VALUES FROM (0) TO (10);
 | ALTER INDEX st.keyed_1_pkey SET (fillfactor = 60);
+| CREATE TABLE st.keyed_2 PARTITION OF st.keyed FOR VALUES FROM (10) TO (20);
+| ALTER INDEX st.keyed_2_pkey SET (fillfactor = 50);
 |
 < ok 0 -
 > query
@@ -40139,6 +40480,36 @@
 : null
 : string
 | []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
 > query
 |
 | SELECT
@@ -40165,6 +40536,15 @@
 | st
 : string
 | keyed_1_pkey
+: string
+| st
+: string
+| keyed_pkey
+< row
+: string
+| st
+: string
+| keyed_2_pkey
 : string
 | st
 : string
@@ -40277,6 +40657,31 @@
 : bool true
 : string
 | CREATE UNIQUE INDEX keyed_1_pkey ON st.keyed_1 USING btree (id) WITH (fillfactor='60')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| keyed_2_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX keyed_2_pkey ON st.keyed_2 USING btree (id) WITH (fillfactor='50')
 : string
 | {id}
 : string
@@ -40545,6 +40950,24 @@
 | r
 : string
 | FOR VALUES FROM (0) TO (10)
+: string
+| RANGE (id)
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| st
+: string
+| keyed
+: string
+| r
+: string
+| FOR VALUES FROM (10) TO (20)
 : string
 | RANGE (id)
 : null
@@ -40955,6 +41378,7 @@
 > commit
 < ok
 > exec
+| DROP TABLE "st"."keyed_2" CASCADE;
 | ALTER INDEX st.keyed_1_pkey RESET (fillfactor)
 < ok 0 -
 > query
@@ -67353,6 +67777,8 @@
 | CREATE TABLE st.keyed (id int PRIMARY KEY) PARTITION BY RANGE (id);
 | CREATE TABLE st.keyed_1 PARTITION OF st.keyed FOR VALUES FROM (0) TO (10);
 | ALTER INDEX st.keyed_1_pkey SET (fillfactor = 60);
+| CREATE TABLE st.keyed_2 PARTITION OF st.keyed FOR VALUES FROM (10) TO (20);
+| ALTER INDEX st.keyed_2_pkey SET (fillfactor = 50);
 |
 < ok 0 -
 > query
@@ -67677,6 +68103,36 @@
 : null
 : string
 | []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
 > query
 |
 | SELECT
@@ -67703,6 +68159,15 @@
 | st
 : string
 | keyed_1_pkey
+: string
+| st
+: string
+| keyed_pkey
+< row
+: string
+| st
+: string
+| keyed_2_pkey
 : string
 | st
 : string
@@ -67815,6 +68280,31 @@
 : bool true
 : string
 | CREATE UNIQUE INDEX keyed_1_pkey ON st.keyed_1 USING btree (id) WITH (fillfactor='60')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| keyed_2_pkey
+: string
+| btree
+: bool true
+: bool true
+: string
+| CREATE UNIQUE INDEX keyed_2_pkey ON st.keyed_2 USING btree (id) WITH (fillfactor='50')
 : string
 | {id}
 : string
@@ -68083,6 +68573,24 @@
 | r
 : string
 | FOR VALUES FROM (0) TO (10)
+: string
+| RANGE (id)
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| keyed_2
+: string
+| st
+: string
+| keyed
+: string
+| r
+: string
+| FOR VALUES FROM (10) TO (20)
 : string
 | RANGE (id)
 : null
