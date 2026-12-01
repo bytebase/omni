@@ -1796,15 +1796,16 @@ func hasDroppableColumns(rel *Relation) bool {
 //
 // pg: src/backend/catalog/dependency.c — doDeletion (RemoveAttributeById)
 func (c *Catalog) cascadeDropColumns(cols []columnRef) {
-	// A parent's column goes first and takes its children's copies.
-	for _, roots := range []bool{true, false} {
+	// A parent's column goes first and takes its children's copies; the
+	// second pass takes the rest, such as a child's local copy.
+	for _, rootsOnly := range []bool{true, false} {
 		for _, ref := range cols {
 			rel := c.relationByOID[ref.relOID]
 			if rel == nil {
 				continue
 			}
 			idx, ok := rel.colByName[ref.name]
-			if !ok || (rel.Columns[idx].InhCount == 0) != roots {
+			if !ok || rootsOnly && rel.Columns[idx].InhCount != 0 {
 				continue
 			}
 			if !c.dropPartitionedBy(rel, ref.name) {

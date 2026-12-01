@@ -79872,6 +79872,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP FUNCTION f_one()
@@ -79903,6 +79904,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP FUNCTION f_one() CASCADE
@@ -80220,6 +80222,14 @@
 : string
 | TABLE
 : string
+| t_local
+: string
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
+|
+< row
+: string
+| TABLE
+: string
 | t_only
 : string
 | CREATE TABLE t_only (m feel);
@@ -80306,6 +80316,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP FUNCTION f_txt(int) CASCADE
@@ -80623,6 +80634,14 @@
 : string
 | TABLE
 : string
+| t_local
+: string
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
+|
+< row
+: string
+| TABLE
+: string
 | t_only
 : string
 | CREATE TABLE t_only (m feel);
@@ -80709,6 +80728,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP FUNCTION f_one(), f_txt(int) CASCADE
@@ -81013,6 +81033,14 @@
 : string
 | TABLE
 : string
+| t_local
+: string
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
+|
+< row
+: string
+| TABLE
+: string
 | t_only
 : string
 | CREATE TABLE t_only (m feel);
@@ -81099,12 +81127,13 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP TYPE feel
 < error
 | 2BP01 cannot drop type feel because other objects depend on it
-| detail: column ms of table t_feel depends on type feel[]\ntype feel_d depends on type feel\ncolumn md of table t_feel depends on type feel_d\ncolumn m of composite type feel_pair depends on type feel\ncolumn m of table t_feel depends on type feel\nview v_feel depends on column m of table t_feel\ndefault value for column t of table t_feel depends on type feel\ncolumn m of table t_only depends on type feel\ncolumn m of table t_parent depends on type feel\ntable t_part1 depends on type feel\ncolumn m of table t_part2 depends on type feel\ncolumn m of table t_base depends on type feel\ncolumn m of table t_child depends on type feel
+| detail: column ms of table t_feel depends on type feel[]\ntype feel_d depends on type feel\ncolumn md of table t_feel depends on type feel_d\ncolumn m of composite type feel_pair depends on type feel\ncolumn m of table t_feel depends on type feel\nview v_feel depends on column m of table t_feel\ndefault value for column t of table t_feel depends on type feel\ncolumn m of table t_only depends on type feel\ncolumn m of table t_parent depends on type feel\ntable t_part1 depends on type feel\ncolumn m of table t_part2 depends on type feel\ncolumn m of table t_base depends on type feel\ncolumn m of table t_child depends on type feel\ncolumn m of table t_local depends on type feel
 | hint: Use DROP ... CASCADE to drop the dependent objects too.
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
@@ -81130,6 +81159,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP TYPE feel CASCADE
@@ -81444,6 +81474,14 @@
 : string
 | TABLE
 : string
+| t_local
+: string
+| CREATE TABLE t_local () INHERITS (t_base);
+|
+< row
+: string
+| TABLE
+: string
 | t_only
 : string
 | CREATE TABLE t_only ();
@@ -81504,6 +81542,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP DOMAIN feel_d CASCADE
@@ -81826,6 +81865,14 @@
 : string
 | TABLE
 : string
+| t_local
+: string
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
+|
+< row
+: string
+| TABLE
+: string
 | t_only
 : string
 | CREATE TABLE t_only (m feel);
@@ -81912,6 +81959,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP TYPE feel_pair CASCADE
@@ -82234,6 +82282,14 @@
 : string
 | TABLE
 : string
+| t_local
+: string
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
+|
+< row
+: string
+| TABLE
+: string
 | t_only
 : string
 | CREATE TABLE t_only (m feel);
@@ -82320,6 +82376,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP TYPE feel, feel_pair CASCADE
@@ -82626,6 +82683,14 @@
 : string
 | TABLE
 : string
+| t_local
+: string
+| CREATE TABLE t_local () INHERITS (t_base);
+|
+< row
+: string
+| TABLE
+: string
 | t_only
 : string
 | CREATE TABLE t_only ();
@@ -82686,6 +82751,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP TABLE t_row CASCADE
@@ -83016,6 +83082,14 @@
 : string
 | TABLE
 : string
+| t_local
+: string
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
+|
+< row
+: string
+| TABLE
+: string
 | t_only
 : string
 | CREATE TABLE t_only (m feel);
@@ -83094,6 +83168,7 @@
 | CREATE TABLE t_child (x int) INHERITS (t_base);
 | CREATE TABLE t_row (a int, b text);
 | CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+| CREATE TABLE t_local (m feel) INHERITS (t_base);
 < ok 0 -
 > exec
 | DROP TABLE t_base CASCADE

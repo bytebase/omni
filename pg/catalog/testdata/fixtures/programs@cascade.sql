@@ -19,3 +19,4 @@ CREATE TABLE t_base (id int, m feel, g text GENERATED ALWAYS AS (f_txt(id)) STOR
 CREATE TABLE t_child (x int) INHERITS (t_base);
 CREATE TABLE t_row (a int, b text);
 CREATE TABLE t_rows (id int, r t_row, rs t_row[]);
+CREATE TABLE t_local (m feel) INHERITS (t_base);
