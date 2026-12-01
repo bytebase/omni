@@ -907,7 +907,8 @@ func TestUserDatabases(t *testing.T) {
 // in row-level security, policies and persistence, through the metadata
 // migration and through SDL, applies each migration on the server, and holds
 // the result to the target: a field the sync drops would leave a difference
-// the migration cannot see.
+// the migration cannot see. lookup turns unlogged after lookup_ref, which
+// references it, though its name sorts first.
 func TestSyncedRowSecurityMigrates(t *testing.T) {
 	ctx := context.Background()
 	changed := rowSecuritySchema + rowSecurityChange
@@ -987,6 +988,7 @@ const rowSecuritySchema = `
 CREATE SCHEMA rls;
 CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 CREATE TABLE rls.lookup (k text PRIMARY KEY);
+CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -1014,6 +1016,7 @@ CREATE POLICY p_write ON rls.secrets FOR INSERT TO pg_monitor WITH CHECK (rls.al
 CREATE POLICY lookup_p ON rls.lookup AS RESTRICTIVE USING (rls.allowed(k));
 COMMENT ON POLICY p_read ON rls.secrets IS 'mine';
 ALTER TABLE rls.cache SET LOGGED;
+ALTER TABLE rls.lookup_ref SET UNLOGGED;
 ALTER TABLE rls.lookup SET UNLOGGED;
 CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
 ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;

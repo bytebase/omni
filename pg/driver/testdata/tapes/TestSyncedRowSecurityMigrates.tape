@@ -7,6 +7,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -32,6 +33,7 @@
 | CREATE POLICY lookup_p ON rls.lookup AS RESTRICTIVE USING (rls.allowed(k));
 | COMMENT ON POLICY p_read ON rls.secrets IS 'mine';
 | ALTER TABLE rls.cache SET LOGGED;
+| ALTER TABLE rls.lookup_ref SET UNLOGGED;
 | ALTER TABLE rls.lookup SET UNLOGGED;
 | CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
 | ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;
@@ -370,6 +372,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -888,6 +920,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -1115,6 +1167,21 @@
 : string
 | rls
 : string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967302
+: string
+| rls
+: string
 | only_enabled
 : int64 0
 : int64 0
@@ -1126,7 +1193,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | rls
 : string
@@ -1141,7 +1208,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967303
+: int64 4294967304
 : string
 | rls
 : string
@@ -1348,7 +1415,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967304
+: int64 4294967305
 : string
 | rls
 : string
@@ -1382,11 +1449,11 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967305
+: int64 4294967306
 : int64 4294967298
 : int64 2
 < row
-: int64 4294967306
+: int64 4294967307
 : int64 4294967299
 : int64 1
 > query
@@ -1427,7 +1494,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967305
+: int64 4294967306
 : string
 | rls
 : string
@@ -1444,7 +1511,7 @@
 : null
 : bool false
 < row
-: int64 4294967306
+: int64 4294967307
 : string
 | rls
 : string
@@ -1676,6 +1743,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -1809,7 +1877,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967307
+: int64 4294967308
 : string
 | rls
 : string
@@ -1972,6 +2040,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -2467,6 +2565,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -2627,7 +2745,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967308
+: int64 4294967309
 : string
 | rls
 : string
@@ -2642,7 +2760,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967309
+: int64 4294967310
 : string
 | rls
 : string
@@ -2657,7 +2775,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967310
+: int64 4294967311
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967312
 : string
 | rls
 : string
@@ -2672,7 +2805,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967311
+: int64 4294967313
 : string
 | rls
 : string
@@ -2687,7 +2820,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967312
+: int64 4294967314
 : string
 | rls
 : string
@@ -2894,7 +3027,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967315
 : string
 | rls
 : string
@@ -2928,8 +3061,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967314
-: int64 4294967308
+: int64 4294967316
+: int64 4294967309
 : int64 2
 > query
 |
@@ -2969,7 +3102,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | rls
 : string
@@ -3197,12 +3330,13 @@
 > exec
 | DROP POLICY "p upd" ON "rls"."secrets";
 | DROP POLICY "p_write" ON "rls"."secrets";
-| ALTER TABLE "rls"."cache" SET LOGGED;
 | CREATE UNLOGGED TABLE "rls"."fresh" (
 |     "id" serial NOT NULL,
 |     "note" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id")
 | );
+| ALTER TABLE "rls"."cache" SET LOGGED;
+| ALTER TABLE "rls"."lookup_ref" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET UNLOGGED;
 | ALTER TABLE "rls"."fresh" ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."lookup" ENABLE ROW LEVEL SECURITY;
@@ -3332,7 +3466,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967307
+: int64 4294967308
 : string
 | rls
 : string
@@ -3556,6 +3690,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -4074,6 +4238,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -4252,7 +4436,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967308
+: int64 4294967309
 : string
 | rls
 : string
@@ -4267,7 +4451,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967315
+: int64 4294967317
 : string
 | rls
 : string
@@ -4282,7 +4466,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967309
+: int64 4294967310
 : string
 | rls
 : string
@@ -4297,7 +4481,22 @@
 : bool true
 : bool false
 < row
-: int64 4294967310
+: int64 4294967311
+: string
+| rls
+: string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967312
 : string
 | rls
 : string
@@ -4312,7 +4511,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967311
+: int64 4294967313
 : string
 | rls
 : string
@@ -4327,7 +4526,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967312
+: int64 4294967314
 : string
 | rls
 : string
@@ -4534,7 +4733,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967315
 : string
 | rls
 : string
@@ -4568,12 +4767,12 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967314
-: int64 4294967308
+: int64 4294967316
+: int64 4294967309
 : int64 2
 < row
-: int64 4294967316
-: int64 4294967315
+: int64 4294967318
+: int64 4294967317
 : int64 1
 > query
 |
@@ -4613,7 +4812,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | rls
 : string
@@ -4630,7 +4829,7 @@
 : null
 : bool false
 < row
-: int64 4294967316
+: int64 4294967318
 : string
 | rls
 : string
@@ -4862,6 +5061,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -5004,7 +5204,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967317
+: int64 4294967319
 : string
 | rls
 : string
@@ -5167,6 +5367,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -5662,6 +5892,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -5822,7 +6072,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967318
+: int64 4294967320
 : string
 | rls
 : string
@@ -5837,7 +6087,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967319
+: int64 4294967321
 : string
 | rls
 : string
@@ -5852,7 +6102,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967320
+: int64 4294967322
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967323
 : string
 | rls
 : string
@@ -5867,7 +6132,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967321
+: int64 4294967324
 : string
 | rls
 : string
@@ -5882,7 +6147,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967322
+: int64 4294967325
 : string
 | rls
 : string
@@ -6089,7 +6354,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967326
 : string
 | rls
 : string
@@ -6123,8 +6388,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967324
-: int64 4294967318
+: int64 4294967327
+: int64 4294967320
 : int64 2
 > query
 |
@@ -6164,7 +6429,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967327
 : string
 | rls
 : string
@@ -6392,12 +6657,13 @@
 > exec
 | DROP POLICY "p upd" ON "rls"."secrets";
 | DROP POLICY "p_write" ON "rls"."secrets";
-| ALTER TABLE "rls"."cache" SET LOGGED;
 | CREATE UNLOGGED TABLE "rls"."fresh" (
 |     "id" serial NOT NULL,
 |     "note" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id")
 | );
+| ALTER TABLE "rls"."cache" SET LOGGED;
+| ALTER TABLE "rls"."lookup_ref" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET UNLOGGED;
 | ALTER TABLE "rls"."fresh" ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."lookup" ENABLE ROW LEVEL SECURITY;
@@ -6535,7 +6801,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967317
+: int64 4294967319
 : string
 | rls
 : string
@@ -6759,6 +7025,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -7277,6 +7573,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -7455,7 +7771,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967318
+: int64 4294967320
 : string
 | rls
 : string
@@ -7470,7 +7786,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967325
+: int64 4294967328
 : string
 | rls
 : string
@@ -7485,7 +7801,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967319
+: int64 4294967321
 : string
 | rls
 : string
@@ -7500,7 +7816,22 @@
 : bool true
 : bool false
 < row
-: int64 4294967320
+: int64 4294967322
+: string
+| rls
+: string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967323
 : string
 | rls
 : string
@@ -7515,7 +7846,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967321
+: int64 4294967324
 : string
 | rls
 : string
@@ -7530,7 +7861,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967322
+: int64 4294967325
 : string
 | rls
 : string
@@ -7737,7 +8068,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967326
 : string
 | rls
 : string
@@ -7771,12 +8102,12 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967324
-: int64 4294967318
+: int64 4294967327
+: int64 4294967320
 : int64 2
 < row
-: int64 4294967326
-: int64 4294967325
+: int64 4294967329
+: int64 4294967328
 : int64 1
 > query
 |
@@ -7816,7 +8147,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967327
 : string
 | rls
 : string
@@ -7833,7 +8164,7 @@
 : null
 : bool false
 < row
-: int64 4294967326
+: int64 4294967329
 : string
 | rls
 : string
@@ -8065,6 +8396,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -8216,7 +8548,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967327
+: int64 4294967330
 : string
 | rls
 : string
@@ -8379,6 +8711,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -8874,6 +9236,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -9034,7 +9416,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967328
+: int64 4294967331
 : string
 | rls
 : string
@@ -9049,7 +9431,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967329
+: int64 4294967332
 : string
 | rls
 : string
@@ -9064,7 +9446,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967330
+: int64 4294967333
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967334
 : string
 | rls
 : string
@@ -9079,7 +9476,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967331
+: int64 4294967335
 : string
 | rls
 : string
@@ -9094,7 +9491,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967332
+: int64 4294967336
 : string
 | rls
 : string
@@ -9301,7 +9698,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967333
+: int64 4294967337
 : string
 | rls
 : string
@@ -9335,8 +9732,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967334
-: int64 4294967328
+: int64 4294967338
+: int64 4294967331
 : int64 2
 > query
 |
@@ -9376,7 +9773,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967334
+: int64 4294967338
 : string
 | rls
 : string
@@ -9608,6 +10005,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -9633,6 +10031,7 @@
 | CREATE POLICY lookup_p ON rls.lookup AS RESTRICTIVE USING (rls.allowed(k));
 | COMMENT ON POLICY p_read ON rls.secrets IS 'mine';
 | ALTER TABLE rls.cache SET LOGGED;
+| ALTER TABLE rls.lookup_ref SET UNLOGGED;
 | ALTER TABLE rls.lookup SET UNLOGGED;
 | CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
 | ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;
@@ -9783,7 +10182,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967335
+: int64 4294967339
 : string
 | rls
 : string
@@ -10007,6 +10406,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -10525,6 +10954,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -10703,7 +11152,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967336
+: int64 4294967340
 : string
 | rls
 : string
@@ -10718,7 +11167,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967337
+: int64 4294967341
 : string
 | rls
 : string
@@ -10733,7 +11182,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967338
+: int64 4294967342
 : string
 | rls
 : string
@@ -10748,7 +11197,22 @@
 : bool true
 : bool false
 < row
-: int64 4294967339
+: int64 4294967343
+: string
+| rls
+: string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967344
 : string
 | rls
 : string
@@ -10763,7 +11227,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967340
+: int64 4294967345
 : string
 | rls
 : string
@@ -10778,7 +11242,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967341
+: int64 4294967346
 : string
 | rls
 : string
@@ -10985,7 +11449,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967342
+: int64 4294967347
 : string
 | rls
 : string
@@ -11019,12 +11483,12 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967343
-: int64 4294967336
+: int64 4294967348
+: int64 4294967340
 : int64 2
 < row
-: int64 4294967344
-: int64 4294967337
+: int64 4294967349
+: int64 4294967341
 : int64 1
 > query
 |
@@ -11064,7 +11528,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967343
+: int64 4294967348
 : string
 | rls
 : string
@@ -11081,7 +11545,7 @@
 : null
 : bool false
 < row
-: int64 4294967344
+: int64 4294967349
 : string
 | rls
 : string
@@ -11312,6 +11776,7 @@
 | DROP TABLE "rls"."fresh" CASCADE;
 | ALTER TABLE "rls"."cache" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET LOGGED;
+| ALTER TABLE "rls"."lookup_ref" SET LOGGED;
 | ALTER TABLE "rls"."lookup" DISABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."only_enabled" ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."secrets" FORCE ROW LEVEL SECURITY;
@@ -11464,7 +11929,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967335
+: int64 4294967339
 : string
 | rls
 : string
@@ -11627,6 +12092,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -12122,6 +12617,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -12282,7 +12797,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967336
+: int64 4294967340
 : string
 | rls
 : string
@@ -12297,7 +12812,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967338
+: int64 4294967342
 : string
 | rls
 : string
@@ -12312,7 +12827,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967339
+: int64 4294967343
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967344
 : string
 | rls
 : string
@@ -12327,7 +12857,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967340
+: int64 4294967345
 : string
 | rls
 : string
@@ -12342,7 +12872,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967341
+: int64 4294967346
 : string
 | rls
 : string
@@ -12549,7 +13079,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967342
+: int64 4294967347
 : string
 | rls
 : string
@@ -12583,8 +13113,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967343
-: int64 4294967336
+: int64 4294967348
+: int64 4294967340
 : int64 2
 > query
 |
@@ -12624,7 +13154,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967343
+: int64 4294967348
 : string
 | rls
 : string
@@ -12856,6 +13386,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -12881,6 +13412,7 @@
 | CREATE POLICY lookup_p ON rls.lookup AS RESTRICTIVE USING (rls.allowed(k));
 | COMMENT ON POLICY p_read ON rls.secrets IS 'mine';
 | ALTER TABLE rls.cache SET LOGGED;
+| ALTER TABLE rls.lookup_ref SET UNLOGGED;
 | ALTER TABLE rls.lookup SET UNLOGGED;
 | CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
 | ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;
@@ -13040,7 +13572,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967345
+: int64 4294967350
 : string
 | rls
 : string
@@ -13264,6 +13796,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -13782,6 +14344,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -13960,7 +14542,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967346
+: int64 4294967351
 : string
 | rls
 : string
@@ -13975,7 +14557,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967347
+: int64 4294967352
 : string
 | rls
 : string
@@ -13990,7 +14572,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967348
+: int64 4294967353
 : string
 | rls
 : string
@@ -14005,7 +14587,22 @@
 : bool true
 : bool false
 < row
-: int64 4294967349
+: int64 4294967354
+: string
+| rls
+: string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967355
 : string
 | rls
 : string
@@ -14020,7 +14617,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967350
+: int64 4294967356
 : string
 | rls
 : string
@@ -14035,7 +14632,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967351
+: int64 4294967357
 : string
 | rls
 : string
@@ -14242,7 +14839,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967358
 : string
 | rls
 : string
@@ -14276,12 +14873,12 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967353
-: int64 4294967346
+: int64 4294967359
+: int64 4294967351
 : int64 2
 < row
-: int64 4294967354
-: int64 4294967347
+: int64 4294967360
+: int64 4294967352
 : int64 1
 > query
 |
@@ -14321,7 +14918,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967353
+: int64 4294967359
 : string
 | rls
 : string
@@ -14338,7 +14935,7 @@
 : null
 : bool false
 < row
-: int64 4294967354
+: int64 4294967360
 : string
 | rls
 : string
@@ -14569,6 +15166,7 @@
 | DROP TABLE "rls"."fresh" CASCADE;
 | ALTER TABLE "rls"."cache" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET LOGGED;
+| ALTER TABLE "rls"."lookup_ref" SET LOGGED;
 | ALTER TABLE "rls"."lookup" DISABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."only_enabled" ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."secrets" FORCE ROW LEVEL SECURITY;
@@ -14730,7 +15328,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967345
+: int64 4294967350
 : string
 | rls
 : string
@@ -14893,6 +15491,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -15388,6 +16016,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -15548,7 +16196,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967346
+: int64 4294967351
 : string
 | rls
 : string
@@ -15563,7 +16211,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967348
+: int64 4294967353
 : string
 | rls
 : string
@@ -15578,7 +16226,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967349
+: int64 4294967354
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967355
 : string
 | rls
 : string
@@ -15593,7 +16256,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967350
+: int64 4294967356
 : string
 | rls
 : string
@@ -15608,7 +16271,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967351
+: int64 4294967357
 : string
 | rls
 : string
@@ -15815,7 +16478,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967358
 : string
 | rls
 : string
@@ -15849,8 +16512,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967353
-: int64 4294967346
+: int64 4294967359
+: int64 4294967351
 : int64 2
 > query
 |
@@ -15890,7 +16553,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967353
+: int64 4294967359
 : string
 | rls
 : string
@@ -16122,6 +16785,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -16147,6 +16811,7 @@
 | CREATE POLICY lookup_p ON rls.lookup AS RESTRICTIVE USING (rls.allowed(k));
 | COMMENT ON POLICY p_read ON rls.secrets IS 'mine';
 | ALTER TABLE rls.cache SET LOGGED;
+| ALTER TABLE rls.lookup_ref SET UNLOGGED;
 | ALTER TABLE rls.lookup SET UNLOGGED;
 | CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
 | ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;
@@ -16499,6 +17164,36 @@
 : string
 | rls
 : string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
 | only_enabled
 : string
 | id
@@ -17003,6 +17698,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -17230,6 +17945,21 @@
 : string
 | rls
 : string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967302
+: string
+| rls
+: string
 | only_enabled
 : int64 0
 : int64 0
@@ -17241,7 +17971,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | rls
 : string
@@ -17256,7 +17986,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967303
+: int64 4294967304
 : string
 | rls
 : string
@@ -17463,7 +18193,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967304
+: int64 4294967305
 : string
 | rls
 : string
@@ -17497,11 +18227,11 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967305
+: int64 4294967306
 : int64 4294967298
 : int64 2
 < row
-: int64 4294967306
+: int64 4294967307
 : int64 4294967299
 : int64 1
 > query
@@ -17542,7 +18272,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967305
+: int64 4294967306
 : string
 | rls
 : string
@@ -17559,7 +18289,7 @@
 : null
 : bool false
 < row
-: int64 4294967306
+: int64 4294967307
 : string
 | rls
 : string
@@ -17791,6 +18521,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -17924,7 +18655,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967307
+: int64 4294967308
 : string
 | rls
 : string
@@ -18087,6 +18818,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -18582,6 +19343,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -18742,7 +19523,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967308
+: int64 4294967309
 : string
 | rls
 : string
@@ -18757,7 +19538,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967309
+: int64 4294967310
 : string
 | rls
 : string
@@ -18772,7 +19553,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967310
+: int64 4294967311
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967312
 : string
 | rls
 : string
@@ -18787,7 +19583,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967311
+: int64 4294967313
 : string
 | rls
 : string
@@ -18802,7 +19598,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967312
+: int64 4294967314
 : string
 | rls
 : string
@@ -19009,7 +19805,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967315
 : string
 | rls
 : string
@@ -19043,8 +19839,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967314
-: int64 4294967308
+: int64 4294967316
+: int64 4294967309
 : int64 2
 > query
 |
@@ -19084,7 +19880,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | rls
 : string
@@ -19312,12 +20108,13 @@
 > exec
 | DROP POLICY "p upd" ON "rls"."secrets";
 | DROP POLICY "p_write" ON "rls"."secrets";
-| ALTER TABLE "rls"."cache" SET LOGGED;
 | CREATE UNLOGGED TABLE "rls"."fresh" (
 |     "id" serial NOT NULL,
 |     "note" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id")
 | );
+| ALTER TABLE "rls"."cache" SET LOGGED;
+| ALTER TABLE "rls"."lookup_ref" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET UNLOGGED;
 | ALTER TABLE "rls"."fresh" ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."lookup" ENABLE ROW LEVEL SECURITY;
@@ -19447,7 +20244,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967307
+: int64 4294967308
 : string
 | rls
 : string
@@ -19671,6 +20468,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -20189,6 +21016,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -20367,7 +21214,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967308
+: int64 4294967309
 : string
 | rls
 : string
@@ -20382,7 +21229,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967315
+: int64 4294967317
 : string
 | rls
 : string
@@ -20397,7 +21244,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967309
+: int64 4294967310
 : string
 | rls
 : string
@@ -20412,7 +21259,22 @@
 : bool true
 : bool false
 < row
-: int64 4294967310
+: int64 4294967311
+: string
+| rls
+: string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967312
 : string
 | rls
 : string
@@ -20427,7 +21289,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967311
+: int64 4294967313
 : string
 | rls
 : string
@@ -20442,7 +21304,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967312
+: int64 4294967314
 : string
 | rls
 : string
@@ -20649,7 +21511,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967315
 : string
 | rls
 : string
@@ -20683,12 +21545,12 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967314
-: int64 4294967308
+: int64 4294967316
+: int64 4294967309
 : int64 2
 < row
-: int64 4294967316
-: int64 4294967315
+: int64 4294967318
+: int64 4294967317
 : int64 1
 > query
 |
@@ -20728,7 +21590,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | rls
 : string
@@ -20745,7 +21607,7 @@
 : null
 : bool false
 < row
-: int64 4294967316
+: int64 4294967318
 : string
 | rls
 : string
@@ -20977,6 +21839,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -21119,7 +21982,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967317
+: int64 4294967319
 : string
 | rls
 : string
@@ -21282,6 +22145,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -21777,6 +22670,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -21937,7 +22850,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967318
+: int64 4294967320
 : string
 | rls
 : string
@@ -21952,7 +22865,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967319
+: int64 4294967321
 : string
 | rls
 : string
@@ -21967,7 +22880,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967320
+: int64 4294967322
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967323
 : string
 | rls
 : string
@@ -21982,7 +22910,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967321
+: int64 4294967324
 : string
 | rls
 : string
@@ -21997,7 +22925,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967322
+: int64 4294967325
 : string
 | rls
 : string
@@ -22204,7 +23132,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967326
 : string
 | rls
 : string
@@ -22238,8 +23166,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967324
-: int64 4294967318
+: int64 4294967327
+: int64 4294967320
 : int64 2
 > query
 |
@@ -22279,7 +23207,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967327
 : string
 | rls
 : string
@@ -22507,12 +23435,13 @@
 > exec
 | DROP POLICY "p upd" ON "rls"."secrets";
 | DROP POLICY "p_write" ON "rls"."secrets";
-| ALTER TABLE "rls"."cache" SET LOGGED;
 | CREATE UNLOGGED TABLE "rls"."fresh" (
 |     "id" serial NOT NULL,
 |     "note" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id")
 | );
+| ALTER TABLE "rls"."cache" SET LOGGED;
+| ALTER TABLE "rls"."lookup_ref" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET UNLOGGED;
 | ALTER TABLE "rls"."fresh" ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."lookup" ENABLE ROW LEVEL SECURITY;
@@ -22650,7 +23579,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967317
+: int64 4294967319
 : string
 | rls
 : string
@@ -22874,6 +23803,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -23392,6 +24351,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -23570,7 +24549,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967318
+: int64 4294967320
 : string
 | rls
 : string
@@ -23585,7 +24564,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967325
+: int64 4294967328
 : string
 | rls
 : string
@@ -23600,7 +24579,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967319
+: int64 4294967321
 : string
 | rls
 : string
@@ -23615,7 +24594,22 @@
 : bool true
 : bool false
 < row
-: int64 4294967320
+: int64 4294967322
+: string
+| rls
+: string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967323
 : string
 | rls
 : string
@@ -23630,7 +24624,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967321
+: int64 4294967324
 : string
 | rls
 : string
@@ -23645,7 +24639,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967322
+: int64 4294967325
 : string
 | rls
 : string
@@ -23852,7 +24846,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967326
 : string
 | rls
 : string
@@ -23886,12 +24880,12 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967324
-: int64 4294967318
+: int64 4294967327
+: int64 4294967320
 : int64 2
 < row
-: int64 4294967326
-: int64 4294967325
+: int64 4294967329
+: int64 4294967328
 : int64 1
 > query
 |
@@ -23931,7 +24925,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967327
 : string
 | rls
 : string
@@ -23948,7 +24942,7 @@
 : null
 : bool false
 < row
-: int64 4294967326
+: int64 4294967329
 : string
 | rls
 : string
@@ -24180,6 +25174,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -24331,7 +25326,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967327
+: int64 4294967330
 : string
 | rls
 : string
@@ -24494,6 +25489,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -24989,6 +26014,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -25149,7 +26194,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967328
+: int64 4294967331
 : string
 | rls
 : string
@@ -25164,7 +26209,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967329
+: int64 4294967332
 : string
 | rls
 : string
@@ -25179,7 +26224,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967330
+: int64 4294967333
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967334
 : string
 | rls
 : string
@@ -25194,7 +26254,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967331
+: int64 4294967335
 : string
 | rls
 : string
@@ -25209,7 +26269,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967332
+: int64 4294967336
 : string
 | rls
 : string
@@ -25416,7 +26476,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967333
+: int64 4294967337
 : string
 | rls
 : string
@@ -25450,8 +26510,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967334
-: int64 4294967328
+: int64 4294967338
+: int64 4294967331
 : int64 2
 > query
 |
@@ -25491,7 +26551,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967334
+: int64 4294967338
 : string
 | rls
 : string
@@ -25723,6 +26783,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -25748,6 +26809,7 @@
 | CREATE POLICY lookup_p ON rls.lookup AS RESTRICTIVE USING (rls.allowed(k));
 | COMMENT ON POLICY p_read ON rls.secrets IS 'mine';
 | ALTER TABLE rls.cache SET LOGGED;
+| ALTER TABLE rls.lookup_ref SET UNLOGGED;
 | ALTER TABLE rls.lookup SET UNLOGGED;
 | CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
 | ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;
@@ -25898,7 +26960,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967335
+: int64 4294967339
 : string
 | rls
 : string
@@ -26122,6 +27184,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -26640,6 +27732,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -26818,7 +27930,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967336
+: int64 4294967340
 : string
 | rls
 : string
@@ -26833,7 +27945,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967337
+: int64 4294967341
 : string
 | rls
 : string
@@ -26848,7 +27960,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967338
+: int64 4294967342
 : string
 | rls
 : string
@@ -26863,7 +27975,22 @@
 : bool true
 : bool false
 < row
-: int64 4294967339
+: int64 4294967343
+: string
+| rls
+: string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967344
 : string
 | rls
 : string
@@ -26878,7 +28005,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967340
+: int64 4294967345
 : string
 | rls
 : string
@@ -26893,7 +28020,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967341
+: int64 4294967346
 : string
 | rls
 : string
@@ -27100,7 +28227,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967342
+: int64 4294967347
 : string
 | rls
 : string
@@ -27134,12 +28261,12 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967343
-: int64 4294967336
+: int64 4294967348
+: int64 4294967340
 : int64 2
 < row
-: int64 4294967344
-: int64 4294967337
+: int64 4294967349
+: int64 4294967341
 : int64 1
 > query
 |
@@ -27179,7 +28306,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967343
+: int64 4294967348
 : string
 | rls
 : string
@@ -27196,7 +28323,7 @@
 : null
 : bool false
 < row
-: int64 4294967344
+: int64 4294967349
 : string
 | rls
 : string
@@ -27427,6 +28554,7 @@
 | DROP TABLE "rls"."fresh" CASCADE;
 | ALTER TABLE "rls"."cache" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET LOGGED;
+| ALTER TABLE "rls"."lookup_ref" SET LOGGED;
 | ALTER TABLE "rls"."lookup" DISABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."only_enabled" ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."secrets" FORCE ROW LEVEL SECURITY;
@@ -27579,7 +28707,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967335
+: int64 4294967339
 : string
 | rls
 : string
@@ -27742,6 +28870,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -28237,6 +29395,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -28397,7 +29575,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967336
+: int64 4294967340
 : string
 | rls
 : string
@@ -28412,7 +29590,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967338
+: int64 4294967342
 : string
 | rls
 : string
@@ -28427,7 +29605,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967339
+: int64 4294967343
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967344
 : string
 | rls
 : string
@@ -28442,7 +29635,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967340
+: int64 4294967345
 : string
 | rls
 : string
@@ -28457,7 +29650,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967341
+: int64 4294967346
 : string
 | rls
 : string
@@ -28664,7 +29857,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967342
+: int64 4294967347
 : string
 | rls
 : string
@@ -28698,8 +29891,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967343
-: int64 4294967336
+: int64 4294967348
+: int64 4294967340
 : int64 2
 > query
 |
@@ -28739,7 +29932,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967343
+: int64 4294967348
 : string
 | rls
 : string
@@ -28971,6 +30164,7 @@
 | CREATE SCHEMA rls;
 | CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
 | CREATE TABLE rls.lookup (k text PRIMARY KEY);
+| CREATE TABLE rls.lookup_ref (k text REFERENCES rls.lookup);
 | CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
 | ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
@@ -28996,6 +30190,7 @@
 | CREATE POLICY lookup_p ON rls.lookup AS RESTRICTIVE USING (rls.allowed(k));
 | COMMENT ON POLICY p_read ON rls.secrets IS 'mine';
 | ALTER TABLE rls.cache SET LOGGED;
+| ALTER TABLE rls.lookup_ref SET UNLOGGED;
 | ALTER TABLE rls.lookup SET UNLOGGED;
 | CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
 | ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;
@@ -29155,7 +30350,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967345
+: int64 4294967350
 : string
 | rls
 : string
@@ -29379,6 +30574,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -29897,6 +31122,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -30075,7 +31320,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967346
+: int64 4294967351
 : string
 | rls
 : string
@@ -30090,7 +31335,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967347
+: int64 4294967352
 : string
 | rls
 : string
@@ -30105,7 +31350,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967348
+: int64 4294967353
 : string
 | rls
 : string
@@ -30120,7 +31365,22 @@
 : bool true
 : bool false
 < row
-: int64 4294967349
+: int64 4294967354
+: string
+| rls
+: string
+| lookup_ref
+: int64 16384
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool true
+: bool false
+: bool false
+< row
+: int64 4294967355
 : string
 | rls
 : string
@@ -30135,7 +31395,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967350
+: int64 4294967356
 : string
 | rls
 : string
@@ -30150,7 +31410,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967351
+: int64 4294967357
 : string
 | rls
 : string
@@ -30357,7 +31617,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967358
 : string
 | rls
 : string
@@ -30391,12 +31651,12 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967353
-: int64 4294967346
+: int64 4294967359
+: int64 4294967351
 : int64 2
 < row
-: int64 4294967354
-: int64 4294967347
+: int64 4294967360
+: int64 4294967352
 : int64 1
 > query
 |
@@ -30436,7 +31696,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967353
+: int64 4294967359
 : string
 | rls
 : string
@@ -30453,7 +31713,7 @@
 : null
 : bool false
 < row
-: int64 4294967354
+: int64 4294967360
 : string
 | rls
 : string
@@ -30684,6 +31944,7 @@
 | DROP TABLE "rls"."fresh" CASCADE;
 | ALTER TABLE "rls"."cache" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET LOGGED;
+| ALTER TABLE "rls"."lookup_ref" SET LOGGED;
 | ALTER TABLE "rls"."lookup" DISABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."only_enabled" ENABLE ROW LEVEL SECURITY;
 | ALTER TABLE "rls"."secrets" FORCE ROW LEVEL SECURITY;
@@ -30845,7 +32106,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967345
+: int64 4294967350
 : string
 | rls
 : string
@@ -31008,6 +32269,36 @@
 : null
 : string
 | NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| rls
+: string
+| lookup_ref
+: string
+| k
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
 : null
 : null
 : string
@@ -31503,6 +32794,26 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< row
+: string
+| rls
+: string
+| rls.lookup_ref
+: string
+| lookup_ref_k_fkey
+: string
+| rls
+: string
+| rls.lookup
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+: null
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -31663,7 +32974,7 @@
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
 < row
-: int64 4294967346
+: int64 4294967351
 : string
 | rls
 : string
@@ -31678,7 +32989,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967348
+: int64 4294967353
 : string
 | rls
 : string
@@ -31693,7 +33004,22 @@
 : bool false
 : bool false
 < row
-: int64 4294967349
+: int64 4294967354
+: string
+| rls
+: string
+| lookup_ref
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+< row
+: int64 4294967355
 : string
 | rls
 : string
@@ -31708,7 +33034,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967350
+: int64 4294967356
 : string
 | rls
 : string
@@ -31723,7 +33049,7 @@
 : bool true
 : bool false
 < row
-: int64 4294967351
+: int64 4294967357
 : string
 | rls
 : string
@@ -31930,7 +33256,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967358
 : string
 | rls
 : string
@@ -31964,8 +33290,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967353
-: int64 4294967346
+: int64 4294967359
+: int64 4294967351
 : int64 2
 > query
 |
@@ -32005,7 +33331,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967353
+: int64 4294967359
 : string
 | rls
 : string
