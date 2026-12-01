@@ -200,15 +200,15 @@ type differ struct {
 	drops map[string]*dropNode
 	// cascaded holds the foreign keys cascadedForeignKeys returns.
 	cascaded map[string]bool
-	// droppedSequences holds the schema-qualified names of the sequences
+	// droppedSequences holds, by sequenceKey, the sequences
 	// the target removes.
 	droppedSequences map[string]bool
-	// newIdentities holds the schema-qualified names of the sequences of the
+	// newIdentities holds, by sequenceKey, the sequences of the
 	// identities the target adds, which their columns create.
 	newIdentities map[string]bool
 	// keptRenames holds, by schema, the renames of kept identities'
 	// sequences, which renameKeptIdentities orders, and addedIdentities the
-	// schema-qualified sequences of the identities added to kept tables so far.
+	// sequences, by sequenceKey, of the identities added to kept tables so far.
 	keptRenames     map[string][][2]string
 	addedIdentities map[string]bool
 }
@@ -476,7 +476,7 @@ func (d *differ) diffSequences() {
 				old = findColumn(table, sequence.OwnerColumn)
 			}
 			if old == nil || old.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
-				d.newIdentities[schema.Name+"."+sequence.Name] = true
+				d.newIdentities[sequenceKey(schema.Name, sequence.Name)] = true
 			}
 		}
 	}
@@ -488,12 +488,12 @@ func (d *differ) diffSequences() {
 				// name.
 				if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || !isIdentitySequence(d.to.byName[schema.Name], target) ||
 					target.OwnerTable != sequence.OwnerTable || target.OwnerColumn != sequence.OwnerColumn {
-					d.droppedSequences[schema.Name+"."+sequence.Name] = true
+					d.droppedSequences[sequenceKey(schema.Name, sequence.Name)] = true
 				}
 				continue
 			}
 			if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || isIdentitySequence(d.to.byName[schema.Name], target) {
-				d.droppedSequences[schema.Name+"."+sequence.Name] = true
+				d.droppedSequences[sequenceKey(schema.Name, sequence.Name)] = true
 				// IF EXISTS: dropping the column or table that owns a
 				// sequence drops the sequence with it.
 				d.add(phaseDropSequences, MigrationOp{Type: OpDropSequence, SchemaName: schema.Name, ObjectName: sequence.Name,
@@ -1207,7 +1207,7 @@ func (d *differ) addIdentitySequence(schema, table, column string, sequence *met
 		return
 	}
 	d.renameIdentitySequence(phaseAlterTables, schema, d.createdSequenceName(schema, table, column), sequence)
-	d.addedIdentities[schema+"."+sequence.Name] = true
+	d.addedIdentities[sequenceKey(schema, sequence.Name)] = true
 }
 
 // createdSequenceName is the name ALTER TABLE gives the sequence of an
@@ -1220,10 +1220,10 @@ func (d *differ) createdSequenceName(schema, table, column string) string {
 	taken := func(name string) bool {
 		kept := !d.rebuilt[getObjectID(schema, name)] && (findView(d.from.byName[schema], name) != nil && findView(d.to.byName[schema], name) != nil ||
 			findMaterializedView(d.from.byName[schema], name) != nil && findMaterializedView(d.to.byName[schema], name) != nil)
-		if d.addedIdentities[schema+"."+name] || d.from.table(schema, name) != nil && d.to.table(schema, name) != nil || kept {
+		if d.addedIdentities[sequenceKey(schema, name)] || d.from.table(schema, name) != nil && d.to.table(schema, name) != nil || kept {
 			return true
 		}
-		if sequence := findSequence(d.from.byName[schema], name); sequence != nil && !isIdentitySequence(d.from.byName[schema], sequence) && !d.droppedSequences[schema+"."+name] {
+		if sequence := findSequence(d.from.byName[schema], name); sequence != nil && !isIdentitySequence(d.from.byName[schema], sequence) && !d.droppedSequences[sequenceKey(schema, name)] {
 			return true
 		}
 		sequence := findSequence(d.to.byName[schema], name)
@@ -1530,7 +1530,7 @@ func (d *differ) identityOwners(called []string) []string {
 	var owners []string
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
-			if slices.Contains(called, schema.Name+"."+sequence.Name) && isIdentitySequence(schema, sequence) {
+			if slices.Contains(called, sequenceKey(schema.Name, sequence.Name)) && isIdentitySequence(schema, sequence) {
 				owners = append(owners, getObjectID(schema.Name, sequence.OwnerTable))
 			}
 		}
@@ -1708,7 +1708,7 @@ func (d *differ) planRoutines() {
 	}
 }
 
-// routineSequences returns the sequences, schema-qualified, a routine's
+// routineSequences returns the sequences, by sequenceKey, a routine's
 // parameter defaults and body call nextval or currval on.
 func routineSequences(definition string) []string {
 	stmt, err := parseOne(strings.TrimSuffix(strings.TrimSpace(definition), ";"))
@@ -1728,7 +1728,7 @@ func routineSequences(definition string) []string {
 	return append(sequences, sequenceCalls(routineBody(definition))...)
 }
 
-// sequenceCalls returns the sequences, schema-qualified, that the nextval,
+// sequenceCalls returns the sequences, by sequenceKey, that the nextval,
 // currval and setval calls of SQL text name: from its statements' trees, or
 // from its tokens where it does not parse, as a PL/pgSQL body does not.
 func sequenceCalls(text string) []string {
@@ -1737,7 +1737,7 @@ func sequenceCalls(text string) []string {
 		for _, stmt := range stmts {
 			tree.WalkStmt(&exprVisitor{visit: func(e tree.Expr) {
 				if name := sequenceCalled(e); name != nil {
-					sequences = append(sequences, schemaOf(name)+"."+string(name.ObjectName))
+					sequences = append(sequences, sequenceKey(schemaOf(name), string(name.ObjectName)))
 				}
 			}}, stmt.AST)
 		}
@@ -1747,7 +1747,7 @@ func sequenceCalls(text string) []string {
 	for i := 0; i+2 < len(tokens); i++ {
 		if (strings.EqualFold(tokens[i].Str, "nextval") || strings.EqualFold(tokens[i].Str, "currval") || strings.EqualFold(tokens[i].Str, "setval")) && tokens[i+1].Str == "(" {
 			if name, err := crparser.ParseQualifiedTableName(tokens[i+2].Str); err == nil {
-				sequences = append(sequences, schemaOf(name)+"."+string(name.ObjectName))
+				sequences = append(sequences, sequenceKey(schemaOf(name), string(name.ObjectName)))
 			}
 		}
 	}

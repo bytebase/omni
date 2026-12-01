@@ -2858,7 +2858,7 @@ func (c *Catalog) sequenceUsers(schema, name string) []*metadatapb.ColumnMetadat
 	c.eachTable(func(s *metadatapb.SchemaMetadata, table *metadatapb.TableMetadata) {
 		for _, column := range table.Columns {
 			for _, seq := range usedSequences(column.Default) {
-				if seq == schema+"."+name {
+				if seq == sequenceKey(schema, name) {
 					out = append(out, column)
 				}
 			}
@@ -3223,26 +3223,8 @@ func renameSequenceIn(def string, from, to [2]string) string {
 		return def
 	}
 	out, err := tree.SimpleVisit(expr, func(e tree.Expr) (bool, tree.Expr, error) {
-		call, ok := e.(*tree.FuncExpr)
-		if !ok || len(call.Exprs) == 0 {
-			return true, e, nil
-		}
-		name, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
-		if !ok || !slices.Contains([]string{"nextval", "currval", "setval"}, strings.ToLower(name.Parts[0])) {
-			return true, e, nil
-		}
-		arg := unparen(call.Exprs[0])
-		if cast, ok := arg.(*tree.CastExpr); ok {
-			arg = unparen(cast.Expr)
-		}
-		if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
-			arg = unparen(annotation.Expr)
-		}
-		str, ok := arg.(*tree.StrVal)
-		if !ok {
-			return true, e, nil
-		}
-		if sequence, err := parser.ParseQualifiedTableName(str.RawString()); err == nil && schemaOf(sequence) == from[0] && string(sequence.ObjectName) == from[1] {
+		if sequence := sequenceCalled(e); sequence != nil && schemaOf(sequence) == from[0] && string(sequence.ObjectName) == from[1] {
+			call := e.(*tree.FuncExpr)
 			renamed := *call
 			renamed.Exprs = append(tree.Exprs{tree.NewStrVal(tree.NameString(to[0]) + "." + tree.NameString(to[1]))}, call.Exprs[1:]...)
 			// Its other arguments may call the sequence too.
@@ -3502,7 +3484,7 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 				onUpdate := false
 				c.eachTable(func(_ *metadatapb.SchemaMetadata, t *metadatapb.TableMetadata) {
 					for _, column := range t.Columns {
-						onUpdate = onUpdate || slices.Contains(usedSequences(column.OnUpdate), schema+"."+sequence.Name)
+						onUpdate = onUpdate || slices.Contains(usedSequences(column.OnUpdate), sequenceKey(schema, sequence.Name))
 					}
 				})
 				if onUpdate || len(c.sequenceUsers(schema, sequence.Name)) > 0 {

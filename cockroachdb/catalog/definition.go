@@ -208,7 +208,7 @@ type renderer struct {
 	// tables and identity sequences written so far, whose names an identity's
 	// sequence cannot take.
 	sequences map[string]bool
-	// identityNames maps the identities' sequences, as schema.name, to their
+	// identityNames maps the identities' sequences, by sequenceKey, to their
 	// schema and name; pendingRoutines holds the routines still to be
 	// written, by object ID, and routinesByName their IDs by name and
 	// schema.name; deferred holds the defaults that call either before it
@@ -238,7 +238,7 @@ func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer
 				r.sequences[schema.Name+"\x00"+sequence.Name] = true
 			} else if _, ok := r.identities[key]; !ok {
 				r.identities[key] = sequence
-				r.identityNames[schema.Name+"."+sequence.Name] = [2]string{schema.Name, sequence.Name}
+				r.identityNames[sequenceKey(schema.Name, sequence.Name)] = [2]string{schema.Name, sequence.Name}
 			}
 		}
 	}
@@ -555,7 +555,7 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 	for _, schema := range schemas {
 		for _, sequence := range schema.Sequences {
 			if isIdentitySequence(schema, sequence) {
-				identityOwners[schema.Name+"."+sequence.Name] = getObjectID(schema.Name, sequence.OwnerTable)
+				identityOwners[sequenceKey(schema.Name, sequence.Name)] = getObjectID(schema.Name, sequence.OwnerTable)
 			}
 		}
 		for _, function := range schema.Functions {

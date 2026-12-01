@@ -467,8 +467,14 @@ func defaultExpression(expr string) string {
 	return expr
 }
 
-// usedSequences returns the sequences, schema-qualified (public when the name
-// is bare), whose nextval or currval expr calls.
+// sequenceKey is a sequence's schema and name joined by a byte no identifier
+// holds, as usedSequences and sequenceCalls return them.
+func sequenceKey(schema, name string) string {
+	return schema + "\x00" + name
+}
+
+// usedSequences returns the sequences, as sequenceKey (schema public when the
+// name is bare), whose nextval, currval or setval expr calls.
 func usedSequences(expr string) []string {
 	if strings.TrimSpace(expr) == "" {
 		return nil
@@ -486,7 +492,7 @@ type sequenceCollector struct{ names []string }
 
 func (v *sequenceCollector) VisitPre(expr tree.Expr) (bool, tree.Expr) {
 	if sequence := sequenceCalled(expr); sequence != nil {
-		v.names = append(v.names, schemaOf(sequence)+"."+string(sequence.ObjectName))
+		v.names = append(v.names, sequenceKey(schemaOf(sequence), string(sequence.ObjectName)))
 	}
 	return true, expr
 }
