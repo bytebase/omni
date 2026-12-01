@@ -406,3 +406,23 @@ func TestMigrationConstraintDeferral(t *testing.T) {
 		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// TestMigrationConstraintDeferralAcrossRebuiltKey drops and adds a foreign key
+// whose referenced key the migration rebuilds, which it could not keep in
+// place across the key's drop.
+func TestMigrationConstraintDeferralAcrossRebuiltKey(t *testing.T) {
+	from, err := LoadSQL(`CREATE TABLE p (id int PRIMARY KEY, payload int);
+		CREATE TABLE c (pid int REFERENCES p)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := LoadSQL(`CREATE TABLE p (id int, payload int, PRIMARY KEY (id) INCLUDE (payload));
+		CREATE TABLE c (pid int REFERENCES p DEFERRABLE)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(opsSQL(GenerateMigration(from, to, Diff(from, to))), "\n")
+	if strings.Contains(got, "ALTER CONSTRAINT") || !strings.Contains(got, "DROP CONSTRAINT c_pid_fkey") {
+		t.Errorf("migration keeps the foreign key across its key's rebuild:\n%s", got)
+	}
+}

@@ -52,7 +52,7 @@ func writeUniqueKeyConstraintSDL(out io.Writer, index *metadatapb.IndexMetadata)
 	if _, err := io.WriteString(out, index.Name); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, `" UNIQUE (`); err != nil {
+	if _, err := io.WriteString(out, `" `+uniqueKeyword(index)+` (`); err != nil {
 		return err
 	}
 	for i, expression := range index.Expressions {

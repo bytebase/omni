@@ -3582,14 +3582,34 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 }
 
 // keyConstraintTail renders what a primary key or unique constraint states
-// after its key list: the storage parameters of its index, which the index's
-// definition holds, and DEFERRABLE.
+// after its key list: its index's INCLUDE columns and storage parameters,
+// which the index's definition holds, and DEFERRABLE.
 func keyConstraintTail(index *metadatapb.IndexMetadata) string {
 	tail := ""
 	if stmt, err := parseStatement[*ast.IndexStmt](index.GetDefinition()); err == nil {
-		tail = formatWithClause(relOptionStrings(stmt.Options))
+		var include []string
+		if stmt.IndexIncludingParams != nil {
+			for _, item := range stmt.IndexIncludingParams.Items {
+				if elem, ok := item.(*ast.IndexElem); ok && elem.Name != "" {
+					include = append(include, quoteIdentifier(elem.Name))
+				}
+			}
+		}
+		if len(include) > 0 {
+			tail = " INCLUDE (" + strings.Join(include, ", ") + ")"
+		}
+		tail += formatWithClause(relOptionStrings(stmt.Options))
 	}
 	return tail + deferrableClause(index.GetDeferrable(), index.GetInitiallyDeferred())
+}
+
+// uniqueKeyword renders a unique constraint's UNIQUE, with NULLS NOT DISTINCT
+// when its index's definition states it.
+func uniqueKeyword(index *metadatapb.IndexMetadata) string {
+	if stmt, err := parseStatement[*ast.IndexStmt](index.GetDefinition()); err == nil && stmt.Nulls_not_distinct {
+		return "UNIQUE NULLS NOT DISTINCT"
+	}
+	return "UNIQUE"
 }
 
 // deferrableClause renders a constraint's DEFERRABLE clause as
@@ -3860,7 +3880,7 @@ func writeUniqueKey(out io.Writer, schema string, table string, index *metadatap
 	if _, err := io.WriteString(out, index.Name); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, `" UNIQUE (`); err != nil {
+	if _, err := io.WriteString(out, `" `+uniqueKeyword(index)+` (`); err != nil {
 		return err
 	}
 	for i, expression := range index.Expressions {

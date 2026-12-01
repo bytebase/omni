@@ -6,7 +6,7 @@
 |
 | CREATE SCHEMA st;
 | CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-| CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+| CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 | CREATE TABLE st.child (
 |     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
 |     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -21,7 +21,11 @@
 | CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 | CREATE INDEX parted_id ON st.parted (id);
 | CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-| CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+| CREATE TABLE st.fresh (
+|     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+|     body text,
+|     CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+| ) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
@@ -911,6 +915,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -967,7 +996,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -1307,7 +1336,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -9273,13 +9302,16 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
+|     CONSTRAINT "fresh_body_key" UNIQUE NULLS NOT DISTINCT ("body"),
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
@@ -9289,15 +9321,16 @@
 | ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
 | ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id) INCLUDE (code);
 | ALTER INDEX st.child_note RESET (fillfactor);
 | ALTER INDEX st.parted_2025_id SET (fillfactor='70');
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
 | ALTER TABLE "st"."fresh" OWNER TO postgres;
 | CREATE INDEX fresh_body ON st.fresh USING btree (body) WITH (fillfactor='65');
-| ALTER TABLE "st"."parted_2026" OWNER TO postgres
+| ALTER TABLE "st"."parted_2026" OWNER TO postgres;
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id) DEFERRABLE INITIALLY DEFERRED
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -10193,6 +10226,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -10249,7 +10307,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -10589,7 +10647,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -12755,13 +12813,16 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
+|     CONSTRAINT "fresh_body_key" UNIQUE NULLS NOT DISTINCT ("body"),
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
@@ -12771,13 +12832,14 @@
 | ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
 | ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id) INCLUDE (code);
 | ALTER INDEX st.child_note RESET (fillfactor);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor='65');
 | ALTER INDEX st.parted_2025_id SET (fillfactor='70');
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id) DEFERRABLE INITIALLY DEFERRED
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -13682,6 +13744,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -13738,7 +13825,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -14078,7 +14165,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -16253,13 +16340,16 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
+|     CONSTRAINT "fresh_body_key" UNIQUE NULLS NOT DISTINCT ("body"),
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
@@ -16269,13 +16359,14 @@
 | ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
 | ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id) INCLUDE (code);
 | ALTER INDEX st.child_note RESET (fillfactor);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor='65');
 | ALTER INDEX st.parted_2025_id SET (fillfactor='70');
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id) DEFERRABLE INITIALLY DEFERRED
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -17189,6 +17280,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -17245,7 +17361,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -17585,7 +17701,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -19774,7 +19890,7 @@
 |
 | CREATE SCHEMA st;
 | CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-| CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+| CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 | CREATE TABLE st.child (
 |     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
 |     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -19789,7 +19905,11 @@
 | CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 | CREATE INDEX parted_id ON st.parted (id);
 | CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-| CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+| CREATE TABLE st.fresh (
+|     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+|     body text,
+|     CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+| ) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
@@ -20724,6 +20844,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -20780,7 +20925,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -21120,7 +21265,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -21677,10 +21822,12 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
@@ -21689,12 +21836,13 @@
 | ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id);
 | ALTER INDEX st.child_note SET (fillfactor='60');
 | ALTER INDEX st.parted_2025_id RESET (fillfactor);
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id)
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -23315,7 +23463,7 @@
 |
 | CREATE SCHEMA st;
 | CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-| CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+| CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 | CREATE TABLE st.child (
 |     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
 |     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -23330,7 +23478,11 @@
 | CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 | CREATE INDEX parted_id ON st.parted (id);
 | CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-| CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+| CREATE TABLE st.fresh (
+|     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+|     body text,
+|     CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+| ) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
@@ -24274,6 +24426,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -24330,7 +24507,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -24670,7 +24847,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -25227,10 +25404,12 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
@@ -25239,12 +25418,13 @@
 | ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id);
 | ALTER INDEX st.child_note SET (fillfactor='60');
 | ALTER INDEX st.parted_2025_id RESET (fillfactor);
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id)
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -26874,7 +27054,7 @@
 |
 | CREATE SCHEMA st;
 | CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-| CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+| CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 | CREATE TABLE st.child (
 |     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
 |     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -26889,7 +27069,11 @@
 | CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 | CREATE INDEX parted_id ON st.parted (id);
 | CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-| CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+| CREATE TABLE st.fresh (
+|     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+|     body text,
+|     CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+| ) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
@@ -27842,6 +28026,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -27898,7 +28107,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -28238,7 +28447,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -28795,10 +29004,12 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
@@ -28807,12 +29018,13 @@
 | ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id);
 | ALTER INDEX st.child_note SET (fillfactor='60');
 | ALTER INDEX st.parted_2025_id RESET (fillfactor);
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id)
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -31598,7 +31810,7 @@
 |
 | CREATE SCHEMA st;
 | CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-| CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+| CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 | CREATE TABLE st.child (
 |     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
 |     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -31613,7 +31825,11 @@
 | CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 | CREATE INDEX parted_id ON st.parted (id);
 | CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-| CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+| CREATE TABLE st.fresh (
+|     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+|     body text,
+|     CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+| ) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
@@ -32503,6 +32719,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -32559,7 +32800,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -32899,7 +33140,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -40865,13 +41106,16 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
+|     CONSTRAINT "fresh_body_key" UNIQUE NULLS NOT DISTINCT ("body"),
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
@@ -40881,15 +41125,16 @@
 | ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
 | ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id) INCLUDE (code);
 | ALTER INDEX st.child_note RESET (fillfactor);
 | ALTER INDEX st.parted_2025_id SET (fillfactor='70');
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
 | ALTER TABLE "st"."fresh" OWNER TO postgres;
 | CREATE INDEX fresh_body ON st.fresh USING btree (body) WITH (fillfactor='65');
-| ALTER TABLE "st"."parted_2026" OWNER TO postgres
+| ALTER TABLE "st"."parted_2026" OWNER TO postgres;
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id) DEFERRABLE INITIALLY DEFERRED
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -41785,6 +42030,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -41841,7 +42111,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -42181,7 +42451,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -44347,13 +44617,16 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
+|     CONSTRAINT "fresh_body_key" UNIQUE NULLS NOT DISTINCT ("body"),
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
@@ -44363,13 +44636,14 @@
 | ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
 | ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id) INCLUDE (code);
 | ALTER INDEX st.child_note RESET (fillfactor);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor='65');
 | ALTER INDEX st.parted_2025_id SET (fillfactor='70');
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id) DEFERRABLE INITIALLY DEFERRED
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -45274,6 +45548,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -45330,7 +45629,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -45670,7 +45969,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -47845,13 +48144,16 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
+|     CONSTRAINT "fresh_body_key" UNIQUE NULLS NOT DISTINCT ("body"),
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
@@ -47861,13 +48163,14 @@
 | ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
 | ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id) INCLUDE (code);
 | ALTER INDEX st.child_note RESET (fillfactor);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor='65');
 | ALTER INDEX st.parted_2025_id SET (fillfactor='70');
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id) DEFERRABLE INITIALLY DEFERRED
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -48781,6 +49084,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -48837,7 +49165,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -49177,7 +49505,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -51366,7 +51694,7 @@
 |
 | CREATE SCHEMA st;
 | CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-| CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+| CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 | CREATE TABLE st.child (
 |     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
 |     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -51381,7 +51709,11 @@
 | CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 | CREATE INDEX parted_id ON st.parted (id);
 | CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-| CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+| CREATE TABLE st.fresh (
+|     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+|     body text,
+|     CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+| ) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
@@ -52316,6 +52648,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -52372,7 +52729,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -52712,7 +53069,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -53269,10 +53626,12 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
@@ -53281,12 +53640,13 @@
 | ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id);
 | ALTER INDEX st.child_note SET (fillfactor='60');
 | ALTER INDEX st.parted_2025_id RESET (fillfactor);
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id)
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -54907,7 +55267,7 @@
 |
 | CREATE SCHEMA st;
 | CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-| CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+| CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 | CREATE TABLE st.child (
 |     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
 |     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -54922,7 +55282,11 @@
 | CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 | CREATE INDEX parted_id ON st.parted (id);
 | CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-| CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+| CREATE TABLE st.fresh (
+|     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+|     body text,
+|     CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+| ) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
@@ -55866,6 +56230,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -55922,7 +56311,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -56262,7 +56651,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -56819,10 +57208,12 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
@@ -56831,12 +57222,13 @@
 | ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id);
 | ALTER INDEX st.child_note SET (fillfactor='60');
 | ALTER INDEX st.parted_2025_id RESET (fillfactor);
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id)
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -58466,7 +58858,7 @@
 |
 | CREATE SCHEMA st;
 | CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-| CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+| CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 | CREATE TABLE st.child (
 |     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
 |     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -58481,7 +58873,11 @@
 | CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 | CREATE INDEX parted_id ON st.parted (id);
 | CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-| CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+| CREATE TABLE st.fresh (
+|     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+|     body text,
+|     CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+| ) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
@@ -59434,6 +59830,31 @@
 : string
 | fresh
 : string
+| fresh_body_key
+: string
+| btree
+: bool true
+: bool false
+: string
+| CREATE UNIQUE INDEX fresh_body_key ON st.fresh USING btree (body) NULLS NOT DISTINCT
+: string
+| {body}
+: string
+| {text_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| fresh
+: string
 | fresh_pkey
 : string
 | btree
@@ -59490,7 +59911,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id)
+| CREATE UNIQUE INDEX parent_pkey ON st.parent USING btree (id) INCLUDE (code)
 : string
 | {id}
 : string
@@ -59830,7 +60251,7 @@
 : string
 | fresh
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -60387,10 +60808,12 @@
 > commit
 < ok
 > exec
+| ALTER TABLE st.child DROP CONSTRAINT child_parent_id_fkey;
 | DROP TRIGGER "child_check" ON "st"."child";
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.parent DROP CONSTRAINT parent_pkey;
 | ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
@@ -60399,12 +60822,13 @@
 | ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
-| ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
+| ALTER TABLE st.parent ADD CONSTRAINT parent_pkey PRIMARY KEY (id);
 | ALTER INDEX st.child_note SET (fillfactor='60');
 | ALTER INDEX st.parted_2025_id RESET (fillfactor);
-| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
+| CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
+| ALTER TABLE st.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES st.parent (id)
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -9,11 +10,12 @@ import (
 // generateConstraintDDL produces DDL operations for constraint changes.
 func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	var ops []MigrationOp
+	dropped := droppedKeys(from, to, diff)
 
 	for _, rel := range diff.Relations {
 		switch rel.Action {
 		case DiffModify:
-			ops = append(ops, constraintOpsForRelation(from, to, rel)...)
+			ops = append(ops, constraintOpsForRelation(from, to, rel, dropped)...)
 		case DiffAdd:
 			// For newly added relations, inline constraints (PK, UNIQUE, CHECK)
 			// are handled by generateTableDDL. FK constraints should be deferred
@@ -65,7 +67,7 @@ func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 }
 
 // constraintOpsForRelation generates constraint DDL for a modified relation.
-func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry) []MigrationOp {
+func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry, droppedKeys map[uint32][]string) []MigrationOp {
 	var ops []MigrationOp
 
 	for _, ce := range rel.Constraints {
@@ -86,7 +88,10 @@ func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry) []Migrat
 			}
 			ops = append(ops, buildDropConstraintOpForRel(rel.SchemaName, rel.Name, rel.From, ce.From))
 		case DiffModify:
-			if ce.From != nil && ce.To != nil && onlyDeferralChanged(from, to, ce.From, ce.To) {
+			if ce.From != nil && ce.To != nil && onlyDeferralChanged(from, to, ce.From, ce.To) &&
+				!slices.ContainsFunc(droppedKeys[ce.To.FRelOID], func(key string) bool {
+					return key == "*" || key == keyColumnSet(to, ce.To.FRelOID, ce.To.FColumns)
+				}) {
 				ops = append(ops, buildAlterConstraintDeferralOp(to, rel.SchemaName, rel.Name, ce.To))
 				continue
 			}
@@ -101,6 +106,35 @@ func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry) []Migrat
 	}
 
 	return ops
+}
+
+// droppedKeys returns, per to-catalog table OID, the column sets of the
+// primary and unique keys the migration drops, or "*" when it drops the table
+// whole: a foreign key referencing one cannot stay in place.
+func droppedKeys(from, to *Catalog, diff *SchemaDiff) map[uint32][]string {
+	keys := make(map[uint32][]string)
+	for _, rel := range diff.Relations {
+		if rel.Action != DiffModify || rel.From == nil || rel.To == nil {
+			continue
+		}
+		if tableRebuilt(from, to, rel.From, rel.To) {
+			keys[rel.To.OID] = append(keys[rel.To.OID], "*")
+		}
+		for _, ce := range rel.Constraints {
+			if ce.From != nil && (ce.From.Type == ConstraintPK || ce.From.Type == ConstraintUnique) && ce.Action != DiffAdd {
+				keys[rel.To.OID] = append(keys[rel.To.OID], keyColumnSet(from, ce.From.RelOID, ce.From.Columns))
+			}
+		}
+	}
+	return keys
+}
+
+// keyColumnSet names a key's columns in sorted order, as a foreign key
+// matches a referenced key.
+func keyColumnSet(c *Catalog, relOID uint32, columns []int16) string {
+	names := resolveAttnumsToNames(c, relOID, columns)
+	slices.Sort(names)
+	return strings.Join(names, "\x00")
 }
 
 // onlyDeferralChanged reports whether a foreign key changed in nothing but

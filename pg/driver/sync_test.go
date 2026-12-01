@@ -1107,8 +1107,12 @@ func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 // storageSchema and storageChanged are the two sides
 // TestSyncedStorageAndDeferralMigrates migrates between. They declare
 // DEFERRABLE on columns as well as on tables, which PostgreSQL applies to the
-// key before it. parted_2025_id is attached to parted_id on both sides, and
-// grow gains the column that makes its TOAST table along with a TOAST option.
+// key before it. Their keys' INCLUDE and NULLS NOT DISTINCT check that the
+// dump and SDL keep a key's index clauses. parted_2025_id is attached to
+// parted_id on both sides, grow
+// gains the column that makes its TOAST table along with a TOAST option, and
+// child's foreign key changes its deferral while the key it references is
+// rebuilt.
 const storageSchema = `
 CREATE SCHEMA st;
 CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
@@ -1132,7 +1136,7 @@ CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXEC
 const storageChanged = `
 CREATE SCHEMA st;
 CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
-CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+CREATE TABLE st.parent (id int, code text, PRIMARY KEY (id) INCLUDE (code), CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
 CREATE TABLE st.child (
     id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
     parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
@@ -1147,7 +1151,11 @@ CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01'
 CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 CREATE INDEX parted_id ON st.parted (id);
 CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
-CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+CREATE TABLE st.fresh (
+    id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
+    body text,
+    CONSTRAINT fresh_body_key UNIQUE NULLS NOT DISTINCT (body)
+) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
 `

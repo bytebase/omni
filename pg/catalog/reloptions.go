@@ -3,6 +3,7 @@ package catalog
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -819,6 +820,9 @@ func relOptionStrings(opts *nodes.List) []string {
 // pg: src/backend/access/common/reloptions.c — transformRelOptions
 // pg: src/backend/commands/tablecmds.c — ATExecSetRelOptions
 func setRelOptions(stored []string, opts *nodes.List, reset, hasToast bool) []string {
+	// A table holding toast.* options has a TOAST table, which PostgreSQL
+	// keeps after the columns that needed it are dropped.
+	hasToast = hasToast || slices.ContainsFunc(stored, func(opt string) bool { return strings.HasPrefix(opt, "toast.") })
 	var out []string
 	for _, namespace := range []string{"", "toast"} {
 		if namespace == "toast" && !hasToast {
