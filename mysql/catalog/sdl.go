@@ -88,20 +88,26 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 	c.SetVersion(version)
 	c.session.ExplicitDefaultsForTimestamp = NormalizerFor(version).ExplicitDefaultsForTimestamp
 
-	list, err := mysqlparser.Parse(sql)
+	texts, parsed := sdlTexts(sql, defaultDB)
+	list, err := mysqlparser.Parse(parsed)
 	if err != nil {
 		return nil, err
 	}
-	if list == nil || len(list.Items) == 0 {
+	var stmts []nodes.Node
+	if list != nil {
+		stmts = list.Items
+	}
+	stmts, textTriggers := mergeSDLTextTriggers(stmts, texts)
+	if len(stmts) == 0 {
 		if defaultDB != "" {
 			if err := c.createDatabase(&nodes.CreateDatabaseStmt{Name: defaultDB, IfNotExists: true}); err != nil {
 				return nil, err
 			}
 			c.SetCurrentDatabase(defaultDB)
 		}
-		return c, nil
+		_, err := c.installSDLTexts(texts, true)
+		return c, err
 	}
-	stmts := list.Items
 
 	// Validate every statement before mutating any catalog state.
 	if err := validateSDL(stmts); err != nil {
@@ -145,6 +151,10 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 		return c, err
 	}
 
+	pending, err := c.installSDLTexts(texts, false)
+	if err != nil {
+		return c, err
+	}
 	for _, idx := range order {
 		if idx == skipDeclIdx {
 			continue
@@ -156,6 +166,15 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 		if err := c.processUtility(stmts[idx], sql); err != nil {
 			return c, err
 		}
+		if mode, ok := textTriggers[stmts[idx]]; ok {
+			c.stampTextTrigger(stmts[idx].(*nodes.CreateTriggerStmt), mode)
+		}
+		if pending, err = c.installSDLTexts(pending, false); err != nil {
+			return c, err
+		}
+	}
+	if _, err := c.installSDLTexts(pending, true); err != nil {
+		return c, err
 	}
 
 	// Standalone CREATE INDEX statements in SDL run after CREATE TABLE, so verify

@@ -48,7 +48,7 @@ func generateEventDDL(_, _ *Catalog, diff *SchemaDiff, _ *Normalizer) []Migratio
 				Type:       OpCreateEvent,
 				Database:   e.Database,
 				ObjectName: e.Name,
-				SQL:        renderCreateEvent(e.To),
+				SQL:        renderCreateEventWithContext(e.To, nil),
 				Phase:      PhaseMain,
 				Priority:   priorityEvent,
 				sortName:   eventSortName(e.Database, e.Name),
@@ -135,6 +135,9 @@ func eventModifyNeedsRecreate(from, to *Event) bool {
 	if from == nil || to == nil {
 		return false
 	}
+	if from.Definition != "" || to.Definition != "" {
+		return true
+	}
 	return scheduleHasEnds(from.Schedule) && !scheduleHasEnds(to.Schedule)
 }
 
@@ -151,6 +154,9 @@ func scheduleHasEnds(raw string) bool {
 // COMMENT, DO body. Defaults (ON COMPLETION NOT PRESERVE, ENABLE) are emitted explicitly so the
 // statement is self-describing and matches the readback form.
 func renderCreateEvent(e *Event) string {
+	if e.Definition != "" {
+		return e.Definition
+	}
 	var b strings.Builder
 	b.WriteString("CREATE EVENT ")
 	b.WriteString(quoteIdent(e.Name))
@@ -165,7 +171,18 @@ func renderCreateEvent(e *Event) string {
 // session (a non-UTC time_zone in particular changes how a literal schedule is
 // interpreted). Without synced context (`from` nil / unset) it is a bare CREATE.
 func renderCreateEventWithContext(to, from *Event) string {
-	return frameEventWithContext(renderCreateEvent(to), from)
+	if to.Definition == "" && (from == nil || from.Definition == "") {
+		return frameEventWithContext(renderCreateEvent(to), from)
+	}
+	if !to.HasSessionContext {
+		return renderCreateEvent(to)
+	}
+	var old *SessionContext
+	if from != nil && from.HasSessionContext {
+		ctx := eventSessionContext(from)
+		old = &ctx
+	}
+	return renderWithSessionContext(renderCreateEvent(to), withUnstatedFrom(eventSessionContext(to), old), true)
 }
 
 // renderAlterEventWithContext renders the target event's ALTER and, when the OLD event

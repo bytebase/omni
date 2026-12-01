@@ -242,11 +242,16 @@ func StripDatabaseContext(sql, dbName string) string {
 		if seg.Empty() || !strings.Contains(seg.Text, qualifier) {
 			continue
 		}
+		base := seg.ByteStart
 		list, err := mysqlparser.Parse(seg.Text)
 		if err != nil || list == nil {
+			// A program held as text does not parse; its header holds its qualifiers.
+			if h, ok := scanCreateHeader(seg.Text); ok {
+				record(base + h.nameStart)
+				record(base + h.tableStart)
+			}
 			continue
 		}
-		base := seg.ByteStart
 		for _, stmt := range list.Items {
 			collectDatabaseQualifierStarts(stmt, seg.Text, base, dbName, qualifier, record)
 		}

@@ -370,6 +370,9 @@ func (c *Catalog) ShowCreateProcedure(database, name string) string {
 //	    DETERMINISTIC
 //	RETURN a + b
 func showCreateRoutine(r *Routine) string {
+	if r.Definition != "" {
+		return r.Definition
+	}
 	var b strings.Builder
 
 	b.WriteString("CREATE")

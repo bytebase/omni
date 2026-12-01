@@ -475,12 +475,18 @@ func (c *Catalog) installMetadataObject(o *metadataObject) error {
 		}
 		return nil
 	case metadataFunction:
+		if sqlModeReadsAsText(o.function.GetSqlMode()) {
+			return c.defineRoutineText(c.GetDatabase(c.CurrentDatabase()), o.name, false, createHeader{}, o.function.GetDefinition(), nil)
+		}
 		stmt, err := parseRoutine(o.function.GetDefinition(), false)
 		if err != nil {
 			return err
 		}
 		return c.DefineFunction(stmt)
 	case metadataProcedure:
+		if sqlModeReadsAsText(o.procedure.GetSqlMode()) {
+			return c.defineRoutineText(c.GetDatabase(c.CurrentDatabase()), o.name, true, createHeader{}, o.procedure.GetDefinition(), nil)
+		}
 		stmt, err := parseRoutine(o.procedure.GetDefinition(), true)
 		if err != nil {
 			return err
@@ -492,6 +498,9 @@ func (c *Catalog) installMetadataObject(o *metadataObject) error {
 		}
 		return c.DefineTrigger(metadataTriggerStmt(o.trigger, o.parent))
 	default:
+		if sqlModeReadsAsText(o.event.GetSqlMode()) {
+			return c.defineEventText(c.GetDatabase(c.CurrentDatabase()), o.name, createHeader{}, o.event.GetDefinition(), nil)
+		}
 		stmt, err := parseFirstStatement[*nodes.CreateEventStmt](o.event.GetDefinition())
 		if err != nil {
 			return err

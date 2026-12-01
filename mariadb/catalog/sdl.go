@@ -67,10 +67,14 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	if list == nil || len(list.Items) == 0 {
+	var stmts []nodes.Node
+	if list != nil {
+		stmts = list.Items
+	}
+	stmts, textTriggers := mergeSDLTextTriggers(stmts, texts)
+	if len(stmts) == 0 {
 		return c, c.installSDLTexts(texts)
 	}
-	stmts := list.Items
 
 	// Validate every statement before mutating any catalog state.
 	if err := validateSDL(stmts); err != nil {
@@ -113,9 +117,12 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 		if err := c.processUtility(stmts[idx], sql); err != nil {
 			return c, err
 		}
+		if ctx, ok := textTriggers[stmts[idx]]; ok {
+			c.stampTextTrigger(stmts[idx].(*nodes.CreateTriggerStmt), ctx)
+		}
 	}
-	// No parsed statement depends on one held as text: SDL loading checks no
-	// call a view makes.
+	// No parsed statement depends on a routine, package or event held as text:
+	// SDL loading checks no call a view or trigger makes.
 	if err := c.installSDLTexts(texts); err != nil {
 		return c, err
 	}
@@ -125,11 +132,12 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 }
 
 // installSDLTexts installs every package specification before any body, so
-// a body may be written before its specification.
+// a body may be written before its specification. Triggers held as text run
+// with the parsed statements.
 func (c *Catalog) installSDLTexts(texts []sdlText) error {
 	for _, bodies := range []bool{false, true} {
 		for _, t := range texts {
-			if t.header.isBody != bodies {
+			if t.header.isBody != bodies || t.header.isTrigger {
 				continue
 			}
 			if err := c.installSDLText(t); err != nil {

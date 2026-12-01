@@ -76,7 +76,7 @@ func MultiFileDefinition(meta *metadata.DatabaseSchemaMetadata) ([]DefinitionFil
 	slices.SortFunc(functions, func(a, b *metadata.FunctionMetadata) int { return cmp.Compare(a.Name, b.Name) })
 	for _, function := range functions {
 		var buf strings.Builder
-		if err := writeRoutineSDL(&buf, function.Definition); err != nil {
+		if err := writeRoutineSDL(&buf, function.Definition, function.SqlMode); err != nil {
 			return nil, err
 		}
 		// A routine whose definition is empty produces no content; skip its file so the
@@ -101,7 +101,7 @@ func MultiFileDefinition(meta *metadata.DatabaseSchemaMetadata) ([]DefinitionFil
 	slices.SortFunc(procedures, func(a, b *metadata.ProcedureMetadata) int { return cmp.Compare(a.Name, b.Name) })
 	for _, procedure := range procedures {
 		var buf strings.Builder
-		if err := writeRoutineSDL(&buf, procedure.Definition); err != nil {
+		if err := writeRoutineSDL(&buf, procedure.Definition, procedure.SqlMode); err != nil {
 			return nil, err
 		}
 		if buf.Len() == 0 {

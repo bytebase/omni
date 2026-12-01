@@ -82,7 +82,12 @@ func createRoutineOp(e *RoutineDiffEntry, r, from *Routine, _ *Normalizer) Migra
 		sql = delimitedText(qualifiedText(r.Definition, e.Database))
 	}
 	if ctx.HasSessionContext {
-		sql = renderWithSessionContext(sql, routineSessionContext(ctx), false)
+		var old *SessionContext
+		if ctx != from && from != nil && from.HasSessionContext {
+			c := routineSessionContext(from)
+			old = &c
+		}
+		sql = renderWithSessionContext(sql, withUnstatedFrom(routineSessionContext(ctx), old), false)
 	}
 	return MigrationOp{
 		Type:       createRoutineOpType(e.IsProcedure),

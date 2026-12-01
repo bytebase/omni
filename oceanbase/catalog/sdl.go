@@ -63,14 +63,20 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 	c.SetVersion(version)
 	c.session.ExplicitDefaultsForTimestamp = NormalizerFor(version).ExplicitDefaultsForTimestamp
 
-	list, err := obparser.Parse(sql)
+	texts, parsed := sdlTexts(sql)
+	list, err := obparser.Parse(parsed)
 	if err != nil {
 		return nil, err
 	}
-	if list == nil || len(list.Items) == 0 {
-		return c, nil
+	var stmts []nodes.Node
+	if list != nil {
+		stmts = list.Items
 	}
-	stmts := list.Items
+	stmts, textTriggers := mergeSDLTextTriggers(stmts, texts)
+	if len(stmts) == 0 {
+		_, err := c.installSDLTexts(texts, true)
+		return c, err
+	}
 
 	// Validate every statement before mutating any catalog state.
 	if err := validateSDL(stmts); err != nil {
@@ -99,6 +105,10 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 		return c, err
 	}
 
+	pending, err := c.installSDLTexts(texts, false)
+	if err != nil {
+		return c, err
+	}
 	for _, idx := range order {
 		// Restore the database current at this statement's original position, and
 		// keep FK checks off (a SET inside the SDL must not re-arm validation).
@@ -107,9 +117,15 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 		if err := c.processUtility(stmts[idx], sql); err != nil {
 			return c, err
 		}
+		if mode, ok := textTriggers[stmts[idx]]; ok {
+			c.stampTextTrigger(stmts[idx].(*nodes.CreateTriggerStmt), mode)
+		}
+		if pending, err = c.installSDLTexts(pending, false); err != nil {
+			return c, err
+		}
 	}
-
-	return c, nil
+	_, err = c.installSDLTexts(pending, true)
+	return c, err
 }
 
 // ---------------------------------------------------------------------------

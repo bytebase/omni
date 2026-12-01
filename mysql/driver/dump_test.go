@@ -623,3 +623,153 @@ func TestTriggerOrderSDL(t *testing.T) {
 		})
 	}
 }
+
+// Each statement sets the sql_mode it is created under: the pool keeps a session's mode.
+const ansiQuotesFrom = "CREATE TABLE t (id INT PRIMARY KEY, a INT);\n\n" +
+	"CREATE TABLE t2 (id INT);\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE FUNCTION f_ansi() RETURNS INT READS SQL DATA RETURN (SELECT COUNT(\"id\") FROM \"t\");\n\n" +
+	"SET sql_mode = 'ANSI'; CREATE PROCEDURE p_ansi() BEGIN SELECT \"id\" || 'x' FROM \"t\"; END;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE PROCEDURE p_gone() SELECT \"id\" FROM \"t\";\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE PROCEDURE p_switch() SELECT \"id\" FROM \"t\";\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE TRIGGER tr_ansi BEFORE INSERT ON t FOR EACH ROW BEGIN INSERT INTO \"t2\"(\"id\") VALUES (NEW.\"id\"); END;\n\n" +
+	"SET sql_mode = DEFAULT; CREATE TRIGGER tr_plain BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_ansi SET NEW.a = 1;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE TRIGGER tr_mode BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = 2;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE EVENT ev_ansi ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE DO DELETE FROM \"t\" WHERE \"id\" < 0;\n\n" +
+	"SET sql_mode = DEFAULT; CREATE VIEW v AS SELECT f_ansi() AS n;"
+
+const ansiQuotesTo = "CREATE TABLE t (id INT PRIMARY KEY, a INT);\n\n" +
+	"CREATE TABLE t2 (id INT);\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE FUNCTION f_ansi() RETURNS INT READS SQL DATA RETURN (SELECT COUNT(\"a\") FROM \"t\");\n\n" +
+	"SET sql_mode = 'ANSI'; CREATE PROCEDURE p_ansi() BEGIN SELECT \"id\" || 'x' FROM \"t\"; END;\n\n" +
+	"SET sql_mode = DEFAULT; CREATE PROCEDURE p_switch() SELECT \"id\" FROM t;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE PROCEDURE p_new() SELECT \"id\" FROM \"t2\";\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE TRIGGER tr_ansi BEFORE INSERT ON t FOR EACH ROW BEGIN INSERT INTO \"t2\"(\"id\") VALUES (NEW.\"id\" + 1); END;\n\n" +
+	"SET sql_mode = DEFAULT; CREATE TRIGGER tr_plain BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_ansi SET NEW.a = 1;\n\n" +
+	"SET sql_mode = DEFAULT; CREATE TRIGGER tr_mode BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = 2;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE TRIGGER tr_new AFTER DELETE ON t FOR EACH ROW DELETE FROM \"t2\" WHERE \"id\" = OLD.\"id\";\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE EVENT ev_ansi ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE DO DELETE FROM \"t\" WHERE \"id\" < 1;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE EVENT ev_new ON SCHEDULE EVERY 1 HOUR STARTS '2030-01-01 00:00:00' DISABLE DO DELETE FROM \"t2\";\n\n" +
+	"SET sql_mode = DEFAULT; CREATE VIEW v AS SELECT f_ansi() AS n;"
+
+// TestANSIQuotesProgramsMigrate migrates a database whose routines, triggers and events are
+// written under ANSI_QUOTES, by their synced snapshots and declaratively by their SDL, holds the
+// synced schema to plan nothing against its own SDL, and restores it from its dump.
+func TestANSIQuotesProgramsMigrate(t *testing.T) {
+	const dbName = "omni_ansi_quotes_programs"
+	for _, role := range []string{testcontainer.Default, testcontainer.MySQL84} {
+		t.Run(role, func(t *testing.T) {
+			ctx := context.Background()
+			d := openTestDriver(t, role, dbName)
+			reset := func(script string) *metadatapb.DatabaseSchemaMetadata {
+				t.Helper()
+				for _, stmt := range []string{"SET sql_mode = DEFAULT", "DROP DATABASE " + dbName, "CREATE DATABASE " + dbName, "USE " + dbName} {
+					if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+						t.Fatal(err)
+					}
+				}
+				execCorpus(t, d.db, script)
+				if _, err := d.db.ExecContext(ctx, "SET sql_mode = DEFAULT"); err != nil {
+					t.Fatal(err)
+				}
+				meta, err := d.SyncDatabase(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return meta
+			}
+			sdl := func(meta *metadatapb.DatabaseSchemaMetadata) string {
+				t.Helper()
+				text, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return text
+			}
+			files := func(meta *metadatapb.DatabaseSchemaMetadata) string {
+				t.Helper()
+				defs, err := catalog.MultiFileDefinition(meta)
+				if err != nil {
+					t.Fatal(err)
+				}
+				slices.SortFunc(defs, func(a, b catalog.DefinitionFile) int { return strings.Compare(a.Name, b.Name) })
+				var contents []string
+				for _, def := range defs {
+					contents = append(contents, def.Content)
+				}
+				return strings.Join(contents, "\n")
+			}
+			declarative := func(current *metadatapb.DatabaseSchemaMetadata, target string) string {
+				t.Helper()
+				plan, err := mysqlanalysis.Engine.SDLMigration(ctx, analysis.SDLMigrationRequest{
+					Source:  sdl(current),
+					Target:  target,
+					Current: &analysis.Database{Name: dbName, Metadata: current},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return plan
+			}
+			fromSnapshots := func(current, target *metadatapb.DatabaseSchemaMetadata) string {
+				t.Helper()
+				plan, err := mysqlanalysis.Engine.MetadataMigration(ctx, analysis.MetadataMigrationRequest{
+					From: &analysis.Database{Name: dbName, Metadata: current},
+					To:   &analysis.Database{Name: dbName, Metadata: target},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return plan
+			}
+
+			target := reset(ansiQuotesTo)
+			if plan := declarative(target, sdl(target)); plan != "" {
+				t.Errorf("the synced schema plans against its SDL:\n%s", plan)
+			}
+			if plan := declarative(target, files(target)); plan != "" {
+				t.Errorf("the synced schema plans against its SDL files:\n%s", plan)
+			}
+			for _, name := range []string{"snapshots", "sdl", "files"} {
+				current := reset(ansiQuotesFrom)
+				var plan string
+				switch name {
+				case "snapshots":
+					plan = fromSnapshots(current, target)
+				case "sdl":
+					plan = declarative(current, sdl(target))
+				default:
+					plan = declarative(current, files(target))
+				}
+				if _, err := d.Execute(ctx, plan, driver.ExecuteOptions{Transaction: driver.AutoCommit}); err != nil {
+					t.Fatalf("%s: applying the migration: %v\n%s", name, err, plan)
+				}
+				migrated, err := d.SyncDatabase(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if diff := restoreDiff(target, migrated); diff != "" {
+					t.Errorf("%s: migrated database differs from target (-target +migrated):\n%s\nplan:\n%s", name, diff, plan)
+				}
+			}
+
+			source := reset(ansiQuotesFrom)
+			var dump strings.Builder
+			if err := d.Dump(ctx, &dump, source); err != nil {
+				t.Fatal(err)
+			}
+			reset("")
+			for _, stmt := range append(splitLikeMySQLClient(dump.String()), "SET sql_mode = DEFAULT") {
+				if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+					t.Fatalf("restoring the dump: %s: %v", stmt, err)
+				}
+			}
+			restored, err := d.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("restored database differs from source (-source +restored):\n%s", diff)
+			}
+		})
+	}
+}

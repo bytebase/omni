@@ -47,7 +47,7 @@ func diffEvents(from, to *Catalog, n *Normalizer) []EventDiffEntry {
 		}
 		if eventCanonicalKey(fromEvent, n) != eventCanonicalKey(toEvent, n) ||
 			fromEvent.HasSessionContext && toEvent.HasSessionContext &&
-				(!sameSQLMode(fromEvent.SQLMode, toEvent.SQLMode) || !strings.EqualFold(strings.TrimSpace(fromEvent.TimeZone), strings.TrimSpace(toEvent.TimeZone))) {
+				(!sameSQLMode(fromEvent.SQLMode, toEvent.SQLMode) || !sameTimeZone(fromEvent.TimeZone, toEvent.TimeZone)) {
 			result = append(result, EventDiffEntry{
 				Action:   DiffModify,
 				Database: key.db,
@@ -98,6 +98,9 @@ type eventKey struct {
 // eventCanonicalKey returns the comparison key of an event: schedule, ON
 // COMPLETION, status, comment and body. The definer is left out.
 func eventCanonicalKey(e *Event, n *Normalizer) string {
+	if e.Definition != "" {
+		return encodeKeyFields("text", e.Definition)
+	}
 	return encodeKeyFields(
 		"schedule", canonicalizeSchedule(e.Schedule),
 		"oncompletion", canonicalOnCompletion(e.OnCompletion),
@@ -105,6 +108,13 @@ func eventCanonicalKey(e *Event, n *Normalizer) string {
 		"comment", n.CanonicalComment(e.Comment),
 		"body", trimSQLSpace(e.Body),
 	)
+}
+
+// sameTimeZone compares two events' time zones. An SDL states none, so an
+// empty one is unknown and compares equal to any.
+func sameTimeZone(a, b string) bool {
+	a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+	return a == "" || b == "" || strings.EqualFold(a, b)
 }
 
 // canonicalOnCompletion reads an unspecified ON COMPLETION as NOT PRESERVE, the

@@ -141,6 +141,10 @@ type eventKey struct {
 // is intentionally excluded (ignore-in-diff). Equal keys mean no change. This is the event analog
 // of Normalizer.CanonicalColumn.
 func eventCanonicalKey(e *Event, n *Normalizer) string {
+	if e.Definition != "" {
+		// An event held as text is compared by its text and the sql_mode it is read under.
+		return encodeKeyFields("text", e.Definition, "mode", expandSQLModeForRead(e.SQLMode))
+	}
 	return encodeKeyFields(
 		"schedule", canonicalizeSchedule(e.Schedule),
 		"oncompletion", canonicalOnCompletion(e.OnCompletion),

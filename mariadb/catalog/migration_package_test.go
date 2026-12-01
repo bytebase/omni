@@ -9,7 +9,7 @@ func TestGeneratePackageDDL(t *testing.T) {
 	const spec = "CREATE PACKAGE p FUNCTION f() RETURNS INT;\nEND;\n"
 	const body = "CREATE PACKAGE BODY p FUNCTION f() RETURNS INT RETURN 1;\nEND;\n"
 	// A migration qualifies what it creates, as it does what it drops.
-	qualified := strings.NewReplacer("PACKAGE p ", "PACKAGE `app`.p ", "BODY p ", "BODY `app`.p ", "PACKAGE \"p\"", "PACKAGE `app`.\"p\"").Replace
+	qualified := strings.NewReplacer("PACKAGE p ", "PACKAGE `app`.`p` ", "BODY p ", "BODY `app`.`p` ", "PACKAGE \"p\"", "PACKAGE `app`.`p`").Replace
 	for _, tc := range []struct {
 		name, from, to, want string
 	}{

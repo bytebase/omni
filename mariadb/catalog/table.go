@@ -308,6 +308,9 @@ type Event struct {
 	CollationConnection string
 	TimeZone            string
 	HasSessionContext   bool
+	// Definition is the CREATE statement of an event held as text
+	// (text_objects.go), which then has no schedule, status or body.
+	Definition string
 }
 
 // cloneTable returns a deep copy of the table's mutable state.

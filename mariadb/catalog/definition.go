@@ -1824,8 +1824,8 @@ func stripBodyQualifier(body, dbName, functionDB string) string {
 // do not need DELIMITER wrapping, and omni's routine differ compares the body byte for
 // byte after trimming — reformatting would phantom-diff. A leading DEFINER, if one
 // somehow survives, is stripped to match omni's DEFINER-agnostic routine identity.
-// A routine whose sql_mode reads as text is framed by that sql_mode, which
-// LoadSDL follows, and the default after it.
+// A routine, trigger or event whose sql_mode reads as text is framed by that
+// sql_mode, which LoadSDL follows, and the default after it.
 func writeRoutineSDL(buf *strings.Builder, definition, sqlMode string) error {
 	if !sqlModeReadsAsText(sqlMode) {
 		sqlMode = ""
@@ -1883,11 +1883,8 @@ func writeTriggerSDL(buf *strings.Builder, tableName string, trigger *metadata.T
 	if follows != "" {
 		order = " FOLLOWS " + quoteIdent(follows)
 	}
-	if _, err := fmt.Fprintf(buf, "CREATE TRIGGER %s %s %s ON %s FOR EACH ROW%s\n%s;\n\n",
-		quoteIdent(trigger.Name), trigger.Timing, trigger.Event, quoteIdent(tableName), order, strings.TrimSpace(trigger.Body)); err != nil {
-		return err
-	}
-	return nil
+	return writeRoutineSDL(buf, fmt.Sprintf("CREATE TRIGGER %s %s %s ON %s FOR EACH ROW%s\n%s",
+		quoteIdent(trigger.Name), trigger.Timing, trigger.Event, quoteIdent(tableName), order, strings.TrimSpace(trigger.Body)), trigger.SqlMode)
 }
 
 // sortTriggersSDL sorts a table's triggers, listed in the order they fire, by their position in
@@ -1922,14 +1919,7 @@ func sortTriggersSDL(triggers []*metadata.TriggerMetadata) map[*metadata.Trigger
 // event differ normalizes STARTS out of the canonical schedule key, so it does not
 // perturb the no-op.
 func writeEventSDL(buf *strings.Builder, event *metadata.EventMetadata) error {
-	def := strings.TrimSpace(stripLeadingDefiner(event.Definition))
-	if def == "" {
-		return nil
-	}
-	if _, err := fmt.Fprintf(buf, "%s;\n\n", def); err != nil {
-		return err
-	}
-	return nil
+	return writeRoutineSDL(buf, event.Definition, event.SqlMode)
 }
 
 // stripLeadingDefiner removes a leading `CREATE DEFINER=<account> ` clause from a

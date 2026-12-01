@@ -12,11 +12,16 @@ const oracleMode = "PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIO
 
 func TestScanCreateHeader(t *testing.T) {
 	for text, want := range map[string]createHeader{
-		"/* c */ CREATE FUNCTION \"fo\"(a INT) RETURN INT AS BEGIN RETURN a; END":               {start: 8, name: "fo", nameStart: 24},
-		"CREATE OR REPLACE DEFINER=\"a b\"@\"%\" PROCEDURE \"d\".\"p\"\"q\" AS BEGIN NULL; END": {isProcedure: true, orReplace: true, schema: "d", name: "p\"q", nameStart: 46},
-		"CREATE DEFINER = CURRENT_USER() AGGREGATE FUNCTION f() RETURNS INT BEGIN END":          {name: "f", nameStart: 51},
-		"create package if not exists `pkg` as procedure p; end":                                {isPackage: true, ifNotExists: true, name: "pkg", nameStart: 29},
-		"CREATE PACKAGE BODY body_of AS END":                                                    {isPackage: true, isBody: true, name: "body_of", nameStart: 20},
+		"/* c */ CREATE FUNCTION \"fo\"(a INT) RETURN INT AS BEGIN RETURN a; END":               {start: 8, name: "fo", nameStart: 24, nameEnd: 28},
+		"CREATE OR REPLACE DEFINER=\"a b\"@\"%\" PROCEDURE \"d\".\"p\"\"q\" AS BEGIN NULL; END": {isProcedure: true, orReplace: true, schema: "d", name: "p\"q", nameStart: 46, nameEnd: 56},
+		"CREATE DEFINER = CURRENT_USER() AGGREGATE FUNCTION f() RETURNS INT BEGIN END":          {name: "f", nameStart: 51, nameEnd: 52},
+		"create package if not exists `pkg` as procedure p; end":                                {isPackage: true, ifNotExists: true, name: "pkg", nameStart: 29, nameEnd: 34},
+		"CREATE PACKAGE BODY body_of AS END":                                                    {isPackage: true, isBody: true, name: "body_of", nameStart: 20, nameEnd: 27},
+		"CREATE EVENT IF NOT EXISTS \"ev\" ON SCHEDULE EVERY 1 DAY DO BEGIN NULL; END":          {isEvent: true, ifNotExists: true, name: "ev", nameStart: 27, nameEnd: 31},
+		"CREATE OR REPLACE TRIGGER \"tr\" BEFORE DELETE ON \"d\".\"t\" FOR EACH ROW FOLLOWS x DECLARE n INT; BEGIN NULL; END": {
+			isTrigger: true, orReplace: true, name: "tr", nameStart: 26, nameEnd: 30, timing: "BEFORE", event: "DELETE",
+			tableSchema: "d", table: "t", follows: true, orderName: "x", bodyStart: 79,
+		},
 	} {
 		if got, ok := scanCreateHeader(text); !ok || got != want {
 			t.Errorf("%s: got %+v, %v, want %+v", text, got, ok, want)
@@ -166,5 +171,39 @@ func TestLoadSDLRefusesPackageBodyWithoutSpecification(t *testing.T) {
 		if _, err := LoadSDL(sdl); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want %q", sdl, err, want)
 		}
+	}
+}
+
+// A user-written SDL may order a parsed trigger after one of sql_mode ORACLE, before the table
+// both are on.
+func TestLoadSDLHoldsOracleTriggersAndEventsAsText(t *testing.T) {
+	const sdl = dbDDL + "SET sql_mode = ORACLE;\n" +
+		"DELIMITER ;;\nCREATE TRIGGER \"tr\" BEFORE INSERT ON \"t\" FOR EACH ROW DECLARE n INT := 1; BEGIN :NEW.\"a\" := n; END;;\nDELIMITER ;\n" +
+		"CREATE EVENT \"e\" ON SCHEDULE EVERY 1 DAY DO BEGIN DELETE FROM \"t\"; END;\n" +
+		"SET sql_mode = DEFAULT;\n" +
+		"CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr SET NEW.a = 2;\n" +
+		"CREATE TABLE t (a INT);\n"
+	c, err := LoadSDL(sdl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := c.GetDatabase("app")
+	if e := db.Events["e"]; e == nil || e.Definition != "CREATE EVENT \"e\" ON SCHEDULE EVERY 1 DAY DO BEGIN DELETE FROM \"t\"; END" || e.SQLMode != "ORACLE" {
+		t.Errorf("e = %+v", e)
+	}
+	tr, tr2 := db.Triggers["tr"], db.Triggers["tr2"]
+	if tr == nil || tr.Body != "DECLARE n INT := 1; BEGIN :NEW.\"a\" := n; END" || !textTrigger(tr) {
+		t.Errorf("tr = %+v", tr)
+	}
+	if tr2 == nil || textTrigger(tr2) || tr2.Order == nil || tr2.Order.TriggerName != "tr" {
+		t.Errorf("tr2 = %+v", tr2)
+	}
+}
+
+func TestLoadSDLParsesBackslashesUnderNoBackslashEscapes(t *testing.T) {
+	// The splitter reads 'C:\' on into the next statements, which the server ends after it.
+	if _, err := LoadSDL(dbDDL + "SET sql_mode = 'ORACLE,NO_BACKSLASH_ESCAPES';\n" +
+		"CREATE PROCEDURE p AS BEGIN SELECT 'C:\\'; END;\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err == nil {
+		t.Errorf("an SDL that splits otherwise than the server loaded")
 	}
 }
