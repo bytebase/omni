@@ -26,11 +26,12 @@ func TestProgramSimulation(t *testing.T) {
 	simulate.Check(t, simulate.Suite{
 		Path:     filepath.Join("testdata", "programs", "simulate.tsv"),
 		Pins:     testcontainer.Pins,
+		PinRole:  simulateRole,
 		Fixtures: filepath.Join("testdata", "fixtures"),
 		Rows:     programRows(t),
 		MadeUp:   nil,
 		Omni:     simulationOmni,
-		Engine:   simulationEngineWithQuery(programFormsQuery),
+		Engine:   simulationEngineWithRole(simulateRole, programFormsQuery),
 	})
 }
 
@@ -40,12 +41,12 @@ func TestProgramSimulationPG18(t *testing.T) {
 	simulate.Check(t, simulate.Suite{
 		Path:     filepath.Join("testdata", "pg18", "programs", "simulate.tsv"),
 		Pins:     testcontainer.Pins,
-		PinRole:  testcontainer.PG18,
+		PinRole:  simulate18Role,
 		Fixtures: filepath.Join("testdata", "fixtures"),
 		Rows:     programRows(t),
 		MadeUp:   nil,
 		Omni:     simulationOmniWithVersion(PG18),
-		Engine:   simulationEngineWithRole(testcontainer.PG18, programFormsQuery),
+		Engine:   simulationEngineWithRole(simulate18Role, programFormsQuery),
 	})
 }
 

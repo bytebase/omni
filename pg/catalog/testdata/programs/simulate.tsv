@@ -1,4 +1,4 @@
-# pin: default postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12
+# pin: simulate postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12 judge:2
 # columns: omni, expected, source, fixture, rule, statement
 ok:c4aa24712a7a	ok:c4aa24712a7a	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS bigint LANGUAGE sql AS 'SELECT count(*) FROM orders WHERE customer_id = c'
 ok:9864c49839a6	ok:9864c49839a6	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS bigint LANGUAGE sql AS 'SELECT count(*) FROM orders WHERE customer_id = $1'
@@ -344,10 +344,10 @@ ok:3cf47a7b54ff	ok:3cf47a7b54ff	engine	programs@generated	program:alter-using	AL
 ok:3cf47a7b54ff	ok:3cf47a7b54ff	engine	programs@generated	program:alter-using	ALTER TABLE gen ALTER COLUMN d TYPE int USING length(d), ALTER COLUMN d DROP DEFAULT
 42804	42804	engine	programs@generated	program:alter-using	ALTER TABLE gen ALTER COLUMN d SET DEFAULT 1, ALTER COLUMN d TYPE int USING length(d)
 ok:22b921940d58	ok:22b921940d58	engine	programs@generated	program:alter-using	ALTER TABLE gen ALTER COLUMN d DROP DEFAULT, ALTER COLUMN d SET DEFAULT 2
-ok:688430c46727	ok:688430c46727	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN id TYPE bigint
-ok:4efc2588c7f0	ok:4efc2588c7f0	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN id TYPE smallint
-ok:39535d714c7b	ok:39535d714c7b	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN b TYPE bigint
-ok:ab19986696bb	ok:ab19986696bb	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN c TYPE int
+ok:c89757061424	ok:c89757061424	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN id TYPE bigint
+ok:e5e7127eda5d	ok:e5e7127eda5d	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN id TYPE smallint
+ok:e24c651cfe5b	ok:e24c651cfe5b	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN b TYPE bigint
+ok:567a0c72ef8a	ok:567a0c72ef8a	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN c TYPE int
 22023	22023	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN id TYPE numeric
 22023	22023	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN id TYPE text
-ok:688430c46727	ok:688430c46727	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN id TYPE bigint USING id * 2
+ok:c89757061424	ok:c89757061424	engine	programs@identity	program:alter-identity	ALTER TABLE ident ALTER COLUMN id TYPE bigint USING id * 2
