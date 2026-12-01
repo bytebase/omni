@@ -216,7 +216,7 @@ CREATE TABLE pui_parent (
 CREATE TABLE pui_child
     PARTITION OF pui_parent FOR VALUES FROM (0) TO (10);
 ALTER TABLE ONLY pui_child
-    ADD CONSTRAINT pui_child_key UNIQUE USING INDEX pui_child_pui_parent_key_idx;
+    ADD CONSTRAINT pui_child_key UNIQUE USING INDEX pui_child_id_bucket_key;
 `)
 	for _, stmt := range stmts {
 		if err := c.ProcessUtility(stmt); err != nil {

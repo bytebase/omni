@@ -658,6 +658,7 @@ const (
 	RTECTE                      // CTE reference
 	RTEFunction                 // function in FROM clause
 	RTETableFunc                // table function in FROM clause (e.g. XMLTABLE)
+	RTEValues                   // VALUES list
 )
 
 // RangeTableEntry represents an entry in the query's range table.
@@ -693,6 +694,7 @@ type RangeTableEntry struct {
 	FuncExprs      []AnalyzedExpr      // for RTEFunction: function call expressions
 	Ordinality     bool                // for RTEFunction: WITH ORDINALITY
 	TableFunc      *TableFuncQ         // for RTETableFunc: XMLTABLE definition
+	ValuesLists    [][]AnalyzedExpr    // for RTEValues: the rows
 	Tablesample    *TablesampleClauseQ // for RTERelation: TABLESAMPLE clause
 	// FuncColCounts holds, for RTEFunction, how many of ColNames each of
 	// FuncExprs produces, in order; an ORDINALITY column follows them all.

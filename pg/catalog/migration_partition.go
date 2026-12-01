@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -32,23 +33,35 @@ func generatePartitionDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				continue
 			}
 
-			// RelKind changed between table types (e.g., regular 'r' → partitioned 'p').
-			// PG does not support ALTER TABLE to change RelKind. We must
-			// DROP + CREATE the table with a warning about data loss.
-			// Only handle table-type RelKinds; view/matview changes are handled by generateViewDDL.
+			// A table whose kind or partition key changes is dropped and created
+			// again, with a warning about data loss; the partitions it keeps
+			// are detached first and attached again. View/matview changes are
+			// handled by generateViewDDL.
 			fromIsTable := entry.From.RelKind == 'r' || entry.From.RelKind == 'p'
 			toIsTable := entry.To.RelKind == 'r' || entry.To.RelKind == 'p'
-			// tableRebuilt says the same for the other generators.
-			if fromIsTable && toIsTable && entry.From.RelKind != entry.To.RelKind {
-				ops = append(ops, buildTableRecreateOps(from, to, diff, entry,
-					fmt.Sprintf("converting table from relkind '%c' to '%c'", entry.From.RelKind, entry.To.RelKind))...)
+			if tableRebuilt(from, to, entry.From, entry.To) {
+				reason := fmt.Sprintf("converting table from relkind '%c' to '%c'", entry.From.RelKind, entry.To.RelKind)
+				if entry.From.RelKind == entry.To.RelKind {
+					reason = "changing its partition key"
+				}
+				ops = append(ops, buildTableRecreateOps(from, to, diff, entry, reason)...)
+				ops = append(ops, reattachKeptPartitions(from, to, entry)...)
+				// A partition is detached before the drop, which would take the
+				// foreign keys referencing its parent, and attached again once
+				// the plan has created everything on it.
+				for _, op := range generatePartitionAttachmentOps(from, to, entry) {
+					if op.Phase == PhaseMain {
+						op.Phase = PhasePost
+					}
+					ops = append(ops, op)
+				}
 				continue
 			}
 
 			// Partition attach/detach/reattach: generate ALTER TABLE ... DETACH/ATTACH
 			// PARTITION rather than dropping and recreating the table.
 			if fromIsTable && toIsTable && (isPartitionRelation(entry.From) || isPartitionRelation(entry.To)) {
-				if !inhParentsEqual(from, to, entry.From.InhParents, entry.To.InhParents) || !partitionBoundEqual(entry.From.PartitionBound, entry.To.PartitionBound) {
+				if (!inhParentsEqual(from, to, entry.From.InhParents, entry.To.InhParents) || !partitionBoundEqual(entry.From.PartitionBound, entry.To.PartitionBound)) && !partitionParentRebuilt(from, to, entry.From, entry.To) {
 					ops = append(ops, generatePartitionAttachmentOps(from, to, entry)...)
 				}
 			} else if fromIsTable && toIsTable && !inhParentsEqual(from, to, entry.From.InhParents, entry.To.InhParents) {
@@ -115,7 +128,7 @@ func generatePartitionDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			serverChanged := entry.From.ForeignServer != entry.To.ForeignServer && renamedServers[entry.From.ForeignServer] != entry.To.ForeignServer
 			ftRebuilt := serverChanged || rebuiltServers[entry.From.ForeignServer]
 			if ftRebuilt {
-				if entry.To.PartitionOf != 0 {
+				if entry.To.PartitionOf != 0 && !partitionParentRebuilt(from, to, entry.From, entry.To) {
 					if op, ok := buildForeignTableAttachOp(to, entry.SchemaName, entry.Name, entry.To); ok {
 						ops = append(ops, op)
 					}
@@ -123,7 +136,8 @@ func generatePartitionDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				continue
 			}
 			if (isPartitionRelation(entry.From) || isPartitionRelation(entry.To)) &&
-				(!inhParentsEqual(from, to, entry.From.InhParents, entry.To.InhParents) || !partitionBoundEqual(entry.From.PartitionBound, entry.To.PartitionBound)) {
+				(!inhParentsEqual(from, to, entry.From.InhParents, entry.To.InhParents) || !partitionBoundEqual(entry.From.PartitionBound, entry.To.PartitionBound)) &&
+				!partitionParentRebuilt(from, to, entry.From, entry.To) {
 				ops = append(ops, generatePartitionAttachmentOps(from, to, entry)...)
 			}
 		}
@@ -239,11 +253,89 @@ func buildForeignTableAttachOp(to *Catalog, schemaName, relName string, rel *Rel
 }
 
 // tableRebuilt reports whether the plan drops and recreates a table: its kind
-// changes between plain and partitioned, which ALTER TABLE cannot do.
+// changes between plain and partitioned, or its partition key changes, which
+// ALTER TABLE cannot do.
 func tableRebuilt(from, to *Catalog, fromRel, toRel *Relation) bool {
 	fromIsTable := fromRel.RelKind == 'r' || fromRel.RelKind == 'p'
 	toIsTable := toRel.RelKind == 'r' || toRel.RelKind == 'p'
-	return fromIsTable && toIsTable && fromRel.RelKind != toRel.RelKind
+	if !fromIsTable || !toIsTable {
+		return false
+	}
+	return fromRel.RelKind != toRel.RelKind || fromRel.RelKind == 'p' && !partitionKeyEqual(fromRel, toRel)
+}
+
+// partitionKeyEqual compares two partition keys by column name, since a
+// dropped column leaves the key's attribute numbers behind.
+func partitionKeyEqual(a, b *Relation) bool {
+	x, y := a.PartitionInfo, b.PartitionInfo
+	if x == nil || y == nil {
+		return x == y
+	}
+	if x.Strategy != y.Strategy || len(x.KeyAttNums) != len(y.KeyAttNums) || !slices.Equal(x.KeyExprs, y.KeyExprs) {
+		return false
+	}
+	for i := range x.KeyAttNums {
+		if (x.KeyAttNums[i] == 0) != (y.KeyAttNums[i] == 0) || x.KeyAttNums[i] != 0 && resolveAttNum(a, x.KeyAttNums[i]) != resolveAttNum(b, y.KeyAttNums[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// partitionParentRebuilt reports whether a partition stays in a parent the
+// plan rebuilds, which detaches and attaches it again.
+func partitionParentRebuilt(from, to *Catalog, fromRel, toRel *Relation) bool {
+	if fromRel.PartitionOf == 0 || toRel.PartitionOf == 0 {
+		return false
+	}
+	fromParent, toParent := from.GetRelationByOID(fromRel.PartitionOf), to.GetRelationByOID(toRel.PartitionOf)
+	return fromParent != nil && toParent != nil && fromParent.Schema != nil && toParent.Schema != nil &&
+		fromParent.Schema.Name == toParent.Schema.Name && fromParent.Name == toParent.Name &&
+		tableRebuilt(from, to, fromParent, toParent)
+}
+
+// reattachKeptPartitions detaches the partitions a rebuilt table keeps before
+// it is dropped, and attaches them again with their target bounds once it is
+// created with its indexes, which the attach then adopts.
+func reattachKeptPartitions(from, to *Catalog, entry RelationDiffEntry) []MigrationOp {
+	var ops []MigrationOp
+	for _, rel := range sortedPartitionsOf(from, entry.From.OID) {
+		if rel.Schema == nil {
+			continue
+		}
+		kept := to.GetRelation(rel.Schema.Name, rel.Name)
+		// A partition rebuilt itself is attached again by its own rebuild.
+		if kept == nil || kept.PartitionOf != entry.To.OID || (kept.RelKind != 'r' && kept.RelKind != 'p' && kept.RelKind != 'f') || tableRebuilt(from, to, rel, kept) {
+			continue
+		}
+		for _, op := range generatePartitionAttachmentOps(from, to, RelationDiffEntry{SchemaName: rel.Schema.Name, Name: rel.Name, From: rel, To: kept}) {
+			if op.Phase == PhaseMain {
+				op.Priority = PriorityTrigger
+			}
+			ops = append(ops, op)
+		}
+	}
+	return ops
+}
+
+// sortedPartitionsOf returns the partitions of the table with OID parent, by
+// schema and name.
+func sortedPartitionsOf(c *Catalog, parent uint32) []*Relation {
+	var rels []*Relation
+	for _, s := range c.UserSchemas() {
+		for _, rel := range s.Relations {
+			if rel.PartitionOf == parent {
+				rels = append(rels, rel)
+			}
+		}
+	}
+	sort.Slice(rels, func(i, j int) bool {
+		if rels[i].Schema.Name != rels[j].Schema.Name {
+			return rels[i].Schema.Name < rels[j].Schema.Name
+		}
+		return rels[i].Name < rels[j].Name
+	})
+	return rels
 }
 
 func generateTableInheritOps(from, to *Catalog, entry RelationDiffEntry) []MigrationOp {

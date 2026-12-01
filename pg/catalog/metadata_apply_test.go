@@ -1286,7 +1286,7 @@ func TestApplyDiffToMetadataRound8Fixes(t *testing.T) {
 							Type:  metadatapb.TablePartitionMetadata_RANGE,
 							Value: "FOR VALUES FROM (1) TO (10)",
 							Indexes: []*metadatapb.IndexMetadata{{
-								Name:              "events_p1_events_id_idx_idx",
+								Name:              "events_p1_id_idx",
 								Type:              "btree",
 								Expressions:       []string{"id"},
 								ParentIndexSchema: "public",

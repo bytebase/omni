@@ -12,6 +12,7 @@ import (
 func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	var ops, renameOps, attachOps []MigrationOp
 	attaching := make(map[uint32]bool) // to-catalog OIDs of indexes created to be attached
+	created := createdIndexes(from, to, diff)
 
 	for _, relEntry := range diff.Relations {
 		switch relEntry.Action {
@@ -22,9 +23,15 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				indexes := to.IndexesOf(relEntry.To.OID)
 				for _, idx := range indexes {
 					if idx.ParentIndexOID != 0 {
-						continue // managed by the parent's index
-					}
-					if idx.ConstraintOID != 0 {
+						// A new partition copies the indexes its parent has when it is
+						// created; one whose parent index this migration creates after
+						// the partition is created here and attached.
+						if idx.ConstraintOID != 0 || !created[idx.ParentIndexOID] {
+							continue
+						}
+						attachOps = append(attachOps, attachIndexOp(to, relEntry.SchemaName, idx))
+						attaching[idx.OID] = true
+					} else if idx.ConstraintOID != 0 {
 						renameOps = append(renameOps, buildIndexColumnRenameOps(relEntry.SchemaName, idx, defaultIndexColumnNames(to, idx), effectiveIndexColumnNames(to, idx))...)
 						continue // index creation managed by constraint DDL
 					}
@@ -186,8 +193,17 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 
 	// Sort for determinism: drops before creates, then by schema + name.
 	// A partition's index to be attached is created before the parent's
-	// index, whose CREATE INDEX then adopts it instead of making one under a
-	// name of its own.
+	// index, deepest partition first, so each CREATE INDEX adopts its
+	// partitions' indexes instead of making ones under names of their own.
+	depth := func(op MigrationOp) int {
+		n := 0
+		if attaching[op.ObjOID] {
+			for idx := to.indexes[op.ObjOID]; idx != nil && idx.ParentIndexOID != 0; idx = to.indexes[idx.ParentIndexOID] {
+				n++
+			}
+		}
+		return n
+	}
 	sort.SliceStable(ops, func(i, j int) bool {
 		// Drops before creates.
 		iDrop := ops[i].Type == OpDropIndex
@@ -195,8 +211,8 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 		if iDrop != jDrop {
 			return iDrop
 		}
-		if iChild, jChild := attaching[ops[i].ObjOID], attaching[ops[j].ObjOID]; iChild != jChild {
-			return iChild
+		if iDepth, jDepth := depth(ops[i]), depth(ops[j]); iDepth != jDepth {
+			return iDepth > jDepth
 		}
 		if ops[i].SchemaName != ops[j].SchemaName {
 			return ops[i].SchemaName < ops[j].SchemaName
@@ -311,7 +327,57 @@ func buildIndexColumnRenameOps(schemaName string, idx *Index, fromNames, toNames
 	return ops
 }
 
-// attachIndexOp attaches a partition's index to its parent's.
+// createdIndexes returns the to-catalog OIDs of the standalone indexes the
+// migration creates, on tables it keeps, creates or rebuilds, including those
+// created to be attached to such an index.
+func createdIndexes(from, to *Catalog, diff *SchemaDiff) map[uint32]bool {
+	created := make(map[uint32]bool)
+	var newRels []*Relation
+	for _, relEntry := range diff.Relations {
+		switch relEntry.Action {
+		case DiffAdd:
+			if relEntry.To != nil {
+				newRels = append(newRels, relEntry.To)
+			}
+		case DiffModify:
+			if relEntry.From == nil || relEntry.To == nil {
+				continue
+			}
+			if tableRebuilt(from, to, relEntry.From, relEntry.To) {
+				newRels = append(newRels, relEntry.To)
+				continue
+			}
+			for _, idxEntry := range relEntry.Indexes {
+				switch idxEntry.Action {
+				case DiffAdd:
+					created[idxEntry.To.OID] = idxEntry.To.ConstraintOID == 0
+				case DiffModify:
+					created[idxEntry.To.OID] = idxEntry.To.ConstraintOID == 0 && idxEntry.From.ConstraintOID == 0 && indexesStructurallyChanged(from, to, idxEntry.From, idxEntry.To)
+				}
+			}
+		}
+	}
+	// A partition's index is created when its parent's is, so resolve parents
+	// first; partition trees are shallow, so repeat until nothing changes.
+	for changed := true; changed; {
+		changed = false
+		for _, rel := range newRels {
+			for _, idx := range to.IndexesOf(rel.OID) {
+				if created[idx.OID] || idx.ConstraintOID != 0 {
+					continue
+				}
+				if idx.ParentIndexOID == 0 || created[idx.ParentIndexOID] {
+					created[idx.OID] = true
+					changed = true
+				}
+			}
+		}
+	}
+	return created
+}
+
+// attachIndexOp attaches a partition's index to its parent's, once both
+// exist: its priority puts it after every index the plan creates.
 func attachIndexOp(to *Catalog, schemaName string, idx *Index) MigrationOp {
 	parent := to.indexes[idx.ParentIndexOID]
 	return MigrationOp{
@@ -323,7 +389,7 @@ func attachIndexOp(to *Catalog, schemaName string, idx *Index) MigrationOp {
 		Phase:         PhaseMain,
 		ObjType:       'i',
 		ObjOID:        idx.OID,
-		Priority:      PriorityIndex,
+		Priority:      PriorityTrigger,
 	}
 }
 
