@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -329,15 +330,19 @@ func TestEngineQuerySpansCarryTheBatchStateAcrossStatements(t *testing.T) {
 }
 
 func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
-	table := func(name, column string) *metadata.TableMetadata {
-		return &metadata.TableMetadata{Name: name, Columns: []*metadata.ColumnMetadata{{Name: column, Type: "int"}}}
+	table := func(name string, columns ...string) *metadata.TableMetadata {
+		t := &metadata.TableMetadata{Name: name}
+		for _, column := range columns {
+			t.Columns = append(t.Columns, &metadata.ColumnMetadata{Name: column, Type: "int"})
+		}
+		return t
 	}
 	databases := map[string]*metadata.DatabaseSchemaMetadata{
 		"csdb": {Name: "csdb", CaseSensitiveNames: true, Schemas: []*metadata.SchemaMetadata{
 			{Name: "dbo", Tables: []*metadata.TableMetadata{table("T", "pub"), table("t", "secret")}},
 		}},
 		"cidb": {Name: "cidb", Schemas: []*metadata.SchemaMetadata{
-			{Name: "dbo", Tables: []*metadata.TableMetadata{table("t", "secret"), table("u", "C")}, Views: []*metadata.ViewMetadata{
+			{Name: "dbo", Tables: []*metadata.TableMetadata{table("t", "secret"), table("u", "C"), table("p", "Region", "Amount", "Status")}, Views: []*metadata.ViewMetadata{
 				{Name: "v", Definition: "CREATE VIEW dbo.v AS SELECT secret AS A, secret + 1 AS B FROM dbo.t"},
 			}},
 		}},
@@ -372,6 +377,8 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 		{"csdb", "SELECT T.secret FROM cidb.DBO.T", "cidb.dbo.t.secret"},
 		{"csdb", "SELECT a FROM cidb.dbo.V", "cidb.dbo.t.secret"},
 		{"csdb", "SELECT b FROM cidb.dbo.v", "cidb.dbo.t.secret"},
+		{"csdb", "SELECT * FROM cidb.dbo.p PIVOT (SUM(amount) FOR status IN ([new])) x", "cidb.dbo.p.Region,cidb.dbo.p.Amount+cidb.dbo.p.Status"},
+		{"csdb", "SELECT * FROM cidb.dbo.p UNPIVOT (v FOR k IN (amount, status)) x", "cidb.dbo.p.Region,cidb.dbo.p.Amount+cidb.dbo.p.Status,"},
 	} {
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: tc.database, IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: tc.statement}})
 		if err != nil {
@@ -379,13 +386,16 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 		}
 		got := "not found"
 		if spans[0].NotFoundError == nil {
-			var columns []string
+			var results []string
 			for _, result := range spans[0].Results {
+				var sources []string
 				for c := range result.SourceColumns {
-					columns = append(columns, c.Database+"."+c.Schema+"."+c.Table+"."+c.Column)
+					sources = append(sources, c.Database+"."+c.Schema+"."+c.Table+"."+c.Column)
 				}
+				slices.Sort(sources)
+				results = append(results, strings.Join(sources, "+"))
 			}
-			got = strings.Join(columns, ",")
+			got = strings.Join(results, ",")
 		}
 		if got != tc.want {
 			t.Errorf("%s in %s reads %s, want %s", tc.statement, tc.database, got, tc.want)

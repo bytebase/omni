@@ -1395,11 +1395,11 @@ func (q *querySpanExtractor) resolvePivot(p *ast.PivotExpr) (tableSource, error)
 	if p.ForCol != nil {
 		refs = append(refs, p.ForCol)
 	}
-	input, read, err := q.pivotInput(p.Source, refs)
+	input, ignoreCase, read, err := q.pivotInput(p.Source, refs)
 	if err != nil {
 		return nil, err
 	}
-	cols := q.pivotGroupingColumns(input, refs)
+	cols := pivotGroupingColumns(input, ignoreCase, refs)
 	if p.InValues != nil {
 		for _, it := range p.InValues.Items {
 			ref, ok := it.(*ast.ColumnRef)
@@ -1430,12 +1430,12 @@ func (q *querySpanExtractor) resolveUnpivot(u *ast.UnpivotExpr) (tableSource, er
 			refs = append(refs, ref)
 		}
 	}
-	input, read, err := q.pivotInput(u.Source, refs)
+	input, ignoreCase, read, err := q.pivotInput(u.Source, refs)
 	if err != nil {
 		return nil, err
 	}
 	q.predicateColumns, _ = mergeColumnSet(q.predicateColumns, read)
-	cols := q.pivotGroupingColumns(input, refs)
+	cols := pivotGroupingColumns(input, ignoreCase, refs)
 	if u.ValueCol != nil {
 		cols = append(cols, QuerySpanResult{Name: u.ValueCol.Column, SourceColumns: read})
 	}
@@ -1448,14 +1448,19 @@ func (q *querySpanExtractor) resolveUnpivot(u *ast.UnpivotExpr) (tableSource, er
 // pivotInput resolves the relation PIVOT or UNPIVOT reads and the columns
 // refs name in it, which bind to that relation alone. It returns the
 // relation's columns and the sources of the named ones.
-func (q *querySpanExtractor) pivotInput(source ast.TableExpr, refs []*ast.ColumnRef) ([]QuerySpanResult, ColumnSet, error) {
+func (q *querySpanExtractor) pivotInput(source ast.TableExpr, refs []*ast.ColumnRef) ([]QuerySpanResult, []bool, ColumnSet, error) {
 	sources, err := q.extractTableSource(source)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	var input []QuerySpanResult
+	var ignoreCase []bool
 	for _, ts := range sources {
-		input = append(input, ts.GetQuerySpanResult()...)
+		columns := ts.GetQuerySpanResult()
+		input = append(input, columns...)
+		for range columns {
+			ignoreCase = append(ignoreCase, q.caseOf(ts).ignoreColumns)
+		}
 	}
 	from, outer := q.tableSourcesFrom, q.outerTableSources
 	q.tableSourcesFrom, q.outerTableSources = sources, nil
@@ -1464,18 +1469,19 @@ func (q *querySpanExtractor) pivotInput(source ast.TableExpr, refs []*ast.Column
 	for _, ref := range refs {
 		r, err := q.tsqlIsFieldSensitive(ref.Database, ref.Schema, ref.Table, ref.Column)
 		if err != nil {
-			return nil, nil, fmt.Errorf("failed to resolve column %q: %w", ref.Column, err)
+			return nil, nil, nil, fmt.Errorf("failed to resolve column %q: %w", ref.Column, err)
 		}
 		read, _ = mergeColumnSet(read, r.SourceColumns)
 	}
-	return input, read, nil
+	return input, ignoreCase, read, nil
 }
 
-// pivotGroupingColumns returns the columns of input that no ref names.
-func (q *querySpanExtractor) pivotGroupingColumns(input []QuerySpanResult, refs []*ast.ColumnRef) []QuerySpanResult {
+// pivotGroupingColumns returns the columns of input that no ref names, each
+// compared as ignoreCase says for it.
+func pivotGroupingColumns(input []QuerySpanResult, ignoreCase []bool, refs []*ast.ColumnRef) []QuerySpanResult {
 	var cols []QuerySpanResult
-	for _, c := range input {
-		if !slices.ContainsFunc(refs, func(ref *ast.ColumnRef) bool { return q.isIdentifierEqual(ref.Column, c.Name) }) {
+	for i, c := range input {
+		if !slices.ContainsFunc(refs, func(ref *ast.ColumnRef) bool { return identifierEqual(ref.Column, c.Name, ignoreCase[i]) }) {
 			cols = append(cols, c)
 		}
 	}
