@@ -851,11 +851,15 @@ func getCreateTableClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Col
 		if err := rows.Scan(&schemaName, &tableName, &statement); err != nil {
 			return nil, err
 		}
+		statement, empty := withoutEmptyFamily(statement)
 		stmts, err := crparser.Parse(statement)
 		if err != nil {
 			return nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
 		}
 		key := tableKey{Schema: schemaName, Table: tableName}
+		if empty != "" {
+			families[key] = append(families[key], &metadatapb.ColumnFamilyMetadata{Name: empty})
+		}
 		for _, stmt := range stmts {
 			create, ok := stmt.AST.(*tree.CreateTable)
 			if !ok {
@@ -883,6 +887,52 @@ func getCreateTableClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Col
 		}
 	}
 	return families, rows.Err()
+}
+
+// emptyFamily matches the clause SHOW CREATE states for a table's first
+// family once it has lost its last column, which CockroachDB keeps but does not
+// parse: FAMILY f0 (). Only the first family outlives its columns.
+var emptyFamily = regexp.MustCompile(`,\n\tFAMILY ("(?:[^"]|"")*"|[^\s"(]+) \(\)`)
+
+// withoutEmptyFamily returns a SHOW CREATE TABLE answer without its empty
+// family's clause, and that family's name.
+func withoutEmptyFamily(statement string) (string, string) {
+	var match []int
+	for _, m := range emptyFamily.FindAllStringSubmatchIndex(statement, -1) {
+		if unquoted(statement, m[0]) {
+			match = m
+			break
+		}
+	}
+	if match == nil {
+		return statement, ""
+	}
+	name := statement[match[2]:match[3]]
+	if unquoted, ok := strings.CutPrefix(name, `"`); ok {
+		name = strings.ReplaceAll(strings.TrimSuffix(unquoted, `"`), `""`, `"`)
+	}
+	return statement[:match[0]] + statement[match[1]:], name
+}
+
+// unquoted reports whether offset end of sql lies outside a quoted identifier
+// and a string literal, as SHOW CREATE writes them: 'x', e'x' with backslash
+// escapes, and "x".
+func unquoted(sql string, end int) bool {
+	var quote byte
+	escapes := false
+	for i := 0; i < end; i++ {
+		c := sql[i]
+		switch {
+		case quote == 0 && (c == '"' || c == '\''):
+			quote = c
+			escapes = c == '\'' && i > 0 && (sql[i-1] == 'e' || sql[i-1] == 'E')
+		case quote != 0 && escapes && c == '\\':
+			i++
+		case c == quote:
+			quote = 0
+		}
+	}
+	return quote == 0
 }
 
 var listMaterializedViewQuery = `

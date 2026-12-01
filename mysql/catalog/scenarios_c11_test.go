@@ -1,8 +1,13 @@
 package catalog
 
 import (
+	"errors"
 	"strings"
 	"testing"
+
+	gomysql "github.com/go-sql-driver/mysql"
+
+	mysqlparser "github.com/bytebase/omni/mysql/parser"
 )
 
 // TestScenario_C11 covers Section C11 "Trigger defaults" from
@@ -242,14 +247,25 @@ CREATE TRIGGER t_del BEFORE DELETE ON t FOR EACH ROW SET @x = OLD.a;
 CREATE TRIGGER t_upd BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = OLD.a + 1;`
 		runOnBoth(t, mc, c, legal)
 
+		// The parser refuses each illegal body with the server's code and message.
+		sameRefusal := func(oracle, omni error) {
+			t.Helper()
+			var me *gomysql.MySQLError
+			var pe *mysqlparser.ParseError
+			if !errors.As(oracle, &me) || !errors.As(omni, &pe) || pe.Code != int(me.Number) || pe.Message != me.Message {
+				t.Errorf("omni answered %v, MySQL %v", omni, oracle)
+			}
+		}
+
 		// Illegal: OLD inside an INSERT trigger -> ER_TRG_NO_SUCH_ROW_IN_TRG.
 		badOldInInsert := `CREATE TRIGGER bad1 AFTER INSERT ON t FOR EACH ROW SET @x = OLD.a`
 		_, oErr1 := mc.db.ExecContext(mc.ctx, badOldInInsert)
 		if oErr1 == nil {
 			t.Errorf("oracle: expected rejection of OLD.a in INSERT trigger, got nil")
 		}
-		omniErr1, _ := c11OmniExec(c, badOldInInsert+";")
+		omniErr1, omniErr1Text := c11OmniExec(c, badOldInInsert+";")
 		assertBoolEq(t, "omni rejects OLD.* in INSERT trigger body", omniErr1, true)
+		sameRefusal(oErr1, omniErr1Text)
 
 		// Illegal: NEW inside a DELETE trigger -> ER_TRG_NO_SUCH_ROW_IN_TRG.
 		badNewInDelete := `CREATE TRIGGER bad2 AFTER DELETE ON t FOR EACH ROW SET @x = NEW.a`
@@ -257,8 +273,9 @@ CREATE TRIGGER t_upd BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = OLD.a + 1;`
 		if oErr2 == nil {
 			t.Errorf("oracle: expected rejection of NEW.a in DELETE trigger, got nil")
 		}
-		omniErr2, _ := c11OmniExec(c, badNewInDelete+";")
+		omniErr2, omniErr2Text := c11OmniExec(c, badNewInDelete+";")
 		assertBoolEq(t, "omni rejects NEW.* in DELETE trigger body", omniErr2, true)
+		sameRefusal(oErr2, omniErr2Text)
 
 		// Illegal: SET NEW.a in AFTER INSERT — NEW is read-only after the row
 		// is written.
@@ -267,8 +284,9 @@ CREATE TRIGGER t_upd BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = OLD.a + 1;`
 		if oErr3 == nil {
 			t.Errorf("oracle: expected rejection of SET NEW.a in AFTER INSERT trigger, got nil")
 		}
-		omniErr3, _ := c11OmniExec(c, badAfterAssign+";")
+		omniErr3, omniErr3Text := c11OmniExec(c, badAfterAssign+";")
 		assertBoolEq(t, "omni rejects writes to NEW.* in AFTER trigger", omniErr3, true)
+		sameRefusal(oErr3, omniErr3Text)
 
 		// Sanity: legal triggers landed in omni and oracle.
 		db := c.GetDatabase("testdb")

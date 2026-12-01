@@ -948,6 +948,11 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			onUpdatePhase = phaseLateColumns
 		}
 		if oldColumn == nil {
+			// v25.2.3 cannot fill an identity for the rows already there
+			// (0A000), and the rows have no value of their own to keep.
+			if column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+				return fmt.Errorf("column %s.%s.%s adds an identity to an existing table, which CockroachDB cannot do once the table holds rows", schema, new.Name, column.Name)
+			}
 			var buf strings.Builder
 			added := column
 			if onUpdatePhase == phaseLateColumns {
@@ -958,9 +963,6 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			if !d.callsRoutine(column.Default) && !newIdentity {
 				d.r.writeColumnDefinition(&buf, schema, new.Name, added)
 				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
-				if sequence := identitySequence(d.to, schema, new.Name, column); sequence != nil {
-					d.addIdentitySequence(schema, new.Name, column.Name, sequence)
-				}
 				continue
 			}
 			// CockroachDB takes no routine in an ADD COLUMN default, and a new

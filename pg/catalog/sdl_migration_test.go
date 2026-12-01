@@ -492,3 +492,33 @@ CREATE TABLE archive.child (id integer PRIMARY KEY, parent_id integer REFERENCES
 		}
 	})
 }
+
+// TestBuildSDLMigrationPlan_SequenceArgumentInBody compares a SQL-standard
+// body as PostgreSQL 17 stores it: nextval('public.s') and nextval('s') both
+// read back from pg_get_functiondef as nextval('s'::regclass).
+func TestBuildSDLMigrationPlan_SequenceArgumentInBody(t *testing.T) {
+	synced := `CREATE SEQUENCE public.s;
+CREATE SCHEMA sc;
+CREATE SEQUENCE sc.s2;
+CREATE FUNCTION public.f() RETURNS bigint LANGUAGE sql
+BEGIN ATOMIC
+ SELECT nextval('s'::regclass) AS nextval;
+ SELECT currval('sc.s2'::regclass) AS currval;
+END;`
+	for _, body := range []string{
+		"SELECT nextval('s'); SELECT currval('sc.s2');",
+		"SELECT nextval('public.s'); SELECT currval('sc.s2'::regclass);",
+	} {
+		target := `CREATE SEQUENCE public.s;
+CREATE SCHEMA sc;
+CREATE SEQUENCE sc.s2;
+CREATE FUNCTION public.f() RETURNS bigint LANGUAGE sql BEGIN ATOMIC ` + body + ` END;`
+		plan, err := BuildSDLMigrationPlan(synced, target, SDLMigrationOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if plan != nil {
+			t.Errorf("%s: unexpected migration:\n%s", body, plan.SQL())
+		}
+	}
+}

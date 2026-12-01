@@ -104,7 +104,7 @@ const (
 	// policy is 8238, a policy a statement names and the catalog does not
 	// have is 8239 ("Unknown placement policy '<name>'"), and DROP of one a
 	// database or table still references is 8241 ("Placement policy '<name>'
-	// is still in use by <ref>"). 8240 is TiDB's placement-rule check, which
+	// is still in use"). 8240 is TiDB's placement-rule check, which
 	// no catalog path answers.
 	ErrPlacementPolicyExists  = 8238
 	ErrPlacementPolicyMissing = 8239
@@ -418,9 +418,9 @@ func errRangeNameNotSupported() error {
 		Message: "range name is not supported"}
 }
 
-func errPlacementPolicyInUse(name, ref string) error {
+func errPlacementPolicyInUse(name string) error {
 	return &Error{Code: ErrPlacementPolicyInUse, SQLState: sqlState(ErrPlacementPolicyInUse),
-		Message: fmt.Sprintf("Placement policy '%s' is still in use by %s", name, ref)}
+		Message: fmt.Sprintf("Placement policy '%s' is still in use", name)}
 }
 
 func errNoDatabaseSelected() error {

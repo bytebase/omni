@@ -302,12 +302,13 @@ func (p *Parser) inputText(start, end int) string {
 type ParseError struct {
 	Message  string
 	Position int
-	// Code is the error number MySQL answers with where the refusal is a name
-	// it looks up while it parses and does not find, rather than a syntax
-	// error: 1273 for a collation no server of the pin has. 0 is a syntax
-	// error, which the server answers with 1064. A caller that reports the
-	// server's code reads this field. compat.tsv's judge counts these answers
-	// as parsed, and mysql/parser's omniVerdict reads them the same way.
+	// Code is the error number MySQL answers with where the refusal is not a
+	// syntax error: a name it looks up while it parses and does not find, as
+	// 1273 for a collation no server of the pin has, or a rule a trigger's or
+	// function's body breaks, as 1362 for SET NEW in an AFTER trigger. 0 is a
+	// syntax error, which the server answers with 1064. A caller that reports
+	// the server's code reads this field. compat.tsv's judge counts a lookup's
+	// answer as parsed, and mysql/parser's omniVerdict reads it the same way.
 	Code        int
 	Line        int    // 1-based line number
 	Column      int    // 1-based column number

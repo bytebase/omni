@@ -79,6 +79,10 @@ CREATE PROCEDURE app.touch_orders() LANGUAGE SQL AS $$ UPDATE app.orders SET amo
 CREATE MATERIALIZED VIEW app.order_totals AS
     SELECT customer_id, sum(amount) AS total FROM app.orders GROUP BY customer_id;
 
+-- The first family outlives its last column.
+CREATE TABLE app.emptied (id INT8, gone STRING, kept STRING, FAMILY "First" (gone), FAMILY rest (id, kept), PRIMARY KEY (id));
+ALTER TABLE app.emptied DROP COLUMN gone;
+
 INSERT INTO app.customer (id, alt_id, email, name, mood, balance, ratio, small, created) VALUES
     (1, 11, 'one@example.com', 'one', 'happy', 10.50, 1.5, 1, '2024-01-01 00:00:00+00'),
     (2, 12, 'two@example.com', 'two', 'sad', 20.25, 2.5, 2, '2024-01-02 00:00:00+00');
