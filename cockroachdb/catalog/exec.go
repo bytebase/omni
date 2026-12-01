@@ -3484,7 +3484,14 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 				if !owned(sequence) {
 					continue
 				}
-				if len(c.sequenceUsers(schema, sequence.Name)) > 0 {
+				// A default or an ON UPDATE that calls it holds it.
+				onUpdate := false
+				c.eachTable(func(_ *metadatapb.SchemaMetadata, t *metadatapb.TableMetadata) {
+					for _, column := range t.Columns {
+						onUpdate = onUpdate || slices.Contains(usedSequences(column.OnUpdate), schema+"."+sequence.Name)
+					}
+				})
+				if onUpdate || len(c.sequenceUsers(schema, sequence.Name)) > 0 {
 					return refuse(codeDependentObjects, "cannot drop table %s because other objects depend on it", table.Name)
 				}
 				if err := c.viewSequenceUser(schema, sequence.Name, relSequence); err != nil {
