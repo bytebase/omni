@@ -2991,3 +2991,45 @@ func TestWalkThroughAppliesStorageAndDeferral(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, Diff(after, reloaded).IsEmpty(), "%+v", Diff(after, reloaded))
 }
+
+func TestWalkThroughRenameKeepsStorageParameters(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "s",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Position: 1, Type: "integer", Nullable: true}}},
+			{
+				Name:    "p",
+				Columns: []*metadatapb.ColumnMetadata{{Name: "id", Position: 1, Type: "integer", Nullable: true}},
+				Partitions: []*metadatapb.TablePartitionMetadata{{
+					Name: "p_1", Type: metadatapb.TablePartitionMetadata_RANGE, Expression: "RANGE (id)", Value: "FOR VALUES FROM (0) TO (10)",
+				}},
+			},
+		},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`
+		ALTER TABLE s.t SET (fillfactor = 70);
+		ALTER TABLE s.t RENAME TO u;
+		ALTER TABLE s.p_1 SET (fillfactor = 60);
+		ALTER TABLE s.p_1 RENAME TO p_one;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	for _, tbl := range applied.Schemas[0].Tables {
+		switch tbl.Name {
+		case "u":
+			require.Equal(t, []string{"fillfactor=70"}, tbl.StorageParameters)
+		case "p":
+			require.Equal(t, "p_one", tbl.Partitions[0].Name)
+			require.Equal(t, []string{"fillfactor=60"}, tbl.Partitions[0].StorageParameters)
+		default:
+			t.Errorf("unexpected table %q", tbl.Name)
+		}
+	}
+}

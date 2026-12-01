@@ -1880,6 +1880,7 @@ func renamePartitions(result *metadatapb.DatabaseSchemaMetadata, catBefore, catA
 			preserveCheckConstraintComments(tbl.CheckConstraints, p.CheckConstraints)
 			p.Name = add.Name
 			p.Indexes, p.CheckConstraints, p.ExcludeConstraints = tbl.Indexes, tbl.CheckConstraints, tbl.ExcludeConstraints
+			p.StorageParameters = tbl.StorageParameters
 			// A script may also have reattached it to the same parent under
 			// another bound.
 			if add.To.PartitionBound != nil && add.To.PartitionOf != 0 {
@@ -1971,6 +1972,7 @@ func renamePartitions(result *metadatapb.DatabaseSchemaMetadata, catBefore, catA
 			tbl.CheckConstraints = rebuilt.CheckConstraints
 			tbl.ExcludeConstraints = rebuilt.ExcludeConstraints
 			tbl.Triggers = rebuilt.Triggers
+			tbl.StorageParameters = rebuilt.StorageParameters
 			if len(rebuilt.Rules) > 0 || (rel.From != nil && len(rel.From.Rules) > 0) {
 				tbl.Rules = rebuilt.Rules
 			}
