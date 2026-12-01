@@ -87,7 +87,7 @@ type identity struct {
 
 // identities lists the names Diff and GenerateMigration match ignoring case.
 // Tables, views, functions, procedures and sequences share a schema's object
-// namespace.
+// namespace; types have their own.
 func identities(meta *metadata.DatabaseSchemaMetadata) []identity {
 	var ids []identity
 	add := func(kind string, path ...string) {
@@ -119,6 +119,17 @@ func identities(meta *metadata.DatabaseSchemaMetadata) []identity {
 		}
 		for _, sequence := range schema.GetSequences() {
 			add("object", s, sequence.GetName())
+		}
+		for _, userType := range schema.GetUserDefinedTypes() {
+			add("type", s, userType.GetName())
+			for _, column := range userType.GetColumns() {
+				add("type column", s, userType.GetName(), column.GetName())
+			}
+			for _, index := range userType.GetIndexes() {
+				if index.GetName() != "" {
+					add("type index", s, userType.GetName(), index.GetName())
+				}
+			}
 		}
 	}
 	return ids

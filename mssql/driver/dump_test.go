@@ -204,6 +204,16 @@ func dropScript(snapshot *metadatapb.DatabaseSchemaMetadata) string {
 			lines = append(lines, fmt.Sprintf("DROP TABLE IF EXISTS [%s].[%s];", schema.Name, table.Name))
 		}
 	}
+	// Table types go first, as their columns may be of an alias type.
+	for _, tableTypes := range []bool{true, false} {
+		for _, schema := range schemas {
+			for _, userType := range schema.UserDefinedTypes {
+				if (len(userType.Columns) > 0) == tableTypes {
+					lines = append(lines, fmt.Sprintf("DROP TYPE IF EXISTS [%s].[%s];", schema.Name, userType.Name))
+				}
+			}
+		}
+	}
 	for _, schema := range schemas {
 		if !strings.EqualFold(schema.Name, "dbo") {
 			lines = append(lines, fmt.Sprintf("DROP SCHEMA IF EXISTS [%s];", schema.Name))

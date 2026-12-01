@@ -379,7 +379,7 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 		continueOnError = opts.ContinueOnError
 	}
 	results := make([]ExecResult, 0, len(stmts))
-	for i := range stmts {
+	for _, i := range c.execOrder(stmts) {
 		stmt := &stmts[i]
 		result := ExecResult{Index: i, SQL: stmt.Text, Line: stmt.Start.Line}
 		if stmt.Empty() {
@@ -417,6 +417,33 @@ func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
 // syntax error: Msg 156 on a keyword, Msg 102 on anything else (measured on
 // SQL Server 2022). A desired-state script, which LoadSQL reads, need not
 // separate its views with GO.
+// execOrder runs a desired-state script's schemas and types first, alias
+// types before table types, since the script may name a type before it
+// creates it.
+func (c *Catalog) execOrder(stmts []mssql.Statement) []int {
+	order := make([]int, len(stmts))
+	for i := range order {
+		order[i] = i
+	}
+	if !c.loadingScript {
+		return order
+	}
+	rank := func(node ast.Node) int {
+		switch n := node.(type) {
+		case *ast.CreateSchemaStmt:
+			return 0
+		case *ast.CreateTypeStmt:
+			if n.TableDef == nil {
+				return 1
+			}
+			return 2
+		}
+		return 3
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return rank(stmts[a].AST) - rank(stmts[b].AST) })
+	return order
+}
+
 func (c *Catalog) viewBatchError(stmts []mssql.Statement, i int) error {
 	if _, ok := stmts[i].AST.(*ast.CreateViewStmt); !ok || c.loadingScript {
 		return nil
@@ -531,6 +558,8 @@ func (c *Catalog) execStatement(node ast.Node, source string) error {
 		c.execEnableDisableTrigger(n)
 	case *ast.CreateSynonymStmt:
 		return c.execCreateSynonym(n)
+	case *ast.CreateTypeStmt:
+		return c.execCreateType(n, source)
 	case *ast.CreatePartitionFunctionStmt:
 		if c.partitionFunctions == nil {
 			c.partitionFunctions = make(map[string]bool)
@@ -575,7 +604,7 @@ func (c *Catalog) extractColumn(n *ast.ColumnDef, table *metadata.TableMetadata,
 			column.Nullable = false
 		}
 	} else if n.DataType != nil {
-		column.Type = nodeText(n.DataType, source)
+		column.Type = c.columnTypeText(n.DataType, source)
 	}
 	if n.Identity != nil {
 		column.IsIdentity = true
@@ -585,6 +614,8 @@ func (c *Catalog) extractColumn(n *ast.ColumnDef, table *metadata.TableMetadata,
 	}
 	if n.Nullable != nil {
 		column.Nullable = !n.Nullable.NotNull
+	} else if n.Computed == nil && n.Identity == nil {
+		column.Nullable = c.aliasTypeNullable(n.DataType)
 	}
 	if n.DefaultExpr != nil {
 		column.Default = nodeText(n.DefaultExpr, source)

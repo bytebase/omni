@@ -16,10 +16,14 @@ func (e *Error) Error() string {
 const (
 	ErrSyntax                         = 102
 	ErrInvalidTableDef                = 173
+	ErrTypeNotFound                   = 218
+	ErrTypeExists                     = 219
+	ErrInvalidAliasBaseType           = 222
 	ErrInvalidColumnName              = 207
 	ErrInvalidObjectName              = 208
 	ErrUnknownType                    = 243
 	ErrSelectStarWithoutFrom          = 263
+	ErrTableTypeColumn                = 350
 	ErrCollateInvalidType             = 447
 	ErrInvalidCollation               = 448
 	ErrObjectNotFound                 = 1088
@@ -59,6 +63,7 @@ const (
 	ErrDropTableReferencedByFK        = 3726
 	ErrConstraintNotFound             = 3728
 	ErrDropSchemaNotEmpty             = 3729
+	ErrDropTypeInUse                  = 3732
 	ErrOnlineDropNonClustered         = 3745
 	ErrDropIndexClusteredOpt          = 3748
 	ErrTruncateNotFound               = 4701
@@ -92,6 +97,7 @@ const (
 	ErrNoResumableIndexOp             = 10638
 	ErrAlterTableIndexDiskTable       = 10785
 	ErrCheckConstraintWrongKind       = 11415
+	ErrSequenceDataType               = 11702
 	ErrSequenceMinGreaterThanMax      = 11703
 	ErrSequenceStartOutOfRange        = 11704
 	ErrSequenceInvalidBounds          = 11706

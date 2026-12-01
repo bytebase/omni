@@ -89,9 +89,17 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 			}
 		}
 	}
-	tableMap, err := getTables(txn, schemaNames, columnMap, indexMap, temporal)
+	checkMap, err := getChecks(txn, schemaNames)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get checks from database %q: %w", databaseName, err)
+	}
+	tableMap, err := getTables(txn, schemaNames, columnMap, indexMap, checkMap, temporal)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tables from database %q: %w", databaseName, err)
+	}
+	typeMap, err := getUserDefinedTypes(txn, schemaNames, columnMap, indexMap, checkMap)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user-defined types from database %q: %w", databaseName, err)
 	}
 	for schemaName, tables := range tableMap {
 		for _, table := range tables {
@@ -171,6 +179,8 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 			Functions:  functionMap[schemaName],
 			Procedures: procedureMap[schemaName],
 			Synonyms:   synonymMap[schemaName],
+
+			UserDefinedTypes: typeMap[schemaName],
 		})
 	}
 	return databaseMetadata, nil
@@ -348,15 +358,10 @@ func getSchemas(txn *sql.Tx) ([]string, map[string]string, error) {
 }
 
 // getTables gets all tables of a database.
-func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, temporal temporalSupport) (map[string][]*metadatapb.TableMetadata, error) {
+func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, checkMap map[tableKey][]*metadatapb.CheckConstraintMetadata, temporal temporalSupport) (map[string][]*metadatapb.TableMetadata, error) {
 	fkMap, err := getForeignKeys(txn, schemas)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get foreign keys: %w", err)
-	}
-
-	checkMap, err := getChecks(txn, schemas)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get checks: %w", err)
 	}
 
 	// Get table comments separately
@@ -526,8 +531,9 @@ func getChecks(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.CheckC
 	objectQuery := fmt.Sprintf(`
 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
 	FROM sys.objects o
-	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-	WHERE s.name in (%s) AND o.type IN ('U')
+	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+	WHERE s.name in (%s) AND o.type IN ('U', 'TT')
 	`, quoteList(schemas))
 	objectRows, err := txn.Query(objectQuery)
 	if err != nil {
@@ -852,7 +858,8 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
-		LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
 	WHERE s.name in (%s)
 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
@@ -1071,13 +1078,14 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 		ic.is_descending_key
 	FROM sys.indexes i
 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-		AND s.name in (%s) AND o.type IN ('U', 'S', 'V')
+		AND s.name in (%s) AND o.type IN ('U', 'S', 'V', 'TT')
 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
 	`, quoteList(schemas))
 	rows, err := txn.Query(query)
@@ -1612,9 +1620,10 @@ func getKeys(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.IndexMet
 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
-	        LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
-	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V') AND s.name in (%s)
+	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (%s)
 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
 	`, quoteList(schemas))
 
@@ -1911,7 +1920,7 @@ func getSequences(txn *sql.Tx) (map[string][]*metadatapb.SequenceMetadata, error
 	SELECT
 		s.name,
 		seq.name,
-		tp.name,
+		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
 		seq.precision,
 		seq.scale,
 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
@@ -2094,4 +2103,87 @@ func getFunctions(txn *sql.Tx) (map[string][]*metadatapb.FunctionMetadata, error
 	}
 
 	return funcMap, nil
+}
+
+// getUserDefinedTypes reads the alias and table types of the schemas. A table
+// type's columns, keys, indexes and checks are in the maps under the type's
+// schema and the name of the table object behind the type.
+func getUserDefinedTypes(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, checkMap map[tableKey][]*metadatapb.CheckConstraintMetadata) (map[string][]*metadatapb.UserDefinedTypeMetadata, error) {
+	query := fmt.Sprintf(`
+	SELECT
+		s.name,
+		t.name,
+		t.is_table_type,
+		TYPE_NAME(t.system_type_id),
+		t.max_length,
+		t.precision,
+		t.scale,
+		t.is_nullable,
+		OBJECT_NAME(tt.type_table_object_id)
+	FROM sys.types t
+	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (%s)
+	ORDER BY s.name, t.name`, quoteList(schemas))
+	rows, err := txn.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	typeMap := make(map[string][]*metadatapb.UserDefinedTypeMetadata)
+	for rows.Next() {
+		var schemaName, typeName string
+		var isTableType, isNullable bool
+		var baseType, tableObject sql.NullString
+		var maxLength, precision, scale sql.NullInt64
+		if err := rows.Scan(&schemaName, &typeName, &isTableType, &baseType, &maxLength, &precision, &scale, &isNullable, &tableObject); err != nil {
+			return nil, err
+		}
+		userType := &metadatapb.UserDefinedTypeMetadata{Name: typeName}
+		if isTableType {
+			key := tableKey{Schema: schemaName, Table: tableObject.String}
+			setTableType(userType, columnMap[key], indexMap[key], checkMap[key])
+		} else {
+			userType.Nullable = isNullable
+			if userType.BaseType, err = getColumnType(sql.NullString{}, baseType, sql.NullBool{}, sql.NullBool{}, precision, scale, maxLength); err != nil {
+				return nil, fmt.Errorf("failed to get the base type of %s.%s: %w", schemaName, typeName, err)
+			}
+		}
+		typeMap[schemaName] = append(typeMap[schemaName], userType)
+	}
+	return typeMap, rows.Err()
+}
+
+// setTableType drops the names SQL Server gave a table type's keys, checks
+// and defaults, which CREATE TYPE cannot state, and orders keys and checks by
+// what they hold rather than by those names.
+func setTableType(userType *metadatapb.UserDefinedTypeMetadata, columns []*metadatapb.ColumnMetadata, indexes []*metadatapb.IndexMetadata, checks []*metadatapb.CheckConstraintMetadata) {
+	for _, column := range columns {
+		column.DefaultConstraintName = ""
+	}
+	var keys, others []*metadatapb.IndexMetadata
+	for _, index := range indexes {
+		if index.IsConstraint {
+			index.Name = ""
+			keys = append(keys, index)
+		} else {
+			others = append(others, index)
+		}
+	}
+	slices.SortStableFunc(keys, func(a, b *metadatapb.IndexMetadata) int {
+		if a.Primary != b.Primary {
+			if a.Primary {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(strings.Join(a.Expressions, "\x00"), strings.Join(b.Expressions, "\x00"))
+	})
+	for _, check := range checks {
+		check.Name = ""
+	}
+	slices.SortStableFunc(checks, func(a, b *metadatapb.CheckConstraintMetadata) int {
+		return strings.Compare(a.Expression, b.Expression)
+	})
+	userType.Columns, userType.Indexes, userType.CheckConstraints = columns, append(keys, others...), checks
 }

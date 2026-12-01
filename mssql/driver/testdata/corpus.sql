@@ -167,3 +167,17 @@ GO
 
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'kept while disabled', @level0type = N'SCHEMA', @level0name = N'app', @level1type = N'TABLE', @level1name = N'orders', @level2type = N'TRIGGER', @level2name = N'trg_orders_off';
 GO
+
+CREATE TYPE app.phone FROM VARCHAR(20) NOT NULL;
+GO
+
+CREATE TYPE app.line_items AS TABLE (
+	id INT NOT NULL PRIMARY KEY NONCLUSTERED,
+	phone app.phone,
+	qty DECIMAL(10, 2) DEFAULT (0) CHECK (qty >= 0),
+	INDEX ix_line_items_phone (phone)
+);
+GO
+
+CREATE TABLE app.contacts (id INT NOT NULL PRIMARY KEY, phone app.phone, fax app.phone NULL);
+GO

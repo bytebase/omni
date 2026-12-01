@@ -42,9 +42,10 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 		}
 	}
 
+	writeUserDefinedTypes(&buf, to.Schemas)
 	writeSynonyms(&buf, to.Schemas)
 	writeSequences(&buf, to.Schemas)
-	hasPreamble := hasSynonyms(to.Schemas) || hasSequences(to.Schemas)
+	hasPreamble := hasUserDefinedTypes(to.Schemas) || hasSynonyms(to.Schemas) || hasSequences(to.Schemas)
 
 	tableFunctions := functionsReferencedByTables(to.Schemas)
 	lastWasFunction := false
@@ -1239,6 +1240,10 @@ func writeIndex(out *strings.Builder, schemaName, tableName string, index *metad
 }
 
 func writeCheck(out *strings.Builder, check *metadata.CheckConstraintMetadata) {
+	if check.Name == "" {
+		fmt.Fprintf(out, "    %s", checkClause(check))
+		return
+	}
 	fmt.Fprintf(out, "    CONSTRAINT %s %s", quote(check.Name), checkClause(check))
 }
 
@@ -1400,17 +1405,28 @@ func foreignKeyClause(fk *metadata.ForeignKeyMetadata) string {
 	return out.String()
 }
 
+// writeKey writes a key constraint, without CONSTRAINT when it has no name,
+// as a table type's keys have none.
 func writeKey(out *strings.Builder, key *metadata.IndexMetadata) {
-	fmt.Fprintf(out, "    CONSTRAINT %s", quote(key.Name))
+	out.WriteString("    ")
+	if key.Name != "" {
+		fmt.Fprintf(out, "CONSTRAINT %s ", quote(key.Name))
+	}
 	if key.Primary {
-		out.WriteString(" PRIMARY KEY")
+		out.WriteString("PRIMARY KEY")
 	} else if key.Unique {
-		out.WriteString(" UNIQUE")
+		out.WriteString("UNIQUE")
 	}
 	if key.Type != "" {
 		fmt.Fprintf(out, " %s", key.Type)
 	}
 	out.WriteString(" (")
+	writeKeyColumns(out, key)
+	out.WriteString(")")
+	out.WriteString(compressionClause(key.DataCompression))
+}
+
+func writeKeyColumns(out *strings.Builder, key *metadata.IndexMetadata) {
 	for i, column := range key.Expressions {
 		if i != 0 {
 			out.WriteString(", ")
@@ -1422,8 +1438,6 @@ func writeKey(out *strings.Builder, key *metadata.IndexMetadata) {
 			out.WriteString(" ASC")
 		}
 	}
-	out.WriteString(")")
-	out.WriteString(compressionClause(key.DataCompression))
 }
 
 func writeColumnFiltered(out *strings.Builder, period *metadata.SystemTimeMetadata, column *metadata.ColumnMetadata, includeDefault bool) {
@@ -1456,6 +1470,9 @@ func writeColumnFiltered(out *strings.Builder, period *metadata.SystemTimeMetada
 	}
 	if !column.Nullable {
 		out.WriteString(" NOT NULL")
+	} else if isAliasType(column.Type) {
+		// A column of an alias type left unstated takes the type's nullability.
+		out.WriteString(" NULL")
 	}
 }
 

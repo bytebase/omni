@@ -145,3 +145,39 @@ GO
 
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'by status', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'children', @level2type = N'INDEX', @level2name = N'IX_children_status';
 GO
+
+-- User-defined types are created before the tables, sequences and routines
+-- that use them, and a table type's keys, checks and defaults restore
+-- without the names SQL Server gave them.
+CREATE TYPE [dump].[phone] FROM VARCHAR(20) NOT NULL;
+GO
+
+CREATE TYPE [dump].[ticket] FROM INT NULL;
+GO
+
+CREATE TYPE [dump].[lines] AS TABLE (
+	[id] INT NOT NULL PRIMARY KEY,
+	[phone] [dump].[phone],
+	[qty] DECIMAL(10, 2) DEFAULT (0) CHECK ([qty] >= 0),
+	[label] NVARCHAR(50) COLLATE Latin1_General_BIN NULL,
+	[seq] INT IDENTITY(1, 1),
+	[twice] AS ([id] * 2),
+	UNIQUE ([label], [qty]),
+	INDEX [IX_lines_phone] NONCLUSTERED ([phone] DESC)
+);
+GO
+
+-- A column of a NOT NULL alias type that states NULL stays nullable.
+CREATE TABLE [dump].[contacts] (
+	[id] INT NOT NULL CONSTRAINT [PK_contacts] PRIMARY KEY,
+	[phone] [dump].[phone],
+	[fax] [dump].[phone] NULL
+);
+GO
+
+CREATE SEQUENCE [dump].[ticket_s] AS [dump].[ticket] START WITH 1 INCREMENT BY 1;
+GO
+
+CREATE PROCEDURE [dump].[sp_lines] @phone [dump].[phone], @lines [dump].[lines] READONLY AS
+SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
+GO

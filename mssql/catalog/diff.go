@@ -125,16 +125,27 @@ type SequenceDiffEntry struct {
 	NewSequence  *metadata.SequenceMetadata
 }
 
+// UserDefinedTypeDiffEntry describes a user-defined type change. SQL Server
+// cannot alter a type, so the migration drops and creates an altered one.
+type UserDefinedTypeDiffEntry struct {
+	Action     DiffAction
+	SchemaName string
+	TypeName   string
+	OldType    *metadata.UserDefinedTypeMetadata
+	NewType    *metadata.UserDefinedTypeMetadata
+}
+
 // SchemaDiff holds every difference between two catalog states.
 type SchemaDiff struct {
-	DatabaseName string
-	Schemas      []*SchemaDiffEntry
-	Tables       []*TableDiffEntry
-	Views        []*ViewDiffEntry
-	Synonyms     []*SynonymDiffEntry
-	Functions    []*FunctionDiffEntry
-	Procedures   []*ProcedureDiffEntry
-	Sequences    []*SequenceDiffEntry
+	DatabaseName     string
+	Schemas          []*SchemaDiffEntry
+	Tables           []*TableDiffEntry
+	Views            []*ViewDiffEntry
+	Synonyms         []*SynonymDiffEntry
+	Functions        []*FunctionDiffEntry
+	Procedures       []*ProcedureDiffEntry
+	Sequences        []*SequenceDiffEntry
+	UserDefinedTypes []*UserDefinedTypeDiffEntry
 }
 
 // IsEmpty reports whether the two snapshots differ in nothing the migration
@@ -146,7 +157,8 @@ func (d *SchemaDiff) IsEmpty() bool {
 		len(d.Synonyms) == 0 &&
 		len(d.Functions) == 0 &&
 		len(d.Procedures) == 0 &&
-		len(d.Sequences) == 0
+		len(d.Sequences) == 0 &&
+		len(d.UserDefinedTypes) == 0
 }
 
 // Diff compares from and to. from is the current state and to is the desired one.
@@ -197,7 +209,7 @@ func Diff(from, to *Catalog) *SchemaDiff {
 				NewSchema:  newSchema,
 			})
 		}
-		compareSchemaObjects(diff, name, oldSchema, newSchema, collation)
+		compareSchemaObjects(diff, name, oldSchema, newSchema, collation, from, to)
 	}
 	keepImpliedHistoryTables(diff, from, to)
 
@@ -329,6 +341,9 @@ func addDroppedSchemaObjects(diff *SchemaDiff, schemaName string, schema *metada
 			OldSequence:  sequence,
 		})
 	}
+	for _, userType := range schema.UserDefinedTypes {
+		diff.UserDefinedTypes = append(diff.UserDefinedTypes, &UserDefinedTypeDiffEntry{Action: DiffDrop, SchemaName: schemaName, TypeName: userType.Name, OldType: userType})
+	}
 }
 
 func addNewSchemaObjects(diff *SchemaDiff, schemaName string, schema *metadata.SchemaMetadata) {
@@ -394,9 +409,12 @@ func addNewSchemaObjects(diff *SchemaDiff, schemaName string, schema *metadata.S
 			NewSequence:  sequence,
 		})
 	}
+	for _, userType := range schema.UserDefinedTypes {
+		diff.UserDefinedTypes = append(diff.UserDefinedTypes, &UserDefinedTypeDiffEntry{Action: DiffCreate, SchemaName: schemaName, TypeName: userType.Name, NewType: userType})
+	}
 }
 
-func compareSchemaObjects(diff *SchemaDiff, schemaName string, oldSchema, newSchema *metadata.SchemaMetadata, collation string) {
+func compareSchemaObjects(diff *SchemaDiff, schemaName string, oldSchema, newSchema *metadata.SchemaMetadata, collation string, from, to *Catalog) {
 	for _, name := range sortedTableNames(oldSchema) {
 		oldTable := tableByName(oldSchema, name)
 		if newTable := tableByName(newSchema, name); newTable == nil {
@@ -437,7 +455,25 @@ func compareSchemaObjects(diff *SchemaDiff, schemaName string, oldSchema, newSch
 	compareSynonyms(diff, schemaName, oldSchema, newSchema)
 	compareFunctions(diff, schemaName, oldSchema, newSchema)
 	compareProcedures(diff, schemaName, oldSchema, newSchema)
-	compareSequences(diff, schemaName, oldSchema, newSchema)
+	compareSequences(diff, schemaName, oldSchema, newSchema, from, to)
+	compareUserDefinedTypes(diff, schemaName, oldSchema, newSchema, collation)
+}
+
+func compareUserDefinedTypes(diff *SchemaDiff, schemaName string, oldSchema, newSchema *metadata.SchemaMetadata, collation string) {
+	for _, oldType := range oldSchema.UserDefinedTypes {
+		if userDefinedTypeByName(newSchema, oldType.Name) == nil {
+			diff.UserDefinedTypes = append(diff.UserDefinedTypes, &UserDefinedTypeDiffEntry{Action: DiffDrop, SchemaName: schemaName, TypeName: oldType.Name, OldType: oldType})
+		}
+	}
+	for _, newType := range newSchema.UserDefinedTypes {
+		oldType := userDefinedTypeByName(oldSchema, newType.Name)
+		switch {
+		case oldType == nil:
+			diff.UserDefinedTypes = append(diff.UserDefinedTypes, &UserDefinedTypeDiffEntry{Action: DiffCreate, SchemaName: schemaName, TypeName: newType.Name, NewType: newType})
+		case !userDefinedTypesEqual(oldType, newType, collation):
+			diff.UserDefinedTypes = append(diff.UserDefinedTypes, &UserDefinedTypeDiffEntry{Action: DiffAlter, SchemaName: schemaName, TypeName: newType.Name, OldType: oldType, NewType: newType})
+		}
+	}
 }
 
 func compareTableDetails(schemaName, tableName string, oldTable, newTable *metadata.TableMetadata, collation string) *TableDiffEntry {
@@ -1264,7 +1300,7 @@ func compareProcedures(diff *SchemaDiff, schemaName string, oldSchema, newSchema
 	}
 }
 
-func compareSequences(diff *SchemaDiff, schemaName string, oldSchema, newSchema *metadata.SchemaMetadata) {
+func compareSequences(diff *SchemaDiff, schemaName string, oldSchema, newSchema *metadata.SchemaMetadata, from, to *Catalog) {
 	oldSequences := sequencesByName(oldSchema)
 	newSequences := sequencesByName(newSchema)
 	for name, oldSequence := range oldSequences {
@@ -1288,7 +1324,7 @@ func compareSequences(diff *SchemaDiff, schemaName string, oldSchema, newSchema 
 			})
 			continue
 		}
-		if !sequencesEqual(oldSequence, newSequence) {
+		if !sequencesEqual(oldSequence, newSequence, from.sequenceBoundsType(oldSequence.DataType), to.sequenceBoundsType(newSequence.DataType)) {
 			diff.Sequences = append(diff.Sequences, &SequenceDiffEntry{
 				Action:       DiffAlter,
 				SchemaName:   schemaName,
@@ -1313,9 +1349,11 @@ type normalizedSequence struct {
 	comment     string
 }
 
-func sequencesEqual(a, b *metadata.SequenceMetadata) bool {
-	na := normalizeSequenceMetadata(a)
-	nb := normalizeSequenceMetadata(b)
+// sequencesEqual compares two sequences, each defaulting its range to its
+// bounds type's.
+func sequencesEqual(a, b *metadata.SequenceMetadata, boundsA, boundsB string) bool {
+	na := normalizeSequenceMetadata(a, boundsA)
+	nb := normalizeSequenceMetadata(b, boundsB)
 	return typesEqual(na.dataType, nb.dataType) &&
 		na.start == nb.start &&
 		na.minValue == nb.minValue &&
@@ -1332,7 +1370,7 @@ func sequencesEqual(a, b *metadata.SequenceMetadata) bool {
 // CREATE SEQUENCE options (AS bigint, INCREMENT BY 1, type min/max bounds,
 // and START WITH min/max) so an explicit SQL Server readout compares equal to
 // a terse CREATE SEQUENCE.
-func normalizeSequenceMetadata(s *metadata.SequenceMetadata) normalizedSequence {
+func normalizeSequenceMetadata(s *metadata.SequenceMetadata, boundsType string) normalizedSequence {
 	if s == nil {
 		return normalizedSequence{}
 	}
@@ -1354,7 +1392,10 @@ func normalizeSequenceMetadata(s *metadata.SequenceMetadata) normalizedSequence 
 	if strings.TrimSpace(out.increment) == "" {
 		out.increment = "1"
 	}
-	defMin, defMax := sequenceTypeBounds(out.dataType)
+	if strings.TrimSpace(boundsType) == "" {
+		boundsType = out.dataType
+	}
+	defMin, defMax := sequenceTypeBounds(boundsType)
 	if strings.TrimSpace(out.minValue) == "" {
 		out.minValue = defMin
 	}
@@ -1823,6 +1864,15 @@ func sortDiff(diff *SchemaDiff) {
 		}
 		if a.SequenceName != b.SequenceName {
 			return strings.Compare(a.SequenceName, b.SequenceName)
+		}
+		return strings.Compare(string(a.Action), string(b.Action))
+	})
+	slices.SortFunc(diff.UserDefinedTypes, func(a, b *UserDefinedTypeDiffEntry) int {
+		if a.SchemaName != b.SchemaName {
+			return strings.Compare(a.SchemaName, b.SchemaName)
+		}
+		if a.TypeName != b.TypeName {
+			return strings.Compare(a.TypeName, b.TypeName)
 		}
 		return strings.Compare(string(a.Action), string(b.Action))
 	})

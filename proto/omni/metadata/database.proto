@@ -207,6 +207,37 @@ message SchemaMetadata {
   // The list of domains in a schema (PostgreSQL CREATE DOMAIN). A column
   // typed by a domain names the domain, not its base type.
   repeated DomainMetadata domains = 22;
+
+  // The list of user-defined types in a schema (SQL Server CREATE TYPE): alias
+  // types and table types. A column or parameter of one names the type.
+  repeated UserDefinedTypeMetadata user_defined_types = 23;
+}
+
+// UserDefinedTypeMetadata is a SQL Server user-defined type: an alias type
+// over a system type (CREATE TYPE ... FROM), or a table type (CREATE TYPE ...
+// AS TABLE), which has columns.
+message UserDefinedTypeMetadata {
+  // The name of the type.
+  string name = 1;
+
+  // The system type an alias type is over, with its length, precision or
+  // scale, as a column of that type states it: "varchar(20)", "decimal(10, 2)".
+  string base_type = 2;
+
+  // Whether an alias type allows NULL. A column of the type that states
+  // neither NULL nor NOT NULL takes it.
+  bool nullable = 3;
+
+  // A table type's columns, in order. Their defaults have no names: SQL
+  // Server names them itself.
+  repeated ColumnMetadata columns = 4;
+
+  // A table type's indexes, its PRIMARY KEY and UNIQUE constraints among
+  // them, which have no names.
+  repeated IndexMetadata indexes = 5;
+
+  // A table type's check constraints, which have no names.
+  repeated CheckConstraintMetadata check_constraints = 6;
 }
 
 // DomainMetadata is a domain: a base type with an optional default, NOT NULL
