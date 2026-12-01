@@ -12,8 +12,10 @@ type Catalog struct {
 	collationConn    string
 	foreignKeyChecks bool // SET foreign_key_checks (default true)
 	loadingSDL       bool // true while LoadSDLWithVersion executes statements
-	session          SessionState
-	madeUpNames      int // names made for constraints written without one (madeUpConstraintName)
+	// triggerOrderSynced is true when seeded via LoadMetadata, whose trigger lists are in ACTION_ORDER.
+	triggerOrderSynced bool
+	session            SessionState
+	madeUpNames        int // names made for constraints written without one (madeUpConstraintName)
 }
 
 // madeUpConstraintName names a foreign key or a CHECK written without a name. OceanBase

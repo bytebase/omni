@@ -4,6 +4,7 @@ package catalog
 type Catalog struct {
 	databases          map[string]*Database // lowered name -> Database
 	triggersCreated    int
+	triggerOrderSynced bool // true when seeded via LoadMetadata, whose trigger lists are in ACTION_ORDER
 	currentDB          string
 	defaultCharset     string
 	defaultCollation   string

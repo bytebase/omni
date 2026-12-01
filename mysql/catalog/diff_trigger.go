@@ -1,6 +1,8 @@
 package catalog
 
 import (
+	"cmp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -34,15 +36,9 @@ import (
 //     while the readback always carries the server's DEFINER; the two spellings also differ
 //     (the SHOW-CREATE backtick form vs the parser's bare form). DEFINER is an ownership/security
 //     attribute, not schema shape, and is conventionally ignored in a declarative schema diff.
-//   - Order (FOLLOWS/PRECEDES) — the relative ordering of multiple triggers on the same
-//     table+timing+event. SHOW CREATE TRIGGER does NOT echo FOLLOWS/PRECEDES, and the loader
-//     stores triggers in an unordered map without modelling the resolved information_schema
-//     ACTION_ORDER as a dependency. A trigger declared with `FOLLOWS x` therefore loads with a
-//     non-nil Order that its own readback (no FOLLOWS) lacks. Comparing Order would phantom-diff
-//     every ordered trigger. Trigger ordering is FLAGGED as not-diffed (see the PR flag
-//     trigger-order-not-modelled); the omission has no observable schema divergence for the
-//     overwhelmingly common single-trigger-per-event case, and the loader limitation is the
-//     proper home for a fix.
+//   - Order (FOLLOWS/PRECEDES) — compared only between two catalogs loaded from synced
+//     metadata, whose trigger lists are in ACTION_ORDER (reorderedTriggers). An SDL script's
+//     statement order declares nothing, since the SDL dump sorts triggers by name.
 //   - CharacterSetClient / CollationConnection / DatabaseCollation — session/connection charset
 //     metadata captured at create time, not part of the trigger's declarative shape; the user
 //     SDL form carries the loader's session defaults, the readback carries the creating
@@ -89,6 +85,10 @@ func diffTriggers(from, to *Catalog, n *Normalizer) []TriggerDiffEntry {
 				To:       toTrig,
 			})
 		}
+	}
+
+	if triggerOrderSynced(from, to) {
+		result = append(result, reorderedTriggers(fromMap, toMap, result)...)
 	}
 
 	// Determinism: sort by (database, name, action) so the diff — and the DDL generate-core
@@ -155,4 +155,63 @@ func triggersChanged(from, to *Trigger, n *Normalizer) bool {
 // leave a single seam should a future version diverge in stored-body form.
 func canonicalTriggerBody(body string, _ *Normalizer) string {
 	return strings.TrimSpace(body)
+}
+
+func triggerOrderSynced(from, to *Catalog) bool {
+	return from != nil && to != nil && from.triggerOrderSynced && to.triggerOrderSynced
+}
+
+// reorderedTriggers returns a DiffModify for each trigger that is otherwise unchanged but must
+// be recreated so its (table, timing, event) group fires in to's order. It recreates the
+// fewest: every kept trigger outside the longest run already in that order.
+func reorderedTriggers(fromMap, toMap map[triggerKey]*Trigger, entries []TriggerDiffEntry) []TriggerDiffEntry {
+	recreated := make(map[triggerKey]bool, len(entries))
+	for _, e := range entries {
+		recreated[triggerKey{db: e.Database, name: e.Name}] = true
+	}
+	type groupKey struct{ db, table, timing, event string }
+	groups := make(map[groupKey][]triggerKey)
+	for key, tr := range toMap {
+		if _, ok := fromMap[key]; ok && !recreated[key] {
+			g := groupKey{key.db, toLower(tr.Table), strings.ToUpper(tr.Timing), strings.ToUpper(tr.Event)}
+			groups[g] = append(groups[g], key)
+		}
+	}
+	var result []TriggerDiffEntry
+	for _, kept := range groups {
+		slices.SortFunc(kept, func(a, b triggerKey) int { return cmp.Compare(toMap[a].ActionOrder, toMap[b].ActionOrder) })
+		fromOrders := make([]int, len(kept))
+		for i, key := range kept {
+			fromOrders[i] = fromMap[key].ActionOrder
+		}
+		inOrder := longestIncreasing(fromOrders)
+		for i, key := range kept {
+			if !inOrder[i] {
+				result = append(result, TriggerDiffEntry{Action: DiffModify, Database: key.db, Name: key.name, From: fromMap[key], To: toMap[key]})
+			}
+		}
+	}
+	return result
+}
+
+// longestIncreasing marks the members of a longest strictly increasing subsequence of values.
+func longestIncreasing(values []int) []bool {
+	length, prev := make([]int, len(values)), make([]int, len(values))
+	best := -1
+	for i := range values {
+		length[i], prev[i] = 1, -1
+		for j := 0; j < i; j++ {
+			if values[j] < values[i] && length[j]+1 > length[i] {
+				length[i], prev[i] = length[j]+1, j
+			}
+		}
+		if best < 0 || length[i] > length[best] {
+			best = i
+		}
+	}
+	keep := make([]bool, len(values))
+	for i := best; i >= 0; i = prev[i] {
+		keep[i] = true
+	}
+	return keep
 }

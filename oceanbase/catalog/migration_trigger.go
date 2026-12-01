@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -37,8 +38,18 @@ import (
 // apply-correctness holds by construction.
 //
 // implemented by omni:triggers breadth node
-func generateTriggerDDL(_, to *Catalog, diff *SchemaDiff, _ *Normalizer) []MigrationOp {
+func generateTriggerDDL(from, to *Catalog, diff *SchemaDiff, _ *Normalizer) []MigrationOp {
 	var ops []MigrationOp
+
+	var created map[triggerKey]bool
+	if triggerOrderSynced(from, to) {
+		created = make(map[triggerKey]bool)
+		for _, te := range diff.Triggers {
+			if te.To != nil {
+				created[triggerKey{db: te.Database, name: te.Name}] = true
+			}
+		}
+	}
 
 	for i := range diff.Triggers {
 		te := &diff.Triggers[i]
@@ -49,7 +60,7 @@ func generateTriggerDDL(_, to *Catalog, diff *SchemaDiff, _ *Normalizer) []Migra
 			}
 			// A brand-new trigger emits a BARE CREATE (→ server-default session): no original
 			// context to preserve (nil framing source).
-			ops = append(ops, buildCreateTriggerOp(te.Database, te.To, nil))
+			ops = append(ops, buildCreateTriggerOp(te.Database, te.To, nil, created))
 		case DiffDrop:
 			if te.From == nil || dropTriggerSuppressed(to, te.From) {
 				continue
@@ -70,7 +81,7 @@ func generateTriggerDDL(_, to *Catalog, diff *SchemaDiff, _ *Normalizer) []Migra
 				// The recreate runs under the OLD trigger's session context (te.From), so a
 				// trigger authored under a non-default sql_mode/charset/collation is re-created
 				// identically.
-				ops = append(ops, buildCreateTriggerOp(te.Database, te.To, te.From))
+				ops = append(ops, buildCreateTriggerOp(te.Database, te.To, te.From, created))
 			}
 		}
 	}
@@ -117,7 +128,9 @@ func dropTriggerSuppressed(to *Catalog, trig *Trigger) bool {
 // in a save/restore of that OLD context (renderWithSessionContext) so a recreate preserves
 // the trigger's original sql_mode/charset/collation; on a first-time create `from` is nil →
 // bare CREATE. Triggers have no time_zone axis.
-func buildCreateTriggerOp(database string, trig, from *Trigger) MigrationOp {
+// When created is non-nil (the triggers this plan creates), the CREATE also places the trigger
+// at its position in to's group, as triggerPlacement describes.
+func buildCreateTriggerOp(database string, trig, from *Trigger, created map[triggerKey]bool) MigrationOp {
 	dbName := triggerDatabaseName(trig)
 	trigIdent := qualifiedTriggerIdent(dbName, trig.Name)
 	onTableIdent := qualifiedTriggerIdent(dbName, trig.Table)
@@ -125,6 +138,13 @@ func buildCreateTriggerOp(database string, trig, from *Trigger) MigrationOp {
 	var b strings.Builder
 	fmt.Fprintf(&b, "CREATE TRIGGER %s %s %s ON %s FOR EACH ROW",
 		trigIdent, strings.ToUpper(trig.Timing), strings.ToUpper(trig.Event), onTableIdent)
+	sortName := triggerSortName(database, trig.Name)
+	if position, clause := triggerPlacement(trig, created); position >= 0 {
+		if clause != "" {
+			b.WriteString(" " + clause)
+		}
+		sortName = fmt.Sprintf("%s %s %s %05d", triggerSortName(database, trig.Table), strings.ToUpper(trig.Timing), strings.ToUpper(trig.Event), position)
+	}
 	if body := strings.TrimSpace(trig.Body); body != "" {
 		b.WriteString(" ")
 		b.WriteString(body)
@@ -143,8 +163,32 @@ func buildCreateTriggerOp(database string, trig, from *Trigger) MigrationOp {
 		SQL:          sql,
 		Phase:        PhaseMain,
 		Priority:     priorityTrigger,
-		sortName:     triggerSortName(database, trig.Name),
+		sortName:     sortName,
 	}
+}
+
+// triggerPlacement returns trig's position in its (table, timing, event) group and the FOLLOWS
+// or PRECEDES clause that puts it there, or -1 when created is nil or trig has no peer. The
+// group's creates run in position order (their sortName), so the trigger before trig exists
+// when trig is created; the first one precedes the first trigger the plan keeps, if any.
+func triggerPlacement(trig *Trigger, created map[triggerKey]bool) (int, string) {
+	if created == nil || trig.Database == nil {
+		return -1, ""
+	}
+	peers := triggerGroupPeers(trig.Database, trig.Table, trig.Timing, trig.Event)
+	position := slices.Index(peers, trig)
+	switch {
+	case position < 0 || len(peers) < 2:
+		return -1, ""
+	case position > 0:
+		return position, "FOLLOWS " + migrationQuoteIdent(peers[position-1].Name)
+	}
+	for _, peer := range peers[1:] {
+		if !created[triggerKey{db: toLower(trig.Database.Name), name: toLower(peer.Name)}] {
+			return 0, "PRECEDES " + migrationQuoteIdent(peer.Name)
+		}
+	}
+	return 0, ""
 }
 
 // triggerSessionContext bundles a trigger's captured session context for the recreate

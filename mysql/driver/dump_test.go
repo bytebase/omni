@@ -2,8 +2,10 @@ package driver
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,7 +13,9 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mysql/catalog"
 	"github.com/bytebase/omni/mysql/internal/testcontainer"
 )
 
@@ -430,6 +434,112 @@ func TestDumpRestoresQuotedBodiesAndCharsets(t *testing.T) {
 			}
 			if diff := restoreDiff(source, restored); diff != "" {
 				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
+			}
+		})
+	}
+}
+
+// triggerOrders lists each table's triggers in synced order as "name timing event".
+func triggerOrders(meta *metadatapb.DatabaseSchemaMetadata) []string {
+	var out []string
+	for _, tbl := range meta.Schemas[0].Tables {
+		for _, tr := range tbl.Triggers {
+			out = append(out, tbl.Name+"."+tr.Name+" "+tr.Timing+" "+tr.Event)
+		}
+	}
+	return out
+}
+
+func TestTriggerOrderRoundTrip(t *testing.T) {
+	const table = "CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT);\n\n" +
+		"CREATE TABLE u (id INT PRIMARY KEY);\n\n"
+	const dbName = "omni_trigger_order"
+	// Each state names its triggers in creation order; FOLLOWS/PRECEDES puts the
+	// action order out of both name and creation order.
+	from := table +
+		"CREATE TRIGGER tr_a BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;\n\n" +
+		"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW PRECEDES tr_a SET NEW.a = 3;\n\n" +
+		"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_c SET NEW.a = 2;\n\n" +
+		"CREATE TRIGGER tr_d BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 4;\n\n" +
+		"CREATE TRIGGER up_y AFTER UPDATE ON t FOR EACH ROW SET @y = 1;\n\n" +
+		"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW PRECEDES up_y SET @x = 1;\n\n" +
+		"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;"
+	targets := map[string]string{
+		"reversed": table +
+			"CREATE TRIGGER tr_d BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 4;\n\n" +
+			"CREATE TRIGGER tr_a BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;\n\n" +
+			"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 2;\n\n" +
+			"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 3;\n\n" +
+			"CREATE TRIGGER up_y AFTER UPDATE ON t FOR EACH ROW SET @y = 1;\n\n" +
+			"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW SET @x = 1;\n\n" +
+			"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;",
+		"added-changed-dropped": table +
+			"CREATE TRIGGER new_first BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 0;\n\n" +
+			"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 3;\n\n" +
+			"CREATE TRIGGER new_mid BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 5;\n\n" +
+			"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 22;\n\n" +
+			"CREATE TRIGGER tr_d BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 4;\n\n" +
+			"CREATE TRIGGER zz_tail BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 6;\n\n" +
+			"CREATE TRIGGER aa_tail BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 7;\n\n" +
+			"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW SET @x = 1;\n\n" +
+			"CREATE TRIGGER new_up AFTER UPDATE ON t FOR EACH ROW SET @z = 1;\n\n" +
+			"CREATE TRIGGER del_two BEFORE DELETE ON u FOR EACH ROW SET @e = 1;\n\n" +
+			"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;",
+	}
+	for _, role := range []string{testcontainer.Default, testcontainer.MySQL84} {
+		t.Run(role, func(t *testing.T) {
+			ctx := context.Background()
+			source, restored, err := dumpAndRestore(t, role, dbName, from)
+			if err != nil {
+				t.Fatalf("restoring dump on %s: %v", role, err)
+			}
+			want := []string{
+				"t.tr_c BEFORE INSERT", "t.tr_b BEFORE INSERT", "t.tr_a BEFORE INSERT", "t.tr_d BEFORE INSERT",
+				"t.up_x AFTER UPDATE", "t.up_y AFTER UPDATE", "u.del_one BEFORE DELETE",
+			}
+			if got := triggerOrders(source); !slices.Equal(got, want) {
+				t.Errorf("synced trigger order = %q, want %q", got, want)
+			}
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
+			}
+
+			d := &Driver{db: testcontainer.OpenRoot(t, testcontainer.Options{Role: role, Database: dbName, MultiStatements: true}), databaseName: dbName}
+			reset := func(script string) *metadatapb.DatabaseSchemaMetadata {
+				t.Helper()
+				for _, stmt := range []string{"DROP DATABASE " + dbName, "CREATE DATABASE " + dbName, "USE " + dbName} {
+					if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+						t.Fatal(err)
+					}
+				}
+				execCorpus(t, d.db, script)
+				meta, err := d.SyncDatabase(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return meta
+			}
+			for _, name := range slices.Sorted(maps.Keys(targets)) {
+				target := reset(targets[name])
+				current := reset(from)
+				fromCat, toCat := catalog.New(), catalog.New()
+				if _, err := fromCat.LoadMetadataInto(ctx, current, dbName); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := toCat.LoadMetadataInto(ctx, target, dbName); err != nil {
+					t.Fatal(err)
+				}
+				plan := catalog.GenerateMigration(fromCat, toCat, catalog.Diff(fromCat, toCat))
+				if _, err := d.Execute(ctx, plan.SQL(), driver.ExecuteOptions{Transaction: driver.AutoCommit}); err != nil {
+					t.Fatalf("%s: applying the migration: %v\n%s", name, err, plan.SQL())
+				}
+				migrated, err := d.SyncDatabase(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if diff := restoreDiff(target, migrated); diff != "" {
+					t.Errorf("%s: migrated database differs from target (-target +migrated):\n%s\nplan:\n%s", name, diff, plan.SQL())
+				}
 			}
 		})
 	}
