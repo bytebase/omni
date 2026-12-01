@@ -136,6 +136,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		}
 		resolved := &analysis.ResolvedSpan{
 			Type:             span.Type,
+			ExplainAnalyze:   span.ExplainAnalyze,
 			SourceColumns:    span.SourceColumns,
 			Results:          span.Results,
 			PredicateColumns: span.PredicateColumns,

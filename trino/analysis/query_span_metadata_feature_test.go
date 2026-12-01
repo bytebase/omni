@@ -534,15 +534,17 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 
 	t.Run("explain and explain analyze", func(t *testing.T) {
 		for _, tc := range []struct {
-			sql      string
-			wantType QueryType
+			sql         string
+			wantType    QueryType
+			wantAnalyze bool
 		}{
-			{"EXPLAIN WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", Explain},
-			{"EXPLAIN ANALYZE WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", Select},
+			{"EXPLAIN WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", Explain, false},
+			{"EXPLAIN ANALYZE WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", Select, true},
 		} {
 			span, err := newResolver("cat1", "public", gCtx).getQuerySpan(tc.sql)
 			require.NoError(t, err)
 			assert.Equal(t, tc.wantType, span.Type)
+			assert.Equal(t, tc.wantAnalyze, span.ExplainAnalyze)
 			require.Len(t, span.Results, 2)
 			assert.True(t, span.Results[0].SourceColumns[Column{Database: "cat2", Schema: "public", Table: "users", Column: "id"}])
 			assert.True(t, span.Results[1].SourceColumns[Column{Database: "cat2", Schema: "public", Table: "users", Column: "email"}])
