@@ -192,6 +192,22 @@ func TestValidateQueryFailsClosedOnLexError(t *testing.T) {
 	}
 }
 
+// StarRocks has no '#' comment: its lexer skips the character, so the pinned
+// 3.4.10 server runs the DROP in `# DROP TABLE t` and rejects `# c\nDROP TABLE t`
+// at the c.
+func TestValidateQueryHashIsNoComment(t *testing.T) {
+	for _, script := range []string{"# DROP TABLE t", "#\nDROP TABLE t", "SELECT 1 # ; DROP TABLE t"} {
+		if readOnly, _, err := ValidateQuery(script); err != nil || readOnly {
+			t.Errorf("ValidateQuery(%q) = %v, %v; want a statement that is not read-only", script, readOnly, err)
+		}
+	}
+	for _, script := range []string{"# c\nDROP TABLE t", "SELECT 1 # c\r+ 1", "SELECT 1 #\nDROP TABLE t"} {
+		if _, _, err := ValidateQuery(script); err == nil {
+			t.Errorf("ValidateQuery(%q) accepted a statement the engine rejects", script)
+		}
+	}
+}
+
 // A segment carries its terminator into the parse: TRANSLATE's translateSQL
 // is `.+`, so `TRANSLATE presto;` reads but a bare `TRANSLATE presto` at the
 // end of the input does not.
