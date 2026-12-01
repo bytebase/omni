@@ -1267,6 +1267,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#10
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1295,7 +1298,7 @@
 | entsdl_fz_3
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -3152,9 +3155,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -12044,7 +12047,7 @@
 | entsdl_fz_3
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -12522,8 +12525,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -13299,7 +13302,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -14018,6 +14021,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#11
 > begin
@@ -15286,6 +15292,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#12
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -15314,7 +15323,7 @@
 | entsdl_fz_4
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -17171,9 +17180,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -26156,7 +26165,7 @@
 | entsdl_fz_4
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -26634,8 +26643,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -27331,7 +27340,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -28096,6 +28105,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#13
 > begin
@@ -28132,6 +28144,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#14
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -28160,7 +28175,7 @@
 | entsdl_fz_4
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -30017,9 +30032,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -39049,7 +39064,7 @@
 | entsdl_fz_4
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -39527,8 +39542,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -40265,7 +40280,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -41053,6 +41068,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#15
 > begin
@@ -42321,6 +42339,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#16
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -42349,7 +42370,7 @@
 | entsdl_fz_5
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -44206,9 +44227,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -53191,7 +53212,7 @@
 | entsdl_fz_5
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -53669,8 +53690,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -54366,7 +54387,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -55131,6 +55152,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#17
 > begin
@@ -55154,6 +55178,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#18
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -55182,7 +55209,7 @@
 | entsdl_fz_5
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -57021,9 +57048,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -66006,7 +66033,7 @@
 | entsdl_fz_5
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -66484,8 +66511,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -67027,7 +67054,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -67792,6 +67819,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#19
 > begin
@@ -69060,6 +69090,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#2
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -69088,7 +69121,7 @@
 | entsdl_fz_1
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -70945,9 +70978,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -79930,7 +79963,7 @@
 | entsdl_fz_1
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -80408,8 +80441,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -81105,7 +81138,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -81870,8 +81903,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#20
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -81900,7 +81939,7 @@
 | entsdl_fz_6
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -83757,9 +83796,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -92742,7 +92781,7 @@
 | entsdl_fz_6
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -93220,8 +93259,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -93917,7 +93956,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -94682,6 +94721,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#21
 > begin
@@ -94703,6 +94745,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#22
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -94731,7 +94776,7 @@
 | entsdl_fz_6
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -96588,9 +96633,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -105595,7 +105640,7 @@
 | entsdl_fz_6
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -106073,8 +106118,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -106888,7 +106933,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -107653,6 +107698,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#23
 > begin
@@ -108921,6 +108969,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#24
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -108949,7 +109000,7 @@
 | entsdl_fz_7
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -110806,9 +110857,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -119791,7 +119842,7 @@
 | entsdl_fz_7
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -120269,8 +120320,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -120966,7 +121017,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -121731,6 +121782,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#25
 > begin
@@ -121751,6 +121805,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#26
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -121779,7 +121836,7 @@
 | entsdl_fz_7
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -123672,9 +123729,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -132657,7 +132714,7 @@
 | entsdl_fz_7
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -133135,8 +133192,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -133912,7 +133969,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -134677,6 +134734,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#27
 > begin
@@ -135945,6 +136005,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#28
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -135973,7 +136036,7 @@
 | entsdl_fz_8
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -137830,9 +137893,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -146815,7 +146878,7 @@
 | entsdl_fz_8
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -147293,8 +147356,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -147990,7 +148053,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -148755,6 +148818,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#29
 > begin
@@ -150051,6 +150117,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#30
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -150079,7 +150148,7 @@
 | entsdl_fz_8
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -151918,9 +151987,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -160903,7 +160972,7 @@
 | entsdl_fz_8
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -161368,8 +161437,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -162094,7 +162163,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -162859,6 +162928,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#31
 > begin
@@ -164127,6 +164199,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#32
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -164155,7 +164230,7 @@
 | entsdl_fz_9
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -166012,9 +166087,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -174997,7 +175072,7 @@
 | entsdl_fz_9
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -175475,8 +175550,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -176172,7 +176247,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -176937,6 +177012,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#33
 > begin
@@ -176979,6 +177057,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#34
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -177007,7 +177088,7 @@
 | entsdl_fz_9
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -178864,9 +178945,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -187825,7 +187906,7 @@
 | entsdl_fz_9
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -188316,8 +188397,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -189103,7 +189184,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -189868,6 +189949,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#35
 > begin
@@ -191136,6 +191220,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#36
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -191164,7 +191251,7 @@
 | entsdl_fz_10
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -193021,9 +193108,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -202006,7 +202093,7 @@
 | entsdl_fz_10
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -202484,8 +202571,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -203181,7 +203268,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -203946,6 +204033,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#37
 > begin
@@ -203991,6 +204081,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#38
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -204019,7 +204112,7 @@
 | entsdl_fz_10
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -205912,9 +206005,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -214809,7 +214902,7 @@
 | entsdl_fz_10
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -215300,8 +215393,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -215933,7 +216026,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -216652,6 +216745,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#39
 > begin
@@ -217920,6 +218016,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#4
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -217948,7 +218047,7 @@
 | entsdl_fz_2
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -219805,9 +219904,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -228790,7 +228889,7 @@
 | entsdl_fz_2
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -229268,8 +229367,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -229965,7 +230064,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -230730,8 +230829,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#40
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -230760,7 +230865,7 @@
 | entsdl_fz_11
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -232617,9 +232722,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -241602,7 +241707,7 @@
 | entsdl_fz_11
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -242080,8 +242185,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -242777,7 +242882,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -243542,6 +243647,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#41
 > begin
@@ -243571,6 +243679,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#42
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -243599,7 +243710,7 @@
 | entsdl_fz_11
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -245456,9 +245567,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -254465,7 +254576,7 @@
 | entsdl_fz_11
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -254943,8 +255054,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -255679,7 +255790,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -256467,6 +256578,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#43
 > begin
@@ -257735,6 +257849,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#44
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -257763,7 +257880,7 @@
 | entsdl_fz_12
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -259620,9 +259737,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -268605,7 +268722,7 @@
 | entsdl_fz_12
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -269083,8 +269200,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -269780,7 +269897,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -270545,6 +270662,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#45
 > begin
@@ -270564,6 +270684,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#46
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -270592,7 +270715,7 @@
 | entsdl_fz_12
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -272431,9 +272554,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -281482,7 +281605,7 @@
 | entsdl_fz_12
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -281960,8 +282083,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -282657,7 +282780,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -283445,6 +283568,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#47
 > begin
@@ -284713,6 +284839,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#48
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -284741,7 +284870,7 @@
 | entsdl_fz_13
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -286598,9 +286727,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -295583,7 +295712,7 @@
 | entsdl_fz_13
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -296061,8 +296190,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -296758,7 +296887,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -297523,6 +297652,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#49
 > begin
@@ -297593,6 +297725,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#50
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -297621,7 +297756,7 @@
 | entsdl_fz_13
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -299496,9 +299631,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -308498,7 +308633,7 @@
 | entsdl_fz_13
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -308963,8 +309098,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -309570,7 +309705,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -310335,6 +310470,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#51
 > begin
@@ -311603,6 +311741,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#52
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -311631,7 +311772,7 @@
 | entsdl_fz_14
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -313488,9 +313629,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -322473,7 +322614,7 @@
 | entsdl_fz_14
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -322951,8 +323092,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -323648,7 +323789,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -324413,6 +324554,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#53
 > begin
@@ -324448,6 +324592,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#54
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -324476,7 +324623,7 @@
 | entsdl_fz_14
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -326315,9 +326462,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -335284,7 +335431,7 @@
 | entsdl_fz_14
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -335762,8 +335909,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -336382,7 +336529,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -337170,6 +337317,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#55
 > begin
@@ -338438,6 +338588,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#56
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -338466,7 +338619,7 @@
 | entsdl_fz_15
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -340323,9 +340476,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -349308,7 +349461,7 @@
 | entsdl_fz_15
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -349786,8 +349939,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -350483,7 +350636,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -351248,6 +351401,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#57
 > begin
@@ -351288,6 +351444,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#58
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -351316,7 +351475,7 @@
 | entsdl_fz_15
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -353191,9 +353350,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -362174,7 +362333,7 @@
 | entsdl_fz_15
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -362652,8 +362811,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -363387,7 +363546,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -364152,6 +364311,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#59
 > begin
@@ -365420,6 +365582,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#6
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -365448,7 +365613,7 @@
 | entsdl_fz_2
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -367287,9 +367452,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -376170,7 +376335,7 @@
 | entsdl_fz_2
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -376635,8 +376800,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -377281,7 +377446,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -378023,8 +378188,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#60
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -378053,7 +378224,7 @@
 | entsdl_fz_16
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -379910,9 +380081,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -388895,7 +389066,7 @@
 | entsdl_fz_16
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -389373,8 +389544,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -390070,7 +390241,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -390835,6 +391006,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#61
 > begin
@@ -390866,6 +391040,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#62
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -390894,7 +391071,7 @@
 | entsdl_fz_16
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -392733,9 +392910,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -401756,7 +401933,7 @@
 | entsdl_fz_16
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -402234,8 +402411,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -402893,7 +403070,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -403658,6 +403835,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#63
 > begin
@@ -404926,6 +405106,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#64
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -404954,7 +405137,7 @@
 | entsdl_fz_17
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -406811,9 +406994,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -415796,7 +415979,7 @@
 | entsdl_fz_17
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -416274,8 +416457,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -416971,7 +417154,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -417736,6 +417919,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#65
 > begin
@@ -417755,6 +417941,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#66
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -417783,7 +417972,7 @@
 | entsdl_fz_17
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -419640,9 +419829,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -428650,7 +428839,7 @@
 | entsdl_fz_17
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -429128,8 +429317,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -429748,7 +429937,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -430536,6 +430725,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#67
 > begin
@@ -431804,6 +431996,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#68
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -431832,7 +432027,7 @@
 | entsdl_fz_18
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -433689,9 +433884,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -442674,7 +442869,7 @@
 | entsdl_fz_18
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -443152,8 +443347,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -443849,7 +444044,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -444614,6 +444809,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#69
 > begin
@@ -445916,6 +446114,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#70
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -445944,7 +446145,7 @@
 | entsdl_fz_18
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -447819,9 +448020,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -456914,7 +457115,7 @@
 | entsdl_fz_18
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -457405,8 +457606,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -458115,7 +458316,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -458903,6 +459104,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#71
 > begin
@@ -460171,6 +460375,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#72
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -460199,7 +460406,7 @@
 | entsdl_fz_19
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -462056,9 +462263,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -471041,7 +471248,7 @@
 | entsdl_fz_19
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -471519,8 +471726,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -472216,7 +472423,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -472981,6 +473188,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#73
 > begin
@@ -473009,6 +473219,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#74
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -473037,7 +473250,7 @@
 | entsdl_fz_19
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -474894,9 +475107,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -483944,7 +484157,7 @@
 | entsdl_fz_19
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -484435,8 +484648,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -485225,7 +485438,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -486013,6 +486226,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#75
 > begin
@@ -487281,6 +487497,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#76
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -487309,7 +487528,7 @@
 | entsdl_fz_20
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -489166,9 +489385,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -498151,7 +498370,7 @@
 | entsdl_fz_20
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -498629,8 +498848,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -499326,7 +499545,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -500091,6 +500310,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#77
 > begin
@@ -500132,6 +500354,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#78
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -500160,7 +500385,7 @@
 | entsdl_fz_20
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -502017,9 +502242,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -511037,7 +511262,7 @@
 | entsdl_fz_20
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -511502,8 +511727,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -512225,7 +512450,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -512967,6 +513192,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#79
 > begin
@@ -514235,6 +514463,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#8
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -514263,7 +514494,7 @@
 | entsdl_fz_3
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -516120,9 +516351,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -525105,7 +525336,7 @@
 | entsdl_fz_3
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -525583,8 +525814,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -526280,7 +526511,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -527045,8 +527276,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#80
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -527075,7 +527312,7 @@
 | entsdl_fz_21
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -528932,9 +529169,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -537917,7 +538154,7 @@
 | entsdl_fz_21
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -538395,8 +538632,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -539092,7 +539329,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -539857,6 +540094,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#81
 > begin
@@ -539888,6 +540128,9 @@
 < ok
 
 == TestSDLEnterpriseFuzz default#82
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -539916,7 +540159,7 @@
 | entsdl_fz_21
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -541791,9 +542034,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -550700,7 +550943,7 @@
 | entsdl_fz_21
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -551191,8 +551434,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 < row
@@ -551901,7 +552144,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -552620,6 +552863,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLEnterpriseFuzz default#9
 > begin

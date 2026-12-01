@@ -1,6 +1,9 @@
 -- pin: default pingcap/tidb:v8.5.5 sha256:f2178ff6cd26f190c64a92cf867148ec6ee6fa31e214cc402bfbbb6bf5f70f26 v8.5.5
 
 == TestSyncInstance default#1
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -91,3 +94,6 @@
 | utf8mb4_bin
 : bytes
 |
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

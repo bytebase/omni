@@ -28,6 +28,9 @@
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -690,6 +693,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 |
 | 		SELECT m.MVIEW_NAME, c.COLUMN_NAME, c.COLUMN_TYPE
@@ -719,6 +725,9 @@
 | USE `omni_trigger_order_restored`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -739,6 +748,9 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -754,6 +766,12 @@
 | CREATE TRIGGER `tr_c`
 | BEFORE INSERT ON `t` FOR EACH ROW
 | SET NEW.a = 3
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -773,6 +791,12 @@
 | SET NEW.a = 2
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -788,6 +812,12 @@
 | CREATE TRIGGER `tr_a`
 | BEFORE INSERT ON `t` FOR EACH ROW
 | SET NEW.a = 1
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -807,6 +837,12 @@
 | SET NEW.b = 4
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -822,6 +858,12 @@
 | CREATE TRIGGER `up_x`
 | AFTER UPDATE ON `t` FOR EACH ROW
 | SET @x = 1
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -841,6 +883,12 @@
 | SET @y = 1
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -858,10 +906,19 @@
 | SET @d = 1
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -1539,6 +1596,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 |
 | 		SELECT m.MVIEW_NAME, c.COLUMN_NAME, c.COLUMN_TYPE
@@ -1613,6 +1673,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -2345,6 +2408,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
 > exec
@@ -2379,6 +2445,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -3043,6 +3112,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP TRIGGER `omni_trigger_order`.`tr_a`;
 < ok 0 0
 > exec
@@ -3116,6 +3188,9 @@
 > exec
 |
 | CREATE TRIGGER `omni_trigger_order`.`del_two` BEFORE DELETE ON `omni_trigger_order`.`u` FOR EACH ROW PRECEDES `del_one` SET @e = 1
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -3848,6 +3923,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
 > exec
@@ -3882,6 +3960,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -4546,6 +4627,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
 > exec
@@ -4580,6 +4664,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -5244,6 +5331,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP TRIGGER `omni_trigger_order`.`tr_a`;
 < ok 0 0
 > exec
@@ -5417,6 +5507,9 @@
 > exec
 |
 | SET sql_mode = @saved_sql_mode
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -6080,3 +6173,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

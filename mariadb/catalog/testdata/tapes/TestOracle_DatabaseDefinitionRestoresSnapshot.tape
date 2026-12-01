@@ -51,6 +51,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -67,6 +70,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -244,6 +250,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -283,6 +292,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -622,6 +634,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -678,6 +693,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -1047,6 +1065,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -1086,6 +1107,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -1495,6 +1519,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -1547,6 +1574,9 @@
 | CREATE OR REPLACE VIEW `product_inventory` AS select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`products` `p` left join `orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -1564,6 +1594,12 @@
 |     SELECT * FROM product_inventory
 |     WHERE name LIKE CONCAT('%', product_name, '%');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -1587,6 +1623,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -1594,6 +1633,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -2089,6 +2131,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -2127,6 +2172,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -2508,6 +2556,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -2539,7 +2590,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -2569,6 +2620,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -2589,7 +2646,7 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -2599,6 +2656,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -3011,6 +3071,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -3038,6 +3101,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -3234,6 +3300,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -3260,6 +3329,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -3465,6 +3537,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -3497,6 +3572,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -3706,6 +3784,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -3731,6 +3812,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -4061,6 +4145,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -4091,7 +4178,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -4118,13 +4205,16 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `monthly_sales` AS select year(`sales`.`sale_date`) AS `year`,month(`sales`.`sale_date`) AS `month`,sum(`sales`.`sale_amount`) AS `total_sales` from `sales` group by year(`sales`.`sale_date`),month(`sales`.`sale_date`)
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `top_products` AS select `sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`sales`.`sale_amount`) AS `total_revenue` from `sales` group by `sales`.`product_name` order by sum(`sales`.`sale_amount`) desc
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -4145,6 +4235,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -4152,6 +4245,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -4609,6 +4705,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -4646,6 +4745,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -4878,6 +4980,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -4907,6 +5012,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -5143,6 +5251,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -5180,6 +5291,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -5456,6 +5570,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -5489,6 +5606,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -5726,6 +5846,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -5750,6 +5873,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -5950,6 +6076,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -5976,6 +6105,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -6137,6 +6269,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -6153,6 +6288,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -6303,6 +6441,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -6329,6 +6470,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -6568,6 +6712,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -6611,6 +6758,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -6877,6 +7027,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -6902,6 +7055,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -7226,6 +7382,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -7265,6 +7424,9 @@
 | CREATE OR REPLACE VIEW `inventory_changes` AS select `inventory_log`.`product_id` AS `product_id`,count(0) AS `change_count`,max(`inventory_log`.`changed_at`) AS `last_changed` from `inventory_log` group by `inventory_log`.`product_id`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -7285,6 +7447,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -7303,6 +7471,12 @@
 |     INSERT INTO inventory_log (product_id, old_quantity, new_quantity, change_type)
 |     VALUES (NEW.product_id, NULL, NEW.quantity, 'INSERT');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -7327,6 +7501,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -7334,6 +7511,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -7774,6 +7954,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -7811,6 +7994,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -8215,6 +8401,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -8233,7 +8422,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -8263,7 +8452,10 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -8298,6 +8490,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -8319,6 +8517,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -8326,6 +8527,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -8775,6 +8979,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -8800,6 +9007,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -9028,6 +9238,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -9067,6 +9280,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -9291,6 +9507,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -9307,6 +9526,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -9484,6 +9706,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -9523,6 +9748,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -9862,6 +10090,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -9918,6 +10149,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -10284,6 +10518,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -10322,6 +10559,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -10728,6 +10968,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -10780,6 +11023,9 @@
 | CREATE OR REPLACE VIEW `product_inventory` AS select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`products` `p` left join `orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -10797,6 +11043,12 @@
 |     SELECT * FROM product_inventory
 |     WHERE name LIKE CONCAT('%', product_name, '%');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -10820,6 +11072,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -10827,6 +11082,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -11289,6 +11547,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -11316,6 +11577,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -11640,6 +11904,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -11671,7 +11938,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -11701,6 +11968,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -11721,7 +11994,7 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -11731,6 +12004,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -12153,6 +12429,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -12185,6 +12464,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -12396,6 +12678,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -12422,6 +12707,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -12621,6 +12909,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -12650,6 +12941,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -12874,6 +13168,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -12911,6 +13208,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -13163,6 +13463,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -13196,6 +13499,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -13468,6 +13774,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -13505,6 +13814,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -13753,6 +14065,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -13778,6 +14093,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -14014,6 +14332,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -14057,6 +14378,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -14359,6 +14683,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -14396,6 +14723,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -14780,6 +15110,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -14819,6 +15152,9 @@
 | CREATE OR REPLACE VIEW `inventory_changes` AS select `inventory_log`.`product_id` AS `product_id`,count(0) AS `change_count`,max(`inventory_log`.`changed_at`) AS `last_changed` from `inventory_log` group by `inventory_log`.`product_id`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -14839,6 +15175,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -14857,6 +15199,12 @@
 |     INSERT INTO inventory_log (product_id, old_quantity, new_quantity, change_type)
 |     VALUES (NEW.product_id, NULL, NEW.quantity, 'INSERT');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -14881,6 +15229,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -14888,6 +15239,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -15292,6 +15646,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -15317,6 +15674,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -15661,6 +16021,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -15679,7 +16042,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -15709,7 +16072,10 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -15744,6 +16110,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -15765,6 +16137,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -15772,6 +16147,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -16212,6 +16590,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -16234,6 +16615,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -16424,6 +16808,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -16443,6 +16830,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -16605,6 +16995,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -16628,6 +17021,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -16804,6 +17200,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -16829,6 +17228,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -17009,6 +17411,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -17032,6 +17437,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -17215,6 +17623,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -17241,6 +17652,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -17424,6 +17838,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -17447,6 +17864,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -17628,6 +18048,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -17653,6 +18076,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -17833,6 +18259,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -17856,6 +18285,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -18032,6 +18464,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -18057,6 +18492,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -18259,6 +18697,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -18289,6 +18730,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -18559,6 +19003,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -18598,6 +19045,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -18869,6 +19319,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -18893,6 +19346,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -19073,6 +19529,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -19099,6 +19558,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -19281,6 +19743,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -19303,6 +19768,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -19540,6 +20008,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -19584,6 +20055,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -19896,6 +20370,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -19922,6 +20399,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -20128,6 +20608,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -20161,6 +20644,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -20365,6 +20851,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -20388,6 +20877,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -20563,6 +21055,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -20587,6 +21082,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -20788,6 +21286,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -20820,6 +21321,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -21079,6 +21583,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -21115,6 +21622,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -21355,6 +21865,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -21378,6 +21891,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -21627,6 +22143,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -21669,6 +22188,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -21971,6 +22493,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -21993,6 +22518,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -22166,6 +22694,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -22188,6 +22719,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -22383,6 +22917,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -22414,6 +22951,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -22709,6 +23249,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -22755,6 +23298,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -23080,6 +23626,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -23102,6 +23651,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -23391,6 +23943,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -23406,7 +23961,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -23495,6 +24050,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -23519,6 +24077,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -23789,6 +24350,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -23813,6 +24377,9 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -23829,6 +24396,12 @@
 < ok 0 0
 > exec
 | CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -23848,6 +24421,12 @@
 | SET NEW.updated = NOW()
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -23863,6 +24442,12 @@
 | CREATE TRIGGER `trg_bi2`
 | BEFORE INSERT ON `tr` FOR EACH ROW
 | SET NEW.n = COALESCE(NEW.n, 0)
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -23882,6 +24467,9 @@
 | BEGIN INSERT INTO tr_log (msg) VALUES (CONCAT('updated ', NEW.id)); END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -23889,6 +24477,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -24242,6 +24833,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -24265,6 +24859,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -24472,6 +25069,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -24506,6 +25106,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -24738,6 +25341,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -24762,6 +25368,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -24952,6 +25561,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -24980,6 +25592,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -25168,6 +25783,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -25190,6 +25808,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -25372,6 +25993,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -25399,6 +26023,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -25585,6 +26212,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -25608,6 +26238,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -25783,6 +26416,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -25807,6 +26443,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -25986,6 +26625,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -26011,6 +26653,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -26194,6 +26839,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -26220,6 +26868,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -26457,6 +27108,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -26478,7 +27132,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -26498,7 +27152,7 @@
 | RETURN x * 2
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `dv1` AS select `dv`.`id` AS `id`,`dbl`(`dv`.`a`) AS `a2` from `dv`
@@ -26511,6 +27165,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -26872,6 +27529,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -26899,7 +27559,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -26919,7 +27579,7 @@
 | RETURN x * 3
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `dv1` AS select `dv`.`id` AS `id`,`dbl`(`dv`.`a`) AS `a2`,`dv`.`b` AS `b` from `dv`
@@ -26935,6 +27595,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -27249,6 +27912,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -27265,6 +27931,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -27442,6 +28111,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -27481,6 +28153,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -27820,6 +28495,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -27876,6 +28554,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -28245,6 +28926,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -28284,6 +28968,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -28693,6 +29380,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -28745,6 +29435,9 @@
 | CREATE OR REPLACE VIEW `product_inventory` AS select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`products` `p` left join `orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -28762,6 +29455,12 @@
 |     SELECT * FROM product_inventory
 |     WHERE name LIKE CONCAT('%', product_name, '%');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -28785,6 +29484,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -28792,6 +29494,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -29287,6 +29992,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -29325,6 +30033,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -29706,6 +30417,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -29737,7 +30451,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -29767,6 +30481,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -29787,7 +30507,7 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -29797,6 +30517,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -30209,6 +30932,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -30236,6 +30962,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -30432,6 +31161,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -30458,6 +31190,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -30663,6 +31398,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -30695,6 +31433,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -30904,6 +31645,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -30929,6 +31673,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -31259,6 +32006,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -31289,7 +32039,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -31316,13 +32066,16 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `monthly_sales` AS select year(`sales`.`sale_date`) AS `year`,month(`sales`.`sale_date`) AS `month`,sum(`sales`.`sale_amount`) AS `total_sales` from `sales` group by year(`sales`.`sale_date`),month(`sales`.`sale_date`)
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `top_products` AS select `sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`sales`.`sale_amount`) AS `total_revenue` from `sales` group by `sales`.`product_name` order by sum(`sales`.`sale_amount`) desc
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -31343,6 +32096,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -31350,6 +32106,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -31807,6 +32566,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -31844,6 +32606,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -32076,6 +32841,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -32105,6 +32873,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -32341,6 +33112,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -32378,6 +33152,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -32654,6 +33431,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -32687,6 +33467,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -32924,6 +33707,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -32948,6 +33734,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -33148,6 +33937,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -33174,6 +33966,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -33335,6 +34130,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -33351,6 +34149,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -33501,6 +34302,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -33527,6 +34331,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -33766,6 +34573,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -33809,6 +34619,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -34075,6 +34888,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -34100,6 +34916,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -34424,6 +35243,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -34463,6 +35285,9 @@
 | CREATE OR REPLACE VIEW `inventory_changes` AS select `inventory_log`.`product_id` AS `product_id`,count(0) AS `change_count`,max(`inventory_log`.`changed_at`) AS `last_changed` from `inventory_log` group by `inventory_log`.`product_id`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -34483,6 +35308,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -34501,6 +35332,12 @@
 |     INSERT INTO inventory_log (product_id, old_quantity, new_quantity, change_type)
 |     VALUES (NEW.product_id, NULL, NEW.quantity, 'INSERT');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -34525,6 +35362,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -34532,6 +35372,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -34972,6 +35815,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -35009,6 +35855,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -35413,6 +36262,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -35431,7 +36283,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -35461,7 +36313,10 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -35496,6 +36351,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -35517,6 +36378,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -35524,6 +36388,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -35973,6 +36840,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -35998,6 +36868,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -36226,6 +37099,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -36265,6 +37141,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -36489,6 +37368,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -36505,6 +37387,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -36682,6 +37567,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -36721,6 +37609,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -37060,6 +37951,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -37116,6 +38010,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -37482,6 +38379,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -37520,6 +38420,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -37926,6 +38829,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -37978,6 +38884,9 @@
 | CREATE OR REPLACE VIEW `product_inventory` AS select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`products` `p` left join `orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -37995,6 +38904,12 @@
 |     SELECT * FROM product_inventory
 |     WHERE name LIKE CONCAT('%', product_name, '%');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -38018,6 +38933,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -38025,6 +38943,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -38487,6 +39408,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -38514,6 +39438,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -38838,6 +39765,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -38869,7 +39799,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -38899,6 +39829,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -38919,7 +39855,7 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -38929,6 +39865,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -39351,6 +40290,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -39383,6 +40325,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -39594,6 +40539,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -39620,6 +40568,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -39819,6 +40770,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -39848,6 +40802,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -40072,6 +41029,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -40109,6 +41069,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -40361,6 +41324,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -40394,6 +41360,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -40666,6 +41635,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -40703,6 +41675,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -40951,6 +41926,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -40976,6 +41954,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -41212,6 +42193,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -41255,6 +42239,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -41557,6 +42544,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -41594,6 +42584,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -41978,6 +42971,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -42017,6 +43013,9 @@
 | CREATE OR REPLACE VIEW `inventory_changes` AS select `inventory_log`.`product_id` AS `product_id`,count(0) AS `change_count`,max(`inventory_log`.`changed_at`) AS `last_changed` from `inventory_log` group by `inventory_log`.`product_id`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -42037,6 +43036,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -42055,6 +43060,12 @@
 |     INSERT INTO inventory_log (product_id, old_quantity, new_quantity, change_type)
 |     VALUES (NEW.product_id, NULL, NEW.quantity, 'INSERT');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -42079,6 +43090,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -42086,6 +43100,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -42490,6 +43507,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -42515,6 +43535,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -42859,6 +43882,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -42877,7 +43903,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -42907,7 +43933,10 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -42942,6 +43971,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -42963,6 +43998,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -42970,6 +44008,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -43410,6 +44451,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -43432,6 +44476,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -43622,6 +44669,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -43641,6 +44691,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -43803,6 +44856,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -43826,6 +44882,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -44009,6 +45068,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -44035,6 +45097,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -44218,6 +45283,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -44241,6 +45309,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -44422,6 +45493,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -44447,6 +45521,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -44627,6 +45704,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -44650,6 +45730,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -44826,6 +45909,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -44851,6 +45937,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -45053,6 +46142,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -45083,6 +46175,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -45353,6 +46448,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -45392,6 +46490,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -45663,6 +46764,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -45687,6 +46791,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -45867,6 +46974,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -45893,6 +47003,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -46075,6 +47188,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -46097,6 +47213,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -46334,6 +47453,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -46378,6 +47500,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -46690,6 +47815,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -46716,6 +47844,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -46922,6 +48053,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -46955,6 +48089,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -47159,6 +48296,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -47182,6 +48322,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -47357,6 +48500,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -47381,6 +48527,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -47582,6 +48731,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -47614,6 +48766,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -47873,6 +49028,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -47909,6 +49067,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -48149,6 +49310,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -48172,6 +49336,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -48421,6 +49588,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -48463,6 +49633,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -48765,6 +49938,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -48787,6 +49963,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -48960,6 +50139,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -48982,6 +50164,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -49177,6 +50362,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -49208,6 +50396,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -49503,6 +50694,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -49549,6 +50743,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -49874,6 +51071,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -49896,6 +51096,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -50185,6 +51388,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -50200,7 +51406,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -50289,6 +51495,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -50313,6 +51522,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -50583,6 +51795,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -50607,6 +51822,9 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -50623,6 +51841,12 @@
 < ok 0 0
 > exec
 | CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -50642,6 +51866,12 @@
 | SET NEW.updated = NOW()
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -50657,6 +51887,12 @@
 | CREATE TRIGGER `trg_bi2`
 | BEFORE INSERT ON `tr` FOR EACH ROW
 | SET NEW.n = COALESCE(NEW.n, 0)
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -50676,6 +51912,9 @@
 | BEGIN INSERT INTO tr_log (msg) VALUES (CONCAT('updated ', NEW.id)); END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -50683,6 +51922,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -51036,6 +52278,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -51059,6 +52304,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -51266,6 +52514,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -51300,6 +52551,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -51532,6 +52786,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -51556,6 +52813,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -51746,6 +53006,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -51774,6 +53037,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -51962,6 +53228,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -51984,6 +53253,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -52166,6 +53438,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -52193,6 +53468,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -52379,6 +53657,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -52402,6 +53683,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -52577,6 +53861,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -52601,6 +53888,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -52780,6 +54070,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -52805,6 +54098,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -52988,6 +54284,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -53014,6 +54313,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -53251,6 +54553,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -53272,7 +54577,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -53292,7 +54597,7 @@
 | RETURN x * 2
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `dv1` AS select `dv`.`id` AS `id`,`dbl`(`dv`.`a`) AS `a2` from `dv`
@@ -53305,6 +54610,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -53666,6 +54974,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -53693,7 +55004,7 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -53713,7 +55024,7 @@
 | RETURN x * 3
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `dv1` AS select `dv`.`id` AS `id`,`dbl`(`dv`.`a`) AS `a2`,`dv`.`b` AS `b` from `dv`
@@ -53729,6 +55040,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -54157,6 +55471,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -54212,6 +55529,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -54508,6 +55828,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -54524,6 +55847,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -54631,6 +55957,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -54647,6 +55976,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -54824,6 +56156,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -54863,6 +56198,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -55202,6 +56540,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -55258,6 +56599,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -55627,6 +56971,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -55666,6 +57013,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -56075,6 +57425,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -56127,6 +57480,9 @@
 | CREATE OR REPLACE VIEW `product_inventory` AS select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`products` `p` left join `orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -56144,6 +57500,12 @@
 |     SELECT * FROM product_inventory
 |     WHERE name LIKE CONCAT('%', product_name, '%');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -56167,6 +57529,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -56174,6 +57539,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -56669,6 +58037,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -56707,6 +58078,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -57088,6 +58462,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -57119,7 +58496,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -57149,6 +58526,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -57169,7 +58552,7 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -57179,6 +58562,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -57591,6 +58977,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -57618,6 +59007,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -57814,6 +59206,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -57840,6 +59235,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -58045,6 +59443,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -58077,6 +59478,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -58286,6 +59690,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -58311,6 +59718,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -58641,6 +60051,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -58671,7 +60084,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -58698,13 +60111,16 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `monthly_sales` AS select year(`sales`.`sale_date`) AS `year`,month(`sales`.`sale_date`) AS `month`,sum(`sales`.`sale_amount`) AS `total_sales` from `sales` group by year(`sales`.`sale_date`),month(`sales`.`sale_date`)
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `top_products` AS select `sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`sales`.`sale_amount`) AS `total_revenue` from `sales` group by `sales`.`product_name` order by sum(`sales`.`sale_amount`) desc
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -58725,6 +60141,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -58732,6 +60151,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -59189,6 +60611,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -59226,6 +60651,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -59458,6 +60886,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -59487,6 +60918,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -59741,6 +61175,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -59784,6 +61221,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -60096,6 +61536,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -60138,6 +61581,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -60437,6 +61883,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -60474,6 +61923,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -60750,6 +62202,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -60783,6 +62238,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -61166,6 +62624,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -61236,6 +62697,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -61699,6 +63163,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -61737,6 +63204,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -62100,6 +63570,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -62142,6 +63615,9 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -62167,6 +63643,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -62174,6 +63653,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -62558,6 +64040,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -62591,6 +64076,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -62874,6 +64362,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -62916,6 +64407,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -63192,6 +64686,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -63219,6 +64716,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -63414,6 +64914,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -63438,6 +64941,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -63638,6 +65144,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -63664,6 +65173,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -63825,6 +65337,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -63841,6 +65356,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -63991,6 +65509,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -64017,6 +65538,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -64256,6 +65780,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -64299,6 +65826,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -64565,6 +66095,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -64590,6 +66123,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -64914,6 +66450,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -64953,6 +66492,9 @@
 | CREATE OR REPLACE VIEW `inventory_changes` AS select `inventory_log`.`product_id` AS `product_id`,count(0) AS `change_count`,max(`inventory_log`.`changed_at`) AS `last_changed` from `inventory_log` group by `inventory_log`.`product_id`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -64973,6 +66515,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -64991,6 +66539,12 @@
 |     INSERT INTO inventory_log (product_id, old_quantity, new_quantity, change_type)
 |     VALUES (NEW.product_id, NULL, NEW.quantity, 'INSERT');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -65015,6 +66569,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -65022,6 +66579,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -65462,6 +67022,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -65499,6 +67062,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -65785,6 +67351,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -65820,6 +67389,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -66058,6 +67630,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -66081,6 +67656,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -66419,6 +67997,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -66437,7 +68018,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -66467,7 +68048,10 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -66502,6 +68086,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -66523,6 +68113,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -66530,6 +68123,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -66979,6 +68575,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -67004,6 +68603,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -67269,6 +68871,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -67316,6 +68921,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -67648,6 +69256,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -67682,6 +69293,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -67969,6 +69583,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -68009,6 +69626,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -68308,6 +69928,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -68348,6 +69971,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -68696,6 +70322,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -68751,6 +70380,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -69111,6 +70743,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -69149,6 +70784,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -69370,6 +71008,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -69386,6 +71027,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -69607,6 +71251,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -69662,6 +71309,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -70028,6 +71678,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -70067,6 +71720,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -70291,6 +71947,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -70307,6 +71966,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -70484,6 +72146,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -70523,6 +72188,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -70862,6 +72530,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -70918,6 +72589,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -71284,6 +72958,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -71322,6 +72999,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -71728,6 +73408,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -71780,6 +73463,9 @@
 | CREATE OR REPLACE VIEW `product_inventory` AS select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`products` `p` left join `orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -71797,6 +73483,12 @@
 |     SELECT * FROM product_inventory
 |     WHERE name LIKE CONCAT('%', product_name, '%');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -71820,6 +73512,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -71827,6 +73522,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -72289,6 +73987,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -72316,6 +74017,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -72640,6 +74344,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -72671,7 +74378,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -72701,6 +74408,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -72721,7 +74434,7 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -72731,6 +74444,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -73153,6 +74869,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -73185,6 +74904,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -73396,6 +75118,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -73422,6 +75147,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -73621,6 +75349,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -73650,6 +75381,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -73874,6 +75608,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -73911,6 +75648,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -74163,6 +75903,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -74196,6 +75939,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -74468,6 +76214,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -74505,6 +76254,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -74753,6 +76505,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -74778,6 +76533,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -75014,6 +76772,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -75057,6 +76818,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -75359,6 +77123,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -75396,6 +77163,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -75780,6 +77550,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -75819,6 +77592,9 @@
 | CREATE OR REPLACE VIEW `inventory_changes` AS select `inventory_log`.`product_id` AS `product_id`,count(0) AS `change_count`,max(`inventory_log`.`changed_at`) AS `last_changed` from `inventory_log` group by `inventory_log`.`product_id`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -75839,6 +77615,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -75857,6 +77639,12 @@
 |     INSERT INTO inventory_log (product_id, old_quantity, new_quantity, change_type)
 |     VALUES (NEW.product_id, NULL, NEW.quantity, 'INSERT');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -75881,6 +77669,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -75888,6 +77679,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -76292,6 +78086,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -76317,6 +78114,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -76661,6 +78461,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -76679,7 +78482,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -76709,7 +78512,10 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -76744,6 +78550,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -76765,6 +78577,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -76772,6 +78587,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -77333,6 +79151,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -77390,6 +79211,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -77850,6 +79674,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -77907,6 +79734,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -78254,6 +80084,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -78276,6 +80109,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -78466,6 +80302,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -78485,6 +80324,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -78647,6 +80489,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -78670,6 +80515,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -78846,6 +80694,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -78871,6 +80722,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -79051,6 +80905,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -79074,6 +80931,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -79257,6 +81117,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -79283,6 +81146,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -79466,6 +81332,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -79489,6 +81358,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -79670,6 +81542,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -79695,6 +81570,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -79875,6 +81753,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -79898,6 +81779,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -80074,6 +81958,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -80099,6 +81986,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -80301,6 +82191,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -80331,6 +82224,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -80601,6 +82497,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -80640,6 +82539,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -80911,6 +82813,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -80935,6 +82840,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -81115,6 +83023,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -81141,6 +83052,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -81323,6 +83237,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -81345,6 +83262,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -81582,6 +83502,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -81626,6 +83549,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -81938,6 +83864,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -81964,6 +83893,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -82170,6 +84102,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -82203,6 +84138,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -82407,6 +84345,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -82430,6 +84371,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -82605,6 +84549,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -82629,6 +84576,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -82830,6 +84780,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -82862,6 +84815,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -83121,6 +85077,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -83157,6 +85116,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -83397,6 +85359,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -83420,6 +85385,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -83669,6 +85637,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -83711,6 +85682,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -84013,6 +85987,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -84035,6 +86012,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -84208,6 +86188,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -84230,6 +86213,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -84425,6 +86411,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -84456,6 +86445,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -84751,6 +86743,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -84797,6 +86792,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -85122,6 +87120,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -85144,6 +87145,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -85433,6 +87437,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -85448,7 +87455,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -85537,6 +87544,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -85561,6 +87571,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -85831,6 +87844,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -85855,6 +87871,9 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -85871,6 +87890,12 @@
 < ok 0 0
 > exec
 | CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -85890,6 +87915,12 @@
 | SET NEW.updated = NOW()
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -85905,6 +87936,12 @@
 | CREATE TRIGGER `trg_bi2`
 | BEFORE INSERT ON `tr` FOR EACH ROW
 | SET NEW.n = COALESCE(NEW.n, 0)
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -85924,6 +87961,9 @@
 | BEGIN INSERT INTO tr_log (msg) VALUES (CONCAT('updated ', NEW.id)); END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -85931,6 +87971,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -86284,6 +88327,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -86307,6 +88353,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -86514,6 +88563,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -86548,6 +88600,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -86780,6 +88835,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -86804,6 +88862,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -86994,6 +89055,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -87022,6 +89086,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -87210,6 +89277,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -87232,6 +89302,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -87414,6 +89487,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -87441,6 +89517,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -87627,6 +89706,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -87650,6 +89732,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -87825,6 +89910,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -87849,6 +89937,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -88028,6 +90119,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -88053,6 +90147,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -88236,6 +90333,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -88262,6 +90362,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -88499,6 +90602,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -88520,7 +90626,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -88540,7 +90646,7 @@
 | RETURN x * 2
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `dv1` AS select `dv`.`id` AS `id`,`dbl`(`dv`.`a`) AS `a2` from `dv`
@@ -88553,6 +90659,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -88914,6 +91023,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -88941,7 +91053,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -88961,7 +91073,7 @@
 | RETURN x * 3
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `dv1` AS select `dv`.`id` AS `id`,`dbl`(`dv`.`a`) AS `a2`,`dv`.`b` AS `b` from `dv`
@@ -88977,6 +91089,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -89405,6 +91520,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -89460,6 +91578,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -89756,6 +91877,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -89772,6 +91896,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -89879,6 +92006,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -89895,6 +92025,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -90072,6 +92205,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -90111,6 +92247,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -90450,6 +92589,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -90506,6 +92648,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -90875,6 +93020,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -90914,6 +93062,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -91323,6 +93474,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -91375,6 +93529,9 @@
 | CREATE OR REPLACE VIEW `product_inventory` AS select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`products` `p` left join `orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -91392,6 +93549,12 @@
 |     SELECT * FROM product_inventory
 |     WHERE name LIKE CONCAT('%', product_name, '%');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -91415,6 +93578,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -91422,6 +93588,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -91917,6 +94086,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -91955,6 +94127,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -92336,6 +94511,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -92367,7 +94545,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -92397,6 +94575,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -92417,7 +94601,7 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -92427,6 +94611,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -92839,6 +95026,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -92866,6 +95056,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -93062,6 +95255,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -93088,6 +95284,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -93293,6 +95492,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -93325,6 +95527,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -93534,6 +95739,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -93559,6 +95767,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -93889,6 +96100,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -93919,7 +96133,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -93946,13 +96160,16 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `monthly_sales` AS select year(`sales`.`sale_date`) AS `year`,month(`sales`.`sale_date`) AS `month`,sum(`sales`.`sale_amount`) AS `total_sales` from `sales` group by year(`sales`.`sale_date`),month(`sales`.`sale_date`)
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `top_products` AS select `sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`sales`.`sale_amount`) AS `total_revenue` from `sales` group by `sales`.`product_name` order by sum(`sales`.`sale_amount`) desc
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -93973,6 +96190,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -93980,6 +96200,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -94437,6 +96660,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -94474,6 +96700,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -94706,6 +96935,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -94735,6 +96967,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -94989,6 +97224,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -95032,6 +97270,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -95344,6 +97585,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -95386,6 +97630,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -95685,6 +97932,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -95722,6 +97972,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -95998,6 +98251,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -96031,6 +98287,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -96414,6 +98673,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -96484,6 +98746,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -96947,6 +99212,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -96985,6 +99253,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -97348,6 +99619,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -97390,6 +99664,9 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -97415,6 +99692,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -97422,6 +99702,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -97806,6 +100089,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -97839,6 +100125,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -98122,6 +100411,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -98164,6 +100456,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -98440,6 +100735,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -98467,6 +100765,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -98662,6 +100963,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -98686,6 +100990,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -98886,6 +101193,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -98912,6 +101222,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -99073,6 +101386,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -99089,6 +101405,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -99239,6 +101558,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -99265,6 +101587,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -99504,6 +101829,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -99547,6 +101875,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -99813,6 +102144,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -99838,6 +102172,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -100162,6 +102499,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -100201,6 +102541,9 @@
 | CREATE OR REPLACE VIEW `inventory_changes` AS select `inventory_log`.`product_id` AS `product_id`,count(0) AS `change_count`,max(`inventory_log`.`changed_at`) AS `last_changed` from `inventory_log` group by `inventory_log`.`product_id`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -100221,6 +102564,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -100239,6 +102588,12 @@
 |     INSERT INTO inventory_log (product_id, old_quantity, new_quantity, change_type)
 |     VALUES (NEW.product_id, NULL, NEW.quantity, 'INSERT');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -100263,6 +102618,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -100270,6 +102628,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -100710,6 +103071,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -100747,6 +103111,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -101033,6 +103400,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -101068,6 +103438,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -101306,6 +103679,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -101329,6 +103705,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -101667,6 +104046,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -101685,7 +104067,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -101715,7 +104097,10 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -101750,6 +104135,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -101771,6 +104162,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -101778,6 +104172,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -102227,6 +104624,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -102252,6 +104652,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -102517,6 +104920,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -102564,6 +104970,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -102896,6 +105305,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -102930,6 +105342,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -103217,6 +105632,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -103257,6 +105675,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -103556,6 +105977,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -103596,6 +106020,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -103944,6 +106371,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -103999,6 +106429,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -104359,6 +106792,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -104397,6 +106833,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -104618,6 +107057,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -104634,6 +107076,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -104855,6 +107300,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -104910,6 +107358,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -105276,6 +107727,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -105315,6 +107769,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -105539,6 +107996,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -105555,6 +108015,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -105732,6 +108195,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -105771,6 +108237,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -106110,6 +108579,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -106166,6 +108638,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -106532,6 +109007,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -106570,6 +109048,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -106976,6 +109457,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -107028,6 +109512,9 @@
 | CREATE OR REPLACE VIEW `product_inventory` AS select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`products` `p` left join `orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -107045,6 +109532,12 @@
 |     SELECT * FROM product_inventory
 |     WHERE name LIKE CONCAT('%', product_name, '%');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -107068,6 +109561,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -107075,6 +109571,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -107537,6 +110036,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -107564,6 +110066,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -107888,6 +110393,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -107919,7 +110427,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -107949,6 +110457,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -107969,7 +110483,7 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -107979,6 +110493,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -108401,6 +110918,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -108433,6 +110953,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -108644,6 +111167,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -108670,6 +111196,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -108869,6 +111398,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -108898,6 +111430,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -109122,6 +111657,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -109159,6 +111697,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -109411,6 +111952,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -109444,6 +111988,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -109716,6 +112263,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -109753,6 +112303,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -110001,6 +112554,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -110026,6 +112582,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -110262,6 +112821,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -110305,6 +112867,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -110607,6 +113172,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -110644,6 +113212,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -111028,6 +113599,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -111067,6 +113641,9 @@
 | CREATE OR REPLACE VIEW `inventory_changes` AS select `inventory_log`.`product_id` AS `product_id`,count(0) AS `change_count`,max(`inventory_log`.`changed_at`) AS `last_changed` from `inventory_log` group by `inventory_log`.`product_id`
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -111087,6 +113664,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -111105,6 +113688,12 @@
 |     INSERT INTO inventory_log (product_id, old_quantity, new_quantity, change_type)
 |     VALUES (NEW.product_id, NULL, NEW.quantity, 'INSERT');
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -111129,6 +113718,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -111136,6 +113728,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -111540,6 +114135,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -111565,6 +114163,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -111909,6 +114510,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -111927,7 +114531,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -111957,7 +114561,10 @@
 | END
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -111992,6 +114599,12 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -112013,6 +114626,9 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -112020,6 +114636,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -112581,6 +115200,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -112638,6 +115260,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -113098,6 +115723,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -113155,6 +115783,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -113502,6 +116133,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -113524,6 +116158,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -113738,6 +116375,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -113781,6 +116421,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -114015,6 +116658,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -114038,6 +116684,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -114214,6 +116863,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -114239,6 +116891,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -114419,6 +117074,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -114442,6 +117100,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -114625,6 +117286,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -114651,6 +117315,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -114834,6 +117501,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -114857,6 +117527,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -115038,6 +117711,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -115063,6 +117739,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -115243,6 +117922,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -115266,6 +117948,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -115442,6 +118127,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -115467,6 +118155,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -115664,6 +118355,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -115689,6 +118383,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -115947,6 +118644,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -115979,6 +118679,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -116274,6 +118977,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -116304,6 +119010,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -116574,6 +119283,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -116613,6 +119325,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -116884,6 +119599,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -116908,6 +119626,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -117088,6 +119809,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -117114,6 +119838,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -117296,6 +120023,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -117318,6 +120048,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -117555,6 +120288,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -117599,6 +120335,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -117911,6 +120650,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -117937,6 +120679,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -118143,6 +120888,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -118176,6 +120924,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -118380,6 +121131,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -118403,6 +121157,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -118578,6 +121335,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -118602,6 +121362,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -118803,6 +121566,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -118835,6 +121601,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -119094,6 +121863,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -119130,6 +121902,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -119370,6 +122145,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -119393,6 +122171,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -119642,6 +122423,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -119684,6 +122468,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -119986,6 +122773,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -120008,6 +122798,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -120181,6 +122974,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -120203,6 +122999,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -120398,6 +123197,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -120429,6 +123231,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -120724,6 +123529,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -120770,6 +123578,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -121095,6 +123906,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -121117,6 +123931,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -121406,6 +124223,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -121421,7 +124241,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -121510,6 +124330,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -121534,6 +124357,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -121804,6 +124630,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -121828,6 +124657,9 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -121844,6 +124676,12 @@
 < ok 0 0
 > exec
 | CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -121863,6 +124701,12 @@
 | SET NEW.updated = NOW()
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -121878,6 +124722,12 @@
 | CREATE TRIGGER `trg_bi2`
 | BEFORE INSERT ON `tr` FOR EACH ROW
 | SET NEW.n = COALESCE(NEW.n, 0)
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -121897,6 +124747,9 @@
 | BEGIN INSERT INTO tr_log (msg) VALUES (CONCAT('updated ', NEW.id)); END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
 < ok 0 0
 > exec
@@ -121904,6 +124757,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -122257,6 +125113,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -122280,6 +125139,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -122487,6 +125349,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -122521,6 +125386,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -122753,6 +125621,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -122777,6 +125648,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -122967,6 +125841,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -122995,6 +125872,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -123183,6 +126063,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -123205,6 +126088,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -123387,6 +126273,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -123414,6 +126303,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -123599,6 +126491,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -123621,6 +126516,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -123793,6 +126691,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -123817,6 +126718,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -123994,6 +126898,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -124017,6 +126924,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -124192,6 +127102,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -124216,6 +127129,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -124395,6 +127311,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -124420,6 +127339,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -124603,6 +127525,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -124629,6 +127554,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -124866,6 +127794,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -124887,7 +127818,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -124907,7 +127838,7 @@
 | RETURN x * 2
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `dv1` AS select `dv`.`id` AS `id`,`dbl`(`dv`.`a`) AS `a2` from `dv`
@@ -124920,6 +127851,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES
@@ -125281,6 +128215,9 @@
 | USE `omni_testoracle_databasedefinitionrestoressnapshot`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -125308,7 +128245,7 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
-| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -125328,7 +128265,7 @@
 | RETURN x * 3
 < ok 0 0
 > exec
-| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `dv1` AS select `dv`.`id` AS `id`,`dbl`(`dv`.`a`) AS `a2`,`dv`.`b` AS `b` from `dv`
@@ -125344,6 +128281,9 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > query
 | SHOW FULL TABLES

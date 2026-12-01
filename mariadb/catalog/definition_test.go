@@ -112,6 +112,7 @@ func TestFunctionDefinitionWithMultilineParameters(t *testing.T) {
 	want := "--\n" +
 		"-- Function structure for `f1`\n" +
 		"--\n" +
+		saveSessionStmt +
 		"SET character_set_client = utf8mb4;\n" +
 		"SET character_set_results = utf8mb4;\n" +
 		"SET collation_connection = utf8mb4_unicode_ci;\n" +
@@ -126,7 +127,8 @@ func TestFunctionDefinitionWithMultilineParameters(t *testing.T) {
 		"BEGIN\n" +
 		"    RETURN p_b;\n" +
 		"END;;\n" +
-		"DELIMITER ;\n\n"
+		"DELIMITER ;\n" +
+		restoreSessionStmt + "\n"
 	require.Equal(t, want, got)
 }
 

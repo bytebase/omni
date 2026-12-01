@@ -4,6 +4,9 @@
 -- pin: mariadb114 mariadb:11.4.13 sha256:5e73baf8179b29f115101bb102763a47a017361f3e9792daccba6646c3ab1532 mariadb-11.4.13
 
 == TestSyncInstance/default default#1
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -121,8 +124,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSyncInstance/mariadb1011 mariadb1011#1
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -240,8 +249,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSyncInstance/mariadb107 mariadb107#1
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -356,8 +371,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSyncInstance/mariadb114 mariadb114#1
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -475,3 +496,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

@@ -53,6 +53,9 @@
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -153,7 +156,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -627,7 +630,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -693,6 +696,9 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
 > exec
@@ -727,6 +733,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -828,7 +837,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -1234,7 +1243,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -1299,6 +1308,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | DROP TRIGGER `omni_trigger_order`.`tr_a`;
 < ok 0 0
@@ -1338,6 +1350,9 @@
 |
 | CREATE TRIGGER `omni_trigger_order`.`aa_tail` BEFORE INSERT ON `omni_trigger_order`.`t` FOR EACH ROW FOLLOWS `zz_tail` SET NEW.b = 7
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1438,7 +1453,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -1912,7 +1927,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -1977,6 +1992,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
@@ -2013,6 +2031,9 @@
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -2113,7 +2134,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -2519,7 +2540,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -2584,6 +2605,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
@@ -2620,6 +2644,9 @@
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -2720,7 +2747,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -3126,7 +3153,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -3191,6 +3218,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | DROP TRIGGER `omni_trigger_order`.`tr_a`;
 < ok 0 0
@@ -3222,6 +3252,9 @@
 |
 | CREATE TRIGGER `omni_trigger_order`.`tr_c` BEFORE INSERT ON `omni_trigger_order`.`t` FOR EACH ROW FOLLOWS `tr_b` SET NEW.a = 3
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -3322,7 +3355,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -3728,7 +3761,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -3793,6 +3826,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestTriggerOrderSDL/mariadb1011 mariadb1011#1
 > exec
@@ -3846,6 +3882,9 @@
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -3946,7 +3985,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -4420,7 +4459,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -4486,6 +4525,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
 > exec
@@ -4520,6 +4562,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -4621,7 +4666,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -5027,7 +5072,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -5092,6 +5137,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | DROP TRIGGER `omni_trigger_order`.`tr_a`;
 < ok 0 0
@@ -5131,6 +5179,9 @@
 |
 | CREATE TRIGGER `omni_trigger_order`.`aa_tail` BEFORE INSERT ON `omni_trigger_order`.`t` FOR EACH ROW FOLLOWS `zz_tail` SET NEW.b = 7
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -5231,7 +5282,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -5705,7 +5756,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -5770,6 +5821,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
@@ -5806,6 +5860,9 @@
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -5906,7 +5963,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -6312,7 +6369,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -6377,6 +6434,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
@@ -6413,6 +6473,9 @@
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -6513,7 +6576,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -6919,7 +6982,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -6984,6 +7047,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | DROP TRIGGER `omni_trigger_order`.`tr_a`;
 < ok 0 0
@@ -7015,6 +7081,9 @@
 |
 | CREATE TRIGGER `omni_trigger_order`.`tr_c` BEFORE INSERT ON `omni_trigger_order`.`t` FOR EACH ROW FOLLOWS `tr_b` SET NEW.a = 3
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -7115,7 +7184,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < row
@@ -7521,7 +7590,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -7586,3 +7655,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

@@ -44,6 +44,9 @@
 | 	id INT PRIMARY KEY
 | ) COMPRESSION='`custom`';
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -865,6 +868,9 @@
 : bytes
 | p_sync_ext
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE `omni_ext_roundtrip`
 < ok 0 0
 > exec
@@ -872,6 +878,9 @@
 < ok 0 0
 > exec
 | USE `omni_ext_roundtrip`
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -933,6 +942,12 @@
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1753,6 +1768,9 @@
 | utf8mb4_bin
 : bytes
 | p_sync_ext
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > exec
 | SET GLOBAL tidb_enable_check_constraint = 0
 < ok 0 0

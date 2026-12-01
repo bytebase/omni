@@ -52,6 +52,9 @@
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -783,6 +786,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
 > exec
@@ -817,6 +823,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -1481,6 +1490,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP TRIGGER `omni_trigger_order`.`tr_a`;
 < ok 0 0
 > exec
@@ -1518,6 +1530,9 @@
 > exec
 |
 | CREATE TRIGGER `omni_trigger_order`.`del_two` BEFORE DELETE ON `omni_trigger_order`.`u` FOR EACH ROW PRECEDES `del_one` SET @e = 1
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -2250,6 +2265,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
 > exec
@@ -2284,6 +2302,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -2948,6 +2969,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE omni_trigger_order
 < ok 2 0
 > exec
@@ -2982,6 +3006,9 @@
 < ok 0 0
 > exec
 | CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -3646,6 +3673,9 @@
 : bytes
 | utf8mb4_general_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP TRIGGER `omni_trigger_order`.`tr_a`;
 < ok 0 0
 > exec
@@ -3675,6 +3705,9 @@
 > exec
 |
 | CREATE TRIGGER `omni_trigger_order`.`tr_c` BEFORE INSERT ON `omni_trigger_order`.`t` FOR EACH ROW FOLLOWS `tr_b` SET NEW.a = 3
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -4338,3 +4371,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

@@ -11,6 +11,9 @@
 | USE def_corpus_0
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -52,6 +55,9 @@
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
 > exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
 | DROP DATABASE IF EXISTS def_corpus_1
 < ok 0 0
 > exec
@@ -59,6 +65,9 @@
 < ok 1 0
 > exec
 | USE def_corpus_1
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -98,6 +107,9 @@
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
 > exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
 | DROP DATABASE IF EXISTS def_corpus_2
 < ok 0 0
 > exec
@@ -105,6 +117,9 @@
 < ok 1 0
 > exec
 | USE def_corpus_2
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -156,6 +171,9 @@
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
 > exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
 | DROP DATABASE IF EXISTS def_corpus_3
 < ok 0 0
 > exec
@@ -163,6 +181,9 @@
 < ok 1 0
 > exec
 | USE def_corpus_3
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -222,6 +243,9 @@
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
 > exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
 | DROP DATABASE IF EXISTS def_corpus_4
 < ok 0 0
 > exec
@@ -229,6 +253,9 @@
 < ok 1 0
 > exec
 | USE def_corpus_4
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -321,6 +348,9 @@
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
 > exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
 | DROP DATABASE IF EXISTS def_corpus_5
 < ok 0 0
 > exec
@@ -328,6 +358,9 @@
 < ok 1 0
 > exec
 | USE def_corpus_5
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -361,6 +394,9 @@
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
 > exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
 | DROP DATABASE IF EXISTS def_corpus_6
 < ok 0 0
 > exec
@@ -368,6 +404,9 @@
 < ok 1 0
 > exec
 | USE def_corpus_6
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -392,6 +431,9 @@
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
 > exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
 | DROP DATABASE IF EXISTS def_corpus_7
 < ok 0 0
 > exec
@@ -399,6 +441,9 @@
 < ok 1 0
 > exec
 | USE def_corpus_7
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -428,6 +473,9 @@
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
 < ok 0 0
 > exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
 | DROP DATABASE IF EXISTS def_corpus_8
 < ok 0 0
 > exec
@@ -435,6 +483,9 @@
 < ok 1 0
 > exec
 | USE def_corpus_8
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -494,4 +545,7 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0

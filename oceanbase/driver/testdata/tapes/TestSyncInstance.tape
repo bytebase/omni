@@ -1,6 +1,9 @@
 -- pin: default oceanbase/oceanbase-ce:4.3.5.6-106000012026040916 sha256:31086a6900c21c479c2bcd942b6a28c53b17a51f4e9b9eb8eafcc596adfcd2e3 v4.3.5_CE_BP6
 
 == TestSyncInstance default#1
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -66,6 +69,9 @@
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON `__public`.* TO 'root'
+< row
+: bytes
+| GRANT EXECUTE, ALTER ROUTINE ON PROCEDURE `omni_ansi_quotes_programs`.`p_new` TO 'root'
 > query
 | SHOW GRANTS FOR 'sync_reader'@'%'
 < result
@@ -103,3 +109,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

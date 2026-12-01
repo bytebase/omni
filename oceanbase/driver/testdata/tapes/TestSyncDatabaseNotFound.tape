@@ -1,6 +1,9 @@
 -- pin: default oceanbase/oceanbase-ce:4.3.5.6-106000012026040916 sha256:31086a6900c21c479c2bcd942b6a28c53b17a51f4e9b9eb8eafcc596adfcd2e3 v4.3.5_CE_BP6
 
 == TestSyncDatabaseNotFound default#1
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -341,3 +344,6 @@
 < result
 < column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
 < column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

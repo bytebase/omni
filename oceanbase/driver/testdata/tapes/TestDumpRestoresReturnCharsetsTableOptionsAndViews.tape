@@ -34,6 +34,9 @@
 > exec
 | CREATE MATERIALIZED VIEW mv_join AS SELECT id FROM v_join;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1054,6 +1057,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 |
 | 		SELECT m.MVIEW_NAME, c.COLUMN_NAME, c.COLUMN_TYPE
@@ -1115,6 +1121,9 @@
 | USE `omni_ob_charset_roundtrip_restored`
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -1148,6 +1157,9 @@
 | ) ENGINE=InnoDB row_format=COMPRESSED compression='none' DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -1163,6 +1175,12 @@
 | CREATE FUNCTION `fn_int`() RETURNS int(11)
 |     DETERMINISTIC
 | RETURN 1
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -1182,6 +1200,12 @@
 | RETURN 'a'
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -1197,6 +1221,12 @@
 | CREATE FUNCTION `fn_latin1_bin`() RETURNS varchar(8) CHARSET latin1 COLLATE latin1_bin
 |     DETERMINISTIC
 | RETURN 'a'
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -1216,6 +1246,12 @@
 | RETURN 'a'
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -1233,10 +1269,10 @@
 | RETURN 'a'
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_join` AS select `a`.`id` AS `id`,`fn_latin1`() AS `tag` from (`t_lz4` `a` join `t_none` `b` on (`a`.`id` = `b`.`id`))
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
-| SET sql_mode = DEFAULT
+| CREATE OR REPLACE VIEW `v_join` AS select `a`.`id` AS `id`,`fn_latin1`() AS `tag` from (`t_lz4` `a` join `t_none` `b` on (`a`.`id` = `b`.`id`))
 < ok 0 0
 > exec
 | CREATE MATERIALIZED VIEW `mv_join` AS select `v_join`.`id` AS `id` from `v_join`
@@ -1249,6 +1285,12 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -2270,6 +2312,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 |
 | 		SELECT m.MVIEW_NAME, c.COLUMN_NAME, c.COLUMN_TYPE

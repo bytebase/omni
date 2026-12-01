@@ -773,3 +773,41 @@ func TestANSIQuotesProgramsMigrate(t *testing.T) {
 		})
 	}
 }
+
+// TestDumpRestoresUnderSessionSQLMode applies a dump in a session whose
+// sql_mode reads '"' as an identifier and a backslash as a character, and
+// which a function's own session would otherwise replace for the view after it.
+func TestDumpRestoresUnderSessionSQLMode(t *testing.T) {
+	for _, role := range []string{testcontainer.Default, testcontainer.MySQL84} {
+		t.Run(role, func(t *testing.T) {
+			ctx := context.Background()
+			const dbName = "omni_dump_session_sql_mode"
+			d := openTestDriver(t, role, dbName)
+			execCorpus(t, d.db, sessionSQLModeSetup)
+			source, err := d.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var dump strings.Builder
+			if err := d.Dump(ctx, &dump, source); err != nil {
+				t.Fatal(err)
+			}
+			mode := setSessionSQLMode(t, d.db, ansiSessionSQLMode)
+			for _, stmt := range append([]string{"DROP DATABASE " + dbName, "CREATE DATABASE " + dbName, "USE " + dbName}, splitLikeMySQLClient(dump.String())...) {
+				if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+					t.Fatalf("%s: %v", stmt, err)
+				}
+			}
+			if after := sessionSQLMode(t, d.db); after != mode {
+				t.Errorf("dump left the session sql_mode %q, want %q", after, mode)
+			}
+			restored, err := d.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("restored database differs from source (-source +restored):\n%s", diff)
+			}
+		})
+	}
+}

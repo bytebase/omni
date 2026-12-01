@@ -1,3 +1,4 @@
+SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
 --
@@ -206,6 +207,7 @@ FORMAT (TYPE = 'CSV', ENCODING = 'utf8mb4');
 --
 -- Function structure for `fn_escaped`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -217,10 +219,12 @@ CREATE FUNCTION `fn_escaped`(p VARCHAR(16)) RETURNS varchar(32)
     COMMENT 'it''s C:\\path'
 RETURN CONCAT(p, '-escaped');;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Function structure for `fn_format_tag`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -234,11 +238,11 @@ BEGIN
 	RETURN CONCAT(p_prefix, '-', p_id);
 END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Materialized view structure for `mv_accounts`
 --
-SET sql_mode = DEFAULT;
 CREATE MATERIALIZED VIEW `mv_accounts` COMMENT 'owners\' materialized accounts' AS select `accounts`.`id` AS `id`,`accounts`.`email` AS `email` from `accounts`;
 
 CREATE INDEX `idx_mv_email` ON `mv_accounts` (`email`);
@@ -251,7 +255,6 @@ CREATE OR REPLACE VIEW `v_open_accounts` AS select `accounts`.`id` AS `acct_id`,
 --
 -- Materialized view structure for `mv_open_accounts`
 --
-SET sql_mode = DEFAULT;
 CREATE MATERIALIZED VIEW `mv_open_accounts` AS select `v_open_accounts`.`acct_id` AS `acct_id` from `v_open_accounts`;
 
 --
@@ -272,6 +275,7 @@ CREATE OR REPLACE VIEW `v_named_cols_ref` AS select `v_named_cols`.`renamed_id` 
 --
 -- Procedure structure for `sp_touch_order`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -284,37 +288,45 @@ BEGIN
 	SELECT total INTO p_total FROM orders WHERE id = p_id;
 END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Event structure for `ev_cleanup`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
 SET time_zone = DEFAULT;
 DELIMITER ;;
 CREATE EVENT `ev_cleanup` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN DELETE FROM orders WHERE total < 0;DELETE FROM accounts WHERE status = 'closed'; END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Event structure for `ev_daily_check`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
 SET time_zone = DEFAULT;
 DELIMITER ;;
 CREATE EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Event structure for `ev_once`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
 SET time_zone = DEFAULT;
 DELIMITER ;;
 CREATE EVENT `ev_once` ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE COMMENT 'owner''s \\new once' DO DELETE FROM orders;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Trigger structure for `trg_orders_bi_first`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -324,10 +336,12 @@ CREATE TRIGGER `trg_orders_bi_first`
 BEFORE INSERT ON `orders` FOR EACH ROW
 SET NEW.total = NEW.total + 0;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Trigger structure for `trg_orders_bi`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -337,6 +351,8 @@ CREATE TRIGGER `trg_orders_bi`
 BEFORE INSERT ON `orders` FOR EACH ROW
 BEGIN IF NEW.total < 0 THEN SET NEW.total = 0; END IF; END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+SET SQL_MODE=@OLD_SQL_MODE;
