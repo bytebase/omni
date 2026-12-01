@@ -2221,28 +2221,43 @@ func (c *Catalog) execCreateOrAlterTrigger(n *ast.CreateTriggerStmt, source stri
 }
 
 // execEnableDisableTrigger enables or disables DML triggers on a table or
-// view. The parser joins a schema-qualified trigger name with a dot.
+// view. The parser joins a schema-qualified trigger name with a dot, and a
+// trigger lives in its parent's schema.
 func (c *Catalog) execEnableDisableTrigger(n *ast.EnableDisableTriggerStmt) {
 	if n.OnObject == nil {
 		return
 	}
 	schemaName, parentName := tableRefSchemaObject(n.OnObject, c.defaultSchema)
+	var triggers []*metadata.TriggerMetadata
+	if table := c.GetTable(schemaName, parentName); table != nil {
+		triggers = table.Triggers
+	} else if view := c.GetView(schemaName, parentName); view != nil {
+		triggers = view.Triggers
+	}
 	names := make(map[string]bool)
 	if n.Triggers != nil {
 		for _, item := range n.Triggers.Items {
-			if s, ok := item.(*ast.String); ok {
-				names[strings.ToLower(s.Str)] = true
-				if _, name, ok := strings.Cut(s.Str, "."); ok {
-					names[strings.ToLower(name)] = true
-				}
+			s, ok := item.(*ast.String)
+			if !ok {
+				continue
 			}
+			name := s.Str
+			if findTriggerByName(triggers, name) == nil && len(name) > len(schemaName) && strings.EqualFold(name[:len(schemaName)+1], schemaName+".") {
+				name = name[len(schemaName)+1:]
+			}
+			names[strings.ToLower(name)] = true
 		}
 	}
-	if table := c.GetTable(schemaName, parentName); table != nil {
-		setTriggersDisabled(table.Triggers, n.TriggerAll, names, !n.Enable)
-	} else if view := c.GetView(schemaName, parentName); view != nil {
-		setTriggersDisabled(view.Triggers, n.TriggerAll, names, !n.Enable)
+	setTriggersDisabled(triggers, n.TriggerAll, names, !n.Enable)
+}
+
+func findTriggerByName(triggers []*metadata.TriggerMetadata, name string) *metadata.TriggerMetadata {
+	for _, trigger := range triggers {
+		if strings.EqualFold(trigger.Name, name) {
+			return trigger
+		}
 	}
+	return nil
 }
 
 func setTriggersDisabled(triggers []*metadata.TriggerMetadata, all bool, names map[string]bool, disabled bool) {

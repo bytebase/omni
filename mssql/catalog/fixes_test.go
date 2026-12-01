@@ -2832,7 +2832,8 @@ ALTER TRIGGER [dbo].[a] ON [dbo].[t] AFTER INSERT AS SELECT 2;`)
 		}
 		return out
 	}
-	// ALTER TRIGGER keeps a trigger disabled.
+	// ALTER TRIGGER keeps a trigger disabled on SQL Server 2022, whatever the
+	// DISABLE TRIGGER page says (measured on the pinned image).
 	require.Equal(t, []bool{true, true, false}, disabled())
 	exec := func(sql string) {
 		results, err := c.Exec(sql, nil)
@@ -2846,6 +2847,36 @@ ALTER TRIGGER [dbo].[a] ON [dbo].[t] AFTER INSERT AS SELECT 2;`)
 	exec(`ALTER TABLE [dbo].[t] DISABLE TRIGGER ALL;
 ALTER TABLE [dbo].[t] ENABLE TRIGGER [c];`)
 	require.Equal(t, []bool{true, true, false}, disabled())
+
+	// A delimited name holding a dot is one trigger name.
+	c, err = LoadSQL(`CREATE TABLE [dbo].[t] ([id] INT NOT NULL);
+GO
+CREATE TRIGGER [dbo].[a.b] ON [dbo].[t] AFTER INSERT AS SELECT 1;
+GO
+CREATE TRIGGER [dbo].[b] ON [dbo].[t] AFTER UPDATE AS SELECT 1;
+GO
+CREATE TRIGGER [dbo].[dbo.c] ON [dbo].[t] AFTER DELETE AS SELECT 1;
+GO
+CREATE TRIGGER [dbo].[c] ON [dbo].[t] AFTER DELETE AS SELECT 1;
+GO
+DISABLE TRIGGER [a.b], [dbo.c] ON [dbo].[t];`)
+	require.NoError(t, err)
+	require.Equal(t, []bool{true, false, true, false}, disabled())
+}
+
+func TestDefinitionLeavesEncryptedTriggerStateOut(t *testing.T) {
+	c := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "dbo",
+		Tables: []*metadata.TableMetadata{{
+			Name:     "t",
+			Columns:  []*metadata.ColumnMetadata{{Name: "id", Type: "int"}},
+			Triggers: []*metadata.TriggerMetadata{{Name: "tr", Body: "/* Definition of trigger dbo.t.tr is encrypted. */", Comment: "note", Disabled: true}},
+		}},
+	}}})
+	def, err := c.Definition(DefinitionOptions{})
+	require.NoError(t, err)
+	require.NotContains(t, def, "DISABLE TRIGGER")
+	require.NotContains(t, def, "'TRIGGER', 'tr'")
 }
 
 func TestMigrationKeepsCommentsOfChangedConstraints(t *testing.T) {

@@ -3941,6 +3941,10 @@ func indexCommentType(index *metadata.IndexMetadata) string {
 // writeTriggerState disables a trigger just created and adds its comment,
 // each in a batch of its own that gap follows.
 func writeTriggerState(out *strings.Builder, schemaName, parentType, parentName string, trigger *metadata.TriggerMetadata, gap string) {
+	// An encrypted trigger's placeholder body creates nothing to change.
+	if !hasRestorableDefinition(trigger.Body) {
+		return
+	}
 	if trigger.Disabled {
 		fmt.Fprintf(out, "%s;\nGO\n%s", enableTriggerSQL(schemaName, parentName, trigger.Name, false), gap)
 	}
