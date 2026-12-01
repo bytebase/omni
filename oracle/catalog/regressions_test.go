@@ -430,6 +430,56 @@ func TestDefinitionRendersSequenceBounds(t *testing.T) {
 	}
 }
 
+// TestSequenceFlagsRoundTrip renders each ORDER, KEEP, SCALE, SHARD and
+// SESSION state, reads the DDL back, and migrates every state to every other
+// through Exec. Oracle shares one EXTEND between SCALE and SHARD.
+func TestSequenceFlagsRoundTrip(t *testing.T) {
+	states := map[string]*metadatapb.SequenceMetadata{
+		"none":               {Name: "S"},
+		"order":              {Name: "S", Order: true},
+		"order keep session": {Name: "S", Order: true, Keep: true, Session: true},
+		"scale":              {Name: "S", Scale: true},
+		"scale extend":       {Name: "S", Scale: true, Extend: true},
+		"shard extend":       {Name: "S", Sharded: true, Extend: true},
+		"scale shard":        {Name: "S", Scale: true, Sharded: true},
+		"all":                {Name: "S", Order: true, Keep: true, Scale: true, Sharded: true, Extend: true, Session: true},
+	}
+	flags := func(seq *metadatapb.SequenceMetadata) string {
+		return fmt.Sprint(seq.GetOrder(), seq.GetKeep(), seq.GetScale(), seq.GetSharded(), seq.GetExtend(), seq.GetSession())
+	}
+	definitionOf := func(seq *metadatapb.SequenceMetadata) string {
+		definition, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{Sequences: []*metadatapb.SequenceMetadata{seq}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return definition
+	}
+	for fromName, from := range states {
+		meta, err := metadataFromSQL(definitionOf(from))
+		if err != nil {
+			t.Fatalf("%s: %v", fromName, err)
+		}
+		if got, want := flags(meta.Schemas[0].Sequences[0]), flags(from); got != want {
+			t.Errorf("%s: definition reads back as %s, want %s:\n%s", fromName, got, want, definitionOf(from))
+		}
+		for toName, to := range states {
+			fromCatalog := catalogFromSchema(&metadatapb.SchemaMetadata{Sequences: []*metadatapb.SequenceMetadata{from}})
+			toCatalog := catalogFromSchema(&metadatapb.SchemaMetadata{Sequences: []*metadatapb.SequenceMetadata{to}})
+			if diff := Diff(fromCatalog, toCatalog); diff.IsEmpty() != (fromName == toName) {
+				t.Errorf("%s -> %s: empty diff = %v", fromName, toName, diff.IsEmpty())
+			}
+			migration := migrationFor(t, fromCatalog, toCatalog)
+			c, err := LoadSQL(definitionOf(from) + migration)
+			if err != nil {
+				t.Fatalf("%s -> %s: %v\n%s", fromName, toName, err, migration)
+			}
+			if got, want := flags(c.Metadata().Schemas[0].Sequences[0]), flags(to); got != want {
+				t.Errorf("%s -> %s: migrated to %s, want %s:\n%s", fromName, toName, got, want, migration)
+			}
+		}
+	}
+}
+
 func TestQuotedUserDefinedTypeKeepsSpelling(t *testing.T) {
 	meta, err := metadataFromSQL(`CREATE TABLE T (A "Address")`)
 	if err != nil {

@@ -1293,6 +1293,12 @@ func writeSequence(buf *strings.Builder, sequence *metadatapb.SequenceMetadata) 
 		}
 	}
 
+	for _, clause := range sequenceFlagClauses(sequence) {
+		if _, err := buf.WriteString(" " + clause); err != nil {
+			return err
+		}
+	}
+
 	if _, err := buf.WriteString(";\n\n"); err != nil {
 		return err
 	}
