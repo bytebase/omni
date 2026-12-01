@@ -347,7 +347,7 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 			if db == nil {
 				return nil, nil
 			}
-			return &analysis.Database{Name: name, Metadata: db, ObjectCaseSensitive: db.CaseSensitiveNames}, nil
+			return &analysis.Database{Name: name, Metadata: db}, nil
 		},
 	}
 	// SQL Server's server collation here is case-insensitive, so database,

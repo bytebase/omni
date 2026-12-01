@@ -195,12 +195,21 @@ func spanCatalog(ctx context.Context, catalog analysis.Catalog) Catalog {
 		c.ListDatabaseNames = func() ([]string, error) { return list(ctx) }
 	}
 	if get := catalog.GetDatabase; get != nil {
+		// A database whose catalog collation is case-sensitive is indexed by
+		// its names as written, whatever ObjectCaseSensitive the caller set.
+		caseSensitive := map[*analysis.Database]*analysis.Lookup{}
 		c.GetDatabase = func(name string) (Database, error) {
 			database, err := get(ctx, name)
 			if err != nil || database == nil {
 				return nil, err
 			}
-			return lookupDatabase{database.Lookup(database.Metadata.GetCaseSensitiveNames())}, nil
+			if !database.Metadata.GetCaseSensitiveNames() {
+				return lookupDatabase{database.Lookup(false)}, nil
+			}
+			if caseSensitive[database] == nil {
+				caseSensitive[database] = analysis.NewLookup(database.Metadata, true, true)
+			}
+			return lookupDatabase{caseSensitive[database]}, nil
 		}
 	}
 	return c
