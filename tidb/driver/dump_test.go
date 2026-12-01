@@ -433,16 +433,17 @@ CREATE TABLE p_quoted (` + "`a,b`" + ` INT, c INT) PARTITION BY KEY (` + "`a,b`"
 }
 
 // TestTableOptionsRoundTrip holds TiDB's own table options (TTL, AUTO_ID_CACHE,
-// AUTO_RANDOM, SHARD_ROW_ID_BITS, PRE_SPLIT_REGIONS, PLACEMENT POLICY) to the
-// server on each path a schema takes: a synced snapshot dumps and restores to
-// the same schema, the catalog Exec builds from the script is the snapshot's
-// schema, and the migration from one snapshot to the other, applied, stores
-// what the other stores. A pair TiDB cannot migrate in place names the
+// AUTO_RANDOM, SHARD_ROW_ID_BITS, PRE_SPLIT_REGIONS, a table's or a
+// partition's PLACEMENT POLICY) to the server on each path a schema takes: a
+// synced snapshot dumps and restores to the same schema, the catalog Exec
+// builds from the script is the snapshot's schema, and the migration from one
+// snapshot to the other, applied, stores what the other stores. A pair TiDB cannot migrate in place names the
 // warning the refused statement carries.
 func TestTableOptionsRoundTrip(t *testing.T) {
 	const policies = "CREATE PLACEMENT POLICY p1 FOLLOWERS=1; CREATE PLACEMENT POLICY p2 FOLLOWERS=2"
 	const ttl = "CREATE TABLE t (id int PRIMARY KEY, ts datetime, ts2 datetime)"
 	const autoInc = "CREATE TABLE t (id bigint AUTO_INCREMENT PRIMARY KEY)"
+	const parted = "CREATE TABLE p (a int) PARTITION BY RANGE (a)"
 	const options = "CREATE TABLE s (id bigint AUTO_INCREMENT, ts datetime, PRIMARY KEY (id) NONCLUSTERED) SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 AUTO_ID_CACHE=100 PLACEMENT POLICY=p2 TTL = ts + INTERVAL '1' DAY TTL_ENABLE='OFF' TTL_JOB_INTERVAL='3h'"
 	pairs := []struct{ name, a, b, refused string }{
 		{name: "ttl added", a: ttl, b: ttl + " TTL = ts + INTERVAL 1 DAY"},
@@ -471,6 +472,12 @@ func TestTableOptionsRoundTrip(t *testing.T) {
 		{name: "placement changed", a: "CREATE TABLE t (a int) PLACEMENT POLICY = p1", b: "CREATE TABLE t (a int) PLACEMENT POLICY = p2"},
 		{name: "placement removed", a: "CREATE TABLE t (a int) PLACEMENT POLICY = p1", b: "CREATE TABLE t (a int)"},
 		{name: "database placement", a: "ALTER DATABASE PLACEMENT POLICY = p1; CREATE TABLE d (a int) PLACEMENT POLICY = DEFAULT", b: "ALTER DATABASE PLACEMENT POLICY = p1; CREATE TABLE d (a int) PLACEMENT POLICY = DEFAULT; CREATE TABLE t (a int)"},
+		{name: "partition placement added", a: parted + " (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20))", b: parted + " (PARTITION p0 VALUES LESS THAN (10) PLACEMENT POLICY = p1, PARTITION p1 VALUES LESS THAN (20))"},
+		{name: "partition placement changed and removed", a: parted + " (PARTITION p0 VALUES LESS THAN (10) PLACEMENT POLICY = p1, PARTITION p1 VALUES LESS THAN (20) PLACEMENT POLICY = p2)", b: parted + " (PARTITION p0 VALUES LESS THAN (10) PLACEMENT POLICY = p2, PARTITION p1 VALUES LESS THAN (20))"},
+		{name: "partition placement under table placement", a: "CREATE TABLE p (a int) PLACEMENT POLICY = p1 PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20) PLACEMENT POLICY = p2)", b: "CREATE TABLE p (a int) PLACEMENT POLICY = p2 PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10) PLACEMENT POLICY = p1, PARTITION p1 VALUES LESS THAN (20))"},
+		{name: "partition appended with placement", a: parted + " (PARTITION p0 VALUES LESS THAN (10))", b: parted + " (PARTITION p0 VALUES LESS THAN (10) PLACEMENT POLICY = p2, PARTITION p1 VALUES LESS THAN (20) PLACEMENT POLICY = p1)"},
+		{name: "hash partition placement", a: "CREATE TABLE h (a int) PARTITION BY HASH (a) PARTITIONS 2", b: "CREATE TABLE h (a int) PARTITION BY HASH (a) (PARTITION p0 PLACEMENT POLICY = p1, PARTITION p1)"},
+		{name: "repartitioned with placement", a: "CREATE TABLE p (a int) PARTITION BY HASH (a) PARTITIONS 2", b: parted + " (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (MAXVALUE) PLACEMENT POLICY = p2)"},
 		{name: "like copies options", a: options + "; CREATE TABLE r (id bigint AUTO_RANDOM(6, 60) PRIMARY KEY)", b: options + "; CREATE TABLE r (id bigint AUTO_RANDOM(6, 60) PRIMARY KEY); CREATE TABLE sl LIKE s; CREATE TABLE rl LIKE r"},
 	}
 

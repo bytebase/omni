@@ -894,28 +894,42 @@ func calledSequences(expr tree.Expr) []*tree.TableName {
 				}
 			}
 		}
-		if !ok || len(call.Exprs) == 0 {
-			return true, e, nil
-		}
-		name, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
-		if !ok || !slices.Contains([]string{"nextval", "currval", "setval"}, strings.ToLower(name.Parts[0])) {
-			return true, e, nil
-		}
-		arg := unparen(call.Exprs[0])
-		if cast, ok := arg.(*tree.CastExpr); ok {
-			arg = unparen(cast.Expr)
-		}
-		if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
-			arg = unparen(annotation.Expr)
-		}
-		if str, ok := arg.(*tree.StrVal); ok {
-			if tn, err := parser.ParseQualifiedTableName(str.RawString()); err == nil {
-				out = append(out, tn)
-			}
+		if tn := sequenceCalled(e); tn != nil {
+			out = append(out, tn)
 		}
 		return true, e, nil
 	})
 	return out
+}
+
+// sequenceCalled returns the sequence a nextval, currval or setval call names,
+// or nil for any other expression. It looks at the expression alone.
+func sequenceCalled(e tree.Expr) *tree.TableName {
+	call, ok := e.(*tree.FuncExpr)
+	if !ok || len(call.Exprs) == 0 {
+		return nil
+	}
+	name, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
+	if !ok || !slices.Contains([]string{"nextval", "currval", "setval"}, strings.ToLower(name.Parts[0])) {
+		return nil
+	}
+	arg := call.Exprs[0]
+	for {
+		arg = unparen(arg)
+		if cast, ok := arg.(*tree.CastExpr); ok {
+			arg = cast.Expr
+		} else if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
+			arg = annotation.Expr
+		} else {
+			break
+		}
+	}
+	if str, ok := arg.(*tree.StrVal); ok {
+		if tn, err := parser.ParseQualifiedTableName(str.RawString()); err == nil {
+			return tn
+		}
+	}
+	return nil
 }
 
 // checkIndexDef refuses an index a table definition declares that keys,
@@ -1446,7 +1460,22 @@ func (c *Catalog) createSequence(n *tree.CreateSequence) error {
 	if err := c.l.load(n); err != nil {
 		return err
 	}
+	unownFromIdentity(s, findSequence(s, name))
 	return checkBounds(findSequence(s, name), true)
+}
+
+// unownFromIdentity holds a sequence OWNED BY an identity column besides the
+// identity's own unowned, as the sync holds it, so the metadata tells the
+// identity's sequence by its owner.
+func unownFromIdentity(s *metadatapb.SchemaMetadata, sequence *metadatapb.SequenceMetadata) {
+	if sequence == nil || !isIdentitySequence(s, sequence) {
+		return
+	}
+	if slices.ContainsFunc(s.Sequences, func(other *metadatapb.SequenceMetadata) bool {
+		return other != sequence && other.OwnerTable == sequence.OwnerTable && other.OwnerColumn == sequence.OwnerColumn
+	}) {
+		sequence.OwnerTable, sequence.OwnerColumn = "", ""
+	}
 }
 
 // checkBounds refuses a sequence whose start is outside its bounds.
@@ -1533,6 +1562,7 @@ func (c *Catalog) alterSequence(n *tree.AlterSequence) error {
 		return err
 	}
 	sequence := findSequence(s, n.Name.Object())
+	unownFromIdentity(s, sequence)
 	typed := slices.ContainsFunc(n.Options, func(o tree.SequenceOption) bool { return o.Name == tree.SeqOptAs })
 	if err := checkBounds(sequence, typed); err != nil {
 		return err
@@ -2828,7 +2858,7 @@ func (c *Catalog) sequenceUsers(schema, name string) []*metadatapb.ColumnMetadat
 	c.eachTable(func(s *metadatapb.SchemaMetadata, table *metadatapb.TableMetadata) {
 		for _, column := range table.Columns {
 			for _, seq := range usedSequences(column.Default) {
-				if seq == schema+"."+name {
+				if seq == sequenceKey(schema, name) {
 					out = append(out, column)
 				}
 			}
@@ -3193,26 +3223,8 @@ func renameSequenceIn(def string, from, to [2]string) string {
 		return def
 	}
 	out, err := tree.SimpleVisit(expr, func(e tree.Expr) (bool, tree.Expr, error) {
-		call, ok := e.(*tree.FuncExpr)
-		if !ok || len(call.Exprs) == 0 {
-			return true, e, nil
-		}
-		name, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
-		if !ok || !slices.Contains([]string{"nextval", "currval", "setval"}, strings.ToLower(name.Parts[0])) {
-			return true, e, nil
-		}
-		arg := unparen(call.Exprs[0])
-		if cast, ok := arg.(*tree.CastExpr); ok {
-			arg = unparen(cast.Expr)
-		}
-		if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
-			arg = unparen(annotation.Expr)
-		}
-		str, ok := arg.(*tree.StrVal)
-		if !ok {
-			return true, e, nil
-		}
-		if sequence, err := parser.ParseQualifiedTableName(str.RawString()); err == nil && schemaOf(sequence) == from[0] && string(sequence.ObjectName) == from[1] {
+		if sequence := sequenceCalled(e); sequence != nil && schemaOf(sequence) == from[0] && string(sequence.ObjectName) == from[1] {
+			call := e.(*tree.FuncExpr)
 			renamed := *call
 			renamed.Exprs = append(tree.Exprs{tree.NewStrVal(tree.NameString(to[0]) + "." + tree.NameString(to[1]))}, call.Exprs[1:]...)
 			// Its other arguments may call the sequence too.
@@ -3356,9 +3368,6 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 		if def.PrimaryKey.IsPrimaryKey {
 			return refuse("42611", "multiple primary keys for table %q are not allowed", table.Name)
 		}
-		if def.Family.Create {
-			return &Error{Message: fmt.Sprintf("column %s: CREATE FAMILY is not supported", def.Name)}
-		}
 		var names []tree.Name
 		for _, check := range def.CheckExprs {
 			names = append(names, check.ConstraintName)
@@ -3395,7 +3404,99 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 		if err != nil {
 			return err
 		}
-		return c.l.addColumn(schema, table, def)
+		if err := c.l.addColumn(schema, table, def, true); err != nil {
+			return err
+		}
+		return addColumnFamily(table, def)
+	case *tree.AlterTableAddIdentity:
+		col, err := column(cmd.Column)
+		if err != nil {
+			return err
+		}
+		switch {
+		case col.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
+			return refuse("55000", "column %q of relation %q is already an identity column", col.Name, table.Name)
+		case col.Default != "":
+			return refuse("55000", "column %q of relation %q already has a default value", col.Name, table.Name)
+		case col.Nullable:
+			return refuse("55000", "column %q of relation %q must be declared NOT NULL before identity can be added", col.Name, table.Name)
+		}
+		var always bool
+		var options tree.SequenceOptions
+		switch q := cmd.Qualification.(type) {
+		case *tree.GeneratedAlwaysAsIdentity:
+			always, options = true, q.SeqOptions
+		case *tree.GeneratedByDefAsIdentity:
+			options = q.SeqOptions
+		}
+		if err := c.checkSequenceOptions(schema, options); err != nil {
+			return err
+		}
+		// ALTER TABLE gives the sequence INT8 whatever the column's type.
+		return c.l.addIdentity(schema, table, col, always, options, "INT8")
+	case *tree.AlterTableSetIdentity, *tree.AlterTableIdentity, *tree.AlterTableDropIdentity:
+		col, err := column(cmd.(tree.ColumnMutationCmd).GetColumn())
+		if err != nil {
+			return err
+		}
+		if col.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+			if drop, ok := cmd.(*tree.AlterTableDropIdentity); ok && drop.IfExists {
+				return nil
+			}
+			return refuse("55000", "column %q of relation %q is not an identity column", col.Name, table.Name)
+		}
+		s := c.l.schema(schema)
+		owned := func(sequence *metadatapb.SequenceMetadata) bool {
+			return sequence.OwnerTable == table.Name && sequence.OwnerColumn == col.Name
+		}
+		switch cmd := cmd.(type) {
+		case *tree.AlterTableSetIdentity:
+			col.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+			if cmd.GeneratedAsIdentityType == tree.GeneratedAlways {
+				col.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
+			}
+		case *tree.AlterTableIdentity:
+			if err := c.checkSequenceOptions(schema, cmd.SeqOptions); err != nil {
+				return err
+			}
+			// RESTART moves the sequence's value, which the catalog does not
+			// hold; the others are checked on a copy, so a refusal changes
+			// nothing.
+			options := slices.DeleteFunc(slices.Clone(cmd.SeqOptions), func(o tree.SequenceOption) bool { return o.Name == tree.SeqOptRestart })
+			if i := slices.IndexFunc(s.Sequences, owned); i >= 0 {
+				sequence := proto.CloneOf(s.Sequences[i])
+				if err := applySequenceOptions(sequence, options, false); err != nil {
+					return err
+				}
+				if err := checkBounds(sequence, false); err != nil {
+					return err
+				}
+				s.Sequences[i] = sequence
+			}
+		case *tree.AlterTableDropIdentity:
+			// The sequence goes with the identity, which v25.2.3 refuses
+			// while a default calls it.
+			for _, sequence := range s.Sequences {
+				if !owned(sequence) {
+					continue
+				}
+				// A default or an ON UPDATE that calls it holds it.
+				onUpdate := false
+				c.eachTable(func(_ *metadatapb.SchemaMetadata, t *metadatapb.TableMetadata) {
+					for _, column := range t.Columns {
+						onUpdate = onUpdate || slices.Contains(usedSequences(column.OnUpdate), sequenceKey(schema, sequence.Name))
+					}
+				})
+				if onUpdate || len(c.sequenceUsers(schema, sequence.Name)) > 0 {
+					return refuse(codeDependentObjects, "cannot drop table %s because other objects depend on it", table.Name)
+				}
+				if err := c.viewSequenceUser(schema, sequence.Name, relSequence); err != nil {
+					return err
+				}
+			}
+			col.IdentityGeneration = metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
+			s.Sequences = slices.DeleteFunc(s.Sequences, owned)
+		}
 	case *tree.AlterTableAddConstraint:
 		name := constraintDefName(cmd.ConstraintDef)
 		if _, unique := cmd.ConstraintDef.(*tree.UniqueConstraintTableDef); unique && name != "" && slices.ContainsFunc(table.Indexes, func(i *metadatapb.IndexMetadata) bool { return i.Name == name }) {
@@ -3725,6 +3826,13 @@ func (c *Catalog) alterPrimaryKey(schema string, table *metadatapb.TableMetadata
 // keys and in those of other tables that reference it.
 func (c *Catalog) renameColumn(schema string, table *metadatapb.TableMetadata, from, to string) {
 	findColumn(table, from).Name = to
+	for _, family := range table.ColumnFamilies {
+		for i, column := range family.Columns {
+			if column == from {
+				family.Columns[i] = to
+			}
+		}
+	}
 	reindex(table.Indexes, schema, table.Name, from, to)
 	for _, column := range table.Columns {
 		if column.Generation == nil {
@@ -3814,6 +3922,14 @@ func (c *Catalog) dropColumn(schema string, table *metadatapb.TableMetadata, nam
 		}
 	}
 	table.Columns = slices.DeleteFunc(table.Columns, func(x *metadatapb.ColumnMetadata) bool { return x.Name == name })
+	// A family other than the first goes with its last column.
+	for i, family := range table.ColumnFamilies {
+		family.Columns = slices.DeleteFunc(family.Columns, func(column string) bool { return column == name })
+		if i > 0 && len(family.Columns) == 0 {
+			table.ColumnFamilies[i] = nil
+		}
+	}
+	table.ColumnFamilies = slices.DeleteFunc(table.ColumnFamilies, func(family *metadatapb.ColumnFamilyMetadata) bool { return family == nil })
 	for i, column := range table.Columns {
 		column.Position = int32(i + 1)
 	}

@@ -246,6 +246,31 @@ func (l *sdlLoader) load(stmt tree.Statement) error {
 			return err
 		}
 		s.Sequences = append(s.Sequences, sequence)
+	case *tree.RenameTable:
+		if !n.IsSequence {
+			return fmt.Errorf("%s is not a schema definition statement", stmt.StatementTag())
+		}
+		from, to := n.Name.ToTableName(), n.NewName.ToTableName()
+		s := l.schema(schemaOf(&from))
+		sequence := findSequence(s, string(from.ObjectName))
+		if sequence == nil {
+			return fmt.Errorf("sequence %s is not created", from.String())
+		}
+		// An unqualified new name keeps the sequence's schema.
+		if to.ExplicitSchema && string(to.SchemaName) != s.Name || findSequence(s, string(to.ObjectName)) != nil || schemaTable(s, string(to.ObjectName)) != nil {
+			return fmt.Errorf("sequence %s cannot be renamed to %s", from.String(), to.String())
+		}
+		sequence.Name = string(to.ObjectName)
+		// CockroachDB holds a default's sequence by ID, so the default
+		// follows it.
+		for _, schema := range l.meta.Schemas {
+			for _, table := range schema.Tables {
+				for _, column := range table.Columns {
+					column.Default = renameSequenceIn(column.Default, [2]string{s.Name, string(from.ObjectName)}, [2]string{s.Name, sequence.Name})
+					column.OnUpdate = renameSequenceIn(column.OnUpdate, [2]string{s.Name, string(from.ObjectName)}, [2]string{s.Name, sequence.Name})
+				}
+			}
+		}
 	case *tree.AlterSequence:
 		s := l.schema(n.Name.Schema())
 		sequence := findSequence(s, n.Name.Object())
@@ -541,21 +566,6 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 		// The sync reads no locality, so a migration could not keep one.
 		return fmt.Errorf("table %s: LOCALITY is not supported", n.Table.String())
 	}
-	// One column family, the default, is the only layout the sync reads.
-	families := make(map[string]bool)
-	for _, def := range n.Defs {
-		switch d := def.(type) {
-		case *tree.FamilyTableDef:
-			families[string(d.Name)] = true
-		case *tree.ColumnTableDef:
-			if d.HasColumnFamily() {
-				families[string(d.Family.Name)] = true
-			}
-		}
-	}
-	if len(families) > 1 {
-		return fmt.Errorf("table %s: more than one column family is not supported", n.Table.String())
-	}
 	if n.PartitionByTable != nil {
 		// Nor partitioning.
 		return fmt.Errorf("table %s: PARTITION BY is not supported", n.Table.String())
@@ -581,7 +591,7 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 	}
 	for _, def := range n.Defs {
 		if column, ok := def.(*tree.ColumnTableDef); ok {
-			if err := l.addColumn(schema, table, column); err != nil {
+			if err := l.addColumn(schema, table, column, false); err != nil {
 				return err
 			}
 		}
@@ -595,12 +605,121 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 			return err
 		}
 	}
+	return createFamilies(table, n.Defs)
+}
+
+// createFamilies sets the column families a CREATE TABLE declares, as
+// CockroachDB lays them out: the families columns name, in column order, then
+// the table's FAMILY clauses, with every column no family names in the first.
+// A family declared without a name is named fam_<index>_<columns>, the hidden
+// rowid of a table without a primary key among them.
+func createFamilies(table *metadatapb.TableMetadata, defs tree.TableDefs) error {
+	var families []*metadatapb.ColumnFamilyMetadata
+	find := func(name string) *metadatapb.ColumnFamilyMetadata {
+		for _, family := range families {
+			if name != "" && family.Name == name {
+				return family
+			}
+		}
+		return nil
+	}
+	assigned := make(map[string]bool)
+	for _, def := range defs {
+		column, ok := def.(*tree.ColumnTableDef)
+		if !ok || !column.HasColumnFamily() {
+			continue
+		}
+		family := find(string(column.Family.Name))
+		if family != nil && column.Family.Create && !column.Family.IfNotExists {
+			return fmt.Errorf("family %s is declared twice", column.Family.Name)
+		}
+		if family == nil {
+			family = &metadatapb.ColumnFamilyMetadata{Name: string(column.Family.Name)}
+			families = append(families, family)
+		}
+		family.Columns = append(family.Columns, string(column.Name))
+		assigned[string(column.Name)] = true
+	}
+	for _, def := range defs {
+		d, ok := def.(*tree.FamilyTableDef)
+		if !ok {
+			continue
+		}
+		if find(string(d.Name)) != nil {
+			return fmt.Errorf("family %s is declared twice", d.Name)
+		}
+		family := &metadatapb.ColumnFamilyMetadata{Name: string(d.Name)}
+		for _, column := range d.Columns {
+			if findColumn(table, string(column)) == nil {
+				return fmt.Errorf("family %s names column %s, which is not declared", d.Name, column)
+			}
+			if assigned[string(column)] {
+				return fmt.Errorf("column %s is in more than one family", column)
+			}
+			assigned[string(column)] = true
+			family.Columns = append(family.Columns, string(column))
+		}
+		families = append(families, family)
+	}
+	if len(families) == 0 {
+		return nil
+	}
+	for _, column := range table.Columns {
+		if !assigned[column.Name] && !isVirtual(column) {
+			families[0].Columns = append(families[0].Columns, column.Name)
+		}
+	}
+	keyless := !slices.ContainsFunc(table.Indexes, func(index *metadatapb.IndexMetadata) bool { return index.Primary })
+	for i, family := range families {
+		if family.Name != "" {
+			continue
+		}
+		columns := family.Columns
+		if i == 0 && keyless {
+			columns = append(slices.Clone(columns), "rowid")
+		}
+		family.Name = fmt.Sprintf("fam_%d_%s", i, strings.Join(columns, "_"))
+	}
+	if len(families) > 1 || families[0].Name != "primary" {
+		table.ColumnFamilies = families
+	}
 	return nil
 }
 
-// addColumn adds a column a CREATE TABLE or ALTER TABLE ADD COLUMN declares,
-// with the keys, checks and foreign key it declares inline.
-func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, column *tree.ColumnTableDef) error {
+// addColumnFamily puts a column ALTER TABLE ADD COLUMN adds in its family:
+// the one it names, a new one it creates, or the first.
+func addColumnFamily(table *metadatapb.TableMetadata, column *tree.ColumnTableDef) error {
+	if column.Computed.Virtual && !column.HasColumnFamily() {
+		return nil
+	}
+	families := tableFamilies(table, table.Columns[:len(table.Columns)-1])
+	i := slices.IndexFunc(families, func(family *metadatapb.ColumnFamilyMetadata) bool {
+		return column.Family.Name != "" && family.Name == string(column.Family.Name)
+	})
+	switch {
+	case !column.HasColumnFamily():
+		i = 0
+	case column.Family.Create && i >= 0 && !column.Family.IfNotExists:
+		return refuse("XXUUU", "family %q already exists", column.Family.Name)
+	case column.Family.Create && i < 0:
+		if column.Family.Name == "" {
+			return fmt.Errorf("column %s: CREATE FAMILY needs a name", column.Name)
+		}
+		families = append(families, &metadatapb.ColumnFamilyMetadata{Name: string(column.Family.Name)})
+		i = len(families) - 1
+	case i < 0:
+		return refuse("XXUUU", "unknown family %q", column.Family.Name)
+	}
+	families[i].Columns = append(families[i].Columns, string(column.Name))
+	if len(families) > 1 || families[0].Name != "primary" {
+		table.ColumnFamilies = families
+	}
+	return nil
+}
+
+// addColumn adds a column a CREATE TABLE or, altering, an ALTER TABLE ADD
+// COLUMN declares, with the keys, checks and foreign key it declares inline.
+func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, column *tree.ColumnTableDef, altering bool) error {
 	if findColumn(table, string(column.Name)) != nil {
 		return fmt.Errorf("column %s is added twice", column.Name)
 	}
@@ -617,8 +736,15 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 		c.Default = sdlExpr(column.DefaultExpr.Expr)
 	}
 	if column.GeneratedIdentity.IsGeneratedAsIdentity {
-		// The sync reads no identity, so a migration could not keep one.
-		return fmt.Errorf("column %s: an identity column is not supported", column.Name)
+		always := column.GeneratedIdentity.GeneratedAsIdentityType == tree.GeneratedAlways
+		// ALTER TABLE gives the sequence INT8 whatever the column's type.
+		dataType := identityType(c.Type)
+		if altering {
+			dataType = "INT8"
+		}
+		if err := l.addIdentity(schema, table, c, always, column.GeneratedIdentity.SeqOptions, dataType); err != nil {
+			return fmt.Errorf("column %s: %w", column.Name, err)
+		}
 	}
 	if column.OnUpdateExpr.Expr != nil {
 		c.OnUpdate = sdlExpr(column.OnUpdateExpr.Expr)
@@ -668,6 +794,39 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 			return err
 		}
 	}
+	return nil
+}
+
+// addIdentity makes c an identity column and adds the sequence CockroachDB
+// creates for it, named <table>_<column>_seq with a number after it where the
+// name is taken, of dataType: the column's integer type in CREATE TABLE,
+// INT8 in ALTER TABLE.
+func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, c *metadatapb.ColumnMetadata, always bool, options tree.SequenceOptions, dataType string) error {
+	s := l.schema(schema)
+	name := table.Name + "_" + c.Name + "_seq"
+	for n := 1; findSequence(s, name) != nil || schemaTable(s, name) != nil || findView(s, name) != nil || findMaterializedView(s, name) != nil; n++ {
+		name = fmt.Sprintf("%s_%s_seq%d", table.Name, c.Name, n)
+	}
+	sequence := &metadatapb.SequenceMetadata{Name: name, DataType: dataType, OwnerTable: table.Name, OwnerColumn: c.Name}
+	if err := applySequenceOptions(sequence, options, true); err != nil {
+		return err
+	}
+	if err := checkBounds(sequence, true); err != nil {
+		return err
+	}
+	c.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+	if always {
+		c.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
+	}
+	c.Nullable = false
+	// Another sequence OWNED BY the column is held unowned, as the sync
+	// holds it: the metadata tells an identity's sequence by its owner.
+	for _, other := range s.Sequences {
+		if other.OwnerTable == table.Name && other.OwnerColumn == c.Name {
+			other.OwnerTable, other.OwnerColumn = "", ""
+		}
+	}
+	s.Sequences = append(s.Sequences, sequence)
 	return nil
 }
 
@@ -884,16 +1043,14 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 				return err
 			}
 		case *tree.AlterTableAddColumn:
-			if c.ColumnDef.Family.Create {
-				// A family of its own is a second family, which the sync
-				// does not read.
-				return fmt.Errorf("column %s: CREATE FAMILY is not supported", c.ColumnDef.Name)
-			}
 			if c.IfNotExists && findColumn(table, string(c.ColumnDef.Name)) != nil {
 				// The engine skips it.
 				continue
 			}
-			if err := l.addColumn(schema, table, c.ColumnDef); err != nil {
+			if err := l.addColumn(schema, table, c.ColumnDef, true); err != nil {
+				return err
+			}
+			if err := addColumnFamily(table, c.ColumnDef); err != nil {
 				return err
 			}
 		case *tree.AlterTableValidateConstraint:
@@ -906,6 +1063,16 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 			column.Default = ""
 			if c.Default != nil {
 				column.Default = sdlExpr(c.Default)
+			}
+		case *tree.AlterTableSetOnUpdate:
+			// A dump sets an ON UPDATE once the sequence it calls exists.
+			column := findColumn(table, string(c.Column))
+			if column == nil {
+				return fmt.Errorf("column %s is not created", c.Column)
+			}
+			column.OnUpdate = ""
+			if c.Expr != nil {
+				column.OnUpdate = sdlExpr(c.Expr)
 			}
 		default:
 			return fmt.Errorf("ALTER TABLE %s is not a schema definition", tree.AsString(cmd))

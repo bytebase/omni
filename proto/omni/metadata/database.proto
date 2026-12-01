@@ -702,6 +702,20 @@ message TableMetadata {
   // PostgreSQL storage parameters as pg_class.reloptions states them, each
   // "name=value"; those of the table's TOAST table follow, named "toast.name".
   repeated string storage_parameters = 47;
+
+  // CockroachDB's column families, in the order the table states them. Empty
+  // for a table with one family named primary, which CockroachDB leaves out
+  // of SHOW CREATE TABLE.
+  repeated ColumnFamilyMetadata column_families = 48;
+}
+
+// ColumnFamilyMetadata is a CockroachDB column family: the columns stored
+// together in one key-value pair. The first family takes the columns no
+// family names.
+message ColumnFamilyMetadata {
+  string name = 1;
+
+  repeated string columns = 2;
 }
 
 // SystemTimeMetadata is a SQL Server table's PERIOD FOR SYSTEM_TIME and its
@@ -948,6 +962,10 @@ message TablePartitionMetadata {
   // PostgreSQL storage parameters of the partition, as TableMetadata states
   // a table's.
   repeated string storage_parameters = 18;
+
+  // TiDB partition-level placement policy name (PLACEMENT POLICY = ...).
+  // Empty when the partition names none and follows its table's.
+  string placement_policy = 19;
 }
 
 // ColumnMetadata is the metadata for columns.

@@ -142,6 +142,14 @@ func (c *Catalog) findPolicyReference(name string) string {
 			if toLower(t.PlacementPolicy) == target {
 				return fmt.Sprintf("table %q.%q", db.Name, t.Name)
 			}
+			if t.Partitioning == nil {
+				continue
+			}
+			for _, pd := range t.Partitioning.Partitions {
+				if toLower(pd.PlacementPolicy) == target {
+					return fmt.Sprintf("partition %q of table %q.%q", pd.Name, db.Name, t.Name)
+				}
+			}
 		}
 	}
 	return ""
@@ -165,6 +173,21 @@ func (c *Catalog) validatePolicyRef(name string) error {
 	}
 	if c.GetPlacementPolicy(name) == nil {
 		return errUnknownPlacementPolicy(name)
+	}
+	return nil
+}
+
+// validatePartitionPolicies holds the placement policy each partition names
+// to one the catalog has.
+func (c *Catalog) validatePartitionPolicies(defs []*nodes.PartitionDef) error {
+	for _, pd := range defs {
+		for _, opt := range pd.Options {
+			if toLower(opt.Name) == "placement policy" {
+				if err := c.validatePolicyRef(opt.Value); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	return nil
 }

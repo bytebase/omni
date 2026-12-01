@@ -467,8 +467,14 @@ func defaultExpression(expr string) string {
 	return expr
 }
 
-// usedSequences returns the sequences, schema-qualified (public when the name
-// is bare), whose nextval or currval expr calls.
+// sequenceKey is a sequence's schema and name joined by a byte no identifier
+// holds, as usedSequences and sequenceCalls return them.
+func sequenceKey(schema, name string) string {
+	return schema + "\x00" + name
+}
+
+// usedSequences returns the sequences, as sequenceKey (schema public when the
+// name is bare), whose nextval, currval or setval expr calls.
 func usedSequences(expr string) []string {
 	if strings.TrimSpace(expr) == "" {
 		return nil
@@ -485,29 +491,8 @@ func usedSequences(expr string) []string {
 type sequenceCollector struct{ names []string }
 
 func (v *sequenceCollector) VisitPre(expr tree.Expr) (bool, tree.Expr) {
-	call, ok := expr.(*tree.FuncExpr)
-	if !ok || len(call.Exprs) == 0 {
-		return true, expr
-	}
-	name, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
-	if !ok || (name.Parts[0] != "nextval" && name.Parts[0] != "currval" && name.Parts[0] != "setval") {
-		return true, expr
-	}
-	// The name may carry a cast ('s'::REGCLASS) or an annotation
-	// ('s':::STRING), as CockroachDB stores it, and parentheses.
-	arg := unparen(call.Exprs[0])
-	if cast, ok := arg.(*tree.CastExpr); ok {
-		arg = unparen(cast.Expr)
-	}
-	if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
-		arg = unparen(annotation.Expr)
-	}
-	literal, ok := arg.(*tree.StrVal)
-	if !ok {
-		return true, expr
-	}
-	if sequence, err := crparser.ParseQualifiedTableName(literal.RawString()); err == nil {
-		v.names = append(v.names, schemaOf(sequence)+"."+string(sequence.ObjectName))
+	if sequence := sequenceCalled(expr); sequence != nil {
+		v.names = append(v.names, sequenceKey(schemaOf(sequence), string(sequence.ObjectName)))
 	}
 	return true, expr
 }

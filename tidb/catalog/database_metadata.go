@@ -1935,8 +1935,10 @@ func partitionsToProto(p *PartitionInfo) []*metadata.TablePartitionMetadata {
 	}
 	subType := partitionTypeToProto(p.SubType, p.SubLinear)
 
+	// A count stands for the partitions only while none states a policy of
+	// its own, as SHOW CREATE TABLE writes them.
 	var partUseDefault string
-	if p.NumParts > 0 && (p.Type == "HASH" || p.Type == "KEY") {
+	if p.NumParts > 0 && (p.Type == "HASH" || p.Type == "KEY") && !slices.ContainsFunc(p.Partitions, func(pd *PartitionDefInfo) bool { return pd.PlacementPolicy != "" }) {
 		partUseDefault = strconv.Itoa(p.NumParts)
 	}
 	var subUseDefault string
@@ -1956,14 +1958,15 @@ func partitionsToProto(p *PartitionInfo) []*metadata.TablePartitionMetadata {
 	var result []*metadata.TablePartitionMetadata
 	for _, pd := range p.Partitions {
 		part := &metadata.TablePartitionMetadata{
-			Name:           pd.Name,
-			Type:           partType,
-			Expression:     expr,
-			UseDefault:     partUseDefault,
-			Value:          pd.ValueExpr,
-			Comment:        pd.Comment,
-			Algorithm:      int32(p.Algorithm),
-			IntervalClause: p.IntervalText,
+			Name:            pd.Name,
+			Type:            partType,
+			Expression:      expr,
+			UseDefault:      partUseDefault,
+			Value:           pd.ValueExpr,
+			Comment:         pd.Comment,
+			Algorithm:       int32(p.Algorithm),
+			IntervalClause:  p.IntervalText,
+			PlacementPolicy: pd.PlacementPolicy,
 		}
 		if p.SubType != "" {
 			if len(pd.SubPartitions) > 0 {

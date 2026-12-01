@@ -941,6 +941,13 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 			if err := writePartitionOptions(buf, partition.Comment); err != nil {
 				return err
 			}
+			// The partition clause is already in a version comment, which
+			// cannot hold TiDB's own /*T![placement] */.
+			if partition.PlacementPolicy != "" {
+				if _, err := fmt.Fprintf(buf, " PLACEMENT POLICY=%s", quoteIdent(partition.PlacementPolicy)); err != nil {
+					return err
+				}
+			}
 
 			if subUseDefault == 0 && len(partition.Subpartitions) > 0 {
 				if _, err := fmt.Fprint(buf, "\n ("); err != nil {

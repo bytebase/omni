@@ -38,7 +38,7 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) string {
 			continue
 		}
 		for _, sequence := range schema.Sequences {
-			if !sequence.SkipDump {
+			if !sequence.SkipDump && !isIdentitySequence(schema, sequence) {
 				writeSequenceSDL(&buf, schema.Name, sequence)
 			}
 		}
@@ -61,7 +61,7 @@ func (r renderer) writeSchemaObjectsSDL(buf *strings.Builder, schema *metadatapb
 		}
 	}
 	for _, sequence := range schema.Sequences {
-		if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" {
+		if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
 			writeAlterSequenceOwnedBy(buf, schema.Name, sequence)
 		}
 	}
@@ -83,6 +83,7 @@ func (r renderer) writeSchemaObjectsSDL(buf *strings.Builder, schema *metadatapb
 }
 
 func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *metadatapb.TableMetadata) {
+	r.created(schema, table.Name)
 	columns, primary, checks := tableShape(table)
 	fmt.Fprintf(buf, "CREATE TABLE %s.%s (", quoteIdent(schema), quoteIdent(table.Name))
 	first := true
@@ -96,7 +97,7 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 	}
 	for _, column := range columns {
 		sep()
-		r.writeColumnDefinition(buf, column)
+		r.writeColumnDefinition(buf, schema, table.Name, column)
 	}
 	if primary != nil {
 		sep()
@@ -120,9 +121,14 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 			buf.WriteString(" ON UPDATE " + fk.OnUpdate)
 		}
 	}
+	for _, family := range familyClauses(table, columns) {
+		sep()
+		buf.WriteString(family)
+	}
 	buf.WriteString("\n)")
 	writeStorageParams(buf, table)
 	buf.WriteString(";\n\n")
+	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Comment != "" {
 		writeRelationComment(buf, "TABLE", schema, table.Name, table.Comment)
 	}
@@ -181,6 +187,15 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 		return []DefinitionFile{}, nil
 	}
 	r := newRenderer(metadata.Name, metadata.Schemas)
+	// An owned sequence is written in its table's file, so it holds its name
+	// only from there.
+	for _, schema := range metadata.Schemas {
+		for _, sequence := range schema.Sequences {
+			if sequence.OwnerTable != "" && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
+				delete(r.sequences, schema.Name+"\x00"+sequence.Name)
+			}
+		}
+	}
 	var files []DefinitionFile
 	add := func(name string, write func(*strings.Builder)) {
 		var buf strings.Builder
@@ -212,17 +227,34 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 		add(fmt.Sprintf("schemas/%s/types.sql", schema.Name), func(buf *strings.Builder) {
 			r.writeTypes(buf, collectTypes([]*metadatapb.SchemaMetadata{schema}, false))
 		})
+		// The schema's unowned sequences come before its tables, holding
+		// their names before the tables' identities' sequences are named.
+		add(fmt.Sprintf("schemas/%s/sequences.sql", schema.Name), func(buf *strings.Builder) {
+			for _, sequence := range schema.Sequences {
+				if !sequence.SkipDump && (sequence.OwnerTable == "" || sequence.OwnerColumn == "") {
+					writeSequenceSDL(buf, schema.Name, sequence)
+				}
+			}
+		})
 		for _, table := range schema.Tables {
 			if table.SkipDump {
 				continue
 			}
 			add(fmt.Sprintf("schemas/%s/tables/%s.sql", schema.Name, table.Name), func(buf *strings.Builder) {
-				r.writeTableSDL(buf, schema.Name, table)
+				// The table's owned sequences come first, holding their names
+				// before its identities' sequences are named, and take their
+				// owner after it.
+				var owned []*metadatapb.SequenceMetadata
 				for _, sequence := range schema.Sequences {
-					if !sequence.SkipDump && sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" {
+					if !sequence.SkipDump && sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
+						owned = append(owned, sequence)
 						writeSequenceSDL(buf, schema.Name, sequence)
-						writeAlterSequenceOwnedBy(buf, schema.Name, sequence)
+						r.created(schema.Name, sequence.Name)
 					}
+				}
+				r.writeTableSDL(buf, schema.Name, table)
+				for _, sequence := range owned {
+					writeAlterSequenceOwnedBy(buf, schema.Name, sequence)
 				}
 			})
 		}
@@ -266,13 +298,6 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 				}
 			})
 		}
-		add(fmt.Sprintf("schemas/%s/sequences.sql", schema.Name), func(buf *strings.Builder) {
-			for _, sequence := range schema.Sequences {
-				if !sequence.SkipDump && (sequence.OwnerTable == "" || sequence.OwnerColumn == "") {
-					writeSequenceSDL(buf, schema.Name, sequence)
-				}
-			}
-		})
 	}
 	return files, nil
 }

@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/bytebase/omni/metadata"
 	nodes "github.com/bytebase/omni/tidb/ast"
 	tidbparser "github.com/bytebase/omni/tidb/parser"
@@ -420,6 +422,15 @@ func applyTableMetadataExtras(tbl *Table, meta *metadata.TableMetadata) {
 	// The snapshot states the table's own policy, which may be none in a
 	// database that has one.
 	tbl.PlacementPolicy = resolvePolicyRef(meta.GetPlacementPolicy())
+	if tbl.Partitioning != nil {
+		for _, partition := range meta.GetPartitions() {
+			for _, pd := range tbl.Partitioning.Partitions {
+				if strings.EqualFold(pd.Name, partition.GetName()) {
+					pd.PlacementPolicy = resolvePolicyRef(partition.GetPlacementPolicy())
+				}
+			}
+		}
+	}
 	if meta.GetTiflashReplica() > 0 || len(meta.GetTiflashLocationLabels()) > 0 {
 		tbl.TiFlashReplica = int(meta.GetTiflashReplica())
 		tbl.TiFlashLocationLabels = slices.Clone(meta.GetTiflashLocationLabels())
@@ -705,10 +716,18 @@ func shardRowIDBits(info string) string {
 }
 
 // metadataPartitionClause parses the partitioning the snapshot records, as the
-// definition renderer prints it.
+// definition renderer prints it. The placement policies the partitions name
+// are left out, since the snapshot holds no policy for the catalog to check
+// them against; applyTableMetadataExtras sets them.
 func metadataPartitionClause(t *metadata.TableMetadata) (*nodes.PartitionClause, error) {
+	partitions := make([]*metadata.TablePartitionMetadata, 0, len(t.GetPartitions()))
+	for _, partition := range t.GetPartitions() {
+		partition = proto.CloneOf(partition)
+		partition.PlacementPolicy = ""
+		partitions = append(partitions, partition)
+	}
 	var buf strings.Builder
-	if err := printPartitionClause(&buf, t.GetPartitions()); err != nil {
+	if err := printPartitionClause(&buf, partitions); err != nil {
 		return nil, err
 	}
 	stmt, err := parseFirstStatement[*nodes.CreateTableStmt]("CREATE TABLE `probe` (`c` int)" + buf.String())

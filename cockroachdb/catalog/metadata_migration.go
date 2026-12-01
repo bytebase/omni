@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -199,9 +200,17 @@ type differ struct {
 	drops map[string]*dropNode
 	// cascaded holds the foreign keys cascadedForeignKeys returns.
 	cascaded map[string]bool
-	// droppedSequences holds the schema-qualified names of the sequences
+	// droppedSequences holds, by sequenceKey, the sequences
 	// the target removes.
 	droppedSequences map[string]bool
+	// newIdentities holds, by sequenceKey, the sequences of the
+	// identities the target adds, which their columns create.
+	newIdentities map[string]bool
+	// keptRenames holds, by schema, the renames of kept identities'
+	// sequences, which renameKeptIdentities orders, and addedIdentities the
+	// sequences, by sequenceKey, of the identities added to kept tables so far.
+	keptRenames     map[string][][2]string
+	addedIdentities map[string]bool
 }
 
 func (d *differ) add(phase int, op MigrationOp) {
@@ -227,9 +236,11 @@ func (d *differ) diff() error {
 		}
 	}
 	d.planRoutines()
+	d.keptRenames, d.addedIdentities = make(map[string][][2]string), make(map[string]bool)
 	if err := d.diffTables(); err != nil {
 		return err
 	}
+	d.renameKeptIdentities()
 	d.diffViews()
 	d.diffRoutines()
 	d.orderDrops()
@@ -451,11 +462,38 @@ func (d *differ) alterEnum(schema string, old, new *metadatapb.EnumTypeMetadata)
 }
 
 func (d *differ) diffSequences() {
+	// An identity column's sequence comes and goes with its identity, and
+	// the column states its options.
 	d.droppedSequences = make(map[string]bool)
+	d.newIdentities = make(map[string]bool)
+	for _, schema := range d.to.schemas {
+		for _, sequence := range schema.Sequences {
+			if !isIdentitySequence(schema, sequence) {
+				continue
+			}
+			var old *metadatapb.ColumnMetadata
+			if table := d.from.table(schema.Name, sequence.OwnerTable); table != nil {
+				old = findColumn(table, sequence.OwnerColumn)
+			}
+			if old == nil || old.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+				d.newIdentities[sequenceKey(schema.Name, sequence.Name)] = true
+			}
+		}
+	}
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
-			if findSequence(d.to.byName[schema.Name], sequence.Name) == nil {
-				d.droppedSequences[schema.Name+"."+sequence.Name] = true
+			if isIdentitySequence(schema, sequence) {
+				// It goes with its column or table, after what calls it lets
+				// go, unless the target keeps an identity's sequence of its
+				// name.
+				if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || !isIdentitySequence(d.to.byName[schema.Name], target) ||
+					target.OwnerTable != sequence.OwnerTable || target.OwnerColumn != sequence.OwnerColumn {
+					d.droppedSequences[sequenceKey(schema.Name, sequence.Name)] = true
+				}
+				continue
+			}
+			if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || isIdentitySequence(d.to.byName[schema.Name], target) {
+				d.droppedSequences[sequenceKey(schema.Name, sequence.Name)] = true
 				// IF EXISTS: dropping the column or table that owns a
 				// sequence drops the sequence with it.
 				d.add(phaseDropSequences, MigrationOp{Type: OpDropSequence, SchemaName: schema.Name, ObjectName: sequence.Name,
@@ -465,7 +503,13 @@ func (d *differ) diffSequences() {
 	}
 	for _, schema := range d.to.schemas {
 		for _, sequence := range schema.Sequences {
+			if isIdentitySequence(schema, sequence) {
+				continue
+			}
 			old := findSequence(d.from.byName[schema.Name], sequence.Name)
+			if old != nil && isIdentitySequence(d.from.byName[schema.Name], old) {
+				old = nil
+			}
 			name := quoteIdent(schema.Name) + "." + quoteIdent(sequence.Name)
 			oldOwner, newOwner := "", ""
 			if old != nil && old.OwnerTable != "" && old.OwnerColumn != "" {
@@ -599,7 +643,8 @@ func (d *differ) rebuiltViews() map[string]bool {
 			if rebuilt[r.id] || dropped[r.id] {
 				continue
 			}
-			need := !r.same
+			// A view calling a sequence that goes is dropped before it.
+			need := !r.same || slices.ContainsFunc(sequenceCalls(r.query), func(name string) bool { return d.droppedSequences[name] })
 			// The relations a query reads without naming a column have no
 			// dependency row of their own.
 			for _, relationID := range queryRelations(r.query) {
@@ -804,10 +849,23 @@ func (d *differ) addForeignKey(schema, table string, fk *metadatapb.ForeignKeyMe
 // keys and comments from old to new.
 func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) error {
 	name := fmt.Sprintf("%s.%s", quoteIdent(schema), quoteIdent(new.Name))
-	oldColumns, oldPrimary, oldChecks := tableShape(old)
-	newColumns, newPrimary, newChecks := tableShape(new)
+	keepKey := holdsFirstFamily(old) || holdsFirstFamily(new)
+	oldColumns, oldPrimary, oldChecks := tableShapeKeeping(old, keepKey)
+	newColumns, newPrimary, newChecks := tableShapeKeeping(new, keepKey)
 	alter := func(phase int, typ MigrationOpType, object, sql string) {
 		d.add(phase, MigrationOp{Type: typ, SchemaName: schema, ObjectName: object, ParentObject: new.Name, SQL: "ALTER TABLE " + name + " " + sql})
+	}
+	// A column of a primary key that changes is dropped after the columns
+	// are added, so its family is still there for them.
+	late := make(map[string]bool)
+	if oldPrimary != nil && (newPrimary == nil || primaryKeyClause(oldPrimary) != primaryKeyClause(newPrimary)) {
+		for _, column := range oldPrimary.Expressions {
+			late[column] = findColumnIn(newColumns, column) == nil
+		}
+	}
+	families, err := familyChanges(oldColumns, newColumns, late, tableFamilies(old, oldColumns), tableFamilies(new, newColumns))
+	if err != nil {
+		return fmt.Errorf("table %s.%s: %w", schema, new.Name, err)
 	}
 
 	// Checks and indexes that go or change are dropped before the columns
@@ -854,7 +912,15 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		if detach {
 			alter(phaseDetachDefaults, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" DROP DEFAULT")
 		}
+		if d.callsDroppedSequence(column.OnUpdate) {
+			alter(phaseDetachDefaults, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" DROP ON UPDATE")
+		}
 		if oldKey != newKey && slices.Contains(oldPrimary.GetExpressions(), column.Name) {
+			// Its identity's sequence goes now, freeing the name before kept
+			// identities' sequences are renamed.
+			if column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+				alter(phaseDropColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" DROP IDENTITY")
+			}
 			afterKey = append(afterKey, column.Name)
 			continue
 		}
@@ -862,28 +928,50 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 	}
 	for _, column := range newColumns {
 		oldColumn := findColumnIn(oldColumns, column.Name)
-		// A default that calls a routine the target adds waits for it.
+		// A default that calls a routine or an identity's sequence the target
+		// adds waits for it.
 		defaultPhase := phaseAlterTables
 		for _, name := range calledFunctions(column.Default) {
 			if d.newRoutines[name] || d.droppedRoutines[name] {
 				defaultPhase = phaseLateColumns
 			}
 		}
+		callsNewIdentity := func(expr string) bool {
+			return slices.ContainsFunc(usedSequences(expr), func(name string) bool { return d.newIdentities[name] })
+		}
+		newIdentity := callsNewIdentity(column.Default)
+		if newIdentity {
+			defaultPhase = phaseLateColumns
+		}
+		onUpdatePhase := phaseAlterTables
+		if callsNewIdentity(column.OnUpdate) {
+			onUpdatePhase = phaseLateColumns
+		}
 		if oldColumn == nil {
 			var buf strings.Builder
-			if !d.callsRoutine(column.Default) {
-				d.r.writeColumnDefinition(&buf, column)
-				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String())
+			added := column
+			if onUpdatePhase == phaseLateColumns {
+				added = proto.CloneOf(column)
+				added.OnUpdate = ""
+				alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET ON UPDATE "+defaultExpression(column.OnUpdate))
+			}
+			if !d.callsRoutine(column.Default) && !newIdentity {
+				d.r.writeColumnDefinition(&buf, schema, new.Name, added)
+				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
+				if sequence := identitySequence(d.to, schema, new.Name, column); sequence != nil {
+					d.addIdentitySequence(schema, new.Name, column.Name, sequence)
+				}
 				continue
 			}
-			// CockroachDB takes no routine in an ADD COLUMN default, so the
-			// column is added bare, before any new routine that reads it, and
-			// the default is set once its routine exists. Rows already there
+			// CockroachDB takes no routine in an ADD COLUMN default, and a new
+			// identity's sequence may not exist yet, so the column is added
+			// bare, before any new routine that reads it, and the default is
+			// set once its routine or sequence exists. Rows already there
 			// get the default as ADD COLUMN would give it, before NOT NULL.
-			bare := proto.CloneOf(column)
+			bare := proto.CloneOf(added)
 			bare.Default, bare.Nullable = "", true
-			d.r.writeColumnDefinition(&buf, bare)
-			alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String())
+			d.r.writeColumnDefinition(&buf, schema, new.Name, bare)
+			alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
 			// The default, backfill and NOT NULL wait for every routine to be
 			// created or replaced, so the backfill runs the target's routine;
 			// a primary key on this column waits for them.
@@ -929,11 +1017,18 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				alter(defaultPhase, OpAlterColumn, column.Name, col+"SET DEFAULT "+defaultExpression(column.Default))
 			}
 		}
-		if defaultKey(oldColumn.OnUpdate, oldColumn.Type) != defaultKey(column.OnUpdate, column.Type) {
+		// An ON UPDATE calling a sequence the migration drops is detached
+		// first, and set again once the target's sequence exists.
+		if d.callsDroppedSequence(oldColumn.OnUpdate) {
+			alter(phaseDetachDefaults, OpAlterColumn, column.Name, col+"DROP ON UPDATE")
+			if column.OnUpdate != "" {
+				alter(phaseLateColumns, OpAlterColumn, column.Name, col+"SET ON UPDATE "+defaultExpression(column.OnUpdate))
+			}
+		} else if defaultKey(oldColumn.OnUpdate, oldColumn.Type) != defaultKey(column.OnUpdate, column.Type) {
 			if column.OnUpdate == "" {
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"DROP ON UPDATE")
 			} else {
-				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET ON UPDATE "+defaultExpression(column.OnUpdate))
+				alter(onUpdatePhase, OpAlterColumn, column.Name, col+"SET ON UPDATE "+defaultExpression(column.OnUpdate))
 			}
 		}
 		if oldColumn.Nullable != column.Nullable {
@@ -952,6 +1047,34 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET NOT VISIBLE")
 			} else {
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET VISIBLE")
+			}
+		}
+		// An identity goes before the column takes a default or NULL, and
+		// comes after it loses them.
+		oldSequence := identitySequence(d.from, schema, new.Name, oldColumn)
+		newSequence := identitySequence(d.to, schema, new.Name, column)
+		if oldSequence != nil && newSequence != nil {
+			oldSequence, newSequence = createdIdentitySequence(oldColumn, oldSequence), createdIdentitySequence(column, newSequence)
+		}
+		if oldSequence != nil && newSequence != nil && column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED && oldSequence.Name != newSequence.Name {
+			d.keptRenames[schema] = append(d.keptRenames[schema], [2]string{oldSequence.Name, newSequence.Name})
+		}
+		switch {
+		case oldColumn.IdentityGeneration == column.IdentityGeneration:
+			if changes := identityChanges(oldSequence, newSequence); changes != "" {
+				alter(phaseAlterTables, OpAlterColumn, column.Name, col+changes)
+			}
+		case column.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
+			// After the defaults that call its sequence are detached and the
+			// tables holding them dropped, before the column takes a default.
+			alter(phaseDropColumns, OpAlterColumn, column.Name, col+"DROP IDENTITY")
+		case oldColumn.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
+			alter(phaseAlterTables, OpAlterColumn, column.Name, fmt.Sprintf("%sADD GENERATED %s AS IDENTITY%s", col, identityGeneration(column), identityOptions(column, newSequence)))
+			d.addIdentitySequence(schema, new.Name, column.Name, newSequence)
+		default:
+			alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET GENERATED "+identityGeneration(column))
+			if changes := identityChanges(oldSequence, newSequence); changes != "" {
+				alter(phaseAlterTables, OpAlterColumn, column.Name, col+changes)
 			}
 		}
 	}
@@ -1023,6 +1146,204 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		}
 	}
 	return nil
+}
+
+// callsDroppedSequence reports whether expr calls a sequence the migration
+// drops.
+func (d *differ) callsDroppedSequence(expr string) bool {
+	return slices.ContainsFunc(usedSequences(expr), func(name string) bool { return d.droppedSequences[name] })
+}
+
+// identitySequence returns the sequence an identity column of a table of side
+// owns, or nil.
+func identitySequence(side *snapshot, schema, table string, column *metadatapb.ColumnMetadata) *metadatapb.SequenceMetadata {
+	if column.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+		return nil
+	}
+	for _, sequence := range side.byName[schema].GetSequences() {
+		if sequence.OwnerTable == table && sequence.OwnerColumn == column.Name {
+			return sequence
+		}
+	}
+	return nil
+}
+
+// renameKeptIdentities renames kept identities' sequences, once the dropped
+// sequences are gone and before a new sequence or a default takes a name, in
+// an order where none takes a name another holds.
+func (d *differ) renameKeptIdentities() {
+	for _, schema := range slices.Sorted(maps.Keys(d.keptRenames)) {
+		taken := func(name string) bool {
+			for _, side := range []*snapshot{d.from, d.to} {
+				s := side.byName[schema]
+				if findSequence(s, name) != nil || side.table(schema, name) != nil || findView(s, name) != nil || findMaterializedView(s, name) != nil {
+					return true
+				}
+			}
+			return false
+		}
+		for _, rename := range orderRenames(d.keptRenames[schema], taken) {
+			d.add(phaseDropSequences, MigrationOp{Type: OpAlterSequence, SchemaName: schema, ObjectName: rename[1],
+				SQL: fmt.Sprintf("ALTER SEQUENCE %s.%s RENAME TO %s.%s", quoteIdent(schema), quoteIdent(rename[0]), quoteIdent(schema), quoteIdent(rename[1]))})
+		}
+	}
+}
+
+// renameIdentitySequence renames an identity's sequence from the name it has
+// to the target's, when they differ.
+func (d *differ) renameIdentitySequence(phase int, schema, from string, to *metadatapb.SequenceMetadata) {
+	if to == nil || from == to.Name {
+		return
+	}
+	d.add(phase, MigrationOp{Type: OpAlterSequence, SchemaName: schema, ObjectName: to.Name,
+		SQL: fmt.Sprintf("ALTER SEQUENCE %s.%s RENAME TO %s.%s", quoteIdent(schema), quoteIdent(from), quoteIdent(schema), quoteIdent(to.Name))})
+}
+
+// addIdentitySequence renames the sequence ALTER TABLE creates for an identity
+// it adds to a kept table to the target's name, which the identities added
+// after it then find taken.
+func (d *differ) addIdentitySequence(schema, table, column string, sequence *metadatapb.SequenceMetadata) {
+	if sequence == nil {
+		return
+	}
+	d.renameIdentitySequence(phaseAlterTables, schema, d.createdSequenceName(schema, table, column), sequence)
+	d.addedIdentities[sequenceKey(schema, sequence.Name)] = true
+}
+
+// createdSequenceName is the name ALTER TABLE gives the sequence of an
+// identity it adds to a kept table: <table>_<column>_seq, numbered past the
+// relations that exist then. Those are the kept tables and views, the
+// sequences of the identities added before it, the
+// sequences no identity owns that outlive the drops or the target adds, and
+// the kept identities' sequences, renamed by then.
+func (d *differ) createdSequenceName(schema, table, column string) string {
+	taken := func(name string) bool {
+		kept := !d.rebuilt[getObjectID(schema, name)] && (findView(d.from.byName[schema], name) != nil && findView(d.to.byName[schema], name) != nil ||
+			findMaterializedView(d.from.byName[schema], name) != nil && findMaterializedView(d.to.byName[schema], name) != nil)
+		if d.addedIdentities[sequenceKey(schema, name)] || d.from.table(schema, name) != nil && d.to.table(schema, name) != nil || kept {
+			return true
+		}
+		if sequence := findSequence(d.from.byName[schema], name); sequence != nil && !isIdentitySequence(d.from.byName[schema], sequence) && !d.droppedSequences[sequenceKey(schema, name)] {
+			return true
+		}
+		sequence := findSequence(d.to.byName[schema], name)
+		if sequence == nil {
+			return false
+		}
+		if !isIdentitySequence(d.to.byName[schema], sequence) {
+			return true
+		}
+		var old *metadatapb.ColumnMetadata
+		if owner := d.from.table(schema, sequence.OwnerTable); owner != nil {
+			old = findColumn(owner, sequence.OwnerColumn)
+		}
+		return old != nil && old.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
+	}
+	base := table + "_" + column + "_seq"
+	name := base
+	for n := 1; taken(name); n++ {
+		name = base + strconv.Itoa(n)
+	}
+	return name
+}
+
+// identityChanges returns the SET clauses of ALTER COLUMN that move an
+// identity's sequence from old to new options, or "" when either is missing
+// or none changes.
+func identityChanges(old, new *metadatapb.SequenceMetadata) string {
+	if old == nil || new == nil {
+		return ""
+	}
+	var clauses []string
+	for _, c := range [][3]string{
+		{"INCREMENT BY", old.Increment, new.Increment},
+		{"MINVALUE", old.MinValue, new.MinValue},
+		{"MAXVALUE", old.MaxValue, new.MaxValue},
+		{"START WITH", old.Start, new.Start},
+		{"CACHE", cacheSize(old.CacheSize), cacheSize(new.CacheSize)},
+	} {
+		if c[1] != c[2] && c[2] != "" {
+			clauses = append(clauses, "SET "+c[0]+" "+c[2])
+		}
+	}
+	if old.Cycle != new.Cycle {
+		if new.Cycle {
+			clauses = append(clauses, "SET CYCLE")
+		} else {
+			clauses = append(clauses, "SET NO CYCLE")
+		}
+	}
+	return strings.Join(clauses, " ")
+}
+
+// familyChanges returns, for each column the target adds, the FAMILY or
+// CREATE FAMILY clause of its ADD COLUMN; none for the first family, which
+// takes a column no clause places. CockroachDB cannot move a column to
+// another family, rename a family or reorder families, so a target that
+// does is refused.
+func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, late map[string]bool, oldFamilies, newFamilies []*metadatapb.ColumnFamilyMetadata) (map[string]string, error) {
+	familyOf := func(families []*metadatapb.ColumnFamilyMetadata) map[string]string {
+		of := make(map[string]string)
+		for _, family := range families {
+			for _, column := range family.Columns {
+				of[column] = family.Name
+			}
+		}
+		return of
+	}
+	oldOf, newOf := familyOf(oldFamilies), familyOf(newFamilies)
+	// The families there when the columns are added: CockroachDB drops a
+	// family other than the first with its last column, and the columns
+	// dropped late are still there. kept are the families that stay after.
+	var current []string
+	kept := make(map[string]bool)
+	for i, family := range oldFamilies {
+		present := i == 0
+		for _, column := range family.Columns {
+			if findColumnIn(newColumns, column) != nil {
+				kept[family.Name] = true
+			}
+			present = present || kept[family.Name] || late[column]
+		}
+		if present {
+			current = append(current, family.Name)
+		}
+		if i == 0 {
+			kept[family.Name] = true
+		}
+	}
+	clauses := make(map[string]string)
+	for _, column := range newColumns {
+		if isVirtual(column) {
+			continue
+		}
+		family := newOf[column.Name]
+		if findColumnIn(oldColumns, column.Name) != nil {
+			if oldOf[column.Name] != family {
+				return nil, fmt.Errorf("column %s moves from family %s to family %s, which CockroachDB cannot do", column.Name, oldOf[column.Name], family)
+			}
+			continue
+		}
+		switch i := slices.Index(current, family); {
+		case i < 0:
+			clauses[column.Name] = " CREATE FAMILY " + quoteIdent(family)
+			current = append(current, family)
+		case i > 0:
+			clauses[column.Name] = " FAMILY " + quoteIdent(family)
+		}
+		kept[family] = true
+	}
+	current = slices.DeleteFunc(current, func(family string) bool { return !kept[family] })
+	var target []string
+	for i, family := range newFamilies {
+		if i == 0 || len(family.Columns) > 0 {
+			target = append(target, family.Name)
+		}
+	}
+	if !slices.Equal(current, target) {
+		return nil, fmt.Errorf("column families change from (%s) to (%s), which CockroachDB cannot do", strings.Join(current, ", "), strings.Join(target, ", "))
+	}
+	return clauses, nil
 }
 
 func boolOrder(b bool) int {
@@ -1186,7 +1507,7 @@ func (d *differ) diffViews() {
 			id := getObjectID(schema.Name, view.Name)
 			if d.rebuilt[id] || findView(d.to.byName[schema.Name], view.Name) == nil {
 				d.addDrop(id, MigrationOp{Type: OpDropView, SchemaName: schema.Name, ObjectName: view.Name,
-					SQL: fmt.Sprintf("DROP VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, viewReads(view.Definition, view.DependencyColumns))
+					SQL: fmt.Sprintf("DROP VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, append(viewReads(view.Definition, view.DependencyColumns), d.identityOwners(sequenceCalls(view.Definition))...))
 			}
 		}
 		for _, view := range schema.MaterializedViews {
@@ -1194,12 +1515,27 @@ func (d *differ) diffViews() {
 			target := findMaterializedView(d.to.byName[schema.Name], view.Name)
 			if d.rebuilt[id] || target == nil {
 				d.addDrop(id, MigrationOp{Type: OpDropView, SchemaName: schema.Name, ObjectName: view.Name,
-					SQL: fmt.Sprintf("DROP MATERIALIZED VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, viewReads(view.Definition, view.DependencyColumns))
+					SQL: fmt.Sprintf("DROP MATERIALIZED VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, append(viewReads(view.Definition, view.DependencyColumns), d.identityOwners(sequenceCalls(view.Definition))...))
 				continue
 			}
 			d.diffIndexes(schema.Name, target.Name, materializedViewIndexes(view), materializedViewIndexes(target), nil)
 		}
 	}
+}
+
+// identityOwners returns the source tables, by object ID, whose identity
+// sequences are among called: a table dropped takes its sequence along, so
+// what calls it goes first.
+func (d *differ) identityOwners(called []string) []string {
+	var owners []string
+	for _, schema := range d.from.schemas {
+		for _, sequence := range schema.Sequences {
+			if slices.Contains(called, sequenceKey(schema.Name, sequence.Name)) && isIdentitySequence(schema, sequence) {
+				owners = append(owners, getObjectID(schema.Name, sequence.OwnerTable))
+			}
+		}
+	}
+	return owners
 }
 
 // viewReads returns the relations a view reads, by object ID.
@@ -1372,7 +1708,7 @@ func (d *differ) planRoutines() {
 	}
 }
 
-// routineSequences returns the sequences, schema-qualified, a routine's
+// routineSequences returns the sequences, by sequenceKey, a routine's
 // parameter defaults and body call nextval or currval on.
 func routineSequences(definition string) []string {
 	stmt, err := parseOne(strings.TrimSuffix(strings.TrimSpace(definition), ";"))
@@ -1389,11 +1725,29 @@ func routineSequences(definition string) []string {
 			sequences = append(sequences, usedSequences(tree.AsString(param.DefaultVal))...)
 		}
 	}
-	tokens, _ := crparser.Tokens(routineBody(definition))
+	return append(sequences, sequenceCalls(routineBody(definition))...)
+}
+
+// sequenceCalls returns the sequences, by sequenceKey, that the nextval,
+// currval and setval calls of SQL text name: from its statements' trees, or
+// from its tokens where it does not parse, as a PL/pgSQL body does not.
+func sequenceCalls(text string) []string {
+	var sequences []string
+	if stmts, err := crparser.Parse(text); err == nil {
+		for _, stmt := range stmts {
+			tree.WalkStmt(&exprVisitor{visit: func(e tree.Expr) {
+				if name := sequenceCalled(e); name != nil {
+					sequences = append(sequences, sequenceKey(schemaOf(name), string(name.ObjectName)))
+				}
+			}}, stmt.AST)
+		}
+		return sequences
+	}
+	tokens, _ := crparser.Tokens(text)
 	for i := 0; i+2 < len(tokens); i++ {
-		if (strings.EqualFold(tokens[i].Str, "nextval") || strings.EqualFold(tokens[i].Str, "currval")) && tokens[i+1].Str == "(" {
+		if (strings.EqualFold(tokens[i].Str, "nextval") || strings.EqualFold(tokens[i].Str, "currval") || strings.EqualFold(tokens[i].Str, "setval")) && tokens[i+1].Str == "(" {
 			if name, err := crparser.ParseQualifiedTableName(tokens[i+2].Str); err == nil {
-				sequences = append(sequences, schemaOf(name)+"."+string(name.ObjectName))
+				sequences = append(sequences, sequenceKey(schemaOf(name), string(name.ObjectName)))
 			}
 		}
 	}
@@ -1434,7 +1788,7 @@ func (d *differ) diffRoutines() {
 			if d.recreated[id] {
 				typ = OpAlterFunction
 			}
-			reads := routineRelations(function.Definition)
+			reads := append(routineRelations(function.Definition), d.identityOwners(routineSequences(function.Definition))...)
 			// A call to the routine itself resolves to its own node, which
 			// orderDrops ignores; one to another overload of its name stays.
 			for _, call := range routineCalls(function.Definition) {
@@ -1541,10 +1895,37 @@ func findFunction(schema *metadatapb.SchemaMetadata, identity string) *metadatap
 // and replaces the routines whose definition changes.
 func (d *differ) createObjects() {
 	r := d.r
+	// New tables are created with the target's sequences in place, but for
+	// the identities of new tables.
+	clear(r.sequences)
+	for _, schema := range d.to.schemas {
+		for _, table := range schema.Tables {
+			if d.from.table(schema.Name, table.Name) != nil {
+				r.sequences[schema.Name+"\x00"+table.Name] = true
+			}
+		}
+		for _, view := range schema.Views {
+			if findView(d.from.byName[schema.Name], view.Name) != nil && !d.rebuilt[getObjectID(schema.Name, view.Name)] {
+				r.sequences[schema.Name+"\x00"+view.Name] = true
+			}
+		}
+		for _, view := range schema.MaterializedViews {
+			if findMaterializedView(d.from.byName[schema.Name], view.Name) != nil && !d.rebuilt[getObjectID(schema.Name, view.Name)] {
+				r.sequences[schema.Name+"\x00"+view.Name] = true
+			}
+		}
+		for _, sequence := range schema.Sequences {
+			if !isIdentitySequence(schema, sequence) || d.from.table(schema.Name, sequence.OwnerTable) != nil {
+				r.sequences[schema.Name+"\x00"+sequence.Name] = true
+			}
+		}
+	}
 	var schemas []*metadatapb.SchemaMetadata
 	for _, schema := range d.to.schemas {
 		old := d.from.byName[schema.Name]
-		subset := &metadatapb.SchemaMetadata{Name: schema.Name}
+		// The sequences let what calls a new table's identity sequence follow
+		// the table.
+		subset := &metadatapb.SchemaMetadata{Name: schema.Name, Sequences: schema.Sequences}
 		for _, table := range schema.Tables {
 			if d.from.table(schema.Name, table.Name) == nil {
 				subset.Tables = append(subset.Tables, table)
@@ -1568,10 +1949,12 @@ func (d *differ) createObjects() {
 		}
 		schemas = append(schemas, subset)
 	}
+	r.awaitRoutines(schemas)
 	for _, object := range orderObjects(schemas) {
 		var buf strings.Builder
 		switch {
 		case object.function != nil:
+			delete(r.pendingRoutines, getObjectID(object.schema, metadataFuncIdentity(object.function)))
 			typ := OpCreateFunction
 			definition := r.routine(object.function)
 			switch {
@@ -1592,6 +1975,9 @@ func (d *differ) createObjects() {
 			r.writeMaterializedView(&buf, object.schema, object.materializedView)
 			d.addScript(phaseCreateObjects, OpCreateView, object.schema, object.materializedView.Name, buf.String())
 		}
+	}
+	for _, deferred := range r.flushDefaults() {
+		d.add(phaseCreateObjects, MigrationOp{Type: OpAlterColumn, SchemaName: deferred.schema, ObjectName: deferred.column, ParentObject: deferred.table, SQL: deferred.sql})
 	}
 }
 

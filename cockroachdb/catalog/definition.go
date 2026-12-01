@@ -19,11 +19,13 @@ package catalog
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 
 	"slices"
 	"strings"
 
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
+	"google.golang.org/protobuf/proto"
 
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -88,7 +90,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			continue
 		}
 		for _, sequence := range schema.Sequences {
-			if sequence.SkipDump {
+			if sequence.SkipDump || isIdentitySequence(schema, sequence) {
 				continue
 			}
 			writeCreateSequence(&buf, schema.Name, sequence)
@@ -106,7 +108,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	r.writeObjects(&buf, schemas)
 	for _, schema := range schemas {
 		for _, sequence := range schema.Sequences {
-			if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" {
+			if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
 				writeAlterSequenceOwnedBy(&buf, schema.Name, sequence)
 			}
 		}
@@ -125,13 +127,13 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	r := newRenderer("", []*metadatapb.SchemaMetadata{schema})
 	r.writeTypes(&buf, collectTypes([]*metadatapb.SchemaMetadata{schema}, false))
 	for _, sequence := range schema.Sequences {
-		if !sequence.SkipDump {
+		if !sequence.SkipDump && !isIdentitySequence(schema, sequence) {
 			writeCreateSequence(&buf, schema.Name, sequence)
 		}
 	}
 	r.writeObjects(&buf, []*metadatapb.SchemaMetadata{schema})
 	for _, sequence := range schema.Sequences {
-		if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" {
+		if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
 			writeAlterSequenceOwnedBy(&buf, schema.Name, sequence)
 		}
 	}
@@ -142,9 +144,14 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 // TableDefinition renders one table, its indexes and its foreign keys.
 func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
 	var buf strings.Builder
-	renderer{}.writeTable(&buf, schema, table)
+	owner := &metadatapb.SchemaMetadata{Name: schema, Tables: []*metadatapb.TableMetadata{table}, Sequences: sequences}
+	r := newRenderer("", []*metadatapb.SchemaMetadata{owner})
+	r.writeTable(&buf, schema, table)
+	for _, d := range r.flushDefaults() {
+		buf.WriteString(d.sql + ";\n\n")
+	}
 	for _, sequence := range sequences {
-		if sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" {
+		if sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" && !isIdentitySequence(owner, sequence) {
 			writeAlterSequenceOwnedBy(&buf, schema, sequence)
 		}
 	}
@@ -193,16 +200,267 @@ type renderer struct {
 	// userTypes maps an enum or composite type as the sync states a column
 	// of it, schema and name unquoted, to the name a definition writes.
 	userTypes map[string]string
+	// identities maps an identity column, by identityKey, to the sequence it
+	// owns, whose options its GENERATED AS IDENTITY states.
+	identities map[string]*metadatapb.SequenceMetadata
+	// sequences holds the relations that exist where the next table is
+	// written, as schema\x00name: every sequence no identity owns, and the
+	// tables and identity sequences written so far, whose names an identity's
+	// sequence cannot take.
+	sequences map[string]bool
+	// identityNames maps the identities' sequences, by sequenceKey, to their
+	// schema and name; pendingRoutines holds the routines still to be
+	// written, by object ID, and routinesByName their IDs by name and
+	// schema.name; deferred holds the defaults that call either before it
+	// exists, which flushDefaults writes once all do.
+	identityNames   map[string][2]string
+	pendingRoutines map[string]bool
+	routinesByName  map[string][]string
+	deferred        *[]deferredDefault
 }
 
+// deferredDefault is a column default set after CREATE TABLE.
+type deferredDefault struct {
+	schema, table, column, sql string
+}
+
+// newRenderer builds the renderer of schemas. Where two schemas hold the same
+// identity column, as a migration's target and source do, the first wins.
 func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer {
-	r := renderer{database: database, userTypes: make(map[string]string)}
+	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata), sequences: make(map[string]bool), identityNames: make(map[string][2]string), pendingRoutines: make(map[string]bool), routinesByName: make(map[string][]string), deferred: new([]deferredDefault)}
 	for _, schema := range schemas {
 		for _, t := range collectTypes([]*metadatapb.SchemaMetadata{schema}, false) {
 			r.userTypes[schema.Name+"."+t.name()] = quoteIdent(schema.Name) + "." + quoteIdent(t.name())
 		}
+		for _, sequence := range schema.Sequences {
+			key := identityKey(schema.Name, sequence.OwnerTable, sequence.OwnerColumn)
+			if !isIdentitySequence(schema, sequence) {
+				r.sequences[schema.Name+"\x00"+sequence.Name] = true
+			} else if _, ok := r.identities[key]; !ok {
+				r.identities[key] = sequence
+				r.identityNames[sequenceKey(schema.Name, sequence.Name)] = [2]string{schema.Name, sequence.Name}
+			}
+		}
 	}
 	return r
+}
+
+func identityKey(schema, table, column string) string {
+	return schema + "\x00" + table + "\x00" + column
+}
+
+// isIdentitySequence reports whether sequence is the one an identity column
+// of schema owns. The column's GENERATED AS IDENTITY creates and drops it.
+func isIdentitySequence(schema *metadatapb.SchemaMetadata, sequence *metadatapb.SequenceMetadata) bool {
+	if sequence.OwnerTable == "" || sequence.OwnerColumn == "" {
+		return false
+	}
+	table := schemaTable(schema, sequence.OwnerTable)
+	if table == nil {
+		return false
+	}
+	column := findColumn(table, sequence.OwnerColumn)
+	return column != nil && column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
+}
+
+// identityOptions writes the options of an identity column's sequence that
+// differ from those CREATE TABLE derives for it, in parentheses.
+func identityOptions(column *metadatapb.ColumnMetadata, sequence *metadatapb.SequenceMetadata) string {
+	if sequence == nil {
+		return ""
+	}
+	sequence = createdIdentitySequence(column, sequence)
+	derived := &metadatapb.SequenceMetadata{DataType: sequence.DataType, Increment: sequence.Increment}
+	_ = applySequenceOptions(derived, nil, true)
+	// The derived start follows the bounds the sequence states.
+	start := &metadatapb.SequenceMetadata{DataType: sequence.DataType, Increment: sequence.Increment, MinValue: sequence.MinValue, MaxValue: sequence.MaxValue}
+	_ = applySequenceOptions(start, nil, true)
+	var options []string
+	for _, option := range [][3]string{
+		{"START WITH", sequence.Start, start.Start},
+		{"INCREMENT BY", derived.Increment, "1"},
+		{"MINVALUE", sequence.MinValue, derived.MinValue},
+		{"MAXVALUE", sequence.MaxValue, derived.MaxValue},
+		{"CACHE", cacheSize(sequence.CacheSize), "1"},
+	} {
+		if option[1] != option[2] {
+			options = append(options, option[0]+" "+option[1])
+		}
+	}
+	if sequence.Cycle {
+		options = append(options, "CYCLE")
+	}
+	if len(options) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(options, " ") + ")"
+}
+
+// createdIdentitySequence is an identity column's sequence as CREATE TABLE
+// makes it: of the column's integer type. ALTER TABLE makes it INT8 whatever
+// the column's type, so a bound at INT8's limit is the column type's.
+func createdIdentitySequence(column *metadatapb.ColumnMetadata, sequence *metadatapb.SequenceMetadata) *metadatapb.SequenceMetadata {
+	typ := identityType(column.Type)
+	if sequence.DataType == typ {
+		return sequence
+	}
+	// A bound or start past the column type's limit admits no other value of
+	// the column, and CREATE TABLE takes none past it, so it becomes the
+	// limit.
+	created := proto.CloneOf(sequence)
+	created.DataType = typ
+	limit := sequenceLimit(typ)
+	for _, value := range []*string{&created.MinValue, &created.MaxValue, &created.Start} {
+		if v, err := strconv.ParseInt(*value, 10, 64); err == nil {
+			*value = strconv.FormatInt(min(max(v, -limit-1), limit), 10)
+		}
+	}
+	return created
+}
+
+// writeIdentityRenames renames each identity's sequence renamed since its
+// table was created, from the name CREATE TABLE gives it.
+func (r renderer) writeIdentityRenames(buf *strings.Builder, schema, table string, columns []*metadatapb.ColumnMetadata) {
+	var renames [][2]string
+	for _, column := range columns {
+		sequence := r.identities[identityKey(schema, table, column.Name)]
+		if sequence == nil {
+			continue
+		}
+		created := r.createdSequenceName(schema, table, column.Name)
+		r.sequences[schema+"\x00"+created] = true
+		if created != sequence.Name {
+			renames = append(renames, [2]string{created, sequence.Name})
+		}
+	}
+	taken := func(name string) bool { return r.sequences[schema+"\x00"+name] }
+	for _, rename := range orderRenames(renames, taken) {
+		fmt.Fprintf(buf, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", quoteIdent(schema), quoteIdent(rename[0]), quoteIdent(schema), quoteIdent(rename[1]))
+		delete(r.sequences, schema+"\x00"+rename[0])
+		r.sequences[schema+"\x00"+rename[1]] = true
+	}
+}
+
+// orderRenames orders sequence renames, from and to, so that none renames to
+// a name another still holds, moving one of a cycle aside to a free name.
+func orderRenames(renames [][2]string, taken func(string) bool) [][2]string {
+	var ordered [][2]string
+	pending := slices.Clone(renames)
+	// An aside name is free of the namespace and of every name a rename of
+	// the batch holds or takes.
+	used := func(name string) bool {
+		return taken(name) || slices.ContainsFunc(renames, func(r [2]string) bool { return r[0] == name || r[1] == name }) ||
+			slices.ContainsFunc(ordered, func(r [2]string) bool { return r[1] == name })
+	}
+	for len(pending) > 0 {
+		i := slices.IndexFunc(pending, func(p [2]string) bool {
+			return !slices.ContainsFunc(pending, func(q [2]string) bool { return q[0] == p[1] })
+		})
+		if i < 0 {
+			aside := pending[0][0] + "_renaming"
+			for n := 1; used(aside); n++ {
+				aside = pending[0][0] + "_renaming" + strconv.Itoa(n)
+			}
+			ordered = append(ordered, [2]string{pending[0][0], aside})
+			pending[0][0] = aside
+			continue
+		}
+		ordered = append(ordered, pending[i])
+		pending = slices.Delete(pending, i, i+1)
+	}
+	return ordered
+}
+
+// created records a relation written, whose name an identity's sequence
+// written later cannot take.
+func (r renderer) created(schema, name string) {
+	if r.sequences != nil {
+		r.sequences[schema+"\x00"+name] = true
+	}
+}
+
+// createdSequenceName is the name CREATE TABLE gives the sequence of an
+// identity column: <table>_<column>_seq, numbered past a name a sequence that
+// exists holds.
+func (r renderer) createdSequenceName(schema, table, column string) string {
+	base := table + "_" + column + "_seq"
+	name := base
+	for n := 1; r.sequences[schema+"\x00"+name]; n++ {
+		name = base + strconv.Itoa(n)
+	}
+	return name
+}
+
+// identityType is the type of the sequence CREATE TABLE makes for an identity
+// column of the integer type typ, as the sync or SDL states it.
+func identityType(typ string) string {
+	switch strings.ToUpper(typ) {
+	case "SMALLINT", "INT2":
+		return "INT2"
+	case "INTEGER", "INT4":
+		return "INT4"
+	}
+	return "INT8"
+}
+
+func identityGeneration(column *metadatapb.ColumnMetadata) string {
+	if column.IdentityGeneration == metadatapb.ColumnMetadata_ALWAYS {
+		return "ALWAYS"
+	}
+	return "BY DEFAULT"
+}
+
+// tableFamilies returns the column families of a table over columns, the
+// columns CREATE TABLE declares: one family named primary when the table
+// states none, and every column no family names in the first family, where
+// CockroachDB puts it.
+func tableFamilies(table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata) []*metadatapb.ColumnFamilyMetadata {
+	// A virtual computed column is stored in no family.
+	declared := make(map[string]bool)
+	for _, column := range columns {
+		declared[column.Name] = !isVirtual(column)
+	}
+	families := []*metadatapb.ColumnFamilyMetadata{{Name: "primary"}}
+	if len(table.ColumnFamilies) > 0 {
+		families = nil
+		for _, family := range table.ColumnFamilies {
+			f := &metadatapb.ColumnFamilyMetadata{Name: family.Name}
+			for _, column := range family.Columns {
+				if declared[column] {
+					f.Columns = append(f.Columns, column)
+					delete(declared, column)
+				}
+			}
+			families = append(families, f)
+		}
+	}
+	for _, column := range columns {
+		if declared[column.Name] {
+			families[0].Columns = append(families[0].Columns, column.Name)
+		}
+	}
+	return families
+}
+
+func isVirtual(column *metadatapb.ColumnMetadata) bool {
+	return column.Generation != nil && column.Generation.Type == metadatapb.GenerationMetadata_TYPE_VIRTUAL
+}
+
+// familyClauses returns the FAMILY clauses of a CREATE TABLE declaring
+// columns, none for a table with one family named primary.
+func familyClauses(table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata) []string {
+	if len(table.ColumnFamilies) == 0 {
+		return nil
+	}
+	// The first family outlives its last column, but v25.2.3 takes no empty
+	// FAMILY f () it states, so an empty family is left out.
+	var clauses []string
+	for _, family := range tableFamilies(table, columns) {
+		if len(family.Columns) > 0 {
+			clauses = append(clauses, fmt.Sprintf("FAMILY %s (%s)", quoteIdent(family.Name), quoteList(family.Columns)))
+		}
+	}
+	return clauses
 }
 
 // typeName returns a synced column type as a definition writes it. The sync
@@ -234,6 +492,7 @@ func (r renderer) typeName(t string) string {
 // writeObjects writes the functions, tables, views and materialized views of
 // schemas, each after the objects it depends on.
 func (r renderer) writeObjects(buf *strings.Builder, schemas []*metadatapb.SchemaMetadata) {
+	r.awaitRoutines(schemas)
 	for _, object := range orderObjects(schemas) {
 		switch {
 		case object.function != nil:
@@ -246,6 +505,30 @@ func (r renderer) writeObjects(buf *strings.Builder, schemas []*metadatapb.Schem
 			r.writeMaterializedView(buf, object.schema, object.materializedView)
 		}
 	}
+	for _, d := range r.flushDefaults() {
+		buf.WriteString(d.sql + ";\n\n")
+	}
+}
+
+// awaitRoutines records the routines of schemas as still to be written.
+func (r renderer) awaitRoutines(schemas []*metadatapb.SchemaMetadata) {
+	for _, schema := range schemas {
+		for _, function := range schema.Functions {
+			if !function.SkipDump {
+				id := getObjectID(schema.Name, metadataFuncIdentity(function))
+				r.pendingRoutines[id] = true
+				r.routinesByName[function.Name] = append(r.routinesByName[function.Name], id)
+				r.routinesByName[schema.Name+"."+function.Name] = append(r.routinesByName[schema.Name+"."+function.Name], id)
+			}
+		}
+	}
+}
+
+// flushDefaults returns the deferred defaults and forgets them.
+func (r renderer) flushDefaults() []deferredDefault {
+	deferred := *r.deferred
+	*r.deferred = nil
+	return deferred
 }
 
 // objectRef is one function, table, view or materialized view of a schema.
@@ -266,7 +549,15 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 	views := make(map[string]*metadatapb.ViewMetadata)
 	materializedViews := make(map[string]*metadatapb.MaterializedViewMetadata)
 	functionsByName := make(map[string][]string)
+	// An identity column's table creates its sequence, so what calls the
+	// sequence follows the table.
+	identityOwners := make(map[string]string)
 	for _, schema := range schemas {
+		for _, sequence := range schema.Sequences {
+			if isIdentitySequence(schema, sequence) {
+				identityOwners[sequenceKey(schema.Name, sequence.Name)] = getObjectID(schema.Name, sequence.OwnerTable)
+			}
+		}
 		for _, function := range schema.Functions {
 			if function.SkipDump {
 				continue
@@ -286,19 +577,29 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 			id := getObjectID(schema.Name, table.Name)
 			tables[id] = table
 			graph.AddNode(id)
-			// A column default or a check that calls a function follows it.
+			// A column default, ON UPDATE or check that calls a function
+			// follows it. A default or ON UPDATE that would close a cycle
+			// drops its edge: writeCreateTable sets it once the function
+			// exists.
 			var exprs []string
+			deferrable := make(map[int]bool)
 			for _, column := range table.Columns {
-				exprs = append(exprs, column.Default)
+				deferrable[len(exprs)], deferrable[len(exprs)+1] = true, true
+				exprs = append(exprs, column.Default, column.OnUpdate)
 			}
 			for _, check := range table.CheckConstraints {
 				exprs = append(exprs, check.Expression)
 			}
-			for _, expr := range exprs {
+			for i, expr := range exprs {
+				for _, sequence := range usedSequences(expr) {
+					if owner, ok := identityOwners[sequence]; ok && owner != id {
+						graph.AddEdge(owner, id)
+					}
+				}
 				for _, call := range expressionCalls(expr) {
 					called, ambiguous := calledOverloads(call, functionsByName)
 					for _, functionID := range called {
-						if ambiguous {
+						if ambiguous || deferrable[i] {
 							graph.AddSoftEdge(functionID, id)
 						} else {
 							graph.AddEdge(functionID, id)
@@ -317,6 +618,11 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 			for _, dependency := range view.DependencyColumns {
 				graph.AddEdge(getObjectID(dependency.Schema, dependency.Table), id)
 			}
+			for _, sequence := range sequenceCalls(view.Definition) {
+				if owner, ok := identityOwners[sequence]; ok {
+					graph.AddEdge(owner, id)
+				}
+			}
 			// The sync states a dependency per column read, so a relation the
 			// query reads without naming a column comes from the query.
 			for _, relation := range queryRelations(view.Definition) {
@@ -333,6 +639,11 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 			for _, dependency := range view.DependencyColumns {
 				graph.AddEdge(getObjectID(dependency.Schema, dependency.Table), id)
 			}
+			for _, sequence := range sequenceCalls(view.Definition) {
+				if owner, ok := identityOwners[sequence]; ok {
+					graph.AddEdge(owner, id)
+				}
+			}
 			// The sync states a dependency per column read, so a relation the
 			// query reads without naming a column comes from the query.
 			for _, relation := range queryRelations(view.Definition) {
@@ -348,6 +659,11 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 		function := functions[functionID]
 		for _, relation := range routineRelations(function.Definition) {
 			graph.AddEdge(relation, functionID)
+		}
+		for _, sequence := range routineSequences(function.Definition) {
+			if owner, ok := identityOwners[sequence]; ok {
+				graph.AddEdge(owner, functionID)
+			}
 		}
 		for _, call := range routineCalls(function.Definition) {
 			called, ambiguous := calledOverloads(call, functionsByName)
@@ -388,10 +704,12 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 // writeTable writes CREATE TABLE with its primary key and checks, the table's
 // comments, and its secondary indexes.
 func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadatapb.TableMetadata) {
+	r.created(schema, table.Name)
 	columns, primary, checks := tableShape(table)
-	r.writeCreateTable(buf, schema, table.Name, columns, primary, checks)
+	r.writeCreateTable(buf, schema, table, columns, primary, checks)
 	writeStorageParams(buf, table)
 	buf.WriteString(";\n\n")
+	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Owner != "" {
 		fmt.Fprintf(buf, "ALTER TABLE %s.%s OWNER TO %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(table.Owner))
 	}
@@ -430,6 +748,12 @@ func (r renderer) writeIndexes(buf *strings.Builder, schema, table string, index
 // table created without one, and the hidden shard column of a hash-sharded
 // index with the check that bounds it, which the index creates again.
 func tableShape(table *metadatapb.TableMetadata) ([]*metadatapb.ColumnMetadata, *metadatapb.IndexMetadata, []*metadatapb.CheckConstraintMetadata) {
+	return tableShapeKeeping(table, holdsFirstFamily(table))
+}
+
+// tableShapeKeeping is tableShape keeping the hidden key with keepKey, as a
+// migration does on both sides when either needs it.
+func tableShapeKeeping(table *metadatapb.TableMetadata, keepKey bool) ([]*metadatapb.ColumnMetadata, *metadatapb.IndexMetadata, []*metadatapb.CheckConstraintMetadata) {
 	var primary *metadatapb.IndexMetadata
 	for _, index := range table.Indexes {
 		if index.Primary {
@@ -440,7 +764,7 @@ func tableShape(table *metadatapb.TableMetadata) ([]*metadatapb.ColumnMetadata, 
 	implicit := ""
 	if primary != nil && len(primary.Expressions) == 1 {
 		for _, column := range table.Columns {
-			if column.Name == primary.Expressions[0] && isImplicitRowID(column) {
+			if column.Name == primary.Expressions[0] && isImplicitRowID(column) && !keepKey {
 				implicit = column.Name
 				primary = nil
 				break
@@ -467,6 +791,21 @@ func tableShape(table *metadatapb.TableMetadata) ([]*metadatapb.ColumnMetadata, 
 	return columns, primary, checks
 }
 
+// holdsFirstFamily reports whether the hidden key is the only column of the
+// table's first family besides shard columns. Left out, it would leave the
+// family empty, and a definition without the family puts the key elsewhere.
+func holdsFirstFamily(table *metadatapb.TableMetadata) bool {
+	if len(table.ColumnFamilies) == 0 {
+		return false
+	}
+	for _, name := range table.ColumnFamilies[0].Columns {
+		if column := findColumn(table, name); column == nil || !isImplicitRowID(column) && !isShardColumn(column) {
+			return false
+		}
+	}
+	return true
+}
+
 // isImplicitRowID reports whether column is the hidden key CockroachDB gives a
 // table created without a primary key.
 func isImplicitRowID(column *metadatapb.ColumnMetadata) bool {
@@ -483,8 +822,8 @@ func isShardColumn(column *metadatapb.ColumnMetadata) bool {
 	return column.IsInvisible && strings.HasPrefix(column.Name, "crdb_internal_")
 }
 
-func (r renderer) writeCreateTable(buf *strings.Builder, schema, table string, columns []*metadatapb.ColumnMetadata, primary *metadatapb.IndexMetadata, checks []*metadatapb.CheckConstraintMetadata) {
-	fmt.Fprintf(buf, "CREATE TABLE %s.%s (", quoteIdent(schema), quoteIdent(table))
+func (r renderer) writeCreateTable(buf *strings.Builder, schema string, table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata, primary *metadatapb.IndexMetadata, checks []*metadatapb.CheckConstraintMetadata) {
+	fmt.Fprintf(buf, "CREATE TABLE %s.%s (", quoteIdent(schema), quoteIdent(table.Name))
 	first := true
 	sep := func() {
 		if first {
@@ -496,7 +835,39 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema, table string, c
 	}
 	for _, column := range columns {
 		sep()
-		r.writeColumnDefinition(buf, column)
+		// A default or ON UPDATE calling an identity's sequence or a routine
+		// not created yet, as in a cycle through the table's own identity,
+		// is set once every object exists.
+		pending := func(expr string) bool {
+			return slices.ContainsFunc(usedSequences(expr), func(name string) bool {
+				id, ok := r.identityNames[name]
+				return ok && !r.sequences[id[0]+"\x00"+id[1]]
+			}) || slices.ContainsFunc(expressionCalls(expr), func(call routineCall) bool {
+				called, _ := calledOverloads(call, r.routinesByName)
+				return slices.ContainsFunc(called, func(id string) bool { return r.pendingRoutines[id] })
+			})
+		}
+		for _, clause := range []struct {
+			text *string
+			set  string
+		}{{&column.Default, "SET DEFAULT"}, {&column.OnUpdate, "SET ON UPDATE"}} {
+			if *clause.text == "" || !pending(*clause.text) {
+				continue
+			}
+			*r.deferred = append(*r.deferred, deferredDefault{schema: schema, table: table.Name, column: column.Name,
+				sql: fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s %s %s", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(column.Name), clause.set, defaultExpression(*clause.text))})
+		}
+		written := column
+		if column.Default != "" && pending(column.Default) || column.OnUpdate != "" && pending(column.OnUpdate) {
+			written = proto.CloneOf(column)
+			if pending(column.Default) {
+				written.Default = ""
+			}
+			if pending(column.OnUpdate) {
+				written.OnUpdate = ""
+			}
+		}
+		r.writeColumnDefinition(buf, schema, table.Name, written)
 	}
 	if primary != nil {
 		sep()
@@ -506,10 +877,14 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema, table string, c
 		sep()
 		fmt.Fprintf(buf, "CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression)
 	}
+	for _, family := range familyClauses(table, columns) {
+		sep()
+		buf.WriteString(family)
+	}
 	buf.WriteString("\n)")
 }
 
-func (r renderer) writeColumnDefinition(buf *strings.Builder, column *metadatapb.ColumnMetadata) {
+func (r renderer) writeColumnDefinition(buf *strings.Builder, schema, table string, column *metadatapb.ColumnMetadata) {
 	fmt.Fprintf(buf, "%s %s", quoteIdent(column.Name), r.typeName(column.Type))
 	if column.Collation != "" {
 		fmt.Fprintf(buf, " COLLATE %s", quoteIdent(column.Collation))
@@ -517,7 +892,9 @@ func (r renderer) writeColumnDefinition(buf *strings.Builder, column *metadatapb
 	if column.IsInvisible {
 		buf.WriteString(" NOT VISIBLE")
 	}
-	if column.Generation != nil {
+	if column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+		fmt.Fprintf(buf, " GENERATED %s AS IDENTITY%s", identityGeneration(column), identityOptions(column, r.identities[identityKey(schema, table, column.Name)]))
+	} else if column.Generation != nil {
 		storage := "STORED"
 		if column.Generation.Type == metadatapb.GenerationMetadata_TYPE_VIRTUAL {
 			storage = "VIRTUAL"
@@ -584,10 +961,12 @@ func quoteList(names []string) string {
 }
 
 func (r renderer) writeView(buf *strings.Builder, schema string, view *metadatapb.ViewMetadata) {
+	r.created(schema, view.Name)
 	fmt.Fprintf(buf, "CREATE VIEW %s.%s%s AS \n%s;\n\n", quoteIdent(schema), quoteIdent(view.Name), columnList(view.Columns), r.query(view.Definition))
 }
 
 func (r renderer) writeMaterializedView(buf *strings.Builder, schema string, view *metadatapb.MaterializedViewMetadata) {
+	r.created(schema, view.Name)
 	// Not WITH NO DATA: CockroachDB indexes only a populated materialized view.
 	fmt.Fprintf(buf, "CREATE MATERIALIZED VIEW %s.%s%s AS \n%s;\n\n", quoteIdent(schema), quoteIdent(view.Name), columnList(view.Columns), r.query(view.Definition))
 	r.writeIndexes(buf, schema, view.Name, materializedViewIndexes(view))
@@ -629,7 +1008,10 @@ func (r renderer) query(definition string) string {
 	return relationQuery(definition, r.database)
 }
 
-func (r renderer) writeFunction(buf *strings.Builder, _ string, function *metadatapb.FunctionMetadata) {
+func (r renderer) writeFunction(buf *strings.Builder, schema string, function *metadatapb.FunctionMetadata) {
+	if r.pendingRoutines != nil {
+		delete(r.pendingRoutines, getObjectID(schema, metadataFuncIdentity(function)))
+	}
 	definition := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(function.Definition), ";"))
 	if r.database != "" {
 		definition = routineDefinition(definition, r.database)
