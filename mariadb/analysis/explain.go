@@ -60,9 +60,8 @@ func ExplainStatement(statement string, json bool) (string, error) {
 // plans a statement: EXPLAIN tbl_name and DESCRIBE tbl_name parse here too and
 // describe a table's columns, which is a result like any other.
 //
-// An omitted FORMAT is not text: from MySQL 8.0.32 it follows the session's
-// explain_format, which the statement alone does not reveal. It is reported as
-// no format at all, which the caller reads as unknown.
+// An omitted FORMAT is text: MariaDB has no explain_format, so a plain EXPLAIN
+// or ANALYZE is always its table.
 func DescribeExplain(statement string) (format string, executed bool, ok bool) {
 	node, err := singleStatement(statement)
 	if err != nil {
@@ -78,10 +77,7 @@ func DescribeExplain(statement string) (format string, executed bool, ok bool) {
 	switch {
 	case strings.EqualFold(explain.Format, "json"):
 		return "json", explain.Analyze, true
-	case explain.Format == "":
-		return "", explain.Analyze, true
 	default:
-		// TRADITIONAL is a table and TREE a tree of lines; both are text.
 		return "text", explain.Analyze, true
 	}
 }

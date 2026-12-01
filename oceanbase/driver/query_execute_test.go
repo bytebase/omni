@@ -199,9 +199,8 @@ func TestQueryExecuteAndStats(t *testing.T) {
 	}
 }
 
-// TestQueryExplainPlanFormat: a plain EXPLAIN states no format of its own, and
-// OceanBase answers it with its text table, so an explain request names it
-// TEXT.
+// TestQueryExplainPlanFormat: OceanBase answers a plain EXPLAIN with its text
+// table, whether an explain request wrote it or the caller did.
 func TestQueryExplainPlanFormat(t *testing.T) {
 	sqlDB := sql.OpenDB(rowsConnector{eventRowsDriver{}})
 	defer sqlDB.Close()
@@ -210,12 +209,17 @@ func TestQueryExplainPlanFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	sess := &session{driver: &Driver{db: sqlDB}, conn: conn}
-	results, err := sess.Query(context.Background(), "SELECT 1", driver.QueryOptions{Explain: true})
-	if err != nil || len(results) != 1 || results[0].Err != nil {
-		t.Fatalf("explain = %+v, %v", results, err)
-	}
-	if want := (&driver.Plan{Format: "TEXT"}); results[0].Plan == nil || *results[0].Plan != *want {
-		t.Errorf("Plan = %+v, want %+v", results[0].Plan, want)
+	for statement, opts := range map[string]driver.QueryOptions{
+		"SELECT 1":         {Explain: true},
+		"EXPLAIN SELECT 1": {},
+	} {
+		results, err := sess.Query(context.Background(), statement, opts)
+		if err != nil || len(results) != 1 || results[0].Err != nil {
+			t.Fatalf("%q = %+v, %v", statement, results, err)
+		}
+		if want := (&driver.Plan{Format: "TEXT"}); results[0].Plan == nil || *results[0].Plan != *want {
+			t.Errorf("%q: Plan = %+v, want %+v", statement, results[0].Plan, want)
+		}
 	}
 }
 
