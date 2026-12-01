@@ -1388,6 +1388,7 @@ CREATE INDEX ix_ch ON ch (a_b);`)
 		{"ALTER INDEX UQ_p ON p DISABLE", []string{"FK_a_pu"}},
 		{"ALTER INDEX ix_ch ON ch DISABLE", nil},
 		{"ALTER INDEX PK_ch ON ch DISABLE", nil},
+		{"ALTER INDEX PK_p ON p DISABLE", []string{"FK_a_p", "FK_a_pu"}},
 		{"ALTER INDEX PK_a ON a DISABLE", []string{"FK_a_p", "FK_a_pu", "FK_ch_a"}},
 		{"ALTER INDEX ALL ON a DISABLE", []string{"FK_a_p", "FK_a_pu", "FK_ch_a"}},
 		{"ALTER INDEX ALL ON ch DISABLE", nil},

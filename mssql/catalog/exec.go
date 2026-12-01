@@ -1865,16 +1865,17 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 
 // disableIndexForeignKeys disables the foreign keys SQL Server disables with
 // a table's indexes: those referencing one of them and, with the clustered
-// index, the table's own. A rebuild enables the index but not them (measured).
+// index, which disables every index of the table, the table's own. A rebuild
+// enables the index but not them (measured).
 func (c *Catalog) disableIndexForeignKeys(table *metadata.TableMetadata, indexes []*metadata.IndexMetadata) {
 	disable := func(fk *metadata.ForeignKeyMetadata) { fk.NotEnforced, fk.NotValidated = true, false }
-	clustered := clusteredIndex(table)
-	for _, idx := range indexes {
-		if idx == clustered {
-			for _, fk := range table.ForeignKeys {
-				disable(fk)
-			}
+	if clustered := clusteredIndex(table); clustered != nil && slices.Contains(indexes, clustered) {
+		indexes = table.Indexes
+		for _, fk := range table.ForeignKeys {
+			disable(fk)
 		}
+	}
+	for _, idx := range indexes {
 		if !idx.Primary && !idx.Unique {
 			continue
 		}
