@@ -2974,6 +2974,9 @@ func writeTableOption(sb *strings.Builder, n *TableOption) {
 	if n.Value != "" {
 		sb.WriteString(fmt.Sprintf(" :value \"%s\"", escapeString(n.Value)))
 	}
+	if n.HistorySchema != "" {
+		sb.WriteString(fmt.Sprintf(" :historySchema \"%s\"", escapeString(n.HistorySchema)))
+	}
 	if n.HistoryTable != "" {
 		sb.WriteString(fmt.Sprintf(" :historyTable \"%s\"", escapeString(n.HistoryTable)))
 	}

@@ -438,7 +438,12 @@ func (p *Parser) parseOneTableOption() (*nodes.TableOption, error) {
 								p.advance()
 							}
 						}
-						opt.HistoryTable = strings.Join(parts, ".")
+						if n := len(parts); n > 0 {
+							opt.HistoryTable = parts[n-1]
+							if n > 1 {
+								opt.HistorySchema = parts[n-2]
+							}
+						}
 					case "DATA_CONSISTENCY_CHECK":
 						// DATA_CONSISTENCY_CHECK = { ON | OFF }
 						if p.isValidOption(onOffOptionValues) {

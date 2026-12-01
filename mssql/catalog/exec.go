@@ -1076,7 +1076,7 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 	if n.PeriodStartCol != "" && n.PeriodEndCol != "" {
 		table.SystemTime = &metadata.SystemTimeMetadata{StartColumn: n.PeriodStartCol, EndColumn: n.PeriodEndCol}
 		if versioning := systemVersioningOption(n.TableOptions); versioning != nil {
-			setSystemVersioning(table.SystemTime, versioning.HistoryTable, versioning.HistoryRetentionPeriod)
+			setSystemVersioning(table.SystemTime, versioning.HistorySchema, versioning.HistoryTable, versioning.HistoryRetentionPeriod)
 		}
 	}
 
@@ -2537,11 +2537,21 @@ func (c *Catalog) execAlterTableInCatalog(n *ast.AlterTableStmt, source string) 
 		c.tableByName[key] = staged
 	}
 
+	// An ADD list's PERIOD may come before the columns it names, so it is
+	// applied after the list's other items (measured).
+	var actions, periods []*ast.AlterTableAction
 	for _, item := range n.Actions.Items {
 		action, ok := item.(*ast.AlterTableAction)
 		if !ok {
 			continue
 		}
+		if action.Type == ast.ATAddPeriod {
+			periods = append(periods, action)
+		} else {
+			actions = append(actions, action)
+		}
+	}
+	for _, action := range append(actions, periods...) {
 		if err := c.execAlterTableAction(staged, schema.Name, action, source); err != nil {
 			if tableIdx >= 0 {
 				schema.Tables[tableIdx] = table
@@ -3360,14 +3370,14 @@ func systemVersioningOption(options *ast.List) *ast.TableOption {
 	return nil
 }
 
-// setSystemVersioning turns versioning on with the history table, written
-// schema.table, and the retention period as written. The server names a
-// history table left unnamed itself, so it stays empty here.
-func setSystemVersioning(period *metadata.SystemTimeMetadata, history, retention string) {
+// setSystemVersioning turns versioning on with the history table and the
+// retention period as written. The server names a history table left unnamed
+// itself, so it stays empty here.
+func setSystemVersioning(period *metadata.SystemTimeMetadata, historySchema, historyTable, retention string) {
 	period.SystemVersioning = true
 	period.HistorySchema, period.HistoryTable = "", ""
-	if schema, table, ok := strings.Cut(history, "."); ok {
-		period.HistorySchema, period.HistoryTable = schema, table
+	if historySchema != "" {
+		period.HistorySchema, period.HistoryTable = historySchema, historyTable
 	}
 	period.HistoryRetentionPeriod = ""
 	fields := strings.Fields(strings.ToUpper(retention))
@@ -3379,6 +3389,24 @@ func setSystemVersioning(period *metadata.SystemTimeMetadata, history, retention
 
 // optionListValue returns the value of name in an alternating name/value
 // option list, or "".
+// optionListHistoryTable is the schema and table HISTORY_TABLE names.
+func optionListHistoryTable(list *ast.List) (string, string) {
+	for i := 0; i+1 < len(list.Items); i += 2 {
+		key, ok := list.Items[i].(*ast.String)
+		if !ok || !strings.EqualFold(key.Str, "HISTORY_TABLE") {
+			continue
+		}
+		if name, ok := list.Items[i+1].(*ast.List); ok && len(name.Items) == 2 {
+			schema, _ := name.Items[0].(*ast.String)
+			table, _ := name.Items[1].(*ast.String)
+			if schema != nil && table != nil {
+				return schema.Str, table.Str
+			}
+		}
+	}
+	return "", ""
+}
+
 func optionListValue(list *ast.List, name string) string {
 	for i := 0; i+1 < len(list.Items); i += 2 {
 		key, ok := list.Items[i].(*ast.String)
@@ -3918,13 +3946,14 @@ func (c *Catalog) execAlterTableSet(schemaName string, table *metadata.TableMeta
 				if !tableHasPrimaryKey(table) {
 					return mssqlErr(ErrDropPKSystemVersioned, "System versioned temporal table '%s.%s' must have primary key defined.", schemaName, table.Name)
 				}
-				var history, retention string
+				var historySchema, historyTable, retention string
 				if i+2 < len(opts.Items) {
 					if sub, ok := opts.Items[i+2].(*ast.List); ok {
-						history, retention = optionListValue(sub, "HISTORY_TABLE"), optionListValue(sub, "HISTORY_RETENTION_PERIOD")
+						historySchema, historyTable = optionListHistoryTable(sub)
+						retention = optionListValue(sub, "HISTORY_RETENTION_PERIOD")
 					}
 				}
-				setSystemVersioning(period, history, retention)
+				setSystemVersioning(period, historySchema, historyTable, retention)
 				return nil
 			}
 			if val == "OFF" {

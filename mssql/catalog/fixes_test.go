@@ -2629,3 +2629,21 @@ GO
 	sql = GenerateMigration(from, to, Diff(from, to)).SQL()
 	require.Equal(t, "-- UNSUPPORTED: schema-bound [dbo].[v] reads a table FOR SYSTEM_TIME whose versioning the migration turns off; drop it first and recreate it after, manually.\n", sql)
 }
+
+func TestPeriodInAddListAndDottedHistorySchema(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[a] ([id] INT NOT NULL CONSTRAINT [PK_a] PRIMARY KEY);
+ALTER TABLE [dbo].[a] ADD PERIOD FOR SYSTEM_TIME ([s], [e]),
+    [s] DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL CONSTRAINT [DF_a_s] DEFAULT (SYSUTCDATETIME()),
+    [e] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL CONSTRAINT [DF_a_e] DEFAULT (CONVERT(DATETIME2, '9999-12-31 23:59:59.9999999'));
+ALTER TABLE [dbo].[a] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [h.x].[a_history]));
+CREATE TABLE [dbo].[b] ([id] INT NOT NULL CONSTRAINT [PK_b] PRIMARY KEY,
+    [s] DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, [e] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [h.x].[b_history]));`)
+	require.NoError(t, err)
+	for _, name := range []string{"a", "b"} {
+		require.True(t, proto.Equal(&metadata.SystemTimeMetadata{
+			StartColumn: "s", EndColumn: "e", SystemVersioning: true,
+			HistorySchema: "h.x", HistoryTable: name + "_history",
+		}, c.GetTable("dbo", name).SystemTime), "%s: %v", name, c.GetTable("dbo", name).SystemTime)
+	}
+}

@@ -437,7 +437,9 @@ type TableOption struct {
 	Name  string // e.g. MEMORY_OPTIMIZED, DURABILITY, SYSTEM_VERSIONING, DATA_COMPRESSION
 	Value string // e.g. ON, OFF, SCHEMA_ONLY, ROW, PAGE
 
-	// For SYSTEM_VERSIONING = ON (HISTORY_TABLE = schema.table, ...)
+	// For SYSTEM_VERSIONING = ON (HISTORY_TABLE = schema.table, ...), kept
+	// apart because a delimited name may hold a dot.
+	HistorySchema          string
 	HistoryTable           string
 	DataConsistencyCheck   string // ON or OFF
 	HistoryRetentionPeriod string

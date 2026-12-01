@@ -238,7 +238,8 @@ func (p *Parser) parseAlterTableSystemVersioningSuboptions() (*nodes.List, error
 			if ref == nil || ref.Schema == "" || ref.Database != "" || ref.Server != "" {
 				return nil, &ParseError{Message: "the history table must be named in two parts", Position: start.Loc}
 			}
-			items = append(items, &nodes.String{Str: ref.Schema + "." + ref.Object})
+			// The schema stays apart from the table: a delimited name may hold a dot.
+			items = append(items, &nodes.List{Items: []nodes.Node{&nodes.String{Str: ref.Schema}, &nodes.String{Str: ref.Object}}})
 		case "DATA_CONSISTENCY_CHECK":
 			v, err := p.tableExpectOnOff()
 			if err != nil {
