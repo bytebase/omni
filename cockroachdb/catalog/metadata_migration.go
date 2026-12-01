@@ -170,6 +170,7 @@ const (
 	phaseAlterTables
 	phaseCreateObjects
 	phaseLateColumns
+	phaseRefreshViews
 	phaseLateDropTypes
 	phaseDropSchemas
 	phaseCreateIndexes
@@ -193,6 +194,9 @@ type differ struct {
 	// recreated holds the routines, by object ID, that are dropped and
 	// created again rather than replaced in place.
 	recreated map[string]bool
+	// backfilled holds the tables, by object ID, whose new columns an UPDATE
+	// fills after views are created.
+	backfilled map[string]bool
 	// r renders the target's objects; its types are both sides'.
 	r renderer
 	// drops holds the views, routines and tables the migration drops, by
@@ -890,6 +894,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 	// in place.
 	// A computed column goes before the columns its expression reads.
 	var afterKey, relaxAfterKey []string
+	var backfills []*metadatapb.ColumnMetadata
 	keyPhase := phaseAlterTables
 	dropOrder := slices.Clone(oldColumns)
 	slices.SortStableFunc(dropOrder, func(a, b *metadatapb.ColumnMetadata) int {
@@ -960,32 +965,35 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				added.OnUpdate = ""
 				alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET ON UPDATE "+defaultExpression(column.OnUpdate))
 			}
-			if !d.callsRoutine(column.Default) && !newIdentity {
+			if !d.callsRoutine(column.Default) && len(usedSequences(column.Default)) == 0 {
 				d.r.writeColumnDefinition(&buf, schema, new.Name, added)
 				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
 				continue
 			}
-			// CockroachDB takes no routine in an ADD COLUMN default, and a new
-			// identity's sequence may not exist yet, so the column is added
-			// bare, before any new routine that reads it, and the default is
-			// set once its routine or sequence exists. Rows already there
-			// get the default as ADD COLUMN would give it, before NOT NULL.
+			// CockroachDB takes no routine in an ADD COLUMN default, and on a
+			// table holding rows no sequence call either (0A000 on v25.2.3),
+			// so the column is added bare and filled as ADD COLUMN would
+			// fill it, before NOT NULL.
 			bare := proto.CloneOf(added)
 			bare.Default, bare.Nullable = "", true
 			d.r.writeColumnDefinition(&buf, schema, new.Name, bare)
 			alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
-			// The default, backfill and NOT NULL wait for every routine to be
-			// created or replaced, so the backfill runs the target's routine;
-			// a primary key on this column waits for them.
+			if !d.callsRoutine(column.Default) && !newIdentity {
+				// Before views are created, once every column exists.
+				backfills = append(backfills, column)
+				continue
+			}
+			// A new routine or identity sequence exists only once objects are
+			// created, so the backfill waits for them and runs the target's
+			// routine; a primary key on this column waits too.
 			if slices.Contains(newPrimary.GetExpressions(), column.Name) {
 				keyPhase = phaseLateColumns
 			}
-			alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET DEFAULT "+defaultExpression(column.Default))
-			d.add(phaseLateColumns, MigrationOp{Type: OpAlterTable, SchemaName: schema, ObjectName: column.Name, ParentObject: new.Name,
-				SQL: fmt.Sprintf("UPDATE %s SET %s = %s WHERE %s IS NULL", name, quoteIdent(column.Name), defaultExpression(column.Default), quoteIdent(column.Name))})
-			if !column.Nullable {
-				alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET NOT NULL")
+			d.backfill(phaseLateColumns, schema, new, newColumns, column, new.CreateOptions)
+			if d.backfilled == nil {
+				d.backfilled = make(map[string]bool)
 			}
+			d.backfilled[getObjectID(schema, new.Name)] = true
 			continue
 		}
 		col := "ALTER COLUMN " + quoteIdent(column.Name) + " "
@@ -1081,6 +1089,11 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		}
 	}
 
+	for _, column := range backfills {
+		// Storage parameters change after this, so the expiration column is
+		// the source's.
+		d.backfill(phaseAlterTables, schema, new, newColumns, column, old.CreateOptions)
+	}
 	if oldKey != newKey {
 		switch {
 		case newPrimary == nil:
@@ -1952,6 +1965,7 @@ func (d *differ) createObjects() {
 		schemas = append(schemas, subset)
 	}
 	r.awaitRoutines(schemas)
+	stale := d.readsBackfilled()
 	for _, object := range orderObjects(schemas) {
 		var buf strings.Builder
 		switch {
@@ -1976,11 +1990,66 @@ func (d *differ) createObjects() {
 		case object.materializedView != nil:
 			r.writeMaterializedView(&buf, object.schema, object.materializedView)
 			d.addScript(phaseCreateObjects, OpCreateView, object.schema, object.materializedView.Name, buf.String())
+			// It was populated before the backfill of a column it reads.
+			if stale[getObjectID(object.schema, object.materializedView.Name)] {
+				d.add(phaseRefreshViews, MigrationOp{Type: OpCreateView, SchemaName: object.schema, ObjectName: object.materializedView.Name,
+					SQL: fmt.Sprintf("REFRESH MATERIALIZED VIEW %s.%s", quoteIdent(object.schema), quoteIdent(object.materializedView.Name))})
+			}
 		}
 	}
 	for _, deferred := range r.flushDefaults() {
 		d.add(phaseCreateObjects, MigrationOp{Type: OpAlterColumn, SchemaName: deferred.schema, ObjectName: deferred.column, ParentObject: deferred.table, SQL: deferred.sql})
 	}
+}
+
+// backfill sets a column's default, fills the rows already there with it and
+// sets NOT NULL. Every other column with an ON UPDATE is assigned to itself
+// so that it does not fire, and so is row-level TTL's expiration column when
+// options, the table's options when the backfill runs, set ttl_expire_after.
+func (d *differ) backfill(phase int, schema string, table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata, column *metadatapb.ColumnMetadata, options string) {
+	name := quoteIdent(column.Name)
+	add := func(typ MigrationOpType, sql string) {
+		d.add(phase, MigrationOp{Type: typ, SchemaName: schema, ObjectName: column.Name, ParentObject: table.Name, SQL: sql})
+	}
+	tableName := quoteIdent(schema) + "." + quoteIdent(table.Name)
+	add(OpAlterColumn, "ALTER TABLE "+tableName+" ALTER COLUMN "+name+" SET DEFAULT "+defaultExpression(column.Default))
+	assignments := []string{name + " = " + defaultExpression(column.Default)}
+	for _, other := range columns {
+		if other.OnUpdate != "" && other.Name != column.Name {
+			assignments = append(assignments, quoteIdent(other.Name)+" = "+quoteIdent(other.Name))
+		}
+	}
+	if params, _ := storageParams(options); slices.ContainsFunc(params, func(param tree.StorageParam) bool { return param.Key == "ttl_expire_after" }) {
+		assignments = append(assignments, "crdb_internal_expiration = crdb_internal_expiration")
+	}
+	add(OpAlterTable, fmt.Sprintf("UPDATE %s SET %s WHERE %s IS NULL", tableName, strings.Join(assignments, ", "), name))
+	if !column.Nullable {
+		add(OpAlterColumn, "ALTER TABLE "+tableName+" ALTER COLUMN "+name+" SET NOT NULL")
+	}
+}
+
+// readsBackfilled returns the target's views and materialized views, by
+// object ID, that read a backfilled table, directly or through another view.
+func (d *differ) readsBackfilled() map[string]bool {
+	stale := maps.Clone(d.backfilled)
+	for changed := len(stale) > 0; changed; {
+		changed = false
+		for _, schema := range d.to.schemas {
+			mark := func(name, definition string, dependencies []*metadatapb.DependencyColumn) {
+				id := getObjectID(schema.Name, name)
+				if !stale[id] && slices.ContainsFunc(viewReads(definition, dependencies), func(read string) bool { return stale[read] }) {
+					stale[id], changed = true, true
+				}
+			}
+			for _, view := range schema.Views {
+				mark(view.Name, view.Definition, view.DependencyColumns)
+			}
+			for _, view := range schema.MaterializedViews {
+				mark(view.Name, view.Definition, view.DependencyColumns)
+			}
+		}
+	}
+	return stale
 }
 
 func (r renderer) routine(function *metadatapb.FunctionMetadata) string {
