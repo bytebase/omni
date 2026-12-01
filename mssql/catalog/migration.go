@@ -621,6 +621,14 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	if hasCommentChanges {
 		buf.WriteString("GO\n")
 	}
+	// Versioning is back on before a view or function that reads the table
+	// FOR SYSTEM_TIME is created.
+	for _, statement := range versioningOn {
+		if buf.Len() > 0 && !strings.HasSuffix(strings.TrimRight(buf.String(), "\n"), "GO") {
+			buf.WriteString("GO\n")
+		}
+		fmt.Fprintf(&buf, "%s;\nGO\n", statement)
+	}
 	if (hasCreateOrAlterTables(diff) || hasTableDrops) && (hasViewsToCreate || hasFunctionsToCreate || hasCreateProcedures(diff)) {
 		buf.WriteString("\nGO\n")
 	}
@@ -740,13 +748,6 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			buf.WriteString(generateExtendedPropertySQL("ADD", "PROCEDURE", procDiff.SchemaName, procDiff.ProcedureName, procDiff.NewProcedure.Comment))
 			buf.WriteString(";\nGO\n")
 		}
-	}
-
-	for _, statement := range versioningOn {
-		if buf.Len() > 0 && !strings.HasSuffix(strings.TrimRight(buf.String(), "\n"), "GO") {
-			buf.WriteString("GO\n")
-		}
-		fmt.Fprintf(&buf, "%s;\nGO\n", statement)
 	}
 
 	text := buf.String()
@@ -1060,6 +1061,28 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			rebuiltChecks = append(rebuiltChecks, check.Name)
 		}
 	}
+	// SQL Server refuses a SPARSE column on compressed storage, so storage is
+	// decompressed before the columns change and compressed after.
+	rebuildStorage := func(decompress bool) {
+		for _, indexDiff := range tableDiff.Indexes {
+			if indexDiff.Action == DiffAlter && (indexDiff.NewIndex.DataCompression == "") == decompress && !containsString(rebuiltIndexes, indexDiff.NewIndex.Name) {
+				fmt.Fprintf(&buf, "ALTER INDEX %s ON %s.%s REBUILD WITH (DATA_COMPRESSION = %s);\n", quote(indexDiff.NewIndex.Name), quote(tableDiff.SchemaName), quote(tableDiff.TableName), compressionOrDefault(indexDiff.NewIndex))
+			}
+		}
+		compression := tableDiff.NewTable.DataCompression
+		if baseCompression(tableDiff.OldTable) != compression && clusteredIndex(tableDiff.NewTable) == nil && (compression == "") == decompress {
+			if compression == "" {
+				compression = "NONE"
+			}
+			fmt.Fprintf(&buf, "ALTER TABLE %s.%s REBUILD WITH (DATA_COMPRESSION = %s);\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), compression)
+		}
+	}
+	before := buf.Len()
+	rebuildStorage(true)
+	if buf.Len() > before {
+		// The new columns are checked against the storage when the batch compiles.
+		buf.WriteString("GO\n")
+	}
 	// The period's columns are added as plain columns: ADD PERIOD makes them
 	// generated, though not HIDDEN.
 	newPeriod := tableDiff.NewTable.GetSystemTime()
@@ -1087,18 +1110,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s HIDDEN;\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(column.Name), addOrDrop(column.IsInvisible))
 		}
 	}
-	for _, indexDiff := range tableDiff.Indexes {
-		if indexDiff.Action == DiffAlter && !containsString(rebuiltIndexes, indexDiff.NewIndex.Name) {
-			fmt.Fprintf(&buf, "ALTER INDEX %s ON %s.%s REBUILD WITH (DATA_COMPRESSION = %s);\n", quote(indexDiff.NewIndex.Name), quote(tableDiff.SchemaName), quote(tableDiff.TableName), compressionOrDefault(indexDiff.NewIndex))
-		}
-	}
-	if baseCompression(tableDiff.OldTable) != tableDiff.NewTable.DataCompression && clusteredIndex(tableDiff.NewTable) == nil {
-		compression := tableDiff.NewTable.DataCompression
-		if compression == "" {
-			compression = "NONE"
-		}
-		fmt.Fprintf(&buf, "ALTER TABLE %s.%s REBUILD WITH (DATA_COMPRESSION = %s);\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), compression)
-	}
+	rebuildStorage(false)
 	for _, name := range rebuiltChecks {
 		for _, check := range tableDiff.NewTable.CheckConstraints {
 			if check.Name == name && !checkChangeScheduled(tableDiff, name) {
@@ -3231,9 +3243,16 @@ func writeSystemVersioningOff(buf *strings.Builder, from, to *Catalog, diff *Sch
 				continue
 			}
 			source := from.GetTable(schema.Name, table.Name)
-			if off[strings.ToLower(schema.Name+"."+table.Name)] || !source.GetSystemTime().GetSystemVersioning() {
-				on = append(on, systemVersioningOn(schema.Name, table))
+			if !off[strings.ToLower(schema.Name+"."+table.Name)] && source.GetSystemTime().GetSystemVersioning() {
+				continue
 			}
+			// A target that leaves the history table unnamed keeps the one
+			// the source has, rather than letting the server create another.
+			if sourcePeriod := source.GetSystemTime(); table.SystemTime.HistoryTable == "" && sourcePeriod.GetSystemVersioning() && sourcePeriod.HistoryTable != "" {
+				table = proto.Clone(table).(*metadata.TableMetadata)
+				table.SystemTime.HistorySchema, table.SystemTime.HistoryTable = sourcePeriod.HistorySchema, sourcePeriod.HistoryTable
+			}
+			on = append(on, systemVersioningOn(schema.Name, table))
 		}
 	}
 	return on

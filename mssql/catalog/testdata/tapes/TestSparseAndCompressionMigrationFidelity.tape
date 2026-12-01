@@ -31,6 +31,12 @@
 > exec
 | CREATE CLUSTERED INDEX [CX_to_heap] ON [fid_sc].[to_heap] ([id]) WITH (DATA_COMPRESSION = PAGE);
 < ok 0 -
+> exec
+| CREATE TABLE [fid_sc].[unpack] ([id] INT NULL) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
+> exec
+| CREATE TABLE [fid_sc].[pack] ([id] INT NULL, [s] INT SPARSE NULL);
+< ok 0 -
 > begin
 < ok
 > query
@@ -433,6 +439,81 @@
 : null
 : bool false
 : bool false
+< row
+: string
+| fid_sc
+: string
+| unpack
+: int64 1045578763
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sc
+: string
+| pack
+: int64 1061578820
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sc
+: string
+| pack
+: int64 1061578820
+: int64 2
+: string
+| s
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool true
+: bool false
 > query
 |
 | 	SELECT
@@ -773,6 +854,17 @@
 : string
 | fid_sc
 : string
+| pack
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_sc
+: string
 | sparse
 : string
 | PK_sparse
@@ -809,6 +901,17 @@
 | to_heap
 : string
 | CX_to_heap
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_sc
+: string
+| unpack
+: string
+|
 : string
 | PAGE
 : string
@@ -915,6 +1018,18 @@
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1045578763
+: string
+| fid_sc
+: string
+| unpack
+< row
+: int64 1061578820
+: string
+| fid_sc
+: string
+| pack
 > query
 |
 | 	SELECT
@@ -987,6 +1102,18 @@
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1045578763
+: string
+| fid_sc
+: string
+| unpack
+< row
+: int64 1061578820
+: string
+| fid_sc
+: string
+| pack
 > query
 |
 | 		SELECT major_id, value
@@ -1023,6 +1150,12 @@
 : int64 0
 < row
 : int64 1029578706
+: int64 0
+< row
+: int64 1045578763
+: int64 0
+< row
+: int64 1061578820
 : int64 0
 > query
 |
@@ -1076,6 +1209,12 @@
 : string
 | indexed
 < row
+: int64 1061578820
+: string
+| fid_sc
+: string
+| pack
+< row
 : int64 901578250
 : string
 | fid_sc
@@ -1093,6 +1232,12 @@
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1045578763
+: string
+| fid_sc
+: string
+| unpack
 > query
 |
 | 	SELECT 
@@ -1297,9 +1442,11 @@
 | DROP TABLE IF EXISTS [fid_sc].[facts];
 | DROP TABLE IF EXISTS [fid_sc].[heap];
 | DROP TABLE IF EXISTS [fid_sc].[indexed];
+| DROP TABLE IF EXISTS [fid_sc].[pack];
 | DROP TABLE IF EXISTS [fid_sc].[sparse];
 | DROP TABLE IF EXISTS [fid_sc].[to_cluster];
 | DROP TABLE IF EXISTS [fid_sc].[to_heap];
+| DROP TABLE IF EXISTS [fid_sc].[unpack];
 | DROP SCHEMA IF EXISTS [fid_sc];
 < ok 0 -
 > exec
@@ -1332,6 +1479,12 @@
 > exec
 | CREATE TABLE [fid_sc].[to_heap] ([id] INT NOT NULL, [n] INT NULL);
 < ok 0 -
+> exec
+| CREATE TABLE [fid_sc].[unpack] ([id] INT NULL, [s] INT SPARSE NULL);
+< ok 0 -
+> exec
+| CREATE TABLE [fid_sc].[pack] ([id] INT NULL, [s] INT NULL) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
 > begin
 < ok
 > query
@@ -1439,7 +1592,7 @@
 | fid_sc
 : string
 | sparse
-: int64 1045578763
+: int64 1077578877
 : int64 1
 : string
 | id
@@ -1464,7 +1617,7 @@
 | fid_sc
 : string
 | sparse
-: int64 1045578763
+: int64 1077578877
 : int64 2
 : string
 | a
@@ -1489,7 +1642,7 @@
 | fid_sc
 : string
 | sparse
-: int64 1045578763
+: int64 1077578877
 : int64 3
 : string
 | b
@@ -1514,7 +1667,7 @@
 | fid_sc
 : string
 | sparse
-: int64 1045578763
+: int64 1077578877
 : int64 4
 : string
 | c
@@ -1539,7 +1692,7 @@
 | fid_sc
 : string
 | indexed
-: int64 1077578877
+: int64 1109578991
 : int64 1
 : string
 | id
@@ -1564,7 +1717,7 @@
 | fid_sc
 : string
 | indexed
-: int64 1077578877
+: int64 1109578991
 : int64 2
 : string
 | n
@@ -1589,7 +1742,7 @@
 | fid_sc
 : string
 | heap
-: int64 1109578991
+: int64 1141579105
 : int64 1
 : string
 | id
@@ -1614,7 +1767,7 @@
 | fid_sc
 : string
 | facts
-: int64 1125579048
+: int64 1157579162
 : int64 1
 : string
 | id
@@ -1639,7 +1792,7 @@
 | fid_sc
 : string
 | to_cluster
-: int64 1141579105
+: int64 1173579219
 : int64 1
 : string
 | id
@@ -1664,7 +1817,7 @@
 | fid_sc
 : string
 | to_cluster
-: int64 1141579105
+: int64 1173579219
 : int64 2
 : string
 | n
@@ -1689,7 +1842,7 @@
 | fid_sc
 : string
 | to_heap
-: int64 1173579219
+: int64 1205579333
 : int64 1
 : string
 | id
@@ -1714,10 +1867,110 @@
 | fid_sc
 : string
 | to_heap
-: int64 1173579219
+: int64 1205579333
 : int64 2
 : string
 | n
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sc
+: string
+| unpack
+: int64 1221579390
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sc
+: string
+| unpack
+: int64 1221579390
+: int64 2
+: string
+| s
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool true
+: bool false
+< row
+: string
+| fid_sc
+: string
+| pack
+: int64 1237579447
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sc
+: string
+| pack
+: int64 1237579447
+: int64 2
+: string
+| s
 : string
 | int
 : bool false
@@ -1871,7 +2124,7 @@
 | fid_sc
 : string
 | facts
-: int64 1125579048
+: int64 1157579162
 : int64 1
 : string
 | CCI_facts
@@ -1891,7 +2144,7 @@
 | fid_sc
 : string
 | indexed
-: int64 1077578877
+: int64 1109578991
 : int64 2
 : string
 | IX_indexed_n
@@ -1911,7 +2164,7 @@
 | fid_sc
 : string
 | to_cluster
-: int64 1141579105
+: int64 1173579219
 : int64 1
 : string
 | CX_to_cluster
@@ -2074,6 +2327,17 @@
 : string
 | fid_sc
 : string
+| pack
+: string
+|
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_sc
+: string
 | sparse
 : string
 | PK_sparse
@@ -2108,6 +2372,17 @@
 | fid_sc
 : string
 | to_heap
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_sc
+: string
+| unpack
 : string
 |
 : string
@@ -2181,41 +2456,53 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1045578763
+: int64 1077578877
 : string
 | fid_sc
 : string
 | sparse
 < row
-: int64 1077578877
+: int64 1109578991
 : string
 | fid_sc
 : string
 | indexed
 < row
-: int64 1109578991
+: int64 1141579105
 : string
 | fid_sc
 : string
 | heap
 < row
-: int64 1125579048
+: int64 1157579162
 : string
 | fid_sc
 : string
 | facts
 < row
-: int64 1141579105
+: int64 1173579219
 : string
 | fid_sc
 : string
 | to_cluster
 < row
-: int64 1173579219
+: int64 1205579333
 : string
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1221579390
+: string
+| fid_sc
+: string
+| unpack
+< row
+: int64 1237579447
+: string
+| fid_sc
+: string
+| pack
 > query
 |
 | 	SELECT
@@ -2253,41 +2540,53 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1045578763
+: int64 1077578877
 : string
 | fid_sc
 : string
 | sparse
 < row
-: int64 1077578877
+: int64 1109578991
 : string
 | fid_sc
 : string
 | indexed
 < row
-: int64 1109578991
+: int64 1141579105
 : string
 | fid_sc
 : string
 | heap
 < row
-: int64 1125579048
+: int64 1157579162
 : string
 | fid_sc
 : string
 | facts
 < row
-: int64 1141579105
+: int64 1173579219
 : string
 | fid_sc
 : string
 | to_cluster
 < row
-: int64 1173579219
+: int64 1205579333
 : string
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1221579390
+: string
+| fid_sc
+: string
+| unpack
+< row
+: int64 1237579447
+: string
+| fid_sc
+: string
+| pack
 > query
 |
 | 		SELECT major_id, value
@@ -2308,22 +2607,28 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1045578763
-: int64 0
-< row
 : int64 1077578877
 : int64 0
 < row
 : int64 1109578991
 : int64 0
 < row
-: int64 1125579048
-: int64 0
-< row
 : int64 1141579105
 : int64 0
 < row
+: int64 1157579162
+: int64 0
+< row
 : int64 1173579219
+: int64 0
+< row
+: int64 1205579333
+: int64 0
+< row
+: int64 1221579390
+: int64 0
+< row
+: int64 1237579447
 : int64 0
 > query
 |
@@ -2359,41 +2664,53 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1125579048
+: int64 1157579162
 : string
 | fid_sc
 : string
 | facts
 < row
-: int64 1109578991
+: int64 1141579105
 : string
 | fid_sc
 : string
 | heap
 < row
-: int64 1077578877
+: int64 1109578991
 : string
 | fid_sc
 : string
 | indexed
 < row
-: int64 1045578763
+: int64 1237579447
+: string
+| fid_sc
+: string
+| pack
+< row
+: int64 1077578877
 : string
 | fid_sc
 : string
 | sparse
 < row
-: int64 1141579105
+: int64 1173579219
 : string
 | fid_sc
 : string
 | to_cluster
 < row
-: int64 1173579219
+: int64 1205579333
 : string
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1221579390
+: string
+| fid_sc
+: string
+| unpack
 > query
 |
 | 	SELECT 
@@ -2598,9 +2915,11 @@
 | DROP TABLE IF EXISTS [fid_sc].[facts];
 | DROP TABLE IF EXISTS [fid_sc].[heap];
 | DROP TABLE IF EXISTS [fid_sc].[indexed];
+| DROP TABLE IF EXISTS [fid_sc].[pack];
 | DROP TABLE IF EXISTS [fid_sc].[sparse];
 | DROP TABLE IF EXISTS [fid_sc].[to_cluster];
 | DROP TABLE IF EXISTS [fid_sc].[to_heap];
+| DROP TABLE IF EXISTS [fid_sc].[unpack];
 | DROP SCHEMA IF EXISTS [fid_sc];
 < ok 0 -
 > exec
@@ -2634,14 +2953,25 @@
 | CREATE CLUSTERED INDEX [CX_to_heap] ON [fid_sc].[to_heap] ([id]) WITH (DATA_COMPRESSION = PAGE);
 < ok 0 -
 > exec
+| CREATE TABLE [fid_sc].[unpack] ([id] INT NULL) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
+> exec
+| CREATE TABLE [fid_sc].[pack] ([id] INT NULL, [s] INT SPARSE NULL);
+< ok 0 -
+> exec
 | DROP INDEX [CX_to_heap] ON [fid_sc].[to_heap];
 |
 | ALTER INDEX [CCI_facts] ON [fid_sc].[facts] REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE);
 |
 | ALTER TABLE [fid_sc].[heap] REBUILD WITH (DATA_COMPRESSION = ROW);
 |
-| ALTER INDEX [IX_indexed_n] ON [fid_sc].[indexed] REBUILD WITH (DATA_COMPRESSION = ROW);
 | ALTER INDEX [PK_indexed] ON [fid_sc].[indexed] REBUILD WITH (DATA_COMPRESSION = NONE);
+< ok 0 -
+> exec
+| ALTER INDEX [IX_indexed_n] ON [fid_sc].[indexed] REBUILD WITH (DATA_COMPRESSION = ROW);
+|
+| ALTER TABLE [fid_sc].[pack] ALTER COLUMN [s] DROP SPARSE;
+| ALTER TABLE [fid_sc].[pack] REBUILD WITH (DATA_COMPRESSION = PAGE);
 |
 | ALTER TABLE [fid_sc].[sparse] ALTER COLUMN [a] DROP SPARSE;
 | ALTER TABLE [fid_sc].[sparse] ALTER COLUMN [b] ADD SPARSE;
@@ -2650,6 +2980,12 @@
 | CREATE CLUSTERED INDEX [CX_to_cluster] ON [fid_sc].[to_cluster] ([n]) WITH (DATA_COMPRESSION = NONE);
 |
 | ALTER TABLE [fid_sc].[to_heap] REBUILD WITH (DATA_COMPRESSION = NONE);
+< ok 0 -
+> exec
+| ALTER TABLE [fid_sc].[unpack] REBUILD WITH (DATA_COMPRESSION = NONE);
+< ok 0 -
+> exec
+| ALTER TABLE [fid_sc].[unpack] ADD [s] int SPARSE NULL;
 < ok 0 -
 > begin
 < ok
@@ -2758,7 +3094,7 @@
 | fid_sc
 : string
 | sparse
-: int64 1189579276
+: int64 1253579504
 : int64 1
 : string
 | id
@@ -2783,7 +3119,7 @@
 | fid_sc
 : string
 | sparse
-: int64 1189579276
+: int64 1253579504
 : int64 2
 : string
 | a
@@ -2808,7 +3144,7 @@
 | fid_sc
 : string
 | sparse
-: int64 1189579276
+: int64 1253579504
 : int64 3
 : string
 | b
@@ -2833,7 +3169,7 @@
 | fid_sc
 : string
 | sparse
-: int64 1189579276
+: int64 1253579504
 : int64 4
 : string
 | c
@@ -2858,7 +3194,7 @@
 | fid_sc
 : string
 | indexed
-: int64 1221579390
+: int64 1285579618
 : int64 1
 : string
 | id
@@ -2883,7 +3219,7 @@
 | fid_sc
 : string
 | indexed
-: int64 1221579390
+: int64 1285579618
 : int64 2
 : string
 | n
@@ -2908,7 +3244,7 @@
 | fid_sc
 : string
 | heap
-: int64 1253579504
+: int64 1317579732
 : int64 1
 : string
 | id
@@ -2933,7 +3269,7 @@
 | fid_sc
 : string
 | facts
-: int64 1269579561
+: int64 1333579789
 : int64 1
 : string
 | id
@@ -2958,7 +3294,7 @@
 | fid_sc
 : string
 | to_cluster
-: int64 1285579618
+: int64 1349579846
 : int64 1
 : string
 | id
@@ -2983,7 +3319,7 @@
 | fid_sc
 : string
 | to_cluster
-: int64 1285579618
+: int64 1349579846
 : int64 2
 : string
 | n
@@ -3008,7 +3344,7 @@
 | fid_sc
 : string
 | to_heap
-: int64 1317579732
+: int64 1381579960
 : int64 1
 : string
 | id
@@ -3033,10 +3369,110 @@
 | fid_sc
 : string
 | to_heap
-: int64 1317579732
+: int64 1381579960
 : int64 2
 : string
 | n
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sc
+: string
+| unpack
+: int64 1397580017
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sc
+: string
+| unpack
+: int64 1397580017
+: int64 2
+: string
+| s
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool true
+: bool false
+< row
+: string
+| fid_sc
+: string
+| pack
+: int64 1413580074
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sc
+: string
+| pack
+: int64 1413580074
+: int64 2
+: string
+| s
 : string
 | int
 : bool false
@@ -3190,7 +3626,7 @@
 | fid_sc
 : string
 | facts
-: int64 1269579561
+: int64 1333579789
 : int64 1
 : string
 | CCI_facts
@@ -3210,7 +3646,7 @@
 | fid_sc
 : string
 | indexed
-: int64 1221579390
+: int64 1285579618
 : int64 2
 : string
 | IX_indexed_n
@@ -3230,7 +3666,7 @@
 | fid_sc
 : string
 | to_cluster
-: int64 1285579618
+: int64 1349579846
 : int64 1
 : string
 | CX_to_cluster
@@ -3393,6 +3829,17 @@
 : string
 | fid_sc
 : string
+| pack
+: string
+|
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_sc
+: string
 | sparse
 : string
 | PK_sparse
@@ -3427,6 +3874,17 @@
 | fid_sc
 : string
 | to_heap
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_sc
+: string
+| unpack
 : string
 |
 : string
@@ -3500,41 +3958,53 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1189579276
+: int64 1253579504
 : string
 | fid_sc
 : string
 | sparse
 < row
-: int64 1221579390
+: int64 1285579618
 : string
 | fid_sc
 : string
 | indexed
 < row
-: int64 1253579504
+: int64 1317579732
 : string
 | fid_sc
 : string
 | heap
 < row
-: int64 1269579561
+: int64 1333579789
 : string
 | fid_sc
 : string
 | facts
 < row
-: int64 1285579618
+: int64 1349579846
 : string
 | fid_sc
 : string
 | to_cluster
 < row
-: int64 1317579732
+: int64 1381579960
 : string
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1397580017
+: string
+| fid_sc
+: string
+| unpack
+< row
+: int64 1413580074
+: string
+| fid_sc
+: string
+| pack
 > query
 |
 | 	SELECT
@@ -3572,41 +4042,53 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1189579276
+: int64 1253579504
 : string
 | fid_sc
 : string
 | sparse
 < row
-: int64 1221579390
+: int64 1285579618
 : string
 | fid_sc
 : string
 | indexed
 < row
-: int64 1253579504
+: int64 1317579732
 : string
 | fid_sc
 : string
 | heap
 < row
-: int64 1269579561
+: int64 1333579789
 : string
 | fid_sc
 : string
 | facts
 < row
-: int64 1285579618
+: int64 1349579846
 : string
 | fid_sc
 : string
 | to_cluster
 < row
-: int64 1317579732
+: int64 1381579960
 : string
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1397580017
+: string
+| fid_sc
+: string
+| unpack
+< row
+: int64 1413580074
+: string
+| fid_sc
+: string
+| pack
 > query
 |
 | 		SELECT major_id, value
@@ -3627,22 +4109,28 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1189579276
-: int64 0
-< row
-: int64 1221579390
-: int64 0
-< row
 : int64 1253579504
-: int64 0
-< row
-: int64 1269579561
 : int64 0
 < row
 : int64 1285579618
 : int64 0
 < row
 : int64 1317579732
+: int64 0
+< row
+: int64 1333579789
+: int64 0
+< row
+: int64 1349579846
+: int64 0
+< row
+: int64 1381579960
+: int64 0
+< row
+: int64 1397580017
+: int64 0
+< row
+: int64 1413580074
 : int64 0
 > query
 |
@@ -3678,41 +4166,53 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1269579561
+: int64 1333579789
 : string
 | fid_sc
 : string
 | facts
 < row
-: int64 1253579504
+: int64 1317579732
 : string
 | fid_sc
 : string
 | heap
 < row
-: int64 1221579390
+: int64 1285579618
 : string
 | fid_sc
 : string
 | indexed
 < row
-: int64 1189579276
+: int64 1413580074
+: string
+| fid_sc
+: string
+| pack
+< row
+: int64 1253579504
 : string
 | fid_sc
 : string
 | sparse
 < row
-: int64 1285579618
+: int64 1349579846
 : string
 | fid_sc
 : string
 | to_cluster
 < row
-: int64 1317579732
+: int64 1381579960
 : string
 | fid_sc
 : string
 | to_heap
+< row
+: int64 1397580017
+: string
+| fid_sc
+: string
+| unpack
 > query
 |
 | 	SELECT 

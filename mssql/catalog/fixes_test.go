@@ -2428,6 +2428,28 @@ ALTER TABLE [dbo].[heap] REBUILD WITH (DATA_COMPRESSION = ROW);`, nil)
 	require.Equal(t, "ROW", c.GetTable("dbo", "heap").DataCompression)
 }
 
+func TestClusteredIndexTakesHeapCompression(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[inherits] ([id] INT NOT NULL) WITH (DATA_COMPRESSION = PAGE);
+CREATE TABLE [dbo].[states] ([id] INT NOT NULL) WITH (DATA_COMPRESSION = PAGE);`)
+	require.NoError(t, err)
+	results, err := c.Exec(`CREATE CLUSTERED INDEX [CX_inherits] ON [dbo].[inherits] ([id]);
+ALTER TABLE [dbo].[states] ADD CONSTRAINT [PK_states] PRIMARY KEY CLUSTERED ([id]) WITH (DATA_COMPRESSION = NONE);`, nil)
+	require.NoError(t, err)
+	for _, result := range results {
+		require.NoError(t, result.Error, result.SQL)
+	}
+	inherits, states := c.GetTable("dbo", "inherits"), c.GetTable("dbo", "states")
+	require.Empty(t, inherits.DataCompression)
+	require.Equal(t, "PAGE", inherits.Indexes[0].DataCompression)
+	require.Empty(t, states.DataCompression)
+	require.Empty(t, states.Indexes[0].DataCompression)
+
+	results, err = c.Exec(`DROP INDEX [CX_inherits] ON [dbo].[inherits];`, nil)
+	require.NoError(t, err)
+	require.NoError(t, results[0].Error)
+	require.Equal(t, "PAGE", c.GetTable("dbo", "inherits").DataCompression)
+}
+
 func TestSystemVersionedTableRefusesDropAndTruncate(t *testing.T) {
 	c := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "dbo",
@@ -2487,6 +2509,12 @@ GO
 ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));
 GO
 `, sql)
+
+	// A target that names no history table keeps the source's.
+	unnamed := table("", "n")
+	unnamed.GetTable("dbo", "t").SystemTime.HistoryTable = ""
+	sql = GenerateMigration(from, unnamed, Diff(from, unnamed)).SQL()
+	require.Contains(t, sql, "ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));")
 
 	from, to = table(""), table("3 DAY")
 	sql = GenerateMigration(from, to, Diff(from, to)).SQL()

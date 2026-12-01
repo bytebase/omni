@@ -1459,6 +1459,9 @@
 | ) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_sv].[changed_history], HISTORY_RETENTION_PERIOD = 3 DAYS));
 < ok 0 -
 > exec
+| CREATE VIEW [fid_sv].[changed_all] AS SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL;
+< ok 0 -
+> exec
 | CREATE TABLE [fid_sv].[ended] ([id] INT NOT NULL CONSTRAINT [PK_ended] PRIMARY KEY, [vf] DATETIME2 NOT NULL, [vt] DATETIME2 NOT NULL);
 < ok 0 -
 > exec
@@ -2037,7 +2040,7 @@
 : string
 | fid_sv
 : string
-| ended
+| changed_all
 : int64 1157579162
 : int64 1
 : string
@@ -2062,8 +2065,58 @@
 : string
 | fid_sv
 : string
-| ended
+| changed_all
 : int64 1157579162
+: int64 2
+: string
+| n
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sv
+: string
+| ended
+: int64 1173579219
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sv
+: string
+| ended
+: int64 1173579219
 : int64 2
 : string
 | vf
@@ -2088,7 +2141,7 @@
 | fid_sv
 : string
 | ended
-: int64 1157579162
+: int64 1173579219
 : int64 3
 : string
 | vt
@@ -2113,7 +2166,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1189579276
+: int64 1205579333
 : int64 1
 : string
 | id
@@ -2138,7 +2191,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1189579276
+: int64 1205579333
 : int64 2
 : string
 | vf
@@ -2163,7 +2216,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1189579276
+: int64 1205579333
 : int64 3
 : string
 | vt
@@ -2380,7 +2433,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1189579276
+: int64 1205579333
 : int64 1
 : string
 | ix_ended_history
@@ -2400,7 +2453,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1189579276
+: int64 1205579333
 : int64 1
 : string
 | ix_ended_history
@@ -2683,13 +2736,13 @@
 : string
 | changed
 < row
-: int64 1157579162
+: int64 1173579219
 : string
 | fid_sv
 : string
 | ended
 < row
-: int64 1189579276
+: int64 1205579333
 : string
 | fid_sv
 : string
@@ -2755,13 +2808,13 @@
 : string
 | changed
 < row
-: int64 1157579162
+: int64 1173579219
 : string
 | fid_sv
 : string
 | ended
 < row
-: int64 1189579276
+: int64 1205579333
 : string
 | fid_sv
 : string
@@ -2798,10 +2851,10 @@
 : int64 1125579048
 : int64 0
 < row
-: int64 1157579162
+: int64 1173579219
 : int64 0
 < row
-: int64 1189579276
+: int64 1205579333
 : int64 0
 > query
 |
@@ -2877,13 +2930,13 @@
 : string
 | changed_history
 < row
-: int64 1157579162
+: int64 1173579219
 : string
 | fid_sv
 : string
 | ended
 < row
-: int64 1189579276
+: int64 1205579333
 : string
 | fid_sv
 : string
@@ -2926,6 +2979,14 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< row
+: string
+| fid_sv
+: string
+| changed_all
+: int64 1157579162
+: string
+| CREATE VIEW [fid_sv].[changed_all] AS SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL;
 > query
 |
 | 	SELECT
@@ -3103,6 +3164,7 @@
 > exec
 | ALTER TABLE [fid_sv].[changed] SET (SYSTEM_VERSIONING = OFF);
 | ALTER TABLE [fid_sv].[plain] SET (SYSTEM_VERSIONING = OFF);
+| DROP VIEW IF EXISTS [fid_sv].[changed_all];
 | DROP TABLE IF EXISTS [fid_sv].[changed];
 | DROP TABLE IF EXISTS [fid_sv].[changed_history];
 | DROP TABLE IF EXISTS [fid_sv].[ended];
@@ -3179,6 +3241,9 @@
 > exec
 | ALTER TABLE [fid_sv].[plain] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_sv].[plain_history]));
 < ok 0 -
+> exec
+| CREATE VIEW [fid_sv].[changed_all] AS SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL;
+< ok 0 -
 > begin
 < ok
 > query
@@ -3229,13 +3294,13 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1349579846
+: int64 1365579903
 : string
 | (sysutcdatetime())
 : string
 | DF_plain_vf
 < row
-: int64 1365579903
+: int64 1381579960
 : string
 | (CONVERT([datetime2],'9999-12-31 23:59:59.9999999'))
 : string
@@ -3298,7 +3363,7 @@
 | fid_sv
 : string
 | plain
-: int64 1205579333
+: int64 1221579390
 : int64 1
 : string
 | id
@@ -3323,7 +3388,7 @@
 | fid_sv
 : string
 | plain
-: int64 1205579333
+: int64 1221579390
 : int64 2
 : string
 | n
@@ -3348,35 +3413,10 @@
 | fid_sv
 : string
 | plain
-: int64 1205579333
+: int64 1221579390
 : int64 3
 : string
 | vf
-: string
-| datetime2
-: bool false
-: null
-: null
-: int64 8
-: int64 27
-: int64 7
-: null
-: bool false
-: bool false
-: int64 1349579846
-: null
-: null
-: bool false
-: bool true
-< row
-: string
-| fid_sv
-: string
-| plain
-: int64 1205579333
-: int64 4
-: string
-| vt
 : string
 | datetime2
 : bool false
@@ -3397,8 +3437,33 @@
 : string
 | fid_sv
 : string
+| plain
+: int64 1221579390
+: int64 4
+: string
+| vt
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 8
+: int64 27
+: int64 7
+: null
+: bool false
+: bool false
+: int64 1381579960
+: null
+: null
+: bool false
+: bool true
+< row
+: string
+| fid_sv
+: string
 | changed
-: int64 1237579447
+: int64 1253579504
 : int64 1
 : string
 | id
@@ -3423,7 +3488,7 @@
 | fid_sv
 : string
 | changed
-: int64 1237579447
+: int64 1253579504
 : int64 2
 : string
 | n
@@ -3448,7 +3513,7 @@
 | fid_sv
 : string
 | changed
-: int64 1237579447
+: int64 1253579504
 : int64 3
 : string
 | vf
@@ -3473,7 +3538,7 @@
 | fid_sv
 : string
 | changed
-: int64 1237579447
+: int64 1253579504
 : int64 4
 : string
 | vt
@@ -3498,7 +3563,7 @@
 | fid_sv
 : string
 | changed
-: int64 1237579447
+: int64 1253579504
 : int64 5
 : string
 | note
@@ -3524,7 +3589,7 @@
 | fid_sv
 : string
 | changed_history
-: int64 1269579561
+: int64 1285579618
 : int64 1
 : string
 | id
@@ -3549,7 +3614,7 @@
 | fid_sv
 : string
 | changed_history
-: int64 1269579561
+: int64 1285579618
 : int64 2
 : string
 | n
@@ -3574,7 +3639,7 @@
 | fid_sv
 : string
 | changed_history
-: int64 1269579561
+: int64 1285579618
 : int64 3
 : string
 | vf
@@ -3599,7 +3664,7 @@
 | fid_sv
 : string
 | changed_history
-: int64 1269579561
+: int64 1285579618
 : int64 4
 : string
 | vt
@@ -3624,7 +3689,7 @@
 | fid_sv
 : string
 | changed_history
-: int64 1269579561
+: int64 1285579618
 : int64 5
 : string
 | note
@@ -3650,7 +3715,7 @@
 | fid_sv
 : string
 | ended
-: int64 1285579618
+: int64 1301579675
 : int64 1
 : string
 | id
@@ -3675,7 +3740,7 @@
 | fid_sv
 : string
 | ended
-: int64 1285579618
+: int64 1301579675
 : int64 2
 : string
 | vf
@@ -3700,7 +3765,7 @@
 | fid_sv
 : string
 | ended
-: int64 1285579618
+: int64 1301579675
 : int64 3
 : string
 | vt
@@ -3725,7 +3790,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1317579732
+: int64 1333579789
 : int64 1
 : string
 | id
@@ -3750,7 +3815,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1317579732
+: int64 1333579789
 : int64 2
 : string
 | vf
@@ -3775,7 +3840,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1317579732
+: int64 1333579789
 : int64 3
 : string
 | vt
@@ -3800,7 +3865,7 @@
 | fid_sv
 : string
 | plain_history
-: int64 1333579789
+: int64 1349579846
 : int64 1
 : string
 | id
@@ -3825,7 +3890,7 @@
 | fid_sv
 : string
 | plain_history
-: int64 1333579789
+: int64 1349579846
 : int64 2
 : string
 | n
@@ -3850,7 +3915,7 @@
 | fid_sv
 : string
 | plain_history
-: int64 1333579789
+: int64 1349579846
 : int64 3
 : string
 | vf
@@ -3875,7 +3940,7 @@
 | fid_sv
 : string
 | plain_history
-: int64 1333579789
+: int64 1349579846
 : int64 4
 : string
 | vt
@@ -3889,6 +3954,56 @@
 : int64 7
 : null
 : bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sv
+: string
+| changed_all
+: int64 1397580017
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_sv
+: string
+| changed_all
+: int64 1397580017
+: int64 2
+: string
+| n
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool true
 : bool false
 : int64 0
 : null
@@ -4032,7 +4147,7 @@
 | fid_sv
 : string
 | changed_history
-: int64 1269579561
+: int64 1285579618
 : int64 1
 : string
 | IX_changed_history_period
@@ -4052,7 +4167,7 @@
 | fid_sv
 : string
 | changed_history
-: int64 1269579561
+: int64 1285579618
 : int64 1
 : string
 | IX_changed_history_period
@@ -4072,7 +4187,7 @@
 | fid_sv
 : string
 | changed_history
-: int64 1269579561
+: int64 1285579618
 : int64 2
 : string
 | IX_changed_history_n
@@ -4092,7 +4207,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1317579732
+: int64 1333579789
 : int64 1
 : string
 | ix_ended_history
@@ -4112,7 +4227,7 @@
 | fid_sv
 : string
 | ended_history
-: int64 1317579732
+: int64 1333579789
 : int64 1
 : string
 | ix_ended_history
@@ -4371,37 +4486,37 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1205579333
+: int64 1221579390
 : string
 | fid_sv
 : string
 | plain
 < row
-: int64 1237579447
+: int64 1253579504
 : string
 | fid_sv
 : string
 | changed
 < row
-: int64 1269579561
+: int64 1285579618
 : string
 | fid_sv
 : string
 | changed_history
 < row
-: int64 1285579618
+: int64 1301579675
 : string
 | fid_sv
 : string
 | ended
 < row
-: int64 1317579732
+: int64 1333579789
 : string
 | fid_sv
 : string
 | ended_history
 < row
-: int64 1333579789
+: int64 1349579846
 : string
 | fid_sv
 : string
@@ -4443,37 +4558,37 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1205579333
+: int64 1221579390
 : string
 | fid_sv
 : string
 | plain
 < row
-: int64 1237579447
+: int64 1253579504
 : string
 | fid_sv
 : string
 | changed
 < row
-: int64 1269579561
+: int64 1285579618
 : string
 | fid_sv
 : string
 | changed_history
 < row
-: int64 1285579618
+: int64 1301579675
 : string
 | fid_sv
 : string
 | ended
 < row
-: int64 1317579732
+: int64 1333579789
 : string
 | fid_sv
 : string
 | ended_history
 < row
-: int64 1333579789
+: int64 1349579846
 : string
 | fid_sv
 : string
@@ -4498,22 +4613,22 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1205579333
+: int64 1221579390
 : int64 0
 < row
-: int64 1237579447
-: int64 0
-< row
-: int64 1269579561
+: int64 1253579504
 : int64 0
 < row
 : int64 1285579618
 : int64 0
 < row
-: int64 1317579732
+: int64 1301579675
 : int64 0
 < row
 : int64 1333579789
+: int64 0
+< row
+: int64 1349579846
 : int64 0
 > query
 |
@@ -4537,7 +4652,7 @@
 < column "history_retention_period" "INT"
 < column "history_retention_period_unit_desc" "NVARCHAR"
 < row
-: int64 1205579333
+: int64 1221579390
 : string
 | vf
 : string
@@ -4551,7 +4666,7 @@
 : string
 | INFINITE
 < row
-: int64 1237579447
+: int64 1253579504
 : string
 | vf
 : string
@@ -4577,37 +4692,37 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1237579447
+: int64 1253579504
 : string
 | fid_sv
 : string
 | changed
 < row
-: int64 1269579561
+: int64 1285579618
 : string
 | fid_sv
 : string
 | changed_history
 < row
-: int64 1285579618
+: int64 1301579675
 : string
 | fid_sv
 : string
 | ended
 < row
-: int64 1317579732
+: int64 1333579789
 : string
 | fid_sv
 : string
 | ended_history
 < row
-: int64 1205579333
+: int64 1221579390
 : string
 | fid_sv
 : string
 | plain
 < row
-: int64 1333579789
+: int64 1349579846
 : string
 | fid_sv
 : string
@@ -4638,6 +4753,14 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< row
+: string
+| fid_sv
+: string
+| changed_all
+: int64 1397580017
+: string
+| CREATE VIEW [fid_sv].[changed_all] AS SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL;
 > query
 |
 | 	SELECT

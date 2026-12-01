@@ -892,6 +892,8 @@ CREATE TABLE [fid_sv].[changed] (
     PERIOD FOR SYSTEM_TIME ([vf], [vt])
 ) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_sv].[changed_history], HISTORY_RETENTION_PERIOD = 3 DAYS));
 GO
+CREATE VIEW [fid_sv].[changed_all] AS SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL;
+GO
 CREATE TABLE [fid_sv].[ended] ([id] INT NOT NULL CONSTRAINT [PK_ended] PRIMARY KEY, [vf] DATETIME2 NOT NULL, [vt] DATETIME2 NOT NULL);
 GO
 CREATE TABLE [fid_sv].[ended_history] ([id] INT NOT NULL, [vf] DATETIME2 NOT NULL, [vt] DATETIME2 NOT NULL);
@@ -966,6 +968,10 @@ CREATE TABLE [fid_sc].[to_heap] ([id] INT NOT NULL, [n] INT NULL);
 GO
 CREATE CLUSTERED INDEX [CX_to_heap] ON [fid_sc].[to_heap] ([id]) WITH (DATA_COMPRESSION = PAGE);
 GO
+CREATE TABLE [fid_sc].[unpack] ([id] INT NULL) WITH (DATA_COMPRESSION = PAGE);
+GO
+CREATE TABLE [fid_sc].[pack] ([id] INT NULL, [s] INT SPARSE NULL);
+GO
 `, `CREATE SCHEMA [fid_sc];
 GO
 CREATE TABLE [fid_sc].[sparse] ([id] INT NOT NULL CONSTRAINT [PK_sparse] PRIMARY KEY, [a] INT NULL, [b] INT SPARSE NULL, [c] BIGINT SPARSE NULL);
@@ -985,6 +991,10 @@ GO
 CREATE CLUSTERED INDEX [CX_to_cluster] ON [fid_sc].[to_cluster] ([n]);
 GO
 CREATE TABLE [fid_sc].[to_heap] ([id] INT NOT NULL, [n] INT NULL);
+GO
+CREATE TABLE [fid_sc].[unpack] ([id] INT NULL, [s] INT SPARSE NULL);
+GO
+CREATE TABLE [fid_sc].[pack] ([id] INT NULL, [s] INT NULL) WITH (DATA_COMPRESSION = PAGE);
 GO
 `)
 }

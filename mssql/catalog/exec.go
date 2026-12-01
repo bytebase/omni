@@ -1192,6 +1192,26 @@ func storedDataCompression(value string) string {
 	return value
 }
 
+// takeHeapCompression gives a clustered rowstore index created on a heap the
+// heap's DATA_COMPRESSION unless it states its own, as SQL Server does.
+func takeHeapCompression(table *metadata.TableMetadata, index *metadata.IndexMetadata, stated bool) {
+	if clusteredIndex(table) != index || index.Type == "CLUSTERED COLUMNSTORE" {
+		return
+	}
+	if !stated {
+		index.DataCompression = table.DataCompression
+	}
+	table.DataCompression = ""
+}
+
+// leaveHeapCompression gives the heap a dropped clustered rowstore index
+// leaves that index's DATA_COMPRESSION.
+func leaveHeapCompression(table *metadata.TableMetadata, index *metadata.IndexMetadata) {
+	if index.Type == "CLUSTERED" || (index.Primary && index.Type == "" && clusteredIndex(table) == nil) {
+		table.DataCompression = index.DataCompression
+	}
+}
+
 // clusteredIndex returns the table's clustered index: one declared
 // CLUSTERED, or else a primary key that leaves its kind to the default.
 func clusteredIndex(table *metadata.TableMetadata) *metadata.IndexMetadata {
@@ -1421,6 +1441,8 @@ func (c *Catalog) execCreateIndex(n *ast.CreateIndexStmt, source string) error {
 		table.Indexes[existingPos] = index
 	} else {
 		table.Indexes = append(table.Indexes, index)
+		_, stated := dataCompressionSetting(n.Options)
+		takeHeapCompression(table, index, stated)
 	}
 	return nil
 }
@@ -3043,6 +3065,8 @@ func (c *Catalog) execAlterTableAddConstraint(table *metadata.TableMetadata, sch
 			}
 		}
 		c.extractTableConstraint(n, table, schemaName, source)
+		_, stated := dataCompressionSetting(n.IndexOptions)
+		takeHeapCompression(table, table.Indexes[len(table.Indexes)-1], stated)
 		return nil
 
 	case ast.ConstraintDefault:
@@ -3205,6 +3229,7 @@ func (c *Catalog) dropTableConstraint(schemaName string, table *metadata.TableMe
 			return false, mssqlErr(ErrDropPKSystemVersioned, "Cannot drop primary key constraint '%s' on system-versioned temporal table '%s.%s'.", idx.Name, schemaName, table.Name)
 		}
 		table.Indexes = append(table.Indexes[:i], table.Indexes[i+1:]...)
+		leaveHeapCompression(table, idx)
 		return true, nil
 	}
 
@@ -4187,6 +4212,7 @@ func (c *Catalog) execDropIndex(n *ast.DropStmt) error {
 		target.table.Indexes = slices.DeleteFunc(target.table.Indexes, func(idx *metadata.IndexMetadata) bool {
 			return idx == target.idx
 		})
+		leaveHeapCompression(target.table, target.idx)
 	}
 	return nil
 }
