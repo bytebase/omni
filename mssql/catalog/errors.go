@@ -19,6 +19,7 @@ const (
 	ErrTypeNotFound                   = 218
 	ErrTypeExists                     = 219
 	ErrInvalidAliasBaseType           = 222
+	ErrOperandTypeClash               = 206
 	ErrInvalidColumnName              = 207
 	ErrInvalidObjectName              = 208
 	ErrUnknownType                    = 243

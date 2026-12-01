@@ -2922,6 +2922,10 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if isPeriodColumn(table, col.Name) {
 			return mssqlErr(ErrDropPeriodColumn, "Cannot alter column '%s' because it is used in the SYSTEM_TIME period definition.", col.Name)
 		}
+		if userType := c.resolveUserDefinedType(action.DataType); !c.lenientMetadataLoad && userType != nil && isTableType(userType) {
+			oldType, _, _ := strings.Cut(col.Type, "(")
+			return mssqlErr(ErrOperandTypeClash, "Operand type clash: %s is incompatible with %s", strings.TrimSpace(oldType), userType.Name)
+		}
 		if !c.lenientMetadataLoad && !c.validDataType(action.DataType, false) {
 			typeName := ""
 			if action.DataType != nil {
