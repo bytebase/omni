@@ -571,6 +571,27 @@ func TestMetadataMigrationIdentitySequenceNames(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_id_seq1" RENAME TO "public"."numbers"`)
 
+	// Each identity added to a kept table takes its name before the next one
+	// is added.
+	notNull := func(name string) *metadata.ColumnMetadata {
+		return &metadata.ColumnMetadata{Name: name, Type: "bigint"}
+	}
+	identityOn := func(name string) *metadata.ColumnMetadata {
+		return &metadata.ColumnMetadata{Name: name, Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}
+	}
+	owned := func(name, column string) *metadata.SequenceMetadata {
+		s := sequence(name, "t")
+		s.OwnerColumn = column
+		return s
+	}
+	migration, err = catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{notNull("a"), notNull("b")}}}}),
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{identityOn("a"), identityOn("b")}}}, Sequences: []*metadata.SequenceMetadata{owned("t_b_seq", "a"), owned("custom", "b")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_a_seq" RENAME TO "public"."t_b_seq"`)
+	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_b_seq1" RENAME TO "public"."custom"`)
+
 	// Another identity's sequence taking the name does not keep a's alive.
 	migration, err = catalog.MetadataMigration(
 		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("a"), plain("b", calls)}, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "a")}}),

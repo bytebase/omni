@@ -207,8 +207,10 @@ type differ struct {
 	// identities the target adds, which their columns create.
 	newIdentities map[string]bool
 	// keptRenames holds, by schema, the renames of kept identities'
-	// sequences, which renameKeptIdentities orders.
-	keptRenames map[string][][2]string
+	// sequences, which renameKeptIdentities orders, and addedIdentities the
+	// schema-qualified sequences of the identities added to kept tables so far.
+	keptRenames     map[string][][2]string
+	addedIdentities map[string]bool
 }
 
 func (d *differ) add(phase int, op MigrationOp) {
@@ -234,7 +236,7 @@ func (d *differ) diff() error {
 		}
 	}
 	d.planRoutines()
-	d.keptRenames = make(map[string][][2]string)
+	d.keptRenames, d.addedIdentities = make(map[string][][2]string), make(map[string]bool)
 	if err := d.diffTables(); err != nil {
 		return err
 	}
@@ -927,7 +929,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				d.r.writeColumnDefinition(&buf, schema, new.Name, column)
 				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
 				if sequence := identitySequence(d.to, schema, new.Name, column); sequence != nil {
-					d.renameIdentitySequence(phaseAlterTables, schema, d.createdSequenceName(schema, new.Name, column.Name), sequence)
+					d.addIdentitySequence(schema, new.Name, column.Name, sequence)
 				}
 				continue
 			}
@@ -1031,7 +1033,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			alter(phaseDropColumns, OpAlterColumn, column.Name, col+"DROP IDENTITY")
 		case oldColumn.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
 			alter(phaseAlterTables, OpAlterColumn, column.Name, fmt.Sprintf("%sADD GENERATED %s AS IDENTITY%s", col, identityGeneration(column), identityOptions(column, newSequence)))
-			d.renameIdentitySequence(phaseAlterTables, schema, d.createdSequenceName(schema, new.Name, column.Name), newSequence)
+			d.addIdentitySequence(schema, new.Name, column.Name, newSequence)
 		default:
 			alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET GENERATED "+identityGeneration(column))
 			if changes := identityChanges(oldSequence, newSequence); changes != "" {
@@ -1149,14 +1151,26 @@ func (d *differ) renameIdentitySequence(phase int, schema, from string, to *meta
 		SQL: fmt.Sprintf("ALTER SEQUENCE %s.%s RENAME TO %s.%s", quoteIdent(schema), quoteIdent(from), quoteIdent(schema), quoteIdent(to.Name))})
 }
 
+// addIdentitySequence renames the sequence ALTER TABLE creates for an identity
+// it adds to a kept table to the target's name, which the identities added
+// after it then find taken.
+func (d *differ) addIdentitySequence(schema, table, column string, sequence *metadatapb.SequenceMetadata) {
+	if sequence == nil {
+		return
+	}
+	d.renameIdentitySequence(phaseAlterTables, schema, d.createdSequenceName(schema, table, column), sequence)
+	d.addedIdentities[schema+"."+sequence.Name] = true
+}
+
 // createdSequenceName is the name ALTER TABLE gives the sequence of an
 // identity it adds to a kept table: <table>_<column>_seq, numbered past the
 // relations that exist then. Those are the kept tables and views, the
+// sequences of the identities added before it, the
 // sequences no identity owns that outlive the drops or the target adds, and
 // the kept identities' sequences, renamed by then.
 func (d *differ) createdSequenceName(schema, table, column string) string {
 	taken := func(name string) bool {
-		if d.from.table(schema, name) != nil || d.to.table(schema, name) != nil || findView(d.to.byName[schema], name) != nil || findMaterializedView(d.to.byName[schema], name) != nil {
+		if d.addedIdentities[schema+"."+name] || d.from.table(schema, name) != nil || d.to.table(schema, name) != nil || findView(d.to.byName[schema], name) != nil || findMaterializedView(d.to.byName[schema], name) != nil {
 			return true
 		}
 		if sequence := findSequence(d.from.byName[schema], name); sequence != nil && !isIdentitySequence(d.from.byName[schema], sequence) && !d.droppedSequences[schema+"."+name] {
