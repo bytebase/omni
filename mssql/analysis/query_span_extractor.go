@@ -442,7 +442,7 @@ func (q *querySpanExtractor) tsqlGetAllFieldsOfTableInFromOrOuterCTE(normalizedD
 		if mask&maskSchemaName != 0 && !q.isIdentifierEqual(normalizedSchemaName, tableSource.GetSchemaName()) {
 			continue
 		}
-		if mask&maskTableName != 0 && !q.isIdentifierEqual(normalizedTableName, tableSource.GetTableName()) {
+		if mask&maskTableName != 0 && !q.isTableNameEqual(normalizedTableName, tableSource) {
 			continue
 		}
 		return tableSource.GetQuerySpanResult(), nil
@@ -508,11 +508,11 @@ func (q *querySpanExtractor) tsqlIsFieldSensitive(normalizedDatabaseName string,
 		if mask&maskSchemaName != 0 && !q.isIdentifierEqual(normalizedSchemaName, tableSource.GetSchemaName()) {
 			continue
 		}
-		if mask&maskTableName != 0 && !q.isIdentifierEqual(normalizedTableName, tableSource.GetTableName()) {
+		if mask&maskTableName != 0 && !q.isTableNameEqual(normalizedTableName, tableSource) {
 			continue
 		}
 		for _, column := range tableSource.GetQuerySpanResult() {
-			if mask&maskColumnName != 0 && !q.isIdentifierEqual(normalizedColumnName, column.Name) {
+			if mask&maskColumnName != 0 && !q.isColumnNameEqual(normalizedColumnName, column) {
 				continue
 			}
 			switch {
@@ -535,11 +535,11 @@ func (q *querySpanExtractor) tsqlIsFieldSensitive(normalizedDatabaseName string,
 		if mask&maskSchemaName != 0 && !q.isIdentifierEqual(normalizedSchemaName, tableSource.GetSchemaName()) {
 			continue
 		}
-		if mask&maskTableName != 0 && !q.isIdentifierEqual(normalizedTableName, tableSource.GetTableName()) {
+		if mask&maskTableName != 0 && !q.isTableNameEqual(normalizedTableName, tableSource) {
 			continue
 		}
 		for _, column := range tableSource.GetQuerySpanResult() {
-			if mask&maskColumnName != 0 && !q.isIdentifierEqual(normalizedColumnName, column.Name) {
+			if mask&maskColumnName != 0 && !q.isColumnNameEqual(normalizedColumnName, column) {
 				continue
 			}
 			return column, nil
@@ -571,6 +571,34 @@ func (q *querySpanExtractor) isIdentifierEqual(a, b string) bool {
 
 func (q *querySpanExtractor) isServerNameEqual(a, b string) bool {
 	return identifierEqual(a, b, q.ignoreServerCase)
+}
+
+// isTempName reports whether name is a temp table's or a table variable's,
+// which tempdb holds: their names and their columns' compare by the server's
+// collation.
+func isTempName(name string) bool {
+	return strings.HasPrefix(name, "#") || strings.HasPrefix(name, "@")
+}
+
+// isTableNameEqual compares a column reference's table qualifier to the name
+// ts goes by in the FROM clause.
+func (q *querySpanExtractor) isTableNameEqual(name string, ts tableSource) bool {
+	if isTempName(ts.GetTableName()) {
+		return q.isServerNameEqual(name, ts.GetTableName())
+	}
+	return q.isIdentifierEqual(name, ts.GetTableName())
+}
+
+// isColumnNameEqual compares a column reference to column.
+func (q *querySpanExtractor) isColumnNameEqual(name string, column QuerySpanResult) bool {
+	if column.IsPlainField {
+		for source := range column.SourceColumns {
+			if isTempName(source.Table) {
+				return q.isServerNameEqual(name, column.Name)
+			}
+		}
+	}
+	return q.isIdentifierEqual(name, column.Name)
 }
 
 func identifierEqual(a, b string, ignoreCase bool) bool {

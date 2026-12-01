@@ -381,9 +381,24 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 			t.Errorf("%s in %s reads %s, want %s", tc.statement, tc.database, got, tc.want)
 		}
 	}
-	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: "CREATE TABLE #T (c INT);"}, {Text: "SELECT c FROM #t;"}})
-	if err != nil || len(spans[1].Results) != 1 || spans[1].Results[0].Name != "c" {
-		t.Fatalf("temp table read in csdb = %+v, %v", spans[1], err)
+	// tempdb holds temp tables and table variables, so their names and their
+	// columns' fold too, but an alias of one does not.
+	batch := []analysis.QuerySpanStatement{{Text: "CREATE TABLE #T (C INT);"}, {Text: "DECLARE @V TABLE (C INT);"}}
+	reads := []string{"SELECT c FROM #t;", "SELECT #t.c FROM #T;", "SELECT #t.* FROM #T;", "SELECT c FROM #T AS X;", "SELECT c FROM @V;"}
+	for _, text := range reads {
+		batch = append(batch, analysis.QuerySpanStatement{Text: text})
+	}
+	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, batch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, text := range reads {
+		if span := spans[i+2]; len(span.Results) != 1 || len(span.Results[0].SourceColumns) != 1 {
+			t.Errorf("%s in csdb = %+v", text, span)
+		}
+	}
+	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{batch[0], {Text: "SELECT x.C FROM #T AS X;"}}); err == nil {
+		t.Error("SELECT x.C FROM #T AS X in csdb resolved, want SQL Server's unbound identifier")
 	}
 }
 
