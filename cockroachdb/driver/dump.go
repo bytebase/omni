@@ -83,8 +83,9 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 		if err := rows.Scan(&payload); err != nil {
 			return "", err
 		}
+		// A table's payload holds its comments after its CREATE TABLE.
 		var ast tree.Statement
-		if stmts, err := crparser.Parse(payload); err == nil && len(stmts) == 1 {
+		if stmts, err := crparser.Parse(payload); err == nil && len(stmts) > 0 {
 			ast = stmts[0].AST
 			if create, ok := ast.(*tree.CreateTable); ok {
 				tables[create.Table.Schema()+"."+create.Table.Object()] = len(payloads)

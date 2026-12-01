@@ -127,6 +127,7 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 	buf.WriteString("\n)")
 	writeStorageParams(buf, table)
 	buf.WriteString(";\n\n")
+	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Comment != "" {
 		writeRelationComment(buf, "TABLE", schema, table.Name, table.Comment)
 	}

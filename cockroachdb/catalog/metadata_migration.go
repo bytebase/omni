@@ -475,6 +475,10 @@ func (d *differ) diffSequences() {
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
 			if isIdentitySequence(schema, sequence) {
+				// It goes with its column or table, after what calls it lets go.
+				if findSequence(d.to.byName[schema.Name], sequence.Name) == nil {
+					d.droppedSequences[schema.Name+"."+sequence.Name] = true
+				}
 				continue
 			}
 			if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || isIdentitySequence(d.to.byName[schema.Name], target) {
@@ -912,6 +916,9 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			if !d.callsRoutine(column.Default) && !newIdentity {
 				d.r.writeColumnDefinition(&buf, schema, new.Name, column)
 				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
+				if sequence := identitySequence(d.to, schema, new.Name, column); sequence != nil {
+					d.renameIdentitySequence(phaseAlterTables, schema, d.createdSequenceName(schema, new.Name, column.Name), sequence)
+				}
 				continue
 			}
 			// CockroachDB takes no routine in an ADD COLUMN default, and a new
@@ -1000,6 +1007,9 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		if oldSequence != nil && newSequence != nil {
 			oldSequence, newSequence = createdIdentitySequence(oldColumn, oldSequence), createdIdentitySequence(column, newSequence)
 		}
+		if oldSequence != nil && column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+			d.renameIdentitySequence(phaseCreateSequences, schema, oldSequence.Name, newSequence)
+		}
 		switch {
 		case oldColumn.IdentityGeneration == column.IdentityGeneration:
 			if changes := identityChanges(oldSequence, newSequence); changes != "" {
@@ -1009,6 +1019,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			alter(phaseDetachDefaults, OpAlterColumn, column.Name, col+"DROP IDENTITY")
 		case oldColumn.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
 			alter(phaseAlterTables, OpAlterColumn, column.Name, fmt.Sprintf("%sADD GENERATED %s AS IDENTITY%s", col, identityGeneration(column), identityOptions(column, newSequence)))
+			d.renameIdentitySequence(phaseAlterTables, schema, d.createdSequenceName(schema, new.Name, column.Name), newSequence)
 		default:
 			alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET GENERATED "+identityGeneration(column))
 			if changes := identityChanges(oldSequence, newSequence); changes != "" {
@@ -1098,6 +1109,35 @@ func identitySequence(side *snapshot, schema, table string, column *metadatapb.C
 		}
 	}
 	return nil
+}
+
+// renameIdentitySequence renames an identity's sequence from the name it has
+// to the target's, when they differ.
+func (d *differ) renameIdentitySequence(phase int, schema, from string, to *metadatapb.SequenceMetadata) {
+	if to == nil || from == to.Name {
+		return
+	}
+	d.add(phase, MigrationOp{Type: OpAlterSequence, SchemaName: schema, ObjectName: to.Name,
+		SQL: fmt.Sprintf("ALTER SEQUENCE %s.%s RENAME TO %s.%s", quoteIdent(schema), quoteIdent(from), quoteIdent(schema), quoteIdent(to.Name))})
+}
+
+// createdSequenceName is the name ALTER TABLE gives the sequence of an
+// identity it adds to a kept table: <table>_<column>_seq, numbered past the
+// names the source's sequences and the target's other sequences hold.
+func (d *differ) createdSequenceName(schema, table, column string) string {
+	taken := func(name string) bool {
+		if findSequence(d.from.byName[schema], name) != nil {
+			return true
+		}
+		sequence := findSequence(d.to.byName[schema], name)
+		return sequence != nil && !isIdentitySequence(d.to.byName[schema], sequence)
+	}
+	base := table + "_" + column + "_seq"
+	name := base
+	for n := 1; taken(name); n++ {
+		name = base + strconv.Itoa(n)
+	}
+	return name
 }
 
 // identityChanges returns the SET clauses of ALTER COLUMN that move an

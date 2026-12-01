@@ -38,6 +38,7 @@
 |     FAMILY hot (id, seat, note),
 |     FAMILY cold (body)
 | );
+| COMMENT ON TABLE app.ticket IS 'a ticket';
 | -- A renamed identity sequence, called by a table created before its own.
 | ALTER SEQUENCE app.ticket_seat_seq RENAME TO app.seat_numbers;
 | ALTER TABLE app.ticket_use ALTER COLUMN seat SET DEFAULT nextval('app.seat_numbers');
@@ -604,7 +605,8 @@
 | 	CONSTRAINT ticket_pkey PRIMARY KEY (id ASC),
 | 	FAMILY hot (id, seat, note),
 | 	FAMILY cold (body)
-| )
+| );
+| COMMENT ON TABLE app.ticket IS 'a ticket'
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -821,7 +823,8 @@
 : string
 | ticket
 : int64 0
-: null
+: string
+| a ticket
 : null
 < row
 : string
@@ -1223,6 +1226,7 @@
 | 	FAMILY hot (id, seat, note),
 | 	FAMILY cold (body)
 | );
+| COMMENT ON TABLE app.ticket IS 'a ticket';
 < row
 : string
 | ALTER TABLE app.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES app.parent(id) ON DELETE CASCADE ON UPDATE RESTRICT;
@@ -1280,6 +1284,7 @@
 | 	FAMILY hot (id, seat, note),
 | 	FAMILY cold (body)
 | );
+| COMMENT ON TABLE app.ticket IS 'a ticket';
 |
 | ALTER SEQUENCE app.ticket_seat_seq RENAME TO app.seat_numbers;
 |
@@ -1853,7 +1858,8 @@
 | 	CONSTRAINT ticket_pkey PRIMARY KEY (id ASC),
 | 	FAMILY hot (id, seat, note),
 | 	FAMILY cold (body)
-| )
+| );
+| COMMENT ON TABLE app.ticket IS 'a ticket'
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -2070,7 +2076,8 @@
 : string
 | ticket
 : int64 0
-: null
+: string
+| a ticket
 : null
 < row
 : string

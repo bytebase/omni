@@ -37,6 +37,7 @@ CREATE TABLE app.ticket (
 	FAMILY hot (id, seat, note),
 	FAMILY cold (body)
 );
+COMMENT ON TABLE app.ticket IS 'a ticket';
 
 ALTER SEQUENCE app.ticket_seat_seq RENAME TO app.seat_numbers;
 

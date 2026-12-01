@@ -296,6 +296,28 @@ func createdIdentitySequence(column *metadatapb.ColumnMetadata, sequence *metada
 	return created
 }
 
+// writeIdentityRenames renames each identity's sequence renamed since its
+// table was created, from the name CREATE TABLE gives it.
+func (r renderer) writeIdentityRenames(buf *strings.Builder, schema, table string, columns []*metadatapb.ColumnMetadata) {
+	var renamed []string
+	for _, column := range columns {
+		sequence := r.identities[identityKey(schema, table, column.Name)]
+		if sequence == nil {
+			continue
+		}
+		created := r.createdSequenceName(schema, table, column.Name)
+		r.sequences[schema+"\x00"+created] = true
+		if created != sequence.Name {
+			fmt.Fprintf(buf, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", quoteIdent(schema), quoteIdent(created), quoteIdent(schema), quoteIdent(sequence.Name))
+			renamed = append(renamed, created, sequence.Name)
+		}
+	}
+	for i := 0; i < len(renamed); i += 2 {
+		delete(r.sequences, schema+"\x00"+renamed[i])
+		r.sequences[schema+"\x00"+renamed[i+1]] = true
+	}
+}
+
 // createdSequenceName is the name CREATE TABLE gives the sequence of an
 // identity column: <table>_<column>_seq, numbered past a name a sequence that
 // exists holds.
@@ -578,25 +600,7 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 	r.writeCreateTable(buf, schema, table, columns, primary, checks)
 	writeStorageParams(buf, table)
 	buf.WriteString(";\n\n")
-	// An identity's sequence renamed since its table was created is renamed
-	// again from the name CREATE TABLE gives it.
-	var renamed []string
-	for _, column := range columns {
-		sequence := r.identities[identityKey(schema, table.Name, column.Name)]
-		if sequence == nil {
-			continue
-		}
-		created := r.createdSequenceName(schema, table.Name, column.Name)
-		r.sequences[schema+"\x00"+created] = true
-		if created != sequence.Name {
-			fmt.Fprintf(buf, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", quoteIdent(schema), quoteIdent(created), quoteIdent(schema), quoteIdent(sequence.Name))
-			renamed = append(renamed, created, sequence.Name)
-		}
-	}
-	for i := 0; i < len(renamed); i += 2 {
-		delete(r.sequences, schema+"\x00"+renamed[i])
-		r.sequences[schema+"\x00"+renamed[i+1]] = true
-	}
+	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Owner != "" {
 		fmt.Fprintf(buf, "ALTER TABLE %s.%s OWNER TO %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(table.Owner))
 	}
