@@ -35,8 +35,13 @@ func calledSequences(expr string) []string {
 	if err != nil {
 		return nil
 	}
+	return calledSequencesIn(parsed)
+}
+
+// calledSequencesIn is calledSequences on a parsed expression.
+func calledSequencesIn(expr tree.Expr) []string {
 	var names []string
-	_, _ = tree.WalkExpr(sequenceVisitor(func(name string) { names = append(names, name) }), parsed)
+	_, _ = tree.WalkExpr(sequenceVisitor(func(name string) { names = append(names, name) }), expr)
 	return names
 }
 

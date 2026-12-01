@@ -808,6 +808,13 @@ func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, 
 		c.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
 	}
 	c.Nullable = false
+	// Another sequence OWNED BY the column is held unowned, as the sync
+	// holds it: the metadata tells an identity's sequence by its owner.
+	for _, other := range s.Sequences {
+		if other.OwnerTable == table.Name && other.OwnerColumn == c.Name {
+			other.OwnerTable, other.OwnerColumn = "", ""
+		}
+	}
 	s.Sequences = append(s.Sequences, sequence)
 	return nil
 }

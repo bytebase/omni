@@ -912,6 +912,9 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		if detach {
 			alter(phaseDetachDefaults, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" DROP DEFAULT")
 		}
+		if d.callsDroppedSequence(column.OnUpdate) {
+			alter(phaseDetachDefaults, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" DROP ON UPDATE")
+		}
 		if oldKey != newKey && slices.Contains(oldPrimary.GetExpressions(), column.Name) {
 			// Its identity's sequence goes now, freeing the name before kept
 			// identities' sequences are renamed.
@@ -1014,7 +1017,14 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				alter(defaultPhase, OpAlterColumn, column.Name, col+"SET DEFAULT "+defaultExpression(column.Default))
 			}
 		}
-		if defaultKey(oldColumn.OnUpdate, oldColumn.Type) != defaultKey(column.OnUpdate, column.Type) {
+		// An ON UPDATE calling a sequence the migration drops is detached
+		// first, and set again once the target's sequence exists.
+		if d.callsDroppedSequence(oldColumn.OnUpdate) {
+			alter(phaseDetachDefaults, OpAlterColumn, column.Name, col+"DROP ON UPDATE")
+			if column.OnUpdate != "" {
+				alter(phaseLateColumns, OpAlterColumn, column.Name, col+"SET ON UPDATE "+defaultExpression(column.OnUpdate))
+			}
+		} else if defaultKey(oldColumn.OnUpdate, oldColumn.Type) != defaultKey(column.OnUpdate, column.Type) {
 			if column.OnUpdate == "" {
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"DROP ON UPDATE")
 			} else {
@@ -1136,6 +1146,12 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		}
 	}
 	return nil
+}
+
+// callsDroppedSequence reports whether expr calls a sequence the migration
+// drops.
+func (d *differ) callsDroppedSequence(expr string) bool {
+	return slices.ContainsFunc(usedSequences(expr), func(name string) bool { return d.droppedSequences[name] })
 }
 
 // identitySequence returns the sequence an identity column of a table of side

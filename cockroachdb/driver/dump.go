@@ -204,14 +204,13 @@ func deferDefaults(payload string, stmts statements.Statements, all [][2]string,
 			if *clause.expr == nil {
 				continue
 			}
-			expr := tree.AsString(*clause.expr)
-			called := calledSequences(expr)
+			called := calledSequencesIn(*clause.expr)
 			if !slices.ContainsFunc(all, func(sequence [2]string) bool {
 				return !sequences[sequence[0]+"."+sequence[1]] && slices.Contains(called, sequence[0]+"."+sequence[1])
 			}) {
 				continue
 			}
-			defaults = append(defaults, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s %s %s;", create.Table.String(), column.Name.String(), clause.set, expr))
+			defaults = append(defaults, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s %s %s;", create.Table.String(), column.Name.String(), clause.set, tree.AsString(*clause.expr)))
 			*clause.expr = nil
 		}
 	}

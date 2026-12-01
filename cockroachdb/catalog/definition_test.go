@@ -802,3 +802,21 @@ func TestMetadataMigrationDefersOnUpdateOnNewIdentity(t *testing.T) {
 	require.Less(t, create, strings.Index(migration, `ALTER COLUMN "m" SET ON UPDATE`), migration)
 	require.Contains(t, migration, `ADD COLUMN "m" bigint;`)
 }
+
+// TestMetadataMigrationDetachesOnUpdateOfDroppedIdentity drops a kept
+// column's ON UPDATE calling a sequence whose identity table goes, before the
+// table.
+func TestMetadataMigrationDetachesOnUpdateOfDroppedIdentity(t *testing.T) {
+	a := &metadata.TableMetadata{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "n", Type: "bigint", Nullable: true, OnUpdate: "nextval('public.z_id_seq'::REGCLASS)"}}}
+	source := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables:    []*metadata.TableMetadata{a, {Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}}},
+		Sequences: []*metadata.SequenceMetadata{{Name: "z_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "z", OwnerColumn: "id"}},
+	}}}
+	target := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables: []*metadata.TableMetadata{{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "n", Type: "bigint", Nullable: true}}}},
+	}}}
+	migration, err := catalog.MetadataMigration(source, target, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(migration, `"n" DROP ON UPDATE`), strings.Index(migration, `DROP TABLE "public"."z"`), migration)
+	require.Equal(t, 1, strings.Count(migration, "DROP ON UPDATE"), migration)
+}

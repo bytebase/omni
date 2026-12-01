@@ -1446,7 +1446,22 @@ func (c *Catalog) createSequence(n *tree.CreateSequence) error {
 	if err := c.l.load(n); err != nil {
 		return err
 	}
+	unownFromIdentity(s, findSequence(s, name))
 	return checkBounds(findSequence(s, name), true)
+}
+
+// unownFromIdentity holds a sequence OWNED BY an identity column besides the
+// identity's own unowned, as the sync holds it, so the metadata tells the
+// identity's sequence by its owner.
+func unownFromIdentity(s *metadatapb.SchemaMetadata, sequence *metadatapb.SequenceMetadata) {
+	if sequence == nil || !isIdentitySequence(s, sequence) {
+		return
+	}
+	if slices.ContainsFunc(s.Sequences, func(other *metadatapb.SequenceMetadata) bool {
+		return other != sequence && other.OwnerTable == sequence.OwnerTable && other.OwnerColumn == sequence.OwnerColumn
+	}) {
+		sequence.OwnerTable, sequence.OwnerColumn = "", ""
+	}
 }
 
 // checkBounds refuses a sequence whose start is outside its bounds.
@@ -1533,6 +1548,7 @@ func (c *Catalog) alterSequence(n *tree.AlterSequence) error {
 		return err
 	}
 	sequence := findSequence(s, n.Name.Object())
+	unownFromIdentity(s, sequence)
 	typed := slices.ContainsFunc(n.Options, func(o tree.SequenceOption) bool { return o.Name == tree.SeqOptAs })
 	if err := checkBounds(sequence, typed); err != nil {
 		return err
