@@ -751,3 +751,29 @@ func TestMetadataMigrationDropsLateKeyIdentityFirst(t *testing.T) {
 	require.NoError(t, err)
 	require.Less(t, strings.Index(migration, `"a" DROP IDENTITY`), strings.Index(migration, `"t_b_seq" RENAME TO "public"."t_a_seq"`), migration)
 }
+
+// TestDefinitionBreaksRoutineIdentityCycles creates a table whose default
+// calls a routine that calls the table's identity sequence, then the routine,
+// then sets the default; and orders an ON UPDATE calling another table's
+// identity sequence after that table.
+func TestDefinitionBreaksRoutineIdentityCycles(t *testing.T) {
+	sequence := func(table string) *metadata.SequenceMetadata {
+		return &metadata.SequenceMetadata{Name: table + "_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: table, OwnerColumn: "id"}
+	}
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "x.y",
+		Tables: []*metadata.TableMetadata{
+			{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "n", Type: "bigint", Nullable: true, OnUpdate: "nextval('\"x.y\".z_id_seq'::REGCLASS)"}}},
+			{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}, {Name: "v", Type: "bigint", Nullable: true, Default: "\"x.y\".f()"}}},
+			{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}},
+		},
+		Functions: []*metadata.FunctionMetadata{{Name: "f", Signature: "f()", Definition: "CREATE FUNCTION \"x.y\".f()\n\tRETURNS INT8\n\tLANGUAGE SQL\n\tAS $$\n\tSELECT nextval('\"x.y\".t_id_seq'::REGCLASS);\n$$"}},
+		Sequences: []*metadata.SequenceMetadata{sequence("t"), sequence("z")},
+	}}}
+	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	order := []string{`CREATE TABLE "x.y"."t"`, `CREATE FUNCTION "x.y".f()`, `ALTER TABLE "x.y"."t" ALTER COLUMN "v" SET DEFAULT "x.y".f()`}
+	for i := 1; i < len(order); i++ {
+		require.Less(t, strings.Index(def, order[i-1]), strings.Index(def, order[i]), def)
+	}
+	require.Less(t, strings.Index(def, `CREATE TABLE "x.y"."z"`), strings.Index(def, `CREATE TABLE "x.y"."a"`), def)
+}

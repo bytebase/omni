@@ -208,11 +208,15 @@ type renderer struct {
 	// tables and identity sequences written so far, whose names an identity's
 	// sequence cannot take.
 	sequences map[string]bool
-	// identityNames holds the identities' sequences as schema.name, and
-	// deferred the defaults that call one before its table exists, which
-	// flushDefaults writes once every table does.
-	identityNames map[string]bool
-	deferred      *[]deferredDefault
+	// identityNames maps the identities' sequences, as schema.name, to their
+	// schema and name; pendingRoutines holds the routines still to be
+	// written, by object ID, and routinesByName their IDs by name and
+	// schema.name; deferred holds the defaults that call either before it
+	// exists, which flushDefaults writes once all do.
+	identityNames   map[string][2]string
+	pendingRoutines map[string]bool
+	routinesByName  map[string][]string
+	deferred        *[]deferredDefault
 }
 
 // deferredDefault is a column default set after CREATE TABLE.
@@ -223,7 +227,7 @@ type deferredDefault struct {
 // newRenderer builds the renderer of schemas. Where two schemas hold the same
 // identity column, as a migration's target and source do, the first wins.
 func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer {
-	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata), sequences: make(map[string]bool), identityNames: make(map[string]bool), deferred: new([]deferredDefault)}
+	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata), sequences: make(map[string]bool), identityNames: make(map[string][2]string), pendingRoutines: make(map[string]bool), routinesByName: make(map[string][]string), deferred: new([]deferredDefault)}
 	for _, schema := range schemas {
 		for _, t := range collectTypes([]*metadatapb.SchemaMetadata{schema}, false) {
 			r.userTypes[schema.Name+"."+t.name()] = quoteIdent(schema.Name) + "." + quoteIdent(t.name())
@@ -234,7 +238,7 @@ func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer
 				r.sequences[schema.Name+"\x00"+sequence.Name] = true
 			} else if _, ok := r.identities[key]; !ok {
 				r.identities[key] = sequence
-				r.identityNames[schema.Name+"."+sequence.Name] = true
+				r.identityNames[schema.Name+"."+sequence.Name] = [2]string{schema.Name, sequence.Name}
 			}
 		}
 	}
@@ -486,6 +490,7 @@ func (r renderer) typeName(t string) string {
 // writeObjects writes the functions, tables, views and materialized views of
 // schemas, each after the objects it depends on.
 func (r renderer) writeObjects(buf *strings.Builder, schemas []*metadatapb.SchemaMetadata) {
+	r.awaitRoutines(schemas)
 	for _, object := range orderObjects(schemas) {
 		switch {
 		case object.function != nil:
@@ -500,6 +505,20 @@ func (r renderer) writeObjects(buf *strings.Builder, schemas []*metadatapb.Schem
 	}
 	for _, d := range r.flushDefaults() {
 		buf.WriteString(d.sql + ";\n\n")
+	}
+}
+
+// awaitRoutines records the routines of schemas as still to be written.
+func (r renderer) awaitRoutines(schemas []*metadatapb.SchemaMetadata) {
+	for _, schema := range schemas {
+		for _, function := range schema.Functions {
+			if !function.SkipDump {
+				id := getObjectID(schema.Name, metadataFuncIdentity(function))
+				r.pendingRoutines[id] = true
+				r.routinesByName[function.Name] = append(r.routinesByName[function.Name], id)
+				r.routinesByName[schema.Name+"."+function.Name] = append(r.routinesByName[schema.Name+"."+function.Name], id)
+			}
+		}
 	}
 }
 
@@ -556,15 +575,20 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 			id := getObjectID(schema.Name, table.Name)
 			tables[id] = table
 			graph.AddNode(id)
-			// A column default or a check that calls a function follows it.
+			// A column default, ON UPDATE or check that calls a function
+			// follows it. A default or ON UPDATE that would close a cycle
+			// drops its edge: writeCreateTable sets it once the function
+			// exists.
 			var exprs []string
+			deferrable := make(map[int]bool)
 			for _, column := range table.Columns {
-				exprs = append(exprs, column.Default)
+				deferrable[len(exprs)], deferrable[len(exprs)+1] = true, true
+				exprs = append(exprs, column.Default, column.OnUpdate)
 			}
 			for _, check := range table.CheckConstraints {
 				exprs = append(exprs, check.Expression)
 			}
-			for _, expr := range exprs {
+			for i, expr := range exprs {
 				for _, sequence := range usedSequences(expr) {
 					if owner, ok := identityOwners[sequence]; ok && owner != id {
 						graph.AddEdge(owner, id)
@@ -573,7 +597,7 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 				for _, call := range expressionCalls(expr) {
 					called, ambiguous := calledOverloads(call, functionsByName)
 					for _, functionID := range called {
-						if ambiguous {
+						if ambiguous || deferrable[i] {
 							graph.AddSoftEdge(functionID, id)
 						} else {
 							graph.AddEdge(functionID, id)
@@ -809,18 +833,39 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema string, table *m
 	}
 	for _, column := range columns {
 		sep()
-		// A default calling an identity's sequence that its table, or this
-		// one, has not created yet is set once every table exists.
-		if slices.ContainsFunc(usedSequences(column.Default), func(name string) bool {
-			s, n, _ := strings.Cut(name, ".")
-			return r.identityNames[name] && !r.sequences[s+"\x00"+n]
-		}) {
-			*r.deferred = append(*r.deferred, deferredDefault{schema: schema, table: table.Name, column: column.Name,
-				sql: fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s SET DEFAULT %s", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(column.Name), defaultExpression(column.Default))})
-			column = proto.CloneOf(column)
-			column.Default = ""
+		// A default or ON UPDATE calling an identity's sequence or a routine
+		// not created yet, as in a cycle through the table's own identity,
+		// is set once every object exists.
+		pending := func(expr string) bool {
+			return slices.ContainsFunc(usedSequences(expr), func(name string) bool {
+				id, ok := r.identityNames[name]
+				return ok && !r.sequences[id[0]+"\x00"+id[1]]
+			}) || slices.ContainsFunc(expressionCalls(expr), func(call routineCall) bool {
+				called, _ := calledOverloads(call, r.routinesByName)
+				return slices.ContainsFunc(called, func(id string) bool { return r.pendingRoutines[id] })
+			})
 		}
-		r.writeColumnDefinition(buf, schema, table.Name, column)
+		for _, clause := range []struct {
+			text *string
+			set  string
+		}{{&column.Default, "SET DEFAULT"}, {&column.OnUpdate, "SET ON UPDATE"}} {
+			if *clause.text == "" || !pending(*clause.text) {
+				continue
+			}
+			*r.deferred = append(*r.deferred, deferredDefault{schema: schema, table: table.Name, column: column.Name,
+				sql: fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s %s %s", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(column.Name), clause.set, defaultExpression(*clause.text))})
+		}
+		written := column
+		if column.Default != "" && pending(column.Default) || column.OnUpdate != "" && pending(column.OnUpdate) {
+			written = proto.CloneOf(column)
+			if pending(column.Default) {
+				written.Default = ""
+			}
+			if pending(column.OnUpdate) {
+				written.OnUpdate = ""
+			}
+		}
+		r.writeColumnDefinition(buf, schema, table.Name, written)
 	}
 	if primary != nil {
 		sep()
@@ -961,7 +1006,10 @@ func (r renderer) query(definition string) string {
 	return relationQuery(definition, r.database)
 }
 
-func (r renderer) writeFunction(buf *strings.Builder, _ string, function *metadatapb.FunctionMetadata) {
+func (r renderer) writeFunction(buf *strings.Builder, schema string, function *metadatapb.FunctionMetadata) {
+	if r.pendingRoutines != nil {
+		delete(r.pendingRoutines, getObjectID(schema, metadataFuncIdentity(function)))
+	}
 	definition := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(function.Definition), ";"))
 	if r.database != "" {
 		definition = routineDefinition(definition, r.database)

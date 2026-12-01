@@ -1498,11 +1498,13 @@ func (d *differ) diffViews() {
 // sequences a query calls: a table dropped takes its sequence along, so the
 // query goes first.
 func (d *differ) identityOwners(query string) []string {
+	called := sequenceCalls(query)
 	var owners []string
-	for _, name := range sequenceCalls(query) {
-		schema, sequence, _ := strings.Cut(name, ".")
-		if s := findSequence(d.from.byName[schema], sequence); s != nil && isIdentitySequence(d.from.byName[schema], s) {
-			owners = append(owners, getObjectID(schema, s.OwnerTable))
+	for _, schema := range d.from.schemas {
+		for _, sequence := range schema.Sequences {
+			if slices.Contains(called, schema.Name+"."+sequence.Name) && isIdentitySequence(schema, sequence) {
+				owners = append(owners, getObjectID(schema.Name, sequence.OwnerTable))
+			}
 		}
 	}
 	return owners
@@ -1908,10 +1910,12 @@ func (d *differ) createObjects() {
 		}
 		schemas = append(schemas, subset)
 	}
+	r.awaitRoutines(schemas)
 	for _, object := range orderObjects(schemas) {
 		var buf strings.Builder
 		switch {
 		case object.function != nil:
+			delete(r.pendingRoutines, getObjectID(object.schema, metadataFuncIdentity(object.function)))
 			typ := OpCreateFunction
 			definition := r.routine(object.function)
 			switch {

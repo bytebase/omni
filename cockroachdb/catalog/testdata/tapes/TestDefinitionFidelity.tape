@@ -7824,6 +7824,9 @@
 | ALTER SEQUENCE fid_ident.swap_tmp RENAME TO fid_ident.swap_b_seq;
 < ok 0 -
 > exec
+| CREATE TABLE fid_ident.a_on_update (id INT8 PRIMARY KEY, n INT8 ON UPDATE nextval('fid_ident.tickets_id_seq'));
+< ok 0 -
+> exec
 | CREATE TABLE fid_ident.keyless (a INT8, b STRING, FAMILY (a), FAMILY (b));
 < ok 0 -
 > exec
@@ -7957,6 +7960,66 @@
 < column "generation_expression" "TEXT"
 < column "attgenerated" "CHAR"
 < column "attidentity" "CHAR"
+< row
+: string
+| fid_ident
+: string
+| a_on_update
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_ident
+: string
+| a_on_update
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | fid_ident
@@ -8702,6 +8765,17 @@
 : string
 | fid_ident
 : string
+| a_on_update
+: string
+| CREATE TABLE fid_ident.a_on_update (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL ON UPDATE nextval('fid_ident.tickets_id_seq'::REGCLASS),
+| 	CONSTRAINT a_on_update_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_ident
+: string
 | key_alone
 : string
 | CREATE TABLE fid_ident.key_alone (
@@ -8794,6 +8868,20 @@
 < column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
+< row
+: string
+| fid_ident
+: string
+| a_on_update
+: string
+| a_on_update_pkey
+: string
+| CREATE UNIQUE INDEX a_on_update_pkey ON omni_testdefinitionfidelity.fid_ident.a_on_update USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX a_on_update_pkey ON fid_ident.a_on_update (id ASC)
+: string
+| PRIMARY KEY
+: null
 < row
 : string
 | fid_ident
@@ -8986,6 +9074,14 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "options" "TEXT"
+< row
+: string
+| fid_ident
+: string
+| a_on_update
+: int64 0
+: null
+: null
 < row
 : string
 | fid_ident
@@ -9450,6 +9546,13 @@
 | ALTER SEQUENCE "fid_ident"."tickets_seat_seq" RENAME TO "fid_ident"."seat_numbers";
 < ok 0 -
 > exec
+| CREATE TABLE "fid_ident"."a_on_update" (
+|     "id" bigint NOT NULL,
+|     "n" bigint ON UPDATE nextval('fid_ident.tickets_id_seq'::REGCLASS),
+|     CONSTRAINT "a_on_update_pkey" PRIMARY KEY (id ASC)
+| );
+< ok 0 -
+> exec
 | CREATE TABLE "fid_ident"."a_uses" (
 |     "id" bigint DEFAULT nextval('fid_ident.tickets_id_seq'::REGCLASS) NOT NULL,
 |     "seat" bigint DEFAULT nextval('fid_ident.seat_numbers'::REGCLASS),
@@ -9572,6 +9675,66 @@
 < column "generation_expression" "TEXT"
 < column "attgenerated" "CHAR"
 < column "attidentity" "CHAR"
+< row
+: string
+| fid_ident
+: string
+| a_on_update
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_ident
+: string
+| a_on_update
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | fid_ident
@@ -10317,6 +10480,17 @@
 : string
 | fid_ident
 : string
+| a_on_update
+: string
+| CREATE TABLE fid_ident.a_on_update (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL ON UPDATE nextval('fid_ident.tickets_id_seq'::REGCLASS),
+| 	CONSTRAINT a_on_update_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_ident
+: string
 | key_alone
 : string
 | CREATE TABLE fid_ident.key_alone (
@@ -10409,6 +10583,20 @@
 < column "create_statement" "TEXT"
 < column "constraint_type" "TEXT"
 < column "comment" "TEXT"
+< row
+: string
+| fid_ident
+: string
+| a_on_update
+: string
+| a_on_update_pkey
+: string
+| CREATE UNIQUE INDEX a_on_update_pkey ON omni_testdefinitionfidelity.fid_ident.a_on_update USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX a_on_update_pkey ON fid_ident.a_on_update (id ASC)
+: string
+| PRIMARY KEY
+: null
 < row
 : string
 | fid_ident
@@ -10601,6 +10789,14 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "options" "TEXT"
+< row
+: string
+| fid_ident
+: string
+| a_on_update
+: int64 0
+: null
+: null
 < row
 : string
 | fid_ident
