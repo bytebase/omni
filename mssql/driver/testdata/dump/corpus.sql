@@ -127,6 +127,9 @@ GO
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'dump''s objects', @level0type = N'SCHEMA', @level0name = N'dump';
 GO
 
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'the default schema', @level0type = N'SCHEMA', @level0name = N'dbo';
+GO
+
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'parent key', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'PK_parents';
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'unique name', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'UQ_parents_name';
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'no debt', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'CK_parents_balance';

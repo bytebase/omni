@@ -350,7 +350,7 @@ ok	1767	engine	one_table@missing	issue:BYT-10538	CREATE TABLE a (a INT CONSTRAIN
 ok	8148	engine	one_table@missing	issue:BYT-10538	CREATE TABLE a (a INT FOREIGN KEY REFERENCES b (a) FOREIGN KEY REFERENCES c (a));
 ok	8148	engine	one_table@missing	issue:BYT-10538	CREATE TABLE a (a INT REFERENCES b (a) FOREIGN KEY REFERENCES c (a));
 4902	4902	engine	one_table@missing	issue:BYT-10538	ALTER TABLE a ADD b INT FOREIGN KEY (b) REFERENCES c;
-ok	ok:ab728c5b708c	engine	one_table@missing	issue:BYT-10538	CREATE TABLE a (a INT, CONSTRAINT df CHECK (a > 0));
+ok:ab728c5b708c	ok:ab728c5b708c	engine	one_table@missing	issue:BYT-10538	CREATE TABLE a (a INT, CONSTRAINT df CHECK (a > 0));
 ok:5d3285e9178d	ok:5d3285e9178d	engine	one_table@missing	issue:BYT-10538	CREATE PROCEDURE p @h UNIQUEIDENTIFIER AS BEGIN END CONVERSATION @h END
 ok	10791	engine	one_table@missing	issue:BYT-10538	CREATE TABLE a (a INT, INDEX ix_a HASH (a) WITH (BUCKET_COUNT = 8));
 ok	1911	engine	one_table@missing	issue:BYT-10538	CREATE TABLE a (a INT INDEX ix_a (a) INCLUDE (b));
@@ -381,10 +381,10 @@ ok	10791	engine	one_table@missing	issue:BYT-10538	CREATE TABLE a (a INT INDEX ix
 8168	8168	engine	one_table@missing	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	one_table@missing	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	one_table@missing	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:a5af3dd4bd18	engine	one_table@missing	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:f70fb10e4178	engine	one_table@missing	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:a5af3dd4bd18	engine	one_table@missing	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:05842bb4d524	engine	one_table@missing	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:a5af3dd4bd18	ok:a5af3dd4bd18	engine	one_table@missing	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:f70fb10e4178	ok:f70fb10e4178	engine	one_table@missing	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:a5af3dd4bd18	ok:a5af3dd4bd18	engine	one_table@missing	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:05842bb4d524	ok:05842bb4d524	engine	one_table@missing	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 4902	4902	engine	one_table@missing	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 4902	4902	engine	one_table@missing	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 208	208	engine	one_table@missing	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
@@ -788,10 +788,10 @@ ok:730f4651e371	ok:730f4651e371	engine	one_table@table	issue:BYT-10538	CREATE PR
 8168	8168	engine	one_table@table	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	one_table@table	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	one_table@table	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:7a6146b967e6	engine	one_table@table	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:5e5fcce89b3c	engine	one_table@table	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:7a6146b967e6	engine	one_table@table	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:8c99019540ec	engine	one_table@table	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:7a6146b967e6	ok:7a6146b967e6	engine	one_table@table	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:5e5fcce89b3c	ok:5e5fcce89b3c	engine	one_table@table	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:7a6146b967e6	ok:7a6146b967e6	engine	one_table@table	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:8c99019540ec	ok:8c99019540ec	engine	one_table@table	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 ok	207	engine	one_table@table	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 ok	207	engine	one_table@table	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 1911	207	engine	one_table@table	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
@@ -1195,12 +1195,12 @@ ok:5a3c7b96933c	ok:5a3c7b96933c	engine	one_table@column	issue:BYT-10538	CREATE P
 8168	8168	engine	one_table@column	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	one_table@column	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	one_table@column	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:531e11abb7df	engine	one_table@column	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:2be1975ee3f4	engine	one_table@column	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:531e11abb7df	engine	one_table@column	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:5ca443a943a0	engine	one_table@column	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
-ok	ok:2c56056a32e6	engine	one_table@column	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
-ok	ok:6f7c156e4a5b	engine	one_table@column	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
+ok:531e11abb7df	ok:531e11abb7df	engine	one_table@column	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:2be1975ee3f4	ok:2be1975ee3f4	engine	one_table@column	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:531e11abb7df	ok:531e11abb7df	engine	one_table@column	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:5ca443a943a0	ok:5ca443a943a0	engine	one_table@column	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:2c56056a32e6	ok:2c56056a32e6	engine	one_table@column	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
+ok:6f7c156e4a5b	ok:6f7c156e4a5b	engine	one_table@column	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 ok	ok:9e62fdb8391b	engine	one_table@column	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
 ok	ok:7b6cd725b87c	engine	one_table@column	suite:search-condition	CREATE INDEX i ON a (a) WHERE a IS NULL
 ok	ok:9e62fdb8391b	engine	one_table@column	suite:search-condition	CREATE INDEX i ON a (a) WHERE a IN (1)
@@ -1602,12 +1602,12 @@ ok:4188ae53864e	ok:4188ae53864e	engine	one_table@index	issue:BYT-10538	CREATE PR
 8168	8168	engine	one_table@index	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	one_table@index	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	one_table@index	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:587b29c7993f	engine	one_table@index	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:b7437ef3f085	engine	one_table@index	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:587b29c7993f	engine	one_table@index	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:be11fdbbbca7	engine	one_table@index	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
-ok	ok:aca2ad0bb500	engine	one_table@index	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
-ok	ok:e80870bcb470	engine	one_table@index	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
+ok:587b29c7993f	ok:587b29c7993f	engine	one_table@index	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:b7437ef3f085	ok:b7437ef3f085	engine	one_table@index	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:587b29c7993f	ok:587b29c7993f	engine	one_table@index	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:be11fdbbbca7	ok:be11fdbbbca7	engine	one_table@index	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:aca2ad0bb500	ok:aca2ad0bb500	engine	one_table@index	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
+ok:e80870bcb470	ok:e80870bcb470	engine	one_table@index	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 ok	ok:0c65539824f3	engine	one_table@index	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
 ok	ok:f7459222436c	engine	one_table@index	suite:search-condition	CREATE INDEX i ON a (a) WHERE a IS NULL
 ok	ok:0c65539824f3	engine	one_table@index	suite:search-condition	CREATE INDEX i ON a (a) WHERE a IN (1)
@@ -2009,10 +2009,10 @@ ok:7587435d20b6	ok:7587435d20b6	engine	objects@view	issue:BYT-10538	CREATE PROCE
 8168	8168	engine	objects@view	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	objects@view	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	objects@view	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:bad0bc7d0f40	engine	objects@view	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:e9dbdaed1114	engine	objects@view	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:bad0bc7d0f40	engine	objects@view	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:9b84f16957c3	engine	objects@view	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:bad0bc7d0f40	ok:bad0bc7d0f40	engine	objects@view	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:e9dbdaed1114	ok:e9dbdaed1114	engine	objects@view	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:bad0bc7d0f40	ok:bad0bc7d0f40	engine	objects@view	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:9b84f16957c3	ok:9b84f16957c3	engine	objects@view	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 4909	4909	engine	objects@view	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 4909	4909	engine	objects@view	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 10610	10610	engine	objects@view	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
@@ -2416,12 +2416,12 @@ ok:1f440221322f	ok:1f440221322f	engine	objects@fk	issue:BYT-10538	ALTER TABLE a 
 8168	8168	engine	objects@fk	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	objects@fk	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	objects@fk	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:f6856ad68445	engine	objects@fk	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:ef1ba0ac1b3b	engine	objects@fk	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:f6856ad68445	engine	objects@fk	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:18acb5321e34	engine	objects@fk	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
-ok	ok:777a02e6e49b	engine	objects@fk	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
-ok	ok:b590e72e348e	engine	objects@fk	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
+ok:f6856ad68445	ok:f6856ad68445	engine	objects@fk	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:ef1ba0ac1b3b	ok:ef1ba0ac1b3b	engine	objects@fk	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:f6856ad68445	ok:f6856ad68445	engine	objects@fk	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:18acb5321e34	ok:18acb5321e34	engine	objects@fk	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:777a02e6e49b	ok:777a02e6e49b	engine	objects@fk	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
+ok:b590e72e348e	ok:b590e72e348e	engine	objects@fk	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 ok	ok:3b62ac82a2aa	engine	objects@fk	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
 ok	ok:16b2f278c03f	engine	objects@fk	suite:search-condition	CREATE INDEX i ON a (a) WHERE a IS NULL
 ok	ok:3b62ac82a2aa	engine	objects@fk	suite:search-condition	CREATE INDEX i ON a (a) WHERE a IN (1)
@@ -2823,10 +2823,10 @@ ok:2ea4d31c8efa	ok:2ea4d31c8efa	engine	objects@schema	issue:BYT-10538	CREATE PRO
 8168	8168	engine	objects@schema	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	objects@schema	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	objects@schema	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:3f956e2956ff	engine	objects@schema	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:423b56ed108c	engine	objects@schema	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:3f956e2956ff	engine	objects@schema	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:27b557892471	engine	objects@schema	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:3f956e2956ff	ok:3f956e2956ff	engine	objects@schema	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:423b56ed108c	ok:423b56ed108c	engine	objects@schema	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:3f956e2956ff	ok:3f956e2956ff	engine	objects@schema	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:27b557892471	ok:27b557892471	engine	objects@schema	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 ok	207	engine	objects@schema	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 ok	207	engine	objects@schema	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 1911	207	engine	objects@schema	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
@@ -3230,10 +3230,10 @@ ok:256e3a7a886a	ok:256e3a7a886a	engine	objects@sequence	issue:BYT-10538	CREATE P
 8168	8168	engine	objects@sequence	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	objects@sequence	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	objects@sequence	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:cf9185066920	engine	objects@sequence	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:69b6c7b6c69d	engine	objects@sequence	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:cf9185066920	engine	objects@sequence	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:5466a425aab3	engine	objects@sequence	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:cf9185066920	ok:cf9185066920	engine	objects@sequence	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:69b6c7b6c69d	ok:69b6c7b6c69d	engine	objects@sequence	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:cf9185066920	ok:cf9185066920	engine	objects@sequence	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:5466a425aab3	ok:5466a425aab3	engine	objects@sequence	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 4909	4909	engine	objects@sequence	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 4909	4909	engine	objects@sequence	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 208	208	engine	objects@sequence	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
@@ -3637,10 +3637,10 @@ ok:82bd413c8066	ok:82bd413c8066	engine	objects@synonym	issue:BYT-10538	CREATE PR
 8168	8168	engine	objects@synonym	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	objects@synonym	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	objects@synonym	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:a2760e779e8f	engine	objects@synonym	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:28650b70bb8a	engine	objects@synonym	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:a2760e779e8f	engine	objects@synonym	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:a84d6a45cbbc	engine	objects@synonym	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:a2760e779e8f	ok:a2760e779e8f	engine	objects@synonym	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:28650b70bb8a	ok:28650b70bb8a	engine	objects@synonym	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:a2760e779e8f	ok:a2760e779e8f	engine	objects@synonym	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:a84d6a45cbbc	ok:a84d6a45cbbc	engine	objects@synonym	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 4909	4909	engine	objects@synonym	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 4909	4909	engine	objects@synonym	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 208	208	engine	objects@synonym	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
@@ -4044,10 +4044,10 @@ ok:23074fe32789	ok:23074fe32789	engine	objects@procedure	issue:BYT-10538	CREATE 
 8168	8168	engine	objects@procedure	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	objects@procedure	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	objects@procedure	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:96b031bd37d3	engine	objects@procedure	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:81e843fd3851	engine	objects@procedure	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:96b031bd37d3	engine	objects@procedure	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:cba6b831387b	engine	objects@procedure	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:96b031bd37d3	ok:96b031bd37d3	engine	objects@procedure	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:81e843fd3851	ok:81e843fd3851	engine	objects@procedure	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:96b031bd37d3	ok:96b031bd37d3	engine	objects@procedure	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:cba6b831387b	ok:cba6b831387b	engine	objects@procedure	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 4909	4909	engine	objects@procedure	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 4909	4909	engine	objects@procedure	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 208	208	engine	objects@procedure	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
@@ -4451,10 +4451,10 @@ ok:6893604530d9	ok:6893604530d9	engine	objects@function	issue:BYT-10538	CREATE P
 8168	8168	engine	objects@function	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	objects@function	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	objects@function	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:e7902b57d5b0	engine	objects@function	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:233a0028890c	engine	objects@function	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:e7902b57d5b0	engine	objects@function	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:e5ce0a09158a	engine	objects@function	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:e7902b57d5b0	ok:e7902b57d5b0	engine	objects@function	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:233a0028890c	ok:233a0028890c	engine	objects@function	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:e7902b57d5b0	ok:e7902b57d5b0	engine	objects@function	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:e5ce0a09158a	ok:e5ce0a09158a	engine	objects@function	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 4909	4909	engine	objects@function	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 4909	4909	engine	objects@function	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 208	208	engine	objects@function	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1
@@ -4858,10 +4858,10 @@ ok:a35aff99dd83	ok:a35aff99dd83	engine	objects@trigger	issue:BYT-10538	CREATE PR
 8168	8168	engine	objects@trigger	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, INDEX ix_x (a);
 8168	8168	engine	objects@trigger	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x INDEX ix_x;
 8168	8168	engine	objects@trigger	issue:BYT-10538	ALTER TABLE a ADD x INT INDEX ix_x, CONSTRAINT ix_x UNIQUE (x);
-ok	ok:dadf64f9f5b3	engine	objects@trigger	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
-ok	ok:ec8106eb227e	engine	objects@trigger	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
-ok	ok:dadf64f9f5b3	engine	objects@trigger	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
-ok	ok:a5f1c2c9fc16	engine	objects@trigger	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
+ok:dadf64f9f5b3	ok:dadf64f9f5b3	engine	objects@trigger	suite:search-condition	CREATE TABLE b (a INT CHECK (a = 1))
+ok:ec8106eb227e	ok:ec8106eb227e	engine	objects@trigger	suite:search-condition	CREATE TABLE b (a INT CHECK (a IS NOT NULL))
+ok:dadf64f9f5b3	ok:dadf64f9f5b3	engine	objects@trigger	suite:search-condition	CREATE TABLE b (a INT, CHECK (a IN (1)))
+ok:a5f1c2c9fc16	ok:a5f1c2c9fc16	engine	objects@trigger	suite:search-condition	CREATE TABLE b (a INT, CONSTRAINT c CHECK (a BETWEEN 1 AND 2 AND a LIKE 1))
 4909	4909	engine	objects@trigger	suite:search-condition	ALTER TABLE a ADD CHECK (a > 0)
 4909	4909	engine	objects@trigger	suite:search-condition	ALTER TABLE a ADD CONSTRAINT c CHECK ((a <> 0))
 208	208	engine	objects@trigger	suite:search-condition	CREATE INDEX i ON a (a) WHERE a = 1

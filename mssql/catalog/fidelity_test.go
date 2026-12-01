@@ -899,6 +899,48 @@ GO
 	require.True(t, diff.IsEmpty(), "unexpected diff against live SQL Server snapshot: %s", catalog.GenerateMigration(from, to, diff).SQL())
 }
 
+// TestWrittenExpressionFidelity diffs CHECK constraints, defaults and computed
+// columns written the way people write them against the text SQL Server stores
+// for them, which brackets names, parenthesizes operands and rewrites BETWEEN,
+// IN, NOT LIKE, CAST, IIF and the niladic functions.
+func TestWrittenExpressionFidelity(t *testing.T) {
+	db := testcontainer.Open(t)
+	ctx := context.Background()
+	ddl := `CREATE SCHEMA [fid_expr];
+GO
+CREATE TABLE [fid_expr].[t] (
+    [a] INT NULL,
+    [b] VARCHAR(10) NULL,
+    [d] DATETIME NULL CONSTRAINT [DF_t_d] DEFAULT CURRENT_TIMESTAMP,
+    [who] SYSNAME NULL CONSTRAINT [DF_t_who] DEFAULT SYSTEM_USER,
+    [flag] BIT NULL CONSTRAINT [DF_t_flag] DEFAULT CAST(0 AS bit),
+    [n] INT NULL CONSTRAINT [DF_t_n] DEFAULT (1 + 2) * -3,
+    [twice] AS a * 2,
+    CONSTRAINT [ck_gt] CHECK (a > 0),
+    CONSTRAINT [ck_between] CHECK (a NOT BETWEEN 100 AND 200),
+    CONSTRAINT [ck_in] CHECK (b IN ('x', 'y', 'z')),
+    CONSTRAINT [ck_like] CHECK (b NOT LIKE '%[0-9]%' AND len(b) > 0),
+    CONSTRAINT [ck_cast] CHECK (CAST(a AS bigint) - -1 < 2147483647),
+    CONSTRAINT [ck_iif] CHECK (IIF(a > +1, 1, 0) = 1 OR a IS NULL),
+    CONSTRAINT [ck_collate] CHECK (UPPER(b) = b COLLATE Latin1_General_CS_AS)
+);
+GO
+`
+	execScript(t, db, ddl)
+	stored, err := driver.SyncDatabase(ctx, db, testcontainer.Database(t))
+	require.NoError(t, err)
+
+	from := catalog.New()
+	require.NoError(t, from.LoadMetadata(ctx, filterTo(stored, &metadata.DatabaseSchemaMetadata{
+		Schemas: []*metadata.SchemaMetadata{{Name: "fid_expr"}},
+	})))
+	to, err := catalog.LoadSQL(ddl)
+	require.NoError(t, err)
+
+	diff := catalog.Diff(from, to)
+	require.True(t, diff.IsEmpty(), "unexpected diff against live SQL Server snapshot: %s", catalog.GenerateMigration(from, to, diff).SQL())
+}
+
 // TestOmittedCollationFidelity migrates a synced table to a desired state
 // written as SQL text, where a column without COLLATE takes the database's
 // default. The synced database's collation decides which columns change: one

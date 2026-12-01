@@ -114,8 +114,28 @@ func TestQuerySpanPseudoColumns(t *testing.T) {
 		}, span.Results[0].SourceColumns)
 	})
 
-	t.Run("rowguid_stays_fail_closed", func(t *testing.T) {
-		_, err := newExtractorSession("db").resolve("SELECT $ROWGUID FROM t")
-		require.Error(t, err)
+	t.Run("rowguid_names_rowguidcol", func(t *testing.T) {
+		guidSrc := ColumnResource{Database: "db", Schema: "dbo", Table: "guid_t", Column: "guid"}
+		for _, sql := range []string{
+			"SELECT $ROWGUID FROM guid_t",
+			"SELECT ROWGUIDCOL FROM guid_t",
+			"SELECT g.$ROWGUID FROM guid_t AS g JOIN t ON t.a = g.id",
+		} {
+			span, err := newExtractorSession("db").resolve(sql)
+			require.NoError(t, err, sql)
+			require.Len(t, span.Results, 1)
+			require.Equal(t, "guid", span.Results[0].Name, sql)
+			require.Equal(t, ColumnSet{guidSrc: true}, span.Results[0].SourceColumns, sql)
+		}
+		span, err := newExtractorSession("db").resolve("SELECT id FROM guid_t WHERE $ROWGUID IS NOT NULL")
+		require.NoError(t, err)
+		require.Equal(t, ColumnSet{guidSrc: true}, span.PredicateColumns)
+	})
+
+	t.Run("rowguid_without_rowguidcol_errors", func(t *testing.T) {
+		_, err := newExtractorSession("db").resolve("SELECT $ROWGUID FROM ident_t")
+		require.ErrorContains(t, err, "no ROWGUIDCOL column")
+		_, err = newExtractorSession("db").resolve("SELECT $ROWGUID FROM guid_t AS a, guid_t AS b")
+		require.ErrorContains(t, err, "ambiguous")
 	})
 }

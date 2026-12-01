@@ -58,6 +58,7 @@
 | CREATE TABLE hr.departments (id int, name nvarchar(50))
 | CREATE TABLE hr.customers (id int, nickname nvarchar(20))
 | CREATE TABLE dbo.tickets (ticket_no int IDENTITY(1, 1), subject nvarchar(50))
+| CREATE TABLE dbo.devices (id int, device_guid uniqueidentifier ROWGUIDCOL)
 |
 < ok 0 -
 > exec
@@ -109,7 +110,7 @@
 : string
 | shop
 > query
-| SELECT s.name, o.name, o.type, c.name, m.definition, c.is_identity
+| SELECT s.name, o.name, o.type, c.name, m.definition, c.is_identity, c.is_rowguidcol
 | FROM [archive].sys.schemas AS s
 | LEFT JOIN [archive].sys.objects AS o ON o.schema_id = s.schema_id AND o.type IN ('U', 'V') AND o.is_ms_shipped = 0
 | LEFT JOIN [archive].sys.columns AS c ON c.object_id = o.object_id
@@ -123,6 +124,7 @@
 < column "name" "NVARCHAR"
 < column "definition" "NVARCHAR"
 < column "is_identity" "BIT"
+< column "is_rowguidcol" "BIT"
 < row
 : string
 | dbo
@@ -133,6 +135,7 @@
 : string
 | id
 : null
+: bool false
 : bool false
 < row
 : string
@@ -145,6 +148,7 @@
 | customer_id
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -155,6 +159,7 @@
 : string
 | amount
 : null
+: bool false
 : bool false
 < row
 : string
@@ -170,6 +175,7 @@
 | CREATE VIEW dbo.recent AS SELECT o.id, o.amount FROM dbo.old_orders AS o WHERE o.id > 100
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -183,6 +189,7 @@
 |
 | CREATE VIEW dbo.recent AS SELECT o.id, o.amount FROM dbo.old_orders AS o WHERE o.id > 100
 |
+: bool false
 : bool false
 > exec
 | USE [archive]
@@ -208,7 +215,7 @@
 | USE [omni_TestQuerySpanFidelity]
 < ok 0 -
 > query
-| SELECT s.name, o.name, o.type, c.name, m.definition, c.is_identity
+| SELECT s.name, o.name, o.type, c.name, m.definition, c.is_identity, c.is_rowguidcol
 | FROM [shop].sys.schemas AS s
 | LEFT JOIN [shop].sys.objects AS o ON o.schema_id = s.schema_id AND o.type IN ('U', 'V') AND o.is_ms_shipped = 0
 | LEFT JOIN [shop].sys.columns AS c ON c.object_id = o.object_id
@@ -222,6 +229,7 @@
 < column "name" "NVARCHAR"
 < column "definition" "NVARCHAR"
 < column "is_identity" "BIT"
+< column "is_rowguidcol" "BIT"
 < row
 : string
 | dbo
@@ -236,6 +244,7 @@
 | CREATE VIEW dbo.all_people AS SELECT c.name FROM dbo.customers AS c UNION ALL SELECT e.name FROM hr.employees AS e
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -249,6 +258,7 @@
 |
 | CREATE VIEW dbo.archived AS SELECT o.id, o.amount FROM archive.dbo.old_orders AS o
 |
+: bool false
 : bool false
 < row
 : string
@@ -264,6 +274,7 @@
 | CREATE VIEW dbo.archived AS SELECT o.id, o.amount FROM archive.dbo.old_orders AS o
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -277,6 +288,7 @@
 |
 | CREATE VIEW dbo.big_orders AS SELECT t.id, t.customer_name, t.gross FROM dbo.order_totals AS t WHERE t.gross > 100
 |
+: bool false
 : bool false
 < row
 : string
@@ -292,6 +304,7 @@
 | CREATE VIEW dbo.big_orders AS SELECT t.id, t.customer_name, t.gross FROM dbo.order_totals AS t WHERE t.gross > 100
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -306,6 +319,7 @@
 | CREATE VIEW dbo.big_orders AS SELECT t.id, t.customer_name, t.gross FROM dbo.order_totals AS t WHERE t.gross > 100
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -317,6 +331,7 @@
 | id
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -327,6 +342,7 @@
 : string
 | name
 : null
+: bool false
 : bool false
 < row
 : string
@@ -339,6 +355,7 @@
 | email
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -350,6 +367,31 @@
 | region
 : null
 : bool false
+: bool false
+< row
+: string
+| dbo
+: string
+| devices
+: string
+| U 
+: string
+| id
+: null
+: bool false
+: bool false
+< row
+: string
+| dbo
+: string
+| devices
+: string
+| U 
+: string
+| device_guid
+: null
+: bool false
+: bool true
 < row
 : string
 | dbo
@@ -360,6 +402,7 @@
 : string
 | Id
 : null
+: bool false
 : bool false
 < row
 : string
@@ -372,6 +415,7 @@
 | CamelName
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -382,6 +426,7 @@
 : string
 | Order ID
 : null
+: bool false
 : bool false
 < row
 : string
@@ -394,6 +439,7 @@
 | Unit Price
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -404,6 +450,7 @@
 : string
 | Qty
 : null
+: bool false
 : bool false
 < row
 : string
@@ -416,6 +463,7 @@
 | order_id
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -426,6 +474,7 @@
 : string
 | line
 : null
+: bool false
 : bool false
 < row
 : string
@@ -438,6 +487,7 @@
 | product_id
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -449,6 +499,7 @@
 | qty
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -459,6 +510,7 @@
 : string
 | price
 : null
+: bool false
 : bool false
 < row
 : string
@@ -474,6 +526,7 @@
 | CREATE VIEW dbo.order_totals AS SELECT o.id, o.customer_id, o.amount * 1.1 AS gross, c.name AS customer_name FROM dbo.orders AS o JOIN dbo.customers AS c ON c.id = o.customer_id
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -487,6 +540,7 @@
 |
 | CREATE VIEW dbo.order_totals AS SELECT o.id, o.customer_id, o.amount * 1.1 AS gross, c.name AS customer_name FROM dbo.orders AS o JOIN dbo.customers AS c ON c.id = o.customer_id
 |
+: bool false
 : bool false
 < row
 : string
@@ -502,6 +556,7 @@
 | CREATE VIEW dbo.order_totals AS SELECT o.id, o.customer_id, o.amount * 1.1 AS gross, c.name AS customer_name FROM dbo.orders AS o JOIN dbo.customers AS c ON c.id = o.customer_id
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -516,6 +571,7 @@
 | CREATE VIEW dbo.order_totals AS SELECT o.id, o.customer_id, o.amount * 1.1 AS gross, c.name AS customer_name FROM dbo.orders AS o JOIN dbo.customers AS c ON c.id = o.customer_id
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -526,6 +582,7 @@
 : string
 | id
 : null
+: bool false
 : bool false
 < row
 : string
@@ -538,6 +595,7 @@
 | customer_id
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -548,6 +606,7 @@
 : string
 | amount
 : null
+: bool false
 : bool false
 < row
 : string
@@ -560,6 +619,7 @@
 | status
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -570,6 +630,7 @@
 : string
 | created
 : null
+: bool false
 : bool false
 < row
 : string
@@ -582,6 +643,7 @@
 | id
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -593,6 +655,7 @@
 | name
 : null
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -603,6 +666,7 @@
 : string
 | category
 : null
+: bool false
 : bool false
 < row
 : string
@@ -615,6 +679,7 @@
 | ticket_no
 : null
 : bool true
+: bool false
 < row
 : string
 | dbo
@@ -625,6 +690,7 @@
 : string
 | subject
 : null
+: bool false
 : bool false
 < row
 : string
@@ -640,6 +706,7 @@
 | CREATE VIEW dbo.v_products AS SELECT * FROM dbo.products
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -654,6 +721,7 @@
 | CREATE VIEW dbo.v_products AS SELECT * FROM dbo.products
 |
 : bool false
+: bool false
 < row
 : string
 | dbo
@@ -667,6 +735,7 @@
 |
 | CREATE VIEW dbo.v_products AS SELECT * FROM dbo.products
 |
+: bool false
 : bool false
 < row
 : string
@@ -682,6 +751,7 @@
 | CREATE VIEW dbo.[Vip Names] AS SELECT c.name AS VipName FROM dbo.customers AS c WHERE c.region = 'vip'
 |
 : bool false
+: bool false
 < row
 : string
 | hr
@@ -692,6 +762,7 @@
 : string
 | id
 : null
+: bool false
 : bool false
 < row
 : string
@@ -704,6 +775,7 @@
 | nickname
 : null
 : bool false
+: bool false
 < row
 : string
 | hr
@@ -714,6 +786,7 @@
 : string
 | id
 : null
+: bool false
 : bool false
 < row
 : string
@@ -726,6 +799,7 @@
 | name
 : null
 : bool false
+: bool false
 < row
 : string
 | hr
@@ -737,6 +811,7 @@
 | id
 : null
 : bool false
+: bool false
 < row
 : string
 | hr
@@ -747,6 +822,7 @@
 : string
 | name
 : null
+: bool false
 : bool false
 < row
 : string
@@ -759,6 +835,7 @@
 | salary
 : null
 : bool false
+: bool false
 < row
 : string
 | hr
@@ -769,6 +846,7 @@
 : string
 | manager_id
 : null
+: bool false
 : bool false
 < row
 : string
@@ -781,6 +859,7 @@
 | dept_id
 : null
 : bool false
+: bool false
 < row
 : string
 | hr
@@ -791,6 +870,7 @@
 : string
 | ssn
 : null
+: bool false
 : bool false
 < row
 : string
@@ -806,6 +886,7 @@
 | CREATE VIEW hr.staff (staff_id, staff_name, dept) AS SELECT e.id, e.name, d.name FROM hr.employees AS e LEFT JOIN hr.departments AS d ON d.id = e.dept_id
 |
 : bool false
+: bool false
 < row
 : string
 | hr
@@ -820,6 +901,7 @@
 | CREATE VIEW hr.staff (staff_id, staff_name, dept) AS SELECT e.id, e.name, d.name FROM hr.employees AS e LEFT JOIN hr.departments AS d ON d.id = e.dept_id
 |
 : bool false
+: bool false
 < row
 : string
 | hr
@@ -833,6 +915,7 @@
 |
 | CREATE VIEW hr.staff (staff_id, staff_name, dept) AS SELECT e.id, e.name, d.name FROM hr.employees AS e LEFT JOIN hr.departments AS d ON d.id = e.dept_id
 |
+: bool false
 : bool false
 > exec
 | USE [shop]
@@ -10810,6 +10893,226 @@
 | dbo
 : string
 | tickets
+> exec
+| DROP PROCEDURE dbo.omni_span_probe
+< ok 0 -
+> exec
+| USE [omni_TestQuerySpanFidelity]
+< ok 0 -
+> exec
+| USE [shop]
+< ok 0 -
+> query
+| SELECT name, source_database, source_schema, source_table, source_column, error_number
+| FROM sys.dm_exec_describe_first_result_set(N'SELECT $ROWGUID, id FROM devices', NULL, 1)
+| WHERE ISNULL(is_hidden, 0) = 0
+| ORDER BY column_ordinal
+< result
+< column "name" "NVARCHAR"
+< column "source_database" "NVARCHAR"
+< column "source_schema" "NVARCHAR"
+< column "source_table" "NVARCHAR"
+< column "source_column" "NVARCHAR"
+< column "error_number" "INT"
+< row
+: string
+| device_guid
+: string
+| shop
+: string
+| dbo
+: string
+| devices
+: string
+| device_guid
+: null
+< row
+: string
+| id
+: string
+| shop
+: string
+| dbo
+: string
+| devices
+: string
+| id
+: null
+> exec
+| SET SHOWPLAN_XML ON
+< ok 0 -
+> query
+| SELECT $ROWGUID, id FROM devices
+< result
+< column "Microsoft SQL Server 2005 XML Showplan" "NVARCHAR"
+< row
+: string
+| <ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4305.5"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT $ROWGUID, id FROM devices" StatementId="1" StatementCompId="1" StatementType="SELECT" RetrievedFromCache="false" StatementSubTreeCost="0.0032831" StatementEstRows="1" SecurityPolicyApplied="false" StatementOptmLevel="TRIVIAL" QueryHash="0xF3D0459CF5433776" QueryPlanHash="0xD7115F10501604AB" CardinalityEstimationModelVersion="160"><StatementSetOptions QUOTED_IDENTIFIER="true" ARITHABORT="false" CONCAT_NULL_YIELDS_NULL="true" ANSI_NULLS="true" ANSI_PADDING="true" ANSI_WARNINGS="true" NUMERIC_ROUNDABORT="false"></StatementSetOptions><QueryPlan CachedPlanSize="16" CompileTime="0" CompileCPU="0" CompileMemory="0"><MemoryGrantInfo SerialRequiredMemory="0" SerialDesiredMemory="0" GrantedMemory="0" MaxUsedMemory="0"></MemoryGrantInfo><OptimizerHardwareDependentProperties EstimatedAvailableMemoryGrant="0" EstimatedPagesCached="0" EstimatedAvailableDegreeOfParallelism="0" MaxCompileMemory="0"></OptimizerHardwareDependentProperties><RelOp NodeId="0" PhysicalOp="Table Scan" LogicalOp="Table Scan" EstimateRows="1" EstimatedRowsRead="1" EstimateIO="0.0032035" EstimateCPU="7.96e-05" AvgRowSize="27" EstimatedTotalSubtreeCost="0.0032831" TableCardinality="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Column="id"></ColumnReference><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Column="device_guid"></ColumnReference></OutputList><TableScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore"><DefinedValues><DefinedValue><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Column="id"></ColumnReference></DefinedValue><DefinedValue><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Column="device_guid"></ColumnReference></DefinedValue></DefinedValues><Object Database="[shop]" Schema="[dbo]" Table="[devices]" IndexKind="Heap" Storage="RowStore"></Object></TableScan></RelOp></QueryPlan></StmtSimple></Statements></Batch></BatchSequence></ShowPlanXML>
+> exec
+| SET SHOWPLAN_XML OFF
+< ok 0 -
+> exec
+| CREATE PROCEDURE dbo.omni_span_probe AS
+| SELECT $ROWGUID, id FROM devices
+< ok 0 -
+> query
+| SELECT DISTINCT ISNULL(referenced_database_name, DB_NAME()),
+| 	OBJECT_SCHEMA_NAME(referenced_id, DB_ID(ISNULL(referenced_database_name, DB_NAME()))),
+| 	OBJECT_NAME(referenced_id, DB_ID(ISNULL(referenced_database_name, DB_NAME())))
+| FROM sys.dm_sql_referenced_entities(N'dbo.omni_span_probe', N'OBJECT')
+| WHERE referenced_minor_name IS NULL AND referenced_id IS NOT NULL
+< result
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| shop
+: string
+| dbo
+: string
+| devices
+> exec
+| DROP PROCEDURE dbo.omni_span_probe
+< ok 0 -
+> exec
+| USE [omni_TestQuerySpanFidelity]
+< ok 0 -
+> exec
+| USE [shop]
+< ok 0 -
+> query
+| SELECT name, source_database, source_schema, source_table, source_column, error_number
+| FROM sys.dm_exec_describe_first_result_set(N'SELECT d.ROWGUIDCOL FROM devices d JOIN tickets t ON t.ticket_no = d.id', NULL, 1)
+| WHERE ISNULL(is_hidden, 0) = 0
+| ORDER BY column_ordinal
+< result
+< column "name" "NVARCHAR"
+< column "source_database" "NVARCHAR"
+< column "source_schema" "NVARCHAR"
+< column "source_table" "NVARCHAR"
+< column "source_column" "NVARCHAR"
+< column "error_number" "INT"
+< row
+: string
+| device_guid
+: string
+| shop
+: string
+| dbo
+: string
+| devices
+: string
+| device_guid
+: null
+> exec
+| SET SHOWPLAN_XML ON
+< ok 0 -
+> query
+| SELECT d.ROWGUIDCOL FROM devices d JOIN tickets t ON t.ticket_no = d.id
+< result
+< column "Microsoft SQL Server 2005 XML Showplan" "NVARCHAR"
+< row
+: string
+| <ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4305.5"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT d.ROWGUIDCOL FROM devices d JOIN tickets t ON t.ticket_no = d.id" StatementId="1" StatementCompId="1" StatementType="SELECT" RetrievedFromCache="false" StatementSubTreeCost="0.0243408" StatementEstRows="1" SecurityPolicyApplied="false" StatementOptmLevel="FULL" QueryHash="0xB0C4C594713E5554" QueryPlanHash="0x7D35872B579BC11B" StatementOptmEarlyAbortReason="GoodEnoughPlanFound" CardinalityEstimationModelVersion="160"><StatementSetOptions QUOTED_IDENTIFIER="true" ARITHABORT="false" CONCAT_NULL_YIELDS_NULL="true" ANSI_NULLS="true" ANSI_PADDING="true" ANSI_WARNINGS="true" NUMERIC_ROUNDABORT="false"></StatementSetOptions><QueryPlan CachedPlanSize="40" CompileTime="0" CompileCPU="0" CompileMemory="0"><MemoryGrantInfo SerialRequiredMemory="1024" SerialDesiredMemory="1056" GrantedMemory="0" MaxUsedMemory="0"></MemoryGrantInfo><OptimizerHardwareDependentProperties EstimatedAvailableMemoryGrant="0" EstimatedPagesCached="0" EstimatedAvailableDegreeOfParallelism="0" MaxCompileMemory="0"></OptimizerHardwareDependentProperties><RelOp NodeId="0" PhysicalOp="Hash Match" LogicalOp="Inner Join" EstimateRows="1" EstimateIO="0" EstimateCPU="0.0177716" AvgRowSize="23" EstimatedTotalSubtreeCost="0.0243408" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Alias="[d]" Column="device_guid"></ColumnReference></OutputList><MemoryFractions Input="1" Output="1"></MemoryFractions><Hash><DefinedValues></DefinedValues><HashKeysBuild><ColumnReference Database="[shop]" Schema="[dbo]" Table="[tickets]" Alias="[t]" Column="ticket_no"></ColumnReference></HashKeysBuild><HashKeysProbe><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Alias="[d]" Column="id"></ColumnReference></HashKeysProbe><ProbeResidual><ScalarOperator ScalarString="[shop].[dbo].[devices].[id] as [d].[id]=[shop].[dbo].[tickets].[ticket_no] as [t].[ticket_no]"><Compare CompareOp="EQ"><ScalarOperator><Identifier><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Alias="[d]" Column="id"></ColumnReference></Identifier></ScalarOperator><ScalarOperator><Identifier><ColumnReference Database="[shop]" Schema="[dbo]" Table="[tickets]" Alias="[t]" Column="ticket_no"></ColumnReference></Identifier></ScalarOperator></Compare></ScalarOperator></ProbeResidual><RelOp NodeId="1" PhysicalOp="Table Scan" LogicalOp="Table Scan" EstimateRows="1" EstimatedRowsRead="1" EstimateIO="0.003125" EstimateCPU="0.0001581" AvgRowSize="11" EstimatedTotalSubtreeCost="0.0032831" TableCardinality="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[shop]" Schema="[dbo]" Table="[tickets]" Alias="[t]" Column="ticket_no"></ColumnReference></OutputList><TableScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore"><DefinedValues><DefinedValue><ColumnReference Database="[shop]" Schema="[dbo]" Table="[tickets]" Alias="[t]" Column="ticket_no"></ColumnReference></DefinedValue></DefinedValues><Object Database="[shop]" Schema="[dbo]" Table="[tickets]" Alias="[t]" IndexKind="Heap" Storage="RowStore"></Object></TableScan></RelOp><RelOp NodeId="2" PhysicalOp="Table Scan" LogicalOp="Table Scan" EstimateRows="1" EstimatedRowsRead="1" EstimateIO="0.003125" EstimateCPU="0.0001581" AvgRowSize="27" EstimatedTotalSubtreeCost="0.0032831" TableCardinality="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Alias="[d]" Column="id"></ColumnReference><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Alias="[d]" Column="device_guid"></ColumnReference></OutputList><TableScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore"><DefinedValues><DefinedValue><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Alias="[d]" Column="id"></ColumnReference></DefinedValue><DefinedValue><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Alias="[d]" Column="device_guid"></ColumnReference></DefinedValue></DefinedValues><Object Database="[shop]" Schema="[dbo]" Table="[devices]" Alias="[d]" IndexKind="Heap" Storage="RowStore"></Object></TableScan></RelOp></Hash></RelOp></QueryPlan></StmtSimple></Statements></Batch></BatchSequence></ShowPlanXML>
+> exec
+| SET SHOWPLAN_XML OFF
+< ok 0 -
+> exec
+| CREATE PROCEDURE dbo.omni_span_probe AS
+| SELECT d.ROWGUIDCOL FROM devices d JOIN tickets t ON t.ticket_no = d.id
+< ok 0 -
+> query
+| SELECT DISTINCT ISNULL(referenced_database_name, DB_NAME()),
+| 	OBJECT_SCHEMA_NAME(referenced_id, DB_ID(ISNULL(referenced_database_name, DB_NAME()))),
+| 	OBJECT_NAME(referenced_id, DB_ID(ISNULL(referenced_database_name, DB_NAME())))
+| FROM sys.dm_sql_referenced_entities(N'dbo.omni_span_probe', N'OBJECT')
+| WHERE referenced_minor_name IS NULL AND referenced_id IS NOT NULL
+< result
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| shop
+: string
+| dbo
+: string
+| devices
+< row
+: string
+| shop
+: string
+| dbo
+: string
+| tickets
+> exec
+| DROP PROCEDURE dbo.omni_span_probe
+< ok 0 -
+> exec
+| USE [omni_TestQuerySpanFidelity]
+< ok 0 -
+> exec
+| USE [shop]
+< ok 0 -
+> query
+| SELECT name, source_database, source_schema, source_table, source_column, error_number
+| FROM sys.dm_exec_describe_first_result_set(N'SELECT x.device_guid FROM (SELECT $ROWGUID FROM devices) x', NULL, 1)
+| WHERE ISNULL(is_hidden, 0) = 0
+| ORDER BY column_ordinal
+< result
+< column "name" "NVARCHAR"
+< column "source_database" "NVARCHAR"
+< column "source_schema" "NVARCHAR"
+< column "source_table" "NVARCHAR"
+< column "source_column" "NVARCHAR"
+< column "error_number" "INT"
+< row
+: string
+| device_guid
+: string
+| shop
+: string
+| dbo
+: string
+| devices
+: string
+| device_guid
+: null
+> exec
+| SET SHOWPLAN_XML ON
+< ok 0 -
+> query
+| SELECT x.device_guid FROM (SELECT $ROWGUID FROM devices) x
+< result
+< column "Microsoft SQL Server 2005 XML Showplan" "NVARCHAR"
+< row
+: string
+| <ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4305.5"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT x.device_guid FROM (SELECT $ROWGUID FROM devices) x" StatementId="1" StatementCompId="1" StatementType="SELECT" RetrievedFromCache="false" StatementSubTreeCost="0.0032831" StatementEstRows="1" SecurityPolicyApplied="false" StatementOptmLevel="TRIVIAL" QueryHash="0x3E2F175AA430BE76" QueryPlanHash="0xD7115F10501604AB" CardinalityEstimationModelVersion="160"><StatementSetOptions QUOTED_IDENTIFIER="true" ARITHABORT="false" CONCAT_NULL_YIELDS_NULL="true" ANSI_NULLS="true" ANSI_PADDING="true" ANSI_WARNINGS="true" NUMERIC_ROUNDABORT="false"></StatementSetOptions><QueryPlan CachedPlanSize="16" CompileTime="0" CompileCPU="0" CompileMemory="0"><MemoryGrantInfo SerialRequiredMemory="0" SerialDesiredMemory="0" GrantedMemory="0" MaxUsedMemory="0"></MemoryGrantInfo><OptimizerHardwareDependentProperties EstimatedAvailableMemoryGrant="0" EstimatedPagesCached="0" EstimatedAvailableDegreeOfParallelism="0" MaxCompileMemory="0"></OptimizerHardwareDependentProperties><RelOp NodeId="0" PhysicalOp="Table Scan" LogicalOp="Table Scan" EstimateRows="1" EstimatedRowsRead="1" EstimateIO="0.0032035" EstimateCPU="7.96e-05" AvgRowSize="23" EstimatedTotalSubtreeCost="0.0032831" TableCardinality="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Column="device_guid"></ColumnReference></OutputList><TableScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore"><DefinedValues><DefinedValue><ColumnReference Database="[shop]" Schema="[dbo]" Table="[devices]" Column="device_guid"></ColumnReference></DefinedValue></DefinedValues><Object Database="[shop]" Schema="[dbo]" Table="[devices]" IndexKind="Heap" Storage="RowStore"></Object></TableScan></RelOp></QueryPlan></StmtSimple></Statements></Batch></BatchSequence></ShowPlanXML>
+> exec
+| SET SHOWPLAN_XML OFF
+< ok 0 -
+> exec
+| CREATE PROCEDURE dbo.omni_span_probe AS
+| SELECT x.device_guid FROM (SELECT $ROWGUID FROM devices) x
+< ok 0 -
+> query
+| SELECT DISTINCT ISNULL(referenced_database_name, DB_NAME()),
+| 	OBJECT_SCHEMA_NAME(referenced_id, DB_ID(ISNULL(referenced_database_name, DB_NAME()))),
+| 	OBJECT_NAME(referenced_id, DB_ID(ISNULL(referenced_database_name, DB_NAME())))
+| FROM sys.dm_sql_referenced_entities(N'dbo.omni_span_probe', N'OBJECT')
+| WHERE referenced_minor_name IS NULL AND referenced_id IS NOT NULL
+< result
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| shop
+: string
+| dbo
+: string
+| devices
 > exec
 | DROP PROCEDURE dbo.omni_span_probe
 < ok 0 -

@@ -779,7 +779,12 @@ func (c *Catalog) execExtendedProperty(n *ast.ExecStmt, source string) {
 
 func (c *Catalog) applyCommentForType(schemaName, objectType, objectName, childType, childName, comment string) {
 	if objectType == "" {
-		if schema := c.GetSchema(schemaName); schema != nil {
+		schema := c.GetSchema(schemaName)
+		if schema == nil && strings.EqualFold(schemaName, defaultSchema) {
+			// dbo exists in every database, before anything is created in it.
+			schema = c.getOrCreateSchema(defaultSchema)
+		}
+		if schema != nil {
 			schema.Comment = comment
 		}
 		return

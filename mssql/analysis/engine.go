@@ -288,12 +288,18 @@ var (
 // Backups backs up the script's UPDATE and DELETE statements, whose
 // unqualified tables are in the source database, into the backup database.
 // A backup's positions are TransformDMLToSelect's.
-func (e engine) Backups(_ context.Context, request analysis.BackupRequest, script string) ([]analysis.Backup, error) {
+func (e engine) Backups(ctx context.Context, request analysis.BackupRequest, script string) ([]analysis.Backup, error) {
 	stmts, err := e.parseForBackup(script)
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare transformation: failed to parse statement: %w", err)
 	}
-	backups, err := TransformDMLToSelect(stmts, request.SourceDatabase, request.BackupDatabase, request.TablePrefix, request.CaseSensitive)
+	var databases []string
+	if list := request.Catalog.ListDatabaseNames; list != nil {
+		if databases, err = list(ctx); err != nil {
+			return nil, fmt.Errorf("failed to list databases: %w", err)
+		}
+	}
+	backups, err := TransformDMLToSelect(stmts, request.SourceDatabase, request.BackupDatabase, request.TablePrefix, request.CaseSensitive, databases)
 	if err != nil {
 		return nil, err
 	}

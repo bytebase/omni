@@ -609,7 +609,7 @@ func columnCollationDefault(a, b *metadata.ColumnMetadata, collation string) str
 func columnsEqual(a, b *metadata.ColumnMetadata, collation string) bool {
 	collation = columnCollationDefault(a, b, collation)
 	if isComputedColumnType(a.Type) || isComputedColumnType(b.Type) {
-		if !expressionsEqual(a.Type, b.Type) {
+		if !computedTypesEqual(a.Type, b.Type) {
 			return false
 		}
 	} else if !typesEqual(a.Type, b.Type) {
@@ -1505,10 +1505,10 @@ func expressionsEqual(a, b string) bool {
 	}
 	na := normalizeExpression(stripOuterParens(a))
 	nb := normalizeExpression(stripOuterParens(b))
-	if na == nb {
+	if na == nb || canonicalizeSQLExpr(na) == canonicalizeSQLExpr(nb) {
 		return true
 	}
-	return canonicalizeSQLExpr(na) == canonicalizeSQLExpr(nb)
+	return sameParsedExpression(a, b)
 }
 
 // canonicalizeSQLExpr normalizes SQL Server's stored expression formatting
