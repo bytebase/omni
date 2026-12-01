@@ -67,6 +67,7 @@ func (c *Catalog) LoadMetadataInto(ctx context.Context, meta *metadata.DatabaseS
 	if err := ctx.Err(); err != nil {
 		return report, err
 	}
+	c.triggerOrderSynced = true
 	c.selectMetadataDatabase(meta, database)
 	restore := c.loadSessionSettings()
 	defer restore()
@@ -331,7 +332,8 @@ func (o *metadataObject) key() string {
 // --- Collecting ---
 
 // collectMetadataObjects lists the snapshot's objects in install order: by
-// kind, then name.
+// kind, then name, except that a table's triggers keep their listed order, the
+// order they fire in.
 func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata) []*metadataObject {
 	var out []*metadataObject
 	for _, s := range meta.GetSchemas() {

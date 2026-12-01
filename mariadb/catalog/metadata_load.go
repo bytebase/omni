@@ -67,6 +67,7 @@ func (c *Catalog) LoadMetadataInto(ctx context.Context, meta *metadata.DatabaseS
 	if err := ctx.Err(); err != nil {
 		return report, err
 	}
+	c.triggerOrderSynced = true
 	c.selectMetadataDatabase(meta, database)
 	restore := c.loadSessionSettings()
 	defer restore()
@@ -226,8 +227,10 @@ const (
 type metadataObject struct {
 	kind metadataObjectKind
 	name string
-	// parent is a trigger's table.
+	// parent is a trigger's table, and order its position in the table's
+	// trigger list.
 	parent string
+	order  int
 	// snapshotDatabase is the database the snapshot's references qualify
 	// with: a view's body, and a table's foreign keys.
 	snapshotDatabase string
@@ -269,7 +272,8 @@ func (o *metadataObject) key() string {
 // --- Collecting ---
 
 // collectMetadataObjects lists the snapshot's objects in install order: by
-// kind, then name.
+// kind, then name, except that a table's triggers keep their listed order, the
+// order they fire in.
 func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata, database string) []*metadataObject {
 	var out []*metadataObject
 	for _, s := range meta.GetSchemas() {
@@ -283,9 +287,9 @@ func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata, database stri
 				continue
 			}
 			out = append(out, &metadataObject{kind: metadataTable, name: t.GetName(), table: t, snapshotDatabase: meta.GetName(), database: database})
-			for _, trg := range t.GetTriggers() {
+			for i, trg := range t.GetTriggers() {
 				if trg.GetName() != "" {
-					out = append(out, &metadataObject{kind: metadataTrigger, name: trg.GetName(), parent: t.GetName(), trigger: trg})
+					out = append(out, &metadataObject{kind: metadataTrigger, name: trg.GetName(), parent: t.GetName(), order: i, trigger: trg})
 				}
 			}
 		}
@@ -311,6 +315,9 @@ func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata, database stri
 		}
 	}
 	slices.SortFunc(out, func(a, b *metadataObject) int {
+		if a.kind == metadataTrigger && b.kind == metadataTrigger {
+			return cmp.Or(cmp.Compare(a.parent, b.parent), cmp.Compare(a.order, b.order), cmp.Compare(a.name, b.name))
+		}
 		return cmp.Or(cmp.Compare(a.kind, b.kind), cmp.Compare(a.name, b.name), cmp.Compare(a.parent, b.parent))
 	})
 	return out
