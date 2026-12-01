@@ -66,6 +66,17 @@ func delimitedText(definition string) string {
 	return "DELIMITER ;;\n" + definition + ";;\nDELIMITER ;\n"
 }
 
+// qualifiedText is the CREATE text of a program held as text with its name
+// qualified by database, as the other statements of a migration name their
+// objects, unless the text names a database itself.
+func qualifiedText(definition, database string) string {
+	h, ok := scanCreateHeader(definition)
+	if !ok || h.schema != "" || database == "" {
+		return definition
+	}
+	return definition[:h.nameStart] + migrationQuoteIdent(database) + "." + definition[h.nameStart:]
+}
+
 // defineRoutineText installs a function or procedure held as text.
 func (c *Catalog) defineRoutineText(db *Database, name string, isProcedure bool, h createHeader, definition string, ctx *SessionContext) error {
 	routines := db.Functions
@@ -141,6 +152,7 @@ type createHeader struct {
 	ifNotExists bool
 	schema      string
 	name        string
+	nameStart   int // offset of the name, or of its database where one is written
 }
 
 // scanCreateHeader reads the header of a stored-program CREATE statement:
@@ -195,6 +207,7 @@ func scanCreateHeader(text string) (h createHeader, ok bool) {
 		}
 		h.ifNotExists = true
 	}
+	h.nameStart = s.pos
 	name, ok := s.ident()
 	if !ok {
 		return h, false
@@ -309,7 +322,9 @@ type sdlText struct {
 	header   createHeader
 	text     string
 	database string
-	sqlMode  string // "" when the SDL set none before it
+	// session is what the SDL set before it: the sql_mode, "" for none, and
+	// the character set and collation where SET NAMES or the like named them.
+	session SessionContext
 }
 
 // sdlTexts finds the statements of an SDL text held as text: every CREATE
@@ -321,14 +336,15 @@ func sdlTexts(sql string) ([]sdlText, string) {
 	var texts []sdlText
 	var blanked []byte
 	scratch := New()
-	mode, database := "", ""
+	var session SessionContext
+	database := ""
 	for _, seg := range mariadbparser.Split(sql) {
 		if seg.Empty() {
 			continue
 		}
 		h, ok := scanCreateHeader(seg.Text)
-		if ok && (h.isPackage || sqlModeReadsAsText(mode)) {
-			texts = append(texts, sdlText{header: h, text: seg.Text[h.start:], database: database, sqlMode: mode})
+		if ok && (h.isPackage || sqlModeReadsAsText(session.SQLMode)) {
+			texts = append(texts, sdlText{header: h, text: seg.Text[h.start:], database: database, session: session})
 			if blanked == nil {
 				blanked = []byte(sql)
 			}
@@ -354,13 +370,17 @@ func sdlTexts(sql string) ([]sdlText, string) {
 				database = use.Database
 				continue
 			}
-			before := scratch.session.SQLMode
+			before := scratch.session
 			_ = scratch.processUtility(stmt, seg.Text)
-			if scratch.session.SQLMode != before {
-				mode = scratch.session.SQLMode
-				if mode == "DEFAULT" {
-					mode = ""
+			after := scratch.session
+			if after.SQLMode != before.SQLMode {
+				session.SQLMode = after.SQLMode
+				if session.SQLMode == "DEFAULT" {
+					session.SQLMode = ""
 				}
+			}
+			if after.CharsetClient != before.CharsetClient || after.CollationConnection != before.CollationConnection {
+				session.CharacterSetClient, session.CollationConnection = after.CharsetClient, after.CollationConnection
 			}
 		}
 	}
@@ -381,9 +401,11 @@ func (c *Catalog) installSDLText(t sdlText) error {
 	if err != nil {
 		return err
 	}
+	// The session is known only where the SDL set an sql_mode: an unknown
+	// one compares with no other.
 	var ctx *SessionContext
-	if t.sqlMode != "" {
-		ctx = &SessionContext{SQLMode: t.sqlMode}
+	if t.session.SQLMode != "" {
+		ctx = &t.session
 	}
 	if t.header.isPackage {
 		return c.definePackageText(db, t.header.name, t.header.isBody, t.header, t.text, ctx)

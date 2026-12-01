@@ -12,11 +12,11 @@ const oracleMode = "PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIO
 
 func TestScanCreateHeader(t *testing.T) {
 	for text, want := range map[string]createHeader{
-		"/* c */ CREATE FUNCTION \"fo\"(a INT) RETURN INT AS BEGIN RETURN a; END":               {start: 8, name: "fo"},
-		"CREATE OR REPLACE DEFINER=\"a b\"@\"%\" PROCEDURE \"d\".\"p\"\"q\" AS BEGIN NULL; END": {isProcedure: true, orReplace: true, schema: "d", name: "p\"q"},
-		"CREATE DEFINER = CURRENT_USER() AGGREGATE FUNCTION f() RETURNS INT BEGIN END":          {name: "f"},
-		"create package if not exists `pkg` as procedure p; end":                                {isPackage: true, ifNotExists: true, name: "pkg"},
-		"CREATE PACKAGE BODY body_of AS END":                                                    {isPackage: true, isBody: true, name: "body_of"},
+		"/* c */ CREATE FUNCTION \"fo\"(a INT) RETURN INT AS BEGIN RETURN a; END":               {start: 8, name: "fo", nameStart: 24},
+		"CREATE OR REPLACE DEFINER=\"a b\"@\"%\" PROCEDURE \"d\".\"p\"\"q\" AS BEGIN NULL; END": {isProcedure: true, orReplace: true, schema: "d", name: "p\"q", nameStart: 46},
+		"CREATE DEFINER = CURRENT_USER() AGGREGATE FUNCTION f() RETURNS INT BEGIN END":          {name: "f", nameStart: 51},
+		"create package if not exists `pkg` as procedure p; end":                                {isPackage: true, ifNotExists: true, name: "pkg", nameStart: 29},
+		"CREATE PACKAGE BODY body_of AS END":                                                    {isPackage: true, isBody: true, name: "body_of", nameStart: 20},
 	} {
 		if got, ok := scanCreateHeader(text); !ok || got != want {
 			t.Errorf("%s: got %+v, %v, want %+v", text, got, ok, want)
@@ -131,6 +131,18 @@ func TestLoadSDLKeepsTextHeldProgramsIfNotExists(t *testing.T) {
 	}
 	if q := db.Procedures["q"]; !strings.Contains(q.Definition, "NULL") {
 		t.Errorf("q = %q", q.Definition)
+	}
+}
+
+func TestLoadSDLTakesPackageBodyBeforeSpecification(t *testing.T) {
+	c, err := LoadSDL(dbDDL + "SET NAMES latin1 COLLATE latin1_bin; SET sql_mode = ORACLE;\n" +
+		"CREATE PACKAGE BODY p AS PROCEDURE q AS BEGIN NULL; END; END; CREATE PACKAGE p AS PROCEDURE q; END;")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := c.GetDatabase("app").Packages["p"]
+	if p.Body == nil || p.Body.CharacterSetClient != "latin1" || p.Body.CollationConnection != "latin1_bin" {
+		t.Errorf("p = %+v, body %+v", p, p.Body)
 	}
 }
 

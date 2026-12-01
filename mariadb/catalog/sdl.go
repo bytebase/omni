@@ -124,10 +124,17 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 	return c, nil
 }
 
+// installSDLTexts installs every package specification before any body, so
+// a body may be written before its specification.
 func (c *Catalog) installSDLTexts(texts []sdlText) error {
-	for _, t := range texts {
-		if err := c.installSDLText(t); err != nil {
-			return err
+	for _, bodies := range []bool{false, true} {
+		for _, t := range texts {
+			if t.header.isBody != bodies {
+				continue
+			}
+			if err := c.installSDLText(t); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

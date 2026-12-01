@@ -6,8 +6,8 @@ import "fmt"
 // package changes by DROP and CREATE: replacing a specification drops its body
 // (mariadb:11.4.13), so a changed specification recreates both, and a body
 // that alone changed is dropped and recreated. Each CREATE is the text the
-// catalog holds, run under the session it records, in the database the
-// migration runs in. Drops and creates take a routine's phases and priorities:
+// catalog holds, qualified by its database and run under the session it
+// records. Drops and creates take a routine's phases and priorities:
 // a view body may call a package's function.
 func generatePackageDDL(diff *SchemaDiff) []MigrationOp {
 	if diff == nil {
@@ -31,7 +31,7 @@ func generatePackageDDL(diff *SchemaDiff) []MigrationOp {
 			if part == nil {
 				return
 			}
-			sql := part.Definition
+			sql := qualifiedText(part.Definition, e.Database)
 			if part.HasSessionContext && sqlModeReadsAsText(part.SQLMode) {
 				sql = delimitedText(sql)
 			}

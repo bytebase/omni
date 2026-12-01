@@ -8,6 +8,8 @@ import (
 func TestGeneratePackageDDL(t *testing.T) {
 	const spec = "CREATE PACKAGE p FUNCTION f() RETURNS INT;\nEND;\n"
 	const body = "CREATE PACKAGE BODY p FUNCTION f() RETURNS INT RETURN 1;\nEND;\n"
+	// A migration qualifies what it creates, as it does what it drops.
+	qualified := strings.NewReplacer("PACKAGE p ", "PACKAGE `app`.p ", "BODY p ", "BODY `app`.p ", "PACKAGE \"p\"", "PACKAGE `app`.\"p\"").Replace
 	for _, tc := range []struct {
 		name, from, to, want string
 	}{
@@ -35,7 +37,7 @@ func TestGeneratePackageDDL(t *testing.T) {
 				t.Fatal(err)
 			}
 			// SQL ends its last statement without a terminator.
-			if got, want := GenerateMigration(from, to, Diff(from, to)).SQL(), strings.TrimSuffix(tc.want, ";\n"); got != want {
+			if got, want := GenerateMigration(from, to, Diff(from, to)).SQL(), qualified(strings.TrimSuffix(tc.want, ";\n")); got != want {
 				t.Errorf("got:\n%s\nwant:\n%s", got, want)
 			}
 		})
