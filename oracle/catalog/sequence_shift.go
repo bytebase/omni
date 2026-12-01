@@ -24,6 +24,9 @@ type sequenceShift struct {
 	// behind compares a handed-out value with need; far is the far bound
 	// clause of the new options.
 	behind, far string
+	// last is the least value an exhausted sequence can have handed out last,
+	// one old increment short of its old far bound.
+	last *big.Int
 }
 
 func planSequenceShift(oldSeq, newSeq *metadatapb.SequenceMetadata) sequenceShift {
@@ -55,8 +58,8 @@ func planSequenceShift(oldSeq, newSeq *metadatapb.SequenceMetadata) sequenceShif
 	oldStart, oldOK := parseSignedBigInt(oldSeq.GetStart())
 	newStart, newOK := parseSignedBigInt(newSeq.GetStart())
 	if oldOK && newOK && ahead(newStart, oldStart) {
-		if last := new(big.Int).Sub(newStart, newInc); need == nil || ahead(last, need) {
-			need = last
+		if before := new(big.Int).Sub(newStart, newInc); need == nil || ahead(before, need) {
+			need = before
 		}
 		if next == nil || ahead(newStart, next) {
 			next = newStart
@@ -67,18 +70,27 @@ func planSequenceShift(oldSeq, newSeq *metadatapb.SequenceMetadata) sequenceShif
 		return sequenceShift{}
 	case ascending && oldMax.Cmp(next) < 0, !ascending && oldMin.Cmp(next) > 0:
 		return sequenceShift{restart: next}
-	case ascending:
-		return sequenceShift{need: need, behind: "<", far: boundClause("MAXVALUE", newSeq.GetMaxValue())}
-	default:
-		return sequenceShift{need: need, behind: ">", far: boundClause("MINVALUE", newSeq.GetMinValue())}
 	}
+	shift := sequenceShift{need: need, behind: "<", far: boundClause("MAXVALUE", newSeq.GetMaxValue()), last: oldMax}
+	if !ascending {
+		shift.behind, shift.far = ">", boundClause("MINVALUE", newSeq.GetMinValue())
+	}
+	oldFar := oldMax
+	if oldInc.Sign() < 0 {
+		oldFar = oldMin
+	}
+	shift.last = new(big.Int).Sub(oldFar, oldInc)
+	shift.last.Add(shift.last, big.NewInt(int64(oldInc.Sign())))
+	return shift
 }
 
 // block is the PL/SQL that runs before the ALTER and steps the sequence to
-// need with one NEXTVAL at a temporary increment. A concurrent NEXTVAL only
-// moves it further, so no value is handed out twice. declare and setup are the
-// caller's declarations and first statements, nextval reads a value into v,
-// and alterHead and alterTail are the SQL around the temporary options.
+// need with a NEXTVAL at a temporary increment. A concurrent NEXTVAL only
+// moves it further, so no value is handed out twice. An exhausted sequence
+// (ORA-08004) is read as at last, so a move overshoots need by less than one
+// old increment. declare and setup are the caller's declarations and first
+// statements, nextval reads a value into v, and alterHead and alterTail are
+// the SQL around the temporary options.
 func (s sequenceShift) block(declare, setup, nextval, alterHead, alterTail string) string {
 	if s.need == nil {
 		return ""
@@ -88,16 +100,22 @@ func (s sequenceShift) block(declare, setup, nextval, alterHead, alterTail strin
 		alter += " || " + sqlLiteral(alterTail)
 	}
 	return fmt.Sprintf(`DECLARE
-  v NUMBER;%s
+  v NUMBER;
+  exhausted EXCEPTION;
+  PRAGMA EXCEPTION_INIT(exhausted, -8004);%s
 BEGIN%s
-  %s
+  BEGIN
+    %s
+  EXCEPTION
+    WHEN exhausted THEN v := %s;
+  END;
   IF v %s %s THEN
     EXECUTE IMMEDIATE %s;
     %s
   END IF;
 END;
 /
-`, declare, setup, nextval, s.behind, s.need.String(), alter, nextval)
+`, declare, setup, nextval, s.last.String(), s.behind, s.need.String(), alter, nextval)
 }
 
 // sequenceOptionChanges returns the INCREMENT BY, bound and CACHE clauses
@@ -144,15 +162,25 @@ func boundClause(keyword, value string) string {
 }
 
 // identitySequence states an identity column's sequence options as a
-// sequence's. A zero seed or increment is unstated.
+// sequence's. A zero increment is unstated, and a zero seed is the near bound
+// Oracle starts an identity at when it states none, since Oracle records an
+// identity's START WITH.
 func identitySequence(column *metadatapb.ColumnMetadata) *metadatapb.SequenceMetadata {
 	options := parseColumnIdentityOptions(column.GetOptions())
 	seq := &metadatapb.SequenceMetadata{MinValue: options.minValue, MaxValue: options.maxValue, CacheSize: options.cache}
-	if seed := column.GetIdentitySeed(); seed != 0 {
-		seq.Start = strconv.FormatInt(seed, 10)
-	}
 	if increment := column.GetIdentityIncrement(); increment != 0 && increment != 1 {
 		seq.Increment = strconv.FormatInt(increment, 10)
+	}
+	seq.Start = strconv.FormatInt(column.GetIdentitySeed(), 10)
+	if column.GetIdentitySeed() == 0 {
+		if inc := sequenceIncrement(seq); inc != nil {
+			if lowest, highest, ok := sequenceRange(seq, inc); ok {
+				seq.Start = lowest.String()
+				if inc.Sign() < 0 {
+					seq.Start = highest.String()
+				}
+			}
+		}
 	}
 	return seq
 }
@@ -207,9 +235,10 @@ func identityShiftBlock(shift sequenceShift, schema, table, column, clause strin
 	}
 	generation, _, _ := strings.Cut(clause, " (")
 	return shift.block(
-		"\n  s ALL_TAB_IDENTITY_COLS.SEQUENCE_NAME%TYPE;",
-		fmt.Sprintf("\n  SELECT SEQUENCE_NAME INTO s FROM ALL_TAB_IDENTITY_COLS WHERE OWNER = %s AND TABLE_NAME = %s AND COLUMN_NAME = %s;", owner, sqlLiteral(table), sqlLiteral(column)),
-		`EXECUTE IMMEDIATE 'SELECT "' || s || '".NEXTVAL FROM DUAL' INTO v;`,
+		"\n  s VARCHAR2(300);",
+		fmt.Sprintf(`
+  SELECT '"' || OWNER || '"."' || SEQUENCE_NAME || '"' INTO s FROM ALL_TAB_IDENTITY_COLS WHERE OWNER = %s AND TABLE_NAME = %s AND COLUMN_NAME = %s;`, owner, sqlLiteral(table), sqlLiteral(column)),
+		`EXECUTE IMMEDIATE 'SELECT ' || s || '.NEXTVAL FROM DUAL' INTO v;`,
 		fmt.Sprintf(`ALTER TABLE %s MODIFY ("%s" %s (`, target, column, generation),
 		"))",
 	)
