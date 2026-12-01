@@ -933,14 +933,27 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				defaultPhase = phaseLateColumns
 			}
 		}
-		newIdentity := slices.ContainsFunc(usedSequences(column.Default), func(name string) bool { return d.newIdentities[name] })
+		callsNewIdentity := func(expr string) bool {
+			return slices.ContainsFunc(usedSequences(expr), func(name string) bool { return d.newIdentities[name] })
+		}
+		newIdentity := callsNewIdentity(column.Default)
 		if newIdentity {
 			defaultPhase = phaseLateColumns
 		}
+		onUpdatePhase := phaseAlterTables
+		if callsNewIdentity(column.OnUpdate) {
+			onUpdatePhase = phaseLateColumns
+		}
 		if oldColumn == nil {
 			var buf strings.Builder
+			added := column
+			if onUpdatePhase == phaseLateColumns {
+				added = proto.CloneOf(column)
+				added.OnUpdate = ""
+				alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET ON UPDATE "+defaultExpression(column.OnUpdate))
+			}
 			if !d.callsRoutine(column.Default) && !newIdentity {
-				d.r.writeColumnDefinition(&buf, schema, new.Name, column)
+				d.r.writeColumnDefinition(&buf, schema, new.Name, added)
 				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
 				if sequence := identitySequence(d.to, schema, new.Name, column); sequence != nil {
 					d.addIdentitySequence(schema, new.Name, column.Name, sequence)
@@ -952,7 +965,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			// bare, before any new routine that reads it, and the default is
 			// set once its routine or sequence exists. Rows already there
 			// get the default as ADD COLUMN would give it, before NOT NULL.
-			bare := proto.CloneOf(column)
+			bare := proto.CloneOf(added)
 			bare.Default, bare.Nullable = "", true
 			d.r.writeColumnDefinition(&buf, schema, new.Name, bare)
 			alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
@@ -1005,7 +1018,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			if column.OnUpdate == "" {
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"DROP ON UPDATE")
 			} else {
-				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET ON UPDATE "+defaultExpression(column.OnUpdate))
+				alter(onUpdatePhase, OpAlterColumn, column.Name, col+"SET ON UPDATE "+defaultExpression(column.OnUpdate))
 			}
 		}
 		if oldColumn.Nullable != column.Nullable {

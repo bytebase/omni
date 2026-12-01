@@ -194,18 +194,26 @@ func deferDefaults(payload string, stmts statements.Statements, all [][2]string,
 	var defaults []string
 	for _, def := range create.Defs {
 		column, ok := def.(*tree.ColumnTableDef)
-		if !ok || column.DefaultExpr.Expr == nil {
+		if !ok {
 			continue
 		}
-		expr := tree.AsString(column.DefaultExpr.Expr)
-		called := calledSequences(expr)
-		if !slices.ContainsFunc(all, func(sequence [2]string) bool {
-			return !sequences[sequence[0]+"."+sequence[1]] && slices.Contains(called, sequence[0]+"."+sequence[1])
-		}) {
-			continue
+		for _, clause := range []struct {
+			expr *tree.Expr
+			set  string
+		}{{&column.DefaultExpr.Expr, "SET DEFAULT"}, {&column.OnUpdateExpr.Expr, "SET ON UPDATE"}} {
+			if *clause.expr == nil {
+				continue
+			}
+			expr := tree.AsString(*clause.expr)
+			called := calledSequences(expr)
+			if !slices.ContainsFunc(all, func(sequence [2]string) bool {
+				return !sequences[sequence[0]+"."+sequence[1]] && slices.Contains(called, sequence[0]+"."+sequence[1])
+			}) {
+				continue
+			}
+			defaults = append(defaults, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s %s %s;", create.Table.String(), column.Name.String(), clause.set, expr))
+			*clause.expr = nil
 		}
-		defaults = append(defaults, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET DEFAULT %s;", create.Table.String(), column.Name.String(), expr))
-		column.DefaultExpr.Expr = nil
 	}
 	if len(defaults) == 0 {
 		return payload, nil

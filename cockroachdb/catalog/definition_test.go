@@ -777,3 +777,28 @@ func TestDefinitionBreaksRoutineIdentityCycles(t *testing.T) {
 	}
 	require.Less(t, strings.Index(def, `CREATE TABLE "x.y"."z"`), strings.Index(def, `CREATE TABLE "x.y"."a"`), def)
 }
+
+// TestMetadataMigrationDefersOnUpdateOnNewIdentity sets a kept or added
+// column's ON UPDATE calling a new table's identity sequence once the table
+// exists.
+func TestMetadataMigrationDefersOnUpdateOnNewIdentity(t *testing.T) {
+	const calls = "nextval('public.z_id_seq'::REGCLASS)"
+	a := func(columns ...*metadata.ColumnMetadata) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: "a", Columns: append([]*metadata.ColumnMetadata{{Name: "n", Type: "bigint", Nullable: true}}, columns...)}
+	}
+	source := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public", Tables: []*metadata.TableMetadata{a()}}}}
+	target := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables: []*metadata.TableMetadata{
+			a(&metadata.ColumnMetadata{Name: "m", Type: "bigint", Nullable: true, OnUpdate: calls}),
+			{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}},
+		},
+		Sequences: []*metadata.SequenceMetadata{{Name: "z_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "z", OwnerColumn: "id"}},
+	}}}
+	target.Schemas[0].Tables[0].Columns[0].OnUpdate = calls
+	migration, err := catalog.MetadataMigration(source, target, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	create := strings.Index(migration, `CREATE TABLE "public"."z"`)
+	require.Less(t, create, strings.Index(migration, `ALTER COLUMN "n" SET ON UPDATE`), migration)
+	require.Less(t, create, strings.Index(migration, `ALTER COLUMN "m" SET ON UPDATE`), migration)
+	require.Contains(t, migration, `ADD COLUMN "m" bigint;`)
+}
