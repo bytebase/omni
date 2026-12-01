@@ -135,7 +135,7 @@ func MultiFileDefinition(meta *metadata.DatabaseSchemaMetadata) ([]DefinitionFil
 	}
 
 	// Triggers hang off tables (TableMetadata.Triggers); emit them in deterministic
-	// (table, trigger) order — the same traversal getSDLFormat uses. Each file carries a
+	// order — the same traversal getSDLFormat uses. Each file carries a
 	// single CREATE TRIGGER.
 	for _, table := range tables {
 		triggers := make([]*metadata.TriggerMetadata, 0, len(table.Triggers))
@@ -145,10 +145,10 @@ func MultiFileDefinition(meta *metadata.DatabaseSchemaMetadata) ([]DefinitionFil
 			}
 			triggers = append(triggers, trigger)
 		}
-		slices.SortFunc(triggers, func(a, b *metadata.TriggerMetadata) int { return cmp.Compare(a.Name, b.Name) })
+		follows := sortTriggersSDL(triggers)
 		for _, trigger := range triggers {
 			var buf strings.Builder
-			if err := writeTriggerSDL(&buf, table.Name, trigger); err != nil {
+			if err := writeTriggerSDL(&buf, table.Name, trigger, follows[trigger]); err != nil {
 				return nil, err
 			}
 			files = append(files, DefinitionFile{

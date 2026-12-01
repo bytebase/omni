@@ -292,7 +292,33 @@ func extractSDLDeps(stmts []nodes.Node) []sdlDep {
 			}
 		}
 	}
+
+	// A trigger that FOLLOWS or PRECEDES another is created after it, so the
+	// trigger it names exists whatever order the SDL lists them in.
+	triggers := make(map[objectKey]int)
+	for i, stmt := range stmts {
+		if s, ok := stmt.(*nodes.CreateTriggerStmt); ok {
+			triggers[sdlTriggerKey(s, s.Name, dbAt[i])] = i
+		}
+	}
+	for i, stmt := range stmts {
+		if s, ok := stmt.(*nodes.CreateTriggerStmt); ok && s.Order != nil {
+			if j, ok := triggers[sdlTriggerKey(s, s.Order.TriggerName, dbAt[i])]; ok && j != i {
+				deps = append(deps, sdlDep{from: i, to: j})
+			}
+		}
+	}
 	return deps
+}
+
+// sdlTriggerKey keys the trigger name of stmt's database: the one stmt's name is
+// qualified with, else the current one.
+func sdlTriggerKey(stmt *nodes.CreateTriggerStmt, name, currentDB string) objectKey {
+	db := stmt.Schema
+	if db == "" {
+		db = currentDB
+	}
+	return objectKey{db: toLower(db), name: toLower(name)}
 }
 
 // sdlRefs returns the object keys a statement structurally depends on among

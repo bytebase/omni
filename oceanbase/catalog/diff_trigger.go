@@ -36,9 +36,9 @@ import (
 //     while the readback always carries the server's DEFINER; the two spellings also differ
 //     (the SHOW-CREATE backtick form vs the parser's bare form). DEFINER is an ownership/security
 //     attribute, not schema shape, and is conventionally ignored in a declarative schema diff.
-//   - Order (FOLLOWS/PRECEDES) — compared only between two catalogs loaded from synced
-//     metadata, whose trigger lists are in ACTION_ORDER (reorderedTriggers). An SDL script's
-//     statement order declares nothing, since the SDL dump sorts triggers by name.
+//   - Order (FOLLOWS/PRECEDES) — compared only for a (table, timing, event) group whose order
+//     both catalogs state (triggerOrderStated, reorderedTriggers). An SDL group with no
+//     FOLLOWS or PRECEDES states none: its statement order is not the order it fires in.
 //   - CharacterSetClient / CollationConnection / DatabaseCollation — session/connection charset
 //     metadata captured at create time, not part of the trigger's declarative shape; the user
 //     SDL form carries the loader's session defaults, the readback carries the creating
@@ -87,9 +87,7 @@ func diffTriggers(from, to *Catalog, n *Normalizer) []TriggerDiffEntry {
 		}
 	}
 
-	if triggerOrderSynced(from, to) {
-		result = append(result, reorderedTriggers(fromMap, toMap, result)...)
-	}
+	result = append(result, reorderedTriggers(from, to, fromMap, toMap, result)...)
 
 	// Determinism: sort by (database, name, action) so the diff — and the DDL generate-core
 	// derives from it — is stable across runs.
@@ -157,14 +155,22 @@ func canonicalTriggerBody(body string, _ *Normalizer) string {
 	return strings.TrimSpace(body)
 }
 
-func triggerOrderSynced(from, to *Catalog) bool {
-	return from != nil && to != nil && from.triggerOrderSynced && to.triggerOrderSynced
+// triggerOrderStated reports whether c states the order tr's (table, timing, event) group fires
+// in: synced metadata lists every group in ACTION_ORDER, and an SDL states a group's order with
+// FOLLOWS or PRECEDES on one of its triggers, as the SDL dump writes them.
+func triggerOrderStated(c *Catalog, tr *Trigger) bool {
+	if c == nil || tr == nil || tr.Database == nil {
+		return false
+	}
+	return c.triggerOrderSynced || slices.ContainsFunc(triggerGroupPeers(tr.Database, tr.Table, tr.Timing, tr.Event),
+		func(peer *Trigger) bool { return peer.Order != nil })
 }
 
 // reorderedTriggers returns a DiffModify for each trigger that is otherwise unchanged but must
-// be recreated so its (table, timing, event) group fires in to's order. It recreates the
-// fewest: every kept trigger outside the longest run already in that order.
-func reorderedTriggers(fromMap, toMap map[triggerKey]*Trigger, entries []TriggerDiffEntry) []TriggerDiffEntry {
+// be recreated so its (table, timing, event) group fires in to's order, where both catalogs
+// state that order. It recreates the fewest: every kept trigger outside the longest run
+// already in that order.
+func reorderedTriggers(from, to *Catalog, fromMap, toMap map[triggerKey]*Trigger, entries []TriggerDiffEntry) []TriggerDiffEntry {
 	recreated := make(map[triggerKey]bool, len(entries))
 	for _, e := range entries {
 		recreated[triggerKey{db: e.Database, name: e.Name}] = true
@@ -179,6 +185,9 @@ func reorderedTriggers(fromMap, toMap map[triggerKey]*Trigger, entries []Trigger
 	}
 	var result []TriggerDiffEntry
 	for _, kept := range groups {
+		if !triggerOrderStated(from, fromMap[kept[0]]) || !triggerOrderStated(to, toMap[kept[0]]) {
+			continue
+		}
 		slices.SortFunc(kept, func(a, b triggerKey) int { return cmp.Compare(toMap[a].ActionOrder, toMap[b].ActionOrder) })
 		fromOrders := make([]int, len(kept))
 		for i, key := range kept {

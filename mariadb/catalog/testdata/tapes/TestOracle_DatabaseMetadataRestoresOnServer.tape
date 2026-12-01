@@ -959,15 +959,15 @@
 | WITH LOCAL CHECK OPTION
 < ok 0 0
 > exec
-| CREATE TRIGGER `trg_parent` AFTER INSERT ON `parent` FOR EACH ROW
-| BEGIN
-| 	INSERT INTO child(id) VALUES (NEW.id);
-| END
-< ok 0 0
-> exec
 | CREATE TRIGGER `trg_z_first` AFTER INSERT ON `parent` FOR EACH ROW
 | BEGIN
 | 	INSERT INTO child(id) VALUES (NEW.id + 1);
+| END
+< ok 0 0
+> exec
+| CREATE TRIGGER `trg_parent` AFTER INSERT ON `parent` FOR EACH ROW FOLLOWS `trg_z_first`
+| BEGIN
+| 	INSERT INTO child(id) VALUES (NEW.id);
 | END
 < ok 0 0
 > exec
@@ -1228,7 +1228,7 @@
 < column "CONCAT_WS('\\n', ACTION_TIMING, EVENT_MANIPULATION, EVENT_OBJECT_TABLE, ACTION_ORDER, SQL_MODE, ACTION_STATEMENT)" "LONGTEXT"
 < row
 : bytes
-| trg_parent
+| trg_z_first
 : bytes
 | AFTER
 | INSERT
@@ -1236,11 +1236,11 @@
 | 1
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 | BEGIN
-| 	INSERT INTO child(id) VALUES (NEW.id);
+| 	INSERT INTO child(id) VALUES (NEW.id + 1);
 | END
 < row
 : bytes
-| trg_z_first
+| trg_parent
 : bytes
 | AFTER
 | INSERT
@@ -1248,7 +1248,7 @@
 | 2
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 | BEGIN
-| 	INSERT INTO child(id) VALUES (NEW.id + 1);
+| 	INSERT INTO child(id) VALUES (NEW.id);
 | END
 > query
 | SELECT EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE()

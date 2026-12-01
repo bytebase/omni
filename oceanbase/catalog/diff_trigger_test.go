@@ -427,3 +427,89 @@ CREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @a = 1;`)
 		t.Errorf("SDL statement order diffed: %s", describeTriggerDiff(d))
 	}
 }
+
+// TestTriggerGenerate_SDLTriggerOrder checks that an SDL states a group's order with FOLLOWS or
+// PRECEDES, whatever its statement order, and that the SDL dump states the order synced
+// metadata lists.
+func TestTriggerGenerate_SDLTriggerOrder(t *testing.T) {
+	plan := func(fromSDL, toSDL string) []string {
+		t.Helper()
+		from, to := loadTriggerCatalog(t, fromSDL), loadTriggerCatalog(t, toSDL)
+		var got []string
+		for _, op := range GenerateMigration(from, to, Diff(from, to)).Ops {
+			got = append(got, strings.TrimSpace(op.SQL))
+		}
+		return got
+	}
+	sdl := func(triggers ...string) string {
+		out := "CREATE TABLE t (id INT PRIMARY KEY);\n"
+		for _, trigger := range triggers {
+			name, order, _ := strings.Cut(trigger, " ")
+			if order != "" {
+				order += " "
+			}
+			out += "CREATE TRIGGER " + name + " BEFORE INSERT ON t FOR EACH ROW " + order + "SET @" + name + " = 1;\n"
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		from, to []string
+		want     []string
+	}{
+		{
+			from: []string{"a", "b FOLLOWS a", "c FOLLOWS b"},
+			to:   []string{"a FOLLOWS c", "b FOLLOWS a", "c"},
+			want: []string{
+				"DROP TRIGGER `d`.`c`",
+				"CREATE TRIGGER `d`.`c` BEFORE INSERT ON `d`.`t` FOR EACH ROW PRECEDES `a` SET @c = 1",
+			},
+		},
+		{from: []string{"a", "b FOLLOWS a"}, to: []string{"b FOLLOWS a", "a"}},
+		{from: []string{"a", "b FOLLOWS a"}, to: []string{"b", "a"}},
+		{
+			to: []string{"a FOLLOWS z", "z"},
+			want: []string{
+				"CREATE TRIGGER `d`.`z` BEFORE INSERT ON `d`.`t` FOR EACH ROW SET @z = 1",
+				"CREATE TRIGGER `d`.`a` BEFORE INSERT ON `d`.`t` FOR EACH ROW FOLLOWS `z` SET @a = 1",
+			},
+		},
+	} {
+		if got := plan(sdl(tc.from...), sdl(tc.to...)); !slices.Equal(got, tc.want) {
+			t.Errorf("%v -> %v:\ngot  %q\nwant %q", tc.from, tc.to, got, tc.want)
+		}
+	}
+
+	dump := func(names ...string) string {
+		t.Helper()
+		var triggers []*metadata.TriggerMetadata
+		for _, name := range names {
+			timing, event := "BEFORE", "INSERT"
+			if name == "x" {
+				timing, event = "AFTER", "UPDATE"
+			}
+			triggers = append(triggers, &metadata.TriggerMetadata{Name: name, Timing: timing, Event: event, Body: "SET @" + name + " = 1"})
+		}
+		text, err := DatabaseDefinition(snapshotWithTables(&metadata.TableMetadata{
+			Name:     "t",
+			Columns:  []*metadata.ColumnMetadata{{Name: "id", Type: "int"}},
+			Triggers: triggers,
+		}), DefinitionOptions{SDLFormat: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return text
+	}
+	ba := dump("b", "x", "a")
+	if want := "CREATE TRIGGER `b` BEFORE INSERT ON `t` FOR EACH ROW\nSET @b = 1;\n\n" +
+		"CREATE TRIGGER `x` AFTER UPDATE ON `t` FOR EACH ROW\nSET @x = 1;\n\n" +
+		"CREATE TRIGGER `a` BEFORE INSERT ON `t` FOR EACH ROW FOLLOWS `b`\nSET @a = 1;\n\n"; !strings.HasSuffix(ba, want) {
+		t.Errorf("SDL dump:\n%s\nwant it to end with:\n%s", ba, want)
+	}
+	want := []string{
+		"DROP TRIGGER `d`.`b`",
+		"CREATE TRIGGER `d`.`b` BEFORE INSERT ON `d`.`t` FOR EACH ROW FOLLOWS `a` SET @b = 1",
+	}
+	if got := plan(ba, dump("a", "x", "b")); !slices.Equal(got, want) {
+		t.Errorf("dump b, a -> a, b:\ngot  %q\nwant %q", got, want)
+	}
+}
