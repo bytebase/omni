@@ -32,6 +32,7 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 	tableSequencesMap := buildTableSequencesMap(metadata)
 
 	tablesMissingColumns := collectTables(metadata.Schemas, tableMissingColumnMetadata)
+	tables := collectTableMap(metadata.Schemas)
 
 	// Generate every schema.sql first: extensions may install into these
 	// schemas and all other files live inside them.
@@ -107,7 +108,7 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 
 		// Generate a single file for all enum and composite types in this
 		// schema, listed before table files: table columns may use these types.
-		if len(schemaMetadata.EnumTypes) > 0 || len(schemaMetadata.CompositeTypes) > 0 {
+		if len(schemaMetadata.EnumTypes) > 0 || len(schemaMetadata.CompositeTypes) > 0 || len(schemaMetadata.Domains) > 0 {
 			var buf strings.Builder
 			hasTypes := false
 			for i, enumType := range schemaMetadata.EnumTypes {
@@ -166,6 +167,16 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 				}
 			}
 
+			var domains strings.Builder
+			writeDomainsSDL(&domains, collectSchemaTypes(schemaMetadata))
+			if domains.Len() > 0 {
+				if hasTypes {
+					buf.WriteString("\n")
+				}
+				hasTypes = true
+				buf.WriteString(strings.TrimSuffix(domains.String(), "\n"))
+			}
+
 			if hasTypes {
 				files = append(files, DefinitionFile{
 					Name:    fmt.Sprintf("schemas/%s/types.sql", schemaName),
@@ -186,7 +197,7 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 
 			var buf strings.Builder
 			// Write CREATE TABLE statement in SDL format
-			if err := writeCreateTableSDL(&buf, schemaName, table, tableSequences, tablesMissingColumns); err != nil {
+			if err := writeCreateTableSDL(&buf, schemaName, table, tableSequences, tablesMissingColumns, tables); err != nil {
 				return nil, fmt.Errorf("failed to generate table SDL for %s.%s: %w", schemaName, table.Name, err)
 			}
 			buf.WriteString(";\n\n")

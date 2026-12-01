@@ -20,6 +20,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/driver"
@@ -457,13 +458,16 @@ CREATE TYPE coll_qualified AS (v text COLLATE locale.mycoll);`)
 // pg_catalog one replaced; for a user with every privilege the two must
 // return the same rows. information_schema.columns names a column's collation
 // but not the schema it lives in, so the query reads that beside it, as the
-// pg_catalog one does.
+// pg_catalog one does, and with it whether the column is only inherited. A
+// column typed by a domain is restated as the pg_catalog query reads it: by
+// the domain's name, with the column's own nullability and collation, and a
+// user type's name is quoted as a dump writes it.
 var legacyListColumnQuery = `
 SELECT
 	cols.table_schema,
 	cols.table_name,
 	cols.column_name,
-	cols.data_type,
+	CASE WHEN cols.domain_name IS NOT NULL THEN 'USER-DEFINED' ELSE cols.data_type END,
 	cols.character_maximum_length,
 	cols.numeric_precision,
 	cols.numeric_scale,
@@ -474,18 +478,21 @@ SELECT
 	cols.column_default,
 	pa.attgenerated AS generation_kind,
 	cols.generation_expression,
-	cols.is_nullable,
-	cols.collation_name,
-	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-	cols.udt_schema,
-	cols.udt_name,
+	CASE WHEN cols.domain_name IS NULL THEN cols.is_nullable WHEN pa.attnotnull THEN 'NO' ELSE 'YES' END,
+	CASE WHEN cols.domain_name IS NULL THEN cols.collation_name WHEN pa.attcollation <> dt.typcollation THEN dco.collname END,
+	CASE WHEN cols.domain_name IS NULL THEN NULLIF(nco.nspname, 'pg_catalog') WHEN pa.attcollation <> dt.typcollation THEN NULLIF(dnco.nspname, 'pg_catalog') END AS collation_schema,
+	quote_ident(COALESCE(cols.domain_schema, cols.udt_schema)),
+	quote_ident(COALESCE(cols.domain_name, cols.udt_name)),
 	cols.identity_generation,
 	pg_catalog.col_description(c.oid, cols.ordinal_position::int) as column_comment,
-	COALESCE(array_to_json(pa.attfdwoptions)::text, '[]') AS column_options
+	COALESCE(array_to_json(pa.attfdwoptions)::text, '[]') AS column_options,
+	NOT pa.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 FROM INFORMATION_SCHEMA.COLUMNS AS cols
 LEFT JOIN pg_namespace n ON n.nspname = cols.table_schema
 LEFT JOIN pg_class c ON c.relname = cols.table_name AND c.relnamespace = n.oid AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
 LEFT JOIN pg_attribute pa ON pa.attrelid = c.oid AND pa.attname = cols.column_name AND NOT pa.attisdropped
+LEFT JOIN pg_type dt ON dt.oid = pa.atttypid
+LEFT JOIN (pg_catalog.pg_collation dco JOIN pg_catalog.pg_namespace dnco ON dco.collnamespace = dnco.oid) ON dco.oid = pa.attcollation
 LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
 	ON pa.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')` + fmt.Sprintf(`
 WHERE cols.table_schema NOT IN (%s)
@@ -546,6 +553,7 @@ CREATE TYPE public.shirt_size AS ENUM ('s', 'm', 'l');
 CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 CREATE DOMAIN public.us_zip AS varchar(10);
 CREATE DOMAIN app.int_array AS integer[];
+CREATE DOMAIN app.c_text AS text COLLATE "C";
 CREATE SEQUENCE app.seq1;
 CREATE TABLE app.kitchen_sink (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -598,6 +606,10 @@ CREATE TABLE app.kitchen_sink (
     c_domain app.positive_int,
     c_domain_varchar public.us_zip DEFAULT 'x',
     c_domain_array app.int_array,
+    c_domain_not_null app.positive_int NOT NULL,
+    c_domain_collated app.c_text,
+    c_domain_recollated app.c_text COLLATE "POSIX",
+    c_domain_default_collated app.c_text COLLATE "default",
     c_point point,
     c_tsvector tsvector,
     c_int4range int4range,
@@ -612,7 +624,9 @@ COMMENT ON COLUMN app.kitchen_sink.c_int IS 'int comment';
 CREATE TABLE app.parted (id integer, region text NOT NULL) PARTITION BY LIST (region);
 CREATE TABLE app.parted_us PARTITION OF app.parted FOR VALUES IN ('us');
 CREATE VIEW app.v_sink AS SELECT id, c_int, c_text FROM app.kitchen_sink;
-CREATE TABLE public.plain (a serial, b text);`)
+CREATE TABLE public.plain (a serial, b text);
+CREATE TABLE app.parent_t (a int, b text);
+CREATE TABLE app.child_t (b text, c int) INHERITS (app.parent_t);`)
 	txn, err := d.db.Begin()
 	if err != nil {
 		t.Fatal(err)
@@ -1178,4 +1192,140 @@ CREATE TABLE st.keyed_1 PARTITION OF st.keyed FOR VALUES FROM (0) TO (10);
 const keyedChange = `ALTER INDEX st.keyed_1_pkey SET (fillfactor = 60);
 CREATE TABLE st.keyed_2 PARTITION OF st.keyed FOR VALUES FROM (10) TO (20);
 ALTER INDEX st.keyed_2_pkey SET (fillfactor = 50);
+`
+
+// TestSyncedInheritanceAndDomainsMigrates migrates between two synced schemas
+// that differ in table inheritance and domains, through the metadata migration
+// and through SDL, applies each migration on the server, and holds the result
+// to the target. The children's names sort before their parents' on purpose.
+func TestSyncedInheritanceAndDomainsMigrates(t *testing.T) {
+	ctx := context.Background()
+	changed := inheritanceDomainSchema + inheritanceDomainChange
+	for _, role := range []string{"pg16", testcontainer.Default} {
+		t.Run(role, func(t *testing.T) {
+			for _, dir := range []struct{ name, from, to string }{
+				{"forward", inheritanceDomainSchema, changed},
+				{"reverse", changed, inheritanceDomainSchema},
+			} {
+				target := syncSetup(t, role, "omni_inh_"+dir.name+"_target", dir.to)
+				migrations := map[string]func(from *metadatapb.DatabaseSchemaMetadata) (string, error){
+					"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+						return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
+					},
+					"sdl": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+						source, err := sdlDefinition(from)
+						if err != nil {
+							return "", err
+						}
+						want, err := sdlDefinition(target.meta)
+						if err != nil {
+							return "", err
+						}
+						plan, err := catalog.BuildSDLMigrationPlan(source, want, catalog.SDLMigrationOptions{})
+						if err != nil {
+							return "", err
+						}
+						if plan == nil {
+							return "", nil
+						}
+						return plan.SQL(), nil
+					},
+				}
+				for _, kind := range []string{"metadata", "sdl"} {
+					source := syncSetup(t, role, "omni_inh_"+dir.name+"_"+kind, dir.from)
+					migration, err := migrations[kind](source.meta)
+					if err != nil {
+						t.Fatalf("%s %s: %v", dir.name, kind, err)
+					}
+					if _, err := source.db.ExecContext(ctx, migration); err != nil {
+						t.Fatalf("%s %s migration failed: %v\n%s", dir.name, kind, err, migration)
+					}
+					migrated, err := source.SyncDatabase(ctx)
+					if err != nil {
+						t.Fatal(err)
+					}
+					want := target.meta
+					if kind == "sdl" {
+						want, migrated = validChecks(want), validChecks(migrated)
+					}
+					if diff := restoreDiff(want, migrated); diff != "" {
+						t.Errorf("%s %s migration leaves the database different from its target (-target +migrated):\n%s\n%s", dir.name, kind, diff, migration)
+					}
+					again, err := migrations[kind](migrated)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if again != "" {
+						t.Errorf("%s %s: a second migration from the migrated database is not empty:\n%s", dir.name, kind, again)
+					}
+				}
+			}
+		})
+	}
+}
+
+// validChecks returns m with its domains' NOT VALID checks and its tables'
+// inherited ones valid: SDL has no ALTER DOMAIN, and a table its SDL creates
+// takes its parents' CHECKs valid.
+func validChecks(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
+	m = proto.CloneOf(m)
+	for _, schema := range m.Schemas {
+		for _, domain := range schema.Domains {
+			for _, check := range domain.CheckConstraints {
+				check.Expression = strings.TrimSuffix(check.Expression, " NOT VALID")
+			}
+		}
+		for _, table := range schema.Tables {
+			for _, check := range table.CheckConstraints {
+				if check.Inherited {
+					check.Expression = strings.TrimSuffix(check.Expression, " NOT VALID")
+				}
+			}
+		}
+	}
+	return m
+}
+
+// inheritanceDomainSchema and inheritanceDomainChange are the two sides
+// TestSyncedInheritanceAndDomainsMigrates migrates between.
+const inheritanceDomainSchema = `
+CREATE SCHEMA inh;
+CREATE TABLE inh.zparent (id int NOT NULL, name text DEFAULT 'x', CONSTRAINT zparent_id_check CHECK (id > 0));
+CREATE TABLE inh.other (tag text);
+CREATE TABLE inh.child (extra int, name text, tag text) INHERITS (inh.zparent);
+CREATE TABLE inh.grandchild () INHERITS (inh.child);
+CREATE SCHEMA dom;
+CREATE DOMAIN dom.posint AS integer CONSTRAINT posint_check CHECK (VALUE > 0) NOT NULL DEFAULT 1;
+CREATE DOMAIN dom.email AS text COLLATE "C" CHECK (VALUE ~ '@');
+CREATE DOMAIN dom.small AS dom.posint CHECK (VALUE < 100);
+CREATE TABLE dom.t (id dom.posint, e dom.email, n integer, s dom.small);
+CREATE DOMAIN dom."Mixed Code" AS integer;
+CREATE DOMAIN dom.lax AS numeric(10,2);
+ALTER DOMAIN dom.lax ADD CONSTRAINT lax_c CHECK (VALUE > 0) NOT VALID;
+CREATE TABLE dom.quoted (x dom."Mixed Code", l dom.lax, e dom.email COLLATE "default");
+`
+
+const inheritanceDomainChange = `
+ALTER TABLE inh.child INHERIT inh.other;
+ALTER TABLE inh.child ALTER COLUMN id SET DEFAULT 5;
+ALTER TABLE inh.zparent ADD COLUMN created date;
+ALTER TABLE inh.zparent ADD COLUMN rank int DEFAULT 1;
+ALTER TABLE inh.child ALTER COLUMN rank SET DEFAULT 2;
+CREATE TABLE inh.achild (note text) INHERITS (inh.zparent);
+ALTER TABLE inh.zparent ADD CONSTRAINT zparent_name CHECK (name <> '') NOT VALID;
+ALTER DOMAIN dom.posint DROP CONSTRAINT posint_check;
+ALTER DOMAIN dom.posint ADD CONSTRAINT posint_big CHECK (VALUE > 10) NOT VALID;
+ALTER DOMAIN dom.email SET DEFAULT 'a@b';
+ALTER DOMAIN dom.email SET NOT NULL;
+COMMENT ON DOMAIN dom.email IS 'mail';
+CREATE DOMAIN dom.code AS varchar(10) CHECK (VALUE <> '');
+ALTER TABLE dom.t ADD COLUMN c dom.code;
+ALTER TABLE dom.t ALTER COLUMN n TYPE dom.small;
+CREATE TABLE inh.ztyped (id dom.code) INHERITS (inh.other);
+ALTER TABLE inh.grandchild ALTER COLUMN name DROP DEFAULT;
+ALTER DOMAIN dom.lax VALIDATE CONSTRAINT lax_c;
+CREATE FUNCTION dom.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+CREATE SEQUENCE dom.ticket_seq;
+CREATE DOMAIN dom.ticket AS bigint DEFAULT nextval('dom.ticket_seq') CHECK (dom.is_even(VALUE));
+CREATE TABLE dom.ticketed (t dom.ticket);
 `

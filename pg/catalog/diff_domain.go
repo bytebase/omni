@@ -130,22 +130,23 @@ func domainsChanged(a *DomainType, aCat *Catalog, b *DomainType, bCat *Catalog) 
 }
 
 // domainConstraintsChanged returns true if domain constraints differ.
-// Constraints are compared by name; for matching names, CheckExpr is compared.
+// Constraints are compared by name; for matching names, CheckExpr and
+// whether the constraint is validated are compared.
 func domainConstraintsChanged(a, b []*DomainConstraint) bool {
 	if len(a) != len(b) {
 		return true
 	}
-	aMap := make(map[string]string, len(a))
+	aMap := make(map[string]*DomainConstraint, len(a))
 	for _, c := range a {
-		aMap[c.Name] = c.CheckExpr
+		aMap[c.Name] = c
 	}
 	for _, c := range b {
-		expr, ok := aMap[c.Name]
+		ac, ok := aMap[c.Name]
 		if !ok {
 			return true // constraint in b not in a
 		}
-		if expr != c.CheckExpr {
-			return true // expression changed
+		if ac.CheckExpr != c.CheckExpr || ac.ConValidated != c.ConValidated {
+			return true // expression or validation changed
 		}
 	}
 	return false

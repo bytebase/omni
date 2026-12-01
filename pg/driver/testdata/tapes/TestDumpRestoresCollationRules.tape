@@ -120,18 +120,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -143,24 +135,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -184,11 +177,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | public
@@ -221,6 +215,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -336,7 +331,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -350,6 +346,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -464,6 +461,24 @@
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -914,6 +929,55 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
 > query
 |
 | 	SELECT
@@ -1129,18 +1193,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -1152,24 +1208,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -1193,11 +1250,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | public
@@ -1230,6 +1288,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -1345,7 +1404,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -1359,6 +1419,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -1473,6 +1534,24 @@
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -1925,6 +2004,55 @@
 < column "comment" "TEXT"
 > query
 |
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+> query
+|
 | 	SELECT
 | 		et.oid,
 | 		et.evtname AS trigger_name,
@@ -2104,18 +2232,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -2127,24 +2247,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -2168,11 +2289,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | public
@@ -2205,6 +2327,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -2320,7 +2443,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -2334,6 +2458,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -2448,6 +2573,24 @@
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -2900,6 +3043,55 @@
 < column "comment" "TEXT"
 > query
 |
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+> query
+|
 | 	SELECT
 | 		et.oid,
 | 		et.evtname AS trigger_name,
@@ -3113,18 +3305,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -3136,24 +3320,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -3177,11 +3362,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | public
@@ -3214,6 +3400,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -3329,7 +3516,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -3343,6 +3531,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -3457,6 +3646,24 @@
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
+> query
+|
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
 > query
 |
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
@@ -3907,6 +4114,55 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
 > query
 |
 | 	SELECT

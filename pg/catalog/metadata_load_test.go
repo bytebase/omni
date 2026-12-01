@@ -1168,3 +1168,121 @@ func TestLoadMetadataHiddenColumnsAndViewColumnNames(t *testing.T) {
 		t.Errorf("ids definition = %q, want %q", def, want)
 	}
 }
+
+func TestLoadMetadataInstallsInheritanceAsSynced(t *testing.T) {
+	col := func(name, typ string, inherited bool, def string) *metadata.ColumnMetadata {
+		return &metadata.ColumnMetadata{Name: name, Type: typ, Nullable: true, Inherited: inherited, Default: def}
+	}
+	inherits := func(names ...string) []*metadata.DependencyTable {
+		var out []*metadata.DependencyTable
+		for _, n := range names {
+			out = append(out, &metadata.DependencyTable{Schema: "public", Table: n})
+		}
+		return out
+	}
+	c, report := loadSnapshot(t, true, &metadata.SchemaMetadata{
+		Name: "public",
+		Functions: []*metadata.FunctionMetadata{{
+			Name: "positive", Signature: "positive(n integer)",
+			Definition: "CREATE FUNCTION public.positive(n integer) RETURNS boolean LANGUAGE sql AS $$ SELECT n > 0 $$",
+		}},
+		Domains: []*metadata.DomainMetadata{{
+			Name: "pos", BaseType: "integer",
+			CheckConstraints: []*metadata.CheckConstraintMetadata{{Name: "pos_check", Expression: "(public.positive(VALUE)) NOT VALID"}},
+		}},
+		Tables: []*metadata.TableMetadata{
+			// A column the parent added after the child was made follows the
+			// child's own; the parents' defaults for x came to differ.
+			{Name: "c", Inherits: inherits("p", "q"), Columns: []*metadata.ColumnMetadata{
+				col("id", "integer", true, ""), col("x", "integer", true, "1"), col("extra", "text", false, ""), col("rank", "public.pos", true, ""),
+			}, CheckConstraints: []*metadata.CheckConstraintMetadata{{Name: "p_id", Expression: "(id > 0)", Inherited: true}}},
+			{Name: "p", Columns: []*metadata.ColumnMetadata{col("id", "integer", false, ""), col("x", "integer", false, "1"), col("rank", "public.pos", false, "")},
+				CheckConstraints: []*metadata.CheckConstraintMetadata{{Name: "p_id", Expression: "(id > 0) NOT VALID"}}},
+			{Name: "q", Columns: []*metadata.ColumnMetadata{col("x", "integer", false, "2")}},
+		},
+	})
+	requireCleanReport(t, report)
+	child := requireRelation(t, c, "public", "c")
+	var names []string
+	for _, col := range child.Columns {
+		names = append(names, fmt.Sprintf("%d:%s", col.AttNum, col.Name))
+	}
+	if want := []string{"1:id", "2:x", "3:extra", "4:rank"}; !slices.Equal(names, want) {
+		t.Errorf("child columns = %v, want %v", names, want)
+	}
+	if con := c.checkConstraintNamed(child, "p_id"); con == nil || !con.Validated || con.ConIsLocal {
+		t.Errorf("child p_id = %+v, want an inherited, validated CHECK", con)
+	}
+	for oid, d := range c.domainTypes {
+		if c.typeByOID[oid].TypeName == "pos" && (len(d.Constraints) != 1 || d.Constraints[0].ConValidated) {
+			t.Errorf("domain pos constraints = %+v, want one NOT VALID check", d.Constraints)
+		}
+	}
+}
+
+func TestLoadMetadataKeepsGeneratedColumnsOfReorderedChild(t *testing.T) {
+	c, report := loadSnapshot(t, true, &metadata.SchemaMetadata{
+		Name: "public",
+		Tables: []*metadata.TableMetadata{
+			{Name: "c", Inherits: []*metadata.DependencyTable{{Schema: "public", Table: "p"}}, Columns: []*metadata.ColumnMetadata{
+				{Name: "id", Type: "integer", Nullable: true, Inherited: true},
+				{Name: "extra", Type: "integer", Nullable: true},
+				{Name: "x", Type: "integer", Nullable: true, Inherited: true},
+				{Name: "z", Type: "integer", Nullable: true, Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_STORED, Expression: "(x * 2)"}},
+			}},
+			{Name: "p", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "integer", Nullable: true}, {Name: "x", Type: "integer", Nullable: true}}},
+		},
+	})
+	requireCleanReport(t, report)
+	child := requireRelation(t, c, "public", "c")
+	z := child.Columns[3]
+	var attnums []int16
+	WalkAnalyzedExpr(z.DefaultAnalyzed, func(e AnalyzedExpr) bool {
+		if v, ok := e.(*VarExpr); ok {
+			attnums = append(attnums, v.AttNum)
+		}
+		return true
+	})
+	if want := []int16{child.Columns[2].AttNum}; z.Name != "z" || !slices.Equal(attnums, want) {
+		t.Errorf("%s reads attributes %v, want x's %v", z.Name, attnums, want)
+	}
+}
+
+func TestLoadMetadataKeepsChildGenerationExpression(t *testing.T) {
+	gen := func(expr string) *metadata.GenerationMetadata {
+		return &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_STORED, Expression: expr}
+	}
+	c, report := loadSnapshot(t, true, &metadata.SchemaMetadata{
+		Name: "public",
+		Tables: []*metadata.TableMetadata{
+			{Name: "c", Inherits: []*metadata.DependencyTable{{Schema: "public", Table: "p"}}, Columns: []*metadata.ColumnMetadata{
+				{Name: "x", Type: "integer", Nullable: true, Inherited: true},
+				{Name: "y", Type: "integer", Nullable: true, Inherited: true, Generation: gen("(x * 3)")},
+			}},
+			{Name: "p", Columns: []*metadata.ColumnMetadata{
+				{Name: "x", Type: "integer", Nullable: true},
+				{Name: "y", Type: "integer", Nullable: true, Generation: gen("(x * 2)")},
+			}},
+		},
+	})
+	requireCleanReport(t, report)
+	if y := requireRelation(t, c, "public", "c").Columns[1]; bareExpression(y.GenerationExpr) != "x * 3" {
+		t.Errorf("c.y generates %q, want x * 3", y.GenerationExpr)
+	}
+}
+
+func TestLoadMetadataSetsCyclicDomainDefaults(t *testing.T) {
+	c, report := loadSnapshot(t, true, &metadata.SchemaMetadata{
+		Name:    "public",
+		Domains: []*metadata.DomainMetadata{{Name: "d", BaseType: "integer", Default: "public.f()",
+			CheckConstraints: []*metadata.CheckConstraintMetadata{{Name: "d_check", Expression: "(VALUE <> public.f())"}}}},
+		Functions: []*metadata.FunctionMetadata{{Name: "f", Signature: "f()",
+			Definition: "CREATE FUNCTION public.f() RETURNS public.d LANGUAGE sql AS $$ SELECT 1::public.d $$"}},
+	})
+	requireCleanReport(t, report)
+	for oid, d := range c.domainTypes {
+		if c.typeByOID[oid].TypeName == "d" && (d.Default == "" || len(d.Constraints) != 1 || d.Constraints[0].CheckExpr == "") {
+			t.Errorf("domain d = %+v, want its default and CHECK", d)
+		}
+	}
+}

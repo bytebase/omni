@@ -5,12 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/ast"
+	nodes "github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/parser"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -95,7 +99,10 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 
 	// Construct enums, composite types and range types, each after the types it
 	// is declared over.
-	if err := writeTypesSection(&buf, collectTypes(metadata.Schemas)); err != nil {
+	var deferredDomains strings.Builder
+	types, rowTypeDomains := splitRowTypeDomains(collectTypes(metadata.Schemas), metadata.Schemas)
+	late := lateTypeNames(metadata.Schemas, rowTypeDomains)
+	if err := writeTypesSection(&buf, types, &deferredDomains, late); err != nil {
 		return "", err
 	}
 
@@ -205,6 +212,9 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			tableID := getObjectID(schema.Name, table.Name)
 			tableMap[tableID] = table
 			graph.AddNode(tableID)
+			for _, parent := range table.Inherits {
+				graph.AddEdge(getObjectID(parent.Schema, parent.Table), tableID)
+			}
 			addColumnFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, table)
 			addForeignPartitionEdges(graph, functionMap, functionIDsByName, schema.Name, table, externalTables, serverIDsByName)
 		}
@@ -277,6 +287,19 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	for id := range materializedViewMap {
 		relationIDs[id] = true
 	}
+	// A domain over a row type, and a type over such a domain, follows what
+	// it is declared over and precedes the relations that use it, as a row
+	// type would.
+	for id := range rowTypeDomains {
+		relationIDs[id] = true
+	}
+	for _, id := range sortedMapIDs(rowTypeDomains) {
+		graph.AddNode(id)
+		for _, ref := range typeReferences(rowTypeDomains[id]) {
+			addTypeRefEdge(graph, id, ref, relationIDs, partitionParents)
+		}
+	}
+	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
 	addRelationTypeEdges(graph, foreignTableMap, tableMap, relationIDs, partitionParents)
 	addPartitionRelationTypeEdges(graph, externalTables, partitionParents, relationIDs)
 
@@ -306,6 +329,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			tableIDs = append(tableIDs, id)
 		}
 		slices.Sort(tableIDs)
+		orderedList = append(orderedList, sortedMapIDs(rowTypeDomains)...)
 		orderedList = append(orderedList, tableIDs...)
 
 		// Add foreign tables, whose defaults may call functions, before views.
@@ -343,7 +367,14 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 
 	// Construct functions, wrappers, servers, tables, views and materialized
 	// views in order.
+	inh := newInheritance(tableMap)
 	for _, objectID := range orderedList {
+		if t, ok := rowTypeDomains[objectID]; ok {
+			if err := writeTypesSection(&buf, []qualifiedType{t}, &deferredDomains, late); err != nil {
+				return "", err
+			}
+			continue
+		}
 		if wrapper, ok := foreignDataWrapperMap[objectID]; ok {
 			if err := writeForeignDataWrapper(&buf, wrapper); err != nil {
 				return "", err
@@ -364,7 +395,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 		}
 		if table, ok := tableMap[objectID]; ok {
 			schemaName := getSchemaNameFromID(objectID)
-			if err := writeTable(&buf, schemaName, table, sequenceOwnershipMap[objectID], externalTables); err != nil {
+			if err := writeTable(&buf, schemaName, table, sequenceOwnershipMap[objectID], externalTables, inh); err != nil {
 				return "", err
 			}
 			if err := writeForeignPartitionSequences(&buf, schemaName, table, externalTables, sequenceOwnershipMap); err != nil {
@@ -408,6 +439,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			}
 		}
 	}
+
+	if err := inh.writeDeferredNotValidChecks(&buf, orderedList); err != nil {
+		return "", err
+	}
+	buf.WriteString(deferredDomains.String())
 
 	// Construct triggers.
 	for _, schema := range metadata.Schemas {
@@ -473,7 +509,11 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	// Construct enums, composite types and range types, each after the types it
 	// is declared over. The schema-level SkipDump filter does not apply here:
 	// the caller asked for this specific schema's definition.
-	if err := writeTypesSection(&buf, collectSchemaTypes(schema)); err != nil {
+	var deferredDomains strings.Builder
+	schemas := []*metadatapb.SchemaMetadata{schema}
+	types, rowTypeDomains := splitRowTypeDomains(collectSchemaTypes(schema), schemas)
+	late := lateTypeNames(schemas, rowTypeDomains)
+	if err := writeTypesSection(&buf, types, &deferredDomains, late); err != nil {
 		return "", err
 	}
 
@@ -537,6 +577,9 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		tableID := getObjectID(schema.Name, table.Name)
 		tableMap[tableID] = table
 		graph.AddNode(tableID)
+		for _, parent := range table.Inherits {
+			graph.AddEdge(getObjectID(parent.Schema, parent.Table), tableID)
+		}
 	}
 
 	for _, view := range schema.Views {
@@ -565,6 +608,27 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		}
 	}
 
+	// A domain over a row type follows what it is declared over and precedes
+	// the tables that use it.
+	for _, id := range sortedMapIDs(rowTypeDomains) {
+		graph.AddNode(id)
+		for _, ref := range typeReferences(rowTypeDomains[id]) {
+			if refSchema, name, ok := parseQualifiedTypeIdent(ref); ok {
+				graph.AddEdge(getObjectID(refSchema, name), id)
+			}
+		}
+	}
+	for _, id := range sortedMapIDs(tableMap) {
+		for _, column := range tableMap[id].Columns {
+			if refSchema, name, ok := parseQualifiedTypeIdent(column.Type); ok {
+				if _, deferred := rowTypeDomains[getObjectID(refSchema, name)]; deferred {
+					graph.AddEdge(getObjectID(refSchema, name), id)
+				}
+			}
+		}
+	}
+	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
+
 	orderedList, err := graph.TopologicalSort()
 	if err != nil {
 		// If topological sort fails (e.g., due to circular dependencies),
@@ -577,6 +641,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 			tableIDs = append(tableIDs, id)
 		}
 		slices.Sort(tableIDs)
+		orderedList = append(orderedList, sortedMapIDs(rowTypeDomains)...)
 		orderedList = append(orderedList, tableIDs...)
 
 		// Add views second
@@ -605,7 +670,14 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	}
 
 	// Construct functions, tables, views and materialized views in order.
+	inh := newInheritance(tableMap)
 	for _, objectID := range orderedList {
+		if t, ok := rowTypeDomains[objectID]; ok {
+			if err := writeTypesSection(&buf, []qualifiedType{t}, &deferredDomains, late); err != nil {
+				return "", err
+			}
+			continue
+		}
 		if function, ok := functionMap[objectID]; ok {
 			if err := writeFunction(&buf, getSchemaNameFromID(objectID), function); err != nil {
 				return "", err
@@ -613,7 +685,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 			continue
 		}
 		if table, ok := tableMap[objectID]; ok {
-			if err := writeTable(&buf, getSchemaNameFromID(objectID), table, sequenceOwnershipMap[objectID], collectExternalTables([]*metadatapb.SchemaMetadata{schema})); err != nil {
+			if err := writeTable(&buf, getSchemaNameFromID(objectID), table, sequenceOwnershipMap[objectID], collectExternalTables([]*metadatapb.SchemaMetadata{schema}), inh); err != nil {
 				return "", err
 			}
 		}
@@ -629,6 +701,11 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 			}
 		}
 	}
+
+	if err := inh.writeDeferredNotValidChecks(&buf, orderedList); err != nil {
+		return "", err
+	}
+	buf.WriteString(deferredDomains.String())
 
 	// Construct triggers.
 	if err := writeSchemaTriggers(&buf, schema, false); err != nil {
@@ -653,7 +730,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 
 func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
 	var buf strings.Builder
-	if err := writeTable(&buf, schema, table, sequences, nil); err != nil {
+	if err := writeTable(&buf, schema, table, sequences, nil, nil); err != nil {
 		return "", err
 	}
 	// Skip triggers, rules, and foreign keys for a table without column
@@ -1080,12 +1157,14 @@ type qualifiedType struct {
 	Enum      *metadatapb.EnumTypeMetadata
 	Composite *metadatapb.CompositeTypeMetadata
 	RangeType *metadatapb.RangeTypeMetadata
+	Domain    *metadatapb.DomainMetadata
 }
 
 const (
 	typeKindEnum = iota
 	typeKindComposite
 	typeKindRange
+	typeKindDomain
 )
 
 func (t qualifiedType) kind() int {
@@ -1094,6 +1173,8 @@ func (t qualifiedType) kind() int {
 		return typeKindEnum
 	case t.Composite != nil:
 		return typeKindComposite
+	case t.Domain != nil:
+		return typeKindDomain
 	default:
 		return typeKindRange
 	}
@@ -1106,6 +1187,8 @@ func (t qualifiedType) name() string {
 		return t.Enum.Name
 	case t.Composite != nil:
 		return t.Composite.Name
+	case t.Domain != nil:
+		return t.Domain.Name
 	default:
 		return t.RangeType.Name
 	}
@@ -1119,6 +1202,8 @@ func (t qualifiedType) skipDump() bool {
 		return t.Enum.SkipDump
 	case t.Composite != nil:
 		return t.Composite.SkipDump
+	case t.Domain != nil:
+		return t.Domain.SkipDump
 	default:
 		return t.RangeType.SkipDump
 	}
@@ -1152,6 +1237,9 @@ func collectSchemaTypes(schema *metadatapb.SchemaMetadata) []qualifiedType {
 	for _, rangeType := range schema.RangeTypes {
 		types = append(types, qualifiedType{Schema: schema.Name, RangeType: rangeType})
 	}
+	for _, domain := range schema.Domains {
+		types = append(types, qualifiedType{Schema: schema.Name, Domain: domain})
+	}
 	kept := types[:0]
 	for _, t := range types {
 		if !t.skipDump() {
@@ -1162,12 +1250,13 @@ func collectSchemaTypes(schema *metadatapb.SchemaMetadata) []qualifiedType {
 }
 
 // orderTypes orders the types so that each comes after the types it is declared
-// over: a composite attribute's type, and a range's subtype, which may be
-// another range's multirange type. A type the list does not hold adds no edge,
-// since a pg_catalog type needs no statement. Ties go to enums, then composite
-// types, then range types, in name order, so the section reads the way it did
-// before the types could depend on each other. A cycle cannot reach the server;
-// the rest of the list follows in that order if one did.
+// over: a composite attribute's type, a domain's base type, and a range's
+// subtype, which may be another range's multirange type. A type the list does
+// not hold adds no edge, since a pg_catalog type needs no statement. Ties go to
+// enums, then composite types, then range types, then domains, in name order,
+// so the section reads the way it did before the types could depend on each
+// other. A cycle cannot reach the server; the rest of the list follows in that
+// order if one did.
 func orderTypes(types []qualifiedType) []qualifiedType {
 	key := func(schema, name string) string { return schema + "\x00" + name }
 	nodes := make(map[string]qualifiedType, len(types))
@@ -1222,6 +1311,8 @@ func orderTypes(types []qualifiedType) []qualifiedType {
 			addEdges(k, attributes)
 		case t.RangeType != nil:
 			addEdges(k, []string{t.RangeType.Subtype})
+		case t.Domain != nil:
+			addEdges(k, []string{t.Domain.BaseType})
 		}
 	}
 
@@ -1276,9 +1367,21 @@ func sortTypeKeys(keys []string, nodes map[string]qualifiedType) {
 	})
 }
 
-// writeTypesSection emits the enums, composite types and range types in
-// dependency order, each with its comments.
-func writeTypesSection(out io.Writer, types []qualifiedType) error {
+// writeTypesSection emits the enums, composite types, range types and domains
+// in dependency order, each with its comments. A domain default or CHECK that
+// names a user function or sequence, one of the types or one of relations
+// (keyed "schema.name") goes to deferred, which the caller writes once those
+// exist.
+func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer, relations map[string]bool) error {
+	late := maps.Clone(relations)
+	if late == nil {
+		late = make(map[string]bool)
+	}
+	for _, t := range types {
+		for _, name := range typeNames(t) {
+			late[name] = true
+		}
+	}
 	for _, t := range orderTypes(types) {
 		switch {
 		case t.Enum != nil:
@@ -1305,6 +1408,10 @@ func writeTypesSection(out io.Writer, types []qualifiedType) error {
 					return err
 				}
 			}
+		case t.Domain != nil:
+			if err := writeDomain(out, deferred, t.Schema, t.Domain, late); err != nil {
+				return err
+			}
 		default:
 			if err := writeRangeType(out, t.Schema, t.RangeType); err != nil {
 				return err
@@ -1312,6 +1419,267 @@ func writeTypesSection(out io.Writer, types []qualifiedType) error {
 		}
 	}
 	return nil
+}
+
+// addFunctionTypeEdges orders each function after the deferred types its
+// parameters and result name.
+func addFunctionTypeEdges(graph *definitionGraph, functions map[string]*metadatapb.FunctionMetadata, deferred map[string]qualifiedType) {
+	if len(deferred) == 0 {
+		return
+	}
+	for _, id := range sortedMapIDs(functions) {
+		stmt, err := parseStatement[*nodes.CreateFunctionStmt](functions[id].Definition)
+		if err != nil {
+			continue
+		}
+		typeNames := []*nodes.TypeName{stmt.ReturnType}
+		if stmt.Parameters != nil {
+			for _, item := range stmt.Parameters.Items {
+				if p, ok := item.(*nodes.FunctionParameter); ok {
+					typeNames = append(typeNames, p.ArgType)
+				}
+			}
+		}
+		for _, tn := range typeNames {
+			if tn == nil {
+				continue
+			}
+			if schema, name := typeNameParts(tn); schema != "" {
+				if _, ok := deferred[getObjectID(schema, name)]; ok {
+					graph.AddEdge(getObjectID(schema, name), id)
+				}
+			}
+		}
+	}
+}
+
+// typeReferences names the types t is declared over.
+func typeReferences(t qualifiedType) []string {
+	switch {
+	case t.Composite != nil:
+		var refs []string
+		for _, attribute := range t.Composite.Attributes {
+			refs = append(refs, attribute.Type)
+		}
+		return refs
+	case t.Domain != nil:
+		return []string{t.Domain.BaseType}
+	case t.RangeType != nil:
+		return []string{t.RangeType.Subtype}
+	default:
+		return nil
+	}
+}
+
+// lateTypeNames keys the relations of schemas and the deferred types as
+// "schema.name": the types section precedes them all.
+func lateTypeNames(schemas []*metadatapb.SchemaMetadata, deferred map[string]qualifiedType) map[string]bool {
+	names := relationNames(schemas)
+	for _, t := range deferred {
+		for _, name := range typeNames(t) {
+			names[name] = true
+		}
+	}
+	return names
+}
+
+// typeNames keys the types t creates as "schema.name": a range's multirange
+// type besides itself.
+func typeNames(t qualifiedType) []string {
+	names := []string{t.Schema + "." + t.name()}
+	if t.RangeType != nil && t.RangeType.MultirangeName != "" {
+		if schema, name, ok := parseQualifiedTypeIdent(t.RangeType.MultirangeName); ok {
+			names = append(names, schema+"."+name)
+		}
+	}
+	return names
+}
+
+// relationNames keys the tables, foreign tables, views and materialized views
+// of schemas as "schema.name".
+func relationNames(schemas []*metadatapb.SchemaMetadata) map[string]bool {
+	names := make(map[string]bool)
+	for _, schema := range schemas {
+		for _, t := range schema.Tables {
+			names[schema.Name+"."+t.Name] = true
+		}
+		for _, t := range schema.ExternalTables {
+			names[schema.Name+"."+t.Name] = true
+		}
+		for _, v := range schema.Views {
+			names[schema.Name+"."+v.Name] = true
+		}
+		for _, v := range schema.MaterializedViews {
+			names[schema.Name+"."+v.Name] = true
+		}
+	}
+	return names
+}
+
+// splitRowTypeDomains takes out of types the domains over a relation's row
+// type and the types declared over those, keyed by getObjectID: the types
+// section precedes every relation.
+func splitRowTypeDomains(types []qualifiedType, schemas []*metadatapb.SchemaMetadata) ([]qualifiedType, map[string]qualifiedType) {
+	relations := make(map[string]bool)
+	for _, schema := range schemas {
+		for _, t := range schema.Tables {
+			relations[getObjectID(schema.Name, t.Name)] = true
+		}
+		for _, t := range schema.ExternalTables {
+			relations[getObjectID(schema.Name, t.Name)] = true
+		}
+		for _, v := range schema.Views {
+			relations[getObjectID(schema.Name, v.Name)] = true
+		}
+		for _, v := range schema.MaterializedViews {
+			relations[getObjectID(schema.Name, v.Name)] = true
+		}
+	}
+	rowTypeDomains := make(map[string]qualifiedType)
+	names := func(ref string) string {
+		schema, name, ok := parseQualifiedTypeIdent(ref)
+		if !ok {
+			return ""
+		}
+		return getObjectID(schema, name)
+	}
+	kept := types
+	for moved := true; moved; {
+		moved = false
+		var rest []qualifiedType
+		for _, t := range kept {
+			deferred := false
+			for _, ref := range typeReferences(t) {
+				id := names(ref)
+				_, isDeferred := rowTypeDomains[id]
+				if id != "" && (isDeferred || t.Domain != nil && relations[id]) {
+					deferred = true
+				}
+			}
+			if deferred {
+				rowTypeDomains[getObjectID(t.Schema, t.name())] = t
+				moved = true
+				continue
+			}
+			rest = append(rest, t)
+		}
+		kept = rest
+	}
+	return kept, rowTypeDomains
+}
+
+// writeDomain writes CREATE DOMAIN with its comments. CREATE DOMAIN validates
+// every constraint it declares, so a NOT VALID check is added after it, and a
+// default or check that names a user object is added to deferred.
+// late names the types and relations the dump may create after the domain,
+// as "schema.name".
+func writeDomain(out, deferred io.Writer, schema string, domain *metadatapb.DomainMetadata, late map[string]bool) error {
+	name := fmt.Sprintf(`"%s"."%s"`, escapeIdentifier(schema), escapeIdentifier(domain.Name))
+	created := proto.CloneOf(domain)
+	created.Default = ""
+	created.CheckConstraints = nil
+	var later strings.Builder
+	if referencesUserObject(domain.Default, late) {
+		fmt.Fprintf(&later, "ALTER DOMAIN %s SET DEFAULT %s;\n\n", name, domain.Default)
+	} else {
+		created.Default = domain.Default
+	}
+	var notValid strings.Builder
+	for _, check := range domain.CheckConstraints {
+		switch {
+		case referencesUserObject(strings.TrimSuffix(check.Expression, " NOT VALID"), late):
+			fmt.Fprintf(&later, "ALTER DOMAIN %s ADD CONSTRAINT \"%s\" CHECK %s;\n\n", name, escapeIdentifier(check.Name), check.Expression)
+		case isNotValidCheck(check):
+			fmt.Fprintf(&notValid, "ALTER DOMAIN %s ADD CONSTRAINT \"%s\" CHECK %s;\n\n", name, escapeIdentifier(check.Name), check.Expression)
+		default:
+			created.CheckConstraints = append(created.CheckConstraints, check)
+		}
+	}
+	var b strings.Builder
+	writeCreateDomain(&b, name, created, false)
+	b.WriteString(";\n\n")
+	b.WriteString(notValid.String())
+	if later.Len() == 0 {
+		writeDomainComments(&b, name, domain)
+	} else {
+		writeDomainComments(&later, name, domain)
+	}
+	if _, err := io.WriteString(out, b.String()); err != nil {
+		return err
+	}
+	_, err := io.WriteString(deferred, later.String())
+	return err
+}
+
+var objectAliasCast = regexp.MustCompile(`::(pg_catalog\.)?reg(class|proc|procedure|type|oper|operator|namespace|collation|config|dictionary|role)\b`)
+
+// referencesUserObject reports whether an expression sync read calls a
+// function outside pg_catalog, names a type of late, or draws from a
+// sequence: under sync's empty search path such a function is
+// schema-qualified.
+func referencesUserObject(expr string, late map[string]bool) bool {
+	if expr == "" {
+		return false
+	}
+	// An OID alias constant such as 'app.s'::regclass names its object in a
+	// string the parser cannot see into.
+	if objectAliasCast.MatchString(expr) {
+		return true
+	}
+	node, err := parseScalar("SELECT " + expr)
+	if err != nil {
+		return false
+	}
+	funcRefs, relRefs, typeRefs := collectExprDeps(node)
+	for _, ref := range funcRefs {
+		if strings.Contains(ref, ".") && !strings.HasPrefix(ref, "pg_catalog.") || ref == "nextval" || ref == "pg_catalog.nextval" {
+			return true
+		}
+	}
+	for _, ref := range typeRefs {
+		if late[ref] {
+			return true
+		}
+	}
+	return len(relRefs) > 0
+}
+
+// writeCreateDomain writes the CREATE DOMAIN statement itself and leaves out
+// its NOT VALID checks, unless inlineNotValid declares them as valid ones: SDL
+// has no ALTER DOMAIN to add them with.
+func writeCreateDomain(b *strings.Builder, name string, domain *metadatapb.DomainMetadata, inlineNotValid bool) {
+	fmt.Fprintf(b, "CREATE DOMAIN %s AS %s", name, domain.BaseType)
+	if domain.Collation != "" {
+		fmt.Fprintf(b, " COLLATE %s", domain.Collation)
+	}
+	if domain.Default != "" {
+		fmt.Fprintf(b, " DEFAULT %s", domain.Default)
+	}
+	if domain.NotNull {
+		b.WriteString(" NOT NULL")
+	}
+	for _, check := range domain.CheckConstraints {
+		expression := check.Expression
+		if isNotValidCheck(check) {
+			if !inlineNotValid {
+				continue
+			}
+			expression = strings.TrimSpace(expression)
+			expression = strings.TrimSpace(expression[:len(expression)-len(" NOT VALID")])
+		}
+		fmt.Fprintf(b, "\n    CONSTRAINT \"%s\" CHECK %s", escapeIdentifier(check.Name), expression)
+	}
+}
+
+func writeDomainComments(b *strings.Builder, name string, domain *metadatapb.DomainMetadata) {
+	if domain.Comment != "" {
+		fmt.Fprintf(b, "COMMENT ON DOMAIN %s IS '%s';\n\n", name, escapeSingleQuote(domain.Comment))
+	}
+	for _, check := range domain.CheckConstraints {
+		if check.Comment != "" {
+			fmt.Fprintf(b, "COMMENT ON CONSTRAINT \"%s\" ON DOMAIN %s IS '%s';\n\n", escapeIdentifier(check.Name), name, escapeSingleQuote(check.Comment))
+		}
+	}
 }
 
 func collectCompositeTypes(schemas []*metadatapb.SchemaMetadata) []qualifiedCompositeType {
@@ -2454,7 +2822,7 @@ func addExprRelationTypeEdges(graph *definitionGraph, id, expression string, rel
 }
 
 func addTypeRefEdge(graph *definitionGraph, id, typeName string, relationIDs map[string]bool, partitionParents map[string]string) {
-	schema, name, ok := strings.Cut(typeName, ".")
+	schema, name, ok := parseQualifiedTypeIdent(typeName)
 	if !ok {
 		return
 	}
@@ -2995,6 +3363,155 @@ func writeCreateTable(out io.Writer, schema string, tableName string, unlogged b
 	return err
 }
 
+// declaredColumns leaves out the columns a table has only from the tables it
+// inherits from, which INHERITS creates, unless its parents' defaults for one
+// have come to differ: INHERITS refuses such a column unless the table
+// declares it.
+func declaredColumns(table *metadatapb.TableMetadata, tables map[string]*metadatapb.TableMetadata) []*metadatapb.ColumnMetadata {
+	var columns []*metadatapb.ColumnMetadata
+	for _, column := range table.Columns {
+		if column.Inherited && len(table.Inherits) > 0 && !parentDefaultsConflict(table.Inherits, column.Name, tables) {
+			continue
+		}
+		columns = append(columns, withoutInheritedDefault(table, column, tables))
+	}
+	return columns
+}
+
+// withoutInheritedDefault states a declared column's lack of a default as
+// DEFAULT NULL where a parent has one: a declaration without a default takes
+// the parent's.
+func withoutInheritedDefault(table *metadatapb.TableMetadata, column *metadatapb.ColumnMetadata, tables map[string]*metadatapb.TableMetadata) *metadatapb.ColumnMetadata {
+	if column.Default != "" || column.Generation != nil || isIdentityColumn(column) || len(table.Inherits) == 0 {
+		return column
+	}
+	if parentDefault, _, _ := inheritedColumnProperties(table.Inherits, column.Name, tables); parentDefault == "" {
+		return column
+	}
+	column = proto.CloneOf(column)
+	column.Default = "NULL"
+	return column
+}
+
+// parentDefaultsConflict reports whether two parents in tables give the
+// column different defaults or generation expressions.
+func parentDefaultsConflict(parents []*metadatapb.DependencyTable, name string, tables map[string]*metadatapb.TableMetadata) bool {
+	seen := false
+	var first string
+	for _, parent := range parents {
+		table, ok := tables[getObjectID(parent.Schema, parent.Table)]
+		if !ok {
+			continue
+		}
+		for _, column := range table.Columns {
+			if column.Name != name {
+				continue
+			}
+			value := column.Default
+			if column.Generation != nil {
+				value = "generated " + column.Generation.Expression
+			}
+			if seen && value != first {
+				return true
+			}
+			seen, first = true, value
+		}
+	}
+	return false
+}
+
+// localChecks leaves out the checks a table has only from the tables it
+// inherits from.
+func localChecks(checks []*metadatapb.CheckConstraintMetadata) []*metadatapb.CheckConstraintMetadata {
+	return slices.DeleteFunc(slices.Clone(checks), func(c *metadatapb.CheckConstraintMetadata) bool { return c.Inherited })
+}
+
+func writeInheritsClause(out io.Writer, parents []*metadatapb.DependencyTable) error {
+	if len(parents) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(parents))
+	for _, parent := range parents {
+		names = append(names, fmt.Sprintf(`"%s"."%s"`, escapeIdentifier(parent.Schema), escapeIdentifier(parent.Table)))
+	}
+	_, err := fmt.Fprintf(out, " INHERITS (%s)", strings.Join(names, ", "))
+	return err
+}
+
+// writeInheritedColumnChanges restores what a table changed on a column it
+// only inherits, as pg_dump does: INHERITS gives the column its parents'
+// default and NOT NULL.
+func writeInheritedColumnChanges(out io.Writer, schema string, table *metadatapb.TableMetadata, tables map[string]*metadatapb.TableMetadata) error {
+	for _, column := range table.Columns {
+		if !column.Inherited || isIdentityColumn(column) || parentDefaultsConflict(table.Inherits, column.Name, tables) {
+			continue
+		}
+		parentDefault, parentNotNull, known := inheritedColumnProperties(table.Inherits, column.Name, tables)
+		alter := fmt.Sprintf(`ALTER TABLE ONLY "%s"."%s" ALTER COLUMN "%s"`, escapeIdentifier(schema), escapeIdentifier(table.Name), escapeIdentifier(column.Name))
+		switch {
+		case column.Generation != nil:
+			// The parent's generation comes with the column, unless the table
+			// changed it (PostgreSQL 17's SET EXPRESSION).
+			if expr := parentGeneration(table.Inherits, column.Name, tables); expr != "" && expr != column.Generation.Expression {
+				if _, err := fmt.Fprintf(out, "%s SET EXPRESSION AS (%s);\n\n", alter, column.Generation.Expression); err != nil {
+					return err
+				}
+			}
+		case column.Default != "" && (!known || column.Default != parentDefault):
+			if _, err := fmt.Fprintf(out, "%s SET DEFAULT %s;\n\n", alter, column.Default); err != nil {
+				return err
+			}
+		case column.Default == "" && (!known || parentDefault != ""):
+			if _, err := fmt.Fprintf(out, "%s DROP DEFAULT;\n\n", alter); err != nil {
+				return err
+			}
+		default:
+		}
+		if !column.Nullable && (!known || !parentNotNull) {
+			if _, err := fmt.Fprintf(out, "%s SET NOT NULL;\n\n", alter); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// parentGeneration is the generation expression the first parent in tables
+// that has the column gives it.
+func parentGeneration(parents []*metadatapb.DependencyTable, name string, tables map[string]*metadatapb.TableMetadata) string {
+	for _, parent := range parents {
+		if table, ok := tables[getObjectID(parent.Schema, parent.Table)]; ok {
+			for _, column := range table.Columns {
+				if column.Name == name && column.Generation != nil {
+					return column.Generation.Expression
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// inheritedColumnProperties is the default and NOT NULL a column takes from
+// the parents that have it. known is false when a parent is not in tables.
+func inheritedColumnProperties(parents []*metadatapb.DependencyTable, name string, tables map[string]*metadatapb.TableMetadata) (defaultExpr string, notNull, known bool) {
+	for _, parent := range parents {
+		table, ok := tables[getObjectID(parent.Schema, parent.Table)]
+		if !ok {
+			return "", false, false
+		}
+		for _, column := range table.Columns {
+			if column.Name != name {
+				continue
+			}
+			if defaultExpr == "" {
+				defaultExpr = column.Default
+			}
+			notNull = notNull || !column.Nullable
+		}
+	}
+	return defaultExpr, notNull, true
+}
+
 // isNotValidCheck reports whether a CHECK was added NOT VALID. CREATE TABLE
 // validates every constraint it declares, so such a CHECK is added after it.
 func isNotValidCheck(check *metadatapb.CheckConstraintMetadata) bool {
@@ -3305,7 +3822,99 @@ func policyDefinition(schema, table string, policy *metadatapb.PolicyMetadata) s
 	return b.String()
 }
 
-func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata) error {
+// inheritance is what writing one table needs to know of the others.
+type inheritance struct {
+	// tables, keyed by getObjectID, holds the parents a table inherits from. A
+	// parent it lacks has its inherited columns' defaults and NOT NULL restated.
+	tables map[string]*metadatapb.TableMetadata
+	// parents holds the tables another table inherits from. Their NOT VALID
+	// checks are written after every table, so that the tables inheriting them
+	// take them NOT VALID too.
+	parents map[string]bool
+}
+
+func newInheritance(tables map[string]*metadatapb.TableMetadata) *inheritance {
+	parents := make(map[string]bool)
+	for _, table := range tables {
+		for _, parent := range table.Inherits {
+			parents[getObjectID(parent.Schema, parent.Table)] = true
+		}
+	}
+	return &inheritance{tables: tables, parents: parents}
+}
+
+// parentHoldsNotValid reports whether a parent of table holds the CHECK of
+// the name NOT VALID.
+func (inh *inheritance) parentHoldsNotValid(table *metadatapb.TableMetadata, name string) bool {
+	for _, parent := range table.Inherits {
+		if t, ok := inh.tables[getObjectID(parent.Schema, parent.Table)]; ok {
+			for _, check := range t.CheckConstraints {
+				if check.Name == name && isNotValidCheck(check) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// defersComment reports whether a CHECK's comment waits for
+// writeDeferredNotValidChecks: a NOT VALID CHECK of a table in an inheritance
+// tree may not exist until then.
+func (inh *inheritance) defersComment(schema string, table *metadatapb.TableMetadata, check *metadatapb.CheckConstraintMetadata) bool {
+	if inh == nil || !inh.parents[getObjectID(schema, table.Name)] && len(table.Inherits) == 0 {
+		return false
+	}
+	return isNotValidCheck(check) || check.Inherited && inh.parentHoldsNotValid(table, check.Name)
+}
+
+// writeDeferredNotValidChecks writes the NOT VALID checks of the parents among
+// the ordered tables, then the comments defersComment held back.
+func (inh *inheritance) writeDeferredNotValidChecks(out io.Writer, orderedIDs []string) error {
+	for _, id := range orderedIDs {
+		table, ok := inh.tables[id]
+		if !ok || !inh.parents[id] {
+			continue
+		}
+		if err := writeNotValidChecks(out, getSchemaNameFromID(id), table.Name, localChecks(table.CheckConstraints)); err != nil {
+			return err
+		}
+	}
+	// A table that validated a CHECK its parent holds NOT VALID took it NOT
+	// VALID from the parent's ALTER above. Validating it validates the tables
+	// inheriting from it too, which PostgreSQL requires to be valid already.
+	for _, id := range orderedIDs {
+		table, ok := inh.tables[id]
+		if !ok {
+			continue
+		}
+		for _, check := range table.CheckConstraints {
+			if check.Inherited && !isNotValidCheck(check) && inh.parentHoldsNotValid(table, check.Name) {
+				if _, err := fmt.Fprintf(out, "ALTER TABLE \"%s\".\"%s\" VALIDATE CONSTRAINT \"%s\";\n\n",
+					escapeIdentifier(getSchemaNameFromID(id)), escapeIdentifier(table.Name), escapeIdentifier(check.Name)); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	for _, id := range orderedIDs {
+		table, ok := inh.tables[id]
+		if !ok {
+			continue
+		}
+		schema := getSchemaNameFromID(id)
+		for _, check := range table.CheckConstraints {
+			if check.Comment != "" && inh.defersComment(schema, table, check) {
+				if err := writeConstraintComment(out, schema, table.Name, check.Name, check.Comment); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata, inh *inheritance) error {
 	if tableMissingColumnMetadata(table) {
 		// Emit a bare CREATE TABLE so the table still exists on replay, and
 		// skip constraints, indexes, partitions, and sequence ownership —
@@ -3324,7 +3933,14 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 
 	generationTypes, identitySequences, nonIdentitySequences := splitSequencesByIdentityOrNot(table, sequences)
 
-	if err := writeCreateTable(out, schema, table.Name, table.Unlogged, table.Columns, table.CheckConstraints, table.ExcludeConstraints); err != nil {
+	var tables map[string]*metadatapb.TableMetadata
+	if inh != nil {
+		tables = inh.tables
+	}
+	if err := writeCreateTable(out, schema, table.Name, table.Unlogged, declaredColumns(table, tables), localChecks(table.CheckConstraints), table.ExcludeConstraints); err != nil {
+		return err
+	}
+	if err := writeInheritsClause(out, table.Inherits); err != nil {
 		return err
 	}
 
@@ -3337,7 +3953,12 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 	if _, err := io.WriteString(out, formatWithClause(table.StorageParameters)+";\n\n"); err != nil {
 		return err
 	}
-	if err := writeNotValidChecks(out, schema, table.Name, table.CheckConstraints); err != nil {
+	if inh == nil || !inh.parents[getObjectID(schema, table.Name)] {
+		if err := writeNotValidChecks(out, schema, table.Name, localChecks(table.CheckConstraints)); err != nil {
+			return err
+		}
+	}
+	if err := writeInheritedColumnChanges(out, schema, table, tables); err != nil {
 		return err
 	}
 
@@ -3376,7 +3997,7 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 	}
 
 	for _, check := range table.CheckConstraints {
-		if len(check.Comment) > 0 {
+		if len(check.Comment) > 0 && !inh.defersComment(schema, table, check) {
 			if err := writeConstraintComment(out, schema, table.Name, check.Name, check.Comment); err != nil {
 				return err
 			}

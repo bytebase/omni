@@ -25,9 +25,7 @@
 > exec
 | SET search_path TO "test_1", public;
 | CREATE TABLE "child_tbl" (
-|     "extra" text,
-|     "id" integer NOT NULL,
-|     "name" character varying(100)
+|     "extra" text
 | ) INHERITS ("parent_tbl")
 < ok 0 -
 > exec

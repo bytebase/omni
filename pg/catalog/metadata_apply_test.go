@@ -3052,3 +3052,160 @@ func TestWalkThroughResetsAttachedIndexOptions(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, Diff(after, reloaded).IsEmpty(), "%+v", Diff(after, reloaded))
 }
+
+func TestWalkThroughAppliesInheritanceAndDomains(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "app",
+		Domains: []*metadatapb.DomainMetadata{{
+			Name: "posint", BaseType: "integer",
+			CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "posint_check", Expression: "(VALUE > 0)"}},
+		}},
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "child", Inherits: []*metadatapb.DependencyTable{{Schema: "app", Table: "parent"}}, Columns: []*metadatapb.ColumnMetadata{
+				{Name: "id", Type: "app.posint", Position: 1, Inherited: true},
+				{Name: "extra", Type: "integer", Position: 2, Nullable: true},
+			}},
+			{Name: "parent", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "app.posint", Position: 1}}},
+		},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`
+		CREATE DOMAIN app.code AS varchar(10) CHECK (VALUE <> '');
+		ALTER DOMAIN app.posint ADD CONSTRAINT posint_small CHECK (VALUE < 100) NOT VALID;
+		ALTER TABLE app.parent ADD COLUMN c app.code;
+		ALTER TABLE app.parent ADD CONSTRAINT parent_id CHECK (id > 1);
+		CREATE TABLE app.grand (g int) INHERITS (app.child);
+		COMMENT ON DOMAIN app.code IS 'short';
+		COMMENT ON CONSTRAINT posint_check ON DOMAIN app.posint IS 'positive';
+		CREATE SCHEMA "a.b";
+		CREATE TABLE "a.b".p (i int);
+		CREATE TABLE app.dotted () INHERITS ("a.b".p);
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+
+	got := findSchema(ApplyDiffToMetadata(meta, before, after, Diff(before, after)), "app")
+	require.Len(t, got.Domains, 2)
+	require.Equal(t, "posint", got.Domains[0].Name)
+	require.Equal(t, "(VALUE < 100) NOT VALID", got.Domains[0].CheckConstraints[1].Expression)
+	require.Equal(t, "positive", got.Domains[0].CheckConstraints[0].Comment)
+	require.Equal(t, "code", got.Domains[1].Name)
+	require.Equal(t, "character varying(10)", got.Domains[1].BaseType)
+	require.Equal(t, "short", got.Domains[1].Comment)
+	require.Equal(t, []*metadatapb.DependencyTable{{Schema: "a.b", Table: "p"}}, findTable(got, "dotted").Inherits)
+
+	inherited := func(table *metadatapb.TableMetadata) (columns, checks []string) {
+		for _, col := range table.Columns {
+			if col.Inherited {
+				columns = append(columns, col.Name)
+			}
+		}
+		for _, check := range table.CheckConstraints {
+			if check.Inherited {
+				checks = append(checks, check.Name)
+			}
+		}
+		return columns, checks
+	}
+	child, grand := findTable(got, "child"), findTable(got, "grand")
+	columns, checks := inherited(child)
+	require.Equal(t, []string{"id", "c"}, columns)
+	require.Equal(t, []string{"parent_id"}, checks)
+	require.Equal(t, []*metadatapb.DependencyTable{{Schema: "app", Table: "child"}}, grand.Inherits)
+	columns, checks = inherited(grand)
+	require.Equal(t, []string{"id", "extra", "c"}, columns)
+	require.Equal(t, []string{"parent_id"}, checks)
+	require.Equal(t, "app.code", grand.Columns[2].Type)
+	parent := findTable(got, "parent")
+	require.Empty(t, parent.Inherits)
+	columns, checks = inherited(parent)
+	require.Empty(t, columns)
+	require.Empty(t, checks)
+}
+
+func TestWalkThroughKeepsDomainsOfRenamedSchema(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "z", Domains: []*metadatapb.DomainMetadata{{Name: "d", BaseType: "integer"}},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`ALTER SCHEMA z RENAME TO a;`, nil)
+	require.NoError(t, err)
+	require.NoError(t, results[0].Error)
+
+	got := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	require.Len(t, got.Schemas, 1)
+	require.Equal(t, "a", got.Schemas[0].Name)
+	require.Len(t, got.Schemas[0].Domains, 1)
+}
+
+func TestWalkThroughDropsExtensionDomains(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{
+		Extensions: []*metadatapb.ExtensionMetadata{{Name: "cube", Schema: "public"}, {Name: "earthdistance", Schema: "public"}},
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Name:    "public",
+			Domains: []*metadatapb.DomainMetadata{{Name: "earth", BaseType: "public.cube", SkipDump: true}},
+		}},
+	}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec("DROP EXTENSION earthdistance;", nil)
+	require.NoError(t, err)
+	require.NoError(t, results[0].Error)
+	require.Empty(t, findSchema(ApplyDiffToMetadata(meta, before, after, Diff(before, after)), "public").Domains)
+}
+
+func TestWalkThroughRecordsInheritedCheckLocality(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "c", Inherits: []*metadatapb.DependencyTable{{Schema: "public", Table: "p"}},
+				Columns:          []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true, Inherited: true}},
+				CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "positive", Expression: "(x > 0)", Inherited: true}}},
+			{Name: "p", Columns: []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true}},
+				CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "positive", Expression: "(x > 0)"}}},
+		},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec("ALTER TABLE c ADD CONSTRAINT positive CHECK (x > 0);", nil)
+	require.NoError(t, err)
+	require.NoError(t, results[0].Error)
+	got := findTable(findSchema(ApplyDiffToMetadata(meta, before, after, Diff(before, after)), "public"), "c")
+	require.False(t, got.CheckConstraints[0].Inherited)
+}
+
+func TestWalkThroughRenameKeepsInheritanceChange(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "c", Inherits: []*metadatapb.DependencyTable{{Schema: "public", Table: "p"}},
+				Columns: []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true, Inherited: true}}},
+			{Name: "p", Columns: []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true}}},
+		},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec("ALTER TABLE c NO INHERIT p; ALTER TABLE c RENAME TO d;", nil)
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error)
+	}
+	got := findTable(findSchema(ApplyDiffToMetadata(meta, before, after, Diff(before, after)), "public"), "d")
+	require.NotNil(t, got)
+	require.Empty(t, got.Inherits)
+	require.False(t, got.Columns[0].Inherited)
+}

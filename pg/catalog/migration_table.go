@@ -83,6 +83,7 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			if ownerOp, ok := buildTableOwnerOp(entry.SchemaName, entry.Name, entry.To); ok {
 				ops = append(ops, ownerOp)
 			}
+			ops = append(ops, inheritedColumnOverrideOps(to, entry.SchemaName, entry.To)...)
 
 		case DiffModify:
 			if entry.From == nil || entry.To == nil {
@@ -247,13 +248,15 @@ func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relati
 	}
 	b.WriteString(" (\n")
 
-	// Column definitions.
-	for i, col := range rel.Columns {
-		if i > 0 {
-			b.WriteString(",\n")
+	// Column definitions. INHERITS creates the columns the table only
+	// inherits, and the CHECKs.
+	inherits := len(inheritsFrom(c, rel)) > 0
+	var items []string
+	for _, col := range rel.Columns {
+		if inherits && inheritedOnlyColumn(col) && !parentDefaultsDiffer(c, rel, col.Name) {
+			continue
 		}
-		b.WriteString("    ")
-		b.WriteString(formatColumnDef(c, rel, col))
+		items = append(items, formatColumnDef(c, rel, col))
 	}
 
 	// Inline constraints: PK, UNIQUE, CHECK (not FK).
@@ -268,7 +271,7 @@ func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relati
 		case ConstraintCheck:
 			// CREATE TABLE validates what it declares; generateConstraintDDL
 			// adds a NOT VALID check after the table.
-			if con.Validated {
+			if con.Validated && !(inherits && inheritedOnlyConstraint(con)) {
 				inlineConstraints = append(inlineConstraints, formatCheckConstraint(con))
 			}
 		}
@@ -276,10 +279,14 @@ func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relati
 
 	// Sort inline constraints for determinism.
 	sort.Strings(inlineConstraints)
+	items = append(items, inlineConstraints...)
 
-	for _, cs := range inlineConstraints {
-		b.WriteString(",\n    ")
-		b.WriteString(cs)
+	for i, item := range items {
+		if i > 0 {
+			b.WriteString(",\n")
+		}
+		b.WriteString("    ")
+		b.WriteString(item)
 	}
 
 	b.WriteString("\n)")

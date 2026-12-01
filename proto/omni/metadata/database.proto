@@ -203,6 +203,45 @@ message SchemaMetadata {
   // materialized views (Oracle): an index on another schema's table, and a
   // cluster index, whose type is CLUSTER.
   repeated SchemaIndexMetadata other_indexes = 21;
+
+  // The list of domains in a schema (PostgreSQL CREATE DOMAIN). A column
+  // typed by a domain names the domain, not its base type.
+  repeated DomainMetadata domains = 22;
+}
+
+// DomainMetadata is a domain: a base type with an optional default, NOT NULL
+// and check constraints that every value of the domain must satisfy.
+message DomainMetadata {
+  // The name of the domain.
+  string name = 1;
+
+  // The type the domain is over, with its modifiers, as an emit-ready type
+  // name: schema-qualified when it is not a pg_catalog type, such as
+  // "numeric(10,2)" or "app.positive".
+  string base_type = 2;
+
+  // The collation the domain declares, as an emit-ready identifier reference
+  // (quoted as needed, schema-qualified outside pg_catalog), when it is not
+  // its base type's.
+  string collation = 3;
+
+  // The domain's default expression, if any.
+  string default = 4;
+
+  // Whether the domain is NOT NULL.
+  bool not_null = 5;
+
+  // The domain's check constraints, in name order. An expression holds the
+  // condition as the server states it, with NOT VALID after a constraint that
+  // was added without validating existing values.
+  repeated CheckConstraintMetadata check_constraints = 6;
+
+  // The comment COMMENT ON DOMAIN states, if any.
+  string comment = 7;
+
+  // The domain belongs to an extension, so creating the extension creates it
+  // and the dump leaves it out.
+  bool skip_dump = 8;
 }
 
 // SchemaIndexMetadata is an index a schema owns on an object the schema's
@@ -707,6 +746,11 @@ message TableMetadata {
   // for a table with one family named primary, which CockroachDB leaves out
   // of SHOW CREATE TABLE.
   repeated ColumnFamilyMetadata column_families = 48;
+
+  // The tables this table inherits from (PostgreSQL INHERITS), in the order
+  // the table names them. A partition's parent is not listed here: the parent
+  // lists the partition among its partitions.
+  repeated DependencyTable inherits = 49;
 }
 
 // ColumnFamilyMetadata is a CockroachDB column family: the columns stored
@@ -795,6 +839,11 @@ message CheckConstraintMetadata {
   // Whether the constraint is NOT FOR REPLICATION (SQL Server): a replication
   // agent's writes skip it.
   bool not_for_replication = 6;
+
+  // Whether the table holds the constraint only because a table it inherits
+  // from does (PostgreSQL conislocal false), so its own definition leaves the
+  // constraint out.
+  bool inherited = 7;
 }
 
 message ExcludeConstraintMetadata {
@@ -1098,6 +1147,11 @@ message ColumnMetadata {
   // Whether the column is its table's ROWGUIDCOL (SQL Server), the one
   // uniqueidentifier column $ROWGUID names.
   bool is_rowguidcol = 32;
+
+  // Whether the table has the column only because a table it inherits from
+  // does (PostgreSQL attislocal false), so its own definition leaves the
+  // column out.
+  bool inherited = 33;
 }
 
 message GenerationMetadata {

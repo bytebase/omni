@@ -51,6 +51,32 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 		}
 
 		for _, col := range rel.Columns {
+			if col.Action != DiffModify && columnChangeFromParent(from, to, rel, col) {
+				switch col.Action {
+				case DiffAdd:
+					// The parent's ADD COLUMN gives the column its own default
+					// and NOT NULL, which the table may change.
+					ops = append(ops, inheritedColumnOverride(to, rel.SchemaName, rel.To, col.To, columnOrigins(to, rel.To, col.Name))...)
+				case DiffDrop:
+					// A column the table declares too outlives the parent's
+					// drop, so it is dropped after it, when it still exists.
+					if col.From.IsLocal {
+						ops = append(ops, MigrationOp{
+							Type:          OpDropColumn,
+							SchemaName:    rel.SchemaName,
+							ObjectName:    rel.Name,
+							SQL:           fmt.Sprintf("ALTER TABLE %s DROP COLUMN IF EXISTS %s", tableName, quoteIdentifier(col.Name)),
+							Transactional: true,
+							Phase:         PhaseMain,
+							ObjType:       'r',
+							ObjOID:        relOID,
+							Priority:      PriorityColumn,
+						})
+					}
+				default:
+				}
+				continue
+			}
 			switch col.Action {
 			case DiffAdd:
 				colOps := columnAddOps(to, tableName, rel.SchemaName, rel.Name, col)
@@ -88,6 +114,22 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					Priority:      PriorityColumn,
 				})
 			case DiffModify:
+				// A parent's recursing TYPE change converts the column but not
+				// its default, so the table drops it first; columnModify sets
+				// the target default again.
+				if col.From.HasDefault && rel.From != nil && rel.To != nil && columnChangeFromParent(from, to, rel, col) {
+					ops = append(ops, MigrationOp{
+						Type:          OpAlterColumn,
+						SchemaName:    rel.SchemaName,
+						ObjectName:    rel.Name,
+						SQL:           fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s DROP DEFAULT", tableName, quoteIdentifier(col.Name)),
+						Transactional: true,
+						Phase:         PhasePre,
+						ObjType:       'r',
+						ObjOID:        relOID,
+						Priority:      PriorityColumn,
+					})
+				}
 				modOps := columnModifyOpsForStmtWithDiff(from, to, diff, nnTracker, "ALTER TABLE", tableName, rel.SchemaName, rel.Name, col, nil)
 				for i := range modOps {
 					modOps[i].Phase = PhaseMain
@@ -190,6 +232,16 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	droppingIdentity := oldCol.Identity != 0 && newCol.Identity == 0
 
 	typeChanged := from.FormatType(oldCol.TypeOID, oldCol.TypeMod) != to.FormatType(newCol.TypeOID, newCol.TypeMod)
+	fromRel, toRel := from.GetRelation(schemaName, relName), to.GetRelation(schemaName, relName)
+	// The parent's ALTER COLUMN TYPE retypes a column the table only inherits.
+	typeFromParent := fromRel != nil && toRel != nil && columnChangeFromParent(from, to, RelationDiffEntry{From: fromRel, To: toRel}, col)
+	if typeFromParent {
+		typeChanged = false
+	}
+	defaultRef := colRef
+	if alterStmt == "ALTER TABLE" && hasInheritanceChildren(from, fromRel) {
+		defaultRef = fmt.Sprintf("ALTER TABLE ONLY %s ALTER COLUMN %s", tableName, quoteIdentifier(newCol.Name))
+	}
 
 	// When type changes and the old column has a default, we must drop the
 	// default first, then change the type, then re-set the new default.
@@ -232,13 +284,13 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 			Type:          OpAlterColumn,
 			SchemaName:    schemaName,
 			ObjectName:    relName,
-			SQL:           fmt.Sprintf("%s DROP DEFAULT", colRef),
+			SQL:           fmt.Sprintf("%s DROP DEFAULT", defaultRef),
 			Transactional: true,
 		})
 	}
 
 	// --- Type or collation change ---
-	alterTypeEmitted := typeChanged || columnCollationKey(from, oldCol) != columnCollationKey(to, newCol)
+	alterTypeEmitted := typeChanged || !typeFromParent && columnCollationKey(from, oldCol) != columnCollationKey(to, newCol)
 	if alterTypeEmitted {
 		newType := to.FormatType(newCol.TypeOID, newCol.TypeMod)
 		alterType := fmt.Sprintf("%s TYPE %s%s", colRef, newType, formatColumnCollate(to, newCol))
@@ -265,7 +317,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 			Type:          OpAlterColumn,
 			SchemaName:    schemaName,
 			ObjectName:    relName,
-			SQL:           fmt.Sprintf("%s SET DEFAULT %s", colRef, newCol.Default),
+			SQL:           fmt.Sprintf("%s SET DEFAULT %s", defaultRef, newCol.Default),
 			Transactional: true,
 		})
 	}
@@ -304,16 +356,27 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 		})
 	}
 
-	// --- Default change (without type change) ---
-	// Skip default changes when identity is being added or dropped, because
-	// identity manages its own sequence-based default automatically.
-	if !needDefaultSandwich && !typeChanged && !addingIdentity && !droppingIdentity {
+	// --- Default after a parent's TYPE change, which dropped it first ---
+	if typeFromParent && oldCol.HasDefault {
+		if newCol.HasDefault && newCol.Default != "" {
+			ops = append(ops, MigrationOp{
+				Type:          OpAlterColumn,
+				SchemaName:    schemaName,
+				ObjectName:    relName,
+				SQL:           fmt.Sprintf("%s SET DEFAULT %s", defaultRef, newCol.Default),
+				Transactional: true,
+			})
+		}
+	} else if !needDefaultSandwich && !typeChanged && !addingIdentity && !droppingIdentity {
+		// --- Default change (without type change) ---
+		// Skip default changes when identity is being added or dropped, because
+		// identity manages its own sequence-based default automatically.
 		if oldCol.HasDefault && !newCol.HasDefault {
 			ops = append(ops, MigrationOp{
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,
 				ObjectName:    relName,
-				SQL:           fmt.Sprintf("%s DROP DEFAULT", colRef),
+				SQL:           fmt.Sprintf("%s DROP DEFAULT", defaultRef),
 				Transactional: true,
 			})
 		} else if newCol.HasDefault && newCol.Default != "" && (oldCol.Default != newCol.Default || !oldCol.HasDefault) {
@@ -321,7 +384,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,
 				ObjectName:    relName,
-				SQL:           fmt.Sprintf("%s SET DEFAULT %s", colRef, newCol.Default),
+				SQL:           fmt.Sprintf("%s SET DEFAULT %s", defaultRef, newCol.Default),
 				Transactional: true,
 			})
 		}
