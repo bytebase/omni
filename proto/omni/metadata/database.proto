@@ -666,6 +666,24 @@ message TableMetadata {
 
   // OceanBase materialized view log state on this base table (CREATE MATERIALIZED VIEW LOG).
   optional bool has_materialized_view_log = 39;
+
+  // The application-time period of a MariaDB table, PERIOD FOR name (start,
+  // end). Unset when the table has none. A system-versioned table's
+  // SYSTEM_TIME period is not recorded here: it follows from the columns
+  // generated AS ROW START and AS ROW END.
+  PeriodMetadata application_period = 40;
+}
+
+// PeriodMetadata is a period a table declares over two of its columns.
+message PeriodMetadata {
+  // The name of the period.
+  string name = 1;
+
+  // The column holding the period's start.
+  string start_column = 2;
+
+  // The column holding the period's end.
+  string end_column = 3;
 }
 
 message CheckConstraintMetadata {
@@ -770,6 +788,8 @@ message TablePartitionMetadata {
     LINEAR_HASH = 6;
     KEY = 7;
     LINEAR_KEY = 8;
+    // MariaDB's PARTITION BY SYSTEM_TIME of a system-versioned table.
+    SYSTEM_TIME = 9;
   }
 
   // The type of a table partition.
@@ -785,6 +805,9 @@ message TablePartitionMetadata {
   //    | [LINEAR] KEY [ALGORITHM={1 | 2}] (column_list)
   //    | RANGE{(expr) | COLUMNS(column_list)}
   //    | LIST{(expr) | COLUMNS(column_list)} }.
+  // For MariaDB's SYSTEM_TIME, it is what follows SYSTEM_TIME: the INTERVAL or
+  // LIMIT, STARTS and AUTO, as SHOW CREATE TABLE writes them, and empty when
+  // none is written.
   string expression = 3;
 
   // The value is the value of a table partition.
@@ -794,6 +817,7 @@ message TablePartitionMetadata {
   // - For a LIST partition, this column contains the values defined in the
   // partition's VALUES IN clause, which is a list of comma-separated integer
   // values.
+  // - For a MariaDB SYSTEM_TIME partition, it is HISTORY or CURRENT.
   // - For others, it's an empty string.
   string value = 4;
 
@@ -961,6 +985,10 @@ message ColumnMetadata {
   // the table default from an unflagged legacy snapshot.
   optional bool charset_inherited = 28;
   optional bool collation_inherited = 29;
+
+  // Whether a column of a MariaDB system-versioned table is declared WITHOUT
+  // SYSTEM VERSIONING, so that changing only it records no history row.
+  bool without_system_versioning = 30;
 }
 
 message GenerationMetadata {
@@ -1227,6 +1255,11 @@ message IndexMetadata {
 
   // Per-index KEY_BLOCK_SIZE option (0 when unset).
   int64 key_block_size = 26;
+
+  // Whether a MariaDB key ends in the table's application-time period, declared
+  // WITHOUT OVERLAPS. The last two expressions are then the period's end and
+  // start columns, as information_schema reports the key.
+  bool without_overlaps = 27;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.

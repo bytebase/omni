@@ -1114,16 +1114,8 @@ func showPartitioning(pi *PartitionInfo) string {
 		}
 	case "SYSTEM_TIME":
 		b.WriteString("SYSTEM_TIME")
-		if pi.IntervalValue != "" {
-			b.WriteString(fmt.Sprintf(" INTERVAL %s %s", pi.IntervalValue, pi.IntervalUnit))
-		} else if pi.Limit > 0 {
-			b.WriteString(fmt.Sprintf(" LIMIT %d", pi.Limit))
-		}
-		if pi.Starts != "" {
-			b.WriteString(fmt.Sprintf(" STARTS %s", pi.Starts))
-		}
-		if pi.Auto {
-			b.WriteString(" AUTO")
+		if spec := systemTimeSpec(pi); spec != "" {
+			b.WriteString(" " + spec)
 		}
 	}
 
@@ -2974,4 +2966,21 @@ func tableDatabase(tbl *Table) *Database {
 		return nil
 	}
 	return tbl.Database
+}
+
+// systemTimeSpec is what follows PARTITION BY SYSTEM_TIME.
+func systemTimeSpec(pi *PartitionInfo) string {
+	var parts []string
+	if pi.IntervalValue != "" {
+		parts = append(parts, fmt.Sprintf("INTERVAL %s %s", pi.IntervalValue, pi.IntervalUnit))
+	} else if pi.Limit > 0 {
+		parts = append(parts, fmt.Sprintf("LIMIT %d", pi.Limit))
+	}
+	if pi.Starts != "" {
+		parts = append(parts, "STARTS "+pi.Starts)
+	}
+	if pi.Auto {
+		parts = append(parts, "AUTO")
+	}
+	return strings.Join(parts, " ")
 }

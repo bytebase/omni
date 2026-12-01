@@ -558,7 +558,7 @@ func TestDatabaseMetadataViewCollateArithmeticAndDeepChain(t *testing.T) {
 	require.Equal(t, "bigint", vDeep.Columns[0].Type)
 }
 
-func TestDatabaseMetadataFunctionalIndexAndSystemTimePartition(t *testing.T) {
+func TestDatabaseMetadataFunctionalIndex(t *testing.T) {
 	// Functional index loaded via LoadMetadata excludes its system-hidden backing column.
 	meta := &metadata.DatabaseSchemaMetadata{
 		Name: "app",
@@ -587,30 +587,61 @@ func TestDatabaseMetadataFunctionalIndexAndSystemTimePartition(t *testing.T) {
 	tbl := exported.Schemas[0].Tables[0]
 	require.Len(t, tbl.Columns, 2, "system-hidden functional index column must be excluded")
 	require.Equal(t, []string{"(lcase(`name`))"}, tbl.Indexes[1].Expressions)
+}
 
-	// SYSTEM_TIME partitioning has no proto enum and must not emit TYPE_UNSPECIFIED partitions.
-	c2 := New()
-	_, err = c2.Exec(`
+func TestDatabaseMetadataRoundTripsVersioningAndPeriods(t *testing.T) {
+	const schema = `
 		CREATE DATABASE app;
 		USE app;
-		CREATE TABLE hist (id INT PRIMARY KEY) WITH SYSTEM VERSIONING
-		PARTITION BY SYSTEM_TIME (
-			PARTITION p_hist HISTORY,
-			PARTITION p_cur CURRENT
-		);
-	`, nil)
+		CREATE TABLE sv (id INT PRIMARY KEY, a INT WITHOUT SYSTEM VERSIONING, b INT) WITH SYSTEM VERSIONING;
+		CREATE TABLE stay (id INT, ds DATE, de DATE, v INT, PERIOD FOR app (ds, de),
+			PRIMARY KEY (id, app WITHOUT OVERLAPS), UNIQUE KEY uk (v DESC, app WITHOUT OVERLAPS));
+		CREATE TABLE hist (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 WEEK PARTITIONS 3;
+		CREATE TABLE lim (id INT NOT NULL) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 10
+			SUBPARTITION BY KEY (id) SUBPARTITIONS 2 (PARTITION ph HISTORY, PARTITION pc CURRENT);
+	`
+	c := New()
+	_, err := c.Exec(schema, nil)
 	require.NoError(t, err)
+	meta := c.DatabaseMetadata("app")
+	tables := map[string]*metadata.TableMetadata{}
+	for _, tbl := range meta.Schemas[0].Tables {
+		tables[tbl.Name] = tbl
+	}
+	require.True(t, tables["sv"].Columns[1].WithoutSystemVersioning)
+	require.False(t, tables["sv"].Columns[2].WithoutSystemVersioning)
+	require.Equal(t, "app", tables["stay"].ApplicationPeriod.GetName())
+	for _, idx := range tables["stay"].Indexes {
+		require.True(t, idx.WithoutOverlaps, idx.Name)
+		require.Equal(t, []string{"de", "ds"}, idx.Expressions[1:], idx.Name)
+	}
+	var partitions []string
+	for _, name := range []string{"hist", "lim"} {
+		for _, p := range tables[name].Partitions {
+			require.Equal(t, metadata.TablePartitionMetadata_SYSTEM_TIME, p.Type)
+			partitions = append(partitions, strings.Join([]string{name, p.Expression, p.Name, p.Value, p.UseDefault}, "|"))
+		}
+	}
+	require.Equal(t, []string{
+		"hist|INTERVAL 1 WEEK|p0|HISTORY|3", "hist|INTERVAL 1 WEEK|p1|HISTORY|3", "hist|INTERVAL 1 WEEK|pn|CURRENT|3",
+		"lim|LIMIT 10|ph|HISTORY|", "lim|LIMIT 10|pc|CURRENT|",
+	}, partitions)
 
-	exp2 := c2.DatabaseMetadata("app")
-	require.Empty(t, exp2.Schemas[0].Tables[0].Partitions)
-	require.Contains(t, exp2.Schemas[0].Tables[0].CreateOptions, "WITH SYSTEM VERSIONING")
-
-	reloaded := New()
-	rep2, err := reloaded.LoadMetadata(context.Background(), exp2)
+	loaded := New()
+	report, err := loaded.LoadMetadata(context.Background(), meta)
 	require.NoError(t, err)
-	require.Empty(t, rep2.Degraded)
-	require.Empty(t, rep2.Missing)
-	require.Empty(t, rep2.Incomplete)
+	require.Empty(t, report.Degraded)
+	require.Empty(t, report.Missing)
+	sdl, err := DatabaseDefinition(meta, DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	fromSDL := New()
+	_, err = fromSDL.Exec("CREATE DATABASE app; USE app;\n"+sdl, nil)
+	require.NoError(t, err)
+	for name := range tables {
+		want := c.ShowCreateTable("app", name)
+		require.Equal(t, want, loaded.ShowCreateTable("app", name))
+		require.Equal(t, want, fromSDL.ShowCreateTable("app", name))
+	}
 }
 
 func TestDatabaseMetadataDependentFallbackMixedSignAndHighScaleDecimal(t *testing.T) {

@@ -596,6 +596,7 @@ func writeCreateTable(buf *strings.Builder, table *metadata.TableMetadata, dbNam
 			return err
 		}
 	}
+	writeApplicationPeriod(buf, table)
 	writeSystemTimePeriod(buf, table)
 
 	if err := printPrimaryKeyClause(buf, table); err != nil {
@@ -714,6 +715,10 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 		if _, err := fmt.Fprintf(buf, "LINEAR KEY (%s)", partitions[0].Expression); err != nil {
 			return err
 		}
+	case metadata.TablePartitionMetadata_SYSTEM_TIME:
+		if _, err := fmt.Fprint(buf, strings.TrimSpace("SYSTEM_TIME "+partitions[0].Expression)); err != nil {
+			return err
+		}
 	default:
 		return fmt.Errorf("unknown partition type: %v", partitions[0].Type)
 	}
@@ -796,6 +801,10 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 				if _, err := fmt.Fprint(buf, " DEFAULT"); err != nil {
 					return err
 				}
+			case partition.Type == metadata.TablePartitionMetadata_SYSTEM_TIME:
+				if _, err := fmt.Fprintf(buf, " %s", partition.Value); err != nil {
+					return err
+				}
 			case preposition != "":
 				if partition.Value != "MAXVALUE" {
 					if _, err := fmt.Fprintf(buf, " VALUES %s (%s)", preposition, partition.Value); err != nil {
@@ -856,7 +865,7 @@ func getPrepositionByType(tp metadata.TablePartitionMetadata_Type) (string, erro
 		return "IN", nil
 	case metadata.TablePartitionMetadata_LIST_COLUMNS:
 		return "IN", nil
-	case metadata.TablePartitionMetadata_HASH, metadata.TablePartitionMetadata_KEY, metadata.TablePartitionMetadata_LINEAR_HASH, metadata.TablePartitionMetadata_LINEAR_KEY:
+	case metadata.TablePartitionMetadata_HASH, metadata.TablePartitionMetadata_KEY, metadata.TablePartitionMetadata_LINEAR_HASH, metadata.TablePartitionMetadata_LINEAR_KEY, metadata.TablePartitionMetadata_SYSTEM_TIME:
 		return "", nil
 	default:
 		return "", fmt.Errorf("unsupported partition type: %v", tp)
@@ -1005,7 +1014,7 @@ func printIndexClause(buf *strings.Builder, index *metadata.IndexMetadata, table
 		return err
 	}
 
-	for i, expr := range index.Expressions {
+	for i, expr := range keyColumnParts(index) {
 		if i != 0 {
 			if _, err := fmt.Fprint(buf, ", "); err != nil {
 				return err
@@ -1027,6 +1036,7 @@ func printIndexClause(buf *strings.Builder, index *metadata.IndexMetadata, table
 			return err
 		}
 	}
+	writeWithoutOverlaps(buf, index, table)
 
 	if _, err := fmt.Fprint(buf, ")", indexUsingClause(index.Type, engine)); err != nil {
 		return err
@@ -1222,7 +1232,7 @@ func printPrimaryKeyClause(buf *strings.Builder, table *metadata.TableMetadata) 
 			if _, err := fmt.Fprint(buf, ",\n  PRIMARY KEY ("); err != nil {
 				return err
 			}
-			for i, column := range index.Expressions {
+			for i, column := range keyColumnParts(index) {
 				if i != 0 {
 					if _, err := fmt.Fprint(buf, ", "); err != nil {
 						return err
@@ -1241,6 +1251,7 @@ func printPrimaryKeyClause(buf *strings.Builder, table *metadata.TableMetadata) 
 					return err
 				}
 			}
+			writeWithoutOverlaps(buf, index, table)
 			if _, err := fmt.Fprint(buf, ")", indexUsingClause(index.Type, engine)); err != nil {
 				return err
 			}
@@ -1339,6 +1350,12 @@ func printColumnClause(buf *strings.Builder, column *metadata.ColumnMetadata, ta
 
 	if isAutoIncrement(column) {
 		if _, err := fmt.Fprintf(buf, " %s", autoIncrementSymbol); err != nil {
+			return err
+		}
+	}
+
+	if column.WithoutSystemVersioning {
+		if _, err := fmt.Fprint(buf, " WITHOUT SYSTEM VERSIONING"); err != nil {
 			return err
 		}
 	}

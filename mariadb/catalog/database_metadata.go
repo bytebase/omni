@@ -2659,6 +2659,9 @@ func tableToProto(dbName string, t *Table) *metadata.TableMetadata {
 	if opts := tableCreateOptions(t); opts != "" {
 		table.CreateOptions = opts
 	}
+	if t.AppPeriodName != "" {
+		table.ApplicationPeriod = &metadata.PeriodMetadata{Name: t.AppPeriodName, StartColumn: t.AppPeriodStartCol, EndColumn: t.AppPeriodEndCol}
+	}
 
 	pos := int32(0)
 	for _, col := range t.Columns {
@@ -2678,6 +2681,8 @@ func tableToProto(dbName string, t *Table) *metadata.TableMetadata {
 			Comment:        formatSyncedComment(col.Comment),
 			DefaultDropped: col.DefaultDropped,
 			IsInvisible:    col.Invisible,
+
+			WithoutSystemVersioning: col.SystemVersioning == "WITHOUT",
 		}
 		switch {
 		case col.AutoIncrement:
@@ -2750,6 +2755,14 @@ func tableToProto(dbName string, t *Table) *metadata.TableMetadata {
 			KeyBlockSize: int64(idx.KeyBlockSize),
 		}
 		for _, col := range idx.Columns {
+			if col.WithoutOverlaps {
+				// information_schema reports the period as its end and start columns.
+				idxMeta.Expressions = append(idxMeta.Expressions, t.AppPeriodEndCol, t.AppPeriodStartCol)
+				idxMeta.KeyLength = append(idxMeta.KeyLength, -1, -1)
+				idxMeta.Descending = append(idxMeta.Descending, false, false)
+				idxMeta.WithoutOverlaps = true
+				continue
+			}
 			if col.Expr != "" {
 				idxMeta.Expressions = append(idxMeta.Expressions, escapeFunctionalIndexQuotes(formatIndexExpr(col.Expr)))
 			} else {
@@ -3003,8 +3016,6 @@ func sumAvgResolvedType(c *viewMetaResolver, db *Database, q *Query, arg Analyze
 func partitionsToProto(p *PartitionInfo) []*metadata.TablePartitionMetadata {
 	partType := partitionTypeToProto(p.Type, p.Linear)
 	if partType == metadata.TablePartitionMetadata_TYPE_UNSPECIFIED {
-		// SYSTEM_TIME partitioning has no TablePartitionMetadata_Type enum value;
-		// live MariaDB sync omits it as well.
 		return nil
 	}
 	expr := p.Expr
@@ -3021,19 +3032,31 @@ func partitionsToProto(p *PartitionInfo) []*metadata.TablePartitionMetadata {
 	if p.NumParts > 0 && (p.Type == "HASH" || p.Type == "KEY") {
 		partUseDefault = strconv.Itoa(p.NumParts)
 	}
+	defs := p.Partitions
+	if partType == metadata.TablePartitionMetadata_SYSTEM_TIME {
+		expr = systemTimeSpec(p)
+		if len(defs) == 0 && p.NumParts > 0 {
+			partUseDefault = strconv.Itoa(p.NumParts)
+			defs = defaultSystemTimePartitions(p.NumParts)
+		}
+	}
 	var subUseDefault string
 	if p.SubType != "" && p.UseDefaultSubpartitions && !p.UseDefaultNumSubpartitions && p.NumSubParts > 0 {
 		subUseDefault = strconv.Itoa(p.NumSubParts)
 	}
 
 	var result []*metadata.TablePartitionMetadata
-	for _, pd := range p.Partitions {
+	for _, pd := range defs {
+		value := pd.ValueExpr
+		if pd.SystemTime != "" {
+			value = pd.SystemTime
+		}
 		part := &metadata.TablePartitionMetadata{
 			Name:       pd.Name,
 			Type:       partType,
 			Expression: expr,
 			UseDefault: partUseDefault,
-			Value:      pd.ValueExpr,
+			Value:      value,
 			Comment:    pd.Comment,
 			Algorithm:  int32(p.Algorithm),
 		}
@@ -3096,6 +3119,8 @@ func partitionTypeToProto(t string, linear bool) metadata.TablePartitionMetadata
 		return metadata.TablePartitionMetadata_KEY
 	case "LINEAR KEY":
 		return metadata.TablePartitionMetadata_LINEAR_KEY
+	case "SYSTEM_TIME":
+		return metadata.TablePartitionMetadata_SYSTEM_TIME
 	default:
 		return metadata.TablePartitionMetadata_TYPE_UNSPECIFIED
 	}
@@ -3250,4 +3275,16 @@ func isArithmeticStringOperand(rt *ResolvedType) bool {
 		return true
 	}
 	return false
+}
+
+// defaultSystemTimePartitions are the partitions MariaDB names for PARTITION BY
+// SYSTEM_TIME ... PARTITIONS n: p0 to p(n-2) for history, and pn for the
+// current rows.
+func defaultSystemTimePartitions(n int) []*PartitionDefInfo {
+	defs := make([]*PartitionDefInfo, n)
+	for i := range defs {
+		defs[i] = &PartitionDefInfo{Name: fmt.Sprintf("p%d", i), SystemTime: "HISTORY"}
+	}
+	defs[n-1] = &PartitionDefInfo{Name: "pn", SystemTime: "CURRENT"}
+	return defs
 }

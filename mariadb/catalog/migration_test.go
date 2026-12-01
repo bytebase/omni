@@ -342,3 +342,14 @@ func TestMigration_MetadataViewOptionsAndRoutineParams(t *testing.T) {
 		}
 	}
 }
+
+func TestMigration_KeepsHistoryForANewlyVersionedTable(t *testing.T) {
+	// The primary key takes the ROW END column, so it is added after the
+	// versioning, which MariaDB then refuses without KEEP (4119).
+	sql := planFor(t, "CREATE TABLE t (id INT NOT NULL, PRIMARY KEY (id));",
+		"CREATE TABLE t (id INT NOT NULL, rs TIMESTAMP(6) AS ROW START, re TIMESTAMP(6) AS ROW END, PERIOD FOR SYSTEM_TIME (rs, re), PRIMARY KEY (id, re)) WITH SYSTEM VERSIONING;").SQL()
+	keep, key := strings.Index(sql, "system_versioning_alter_history = KEEP"), strings.Index(sql, "ADD PRIMARY KEY")
+	if keep < 0 || key < keep {
+		t.Errorf("KEEP does not precede the primary key:\n%s", sql)
+	}
+}
