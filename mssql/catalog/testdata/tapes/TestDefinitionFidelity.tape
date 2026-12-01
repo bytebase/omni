@@ -28385,6 +28385,9 @@
 > exec
 | ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [CK_kids_disabled], [FK_kids_disabled], [FK_kids_nfr];
 < ok 0 -
+> exec
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD [d] INT NULL CONSTRAINT [CK_kids_d] CHECK ([d] > 0) CONSTRAINT [FK_kids_d] FOREIGN KEY REFERENCES [fid_state].[parents] ([id]);
+< ok 0 -
 > begin
 < ok
 > query
@@ -29412,6 +29415,32 @@
 : int64 5
 : string
 | c
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 462624691
+: int64 6
+: string
+| d
 : string
 | int
 : bool false
@@ -31063,6 +31092,27 @@
 | b
 : string
 | id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 622625261
+: string
+| FK_kids_d
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| d
+: string
+| id
 > query
 |
 | 	SELECT 
@@ -31216,6 +31266,16 @@
 | ([total]>=(0))
 : bool false
 : bool false
+: bool false
+< row
+: int64 462624691
+: string
+| CK_kids_d
+: int64 606625204
+: string
+| ([d]>(0))
+: bool false
+: bool true
 : bool false
 < row
 : int64 462624691
@@ -31931,6 +31991,7 @@
 | ALTER TABLE [fid_cols].[orders] DROP CONSTRAINT IF EXISTS [CK_orders_total];
 | ALTER TABLE [fid_sb_fn].[items] DROP CONSTRAINT IF EXISTS [DF_items_v];
 | ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [DF_kids_guid];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_d];
 | ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_disabled];
 | ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_nfr];
 | ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_untrusted];
@@ -31949,6 +32010,7 @@
 | DROP FUNCTION IF EXISTS [fid_trans_fn].[outer_value];
 | ALTER TABLE [fid_b].[children] DROP CONSTRAINT IF EXISTS [FK_children_parents];
 | ALTER TABLE [fid_cols].[orders] DROP CONSTRAINT IF EXISTS [FK_orders_customers];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_d];
 | ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_disabled];
 | ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_nfr];
 | ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_untrusted];
@@ -32173,9 +32235,12 @@
 |     [a] int,
 |     [b] int,
 |     [c] int,
+|     [d] int,
 |     CONSTRAINT [PK_kids] PRIMARY KEY CLUSTERED ([id] ASC),
 |     CONSTRAINT [CK_kids_nfr] CHECK NOT FOR REPLICATION ([id]>(0))
 | );
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_d] FOREIGN KEY ([d]) REFERENCES [fid_state].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
 |
 | ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_disabled] FOREIGN KEY ([b]) REFERENCES [fid_state].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
 | ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [FK_kids_disabled];
@@ -32184,6 +32249,8 @@
 | ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [FK_kids_nfr];
 |
 | ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_untrusted] FOREIGN KEY ([a]) REFERENCES [fid_state].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_d] CHECK ([d]>(0));
 |
 | ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_disabled] CHECK ([b]<(100));
 | ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [CK_kids_disabled];
@@ -32325,49 +32392,49 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 702625546
+: int64 734625660
 : string
 | (sysutcdatetime())
 : string
 | DF_customers_created_at
 < row
-: int64 718625603
+: int64 750625717
 : string
 | ((0))
 : string
 | DF_customers_balance
 < row
-: int64 942626401
+: int64 974626515
 : string
 | (sysutcdatetime())
 : string
 | DF_prices_from
 < row
-: int64 958626458
+: int64 990626572
 : string
 | (CONVERT([datetime2](3),'9999-12-31 23:59:59.999'))
 : string
 | DF_prices_to
 < row
-: int64 1134627085
+: int64 1166627199
 : string
 | ((0))
 : string
 | DF_orders_total
 < row
-: int64 1230627427
+: int64 1262627541
 : string
 | (newsequentialid())
 : string
 | DF_kids_guid
 < row
-: int64 1374627940
+: int64 1438628168
 : string
 | ([fid_trans_fn].[outer_value]())
 : string
 | DF_items_v
 < row
-: int64 1422628111
+: int64 1486628339
 : string
 | ([fid_sb_fn].[lookup_value]())
 : string
@@ -32432,7 +32499,7 @@
 | fid_a
 : string
 | parents
-: int64 638625318
+: int64 670625432
 : int64 1
 : string
 | id
@@ -32458,7 +32525,7 @@
 | fid_b
 : string
 | children
-: int64 1038626743
+: int64 1070626857
 : int64 1
 : string
 | id
@@ -32484,7 +32551,7 @@
 | fid_b
 : string
 | children
-: int64 1038626743
+: int64 1070626857
 : int64 2
 : string
 | parent_id
@@ -32510,7 +32577,7 @@
 | fid_cols
 : string
 | customers
-: int64 670625432
+: int64 702625546
 : int64 1
 : string
 | id
@@ -32536,7 +32603,7 @@
 | fid_cols
 : string
 | customers
-: int64 670625432
+: int64 702625546
 : int64 2
 : string
 | name
@@ -32563,7 +32630,7 @@
 | fid_cols
 : string
 | customers
-: int64 670625432
+: int64 702625546
 : int64 3
 : string
 | email
@@ -32590,7 +32657,7 @@
 | fid_cols
 : string
 | customers
-: int64 670625432
+: int64 702625546
 : int64 4
 : string
 | created_at
@@ -32605,7 +32672,7 @@
 : null
 : bool false
 : bool false
-: int64 702625546
+: int64 734625660
 : null
 : null
 : bool false
@@ -32616,7 +32683,7 @@
 | fid_cols
 : string
 | customers
-: int64 670625432
+: int64 702625546
 : int64 5
 : string
 | balance
@@ -32631,7 +32698,7 @@
 : null
 : bool false
 : bool false
-: int64 718625603
+: int64 750625717
 : null
 : null
 : bool false
@@ -32642,7 +32709,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 1
 : string
 | id
@@ -32668,7 +32735,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 2
 : string
 | customer_id
@@ -32694,7 +32761,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 3
 : string
 | status
@@ -32721,7 +32788,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 4
 : string
 | note
@@ -32748,7 +32815,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 5
 : string
 | total
@@ -32763,7 +32830,7 @@
 : null
 : bool false
 : bool false
-: int64 1134627085
+: int64 1166627199
 : null
 : null
 : bool false
@@ -32774,7 +32841,7 @@
 | fid_iv
 : string
 | orders
-: int64 734625660
+: int64 766625774
 : int64 1
 : string
 | id
@@ -32800,7 +32867,7 @@
 | fid_iv
 : string
 | orders
-: int64 734625660
+: int64 766625774
 : int64 2
 : string
 | customer_id
@@ -32826,7 +32893,7 @@
 | fid_iv
 : string
 | orders
-: int64 734625660
+: int64 766625774
 : int64 3
 : string
 | total
@@ -32852,7 +32919,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1438628168
+: int64 1502628396
 : int64 1
 : string
 | customer_id
@@ -32878,7 +32945,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1438628168
+: int64 1502628396
 : int64 2
 : string
 | order_count
@@ -32904,7 +32971,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1438628168
+: int64 1502628396
 : int64 3
 : string
 | total
@@ -32930,7 +32997,7 @@
 | fid_routines
 : string
 | items
-: int64 766625774
+: int64 798625888
 : int64 1
 : string
 | id
@@ -32956,7 +33023,7 @@
 | fid_routines
 : string
 | items
-: int64 766625774
+: int64 798625888
 : int64 2
 : string
 | name
@@ -32983,7 +33050,7 @@
 | fid_routines
 : string
 | v_items
-: int64 1454628225
+: int64 1518628453
 : int64 1
 : string
 | id
@@ -33009,7 +33076,7 @@
 | fid_routines
 : string
 | v_items
-: int64 1454628225
+: int64 1518628453
 : int64 2
 : string
 | name
@@ -33036,7 +33103,7 @@
 | fid_routines
 : string
 | v_item_names
-: int64 1486628339
+: int64 1550628567
 : int64 1
 : string
 | name
@@ -33063,84 +33130,6 @@
 | fid_sb_fn
 : string
 | lookup
-: int64 798625888
-: int64 1
-: string
-| id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-< row
-: string
-| fid_sb_fn
-: string
-| items
-: int64 1390627997
-: int64 1
-: string
-| id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-< row
-: string
-| fid_sb_fn
-: string
-| items
-: int64 1390627997
-: int64 2
-: string
-| v
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 1422628111
-: null
-: null
-: bool false
-: bool false
-: bool false
-< row
-: string
-| fid_state
-: string
-| parents
 : int64 830626002
 : int64 1
 : string
@@ -33164,10 +33153,62 @@
 : bool false
 < row
 : string
+| fid_sb_fn
+: string
+| items
+: int64 1454628225
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: int64 1454628225
+: int64 2
+: string
+| v
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 1486628339
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
 | fid_state
 : string
-| kids
-: int64 1198627313
+| parents
+: int64 862626116
 : int64 1
 : string
 | id
@@ -33193,7 +33234,33 @@
 | fid_state
 : string
 | kids
-: int64 1198627313
+: int64 1230627427
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1230627427
 : int64 2
 : string
 | guid
@@ -33208,7 +33275,7 @@
 : null
 : bool false
 : bool false
-: int64 1230627427
+: int64 1262627541
 : null
 : null
 : bool false
@@ -33219,7 +33286,7 @@
 | fid_state
 : string
 | kids
-: int64 1198627313
+: int64 1230627427
 : int64 3
 : string
 | a
@@ -33245,7 +33312,7 @@
 | fid_state
 : string
 | kids
-: int64 1198627313
+: int64 1230627427
 : int64 4
 : string
 | b
@@ -33271,7 +33338,7 @@
 | fid_state
 : string
 | kids
-: int64 1198627313
+: int64 1230627427
 : int64 5
 : string
 | c
@@ -33294,10 +33361,36 @@
 : bool false
 < row
 : string
+| fid_state
+: string
+| kids
+: int64 1230627427
+: int64 6
+: string
+| d
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
 | fid_tmp
 : string
 | archive
-: int64 862626116
+: int64 894626230
 : int64 1
 : string
 | id
@@ -33323,7 +33416,7 @@
 | fid_tmp
 : string
 | archive
-: int64 862626116
+: int64 894626230
 : int64 2
 : string
 | note
@@ -33350,7 +33443,7 @@
 | fid_tmp
 : string
 | events
-: int64 878626173
+: int64 910626287
 : int64 1
 : string
 | id
@@ -33376,7 +33469,7 @@
 | fid_tmp
 : string
 | events
-: int64 878626173
+: int64 910626287
 : int64 2
 : string
 | note
@@ -33403,7 +33496,7 @@
 | fid_tmp
 : string
 | events
-: int64 878626173
+: int64 910626287
 : int64 3
 : string
 | code
@@ -33429,7 +33522,7 @@
 | fid_tmp
 : string
 | facts
-: int64 894626230
+: int64 926626344
 : int64 1
 : string
 | id
@@ -33455,7 +33548,7 @@
 | fid_tmp
 : string
 | facts
-: int64 894626230
+: int64 926626344
 : int64 2
 : string
 | v
@@ -33481,7 +33574,7 @@
 | fid_tmp
 : string
 | prices
-: int64 910626287
+: int64 942626401
 : int64 1
 : string
 | id
@@ -33507,7 +33600,7 @@
 | fid_tmp
 : string
 | prices
-: int64 910626287
+: int64 942626401
 : int64 2
 : string
 | amount
@@ -33533,7 +33626,7 @@
 | fid_tmp
 : string
 | prices
-: int64 910626287
+: int64 942626401
 : int64 3
 : string
 | valid_from
@@ -33548,7 +33641,7 @@
 : null
 : bool false
 : bool false
-: int64 942626401
+: int64 974626515
 : null
 : null
 : bool false
@@ -33559,7 +33652,7 @@
 | fid_tmp
 : string
 | prices
-: int64 910626287
+: int64 942626401
 : int64 4
 : string
 | valid_to
@@ -33574,7 +33667,7 @@
 : null
 : bool false
 : bool false
-: int64 958626458
+: int64 990626572
 : null
 : null
 : bool false
@@ -33585,7 +33678,7 @@
 | fid_tmp
 : string
 | slots
-: int64 974626515
+: int64 1006626629
 : int64 1
 : string
 | id
@@ -33611,7 +33704,7 @@
 | fid_tmp
 : string
 | slots
-: int64 974626515
+: int64 1006626629
 : int64 2
 : string
 | s
@@ -33637,7 +33730,7 @@
 | fid_tmp
 : string
 | slots
-: int64 974626515
+: int64 1006626629
 : int64 3
 : string
 | e
@@ -33663,7 +33756,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 1470628282
+: int64 1534628510
 : int64 1
 : string
 | id
@@ -33689,7 +33782,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 1470628282
+: int64 1534628510
 : int64 2
 : string
 | amount
@@ -33715,7 +33808,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 1006626629
+: int64 1038626743
 : int64 1
 : string
 | id
@@ -33741,7 +33834,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 1006626629
+: int64 1038626743
 : int64 2
 : string
 | amount
@@ -33767,7 +33860,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 1006626629
+: int64 1038626743
 : int64 3
 : string
 | valid_from
@@ -33793,7 +33886,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 1006626629
+: int64 1038626743
 : int64 4
 : string
 | valid_to
@@ -33819,7 +33912,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 1342627826
+: int64 1406628054
 : int64 1
 : string
 | id
@@ -33845,7 +33938,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 1342627826
+: int64 1406628054
 : int64 2
 : string
 | v
@@ -33860,7 +33953,7 @@
 : null
 : bool false
 : bool false
-: int64 1374627940
+: int64 1438628168
 : null
 : null
 : bool false
@@ -34183,7 +34276,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 3
 : string
 | IX_orders_note
@@ -34203,7 +34296,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 3
 : string
 | IX_orders_note
@@ -34223,7 +34316,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 4
 : string
 | UX_orders_status_id
@@ -34243,7 +34336,7 @@
 | fid_cols
 : string
 | orders
-: int64 1086626914
+: int64 1118627028
 : int64 4
 : string
 | UX_orders_status_id
@@ -34263,7 +34356,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1438628168
+: int64 1502628396
 : int64 1
 : string
 | UX_customer_totals
@@ -34283,7 +34376,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1438628168
+: int64 1502628396
 : int64 2
 : string
 | IX_customer_totals_count
@@ -34303,7 +34396,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1438628168
+: int64 1502628396
 : int64 2
 : string
 | IX_customer_totals_count
@@ -34323,7 +34416,7 @@
 | fid_tmp
 : string
 | facts
-: int64 894626230
+: int64 926626344
 : int64 1
 : string
 | CCI_facts
@@ -34343,7 +34436,7 @@
 | fid_tmp
 : string
 | facts
-: int64 894626230
+: int64 926626344
 : int64 1
 : string
 | CCI_facts
@@ -34363,7 +34456,7 @@
 | fid_tmp
 : string
 | prices
-: int64 910626287
+: int64 942626401
 : int64 2
 : string
 | IX_prices_amount
@@ -34383,7 +34476,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 1006626629
+: int64 1038626743
 : int64 1
 : string
 | ix_prices
@@ -34403,7 +34496,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 1006626629
+: int64 1038626743
 : int64 1
 : string
 | ix_prices
@@ -34826,7 +34919,7 @@
 | fid_b
 : string
 | children
-: int64 1070626857
+: int64 1102626971
 : string
 | FK_children_parents
 : string
@@ -34847,7 +34940,7 @@
 | fid_cols
 : string
 | orders
-: int64 1150627142
+: int64 1182627256
 : string
 | FK_orders_customers
 : string
@@ -34868,7 +34961,28 @@
 | fid_state
 : string
 | kids
-: int64 1262627541
+: int64 1294627655
+: string
+| FK_kids_d
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| d
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1310627712
 : string
 | FK_kids_disabled
 : string
@@ -34889,7 +35003,7 @@
 | fid_state
 : string
 | kids
-: int64 1278627598
+: int64 1326627769
 : string
 | FK_kids_nfr
 : string
@@ -34910,7 +35024,7 @@
 | fid_state
 : string
 | kids
-: int64 1294627655
+: int64 1342627826
 : string
 | FK_kids_untrusted
 : string
@@ -34949,103 +35063,103 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 638625318
+: int64 670625432
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 670625432
+: int64 702625546
 : string
 | fid_cols
 : string
 | customers
 < row
-: int64 734625660
+: int64 766625774
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 766625774
+: int64 798625888
 : string
 | fid_routines
 : string
 | items
 < row
-: int64 798625888
+: int64 830626002
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 830626002
+: int64 862626116
 : string
 | fid_state
 : string
 | parents
 < row
-: int64 862626116
+: int64 894626230
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 878626173
+: int64 910626287
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 894626230
+: int64 926626344
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 910626287
+: int64 942626401
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 974626515
+: int64 1006626629
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 1006626629
+: int64 1038626743
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 1038626743
+: int64 1070626857
 : string
 | fid_b
 : string
 | children
 < row
-: int64 1086626914
+: int64 1118627028
 : string
 | fid_cols
 : string
 | orders
 < row
-: int64 1198627313
+: int64 1230627427
 : string
 | fid_state
 : string
 | kids
 < row
-: int64 1342627826
+: int64 1406628054
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 1390627997
+: int64 1454628225
 : string
 | fid_sb_fn
 : string
@@ -35071,40 +35185,50 @@
 < column "is_not_trusted" "BIT"
 < column "is_not_for_replication" "BIT"
 < row
-: int64 1086626914
+: int64 1118627028
 : string
 | CK_orders_total
-: int64 1166627199
+: int64 1198627313
 : string
 | ([total]>=(0))
 : bool false
 : bool false
 : bool false
 < row
-: int64 1198627313
+: int64 1230627427
+: string
+| CK_kids_d
+: int64 1358627883
+: string
+| ([d]>(0))
+: bool false
+: bool true
+: bool false
+< row
+: int64 1230627427
 : string
 | CK_kids_disabled
-: int64 1310627712
+: int64 1374627940
 : string
 | ([b]<(100))
 : bool true
 : bool true
 : bool false
 < row
-: int64 1198627313
+: int64 1230627427
 : string
 | CK_kids_nfr
-: int64 1246627484
+: int64 1278627598
 : string
 | ([id]>(0))
 : bool false
 : bool true
 : bool true
 < row
-: int64 1198627313
+: int64 1230627427
 : string
 | CK_kids_untrusted
-: int64 1326627769
+: int64 1390627997
 : string
 | ([a]>=(0))
 : bool false
@@ -35133,103 +35257,103 @@
 : string
 | trace_xe_event_map
 < row
-: int64 638625318
+: int64 670625432
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 670625432
+: int64 702625546
 : string
 | fid_cols
 : string
 | customers
 < row
-: int64 734625660
+: int64 766625774
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 766625774
+: int64 798625888
 : string
 | fid_routines
 : string
 | items
 < row
-: int64 798625888
+: int64 830626002
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 830626002
+: int64 862626116
 : string
 | fid_state
 : string
 | parents
 < row
-: int64 862626116
+: int64 894626230
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 878626173
+: int64 910626287
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 894626230
+: int64 926626344
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 910626287
+: int64 942626401
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 974626515
+: int64 1006626629
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 1006626629
+: int64 1038626743
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 1038626743
+: int64 1070626857
 : string
 | fid_b
 : string
 | children
 < row
-: int64 1086626914
+: int64 1118627028
 : string
 | fid_cols
 : string
 | orders
 < row
-: int64 1198627313
+: int64 1230627427
 : string
 | fid_state
 : string
 | kids
 < row
-: int64 1342627826
+: int64 1406628054
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 1390627997
+: int64 1454628225
 : string
 | fid_sb_fn
 : string
@@ -35254,13 +35378,10 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 638625318
-: int64 0
-< row
 : int64 670625432
 : int64 0
 < row
-: int64 734625660
+: int64 702625546
 : int64 0
 < row
 : int64 766625774
@@ -35275,16 +35396,16 @@
 : int64 862626116
 : int64 0
 < row
-: int64 878626173
-: int64 0
-< row
 : int64 894626230
 : int64 0
 < row
 : int64 910626287
 : int64 0
 < row
-: int64 974626515
+: int64 926626344
+: int64 0
+< row
+: int64 942626401
 : int64 0
 < row
 : int64 1006626629
@@ -35293,16 +35414,19 @@
 : int64 1038626743
 : int64 0
 < row
-: int64 1086626914
+: int64 1070626857
 : int64 0
 < row
-: int64 1198627313
+: int64 1118627028
 : int64 0
 < row
-: int64 1342627826
+: int64 1230627427
 : int64 0
 < row
-: int64 1390627997
+: int64 1406628054
+: int64 0
+< row
+: int64 1454628225
 : int64 0
 > query
 |
@@ -35326,7 +35450,7 @@
 < column "history_retention_period" "INT"
 < column "history_retention_period_unit_desc" "NVARCHAR"
 < row
-: int64 910626287
+: int64 942626401
 : string
 | valid_from
 : string
@@ -35340,7 +35464,7 @@
 : string
 | MONTH
 < row
-: int64 974626515
+: int64 1006626629
 : string
 | s
 : string
@@ -35363,103 +35487,103 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 638625318
+: int64 670625432
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 1038626743
+: int64 1070626857
 : string
 | fid_b
 : string
 | children
 < row
-: int64 670625432
+: int64 702625546
 : string
 | fid_cols
 : string
 | customers
 < row
-: int64 1086626914
+: int64 1118627028
 : string
 | fid_cols
 : string
 | orders
 < row
-: int64 734625660
+: int64 766625774
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 766625774
+: int64 798625888
 : string
 | fid_routines
 : string
 | items
 < row
-: int64 1390627997
+: int64 1454628225
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 798625888
+: int64 830626002
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 1198627313
+: int64 1230627427
 : string
 | fid_state
 : string
 | kids
 < row
-: int64 830626002
+: int64 862626116
 : string
 | fid_state
 : string
 | parents
 < row
-: int64 862626116
+: int64 894626230
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 878626173
+: int64 910626287
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 894626230
+: int64 926626344
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 910626287
+: int64 942626401
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 974626515
+: int64 1006626629
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 1006626629
+: int64 1038626743
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 1342627826
+: int64 1406628054
 : string
 | fid_trans_fn
 : string
@@ -35495,7 +35619,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1438628168
+: int64 1502628396
 : string
 | CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
@@ -35506,7 +35630,7 @@
 | fid_routines
 : string
 | v_item_names
-: int64 1486628339
+: int64 1550628567
 : string
 | CREATE VIEW [fid_routines].[v_item_names] AS
 | SELECT [name] FROM [fid_routines].[v_items];
@@ -35515,7 +35639,7 @@
 | fid_routines
 : string
 | v_items
-: int64 1454628225
+: int64 1518628453
 : string
 | CREATE VIEW [fid_routines].[v_items] AS
 | SELECT [id], [name] FROM [fid_routines].[items];
@@ -35524,7 +35648,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 1470628282
+: int64 1534628510
 : string
 | CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
 > query

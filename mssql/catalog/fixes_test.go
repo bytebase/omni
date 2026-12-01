@@ -2659,7 +2659,8 @@ CREATE TABLE [dbo].[t] (
 );
 ALTER TABLE [dbo].[t] WITH NOCHECK ADD CONSTRAINT [CK_t_a] CHECK ([id] < 10), CONSTRAINT [CK_t_b] CHECK ([id] < 20);
 ALTER TABLE [dbo].[t] ADD CONSTRAINT [CK_t_c] CHECK ([id] < 30);
-ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [CK_t_b], [FK_t_nfr];`)
+ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [CK_t_b], [FK_t_nfr];
+ALTER TABLE [dbo].[t] WITH NOCHECK ADD [d] INT NULL CONSTRAINT [CK_t_d] CHECK ([d] > 0);`)
 	require.NoError(t, err)
 	table := c.GetTable("dbo", "t")
 	type state struct{ notEnforced, notValidated, notForReplication bool }
@@ -2672,6 +2673,7 @@ ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [CK_t_b], [FK_t_nfr];`)
 		"CK_t_a":   {false, true, false},
 		"CK_t_b":   {true, false, false},
 		"CK_t_c":   {false, false, false},
+		"CK_t_d":   {false, true, false},
 	}, checks)
 	fks := map[string]state{}
 	for _, fk := range table.ForeignKeys {

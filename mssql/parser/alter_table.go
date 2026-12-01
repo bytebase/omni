@@ -310,6 +310,7 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 				}
 			}
 			action.Type = nodes.ATAddColumn
+			action.WithCheck = withCheck
 			var err error
 			action.Column, err = p.parseTypedColumnDef()
 			if err != nil {

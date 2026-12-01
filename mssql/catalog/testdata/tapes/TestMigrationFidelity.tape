@@ -34458,6 +34458,9 @@
 > exec
 | ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [CK_kids_disabled], [FK_kids_disabled], [FK_kids_nfr];
 < ok 0 -
+> exec
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD [d] INT NULL CONSTRAINT [CK_kids_d] CHECK ([d] > 0) CONSTRAINT [FK_kids_d] FOREIGN KEY REFERENCES [fid_state].[parents] ([id]);
+< ok 0 -
 > begin
 < ok
 > query
@@ -35877,6 +35880,32 @@
 : int64 5
 : string
 | c
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 2021582240
+: int64 6
+: string
+| d
 : string
 | int
 : bool false
@@ -37890,6 +37919,27 @@
 | fid_state
 : string
 | kids
+: int64 34099162
+: string
+| FK_kids_d
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| d
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
 : int64 2085582468
 : string
 | FK_kids_nfr
@@ -38192,6 +38242,16 @@
 | ([note] IS NULL OR [note]<>'')
 : bool false
 : bool false
+: bool false
+< row
+: int64 2021582240
+: string
+| CK_kids_d
+: int64 18099105
+: string
+| ([d]>(0))
+: bool false
+: bool true
 : bool false
 < row
 : int64 2021582240
@@ -39303,7 +39363,7 @@
 | fid_added_constraint_state_rowguidcol
 : string
 | added
-: int64 18099105
+: int64 50099219
 : int64 1
 : string
 | id
@@ -39329,7 +39389,7 @@
 | fid_added_constraint_state_rowguidcol
 : string
 | added
-: int64 18099105
+: int64 50099219
 : int64 2
 : string
 | note
@@ -40510,6 +40570,32 @@
 : bool false
 < row
 : string
+| fid_state
+: string
+| kids
+: int64 2021582240
+: int64 6
+: string
+| d
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
 | fid_tmp
 : string
 | prices
@@ -41539,7 +41625,7 @@
 | fid_added_constraint_state_rowguidcol
 : string
 | added
-: int64 18099105
+: int64 50099219
 : int64 2
 : string
 | IX_added_note
@@ -42561,6 +42647,27 @@
 | fid_state
 : string
 | kids
+: int64 34099162
+: string
+| FK_kids_d
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| d
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
 : int64 2085582468
 : string
 | FK_kids_nfr
@@ -42621,7 +42728,7 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 18099105
+: int64 50099219
 : string
 | fid_added_constraint_state_rowguidcol
 : string
@@ -42791,10 +42898,10 @@
 < column "is_not_trusted" "BIT"
 < column "is_not_for_replication" "BIT"
 < row
-: int64 18099105
+: int64 50099219
 : string
 | CK_added_note
-: int64 50099219
+: int64 82099333
 : string
 | ([note] IS NULL OR [note]<>'')
 : bool false
@@ -42883,6 +42990,16 @@
 < row
 : int64 2021582240
 : string
+| CK_kids_d
+: int64 18099105
+: string
+| ([d]>(0))
+: bool false
+: bool true
+: bool false
+< row
+: int64 2021582240
+: string
 | CK_kids_disabled
 : int64 2133582639
 : string
@@ -42933,7 +43050,7 @@
 : string
 | trace_xe_event_map
 < row
-: int64 18099105
+: int64 50099219
 : string
 | fid_added_constraint_state_rowguidcol
 : string
@@ -43102,7 +43219,7 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 18099105
+: int64 50099219
 : int64 0
 < row
 : int64 901578250
@@ -43247,7 +43364,7 @@
 : string
 | added
 < row
-: int64 18099105
+: int64 50099219
 : string
 | fid_added_constraint_state_rowguidcol
 : string

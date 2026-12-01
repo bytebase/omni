@@ -250,6 +250,8 @@ ALTER TABLE [fid_state].[kids] ADD CONSTRAINT [CK_kids_disabled] CHECK ([b] < 10
 GO
 ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [CK_kids_disabled], [FK_kids_disabled], [FK_kids_nfr];
 GO
+ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD [d] INT NULL CONSTRAINT [CK_kids_d] CHECK ([d] > 0) CONSTRAINT [FK_kids_d] FOREIGN KEY REFERENCES [fid_state].[parents] ([id]);
+GO
 `,
 		},
 	}

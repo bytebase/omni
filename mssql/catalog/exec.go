@@ -2552,7 +2552,19 @@ func (c *Catalog) execAlterTableInCatalog(n *ast.AlterTableStmt, source string) 
 		}
 	}
 	for _, action := range append(actions, periods...) {
-		if err := c.execAlterTableAction(staged, schema.Name, action, source); err != nil {
+		checks, fks := len(staged.CheckConstraints), len(staged.ForeignKeys)
+		err := c.execAlterTableAction(staged, schema.Name, action, source)
+		// WITH NOCHECK leaves the rows the table holds unchecked, so the server
+		// trusts no constraint it adds, a new column's among them.
+		if err == nil && action.WithCheck == "NOCHECK" && (action.Type == ast.ATAddConstraint || action.Type == ast.ATAddColumn) {
+			for _, check := range staged.CheckConstraints[checks:] {
+				check.NotValidated = !check.NotForReplication
+			}
+			for _, fk := range staged.ForeignKeys[fks:] {
+				fk.NotValidated = !fk.NotForReplication
+			}
+		}
+		if err != nil {
 			if tableIdx >= 0 {
 				schema.Tables[tableIdx] = table
 				c.tableByName[key] = table
@@ -2838,21 +2850,7 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if action.Constraint == nil {
 			return nil
 		}
-		checks, fks := len(table.CheckConstraints), len(table.ForeignKeys)
-		if err := c.execAlterTableAddConstraint(table, schemaName, action.Constraint, source); err != nil {
-			return err
-		}
-		// WITH NOCHECK leaves the rows the table holds unchecked, so the
-		// server does not trust what it adds.
-		if action.WithCheck == "NOCHECK" {
-			for _, check := range table.CheckConstraints[checks:] {
-				check.NotValidated = !check.NotForReplication
-			}
-			for _, fk := range table.ForeignKeys[fks:] {
-				fk.NotValidated = !fk.NotForReplication
-			}
-		}
-		return nil
+		return c.execAlterTableAddConstraint(table, schemaName, action.Constraint, source)
 
 	case ast.ATDropConstraint:
 		if action.Constraint == nil {
