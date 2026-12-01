@@ -1046,6 +1046,16 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 			if c.Default != nil {
 				column.Default = sdlExpr(c.Default)
 			}
+		case *tree.AlterTableSetOnUpdate:
+			// A dump sets an ON UPDATE once the sequence it calls exists.
+			column := findColumn(table, string(c.Column))
+			if column == nil {
+				return fmt.Errorf("column %s is not created", c.Column)
+			}
+			column.OnUpdate = ""
+			if c.Expr != nil {
+				column.OnUpdate = sdlExpr(c.Expr)
+			}
 		default:
 			return fmt.Errorf("ALTER TABLE %s is not a schema definition", tree.AsString(cmd))
 		}
