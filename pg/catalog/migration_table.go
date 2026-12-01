@@ -567,25 +567,88 @@ func serialSequenceOptionOps(to *Catalog, schemaName string, rel *Relation) []Mi
 
 // extractSeqNameFromDefault extracts a sequence name from "nextval('seqname'::regclass)".
 func extractSeqNameFromDefault(def string) string {
-	// Pattern: nextval('seqname'::regclass)
-	start := strings.Index(def, "nextval('")
-	if start < 0 {
-		return ""
-	}
-	start += len("nextval('")
-	end := strings.Index(def[start:], "'")
-	if end < 0 {
-		return ""
-	}
-	name := def[start : start+end]
-	// Handle schema-qualified: public.seqname -> seqname
-	if dot := strings.LastIndex(name, "."); dot >= 0 {
-		name = name[dot+1:]
-	}
-	if len(name) >= 2 && name[0] == '"' && name[len(name)-1] == '"' {
-		name = strings.ReplaceAll(name[1:len(name)-1], `""`, `"`)
-	}
+	_, name, _ := nextvalSequence(def)
 	return name
+}
+
+// nextvalSequence reads the sequence a nextval('...') default names.
+func nextvalSequence(def string) (schema, name string, ok bool) {
+	start := strings.Index(strings.ToLower(def), "nextval(")
+	if start < 0 {
+		return "", "", false
+	}
+	rest := strings.TrimLeft(def[start+len("nextval("):], " \t")
+	if !strings.HasPrefix(rest, "'") {
+		return "", "", false
+	}
+	rest = rest[1:]
+	var lit strings.Builder
+	for i := 0; ; i++ {
+		if i >= len(rest) {
+			return "", "", false
+		}
+		if rest[i] == '\'' {
+			if i+1 < len(rest) && rest[i+1] == '\'' {
+				lit.WriteByte('\'')
+				i++
+				continue
+			}
+			break
+		}
+		lit.WriteByte(rest[i])
+	}
+	return regclassName(lit.String())
+}
+
+// regclassName splits a regclass literal's text into its schema and name: a
+// quoted part as written, any other folded to lower case.
+func regclassName(s string) (schema, name string, ok bool) {
+	var parts []string
+	for i := 0; ; i++ {
+		var part strings.Builder
+		if i < len(s) && s[i] == '"' {
+			for i++; ; i++ {
+				if i >= len(s) {
+					return "", "", false
+				}
+				if s[i] == '"' {
+					if i+1 < len(s) && s[i+1] == '"' {
+						part.WriteByte('"')
+						i++
+						continue
+					}
+					i++
+					break
+				}
+				part.WriteByte(s[i])
+			}
+		} else {
+			for ; i < len(s) && s[i] != '.'; i++ {
+				c := s[i]
+				if c >= 'A' && c <= 'Z' {
+					c += 'a' - 'A'
+				}
+				part.WriteByte(c)
+			}
+		}
+		if part.Len() == 0 {
+			return "", "", false
+		}
+		parts = append(parts, part.String())
+		if i >= len(s) {
+			break
+		}
+		if s[i] != '.' {
+			return "", "", false
+		}
+	}
+	switch len(parts) {
+	case 1:
+		return "", parts[0], true
+	case 2:
+		return parts[0], parts[1], true
+	}
+	return "", "", false
 }
 
 // formatCollate returns the COLLATE clause for a column or attribute with an

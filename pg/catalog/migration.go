@@ -701,6 +701,15 @@ func liftDepToOp(c *Catalog, objType byte, objOID uint32, oidToIdx map[depKey][]
 			}
 		}
 	}
+	// Lift a sequence with no op of its own, as a serial column's is, to the
+	// table whose CREATE TABLE makes it.
+	if objType == 's' {
+		if _, ok := oidToIdx[depKey{'S', objOID}]; !ok {
+			if seq := c.sequenceByOID[objOID]; seq != nil && seq.OwnerRelOID != 0 {
+				return oidToIdx[depKey{'r', seq.OwnerRelOID}]
+			}
+		}
+	}
 	// Lift trigger ('g' in deps) → trigger op ('T' in MigrationOp) or owning table.
 	if objType == 'g' {
 		if idxs, ok := oidToIdx[depKey{'T', objOID}]; ok {
@@ -1730,6 +1739,35 @@ func fkDependsOnConstraintOrIndex(c *Catalog, fk *Constraint, targetRelOID uint3
 	return false
 }
 
+// rebuiltTables returns the tables the plan drops and creates again, with
+// their row types (and arrays of them) and the sequences they own. DROP TABLE
+// ... CASCADE takes all of these along with whatever depends on them.
+func rebuiltTables(from, to *Catalog, ops []MigrationOp) (rels, rowTypes, seqs map[uint32]bool) {
+	rels, rowTypes, seqs = map[uint32]bool{}, map[uint32]bool{}, map[uint32]bool{}
+	for _, op := range ops {
+		if op.Phase != PhasePre || op.Type != OpDropTable {
+			continue
+		}
+		rel := from.GetRelationByOID(op.ObjOID)
+		if rel == nil || rel.Schema == nil || to.GetRelation(rel.Schema.Name, rel.Name) == nil {
+			continue
+		}
+		rels[rel.OID] = true
+		if bt := from.typeByOID[rel.RowTypeOID]; bt != nil {
+			rowTypes[bt.OID] = true
+			if bt.Array != 0 {
+				rowTypes[bt.Array] = true
+			}
+		}
+		for _, seq := range from.sequenceByOID {
+			if seq.OwnerRelOID == rel.OID {
+				seqs[seq.OID] = true
+			}
+		}
+	}
+	return rels, rowTypes, seqs
+}
+
 // wrapModifiedCollationDependents detaches or rebuilds retained dependents of
 // collations whose definition changed (DiffModify), as well as domains and
 // ranges whose collation changed, so PhasePre drops succeed cleanly and
@@ -1776,7 +1814,8 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 			rebuiltFuncOIDs[entry.From.OID] = true
 		}
 	}
-	if len(modifiedCollOIDs) == 0 && len(collChangedDomainOIDs) == 0 && len(rebuiltRangeOIDs) == 0 && len(rebuiltFuncOIDs) == 0 {
+	rebuiltRelOIDs, rebuiltRowTypeOIDs, rebuiltSeqOIDs := rebuiltTables(from, to, ops)
+	if len(modifiedCollOIDs) == 0 && len(collChangedDomainOIDs) == 0 && len(rebuiltRangeOIDs) == 0 && len(rebuiltFuncOIDs) == 0 && len(rebuiltRelOIDs) == 0 {
 		return ops, nil, nil
 	}
 
@@ -2039,6 +2078,24 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				mainExtra = append(mainExtra, buildCreateRangeOps(to, sc.Name, rt.Name, toRT)...)
 				appendCommentRestoreOp('t', toOID, 0, key)
 				appendGrantRestoreOps('T', toOID)
+			}
+		}
+	}
+
+	for oid := range rebuiltRowTypeOIDs {
+		rebuiltTypeRefOIDs[oid] = true
+	}
+	// A function goes with what it depends on: DROP ... CASCADE takes it, and
+	// the plan drops and recreates it, so its own dependents are rebuilt too.
+	for changed := true; changed; {
+		changed = false
+		for _, d := range from.deps {
+			if d.ObjType != 'f' || d.DepType == DepInternal || rebuiltFuncOIDs[d.ObjOID] {
+				continue
+			}
+			if d.RefType == 'f' && rebuiltFuncOIDs[d.RefOID] || d.RefType == 't' && rebuiltTypeRefOIDs[d.RefOID] || d.RefType == 'r' && rebuiltRelOIDs[d.RefOID] {
+				rebuiltFuncOIDs[d.ObjOID] = true
+				changed = true
 			}
 		}
 	}
@@ -2432,7 +2489,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					if d.RefType == 't' && rebuiltTypeRefOIDs[d.RefOID] && d.RefOID != fromCol.TypeOID {
 						exprUsesRebuiltDep = true
 					}
-					if d.RefType == 'f' && rebuiltFuncOIDs[d.RefOID] {
+					if d.RefType == 'f' && rebuiltFuncOIDs[d.RefOID] || d.RefType == 's' && rebuiltSeqOIDs[d.RefOID] {
 						exprUsesRebuiltDep = true
 					}
 				}
@@ -2452,10 +2509,40 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				}
 				continue
 			}
+			toCol := toRel.Columns[toIdx]
+			if fromRel.RelKind != 'c' && rebuiltRowTypeOIDs[fromCol.TypeOID] {
+				// DROP TABLE ... CASCADE would drop a column of the rebuilt table's
+				// row type; it holds its values as text across the rebuild.
+				extraViewTables[fromRel.OID] = true
+				colRef := fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", tableName, quoteIdentifier(fromCol.Name))
+				toType := to.FormatType(toCol.TypeOID, toCol.TypeMod)
+				preExtra = append(preExtra, MigrationOp{
+					Type:          OpAlterColumn,
+					SchemaName:    scName,
+					ObjectName:    fromRel.Name,
+					SQL:           colRef + " TYPE text",
+					Transactional: true,
+					Phase:         PhasePre,
+					ObjType:       'r',
+					ObjOID:        fromRel.OID,
+					Priority:      PriorityColumn,
+				})
+				mainExtra = append(mainExtra, MigrationOp{
+					Type:          OpAlterColumn,
+					SchemaName:    scName,
+					ObjectName:    fromRel.Name,
+					SQL:           fmt.Sprintf("%s TYPE %s USING %s::%s", colRef, toType, quoteIdentifier(toCol.Name), toType),
+					Transactional: true,
+					Phase:         PhaseMain,
+					ObjType:       'r',
+					ObjOID:        toRel.OID,
+					Priority:      PriorityColumn,
+				})
+				continue
+			}
 			if !colUsesModColl && !exprUsesModColl && !colUsesRebuiltDom {
 				continue
 			}
-			toCol := toRel.Columns[toIdx]
 
 			if fromRel.RelKind == 'c' {
 				detachType := from.FormatType(fromCol.TypeOID, fromCol.TypeMod)
@@ -2497,6 +2584,8 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				rebuildGenColDependents(fromRel, fromCol, toRel, toCol)
 				colRef := fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", tableName, quoteIdentifier(fromCol.Name))
 				rebuiltGenColPrefix[colRef] = true
+				// generateColumnDDL names the table as it is quoted for display.
+				rebuiltGenColPrefix[fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s", quoteIdentifier(scName), quoteIdentifier(fromRel.Name), quoteIdentifier(fromCol.Name))] = true
 				preExtra = append(preExtra, MigrationOp{
 					Type:          OpDropColumn,
 					SchemaName:    scName,
@@ -2670,7 +2759,8 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 		}
 		refMatch := (d.RefType == 'L' && modifiedCollOIDs[d.RefOID]) ||
 			(d.RefType == 't' && rebuiltTypeRefOIDs[d.RefOID]) ||
-			(d.RefType == 'f' && rebuiltFuncOIDs[d.RefOID])
+			(d.RefType == 'f' && rebuiltFuncOIDs[d.RefOID]) ||
+			(d.RefType == 'r' && rebuiltRelOIDs[d.RefOID] && (d.ObjType == 'f' || d.ObjType == 'p'))
 		if !refMatch {
 			continue
 		}

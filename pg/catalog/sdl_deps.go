@@ -33,8 +33,11 @@ func collectExprDeps(expr nodes.Node) (funcRefs, relRefs, typeRefs []string) {
 			}
 			// Special: nextval/currval/setval -> extract sequence name from string arg.
 			if isSeqFunc(name) {
-				if seqName := extractStringArg(x.Args); seqName != "" {
-					relRefs = append(relRefs, normalizeQualifiedName(seqName))
+				if schema, name, ok := regclassName(extractStringArg(x.Args)); ok {
+					if schema == "" {
+						schema = "public"
+					}
+					relRefs = append(relRefs, schema+"."+name)
 				}
 			}
 		case *nodes.RangeVar:
@@ -111,15 +114,6 @@ func extractStringFromNode(n nodes.Node) string {
 		return extractStringFromNode(x.Arg)
 	}
 	return ""
-}
-
-// normalizeQualifiedName takes a possibly schema-qualified name string like
-// "public.my_seq" or "my_seq" and returns "schema.name".
-func normalizeQualifiedName(name string) string {
-	if strings.Contains(name, ".") {
-		return name
-	}
-	return "public." + name
 }
 
 // collectExprDepsFromCreateStmt extracts expression-level dependencies from a CreateStmt.

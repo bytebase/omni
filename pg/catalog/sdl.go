@@ -113,6 +113,9 @@ func collectDeclaredObjects(stmts []nodes.Node) map[string]bool {
 			if s.Relation != nil {
 				declared[qualifiedRangeVar(s.Relation)] = true
 			}
+			for _, seq := range serialSequenceNames(s) {
+				declared[seq] = true
+			}
 		case *nodes.ViewStmt:
 			if s.View != nil {
 				declared[qualifiedRangeVar(s.View)] = true
@@ -172,6 +175,20 @@ func qualifiedRangeVar(rv *RangeVar) string {
 		schema = "public"
 	}
 	return schema + "." + rv.Relname
+}
+
+// serialSequenceNames returns the sequences the table's serial columns make.
+func serialSequenceNames(s *nodes.CreateStmt) []string {
+	if s.Relation == nil || s.TableElts == nil {
+		return nil
+	}
+	var names []string
+	for _, elt := range s.TableElts.Items {
+		if col, ok := elt.(*nodes.ColumnDef); ok && isSerialType(col.TypeName) != 0 {
+			names = append(names, qualifiedRangeVar(&nodes.RangeVar{Schemaname: s.Relation.Schemaname, Relname: s.Relation.Relname + "_" + col.Colname + "_seq"}))
+		}
+	}
+	return names
 }
 
 // qualifiedNameFromList extracts a qualified name from a List of String nodes.
@@ -465,6 +482,15 @@ func extractDeps(stmts []nodes.Node, declared map[string]bool) []dep {
 		name := stmtName(stmt)
 		if name != "" {
 			nameToIdx[name] = i
+		}
+	}
+	for i, stmt := range stmts {
+		if s, ok := stmt.(*nodes.CreateStmt); ok {
+			for _, seq := range serialSequenceNames(s) {
+				if _, ok := nameToIdx[seq]; !ok {
+					nameToIdx[seq] = i
+				}
+			}
 		}
 	}
 

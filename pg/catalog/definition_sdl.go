@@ -457,112 +457,11 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 
 // isSerialColumn checks if a column is a serial/bigserial/smallserial type based on its properties
 // Serial pattern: integer/bigint/smallint + NOT NULL + nextval(sequence) default
-// extractSequenceNameFromNextval extracts the sequence name from a nextval() default value.
-// It handles various PostgreSQL formats including:
-// - nextval('sequence_name')
-// - nextval('schema.sequence_name')
-// - nextval('"Schema"."Sequence"')
-// - nextval('public."MixedCase"')
-// - nextval('sequence_name'::regclass)
-// Returns the unquoted sequence name without schema qualification.
+// extractSequenceNameFromNextval returns the name, without its schema, of the
+// sequence a nextval() default names.
 func extractSequenceNameFromNextval(defaultValue string) string {
-	if defaultValue == "" {
-		return ""
-	}
-
-	// Find nextval( - case insensitive
-	defaultLower := strings.ToLower(defaultValue)
-	nextvalIdx := strings.Index(defaultLower, "nextval(")
-	if nextvalIdx == -1 {
-		return ""
-	}
-
-	// Find the opening quote after nextval(
-	startIdx := nextvalIdx + len("nextval(")
-	if startIdx >= len(defaultValue) {
-		return ""
-	}
-
-	// Determine quote type (' or ")
-	quoteChar := byte(0)
-	for startIdx < len(defaultValue) && (defaultValue[startIdx] == ' ' || defaultValue[startIdx] == '\t') {
-		startIdx++
-	}
-	if startIdx >= len(defaultValue) {
-		return ""
-	}
-
-	switch defaultValue[startIdx] {
-	case '\'':
-		quoteChar = '\''
-	case '"':
-		quoteChar = '"'
-	default:
-		return ""
-	}
-
-	startIdx++ // Skip opening quote
-
-	// Find the closing quote
-	endIdx := startIdx
-	for endIdx < len(defaultValue) && defaultValue[endIdx] != quoteChar {
-		endIdx++
-	}
-	if endIdx >= len(defaultValue) {
-		return ""
-	}
-
-	// Extract the full sequence reference (may include schema and ::regclass)
-	sequenceRef := defaultValue[startIdx:endIdx]
-
-	// Remove ::regclass suffix if present
-	if idx := strings.Index(sequenceRef, "::"); idx != -1 {
-		sequenceRef = sequenceRef[:idx]
-	}
-
-	// Parse schema-qualified name: schema.sequence or "schema"."sequence"
-	// We need to extract just the sequence name, handling quoted identifiers
-	sequenceName := extractIdentifierFromQualifiedName(sequenceRef)
-
-	// Remove surrounding quotes from the sequence name if present
-	sequenceName = strings.TrimSpace(sequenceName)
-	if len(sequenceName) >= 2 && sequenceName[0] == '"' && sequenceName[len(sequenceName)-1] == '"' {
-		sequenceName = sequenceName[1 : len(sequenceName)-1]
-	}
-
-	return sequenceName
-}
-
-// extractIdentifierFromQualifiedName extracts the identifier (sequence name) from a qualified name.
-// Handles cases like:
-// - sequence_name -> sequence_name
-// - schema.sequence_name -> sequence_name
-// - "Schema"."Sequence" -> "Sequence"
-// - public."MixedCase" -> "MixedCase"
-func extractIdentifierFromQualifiedName(qualifiedName string) string {
-	if qualifiedName == "" {
-		return ""
-	}
-
-	// Look for the last dot that's not inside quotes
-	inQuotes := false
-	lastDotIdx := -1
-
-	for i := 0; i < len(qualifiedName); i++ {
-		if qualifiedName[i] == '"' {
-			inQuotes = !inQuotes
-		} else if qualifiedName[i] == '.' && !inQuotes {
-			lastDotIdx = i
-		}
-	}
-
-	// If we found a dot outside quotes, take everything after it
-	if lastDotIdx != -1 {
-		return qualifiedName[lastDotIdx+1:]
-	}
-
-	// No schema qualification found
-	return qualifiedName
+	_, name, _ := nextvalSequence(defaultValue)
+	return name
 }
 
 func isSerialColumn(column *metadatapb.ColumnMetadata, tableName string, sequences []*metadatapb.SequenceMetadata) (isSerial bool, serialType string) {
@@ -694,7 +593,15 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 			return err
 		}
 
-		if column.Default != "" {
+		if column.Generation != nil {
+			storage := "STORED"
+			if column.Generation.Type == metadatapb.GenerationMetadata_TYPE_VIRTUAL {
+				storage = "VIRTUAL"
+			}
+			if _, err := fmt.Fprintf(out, " GENERATED ALWAYS AS (%s) %s", column.Generation.Expression, storage); err != nil {
+				return err
+			}
+		} else if column.Default != "" {
 			if _, err := io.WriteString(out, ` DEFAULT `); err != nil {
 				return err
 			}

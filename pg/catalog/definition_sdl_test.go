@@ -2317,10 +2317,16 @@ func TestExtractSequenceNameFromNextval(t *testing.T) {
 			description:  "Extra spaces around sequence name",
 		},
 		{
-			name:         "Double quoted outer quotes",
-			defaultValue: `nextval("users_id_seq")`,
+			name:         "Quote in a quoted name",
+			defaultValue: `nextval('public."we''q"".x_seq"'::regclass)`,
+			expectedName: `we'q".x_seq`,
+			description:  "Doubled quotes in the literal and the identifier",
+		},
+		{
+			name:         "Unquoted name folds",
+			defaultValue: `nextval('Users_Id_Seq'::regclass)`,
 			expectedName: "users_id_seq",
-			description:  "Double quotes as outer quotes",
+			description:  "regclass folds an unquoted name to lower case",
 		},
 		{
 			name:         "Empty default",
@@ -2358,59 +2364,6 @@ func TestExtractSequenceNameFromNextval(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			result := extractSequenceNameFromNextval(tc.defaultValue)
 			assert.Equal(t, tc.expectedName, result, tc.description)
-		})
-	}
-}
-
-func TestExtractIdentifierFromQualifiedName(t *testing.T) {
-	testCases := []struct {
-		name          string
-		qualifiedName string
-		expected      string
-		description   string
-	}{
-		{
-			name:          "Simple identifier",
-			qualifiedName: "users_id_seq",
-			expected:      "users_id_seq",
-			description:   "No schema qualification",
-		},
-		{
-			name:          "Schema qualified",
-			qualifiedName: "public.users_id_seq",
-			expected:      "users_id_seq",
-			description:   "Simple schema.sequence",
-		},
-		{
-			name:          "Both quoted",
-			qualifiedName: `"Public"."Users_Id_Seq"`,
-			expected:      `"Users_Id_Seq"`,
-			description:   "Both parts quoted",
-		},
-		{
-			name:          "Only sequence quoted",
-			qualifiedName: `public."MixedCase"`,
-			expected:      `"MixedCase"`,
-			description:   "Only sequence name quoted",
-		},
-		{
-			name:          "Dot in quoted identifier",
-			qualifiedName: `"my.schema"."my.seq"`,
-			expected:      `"my.seq"`,
-			description:   "Dots inside quoted parts should be ignored",
-		},
-		{
-			name:          "Empty string",
-			qualifiedName: "",
-			expected:      "",
-			description:   "Empty input should return empty",
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			result := extractIdentifierFromQualifiedName(tc.qualifiedName)
-			assert.Equal(t, tc.expected, result, tc.description)
 		})
 	}
 }

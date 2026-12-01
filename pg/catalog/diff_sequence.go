@@ -1,9 +1,6 @@
 package catalog
 
-import (
-	"sort"
-	"strings"
-)
+import "sort"
 
 // diffSequences compares standalone sequences between two catalogs.
 // Identity key is (schemaName, seqName).
@@ -178,8 +175,8 @@ func seqIsSerialAbsorbed(c *Catalog, schemaName, seqName string) bool {
 	for _, col := range rel.Columns {
 		if col.AttNum == seq.OwnerAttNum {
 			// Column must have nextval('seqname') default
-			return col.HasDefault && strings.Contains(col.Default, "nextval(") &&
-				strings.Contains(col.Default, seqName)
+			_, name, ok := nextvalSequence(col.Default)
+			return col.HasDefault && ok && name == seqName
 		}
 	}
 	return false

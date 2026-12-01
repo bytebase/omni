@@ -1120,71 +1120,184 @@ func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 
 // TestSyncedSerialAndMatViewOptionsMigrate migrates between two synced schemas
 // that differ in serial sequences' options and materialized views' storage
-// parameters, through the metadata migration, the synced SDL and the DDL,
-// applies each migration on the server, and holds the result to the target.
+// parameters.
 func TestSyncedSerialAndMatViewOptionsMigrate(t *testing.T) {
-	ctx := context.Background()
 	for _, role := range []string{"pg16", testcontainer.Default} {
 		t.Run(role, func(t *testing.T) {
-			for _, dir := range []struct{ name, from, to string }{
-				{"forward", serialOptionsSchema, serialOptionsChanged},
-				{"reverse", serialOptionsChanged, serialOptionsSchema},
-			} {
-				target := syncSetup(t, role, "omni_serial_"+dir.name+"_target", dir.to)
-				want, err := sdlDefinition(target.meta)
-				if err != nil {
-					t.Fatal(err)
-				}
-				ddl := "COMMENT ON SCHEMA public IS 'standard public schema';\n" + dir.to
-				if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
-					t.Fatal(err)
-				} else if plan != nil && plan.SQL() != "" {
-					t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
-				}
-				sdlTo := func(target string) func(*metadatapb.DatabaseSchemaMetadata) (string, error) {
-					return func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
-						source, err := sdlDefinition(from)
-						if err != nil {
-							return "", err
-						}
-						plan, err := catalog.BuildSDLMigrationPlan(source, target, catalog.SDLMigrationOptions{})
-						if err != nil || plan == nil {
-							return "", err
-						}
-						return plan.SQL(), nil
-					}
-				}
-				migrations := map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error){
-					"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
-						return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
-					},
-					"sdl": sdlTo(want),
-					"ddl": sdlTo(ddl),
-				}
-				for _, kind := range []string{"metadata", "sdl", "ddl"} {
-					source := syncSetup(t, role, "omni_serial_"+dir.name+"_"+kind, dir.from)
-					migration, err := migrations[kind](source.meta)
-					if err != nil {
-						t.Fatalf("%s %s: %v", dir.name, kind, err)
-					}
-					if _, err := source.db.ExecContext(ctx, migration); err != nil {
-						t.Fatalf("%s %s migration failed: %v\n%s", dir.name, kind, err, migration)
-					}
-					migrated, err := source.SyncDatabase(ctx)
-					if err != nil {
-						t.Fatal(err)
-					}
-					if diff := restoreDiff(target.meta, migrated); diff != "" {
-						t.Errorf("%s %s migration leaves the database different from its target (-target +migrated):\n%s\n%s", dir.name, kind, diff, migration)
-					}
-					if again, err := migrations[kind](migrated); err != nil || again != "" {
-						t.Errorf("%s %s: a second migration is not empty (%v):\n%s", dir.name, kind, err, again)
-					}
-				}
-			}
+			checkSyncedMigrations(t, role, "omni_serial", serialOptionsSchema, serialOptionsChanged)
 		})
 	}
 }
+
+// TestSyncedSerialNamesMigrate migrates to serial columns whose sequence names
+// need quoting, in the search path and out of it.
+func TestSyncedSerialNamesMigrate(t *testing.T) {
+	for _, role := range []string{"pg16", testcontainer.Default} {
+		t.Run(role, func(t *testing.T) {
+			checkSyncedMigrations(t, role, "omni_serial_names", serialNamesSchema, serialNamesChanged)
+		})
+	}
+}
+
+// TestSyncedRebuildsKeepDependents migrates across a table rebuilt by DROP
+// TABLE ... CASCADE and across routines dropped and created again. What
+// depends on them (defaults, checks, generated columns, indexes, domain
+// checks, policies, other routines and columns of the table's row type) must
+// come back as the target has it.
+func TestSyncedRebuildsKeepDependents(t *testing.T) {
+	for _, role := range []string{"pg16", testcontainer.Default} {
+		t.Run(role, func(t *testing.T) {
+			checkSyncedMigrations(t, role, "omni_rebuilt", strings.ReplaceAll(rebuiltSchema, "$KEY", "RANGE"), strings.ReplaceAll(rebuiltSchema, "$KEY", "LIST"))
+			checkSyncedMigrations(t, role, "omni_recreated", recreatedSchema, recreatedChanged)
+		})
+	}
+}
+
+// checkSyncedMigrations migrates a database synced from one schema to the
+// other, each way, through the metadata migration, the synced SDL and the
+// DDL. Each migration must apply, leave the server as the target is, and leave
+// nothing for a second migration to do.
+func checkSyncedMigrations(t *testing.T, role, name, from, to string) {
+	t.Helper()
+	ctx := context.Background()
+	for _, dir := range []struct{ name, from, to string }{
+		{"forward", from, to},
+		{"reverse", to, from},
+	} {
+		target := syncSetup(t, role, name+"_"+dir.name+"_target", dir.to)
+		want, err := sdlDefinition(target.meta)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ddl := "COMMENT ON SCHEMA public IS 'standard public schema';\n" + dir.to
+		if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
+			t.Fatal(err)
+		} else if plan != nil && plan.SQL() != "" {
+			t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
+		}
+		sdlTo := func(target string) func(*metadatapb.DatabaseSchemaMetadata) (string, error) {
+			return func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+				source, err := sdlDefinition(from)
+				if err != nil {
+					return "", err
+				}
+				plan, err := catalog.BuildSDLMigrationPlan(source, target, catalog.SDLMigrationOptions{})
+				if err != nil || plan == nil {
+					return "", err
+				}
+				return plan.SQL(), nil
+			}
+		}
+		migrations := map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error){
+			"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+				return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
+			},
+			"sdl": sdlTo(want),
+			"ddl": sdlTo(ddl),
+		}
+		for _, kind := range []string{"metadata", "sdl", "ddl"} {
+			source := syncSetup(t, role, name+"_"+dir.name+"_"+kind, dir.from)
+			migration, err := migrations[kind](source.meta)
+			if err != nil {
+				t.Fatalf("%s %s: %v", dir.name, kind, err)
+			}
+			if _, err := source.db.ExecContext(ctx, migration); err != nil {
+				t.Fatalf("%s %s migration failed: %v\n%s", dir.name, kind, err, migration)
+			}
+			migrated, err := source.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := restoreDiff(target.meta, migrated); diff != "" {
+				t.Errorf("%s %s migration leaves the database different from its target (-target +migrated):\n%s\n%s", dir.name, kind, diff, migration)
+			}
+			if again, err := migrations[kind](migrated); err != nil || again != "" {
+				t.Errorf("%s %s: a second migration is not empty (%v):\n%s", dir.name, kind, err, again)
+			}
+		}
+	}
+}
+
+// serialNamesSchema and serialNamesChanged are the two sides
+// TestSyncedSerialNamesMigrate migrates between. uses reads two of the
+// sequences from defaults of its own.
+const serialNamesSchema = `
+CREATE SCHEMA sn;
+CREATE TABLE sn.keep (id int);
+CREATE TABLE public.keep (id int);
+`
+
+const serialNamesChanged = `
+CREATE SCHEMA sn;
+CREATE TABLE sn.keep (id int, "Ser" serial);
+CREATE TABLE public.keep (id int, "Ser" serial);
+CREATE TABLE sn."Mixed" (id serial PRIMARY KEY, "Other Col" bigserial, v text);
+CREATE TABLE public."Pub" (id serial, "Q" smallserial);
+CREATE TABLE public."we'q" (id serial);
+CREATE TABLE public."Order" (id serial);
+CREATE TABLE public.uses (a int DEFAULT nextval('"Pub_id_seq"'), b int DEFAULT nextval('sn."Mixed_id_seq"'));
+`
+
+// rebuiltSchema is the schema TestSyncedRebuildsKeepDependents rebuilds t in,
+// by changing its partition key ($KEY). u, w and the routines depend on t, its
+// row type or its serial's sequence. A generated column is dropped and added
+// again, so each is a table's last column.
+const rebuiltSchema = `
+CREATE SCHEMA rb;
+CREATE TABLE rb.t (id serial, d date) PARTITION BY $KEY (d);
+CREATE TABLE rb.t_2025 PARTITION OF rb.t DEFAULT;
+CREATE FUNCTION rb.cnt() RETURNS bigint LANGUAGE sql STABLE BEGIN ATOMIC SELECT count(*) FROM rb.t; END;
+CREATE FUNCTION rb.rowid(r rb.t) RETURNS int LANGUAGE sql IMMUTABLE AS $$ SELECT 1 $$;
+CREATE TABLE rb.u (
+    id int PRIMARY KEY,
+    n bigint DEFAULT rb.cnt(),
+    m bigint CONSTRAINT m_ok CHECK (m <> rb.cnt()),
+    s int DEFAULT nextval('rb.t_id_seq'),
+    k int DEFAULT rb.rowid(NULL),
+    r rb.t,
+    ra rb.t[],
+    g int GENERATED ALWAYS AS (rb.rowid(NULL) + id) STORED
+);
+CREATE TABLE rb.w (id int);
+CREATE POLICY w_p ON rb.w USING (id < rb.cnt());
+CREATE POLICY w_q ON rb.w FOR SELECT USING (EXISTS (SELECT 1 FROM rb.t WHERE t.id = w.id));
+`
+
+// recreatedSchema and recreatedChanged are the two sides
+// TestSyncedRebuildsKeepDependents migrates between: dbl renames its
+// parameter, which only DROP and CREATE can do, and quad calls it. g's type
+// changes along with its routine, h's with no routine involved.
+const recreatedSchema = `
+CREATE SCHEMA fr;
+CREATE FUNCTION fr.dbl(x int) RETURNS int LANGUAGE sql IMMUTABLE AS $$ SELECT x * 2 $$;
+CREATE FUNCTION fr.quad(x int) RETURNS int LANGUAGE sql IMMUTABLE BEGIN ATOMIC SELECT fr.dbl(fr.dbl(x)); END;
+CREATE DOMAIN fr.even AS int CHECK (fr.dbl(VALUE) % 4 = 0);
+CREATE TABLE fr.t (
+    id int PRIMARY KEY,
+    a int DEFAULT fr.quad(1),
+    b int CHECK (fr.quad(b) > 0),
+    e fr.even,
+    h int GENERATED ALWAYS AS (a + 1) STORED,
+    g int GENERATED ALWAYS AS (fr.quad(a)) STORED
+);
+CREATE INDEX t_a ON fr.t (fr.dbl(a));
+`
+
+const recreatedChanged = `
+CREATE SCHEMA fr;
+CREATE FUNCTION fr.dbl(y int) RETURNS int LANGUAGE sql IMMUTABLE AS $$ SELECT y * 2 $$;
+CREATE FUNCTION fr.quad(x int) RETURNS int LANGUAGE sql IMMUTABLE BEGIN ATOMIC SELECT fr.dbl(fr.dbl(x)); END;
+CREATE DOMAIN fr.even AS int CHECK (fr.dbl(VALUE) % 4 = 0);
+CREATE TABLE fr.t (
+    id int PRIMARY KEY,
+    a int DEFAULT fr.quad(1),
+    b int CHECK (fr.quad(b) > 0),
+    e fr.even,
+    h bigint GENERATED ALWAYS AS (a + 1) STORED,
+    g bigint GENERATED ALWAYS AS (fr.quad(a)) STORED
+);
+CREATE INDEX t_a ON fr.t (fr.dbl(a));
+`
 
 // serialOptionsSchema and serialOptionsChanged are the two sides
 // TestSyncedSerialAndMatViewOptionsMigrate migrates between: keep's serial
