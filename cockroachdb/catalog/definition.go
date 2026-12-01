@@ -304,22 +304,15 @@ func createdIdentitySequence(column *metadatapb.ColumnMetadata, sequence *metada
 	if sequence.DataType == typ {
 		return sequence
 	}
-	// A bound past the column type's limit admits no other value of the
-	// column, and CREATE TABLE takes none past it, so it becomes the limit.
+	// A bound or start past the column type's limit admits no other value of
+	// the column, and CREATE TABLE takes none past it, so it becomes the
+	// limit.
 	created := proto.CloneOf(sequence)
 	created.DataType = typ
 	limit := sequenceLimit(typ)
-	if minimum, err := strconv.ParseInt(created.MinValue, 10, 64); err == nil && minimum < -limit-1 {
-		created.MinValue = strconv.FormatInt(-limit-1, 10)
-	}
-	if maximum, err := strconv.ParseInt(created.MaxValue, 10, 64); err == nil && maximum > limit {
-		created.MaxValue = strconv.FormatInt(limit, 10)
-	}
-	if start, err := strconv.ParseInt(created.Start, 10, 64); err == nil {
-		if start > limit {
-			created.Start = created.MaxValue
-		} else if start < -limit-1 {
-			created.Start = created.MinValue
+	for _, value := range []*string{&created.MinValue, &created.MaxValue, &created.Start} {
+		if v, err := strconv.ParseInt(*value, 10, 64); err == nil {
+			*value = strconv.FormatInt(min(max(v, -limit-1), limit), 10)
 		}
 	}
 	return created

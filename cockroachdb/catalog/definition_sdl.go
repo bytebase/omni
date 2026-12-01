@@ -218,6 +218,15 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 		add(fmt.Sprintf("schemas/%s/types.sql", schema.Name), func(buf *strings.Builder) {
 			r.writeTypes(buf, collectTypes([]*metadatapb.SchemaMetadata{schema}, false))
 		})
+		// The schema's unowned sequences come before its tables, holding
+		// their names before the tables' identities' sequences are named.
+		add(fmt.Sprintf("schemas/%s/sequences.sql", schema.Name), func(buf *strings.Builder) {
+			for _, sequence := range schema.Sequences {
+				if !sequence.SkipDump && (sequence.OwnerTable == "" || sequence.OwnerColumn == "") {
+					writeSequenceSDL(buf, schema.Name, sequence)
+				}
+			}
+		})
 		for _, table := range schema.Tables {
 			if table.SkipDump {
 				continue
@@ -279,13 +288,6 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 				}
 			})
 		}
-		add(fmt.Sprintf("schemas/%s/sequences.sql", schema.Name), func(buf *strings.Builder) {
-			for _, sequence := range schema.Sequences {
-				if !sequence.SkipDump && (sequence.OwnerTable == "" || sequence.OwnerColumn == "") {
-					writeSequenceSDL(buf, schema.Name, sequence)
-				}
-			}
-		})
 	}
 	return files, nil
 }

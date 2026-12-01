@@ -862,3 +862,33 @@ func TestMultiFileDefinitionNamesIdentityPastOwnedSequences(t *testing.T) {
 	}
 	t.Fatal("no file for table t")
 }
+
+// TestCreatedIdentityRangesStayConsistent clamps a widened identity's range
+// wholly past INT4's into it, and names an identity's sequence past an
+// unowned sequence the multi-file SDL writes before the table.
+func TestCreatedIdentityRangesStayConsistent(t *testing.T) {
+	sequence := func(name, owner, minimum, maximum, start string) *metadata.SequenceMetadata {
+		s := &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: start, Increment: "1", MinValue: minimum, MaxValue: maximum}
+		if owner != "" {
+			s.OwnerTable, s.OwnerColumn = owner, "n"
+		}
+		return s
+	}
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables:    []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "n", Type: "integer", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}}},
+		Sequences: []*metadata.SequenceMetadata{sequence("numbers", "t", "3000000000", "5000000000", "3000000000"), sequence("t_n_seq", "", "1", "9223372036854775807", "1")},
+	}}}
+	sdl, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	_, err = catalog.LoadSDL(sdl)
+	require.NoError(t, err)
+	files, err := catalog.MultiFileDefinition(meta)
+	require.NoError(t, err)
+	var all strings.Builder
+	for _, file := range files {
+		all.WriteString(file.Content)
+	}
+	require.Contains(t, all.String(), `ALTER SEQUENCE "public"."t_n_seq1" RENAME TO "public"."numbers";`)
+	_, err = catalog.LoadSDL(all.String())
+	require.NoError(t, err)
+}
