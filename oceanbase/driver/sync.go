@@ -2018,11 +2018,11 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 	return nil
 }
 
-// createOptionsFromShowCreate returns the ROW_FORMAT and COMPRESSION a table
-// was given, in CREATE_OPTIONS form, which OceanBase leaves NULL. SHOW CREATE
-// TABLE prints both on every table, so the defaults a table written without
-// them gets, DYNAMIC and the tenant's default_compress_func as shipped, are
-// left out.
+// createOptionsFromShowCreate returns the ROW_FORMAT, COMPRESSION and storage
+// options a table was given, in CREATE_OPTIONS form, which OceanBase leaves
+// NULL. SHOW CREATE TABLE prints them on every table, so the defaults a table
+// written without them gets, DYNAMIC, the tenant's default_compress_func and
+// storageOptionDefaults as shipped, are left out.
 func createOptionsFromShowCreate(options []*oceanbaseast.TableOption) string {
 	var opts []string
 	for _, opt := range options {
@@ -2036,9 +2036,25 @@ func createOptionsFromShowCreate(options []*oceanbaseast.TableOption) string {
 			if !strings.EqualFold(value, "zstd_1.3.8") {
 				opts = append(opts, "compression='"+value+"'")
 			}
+		default:
+			name := strings.ToLower(opt.Name)
+			if def, ok := storageOptionDefaults[name]; ok && !strings.EqualFold(value, def) {
+				opts = append(opts, name+"="+value)
+			}
 		}
 	}
 	return strings.Join(opts, " ")
+}
+
+// storageOptionDefaults are the storage options SHOW CREATE TABLE prints on
+// oceanbase-ce 4.3.5.6, with the value a table written without one gets.
+// REPLICA_NUM and ENABLE_MACRO_BLOCK_BLOOM_FILTER are printed too, but the
+// server ignores a written value, so they say nothing about the table.
+var storageOptionDefaults = map[string]string{
+	"block_size":       "16384",
+	"use_bloom_filter": "FALSE",
+	"tablet_size":      "134217728",
+	"pctfree":          "0",
 }
 
 // reconcileExpressionDefaults marks a column's DEFAULT (expr) as an expression.
