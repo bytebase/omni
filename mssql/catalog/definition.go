@@ -98,8 +98,70 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 	for _, schema := range to.Schemas {
 		writeFunctionsAndProcedures(&buf, schema, remaining)
 	}
+	writeSystemVersioning(&buf, to.Schemas)
 
 	return buf.String(), nil
+}
+
+// writeSystemVersioning turns versioning on once every table, its history
+// table among them, exists.
+func writeSystemVersioning(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
+	for _, schema := range schemas {
+		for _, table := range schema.Tables {
+			if table.GetSkipDump() || !table.GetSystemTime().GetSystemVersioning() {
+				continue
+			}
+			if out.Len() > 0 && !strings.HasSuffix(out.String(), "GO\n\n") {
+				out.WriteString("GO\n\n")
+			}
+			fmt.Fprintf(out, "%s;\nGO\n\n", systemVersioningOn(schema.Name, table))
+		}
+	}
+}
+
+// systemVersioningOn is the ALTER TABLE that turns the table's versioning on.
+func systemVersioningOn(schemaName string, table *metadata.TableMetadata) string {
+	period := table.GetSystemTime()
+	var options []string
+	if period.HistoryTable != "" {
+		options = append(options, fmt.Sprintf("HISTORY_TABLE = %s.%s", quote(period.HistorySchema), quote(period.HistoryTable)))
+	}
+	if period.HistoryRetentionPeriod != "" {
+		options = append(options, "HISTORY_RETENTION_PERIOD = "+period.HistoryRetentionPeriod)
+	}
+	versioning := "ON"
+	if len(options) > 0 {
+		versioning += " (" + strings.Join(options, ", ") + ")"
+	}
+	return fmt.Sprintf("ALTER TABLE %s.%s SET (SYSTEM_VERSIONING = %s)", quote(schemaName), quote(table.Name), versioning)
+}
+
+// periodColumnClause is GENERATED ALWAYS AS ROW START or END, and HIDDEN, for
+// a column of the SYSTEM_TIME period; "" for any other column.
+func periodColumnClause(period *metadata.SystemTimeMetadata, column *metadata.ColumnMetadata) string {
+	var clause string
+	switch {
+	case period == nil:
+		return ""
+	case strings.EqualFold(period.StartColumn, column.Name):
+		clause = " GENERATED ALWAYS AS ROW START"
+	case strings.EqualFold(period.EndColumn, column.Name):
+		clause = " GENERATED ALWAYS AS ROW END"
+	default:
+		return ""
+	}
+	if column.IsInvisible {
+		clause += " HIDDEN"
+	}
+	return clause
+}
+
+// compressionClause is the WITH clause for a DATA_COMPRESSION, or "".
+func compressionClause(compression string) string {
+	if compression == "" {
+		return ""
+	}
+	return fmt.Sprintf(" WITH (DATA_COMPRESSION = %s)", compression)
 }
 
 type functionWithSchema struct {
@@ -931,7 +993,7 @@ func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *meta
 		if i != 0 {
 			out.WriteString(",\n")
 		}
-		writeColumnFiltered(out, column, !omitDefaultCols[column.Name])
+		writeColumnFiltered(out, table.GetSystemTime(), column, !omitDefaultCols[column.Name])
 	}
 	for _, key := range table.Indexes {
 		if !key.IsConstraint {
@@ -953,7 +1015,10 @@ func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *meta
 		out.WriteString(",\n")
 		writeCheck(out, check)
 	}
-	out.WriteString("\n);\n\n")
+	if period := table.GetSystemTime(); period != nil {
+		fmt.Fprintf(out, ",\n    PERIOD FOR SYSTEM_TIME (%s, %s)", quote(period.StartColumn), quote(period.EndColumn))
+	}
+	fmt.Fprintf(out, "\n)%s;\n\n", compressionClause(table.DataCompression))
 	for _, index := range orderedIndexes(table.Indexes) {
 		if index.IsConstraint {
 			continue
@@ -1049,7 +1114,7 @@ func orderedIndexes(indexes []*metadata.IndexMetadata) []*metadata.IndexMetadata
 }
 
 func writeClusteredColumnStoreIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
-	fmt.Fprintf(out, "CREATE CLUSTERED COLUMNSTORE INDEX %s ON %s.%s;\n\n", quote(index.Name), quote(schemaName), quote(tableName))
+	fmt.Fprintf(out, "CREATE CLUSTERED COLUMNSTORE INDEX %s ON %s.%s%s;\n\n", quote(index.Name), quote(schemaName), quote(tableName), compressionClause(index.DataCompression))
 }
 
 func writeNonClusteredColumnStoreIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
@@ -1064,7 +1129,7 @@ func writeNonClusteredColumnStoreIndex(out *strings.Builder, schemaName, tableNa
 	if where := indexWhereClause(index.Definition); where != "" {
 		fmt.Fprintf(out, "\nWHERE %s", where)
 	}
-	out.WriteString(";\n\n")
+	fmt.Fprintf(out, "%s;\n\n", compressionClause(index.DataCompression))
 }
 
 func writeSpatialIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
@@ -1106,7 +1171,7 @@ func writeNormalIndex(out *strings.Builder, schemaName, tableName string, index 
 	if where := indexWhereClause(index.Definition); where != "" {
 		fmt.Fprintf(out, "\nWHERE %s", where)
 	}
-	out.WriteString(";\n\n")
+	fmt.Fprintf(out, "%s;\n\n", compressionClause(index.DataCompression))
 }
 
 func writeIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
@@ -1245,9 +1310,10 @@ func writeKey(out *strings.Builder, key *metadata.IndexMetadata) {
 		}
 	}
 	out.WriteString(")")
+	out.WriteString(compressionClause(key.DataCompression))
 }
 
-func writeColumnFiltered(out *strings.Builder, column *metadata.ColumnMetadata, includeDefault bool) {
+func writeColumnFiltered(out *strings.Builder, period *metadata.SystemTimeMetadata, column *metadata.ColumnMetadata, includeDefault bool) {
 	fmt.Fprintf(out, "    %s %s", quote(column.Name), column.Type)
 	if isComputedColumnType(column.Type) {
 		if !column.Nullable && strings.Contains(strings.ToUpper(column.Type), "PERSISTED") {
@@ -1258,8 +1324,12 @@ func writeColumnFiltered(out *strings.Builder, column *metadata.ColumnMetadata, 
 	if column.IsIdentity {
 		fmt.Fprintf(out, " IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
 	}
+	out.WriteString(periodColumnClause(period, column))
 	if column.Collation != "" && !isAliasType(column.Type) {
 		fmt.Fprintf(out, " COLLATE %s", column.Collation)
+	}
+	if column.IsSparse {
+		out.WriteString(" SPARSE")
 	}
 	if includeDefault && column.GetDefault() != "" {
 		if column.DefaultConstraintName != "" {
@@ -1379,6 +1449,9 @@ func GetTableDefinition(schemaName string, table *metadata.TableMetadata, _ []*m
 	}
 	var buf strings.Builder
 	writeTable(&buf, schemaName, table)
+	if table.GetSystemTime().GetSystemVersioning() {
+		fmt.Fprintf(&buf, "%s;\n", systemVersioningOn(schemaName, table))
+	}
 	return buf.String(), nil
 }
 

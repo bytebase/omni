@@ -116,6 +116,35 @@
 > exec
 | CREATE SYNONYM app.syn_accounts FOR app.accounts;
 < ok 0 -
+> exec
+| CREATE TABLE app.prices_history (
+| 	id INT NOT NULL,
+| 	amount DECIMAL(10, 2) NOT NULL,
+| 	valid_from DATETIME2(3) NOT NULL,
+| 	valid_to DATETIME2(3) NOT NULL
+| );
+< ok 0 -
+> exec
+| CREATE CLUSTERED INDEX ix_prices_history ON app.prices_history (valid_to, valid_from) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
+> exec
+| CREATE TABLE app.prices (
+| 	id INT NOT NULL CONSTRAINT pk_prices PRIMARY KEY CLUSTERED WITH (DATA_COMPRESSION = ROW),
+| 	amount DECIMAL(10, 2) NOT NULL,
+| 	valid_from DATETIME2(3) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+| 	valid_to DATETIME2(3) GENERATED ALWAYS AS ROW END NOT NULL,
+| 	PERIOD FOR SYSTEM_TIME (valid_from, valid_to)
+| ) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = app.prices_history, HISTORY_RETENTION_PERIOD = 6 MONTHS));
+< ok 0 -
+> exec
+| CREATE INDEX ix_prices_amount ON app.prices (amount) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
+> exec
+| CREATE TABLE app.events (id INT NULL, note VARCHAR(20) SPARSE NULL);
+< ok 0 -
+> exec
+| CREATE TABLE app.event_archive (id INT NULL) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
 > begin
 < ok
 > query
@@ -130,6 +159,16 @@
 < row
 : string
 | dbo
+> query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
 > query
 |
 | 	SELECT
@@ -198,7 +237,9 @@
 | 		c.is_identity,
 | 		c.default_object_id,
 | 		id.seed_value AS seed_value,
-| 		id.increment_value AS increment_value
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -227,6 +268,8 @@
 < column "default_object_id" "INT"
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_hidden" "BIT"
 < row
 : string
 | app
@@ -250,6 +293,8 @@
 : int64 0
 : int64 1
 : int64 2
+: bool false
+: bool false
 < row
 : string
 | app
@@ -274,6 +319,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -298,6 +345,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -322,6 +371,8 @@
 : int64 949578421
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -345,6 +396,8 @@
 : int64 965578478
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -368,6 +421,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -391,6 +446,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -414,6 +471,8 @@
 : int64 981578535
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -437,6 +496,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -460,6 +521,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -483,6 +546,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -508,6 +573,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -531,6 +598,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | app
@@ -554,6 +623,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -577,6 +648,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -601,6 +674,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -624,6 +699,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -647,6 +724,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -670,6 +749,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -694,6 +775,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -717,6 +800,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -740,6 +825,284 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices_history
+: int64 1285579618
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices_history
+: int64 1285579618
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices_history
+: int64 1285579618
+: int64 3
+: string
+| valid_from
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices_history
+: int64 1285579618
+: int64 4
+: string
+| valid_to
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices
+: int64 1301579675
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices
+: int64 1301579675
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices
+: int64 1301579675
+: int64 3
+: string
+| valid_from
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool true
+< row
+: string
+| app
+: string
+| prices
+: int64 1301579675
+: int64 4
+: string
+| valid_to
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| events
+: int64 1333579789
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| events
+: int64 1333579789
+: int64 2
+: string
+| note
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool true
+: bool false
+< row
+: string
+| app
+: string
+| event_archive
+: int64 1349579846
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -824,6 +1187,21 @@
 | orders
 : string
 | PK__orders__standin2
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| app
+: string
+| prices
+: string
+| pk_prices
 : string
 | id
 : bool false
@@ -989,6 +1367,66 @@
 : int64 0
 : bool true
 : bool false
+< row
+: string
+| app
+: string
+| prices
+: int64 1301579675
+: int64 2
+: string
+| ix_prices_amount
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| amount
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices_history
+: int64 1285579618
+: int64 1
+: string
+| ix_prices_history
+: string
+| CLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| valid_to
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| prices_history
+: int64 1285579618
+: int64 1
+: string
+| ix_prices_history
+: string
+| CLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| valid_from
+: int64 2
+: bool false
+: bool false
 > query
 |
 | 	SELECT 
@@ -1074,6 +1512,142 @@
 < column "is_padded" "INT"
 < column "allow_row_locks" "INT"
 < column "allow_page_locks" "INT"
+> query
+|
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'app',N'dbo') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| app
+: string
+| accounts
+: string
+| PK__accounts__standin1
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| app
+: string
+| accounts
+: string
+| uk_accounts_email
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| app
+: string
+| accounts
+: string
+| idx_accounts_status
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| app
+: string
+| event_archive
+: string
+|
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| app
+: string
+| events
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| app
+: string
+| metrics
+: string
+| pk_metrics
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| app
+: string
+| metrics
+: string
+| ncc_metrics
+: string
+| COLUMNSTORE
+: string
+| COLUMNSTORE
+< row
+: string
+| app
+: string
+| orders
+: string
+| PK__orders__standin2
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| app
+: string
+| prices
+: string
+| pk_prices
+: string
+| ROW
+: string
+| ROW
+< row
+: string
+| app
+: string
+| prices
+: string
+| ix_prices_amount
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| app
+: string
+| prices_history
+: string
+| ix_prices_history
+: string
+| PAGE
+: string
+| PAGE
 > query
 |
 | 	SELECT 
@@ -1184,6 +1758,30 @@
 | app
 : string
 | metrics
+< row
+: int64 1285579618
+: string
+| app
+: string
+| prices_history
+< row
+: int64 1301579675
+: string
+| app
+: string
+| prices
+< row
+: int64 1333579789
+: string
+| app
+: string
+| events
+< row
+: int64 1349579846
+: string
+| app
+: string
+| event_archive
 > query
 |
 | 	SELECT
@@ -1245,6 +1843,30 @@
 | app
 : string
 | metrics
+< row
+: int64 1285579618
+: string
+| app
+: string
+| prices_history
+< row
+: int64 1301579675
+: string
+| app
+: string
+| prices
+< row
+: int64 1333579789
+: string
+| app
+: string
+| events
+< row
+: int64 1349579846
+: string
+| app
+: string
+| event_archive
 > query
 |
 | 		SELECT major_id, value
@@ -1289,6 +1911,53 @@
 < row
 : int64 1077578877
 : int64 0
+< row
+: int64 1285579618
+: int64 0
+< row
+: int64 1301579675
+: int64 0
+< row
+: int64 1333579789
+: int64 0
+< row
+: int64 1349579846
+: int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
+< row
+: int64 1301579675
+: string
+| valid_from
+: string
+| valid_to
+: int64 2
+: string
+| app
+: string
+| prices_history
+: int64 6
+: string
+| MONTH
 > query
 |
 | 		SELECT
@@ -1308,6 +1977,18 @@
 : string
 | accounts
 < row
+: int64 1349579846
+: string
+| app
+: string
+| event_archive
+< row
+: int64 1333579789
+: string
+| app
+: string
+| events
+< row
 : int64 1077578877
 : string
 | app
@@ -1319,6 +2000,18 @@
 | app
 : string
 | orders
+< row
+: int64 1301579675
+: string
+| app
+: string
+| prices
+< row
+: int64 1285579618
+: string
+| app
+: string
+| prices_history
 > query
 |
 | 	SELECT 

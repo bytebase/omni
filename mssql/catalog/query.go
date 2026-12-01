@@ -1459,11 +1459,10 @@ func (b *binder) objectRel(ref *ast.TableRef, alias string, hints *ast.List, out
 			return nil, err
 		}
 		cols := tableColumns(t)
-		period := b.c.systemTimeTables[b.c.temporalKey(schema.Name, t.Name)]
 		datetime2 := 0
 		for i := range cols {
-			cols[i].hidden = b.c.hiddenColumns[t.Columns[i]]
-			if strings.EqualFold(cols[i].name, period[0]) || strings.EqualFold(cols[i].name, period[1]) {
+			cols[i].hidden = t.Columns[i].IsInvisible
+			if isPeriodColumn(t, cols[i].name) {
 				cols[i].noInsert = true
 			}
 			if strings.HasPrefix(strings.ToLower(t.Columns[i].Type), "datetime2") {
@@ -1542,7 +1541,7 @@ func (b *binder) temporal(ref *ast.TableRef, schemaName, tableName string, outer
 			return err
 		}
 	}
-	if b.c.fromMetadata || b.c.systemVersionedTables[b.c.temporalKey(schemaName, tableName)] {
+	if b.c.fromMetadata || b.c.GetTable(schemaName, tableName).GetSystemTime().GetSystemVersioning() {
 		return nil
 	}
 	return mssqlErr(13544, "Temporal FOR SYSTEM_TIME clause can only be used with system-versioned tables. '%s.%s' is not a system-versioned table.", schemaName, tableName)

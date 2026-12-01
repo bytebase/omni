@@ -504,6 +504,14 @@ func simulationOmni(fx simulate.Fixture, statement string, engine simulate.Answe
 	if err != nil {
 		return simulate.Omni{Why: fmt.Sprintf("the catalog does not load what SQL Server stores: %v", err)}
 	}
+	// SQL Server's forms state no SPARSE, so the comparison leaves it out.
+	for _, schema := range c.schemas {
+		for _, table := range schema.Tables {
+			for _, column := range table.Columns {
+				column.IsSparse = false
+			}
+		}
+	}
 	there := Diff(c, want)
 	back := Diff(want, c)
 	if there.IsEmpty() && back.IsEmpty() {

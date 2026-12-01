@@ -195,6 +195,39 @@ CREATE NONCLUSTERED INDEX [IX_customer_totals_count] ON [fid_iv].[customer_total
 GO
 `,
 		},
+		{
+			name: "temporal-sparse-compression",
+			sql: `CREATE SCHEMA [fid_tmp];
+GO
+CREATE SCHEMA [fid_tmp_hist];
+GO
+CREATE TABLE [fid_tmp].[prices] (
+    [id] INT NOT NULL CONSTRAINT [PK_prices] PRIMARY KEY CLUSTERED WITH (DATA_COMPRESSION = ROW),
+    [amount] DECIMAL(10, 2) NOT NULL,
+    [valid_from] DATETIME2(3) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL CONSTRAINT [DF_prices_from] DEFAULT (SYSUTCDATETIME()),
+    [valid_to] DATETIME2(3) GENERATED ALWAYS AS ROW END NOT NULL CONSTRAINT [DF_prices_to] DEFAULT (CONVERT(DATETIME2(3), '9999-12-31 23:59:59.999')),
+    PERIOD FOR SYSTEM_TIME ([valid_from], [valid_to])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_tmp_hist].[prices], HISTORY_RETENTION_PERIOD = 6 MONTHS));
+GO
+CREATE INDEX [IX_prices_amount] ON [fid_tmp].[prices] ([amount]) WITH (DATA_COMPRESSION = PAGE);
+GO
+CREATE TABLE [fid_tmp].[slots] (
+    [id] INT NOT NULL CONSTRAINT [PK_slots] PRIMARY KEY,
+    [s] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    [e] DATETIME2 GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([s], [e])
+);
+GO
+CREATE TABLE [fid_tmp].[events] ([id] INT NOT NULL, [note] VARCHAR(20) SPARSE NULL, [code] INT SPARSE NULL);
+GO
+CREATE TABLE [fid_tmp].[archive] ([id] INT NULL, [note] VARCHAR(20) NULL) WITH (DATA_COMPRESSION = PAGE);
+GO
+CREATE TABLE [fid_tmp].[facts] ([id] INT NULL, [v] INT NULL);
+GO
+CREATE CLUSTERED COLUMNSTORE INDEX [CCI_facts] ON [fid_tmp].[facts] WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE);
+GO
+`,
+		},
 	}
 }
 
@@ -217,6 +250,14 @@ func TestDefinitionFidelity(t *testing.T) {
 			restoredDef, err := catalog.DatabaseDefinition(filterTo(restored, stored), catalog.DefinitionOptions{})
 			require.NoError(t, err)
 			require.Equal(t, def, restoredDef)
+
+			// The definition, read back as a desired state, is the snapshot.
+			loaded, err := catalog.LoadSQL(def)
+			require.NoError(t, err)
+			synced := catalog.New()
+			require.NoError(t, synced.LoadMetadata(ctx, stored))
+			again := catalog.GenerateMigration(synced, loaded, catalog.Diff(synced, loaded))
+			require.True(t, again.IsEmpty(), "the definition reads back as a different schema: %s", again.SQL())
 		})
 	}
 }
@@ -313,6 +354,14 @@ func dropScript(snapshot *metadata.DatabaseSchemaMetadata) string {
 	var lines []string
 	schemas := slices.Clone(snapshot.Schemas)
 	slices.SortFunc(schemas, func(a, b *metadata.SchemaMetadata) int { return strings.Compare(a.Name, b.Name) })
+	// SQL Server drops neither a system-versioned table nor its history table.
+	for _, schema := range schemas {
+		for _, table := range schema.Tables {
+			if table.GetSystemTime().GetSystemVersioning() {
+				lines = append(lines, fmt.Sprintf("ALTER TABLE [%s].[%s] SET (SYSTEM_VERSIONING = OFF);", schema.Name, table.Name))
+			}
+		}
+	}
 	hasFunctions := false
 	for _, schema := range schemas {
 		if len(schema.Functions) > 0 {
@@ -787,4 +836,155 @@ GO
 	got, err := catalog.DatabaseDefinition(filterTo(restored, target), catalog.DefinitionOptions{})
 	require.NoError(t, err)
 	require.Equal(t, want, got, "migration %q", plan.SQL())
+}
+
+// TestSystemVersioningMigrationFidelity versions a plain table, changes the
+// columns of a versioned table and its history table, and unversions a third
+// table, keeping its history as a plain table. SQL Server refuses each change
+// while versioning is on, so the migration turns it off first and back on
+// last.
+func TestSystemVersioningMigrationFidelity(t *testing.T) {
+	columnChangeFidelity(t, `CREATE SCHEMA [fid_sv];
+GO
+CREATE TABLE [fid_sv].[plain] ([id] INT NOT NULL CONSTRAINT [PK_plain] PRIMARY KEY, [n] INT NULL);
+GO
+CREATE TABLE [fid_sv].[changed] (
+    [id] INT NOT NULL CONSTRAINT [PK_changed] PRIMARY KEY,
+    [n] INT NULL,
+    [vf] DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL,
+    [vt] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([vf], [vt])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_sv].[changed_history]));
+GO
+CREATE INDEX [IX_changed_history_n] ON [fid_sv].[changed_history] ([n]);
+GO
+CREATE TABLE [fid_sv].[ended] (
+    [id] INT NOT NULL CONSTRAINT [PK_ended] PRIMARY KEY,
+    [vf] DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL,
+    [vt] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([vf], [vt])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_sv].[ended_history]));
+GO
+`, `CREATE SCHEMA [fid_sv];
+GO
+CREATE TABLE [fid_sv].[plain_history] ([id] INT NOT NULL, [n] INT NULL, [vf] DATETIME2 NOT NULL, [vt] DATETIME2 NOT NULL);
+GO
+CREATE TABLE [fid_sv].[plain] (
+    [id] INT NOT NULL CONSTRAINT [PK_plain] PRIMARY KEY,
+    [n] INT NULL,
+    [vf] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL CONSTRAINT [DF_plain_vf] DEFAULT (SYSUTCDATETIME()),
+    [vt] DATETIME2 GENERATED ALWAYS AS ROW END HIDDEN NOT NULL CONSTRAINT [DF_plain_vt] DEFAULT (CONVERT(DATETIME2, '9999-12-31 23:59:59.9999999')),
+    PERIOD FOR SYSTEM_TIME ([vf], [vt])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_sv].[plain_history]));
+GO
+CREATE TABLE [fid_sv].[changed_history] ([id] INT NOT NULL, [n] BIGINT NULL, [vf] DATETIME2 NOT NULL, [vt] DATETIME2 NOT NULL, [note] NVARCHAR(20) NULL);
+GO
+CREATE CLUSTERED INDEX [IX_changed_history_period] ON [fid_sv].[changed_history] ([vt], [vf]);
+GO
+CREATE INDEX [IX_changed_history_n] ON [fid_sv].[changed_history] ([n]);
+GO
+CREATE TABLE [fid_sv].[changed] (
+    [id] INT NOT NULL CONSTRAINT [PK_changed] PRIMARY KEY,
+    [n] BIGINT NULL,
+    [vf] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    [vt] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    [note] NVARCHAR(20) NULL,
+    PERIOD FOR SYSTEM_TIME ([vf], [vt])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_sv].[changed_history], HISTORY_RETENTION_PERIOD = 3 DAYS));
+GO
+CREATE TABLE [fid_sv].[ended] ([id] INT NOT NULL CONSTRAINT [PK_ended] PRIMARY KEY, [vf] DATETIME2 NOT NULL, [vt] DATETIME2 NOT NULL);
+GO
+CREATE TABLE [fid_sv].[ended_history] ([id] INT NOT NULL, [vf] DATETIME2 NOT NULL, [vt] DATETIME2 NOT NULL);
+GO
+CREATE CLUSTERED INDEX [ix_ended_history] ON [fid_sv].[ended_history] ([vt], [vf]) WITH (DATA_COMPRESSION = PAGE);
+GO
+`)
+}
+
+// TestPeriodColumnMigrationFidelity changes a period column's precision,
+// which SQL Server refuses while the period holds the column, toggles HIDDEN,
+// and moves the history to another table.
+func TestPeriodColumnMigrationFidelity(t *testing.T) {
+	columnChangeFidelity(t, `CREATE SCHEMA [fid_pc];
+GO
+CREATE TABLE [fid_pc].[t] (
+    [id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY,
+    [vf] DATETIME2(3) GENERATED ALWAYS AS ROW START NOT NULL,
+    [vt] DATETIME2(3) GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([vf], [vt])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_pc].[t_history]));
+GO
+CREATE TABLE [fid_pc].[u] (
+    [id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY,
+    [vf] DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL,
+    [vt] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([vf], [vt])
+);
+GO
+`, `CREATE SCHEMA [fid_pc];
+GO
+CREATE TABLE [fid_pc].[t] (
+    [id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY,
+    [vf] DATETIME2(7) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    [vt] DATETIME2(7) GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([vf], [vt])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_pc].[t_archive]));
+GO
+CREATE TABLE [fid_pc].[u] (
+    [id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY,
+    [vf] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    [vt] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([vf], [vt])
+);
+GO
+`)
+}
+
+// TestSparseAndCompressionMigrationFidelity toggles SPARSE, changes a sparse
+// column's type, and changes the compression of an index, a primary key, a
+// heap and a columnstore index. A heap keeps the compression of the clustered
+// index dropped from it, and a clustered index created on a heap takes the
+// heap's, so the migration states it.
+func TestSparseAndCompressionMigrationFidelity(t *testing.T) {
+	columnChangeFidelity(t, `CREATE SCHEMA [fid_sc];
+GO
+CREATE TABLE [fid_sc].[sparse] ([id] INT NOT NULL CONSTRAINT [PK_sparse] PRIMARY KEY, [a] INT SPARSE NULL, [b] INT NULL, [c] INT SPARSE NULL);
+GO
+CREATE TABLE [fid_sc].[indexed] ([id] INT NOT NULL CONSTRAINT [PK_indexed] PRIMARY KEY WITH (DATA_COMPRESSION = PAGE), [n] INT NULL);
+GO
+CREATE INDEX [IX_indexed_n] ON [fid_sc].[indexed] ([n]);
+GO
+CREATE TABLE [fid_sc].[heap] ([id] INT NULL);
+GO
+CREATE TABLE [fid_sc].[facts] ([id] INT NULL);
+GO
+CREATE CLUSTERED COLUMNSTORE INDEX [CCI_facts] ON [fid_sc].[facts];
+GO
+CREATE TABLE [fid_sc].[to_cluster] ([id] INT NOT NULL, [n] INT NULL, CONSTRAINT [PK_to_cluster] PRIMARY KEY NONCLUSTERED ([id])) WITH (DATA_COMPRESSION = PAGE);
+GO
+CREATE TABLE [fid_sc].[to_heap] ([id] INT NOT NULL, [n] INT NULL);
+GO
+CREATE CLUSTERED INDEX [CX_to_heap] ON [fid_sc].[to_heap] ([id]) WITH (DATA_COMPRESSION = PAGE);
+GO
+`, `CREATE SCHEMA [fid_sc];
+GO
+CREATE TABLE [fid_sc].[sparse] ([id] INT NOT NULL CONSTRAINT [PK_sparse] PRIMARY KEY, [a] INT NULL, [b] INT SPARSE NULL, [c] BIGINT SPARSE NULL);
+GO
+CREATE TABLE [fid_sc].[indexed] ([id] INT NOT NULL CONSTRAINT [PK_indexed] PRIMARY KEY, [n] INT NULL);
+GO
+CREATE INDEX [IX_indexed_n] ON [fid_sc].[indexed] ([n]) WITH (DATA_COMPRESSION = ROW);
+GO
+CREATE TABLE [fid_sc].[heap] ([id] INT NULL) WITH (DATA_COMPRESSION = ROW);
+GO
+CREATE TABLE [fid_sc].[facts] ([id] INT NULL);
+GO
+CREATE CLUSTERED COLUMNSTORE INDEX [CCI_facts] ON [fid_sc].[facts] WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE);
+GO
+CREATE TABLE [fid_sc].[to_cluster] ([id] INT NOT NULL, [n] INT NULL, CONSTRAINT [PK_to_cluster] PRIMARY KEY NONCLUSTERED ([id]));
+GO
+CREATE CLUSTERED INDEX [CX_to_cluster] ON [fid_sc].[to_cluster] ([n]);
+GO
+CREATE TABLE [fid_sc].[to_heap] ([id] INT NOT NULL, [n] INT NULL);
+GO
+`)
 }

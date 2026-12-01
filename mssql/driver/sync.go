@@ -64,7 +64,11 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	if err != nil {
 		return nil, fmt.Errorf("failed to get schemas from database %q: %w", databaseName, err)
 	}
-	columnMap, err := getTableColumns(txn, schemaNames)
+	temporal, err := getTemporalSupport(txn)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the catalog views of database %q: %w", databaseName, err)
+	}
+	columnMap, err := getTableColumns(txn, schemaNames, temporal)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get table columns from database %q: %w", databaseName, err)
 	}
@@ -74,9 +78,25 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indices from database %q: %w", databaseName, err)
 	}
-	tableMap, err := getTables(txn, schemaNames, columnMap, indexMap)
+	compression, err := getDataCompression(txn, schemaNames)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get data compression from database %q: %w", databaseName, err)
+	}
+	for key, indexes := range indexMap {
+		for _, index := range indexes {
+			if index.Type != "SPATIAL" {
+				index.DataCompression = compression[key][index.Name]
+			}
+		}
+	}
+	tableMap, err := getTables(txn, schemaNames, columnMap, indexMap, temporal)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tables from database %q: %w", databaseName, err)
+	}
+	for schemaName, tables := range tableMap {
+		for _, table := range tables {
+			table.DataCompression = compression[tableKey{Schema: schemaName, Table: table.Name}][""]
+		}
 	}
 	viewMap, err := getViews(txn, columnMap, indexMap)
 	if err != nil {
@@ -150,6 +170,105 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	return databaseMetadata, nil
 }
 
+// temporalSupport is which temporal-table catalog columns the server has:
+// sys.periods and sys.columns.is_hidden came with SQL Server 2016, the
+// history retention period with 2017.
+type temporalSupport struct {
+	periods   bool
+	retention bool
+}
+
+func getTemporalSupport(txn *sql.Tx) (temporalSupport, error) {
+	var support temporalSupport
+	err := txn.QueryRow(`SELECT
+		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END`).Scan(&support.periods, &support.retention)
+	return support, err
+}
+
+// getSystemTime reads each table's PERIOD FOR SYSTEM_TIME and system
+// versioning, keyed by object id.
+func getSystemTime(txn *sql.Tx, temporal temporalSupport) (map[int]*metadatapb.SystemTimeMetadata, error) {
+	systemTime := make(map[int]*metadatapb.SystemTimeMetadata)
+	if !temporal.periods {
+		return systemTime, nil
+	}
+	retention := "NULL, NULL"
+	if temporal.retention {
+		retention = "t.history_retention_period, t.history_retention_period_unit_desc"
+	}
+	rows, err := txn.Query(fmt.Sprintf(`
+		SELECT
+			t.object_id,
+			COL_NAME(p.object_id, p.start_column_id),
+			COL_NAME(p.object_id, p.end_column_id),
+			t.temporal_type,
+			OBJECT_SCHEMA_NAME(t.history_table_id),
+			OBJECT_NAME(t.history_table_id),
+			%s
+		FROM sys.periods p
+		INNER JOIN sys.tables t ON t.object_id = p.object_id`, retention))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var objectID, temporalType int
+		var start, end string
+		var historySchema, historyTable, retentionUnit sql.NullString
+		var retentionPeriod sql.NullInt64
+		if err := rows.Scan(&objectID, &start, &end, &temporalType, &historySchema, &historyTable, &retentionPeriod, &retentionUnit); err != nil {
+			return nil, err
+		}
+		period := &metadatapb.SystemTimeMetadata{StartColumn: start, EndColumn: end}
+		// temporal_type 2 is SYSTEM_VERSIONED_TEMPORAL_TABLE.
+		if temporalType == 2 {
+			period.SystemVersioning = true
+			period.HistorySchema = historySchema.String
+			period.HistoryTable = historyTable.String
+			if retentionPeriod.Valid && retentionPeriod.Int64 > 0 && retentionUnit.Valid {
+				period.HistoryRetentionPeriod = fmt.Sprintf("%d %s", retentionPeriod.Int64, retentionUnit.String)
+			}
+		}
+		systemTime[objectID] = period
+	}
+	return systemTime, rows.Err()
+}
+
+// getDataCompression reads the DATA_COMPRESSION of each heap and index that
+// is not the default, keyed by index name and by "" for a heap. An object
+// whose partitions differ is left out: metadata holds one value per object.
+func getDataCompression(txn *sql.Tx, schemas []string) (map[tableKey]map[string]string, error) {
+	rows, err := txn.Query(fmt.Sprintf(`
+		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+		FROM sys.partitions p
+		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+		INNER JOIN sys.objects o ON o.object_id = p.object_id
+		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+		WHERE s.name IN (%s) AND o.type IN ('U', 'V')
+		GROUP BY s.name, o.name, i.index_id, i.name`, quoteList(schemas)))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	compression := make(map[tableKey]map[string]string)
+	for rows.Next() {
+		var schemaName, objectName, indexName, low, high string
+		if err := rows.Scan(&schemaName, &objectName, &indexName, &low, &high); err != nil {
+			return nil, err
+		}
+		if low != high || low == "NONE" || low == "COLUMNSTORE" {
+			continue
+		}
+		key := tableKey{Schema: schemaName, Table: objectName}
+		if compression[key] == nil {
+			compression[key] = make(map[string]string)
+		}
+		compression[key][indexName] = low
+	}
+	return compression, rows.Err()
+}
+
 // getSynonyms gets the synonyms of a database by schema, with the parts of
 // the name each stands for.
 func getSynonyms(txn *sql.Tx) (map[string][]*metadatapb.SynonymMetadata, error) {
@@ -216,7 +335,7 @@ func getSchemas(txn *sql.Tx) ([]string, error) {
 }
 
 // getTables gets all tables of a database.
-func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata) (map[string][]*metadatapb.TableMetadata, error) {
+func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, temporal temporalSupport) (map[string][]*metadatapb.TableMetadata, error) {
 	fkMap, err := getForeignKeys(txn, schemas)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get foreign keys: %w", err)
@@ -307,6 +426,11 @@ func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadata
 		}
 	}
 
+	systemTime, err := getSystemTime(txn, temporal)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get system-time periods: %w", err)
+	}
+
 	tableMap := make(map[string][]*metadatapb.TableMetadata)
 	query := `
 		SELECT
@@ -337,6 +461,7 @@ func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadata
 		table.Indexes = indexMap[key]
 		table.ForeignKeys = fkMap[key]
 		table.CheckConstraints = checkMap[key]
+		table.SystemTime = systemTime[objectID]
 
 		// Join with comments in Go
 		if comment, ok := tableCommentsMap[key]; ok {
@@ -597,8 +722,12 @@ func quoteList(schemas []string) string {
 }
 
 // getTableColumns gets the columns of a table.
-func getTableColumns(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.ColumnMetadata, error) {
+func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (map[tableKey][]*metadatapb.ColumnMetadata, error) {
 	columnsMap := make(map[tableKey][]*metadatapb.ColumnMetadata)
+	hiddenColumn := "CAST(0 AS bit)"
+	if temporal.periods {
+		hiddenColumn = "c.is_hidden"
+	}
 
 	// Get column comments separately
 	columnCommentsMap := make(map[struct{ ObjectID, ColumnID int }]string)
@@ -676,7 +805,9 @@ func getTableColumns(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.
 		c.is_identity,
 		c.default_object_id,
 		id.seed_value AS seed_value,
-		id.increment_value AS increment_value
+		id.increment_value AS increment_value,
+		c.is_sparse,
+		%s AS is_hidden
 	FROM sys.columns c
 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -685,7 +816,7 @@ func getTableColumns(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.
 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
 	WHERE s.name in (%s)
 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
-	`, quoteList(schemas))
+	`, hiddenColumn, quoteList(schemas))
 
 	rows, err := txn.Query(getColumnSQL)
 	if err != nil {
@@ -699,7 +830,7 @@ func getTableColumns(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.
 
 	for rows.Next() {
 		var schemaName, tableName, columnName, typeName, definition, collationName sql.NullString
-		var isComputed, isPersisted, isNullable, isIdentity sql.NullBool
+		var isComputed, isPersisted, isNullable, isIdentity, isSparse, isHidden sql.NullBool
 		var objectID, columnID, defaultObjectID sql.NullInt32
 		var maxLength, precision, scale, seedValue, incrementValue sql.NullInt64
 		if err := rows.Scan(
@@ -721,6 +852,8 @@ func getTableColumns(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.
 			&defaultObjectID,
 			&seedValue,
 			&incrementValue,
+			&isSparse,
+			&isHidden,
 		); err != nil {
 			return nil, err
 		}
@@ -759,6 +892,8 @@ func getTableColumns(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.
 		if isNullable.Valid && !isNullable.Bool {
 			column.Nullable = false
 		}
+		column.IsSparse = isSparse.Valid && isSparse.Bool
+		column.IsInvisible = isHidden.Valid && isHidden.Bool
 		// Join with comments in Go
 		if objectID.Valid && columnID.Valid {
 			if comment, ok := columnCommentsMap[struct{ ObjectID, ColumnID int }{int(objectID.Int32), int(columnID.Int32)}]; ok {

@@ -2386,3 +2386,113 @@ func TestAliasTypedColumnHasNoCollate(t *testing.T) {
 	require.Contains(t, sql, "[z] [s].[zip] NULL")
 	require.NotContains(t, sql, "COLLATE")
 }
+
+func TestTemporalTableReadsIntoMetadata(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[t] (
+    [id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY WITH (DATA_COMPRESSION = ROW),
+    [s] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    [e] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    [n] INT SPARSE NULL,
+    PERIOD FOR SYSTEM_TIME ([s], [e])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [h].[t_history], HISTORY_RETENTION_PERIOD = 6 MONTHS));
+CREATE TABLE [dbo].[heap] ([id] INT NULL) WITH (DATA_COMPRESSION = PAGE);
+CREATE INDEX [IX_heap] ON [dbo].[heap] ([id]) WITH (DATA_COMPRESSION = PAGE);`)
+	require.NoError(t, err)
+	table := c.GetTable("dbo", "t")
+	require.True(t, proto.Equal(&metadata.SystemTimeMetadata{
+		StartColumn: "s", EndColumn: "e", SystemVersioning: true,
+		HistorySchema: "h", HistoryTable: "t_history", HistoryRetentionPeriod: "6 MONTH",
+	}, table.SystemTime), "%v", table.SystemTime)
+	require.True(t, table.Columns[1].IsInvisible)
+	require.False(t, table.Columns[2].IsInvisible)
+	require.True(t, table.Columns[3].IsSparse)
+	require.Equal(t, "ROW", table.Indexes[0].DataCompression)
+	heap := c.GetTable("dbo", "heap")
+	require.Equal(t, "PAGE", heap.DataCompression)
+	require.Equal(t, "PAGE", heap.Indexes[0].DataCompression)
+
+	results, err := c.Exec(`ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = OFF);
+ALTER TABLE [dbo].[t] ALTER COLUMN [s] DROP HIDDEN;
+ALTER TABLE [dbo].[t] ALTER COLUMN [n] DROP SPARSE;
+ALTER INDEX [PK_t] ON [dbo].[t] REBUILD WITH (DATA_COMPRESSION = NONE);
+ALTER TABLE [dbo].[heap] REBUILD WITH (DATA_COMPRESSION = ROW);`, nil)
+	require.NoError(t, err)
+	for _, result := range results {
+		require.NoError(t, result.Error, result.SQL)
+	}
+	table = c.GetTable("dbo", "t")
+	require.True(t, proto.Equal(&metadata.SystemTimeMetadata{StartColumn: "s", EndColumn: "e"}, table.SystemTime), "%v", table.SystemTime)
+	require.False(t, table.Columns[1].IsInvisible)
+	require.False(t, table.Columns[3].IsSparse)
+	require.Empty(t, table.Indexes[0].DataCompression)
+	require.Equal(t, "ROW", c.GetTable("dbo", "heap").DataCompression)
+}
+
+func TestSystemVersionedTableRefusesDropAndTruncate(t *testing.T) {
+	c := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "dbo",
+		Tables: []*metadata.TableMetadata{{
+			Name: "t",
+			Columns: []*metadata.ColumnMetadata{
+				{Name: "id", Type: "int"},
+				{Name: "s", Type: "datetime2(7)"},
+				{Name: "e", Type: "datetime2(7)"},
+			},
+			Indexes:    []*metadata.IndexMetadata{{Name: "PK_t", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}}},
+			SystemTime: &metadata.SystemTimeMetadata{StartColumn: "s", EndColumn: "e", SystemVersioning: true, HistorySchema: "dbo", HistoryTable: "t_history"},
+		}},
+	}}})
+	for _, statement := range []string{"DROP TABLE [dbo].[t];", "TRUNCATE TABLE [dbo].[t];", "ALTER TABLE [dbo].[t] DROP PERIOD FOR SYSTEM_TIME;"} {
+		results, err := c.Exec(statement, nil)
+		require.NoError(t, err)
+		require.Error(t, results[0].Error, statement)
+	}
+}
+
+func TestMigrationTurnsSystemVersioningOffAroundChanges(t *testing.T) {
+	table := func(retention string, columns ...string) *Catalog {
+		t.Helper()
+		var main, history []*metadata.ColumnMetadata
+		for _, name := range append([]string{"id"}, columns...) {
+			main = append(main, &metadata.ColumnMetadata{Name: name, Type: "int"})
+			history = append(history, &metadata.ColumnMetadata{Name: name, Type: "int"})
+		}
+		for _, name := range []string{"s", "e"} {
+			main = append(main, &metadata.ColumnMetadata{Name: name, Type: "datetime2(7)", IsInvisible: true})
+			history = append(history, &metadata.ColumnMetadata{Name: name, Type: "datetime2(7)"})
+		}
+		return loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Name: "dbo",
+			Tables: []*metadata.TableMetadata{
+				{
+					Name:       "t",
+					Columns:    main,
+					Indexes:    []*metadata.IndexMetadata{{Name: "PK_t", Type: "CLUSTERED", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}}},
+					SystemTime: &metadata.SystemTimeMetadata{StartColumn: "s", EndColumn: "e", SystemVersioning: true, HistorySchema: "dbo", HistoryTable: "t_history", HistoryRetentionPeriod: retention},
+				},
+				{Name: "t_history", Columns: history},
+			},
+		}}})
+	}
+	from, to := table(""), table("", "n")
+	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.Equal(t, `ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = OFF);
+GO
+
+ALTER TABLE [dbo].[t] ADD [n] int NOT NULL;
+
+ALTER TABLE [dbo].[t_history] ADD [n] int NOT NULL;
+
+GO
+ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));
+GO
+`, sql)
+
+	from, to = table(""), table("3 DAY")
+	sql = GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.Contains(t, sql, "ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = OFF);")
+	require.Contains(t, sql, "ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history], HISTORY_RETENTION_PERIOD = 3 DAY));")
+
+	sql = GenerateMigration(from, from, Diff(from, from)).SQL()
+	require.Empty(t, sql)
+}

@@ -148,6 +148,37 @@
           ]
         },
         {
+          "name":  "event_archive",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "int"
+            }
+          ],
+          "dataCompression":  "PAGE"
+        },
+        {
+          "name":  "events",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "int"
+            },
+            {
+              "name":  "note",
+              "position":  2,
+              "nullable":  true,
+              "type":  "varchar(20)",
+              "collation":  "SQL_Latin1_General_CP1_CI_AS",
+              "isSparse":  true
+            }
+          ]
+        },
+        {
           "name":  "metrics",
           "columns":  [
             {
@@ -255,6 +286,107 @@
               "event":  "INSERT",
               "timing":  "AFTER",
               "body":  "CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS\nBEGIN\n\tUPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);\nEND;"
+            }
+          ]
+        },
+        {
+          "name":  "prices",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "type":  "int"
+            },
+            {
+              "name":  "amount",
+              "position":  2,
+              "type":  "decimal(10, 2)"
+            },
+            {
+              "name":  "valid_from",
+              "position":  3,
+              "type":  "datetime2(3)",
+              "isInvisible":  true
+            },
+            {
+              "name":  "valid_to",
+              "position":  4,
+              "type":  "datetime2(3)"
+            }
+          ],
+          "indexes":  [
+            {
+              "name":  "pk_prices",
+              "expressions":  [
+                "id"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "CLUSTERED",
+              "unique":  true,
+              "primary":  true,
+              "isConstraint":  true,
+              "dataCompression":  "ROW"
+            },
+            {
+              "name":  "ix_prices_amount",
+              "expressions":  [
+                "amount"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "NONCLUSTERED",
+              "dataCompression":  "PAGE"
+            }
+          ],
+          "systemTime":  {
+            "startColumn":  "valid_from",
+            "endColumn":  "valid_to",
+            "systemVersioning":  true,
+            "historySchema":  "app",
+            "historyTable":  "prices_history",
+            "historyRetentionPeriod":  "6 MONTH"
+          }
+        },
+        {
+          "name":  "prices_history",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "type":  "int"
+            },
+            {
+              "name":  "amount",
+              "position":  2,
+              "type":  "decimal(10, 2)"
+            },
+            {
+              "name":  "valid_from",
+              "position":  3,
+              "type":  "datetime2(3)"
+            },
+            {
+              "name":  "valid_to",
+              "position":  4,
+              "type":  "datetime2(3)"
+            }
+          ],
+          "indexes":  [
+            {
+              "name":  "ix_prices_history",
+              "expressions":  [
+                "valid_to",
+                "valid_from"
+              ],
+              "descending":  [
+                false,
+                false
+              ],
+              "type":  "CLUSTERED",
+              "dataCompression":  "PAGE"
             }
           ]
         }

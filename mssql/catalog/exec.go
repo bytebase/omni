@@ -840,9 +840,6 @@ func (c *Catalog) removeSchema(target *metadata.SchemaMetadata) {
 			fold := normalize(s.Name)
 			for _, t := range s.Tables {
 				delete(c.tableByName, tableKey{schema: s.Name, table: t.Name})
-				periodKey := tableKey{schema: normalizeOrDefault(s.Name, c.defaultSchema), table: t.Name}
-				delete(c.systemTimeTables, periodKey)
-				delete(c.systemVersionedTables, periodKey)
 			}
 			delete(c.schemaByName, s.Name)
 			var kept []*metadata.SchemaMetadata
@@ -925,22 +922,6 @@ func (c *Catalog) execAlterSchema(n *ast.AlterSchemaStmt) error {
 				}
 				srcSchema.Tables = append(srcSchema.Tables[:i], srcSchema.Tables[i+1:]...)
 				delete(c.tableByName, tableKey{schema: srcSchema.Name, table: t.Name})
-				oldPeriodKey := tableKey{schema: normalizeOrDefault(srcSchema.Name, c.defaultSchema), table: t.Name}
-				newPeriodKey := tableKey{schema: normalizeOrDefault(targetSchema.Name, c.defaultSchema), table: t.Name}
-				if periodCols, ok := c.systemTimeTables[oldPeriodKey]; ok {
-					delete(c.systemTimeTables, oldPeriodKey)
-					if c.systemTimeTables == nil {
-						c.systemTimeTables = make(map[tableKey][2]string)
-					}
-					c.systemTimeTables[newPeriodKey] = periodCols
-				}
-				if c.systemVersionedTables[oldPeriodKey] {
-					delete(c.systemVersionedTables, oldPeriodKey)
-					if c.systemVersionedTables == nil {
-						c.systemVersionedTables = make(map[tableKey]bool)
-					}
-					c.systemVersionedTables[newPeriodKey] = true
-				}
 				targetSchema.Tables = append(targetSchema.Tables, t)
 				c.indexTable(targetSchema.Name, t)
 				for _, tr := range t.Triggers {
@@ -1093,16 +1074,9 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 
 	table := c.getOrCreateTable(schemaName, tableName)
 	if n.PeriodStartCol != "" && n.PeriodEndCol != "" {
-		if c.systemTimeTables == nil {
-			c.systemTimeTables = make(map[tableKey][2]string)
-		}
-		periodKey := c.temporalKey(schemaName, table.Name)
-		c.systemTimeTables[periodKey] = [2]string{n.PeriodStartCol, n.PeriodEndCol}
-		if wantsSystemVersioning {
-			if c.systemVersionedTables == nil {
-				c.systemVersionedTables = make(map[tableKey]bool)
-			}
-			c.systemVersionedTables[periodKey] = true
+		table.SystemTime = &metadata.SystemTimeMetadata{StartColumn: n.PeriodStartCol, EndColumn: n.PeriodEndCol}
+		if versioning := systemVersioningOption(n.TableOptions); versioning != nil {
+			setSystemVersioning(table.SystemTime, versioning.HistoryTable, versioning.HistoryRetentionPeriod)
 		}
 	}
 
@@ -1141,6 +1115,94 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 			if column := columnByName(table, name); column != nil {
 				column.Nullable = false
 			}
+		}
+	}
+	// The table's DATA_COMPRESSION is its heap's or its clustered index's.
+	if compression := tableDataCompression(n.TableOptions); compression != "" {
+		if clustered := clusteredIndex(table); clustered != nil {
+			clustered.DataCompression = compression
+		} else {
+			table.DataCompression = compression
+		}
+	}
+	return nil
+}
+
+func tableDataCompression(options *ast.List) string {
+	if options == nil {
+		return ""
+	}
+	for _, item := range options.Items {
+		if opt, ok := item.(*ast.TableOption); ok && strings.EqualFold(opt.Name, "DATA_COMPRESSION") {
+			return storedDataCompression(opt.Value)
+		}
+	}
+	return ""
+}
+
+// dataCompressionOption returns an index's DATA_COMPRESSION as metadata holds
+// it.
+func dataCompressionOption(options *ast.List) string {
+	compression, _ := dataCompressionSetting(options)
+	return compression
+}
+
+// dataCompressionSetting returns the DATA_COMPRESSION an option list states,
+// as metadata holds it, and whether it states one.
+func dataCompressionSetting(options *ast.List) (string, bool) {
+	if options == nil {
+		return "", false
+	}
+	for i, item := range options.Items {
+		// ALTER TABLE REBUILD states each option as name = value.
+		if option, ok := item.(*ast.BinaryExpr); ok {
+			name, nameOK := option.Left.(*ast.ColumnRef)
+			value, valueOK := option.Right.(*ast.ColumnRef)
+			if nameOK && valueOK && strings.EqualFold(name.Column, "DATA_COMPRESSION") {
+				return storedDataCompression(value.Column), true
+			}
+			continue
+		}
+		s, ok := item.(*ast.String)
+		if !ok {
+			continue
+		}
+		if key, value, hasEq := strings.Cut(s.Str, "="); hasEq {
+			if strings.EqualFold(strings.TrimSpace(key), "DATA_COMPRESSION") {
+				return storedDataCompression(value), true
+			}
+			continue
+		}
+		if strings.EqualFold(strings.TrimSpace(s.Str), "DATA_COMPRESSION") && i+1 < len(options.Items) {
+			if next, ok := options.Items[i+1].(*ast.String); ok {
+				return storedDataCompression(next.Str), true
+			}
+		}
+	}
+	return "", false
+}
+
+// storedDataCompression leaves the defaults, NONE and a columnstore index's
+// COLUMNSTORE, empty.
+func storedDataCompression(value string) string {
+	value = strings.ToUpper(strings.TrimSpace(value))
+	if value == "NONE" || value == "COLUMNSTORE" {
+		return ""
+	}
+	return value
+}
+
+// clusteredIndex returns the table's clustered index: one declared
+// CLUSTERED, or else a primary key that leaves its kind to the default.
+func clusteredIndex(table *metadata.TableMetadata) *metadata.IndexMetadata {
+	for _, index := range table.Indexes {
+		if index.Type == "CLUSTERED" || index.Type == "CLUSTERED COLUMNSTORE" {
+			return index
+		}
+	}
+	for _, index := range table.Indexes {
+		if index.Primary && index.Type == "" {
+			return index
 		}
 	}
 	return nil
@@ -1329,12 +1391,13 @@ func (c *Catalog) execCreateIndex(n *ast.CreateIndexStmt, source string) error {
 	}
 
 	index := &metadata.IndexMetadata{
-		Name:         n.Name,
-		Unique:       n.Unique,
-		Type:         indexType(n.Columnstore, n.Clustered),
-		Expressions:  []string{},
-		Descending:   []bool{},
-		IsConstraint: false,
+		Name:            n.Name,
+		Unique:          n.Unique,
+		Type:            indexType(n.Columnstore, n.Clustered),
+		Expressions:     []string{},
+		Descending:      []bool{},
+		IsConstraint:    false,
+		DataCompression: dataCompressionOption(n.Options),
 	}
 	appendIndexColumns(index, n.Columns)
 	index.Definition = indexDefinition(n.IncludeCols, n.WhereClause, source)
@@ -1428,11 +1491,12 @@ func (c *Catalog) createViewIndex(n *ast.CreateIndexStmt, schemaName, viewName, 
 		}
 	}
 	index := &metadata.IndexMetadata{
-		Name:        n.Name,
-		Unique:      n.Unique,
-		Type:        indexType(false, n.Clustered),
-		Expressions: []string{},
-		Descending:  []bool{},
+		Name:            n.Name,
+		Unique:          n.Unique,
+		Type:            indexType(false, n.Clustered),
+		Expressions:     []string{},
+		Descending:      []bool{},
+		DataCompression: dataCompressionOption(n.Options),
 	}
 	if index.Type == "" {
 		index.Type = "NONCLUSTERED"
@@ -1745,6 +1809,10 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 		}
 	case "PAUSE", "ABORT":
 		return mssqlErr(ErrNoResumableIndexOp, "ALTER INDEX '%s' failed. There is no pending resumable index operation for the index '%s' on '%s'.", strings.ToUpper(n.Action), n.IndexName, tableName)
+	case "REBUILD":
+		if compression, ok := dataCompressionSetting(n.Options); ok && n.Partition == "" {
+			idx.DataCompression = compression
+		}
 	}
 	return nil
 }
@@ -2435,9 +2503,6 @@ func (c *Catalog) execAlterTableInCatalog(n *ast.AlterTableStmt, source string) 
 	staged := cloneTable(table)
 	savedIndexCounter := c.indexCounter
 	key := tableKey{schema: schema.Name, table: table.Name}
-	periodKey := tableKey{schema: normalizeOrDefault(schema.Name, c.defaultSchema), table: table.Name}
-	savedPeriodCols, savedSystemTime := c.systemTimeTables[periodKey]
-	savedSystemVersioned := c.systemVersionedTables[periodKey]
 	if tableIdx >= 0 {
 		schema.Tables[tableIdx] = staged
 		c.tableByName[key] = staged
@@ -2454,22 +2519,6 @@ func (c *Catalog) execAlterTableInCatalog(n *ast.AlterTableStmt, source string) 
 				c.tableByName[key] = table
 			}
 			c.indexCounter = savedIndexCounter
-			if savedSystemTime {
-				if c.systemTimeTables == nil {
-					c.systemTimeTables = make(map[tableKey][2]string)
-				}
-				c.systemTimeTables[periodKey] = savedPeriodCols
-			} else {
-				delete(c.systemTimeTables, periodKey)
-			}
-			if savedSystemVersioned {
-				if c.systemVersionedTables == nil {
-					c.systemVersionedTables = make(map[tableKey]bool)
-				}
-				c.systemVersionedTables[periodKey] = true
-			} else {
-				delete(c.systemVersionedTables, periodKey)
-			}
 			return err
 		}
 	}
@@ -2663,7 +2712,7 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 			}
 			return mssqlErr(ErrAlterColNotFound, "ALTER TABLE DROP COLUMN %s failed because column '%s' does not exist in table '%s'.", action.ColName, action.ColName, table.Name)
 		}
-		if c.isPeriodColumn(schemaName, table.Name, col.Name) {
+		if isPeriodColumn(table, col.Name) {
 			return mssqlErr(ErrDropPeriodColumn, "Cannot drop column '%s' because it is used in the SYSTEM_TIME period definition.", col.Name)
 		}
 		if dep, ok := columnDependency(c, schemaName, table, col); ok {
@@ -2691,7 +2740,7 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if isComputedColumnType(col.Type) {
 			return mssqlErr(ErrAlterComputedColumn, "Cannot alter column '%s' because it is 'computed'.", col.Name)
 		}
-		if c.isPeriodColumn(schemaName, table.Name, col.Name) {
+		if isPeriodColumn(table, col.Name) {
 			return mssqlErr(ErrDropPeriodColumn, "Cannot alter column '%s' because it is used in the SYSTEM_TIME period definition.", col.Name)
 		}
 		if !c.lenientMetadataLoad && !isValidDataType(action.DataType, false) {
@@ -2731,6 +2780,8 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		}
 		col.Type = newType
 		col.Nullable = newNullable
+		// ALTER COLUMN keeps SPARSE only when it states it again.
+		col.IsSparse = action.Column != nil && action.Column.Sparse
 		if action.Collation != "" {
 			col.Collation = storedCollation(action.Collation)
 		} else if !isCharacterDataType(action.DataType) {
@@ -2820,6 +2871,13 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 			}
 			return mssqlErr(ErrRebuildPartitionInvalid, "Cannot specify partition number in the alter index statement as the table '%s' is not partitioned.", table.Name)
 		}
+		if compression, ok := dataCompressionSetting(action.Options); ok {
+			if clustered := clusteredIndex(table); clustered != nil {
+				clustered.DataCompression = compression
+			} else {
+				table.DataCompression = compression
+			}
+		}
 		return nil
 
 	case ast.ATSwitchPartition:
@@ -2858,25 +2916,20 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if !ok0 || !ok1 || periodCols[0].Nullable || periodCols[1].Nullable || p0 != p1 {
 			return mssqlErr(ErrSystemTimeInvalidCols, "Temporal generated always column '%s' has invalid data type.", periodCols[0].Name)
 		}
-		periodKey := tableKey{schema: normalizeOrDefault(schemaName, c.defaultSchema), table: table.Name}
-		if _, exists := c.systemTimeTables[periodKey]; exists {
+		if table.SystemTime != nil {
 			return mssqlErr(ErrPeriodAlreadyDefined, "Cannot define SYSTEM_TIME period more than once on table '%s'.", table.Name)
 		}
-		if c.systemTimeTables == nil {
-			c.systemTimeTables = make(map[tableKey][2]string)
-		}
-		c.systemTimeTables[periodKey] = [2]string{periodCols[0].Name, periodCols[1].Name}
+		table.SystemTime = &metadata.SystemTimeMetadata{StartColumn: periodCols[0].Name, EndColumn: periodCols[1].Name}
 		return nil
 
 	case ast.ATDropPeriod:
-		periodKey := tableKey{schema: normalizeOrDefault(schemaName, c.defaultSchema), table: table.Name}
-		if _, exists := c.systemTimeTables[periodKey]; !exists {
+		if table.SystemTime == nil {
 			return mssqlErr(ErrDropPeriodNotDefined, "SYSTEM_TIME period cannot be dropped from table '%s', because SYSTEM_TIME period does not exist.", table.Name)
 		}
-		if c.systemVersionedTables[periodKey] {
+		if table.SystemTime.SystemVersioning {
 			return mssqlErr(ErrDropPeriodSystemVersioned, "Cannot drop SYSTEM_TIME period on table '%s' while SYSTEM_VERSIONING is ON.", table.Name)
 		}
-		delete(c.systemTimeTables, periodKey)
+		table.SystemTime = nil
 		return nil
 	}
 	return nil
@@ -2925,12 +2978,22 @@ func (c *Catalog) execAlterColumnAddDrop(table *metadata.TableMetadata, action *
 				return mssqlErr(ErrInvalidMaskingFunction, "Invalid data masking format for function '%s' in column '%s'.", opt.MaskFunction, col.Name)
 			}
 		case "HIDDEN":
-			return mssqlErr(ErrAlterColHiddenNotPeriod, "Cannot alter HIDDEN attribute on column '%s' in table '%s' because this column is not a generated always column.", col.Name, table.Name)
+			if !isPeriodColumn(table, col.Name) {
+				return mssqlErr(ErrAlterColHiddenNotPeriod, "Cannot alter HIDDEN attribute on column '%s' in table '%s' because this column is not a generated always column.", col.Name, table.Name)
+			}
+			col.IsInvisible = true
 		case "SPARSE":
-			return nil
+			col.IsSparse = true
 		}
 	} else if strings.EqualFold(opt.Action, "DROP") {
 		switch strings.ToUpper(opt.Option) {
+		case "HIDDEN":
+			if !isPeriodColumn(table, col.Name) {
+				return mssqlErr(ErrAlterColHiddenNotPeriod, "Cannot alter HIDDEN attribute on column '%s' in table '%s' because this column is not a generated always column.", col.Name, table.Name)
+			}
+			col.IsInvisible = false
+		case "SPARSE":
+			col.IsSparse = false
 		case "PERSISTED":
 			if !isComputedColumnType(col.Type) {
 				return mssqlErr(ErrAlterColPersistedNonComp, "PERSISTED attribute cannot be altered on column '%s' because this column is not computed.", col.Name)
@@ -3138,7 +3201,7 @@ func (c *Catalog) dropTableConstraint(schemaName string, table *metadata.TableMe
 		if idx.Primary && isClusteredPrimaryKey(idx) && tableHasXMLIndex(table) {
 			return false, mssqlErr(ErrDropPKWithXMLIndex, "Cannot drop the clustered primary key '%s' on table '%s' because the table has an XML index.", idx.Name, table.Name)
 		}
-		if idx.Primary && c.systemVersionedTables[c.temporalKey(schemaName, table.Name)] {
+		if idx.Primary && table.GetSystemTime().GetSystemVersioning() {
 			return false, mssqlErr(ErrDropPKSystemVersioned, "Cannot drop primary key constraint '%s' on system-versioned temporal table '%s.%s'.", idx.Name, schemaName, table.Name)
 		}
 		table.Indexes = append(table.Indexes[:i], table.Indexes[i+1:]...)
@@ -3252,20 +3315,54 @@ func isValidIdentityDataType(dt *ast.DataType) bool {
 	return false
 }
 
-func (c *Catalog) temporalKey(schemaName, tableName string) tableKey {
-	if s := c.GetSchema(schemaName); s != nil {
-		schemaName = s.Name
+// systemVersioningOption returns CREATE TABLE's SYSTEM_VERSIONING = ON, or nil.
+func systemVersioningOption(options *ast.List) *ast.TableOption {
+	if options == nil {
+		return nil
 	}
-	return tableKey{schema: normalizeOrDefault(schemaName, c.defaultSchema), table: tableName}
+	for _, item := range options.Items {
+		if opt, ok := item.(*ast.TableOption); ok && strings.EqualFold(opt.Name, "SYSTEM_VERSIONING") && strings.EqualFold(opt.Value, "ON") {
+			return opt
+		}
+	}
+	return nil
 }
 
-func (c *Catalog) isPeriodColumn(schemaName, tableName, colName string) bool {
-	periodKey := c.temporalKey(schemaName, tableName)
-	cols, ok := c.systemTimeTables[periodKey]
-	if !ok {
-		return false
+// setSystemVersioning turns versioning on with the history table, written
+// schema.table, and the retention period as written. The server names a
+// history table left unnamed itself, so it stays empty here.
+func setSystemVersioning(period *metadata.SystemTimeMetadata, history, retention string) {
+	period.SystemVersioning = true
+	period.HistorySchema, period.HistoryTable = "", ""
+	if schema, table, ok := strings.Cut(history, "."); ok {
+		period.HistorySchema, period.HistoryTable = schema, table
 	}
-	return strings.EqualFold(cols[0], colName) || strings.EqualFold(cols[1], colName)
+	period.HistoryRetentionPeriod = ""
+	fields := strings.Fields(strings.ToUpper(retention))
+	if len(fields) == 2 {
+		// sys.tables states the unit singular: DAY, WEEK, MONTH, YEAR.
+		period.HistoryRetentionPeriod = fields[0] + " " + strings.TrimSuffix(fields[1], "S")
+	}
+}
+
+// optionListValue returns the value of name in an alternating name/value
+// option list, or "".
+func optionListValue(list *ast.List, name string) string {
+	for i := 0; i+1 < len(list.Items); i += 2 {
+		key, ok := list.Items[i].(*ast.String)
+		if !ok || !strings.EqualFold(key.Str, name) {
+			continue
+		}
+		if value, ok := list.Items[i+1].(*ast.String); ok {
+			return value.Str
+		}
+	}
+	return ""
+}
+
+func isPeriodColumn(table *metadata.TableMetadata, colName string) bool {
+	period := table.GetSystemTime()
+	return period != nil && (strings.EqualFold(period.StartColumn, colName) || strings.EqualFold(period.EndColumn, colName))
 }
 
 func isClusteredPrimaryKey(idx *metadata.IndexMetadata) bool {
@@ -3781,25 +3878,28 @@ func (c *Catalog) execAlterTableSet(schemaName string, table *metadata.TableMeta
 		}
 		switch name {
 		case "SYSTEM_VERSIONING":
-			periodKey := c.temporalKey(schemaName, table.Name)
+			period := table.SystemTime
 			if val == "ON" {
-				if _, exists := c.systemTimeTables[periodKey]; !exists {
+				if period == nil {
 					return mssqlErr(ErrSystemVersioningNoPeriod, "Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined.")
 				}
 				if !tableHasPrimaryKey(table) {
 					return mssqlErr(ErrDropPKSystemVersioned, "System versioned temporal table '%s.%s' must have primary key defined.", schemaName, table.Name)
 				}
-				if c.systemVersionedTables == nil {
-					c.systemVersionedTables = make(map[tableKey]bool)
+				var history, retention string
+				if i+2 < len(opts.Items) {
+					if sub, ok := opts.Items[i+2].(*ast.List); ok {
+						history, retention = optionListValue(sub, "HISTORY_TABLE"), optionListValue(sub, "HISTORY_RETENTION_PERIOD")
+					}
 				}
-				c.systemVersionedTables[periodKey] = true
+				setSystemVersioning(period, history, retention)
 				return nil
 			}
 			if val == "OFF" {
-				if !c.systemVersionedTables[periodKey] {
+				if !period.GetSystemVersioning() {
 					return mssqlErr(ErrSystemVersioningNotEnabled, "SYSTEM_VERSIONING is not turned ON for table '%s'.", table.Name)
 				}
-				delete(c.systemVersionedTables, periodKey)
+				table.SystemTime = &metadata.SystemTimeMetadata{StartColumn: period.StartColumn, EndColumn: period.EndColumn}
 				return nil
 			}
 		case "FILESTREAM_ON":
@@ -4225,8 +4325,7 @@ func (c *Catalog) execDropObjects(n *ast.DropStmt, wantKind objectKind, sqlKind 
 			return mssqlErr(ErrCannotDropWrongKind, "Cannot use DROP %s with '%s' because '%s' is a %s.", sqlKind, objName, objName, string(kind))
 		}
 		if wantKind == kindTable {
-			periodKey := tableKey{schema: normalizeOrDefault(schema.Name, targetCat.defaultSchema), table: resolvedTable.Name}
-			if targetCat.systemVersionedTables[periodKey] {
+			if resolvedTable.GetSystemTime().GetSystemVersioning() {
 				return mssqlErr(ErrDropSystemVersionedTable, "Drop table operation failed on table '%s.%s' because it is not a supported operation on system-versioned temporal tables.", schema.Name, resolvedTable.Name)
 			}
 			if fkName, referenced := hasInboundFKExcludingTables(targetCat, schema.Name, resolvedTable, seenTables); referenced {
@@ -4348,9 +4447,6 @@ func (c *Catalog) removeTable(schema *metadata.SchemaMetadata, target *metadata.
 	for i, t := range schema.Tables {
 		if t == target {
 			delete(c.tableByName, tableKey{schema: schema.Name, table: t.Name})
-			periodKey := tableKey{schema: normalizeOrDefault(schema.Name, c.defaultSchema), table: t.Name}
-			delete(c.systemTimeTables, periodKey)
-			delete(c.systemVersionedTables, periodKey)
 			schema.Tables = append(schema.Tables[:i], schema.Tables[i+1:]...)
 			return
 		}
@@ -4364,9 +4460,6 @@ func (c *Catalog) removeObject(schema *metadata.SchemaMetadata, kind objectKind,
 		for i, t := range schema.Tables {
 			if t == target || (target == nil && strings.EqualFold(t.Name, name)) {
 				delete(c.tableByName, tableKey{schema: schema.Name, table: t.Name})
-				periodKey := tableKey{schema: normalizeOrDefault(schema.Name, c.defaultSchema), table: t.Name}
-				delete(c.systemTimeTables, periodKey)
-				delete(c.systemVersionedTables, periodKey)
 				schema.Tables = append(schema.Tables[:i], schema.Tables[i+1:]...)
 				return
 			}
@@ -4505,8 +4598,7 @@ func (c *Catalog) execTruncateTable(n *ast.TruncateStmt) error {
 	if table == nil {
 		return mssqlErr(ErrTruncateNotFound, "Cannot find the object \"%s\" because it does not exist or you do not have permissions.", tableName)
 	}
-	periodKey := tableKey{schema: normalizeOrDefault(schema.Name, targetCat.defaultSchema), table: table.Name}
-	if targetCat.systemVersionedTables[periodKey] {
+	if table.GetSystemTime().GetSystemVersioning() {
 		return mssqlErr(ErrTruncateSystemVersionedTable, "Truncate failed on table '%s.%s' because it is not a supported operation on system-versioned tables.", schema.Name, table.Name)
 	}
 	if fkName, referenced := hasInboundFK(targetCat, schema.Name, table); referenced {

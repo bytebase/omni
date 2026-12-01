@@ -248,7 +248,7 @@ func (x TablePartitionMetadata_Type) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TablePartitionMetadata_Type.Descriptor instead.
 func (TablePartitionMetadata_Type) EnumDescriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{24, 0}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{25, 0}
 }
 
 type ColumnMetadata_IdentityGeneration int32
@@ -297,7 +297,7 @@ func (x ColumnMetadata_IdentityGeneration) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ColumnMetadata_IdentityGeneration.Descriptor instead.
 func (ColumnMetadata_IdentityGeneration) EnumDescriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{25, 0}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{26, 0}
 }
 
 type GenerationMetadata_Type int32
@@ -346,7 +346,7 @@ func (x GenerationMetadata_Type) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GenerationMetadata_Type.Descriptor instead.
 func (GenerationMetadata_Type) EnumDescriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{26, 0}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{27, 0}
 }
 
 // DatabaseSchemaMetadata is the schema metadata for databases.
@@ -2491,9 +2491,15 @@ type TableMetadata struct {
 	RowLevelSecurity      bool `protobuf:"varint,42,opt,name=row_level_security,json=rowLevelSecurity,proto3" json:"row_level_security,omitempty"`
 	ForceRowLevelSecurity bool `protobuf:"varint,43,opt,name=force_row_level_security,json=forceRowLevelSecurity,proto3" json:"force_row_level_security,omitempty"`
 	// The row-level security policies on the table (PostgreSQL specific).
-	Policies      []*PolicyMetadata `protobuf:"bytes,44,rep,name=policies,proto3" json:"policies,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Policies []*PolicyMetadata `protobuf:"bytes,44,rep,name=policies,proto3" json:"policies,omitempty"`
+	// SQL Server's PERIOD FOR SYSTEM_TIME and system versioning. Unset for a
+	// table without the period.
+	SystemTime *SystemTimeMetadata `protobuf:"bytes,45,opt,name=system_time,json=systemTime,proto3" json:"system_time,omitempty"`
+	// SQL Server's DATA_COMPRESSION of a heap (ROW or PAGE). Empty for NONE and
+	// for a table with a clustered index, which states its own.
+	DataCompression string `protobuf:"bytes,46,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *TableMetadata) Reset() {
@@ -2820,6 +2826,112 @@ func (x *TableMetadata) GetPolicies() []*PolicyMetadata {
 	return nil
 }
 
+func (x *TableMetadata) GetSystemTime() *SystemTimeMetadata {
+	if x != nil {
+		return x.SystemTime
+	}
+	return nil
+}
+
+func (x *TableMetadata) GetDataCompression() string {
+	if x != nil {
+		return x.DataCompression
+	}
+	return ""
+}
+
+// SystemTimeMetadata is a SQL Server table's PERIOD FOR SYSTEM_TIME and its
+// SYSTEM_VERSIONING. The history table is synced as a table of its own.
+type SystemTimeMetadata struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The period's columns, which the server generates AS ROW START and AS ROW
+	// END.
+	StartColumn string `protobuf:"bytes,1,opt,name=start_column,json=startColumn,proto3" json:"start_column,omitempty"`
+	EndColumn   string `protobuf:"bytes,2,opt,name=end_column,json=endColumn,proto3" json:"end_column,omitempty"`
+	// Whether SYSTEM_VERSIONING is ON. The history fields are empty when it is
+	// OFF.
+	SystemVersioning bool   `protobuf:"varint,3,opt,name=system_versioning,json=systemVersioning,proto3" json:"system_versioning,omitempty"`
+	HistorySchema    string `protobuf:"bytes,4,opt,name=history_schema,json=historySchema,proto3" json:"history_schema,omitempty"`
+	HistoryTable     string `protobuf:"bytes,5,opt,name=history_table,json=historyTable,proto3" json:"history_table,omitempty"`
+	// HISTORY_RETENTION_PERIOD as "<number> <unit>" with the unit DAY, WEEK,
+	// MONTH or YEAR. Empty for INFINITE.
+	HistoryRetentionPeriod string `protobuf:"bytes,6,opt,name=history_retention_period,json=historyRetentionPeriod,proto3" json:"history_retention_period,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SystemTimeMetadata) Reset() {
+	*x = SystemTimeMetadata{}
+	mi := &file_omni_metadata_database_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SystemTimeMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SystemTimeMetadata) ProtoMessage() {}
+
+func (x *SystemTimeMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_omni_metadata_database_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SystemTimeMetadata.ProtoReflect.Descriptor instead.
+func (*SystemTimeMetadata) Descriptor() ([]byte, []int) {
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SystemTimeMetadata) GetStartColumn() string {
+	if x != nil {
+		return x.StartColumn
+	}
+	return ""
+}
+
+func (x *SystemTimeMetadata) GetEndColumn() string {
+	if x != nil {
+		return x.EndColumn
+	}
+	return ""
+}
+
+func (x *SystemTimeMetadata) GetSystemVersioning() bool {
+	if x != nil {
+		return x.SystemVersioning
+	}
+	return false
+}
+
+func (x *SystemTimeMetadata) GetHistorySchema() string {
+	if x != nil {
+		return x.HistorySchema
+	}
+	return ""
+}
+
+func (x *SystemTimeMetadata) GetHistoryTable() string {
+	if x != nil {
+		return x.HistoryTable
+	}
+	return ""
+}
+
+func (x *SystemTimeMetadata) GetHistoryRetentionPeriod() string {
+	if x != nil {
+		return x.HistoryRetentionPeriod
+	}
+	return ""
+}
+
 // PeriodMetadata is a period a table declares over two of its columns.
 type PeriodMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2835,7 +2947,7 @@ type PeriodMetadata struct {
 
 func (x *PeriodMetadata) Reset() {
 	*x = PeriodMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[19]
+	mi := &file_omni_metadata_database_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2847,7 +2959,7 @@ func (x *PeriodMetadata) String() string {
 func (*PeriodMetadata) ProtoMessage() {}
 
 func (x *PeriodMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[19]
+	mi := &file_omni_metadata_database_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2860,7 +2972,7 @@ func (x *PeriodMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeriodMetadata.ProtoReflect.Descriptor instead.
 func (*PeriodMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{19}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PeriodMetadata) GetName() string {
@@ -2904,7 +3016,7 @@ type PolicyMetadata struct {
 
 func (x *PolicyMetadata) Reset() {
 	*x = PolicyMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[20]
+	mi := &file_omni_metadata_database_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2916,7 +3028,7 @@ func (x *PolicyMetadata) String() string {
 func (*PolicyMetadata) ProtoMessage() {}
 
 func (x *PolicyMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[20]
+	mi := &file_omni_metadata_database_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2929,7 +3041,7 @@ func (x *PolicyMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PolicyMetadata.ProtoReflect.Descriptor instead.
 func (*PolicyMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{20}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PolicyMetadata) GetName() string {
@@ -3000,7 +3112,7 @@ type CheckConstraintMetadata struct {
 
 func (x *CheckConstraintMetadata) Reset() {
 	*x = CheckConstraintMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[21]
+	mi := &file_omni_metadata_database_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3012,7 +3124,7 @@ func (x *CheckConstraintMetadata) String() string {
 func (*CheckConstraintMetadata) ProtoMessage() {}
 
 func (x *CheckConstraintMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[21]
+	mi := &file_omni_metadata_database_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3025,7 +3137,7 @@ func (x *CheckConstraintMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckConstraintMetadata.ProtoReflect.Descriptor instead.
 func (*CheckConstraintMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{21}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CheckConstraintMetadata) GetName() string {
@@ -3069,7 +3181,7 @@ type ExcludeConstraintMetadata struct {
 
 func (x *ExcludeConstraintMetadata) Reset() {
 	*x = ExcludeConstraintMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[22]
+	mi := &file_omni_metadata_database_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3081,7 +3193,7 @@ func (x *ExcludeConstraintMetadata) String() string {
 func (*ExcludeConstraintMetadata) ProtoMessage() {}
 
 func (x *ExcludeConstraintMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[22]
+	mi := &file_omni_metadata_database_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3094,7 +3206,7 @@ func (x *ExcludeConstraintMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExcludeConstraintMetadata.ProtoReflect.Descriptor instead.
 func (*ExcludeConstraintMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{22}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ExcludeConstraintMetadata) GetName() string {
@@ -3159,7 +3271,7 @@ type ExternalTableMetadata struct {
 
 func (x *ExternalTableMetadata) Reset() {
 	*x = ExternalTableMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[23]
+	mi := &file_omni_metadata_database_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3171,7 +3283,7 @@ func (x *ExternalTableMetadata) String() string {
 func (*ExternalTableMetadata) ProtoMessage() {}
 
 func (x *ExternalTableMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[23]
+	mi := &file_omni_metadata_database_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3184,7 +3296,7 @@ func (x *ExternalTableMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExternalTableMetadata.ProtoReflect.Descriptor instead.
 func (*ExternalTableMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{23}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ExternalTableMetadata) GetName() string {
@@ -3339,7 +3451,7 @@ type TablePartitionMetadata struct {
 
 func (x *TablePartitionMetadata) Reset() {
 	*x = TablePartitionMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[24]
+	mi := &file_omni_metadata_database_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3351,7 +3463,7 @@ func (x *TablePartitionMetadata) String() string {
 func (*TablePartitionMetadata) ProtoMessage() {}
 
 func (x *TablePartitionMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[24]
+	mi := &file_omni_metadata_database_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3364,7 +3476,7 @@ func (x *TablePartitionMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TablePartitionMetadata.ProtoReflect.Descriptor instead.
 func (*TablePartitionMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{24}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TablePartitionMetadata) GetName() string {
@@ -3553,9 +3665,9 @@ type ColumnMetadata struct {
 	// int32). Captured from information_schema.COLUMNS.SRS_ID and rendered as the
 	// `/*!80003 SRID n */` column attribute.
 	Srid *uint32 `protobuf:"varint,21,opt,name=srid,proto3,oneof" json:"srid,omitempty"`
-	// Whether the column is invisible (hidden from SELECT *), MySQL 8.0.23+ only.
-	// Captured from information_schema.COLUMNS.EXTRA containing INVISIBLE and
-	// rendered as the `/*!80023 INVISIBLE */` column attribute.
+	// Whether the column is invisible (hidden from SELECT *): MySQL 8.0.23+'s
+	// INVISIBLE, rendered as the `/*!80023 INVISIBLE */` column attribute, and
+	// SQL Server's HIDDEN on a SYSTEM_TIME period column.
 	IsInvisible bool `protobuf:"varint,22,opt,name=is_invisible,json=isInvisible,proto3" json:"is_invisible,omitempty"`
 	// The schema of the user-defined collation the column names, without quoting
 	// (PostgreSQL). Empty for a collation the server ships in pg_catalog, which
@@ -3579,13 +3691,15 @@ type ColumnMetadata struct {
 	// Whether a column of a MariaDB system-versioned table is declared WITHOUT
 	// SYSTEM VERSIONING, so that changing only it records no history row.
 	WithoutSystemVersioning bool `protobuf:"varint,30,opt,name=without_system_versioning,json=withoutSystemVersioning,proto3" json:"without_system_versioning,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	// Whether the column is SPARSE (SQL Server).
+	IsSparse      bool `protobuf:"varint,31,opt,name=is_sparse,json=isSparse,proto3" json:"is_sparse,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ColumnMetadata) Reset() {
 	*x = ColumnMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[25]
+	mi := &file_omni_metadata_database_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3597,7 +3711,7 @@ func (x *ColumnMetadata) String() string {
 func (*ColumnMetadata) ProtoMessage() {}
 
 func (x *ColumnMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[25]
+	mi := &file_omni_metadata_database_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3610,7 +3724,7 @@ func (x *ColumnMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ColumnMetadata.ProtoReflect.Descriptor instead.
 func (*ColumnMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{25}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ColumnMetadata) GetName() string {
@@ -3795,6 +3909,13 @@ func (x *ColumnMetadata) GetWithoutSystemVersioning() bool {
 	return false
 }
 
+func (x *ColumnMetadata) GetIsSparse() bool {
+	if x != nil {
+		return x.IsSparse
+	}
+	return false
+}
+
 type GenerationMetadata struct {
 	state         protoimpl.MessageState  `protogen:"open.v1"`
 	Type          GenerationMetadata_Type `protobuf:"varint,1,opt,name=type,proto3,enum=omni.metadata.GenerationMetadata_Type" json:"type,omitempty"`
@@ -3805,7 +3926,7 @@ type GenerationMetadata struct {
 
 func (x *GenerationMetadata) Reset() {
 	*x = GenerationMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[26]
+	mi := &file_omni_metadata_database_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3817,7 +3938,7 @@ func (x *GenerationMetadata) String() string {
 func (*GenerationMetadata) ProtoMessage() {}
 
 func (x *GenerationMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[26]
+	mi := &file_omni_metadata_database_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3830,7 +3951,7 @@ func (x *GenerationMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerationMetadata.ProtoReflect.Descriptor instead.
 func (*GenerationMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{26}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GenerationMetadata) GetType() GenerationMetadata_Type {
@@ -3879,7 +4000,7 @@ type ViewMetadata struct {
 
 func (x *ViewMetadata) Reset() {
 	*x = ViewMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[27]
+	mi := &file_omni_metadata_database_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3891,7 +4012,7 @@ func (x *ViewMetadata) String() string {
 func (*ViewMetadata) ProtoMessage() {}
 
 func (x *ViewMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[27]
+	mi := &file_omni_metadata_database_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3904,7 +4025,7 @@ func (x *ViewMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ViewMetadata.ProtoReflect.Descriptor instead.
 func (*ViewMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{27}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ViewMetadata) GetName() string {
@@ -4006,7 +4127,7 @@ type DependencyColumn struct {
 
 func (x *DependencyColumn) Reset() {
 	*x = DependencyColumn{}
-	mi := &file_omni_metadata_database_proto_msgTypes[28]
+	mi := &file_omni_metadata_database_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4018,7 +4139,7 @@ func (x *DependencyColumn) String() string {
 func (*DependencyColumn) ProtoMessage() {}
 
 func (x *DependencyColumn) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[28]
+	mi := &file_omni_metadata_database_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4031,7 +4152,7 @@ func (x *DependencyColumn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DependencyColumn.ProtoReflect.Descriptor instead.
 func (*DependencyColumn) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{28}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *DependencyColumn) GetSchema() string {
@@ -4085,7 +4206,7 @@ type MaterializedViewMetadata struct {
 
 func (x *MaterializedViewMetadata) Reset() {
 	*x = MaterializedViewMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[29]
+	mi := &file_omni_metadata_database_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4097,7 +4218,7 @@ func (x *MaterializedViewMetadata) String() string {
 func (*MaterializedViewMetadata) ProtoMessage() {}
 
 func (x *MaterializedViewMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[29]
+	mi := &file_omni_metadata_database_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4110,7 +4231,7 @@ func (x *MaterializedViewMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MaterializedViewMetadata.ProtoReflect.Descriptor instead.
 func (*MaterializedViewMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{29}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *MaterializedViewMetadata) GetName() string {
@@ -4195,7 +4316,7 @@ type DependencyTable struct {
 
 func (x *DependencyTable) Reset() {
 	*x = DependencyTable{}
-	mi := &file_omni_metadata_database_proto_msgTypes[30]
+	mi := &file_omni_metadata_database_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4207,7 +4328,7 @@ func (x *DependencyTable) String() string {
 func (*DependencyTable) ProtoMessage() {}
 
 func (x *DependencyTable) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[30]
+	mi := &file_omni_metadata_database_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4220,7 +4341,7 @@ func (x *DependencyTable) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DependencyTable.ProtoReflect.Descriptor instead.
 func (*DependencyTable) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{30}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DependencyTable) GetSchema() string {
@@ -4263,7 +4384,7 @@ type FunctionMetadata struct {
 
 func (x *FunctionMetadata) Reset() {
 	*x = FunctionMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[31]
+	mi := &file_omni_metadata_database_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4275,7 +4396,7 @@ func (x *FunctionMetadata) String() string {
 func (*FunctionMetadata) ProtoMessage() {}
 
 func (x *FunctionMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[31]
+	mi := &file_omni_metadata_database_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4288,7 +4409,7 @@ func (x *FunctionMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FunctionMetadata.ProtoReflect.Descriptor instead.
 func (*FunctionMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{31}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *FunctionMetadata) GetName() string {
@@ -4384,7 +4505,7 @@ type ProcedureMetadata struct {
 
 func (x *ProcedureMetadata) Reset() {
 	*x = ProcedureMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[32]
+	mi := &file_omni_metadata_database_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4396,7 +4517,7 @@ func (x *ProcedureMetadata) String() string {
 func (*ProcedureMetadata) ProtoMessage() {}
 
 func (x *ProcedureMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[32]
+	mi := &file_omni_metadata_database_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4409,7 +4530,7 @@ func (x *ProcedureMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcedureMetadata.ProtoReflect.Descriptor instead.
 func (*ProcedureMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{32}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ProcedureMetadata) GetName() string {
@@ -4488,7 +4609,7 @@ type PackageMetadata struct {
 
 func (x *PackageMetadata) Reset() {
 	*x = PackageMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[33]
+	mi := &file_omni_metadata_database_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4500,7 +4621,7 @@ func (x *PackageMetadata) String() string {
 func (*PackageMetadata) ProtoMessage() {}
 
 func (x *PackageMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[33]
+	mi := &file_omni_metadata_database_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4513,7 +4634,7 @@ func (x *PackageMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PackageMetadata.ProtoReflect.Descriptor instead.
 func (*PackageMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{33}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *PackageMetadata) GetName() string {
@@ -4609,13 +4730,17 @@ type IndexMetadata struct {
 	// WITHOUT OVERLAPS. The last two expressions are then the period's end and
 	// start columns, as information_schema reports the key.
 	WithoutOverlaps bool `protobuf:"varint,27,opt,name=without_overlaps,json=withoutOverlaps,proto3" json:"without_overlaps,omitempty"`
+	// SQL Server's DATA_COMPRESSION of the index: ROW or PAGE for a rowstore
+	// index, COLUMNSTORE_ARCHIVE for a columnstore one. Empty for the default
+	// (NONE, COLUMNSTORE). A spatial index states it in spatial_config.
+	DataCompression string `protobuf:"bytes,28,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *IndexMetadata) Reset() {
 	*x = IndexMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[34]
+	mi := &file_omni_metadata_database_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4627,7 +4752,7 @@ func (x *IndexMetadata) String() string {
 func (*IndexMetadata) ProtoMessage() {}
 
 func (x *IndexMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[34]
+	mi := &file_omni_metadata_database_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4640,7 +4765,7 @@ func (x *IndexMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IndexMetadata.ProtoReflect.Descriptor instead.
 func (*IndexMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{34}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *IndexMetadata) GetName() string {
@@ -4832,6 +4957,13 @@ func (x *IndexMetadata) GetWithoutOverlaps() bool {
 	return false
 }
 
+func (x *IndexMetadata) GetDataCompression() string {
+	if x != nil {
+		return x.DataCompression
+	}
+	return ""
+}
+
 // IndexConstraintMetadata is a constraint an index enforces.
 type IndexConstraintMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -4849,7 +4981,7 @@ type IndexConstraintMetadata struct {
 
 func (x *IndexConstraintMetadata) Reset() {
 	*x = IndexConstraintMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[35]
+	mi := &file_omni_metadata_database_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4861,7 +4993,7 @@ func (x *IndexConstraintMetadata) String() string {
 func (*IndexConstraintMetadata) ProtoMessage() {}
 
 func (x *IndexConstraintMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[35]
+	mi := &file_omni_metadata_database_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4874,7 +5006,7 @@ func (x *IndexConstraintMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IndexConstraintMetadata.ProtoReflect.Descriptor instead.
 func (*IndexConstraintMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{35}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *IndexConstraintMetadata) GetName() string {
@@ -4918,7 +5050,7 @@ type SpatialIndexConfig struct {
 
 func (x *SpatialIndexConfig) Reset() {
 	*x = SpatialIndexConfig{}
-	mi := &file_omni_metadata_database_proto_msgTypes[36]
+	mi := &file_omni_metadata_database_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4930,7 +5062,7 @@ func (x *SpatialIndexConfig) String() string {
 func (*SpatialIndexConfig) ProtoMessage() {}
 
 func (x *SpatialIndexConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[36]
+	mi := &file_omni_metadata_database_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4943,7 +5075,7 @@ func (x *SpatialIndexConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpatialIndexConfig.ProtoReflect.Descriptor instead.
 func (*SpatialIndexConfig) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{36}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SpatialIndexConfig) GetMethod() string {
@@ -4999,7 +5131,7 @@ type TessellationConfig struct {
 
 func (x *TessellationConfig) Reset() {
 	*x = TessellationConfig{}
-	mi := &file_omni_metadata_database_proto_msgTypes[37]
+	mi := &file_omni_metadata_database_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5011,7 +5143,7 @@ func (x *TessellationConfig) String() string {
 func (*TessellationConfig) ProtoMessage() {}
 
 func (x *TessellationConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[37]
+	mi := &file_omni_metadata_database_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5024,7 +5156,7 @@ func (x *TessellationConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TessellationConfig.ProtoReflect.Descriptor instead.
 func (*TessellationConfig) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{37}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *TessellationConfig) GetScheme() string {
@@ -5068,7 +5200,7 @@ type BoundingBox struct {
 
 func (x *BoundingBox) Reset() {
 	*x = BoundingBox{}
-	mi := &file_omni_metadata_database_proto_msgTypes[38]
+	mi := &file_omni_metadata_database_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5080,7 +5212,7 @@ func (x *BoundingBox) String() string {
 func (*BoundingBox) ProtoMessage() {}
 
 func (x *BoundingBox) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[38]
+	mi := &file_omni_metadata_database_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5093,7 +5225,7 @@ func (x *BoundingBox) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoundingBox.ProtoReflect.Descriptor instead.
 func (*BoundingBox) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{38}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *BoundingBox) GetXmin() float64 {
@@ -5135,7 +5267,7 @@ type GridLevel struct {
 
 func (x *GridLevel) Reset() {
 	*x = GridLevel{}
-	mi := &file_omni_metadata_database_proto_msgTypes[39]
+	mi := &file_omni_metadata_database_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5147,7 +5279,7 @@ func (x *GridLevel) String() string {
 func (*GridLevel) ProtoMessage() {}
 
 func (x *GridLevel) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[39]
+	mi := &file_omni_metadata_database_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5160,7 +5292,7 @@ func (x *GridLevel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GridLevel.ProtoReflect.Descriptor instead.
 func (*GridLevel) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{39}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GridLevel) GetLevel() int32 {
@@ -5203,7 +5335,7 @@ type StorageConfig struct {
 
 func (x *StorageConfig) Reset() {
 	*x = StorageConfig{}
-	mi := &file_omni_metadata_database_proto_msgTypes[40]
+	mi := &file_omni_metadata_database_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5215,7 +5347,7 @@ func (x *StorageConfig) String() string {
 func (*StorageConfig) ProtoMessage() {}
 
 func (x *StorageConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[40]
+	mi := &file_omni_metadata_database_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5228,7 +5360,7 @@ func (x *StorageConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageConfig.ProtoReflect.Descriptor instead.
 func (*StorageConfig) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{40}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *StorageConfig) GetFillfactor() int32 {
@@ -5351,7 +5483,7 @@ type DimensionalConfig struct {
 
 func (x *DimensionalConfig) Reset() {
 	*x = DimensionalConfig{}
-	mi := &file_omni_metadata_database_proto_msgTypes[41]
+	mi := &file_omni_metadata_database_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5363,7 +5495,7 @@ func (x *DimensionalConfig) String() string {
 func (*DimensionalConfig) ProtoMessage() {}
 
 func (x *DimensionalConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[41]
+	mi := &file_omni_metadata_database_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5376,7 +5508,7 @@ func (x *DimensionalConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DimensionalConfig.ProtoReflect.Descriptor instead.
 func (*DimensionalConfig) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{41}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *DimensionalConfig) GetDimensions() int32 {
@@ -5432,7 +5564,7 @@ type ExtensionMetadata struct {
 
 func (x *ExtensionMetadata) Reset() {
 	*x = ExtensionMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[42]
+	mi := &file_omni_metadata_database_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5444,7 +5576,7 @@ func (x *ExtensionMetadata) String() string {
 func (*ExtensionMetadata) ProtoMessage() {}
 
 func (x *ExtensionMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[42]
+	mi := &file_omni_metadata_database_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5457,7 +5589,7 @@ func (x *ExtensionMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtensionMetadata.ProtoReflect.Descriptor instead.
 func (*ExtensionMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{42}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ExtensionMetadata) GetName() string {
@@ -5517,7 +5649,7 @@ type EventTriggerMetadata struct {
 
 func (x *EventTriggerMetadata) Reset() {
 	*x = EventTriggerMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[43]
+	mi := &file_omni_metadata_database_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5529,7 +5661,7 @@ func (x *EventTriggerMetadata) String() string {
 func (*EventTriggerMetadata) ProtoMessage() {}
 
 func (x *EventTriggerMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[43]
+	mi := &file_omni_metadata_database_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5542,7 +5674,7 @@ func (x *EventTriggerMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventTriggerMetadata.ProtoReflect.Descriptor instead.
 func (*EventTriggerMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{43}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *EventTriggerMetadata) GetName() string {
@@ -5641,7 +5773,7 @@ type ForeignKeyMetadata struct {
 
 func (x *ForeignKeyMetadata) Reset() {
 	*x = ForeignKeyMetadata{}
-	mi := &file_omni_metadata_database_proto_msgTypes[44]
+	mi := &file_omni_metadata_database_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5653,7 +5785,7 @@ func (x *ForeignKeyMetadata) String() string {
 func (*ForeignKeyMetadata) ProtoMessage() {}
 
 func (x *ForeignKeyMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_omni_metadata_database_proto_msgTypes[44]
+	mi := &file_omni_metadata_database_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5666,7 +5798,7 @@ func (x *ForeignKeyMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForeignKeyMetadata.ProtoReflect.Descriptor instead.
 func (*ForeignKeyMetadata) Descriptor() ([]byte, []int) {
-	return file_omni_metadata_database_proto_rawDescGZIP(), []int{44}
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ForeignKeyMetadata) GetName() string {
@@ -5954,7 +6086,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x10MODE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fMODE_DEFAULT\x10\x01\x12\x14\n" +
 	"\x10MODE_APPEND_ONLY\x10\x02\x12\x14\n" +
-	"\x10MODE_INSERT_ONLY\x10\x03\"\xd5\x0e\n" +
+	"\x10MODE_INSERT_ONLY\x10\x03\"\xc4\x0f\n" +
 	"\rTableMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
 	"\acolumns\x18\x02 \x03(\v2\x1d.omni.metadata.ColumnMetadataR\acolumns\x126\n" +
@@ -6005,8 +6137,19 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\bunlogged\x18) \x01(\bR\bunlogged\x12,\n" +
 	"\x12row_level_security\x18* \x01(\bR\x10rowLevelSecurity\x127\n" +
 	"\x18force_row_level_security\x18+ \x01(\bR\x15forceRowLevelSecurity\x129\n" +
-	"\bpolicies\x18, \x03(\v2\x1d.omni.metadata.PolicyMetadataR\bpoliciesB\x1c\n" +
-	"\x1a_has_materialized_view_logJ\x04\b\r\x10\x0f\"f\n" +
+	"\bpolicies\x18, \x03(\v2\x1d.omni.metadata.PolicyMetadataR\bpolicies\x12B\n" +
+	"\vsystem_time\x18- \x01(\v2!.omni.metadata.SystemTimeMetadataR\n" +
+	"systemTime\x12)\n" +
+	"\x10data_compression\x18. \x01(\tR\x0fdataCompressionB\x1c\n" +
+	"\x1a_has_materialized_view_logJ\x04\b\r\x10\x0f\"\x89\x02\n" +
+	"\x12SystemTimeMetadata\x12!\n" +
+	"\fstart_column\x18\x01 \x01(\tR\vstartColumn\x12\x1d\n" +
+	"\n" +
+	"end_column\x18\x02 \x01(\tR\tendColumn\x12+\n" +
+	"\x11system_versioning\x18\x03 \x01(\bR\x10systemVersioning\x12%\n" +
+	"\x0ehistory_schema\x18\x04 \x01(\tR\rhistorySchema\x12#\n" +
+	"\rhistory_table\x18\x05 \x01(\tR\fhistoryTable\x128\n" +
+	"\x18history_retention_period\x18\x06 \x01(\tR\x16historyRetentionPeriod\"f\n" +
 	"\x0ePeriodMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
 	"\fstart_column\x18\x02 \x01(\tR\vstartColumn\x12\x1d\n" +
@@ -6083,7 +6226,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"LINEAR_KEY\x10\b\x12\x0f\n" +
 	"\vSYSTEM_TIME\x10\tB\r\n" +
-	"\v_tablespace\"\xd8\t\n" +
+	"\v_tablespace\"\xf5\t\n" +
 	"\x0eColumnMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x18\n" +
@@ -6114,7 +6257,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\rnot_secondary\x18\x1b \x01(\bR\fnotSecondary\x120\n" +
 	"\x11charset_inherited\x18\x1c \x01(\bH\x01R\x10charsetInherited\x88\x01\x01\x124\n" +
 	"\x13collation_inherited\x18\x1d \x01(\bH\x02R\x12collationInherited\x88\x01\x01\x12:\n" +
-	"\x19without_system_versioning\x18\x1e \x01(\bR\x17withoutSystemVersioning\"U\n" +
+	"\x19without_system_versioning\x18\x1e \x01(\bR\x17withoutSystemVersioning\x12\x1b\n" +
+	"\tis_sparse\x18\x1f \x01(\bR\bisSparse\"U\n" +
 	"\x12IdentityGeneration\x12#\n" +
 	"\x1fIDENTITY_GENERATION_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -6204,7 +6348,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
 	"definition\x18\x02 \x01(\tR\n" +
-	"definition\"\xd2\b\n" +
+	"definition\"\xfd\b\n" +
 	"\rIndexMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vexpressions\x18\x02 \x03(\tR\vexpressions\x12\x1d\n" +
@@ -6238,7 +6382,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x06parser\x18\x18 \x01(\tR\x06parser\x12_\n" +
 	"\x11parser_properties\x18\x19 \x03(\v22.omni.metadata.IndexMetadata.ParserPropertiesEntryR\x10parserProperties\x12$\n" +
 	"\x0ekey_block_size\x18\x1a \x01(\x03R\fkeyBlockSize\x12)\n" +
-	"\x10without_overlaps\x18\x1b \x01(\bR\x0fwithoutOverlaps\x1aC\n" +
+	"\x10without_overlaps\x18\x1b \x01(\bR\x0fwithoutOverlaps\x12)\n" +
+	"\x10data_compression\x18\x1c \x01(\tR\x0fdataCompression\x1aC\n" +
 	"\x15ParserPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"a\n" +
@@ -6340,7 +6485,7 @@ func file_omni_metadata_database_proto_rawDescGZIP() []byte {
 }
 
 var file_omni_metadata_database_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_omni_metadata_database_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
+var file_omni_metadata_database_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
 var file_omni_metadata_database_proto_goTypes = []any{
 	(TaskMetadata_State)(0),                // 0: omni.metadata.TaskMetadata.State
 	(StreamMetadata_Type)(0),               // 1: omni.metadata.StreamMetadata.Type
@@ -6367,53 +6512,54 @@ var file_omni_metadata_database_proto_goTypes = []any{
 	(*TaskMetadata)(nil),                   // 22: omni.metadata.TaskMetadata
 	(*StreamMetadata)(nil),                 // 23: omni.metadata.StreamMetadata
 	(*TableMetadata)(nil),                  // 24: omni.metadata.TableMetadata
-	(*PeriodMetadata)(nil),                 // 25: omni.metadata.PeriodMetadata
-	(*PolicyMetadata)(nil),                 // 26: omni.metadata.PolicyMetadata
-	(*CheckConstraintMetadata)(nil),        // 27: omni.metadata.CheckConstraintMetadata
-	(*ExcludeConstraintMetadata)(nil),      // 28: omni.metadata.ExcludeConstraintMetadata
-	(*ExternalTableMetadata)(nil),          // 29: omni.metadata.ExternalTableMetadata
-	(*TablePartitionMetadata)(nil),         // 30: omni.metadata.TablePartitionMetadata
-	(*ColumnMetadata)(nil),                 // 31: omni.metadata.ColumnMetadata
-	(*GenerationMetadata)(nil),             // 32: omni.metadata.GenerationMetadata
-	(*ViewMetadata)(nil),                   // 33: omni.metadata.ViewMetadata
-	(*DependencyColumn)(nil),               // 34: omni.metadata.DependencyColumn
-	(*MaterializedViewMetadata)(nil),       // 35: omni.metadata.MaterializedViewMetadata
-	(*DependencyTable)(nil),                // 36: omni.metadata.DependencyTable
-	(*FunctionMetadata)(nil),               // 37: omni.metadata.FunctionMetadata
-	(*ProcedureMetadata)(nil),              // 38: omni.metadata.ProcedureMetadata
-	(*PackageMetadata)(nil),                // 39: omni.metadata.PackageMetadata
-	(*IndexMetadata)(nil),                  // 40: omni.metadata.IndexMetadata
-	(*IndexConstraintMetadata)(nil),        // 41: omni.metadata.IndexConstraintMetadata
-	(*SpatialIndexConfig)(nil),             // 42: omni.metadata.SpatialIndexConfig
-	(*TessellationConfig)(nil),             // 43: omni.metadata.TessellationConfig
-	(*BoundingBox)(nil),                    // 44: omni.metadata.BoundingBox
-	(*GridLevel)(nil),                      // 45: omni.metadata.GridLevel
-	(*StorageConfig)(nil),                  // 46: omni.metadata.StorageConfig
-	(*DimensionalConfig)(nil),              // 47: omni.metadata.DimensionalConfig
-	(*ExtensionMetadata)(nil),              // 48: omni.metadata.ExtensionMetadata
-	(*EventTriggerMetadata)(nil),           // 49: omni.metadata.EventTriggerMetadata
-	(*ForeignKeyMetadata)(nil),             // 50: omni.metadata.ForeignKeyMetadata
-	nil,                                    // 51: omni.metadata.IndexMetadata.ParserPropertiesEntry
-	nil,                                    // 52: omni.metadata.SpatialIndexConfig.EngineSpecificEntry
+	(*SystemTimeMetadata)(nil),             // 25: omni.metadata.SystemTimeMetadata
+	(*PeriodMetadata)(nil),                 // 26: omni.metadata.PeriodMetadata
+	(*PolicyMetadata)(nil),                 // 27: omni.metadata.PolicyMetadata
+	(*CheckConstraintMetadata)(nil),        // 28: omni.metadata.CheckConstraintMetadata
+	(*ExcludeConstraintMetadata)(nil),      // 29: omni.metadata.ExcludeConstraintMetadata
+	(*ExternalTableMetadata)(nil),          // 30: omni.metadata.ExternalTableMetadata
+	(*TablePartitionMetadata)(nil),         // 31: omni.metadata.TablePartitionMetadata
+	(*ColumnMetadata)(nil),                 // 32: omni.metadata.ColumnMetadata
+	(*GenerationMetadata)(nil),             // 33: omni.metadata.GenerationMetadata
+	(*ViewMetadata)(nil),                   // 34: omni.metadata.ViewMetadata
+	(*DependencyColumn)(nil),               // 35: omni.metadata.DependencyColumn
+	(*MaterializedViewMetadata)(nil),       // 36: omni.metadata.MaterializedViewMetadata
+	(*DependencyTable)(nil),                // 37: omni.metadata.DependencyTable
+	(*FunctionMetadata)(nil),               // 38: omni.metadata.FunctionMetadata
+	(*ProcedureMetadata)(nil),              // 39: omni.metadata.ProcedureMetadata
+	(*PackageMetadata)(nil),                // 40: omni.metadata.PackageMetadata
+	(*IndexMetadata)(nil),                  // 41: omni.metadata.IndexMetadata
+	(*IndexConstraintMetadata)(nil),        // 42: omni.metadata.IndexConstraintMetadata
+	(*SpatialIndexConfig)(nil),             // 43: omni.metadata.SpatialIndexConfig
+	(*TessellationConfig)(nil),             // 44: omni.metadata.TessellationConfig
+	(*BoundingBox)(nil),                    // 45: omni.metadata.BoundingBox
+	(*GridLevel)(nil),                      // 46: omni.metadata.GridLevel
+	(*StorageConfig)(nil),                  // 47: omni.metadata.StorageConfig
+	(*DimensionalConfig)(nil),              // 48: omni.metadata.DimensionalConfig
+	(*ExtensionMetadata)(nil),              // 49: omni.metadata.ExtensionMetadata
+	(*EventTriggerMetadata)(nil),           // 50: omni.metadata.EventTriggerMetadata
+	(*ForeignKeyMetadata)(nil),             // 51: omni.metadata.ForeignKeyMetadata
+	nil,                                    // 52: omni.metadata.IndexMetadata.ParserPropertiesEntry
+	nil,                                    // 53: omni.metadata.SpatialIndexConfig.EngineSpecificEntry
 }
 var file_omni_metadata_database_proto_depIdxs = []int32{
 	10, // 0: omni.metadata.DatabaseSchemaMetadata.schemas:type_name -> omni.metadata.SchemaMetadata
-	48, // 1: omni.metadata.DatabaseSchemaMetadata.extensions:type_name -> omni.metadata.ExtensionMetadata
+	49, // 1: omni.metadata.DatabaseSchemaMetadata.extensions:type_name -> omni.metadata.ExtensionMetadata
 	9,  // 2: omni.metadata.DatabaseSchemaMetadata.linked_databases:type_name -> omni.metadata.LinkedDatabaseMetadata
-	49, // 3: omni.metadata.DatabaseSchemaMetadata.event_triggers:type_name -> omni.metadata.EventTriggerMetadata
+	50, // 3: omni.metadata.DatabaseSchemaMetadata.event_triggers:type_name -> omni.metadata.EventTriggerMetadata
 	14, // 4: omni.metadata.DatabaseSchemaMetadata.public_synonyms:type_name -> omni.metadata.SynonymMetadata
 	8,  // 5: omni.metadata.DatabaseSchemaMetadata.foreign_servers:type_name -> omni.metadata.ForeignServerMetadata
 	7,  // 6: omni.metadata.DatabaseSchemaMetadata.foreign_data_wrappers:type_name -> omni.metadata.ForeignDataWrapperMetadata
 	24, // 7: omni.metadata.SchemaMetadata.tables:type_name -> omni.metadata.TableMetadata
-	29, // 8: omni.metadata.SchemaMetadata.external_tables:type_name -> omni.metadata.ExternalTableMetadata
-	33, // 9: omni.metadata.SchemaMetadata.views:type_name -> omni.metadata.ViewMetadata
-	37, // 10: omni.metadata.SchemaMetadata.functions:type_name -> omni.metadata.FunctionMetadata
-	38, // 11: omni.metadata.SchemaMetadata.procedures:type_name -> omni.metadata.ProcedureMetadata
+	30, // 8: omni.metadata.SchemaMetadata.external_tables:type_name -> omni.metadata.ExternalTableMetadata
+	34, // 9: omni.metadata.SchemaMetadata.views:type_name -> omni.metadata.ViewMetadata
+	38, // 10: omni.metadata.SchemaMetadata.functions:type_name -> omni.metadata.FunctionMetadata
+	39, // 11: omni.metadata.SchemaMetadata.procedures:type_name -> omni.metadata.ProcedureMetadata
 	23, // 12: omni.metadata.SchemaMetadata.streams:type_name -> omni.metadata.StreamMetadata
 	22, // 13: omni.metadata.SchemaMetadata.tasks:type_name -> omni.metadata.TaskMetadata
-	35, // 14: omni.metadata.SchemaMetadata.materialized_views:type_name -> omni.metadata.MaterializedViewMetadata
+	36, // 14: omni.metadata.SchemaMetadata.materialized_views:type_name -> omni.metadata.MaterializedViewMetadata
 	19, // 15: omni.metadata.SchemaMetadata.sequences:type_name -> omni.metadata.SequenceMetadata
-	39, // 16: omni.metadata.SchemaMetadata.packages:type_name -> omni.metadata.PackageMetadata
+	40, // 16: omni.metadata.SchemaMetadata.packages:type_name -> omni.metadata.PackageMetadata
 	18, // 17: omni.metadata.SchemaMetadata.events:type_name -> omni.metadata.EventMetadata
 	15, // 18: omni.metadata.SchemaMetadata.enum_types:type_name -> omni.metadata.EnumTypeMetadata
 	16, // 19: omni.metadata.SchemaMetadata.composite_types:type_name -> omni.metadata.CompositeTypeMetadata
@@ -6421,58 +6567,59 @@ var file_omni_metadata_database_proto_depIdxs = []int32{
 	13, // 21: omni.metadata.SchemaMetadata.collations:type_name -> omni.metadata.CollationMetadata
 	12, // 22: omni.metadata.SchemaMetadata.range_types:type_name -> omni.metadata.RangeTypeMetadata
 	11, // 23: omni.metadata.SchemaMetadata.other_indexes:type_name -> omni.metadata.SchemaIndexMetadata
-	40, // 24: omni.metadata.SchemaIndexMetadata.index:type_name -> omni.metadata.IndexMetadata
+	41, // 24: omni.metadata.SchemaIndexMetadata.index:type_name -> omni.metadata.IndexMetadata
 	17, // 25: omni.metadata.CompositeTypeMetadata.attributes:type_name -> omni.metadata.CompositeTypeAttribute
 	0,  // 26: omni.metadata.TaskMetadata.state:type_name -> omni.metadata.TaskMetadata.State
 	1,  // 27: omni.metadata.StreamMetadata.type:type_name -> omni.metadata.StreamMetadata.Type
 	2,  // 28: omni.metadata.StreamMetadata.mode:type_name -> omni.metadata.StreamMetadata.Mode
-	31, // 29: omni.metadata.TableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	40, // 30: omni.metadata.TableMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	50, // 31: omni.metadata.TableMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
-	30, // 32: omni.metadata.TableMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
-	27, // 33: omni.metadata.TableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	32, // 29: omni.metadata.TableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	41, // 30: omni.metadata.TableMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	51, // 31: omni.metadata.TableMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
+	31, // 32: omni.metadata.TableMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
+	28, // 33: omni.metadata.TableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
 	20, // 34: omni.metadata.TableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
 	21, // 35: omni.metadata.TableMetadata.rules:type_name -> omni.metadata.RuleMetadata
-	28, // 36: omni.metadata.TableMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
-	25, // 37: omni.metadata.TableMetadata.application_period:type_name -> omni.metadata.PeriodMetadata
-	26, // 38: omni.metadata.TableMetadata.policies:type_name -> omni.metadata.PolicyMetadata
-	31, // 39: omni.metadata.ExternalTableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	27, // 40: omni.metadata.ExternalTableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
-	20, // 41: omni.metadata.ExternalTableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	3,  // 42: omni.metadata.TablePartitionMetadata.type:type_name -> omni.metadata.TablePartitionMetadata.Type
-	30, // 43: omni.metadata.TablePartitionMetadata.subpartitions:type_name -> omni.metadata.TablePartitionMetadata
-	40, // 44: omni.metadata.TablePartitionMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	27, // 45: omni.metadata.TablePartitionMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
-	28, // 46: omni.metadata.TablePartitionMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
-	30, // 47: omni.metadata.TablePartitionMetadata.subpartition_template:type_name -> omni.metadata.TablePartitionMetadata
-	32, // 48: omni.metadata.ColumnMetadata.generation:type_name -> omni.metadata.GenerationMetadata
-	4,  // 49: omni.metadata.ColumnMetadata.identity_generation:type_name -> omni.metadata.ColumnMetadata.IdentityGeneration
-	5,  // 50: omni.metadata.GenerationMetadata.type:type_name -> omni.metadata.GenerationMetadata.Type
-	34, // 51: omni.metadata.ViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
-	31, // 52: omni.metadata.ViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	20, // 53: omni.metadata.ViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	21, // 54: omni.metadata.ViewMetadata.rules:type_name -> omni.metadata.RuleMetadata
-	40, // 55: omni.metadata.ViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	34, // 56: omni.metadata.MaterializedViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
-	20, // 57: omni.metadata.MaterializedViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	40, // 58: omni.metadata.MaterializedViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	31, // 59: omni.metadata.MaterializedViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	30, // 60: omni.metadata.MaterializedViewMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
-	36, // 61: omni.metadata.FunctionMetadata.dependency_tables:type_name -> omni.metadata.DependencyTable
-	41, // 62: omni.metadata.IndexMetadata.constraints:type_name -> omni.metadata.IndexConstraintMetadata
-	42, // 63: omni.metadata.IndexMetadata.spatial_config:type_name -> omni.metadata.SpatialIndexConfig
-	51, // 64: omni.metadata.IndexMetadata.parser_properties:type_name -> omni.metadata.IndexMetadata.ParserPropertiesEntry
-	43, // 65: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
-	46, // 66: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
-	47, // 67: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
-	52, // 68: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
-	44, // 69: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
-	45, // 70: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
-	71, // [71:71] is the sub-list for method output_type
-	71, // [71:71] is the sub-list for method input_type
-	71, // [71:71] is the sub-list for extension type_name
-	71, // [71:71] is the sub-list for extension extendee
-	0,  // [0:71] is the sub-list for field type_name
+	29, // 36: omni.metadata.TableMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
+	26, // 37: omni.metadata.TableMetadata.application_period:type_name -> omni.metadata.PeriodMetadata
+	27, // 38: omni.metadata.TableMetadata.policies:type_name -> omni.metadata.PolicyMetadata
+	25, // 39: omni.metadata.TableMetadata.system_time:type_name -> omni.metadata.SystemTimeMetadata
+	32, // 40: omni.metadata.ExternalTableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	28, // 41: omni.metadata.ExternalTableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	20, // 42: omni.metadata.ExternalTableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	3,  // 43: omni.metadata.TablePartitionMetadata.type:type_name -> omni.metadata.TablePartitionMetadata.Type
+	31, // 44: omni.metadata.TablePartitionMetadata.subpartitions:type_name -> omni.metadata.TablePartitionMetadata
+	41, // 45: omni.metadata.TablePartitionMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	28, // 46: omni.metadata.TablePartitionMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	29, // 47: omni.metadata.TablePartitionMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
+	31, // 48: omni.metadata.TablePartitionMetadata.subpartition_template:type_name -> omni.metadata.TablePartitionMetadata
+	33, // 49: omni.metadata.ColumnMetadata.generation:type_name -> omni.metadata.GenerationMetadata
+	4,  // 50: omni.metadata.ColumnMetadata.identity_generation:type_name -> omni.metadata.ColumnMetadata.IdentityGeneration
+	5,  // 51: omni.metadata.GenerationMetadata.type:type_name -> omni.metadata.GenerationMetadata.Type
+	35, // 52: omni.metadata.ViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
+	32, // 53: omni.metadata.ViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	20, // 54: omni.metadata.ViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	21, // 55: omni.metadata.ViewMetadata.rules:type_name -> omni.metadata.RuleMetadata
+	41, // 56: omni.metadata.ViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	35, // 57: omni.metadata.MaterializedViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
+	20, // 58: omni.metadata.MaterializedViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	41, // 59: omni.metadata.MaterializedViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	32, // 60: omni.metadata.MaterializedViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	31, // 61: omni.metadata.MaterializedViewMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
+	37, // 62: omni.metadata.FunctionMetadata.dependency_tables:type_name -> omni.metadata.DependencyTable
+	42, // 63: omni.metadata.IndexMetadata.constraints:type_name -> omni.metadata.IndexConstraintMetadata
+	43, // 64: omni.metadata.IndexMetadata.spatial_config:type_name -> omni.metadata.SpatialIndexConfig
+	52, // 65: omni.metadata.IndexMetadata.parser_properties:type_name -> omni.metadata.IndexMetadata.ParserPropertiesEntry
+	44, // 66: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
+	47, // 67: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
+	48, // 68: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
+	53, // 69: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
+	45, // 70: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
+	46, // 71: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
+	72, // [72:72] is the sub-list for method output_type
+	72, // [72:72] is the sub-list for method input_type
+	72, // [72:72] is the sub-list for extension type_name
+	72, // [72:72] is the sub-list for extension extendee
+	0,  // [0:72] is the sub-list for field type_name
 }
 
 func init() { file_omni_metadata_database_proto_init() }
@@ -6483,15 +6630,15 @@ func file_omni_metadata_database_proto_init() {
 	file_omni_metadata_database_proto_msgTypes[2].OneofWrappers = []any{}
 	file_omni_metadata_database_proto_msgTypes[7].OneofWrappers = []any{}
 	file_omni_metadata_database_proto_msgTypes[18].OneofWrappers = []any{}
-	file_omni_metadata_database_proto_msgTypes[24].OneofWrappers = []any{}
 	file_omni_metadata_database_proto_msgTypes[25].OneofWrappers = []any{}
+	file_omni_metadata_database_proto_msgTypes[26].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_omni_metadata_database_proto_rawDesc), len(file_omni_metadata_database_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   47,
+			NumMessages:   48,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
