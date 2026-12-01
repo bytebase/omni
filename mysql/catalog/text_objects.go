@@ -78,8 +78,40 @@ func (c *Catalog) defineRoutineText(db *Database, name string, isProcedure bool,
 	if ctx != nil {
 		r.SQLMode, r.HasSessionContext = ctx.SQLMode, true
 	}
+	// The signature is read where the text parses once its '"' identifiers are in
+	// backticks, so that a call to the function resolves its return type.
+	if quoted, ok := backtickQuoted(r.Definition); ok {
+		if stmt, err := parseRoutine(quoted, isProcedure); err == nil {
+			for _, p := range stmt.Params {
+				r.Params = append(r.Params, &RoutineParam{Direction: p.Direction, Name: p.Name, TypeName: formatParamType(p.TypeName)})
+			}
+			if stmt.Returns != nil {
+				r.Returns = formatReturnType(stmt.Returns, db.Charset)
+			}
+			for _, ch := range stmt.Characteristics {
+				r.Characteristics[ch.Name] = ch.Value
+			}
+		}
+	}
 	routines[key] = r
 	return nil
+}
+
+// backtickQuoted is text with each '"'-quoted token quoted in backticks, which
+// reads it as the ANSI_QUOTES modes do, at the same offsets. ok is false where
+// such a token holds a quote character, whose requoting would move them.
+func backtickQuoted(text string) (string, bool) {
+	b := []byte(text)
+	for _, tok := range mysqlparser.Tokenize(text) {
+		if tok.End-tok.Loc < 2 || text[tok.Loc] != '"' || text[tok.End-1] != '"' {
+			continue
+		}
+		if strings.ContainsAny(text[tok.Loc+1:tok.End-1], "\"`") {
+			return "", false
+		}
+		b[tok.Loc], b[tok.End-1] = '`', '`'
+	}
+	return string(b), true
 }
 
 // defineEventText installs an event held as text.
@@ -369,7 +401,7 @@ func sdlTexts(sql, defaultDB string) ([]sdlText, string) {
 		if seg.Empty() {
 			continue
 		}
-		if h, ok := scanCreateHeader(seg.Text); ok && sqlModeReadsAsText(sqlMode) {
+		if h, ok := scanCreateHeader(seg.Text); ok && sqlModeReadsAsText(sqlMode) && splitsAsWritten(seg.Text, sqlMode) {
 			// The text ends at its last token: a comment before the ';' is no part of it.
 			text := seg.Text[h.start:]
 			if tokens := mysqlparser.Tokenize(text); len(tokens) > 0 {
@@ -412,6 +444,14 @@ func sdlTexts(sql, defaultDB string) ([]sdlText, string) {
 		return nil, sql
 	}
 	return texts, string(blanked)
+}
+
+// splitsAsWritten reports whether the splitter, which reads a backslash as an
+// escape, ends a statement where the server does under mode. Under
+// NO_BACKSLASH_ESCAPES a backslash can end a string the splitter reads on, so
+// such a statement is parsed instead, which reports where it goes wrong.
+func splitsAsWritten(text, mode string) bool {
+	return !strings.Contains(text, "\\") || !strings.Contains(","+strings.ToUpper(strings.ReplaceAll(mode, " ", ""))+",", ",NO_BACKSLASH_ESCAPES,")
 }
 
 // installSDLText installs a function, procedure or event LoadSDL held as

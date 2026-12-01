@@ -256,7 +256,8 @@ type Routine struct {
 	HasSessionContext bool
 	SkipDump          bool
 	// Definition is the CREATE statement of a routine held as text
-	// (text_objects.go), which then has no Params, Returns or Body.
+	// (text_objects.go), which then has no Body, and Params and Returns only
+	// where its signature reads.
 	Definition string
 }
 

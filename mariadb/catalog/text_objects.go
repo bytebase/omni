@@ -463,7 +463,7 @@ func sdlTexts(sql string) ([]sdlText, string) {
 			continue
 		}
 		h, ok := scanCreateHeader(seg.Text)
-		if ok && (h.isPackage || sqlModeReadsAsText(session.SQLMode)) {
+		if ok && (h.isPackage || sqlModeReadsAsText(session.SQLMode)) && splitsAsWritten(seg.Text, session.SQLMode) {
 			// The text ends at its last token: a comment before the ';' is no part
 			// of it, and would swallow a terminator written after it.
 			text := seg.Text[h.start:]
@@ -515,6 +515,14 @@ func sdlTexts(sql string) ([]sdlText, string) {
 		return nil, sql
 	}
 	return texts, string(blanked)
+}
+
+// splitsAsWritten reports whether the splitter, which reads a backslash as an
+// escape, ends a statement where the server does under mode. Under
+// NO_BACKSLASH_ESCAPES a backslash can end a string the splitter reads on, so
+// such a statement is parsed instead, which reports where it goes wrong.
+func splitsAsWritten(text, mode string) bool {
+	return !strings.Contains(text, "\\") || !strings.Contains(","+strings.ToUpper(strings.ReplaceAll(mode, " ", ""))+",", ",NO_BACKSLASH_ESCAPES,")
 }
 
 // installSDLText installs a statement LoadSDL held as text, in the database

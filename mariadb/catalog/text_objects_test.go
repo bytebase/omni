@@ -199,3 +199,11 @@ func TestLoadSDLHoldsOracleTriggersAndEventsAsText(t *testing.T) {
 		t.Errorf("tr2 = %+v", tr2)
 	}
 }
+
+func TestLoadSDLParsesBackslashesUnderNoBackslashEscapes(t *testing.T) {
+	// The splitter reads 'C:\' on into the next statements, which the server ends after it.
+	if _, err := LoadSDL(dbDDL + "SET sql_mode = 'ORACLE,NO_BACKSLASH_ESCAPES';\n" +
+		"CREATE PROCEDURE p AS BEGIN SELECT 'C:\\'; END;\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err == nil {
+		t.Errorf("an SDL that splits otherwise than the server loaded")
+	}
+}

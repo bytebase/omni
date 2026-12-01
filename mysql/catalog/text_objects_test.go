@@ -115,3 +115,19 @@ func TestSDLMigrationKeepsUnstatedSessionOfTextPrograms(t *testing.T) {
 		t.Errorf("p is not in app")
 	}
 }
+
+func TestTextProgramSignatureAndBackslashes(t *testing.T) {
+	c, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES';\n" +
+		"CREATE FUNCTION \"f\"(\"a\" INT) RETURNS INT DETERMINISTIC RETURN \"a\" + 1;\nSET sql_mode = DEFAULT;\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := c.GetDatabase("app").Functions["f"]; f == nil || f.Definition == "" || f.Returns != "int" || len(f.Params) != 1 || f.Params[0].Name != "a" {
+		t.Errorf("f = %+v", f)
+	}
+	// The splitter reads 'C:\' on into the next statements, which the server ends after it.
+	if _, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES,NO_BACKSLASH_ESCAPES';\n" +
+		"CREATE PROCEDURE p() SELECT 'C:\\';\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err == nil {
+		t.Errorf("an SDL that splits otherwise than the server loaded")
+	}
+}
