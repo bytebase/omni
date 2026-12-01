@@ -701,3 +701,53 @@ func TestDefinitionRenamesIdentitySequencesPastViews(t *testing.T) {
 	require.Less(t, strings.Index(def, `CREATE VIEW "public"."t_id_seq"`), strings.Index(def, `CREATE TABLE "public"."t"`), def)
 	require.Contains(t, def, `ALTER SEQUENCE "public"."t_id_seq1" RENAME TO "public"."numbers";`)
 }
+
+// TestFamiliesLeaveOutVirtualColumns writes a virtual computed column in no
+// family, which CockroachDB refuses, and migrates it without a FAMILY clause.
+func TestFamiliesLeaveOutVirtualColumns(t *testing.T) {
+	table := func(columns ...*metadata.ColumnMetadata) *metadata.DatabaseSchemaMetadata {
+		return &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{Name: "public", Tables: []*metadata.TableMetadata{{
+			Name:           "t",
+			Columns:        append([]*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}, {Name: "a", Type: "bigint", Nullable: true}}, columns...),
+			Indexes:        []*metadata.IndexMetadata{{Name: "t_pkey", Primary: true, Unique: true, Expressions: []string{"id"}, Definition: "CREATE UNIQUE INDEX t_pkey ON db.public.t USING btree (id ASC)"}},
+			ColumnFamilies: []*metadata.ColumnFamilyMetadata{{Name: "f0", Columns: []string{"id"}}, {Name: "f1", Columns: []string{"a"}}},
+		}}}}}
+	}
+	virtual := &metadata.ColumnMetadata{Name: "v", Type: "bigint", Nullable: true, Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "a + 1"}}
+	def, err := catalog.DatabaseDefinition(table(virtual), catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, def, `FAMILY "f0" ("id"),`)
+	migration, err := catalog.MetadataMigration(table(), table(virtual), catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ADD COLUMN "v" bigint AS (a + 1) VIRTUAL`)
+	require.NotContains(t, migration, "FAMILY")
+	loaded, err := catalog.LoadSDL("CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, v INT8 AS (a + 1) VIRTUAL, FAMILY f0 (id), FAMILY f1 (a))")
+	require.NoError(t, err)
+	require.Equal(t, []string{"id"}, loaded.Schemas[0].Tables[0].ColumnFamilies[0].Columns)
+}
+
+// TestMetadataMigrationDropsLateKeyIdentityFirst drops the identity of a key
+// column dropped after the key replacement before a kept identity's sequence
+// takes its name.
+func TestMetadataMigrationDropsLateKeyIdentityFirst(t *testing.T) {
+	sequence := func(name, column string) *metadata.SequenceMetadata {
+		return &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "t", OwnerColumn: column}
+	}
+	identity := func(name string) *metadata.ColumnMetadata {
+		return &metadata.ColumnMetadata{Name: name, Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}
+	}
+	key := func(column string) []*metadata.IndexMetadata {
+		return []*metadata.IndexMetadata{{Name: "t_pkey", Primary: true, Unique: true, Expressions: []string{column}, Definition: "CREATE UNIQUE INDEX t_pkey ON db.public.t USING btree (" + column + " ASC)"}}
+	}
+	source := &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables:    []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{identity("a"), identity("b")}, Indexes: key("a")}},
+		Sequences: []*metadata.SequenceMetadata{sequence("t_a_seq", "a"), sequence("t_b_seq", "b")},
+	}}}
+	target := &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables:    []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{identity("b")}, Indexes: key("b")}},
+		Sequences: []*metadata.SequenceMetadata{sequence("t_a_seq", "b")},
+	}}}
+	migration, err := catalog.MetadataMigration(source, target, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(migration, `"a" DROP IDENTITY`), strings.Index(migration, `"t_b_seq" RENAME TO "public"."t_a_seq"`), migration)
+}

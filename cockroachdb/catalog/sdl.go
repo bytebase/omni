@@ -654,7 +654,7 @@ func createFamilies(table *metadatapb.TableMetadata, defs tree.TableDefs) error 
 		return nil
 	}
 	for _, column := range table.Columns {
-		if !assigned[column.Name] {
+		if !assigned[column.Name] && !isVirtual(column) {
 			families[0].Columns = append(families[0].Columns, column.Name)
 		}
 	}
@@ -678,6 +678,9 @@ func createFamilies(table *metadatapb.TableMetadata, defs tree.TableDefs) error 
 // addColumnFamily puts a column ALTER TABLE ADD COLUMN adds in its family:
 // the one it names, a new one it creates, or the first.
 func addColumnFamily(table *metadatapb.TableMetadata, column *tree.ColumnTableDef) error {
+	if column.Computed.Virtual && !column.HasColumnFamily() {
+		return nil
+	}
 	families := tableFamilies(table, table.Columns[:len(table.Columns)-1])
 	i := slices.IndexFunc(families, func(family *metadatapb.ColumnFamilyMetadata) bool {
 		return column.Family.Name != "" && family.Name == string(column.Family.Name)

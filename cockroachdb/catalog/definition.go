@@ -409,9 +409,10 @@ func identityGeneration(column *metadatapb.ColumnMetadata) string {
 // states none, and every column no family names in the first family, where
 // CockroachDB puts it.
 func tableFamilies(table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata) []*metadatapb.ColumnFamilyMetadata {
+	// A virtual computed column is stored in no family.
 	declared := make(map[string]bool)
 	for _, column := range columns {
-		declared[column.Name] = true
+		declared[column.Name] = !isVirtual(column)
 	}
 	families := []*metadatapb.ColumnFamilyMetadata{{Name: "primary"}}
 	if len(table.ColumnFamilies) > 0 {
@@ -433,6 +434,10 @@ func tableFamilies(table *metadatapb.TableMetadata, columns []*metadatapb.Column
 		}
 	}
 	return families
+}
+
+func isVirtual(column *metadatapb.ColumnMetadata) bool {
+	return column.Generation != nil && column.Generation.Type == metadatapb.GenerationMetadata_TYPE_VIRTUAL
 }
 
 // familyClauses returns the FAMILY clauses of a CREATE TABLE declaring

@@ -913,6 +913,11 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			alter(phaseDetachDefaults, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" DROP DEFAULT")
 		}
 		if oldKey != newKey && slices.Contains(oldPrimary.GetExpressions(), column.Name) {
+			// Its identity's sequence goes now, freeing the name before kept
+			// identities' sequences are renamed.
+			if column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+				alter(phaseDropColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" DROP IDENTITY")
+			}
 			afterKey = append(afterKey, column.Name)
 			continue
 		}
@@ -1280,6 +1285,9 @@ func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, late map
 	}
 	clauses := make(map[string]string)
 	for _, column := range newColumns {
+		if isVirtual(column) {
+			continue
+		}
 		family := newOf[column.Name]
 		if findColumnIn(oldColumns, column.Name) != nil {
 			if oldOf[column.Name] != family {
