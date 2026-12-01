@@ -100,8 +100,10 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			if persistenceChanged(from, to, entry) {
 				persistence = append(persistence, entry)
 			}
+			// After the column changes, one of which may create the TOAST
+			// table that toast.* options are set on.
 			if !tableRebuilt(from, to, entry.From, entry.To) {
-				ops = append(ops, relOptionOps("TABLE", formatRelationTargetName(entry.SchemaName, entry.To), entry.SchemaName, entry.Name, 'r', entry.To.OID, PriorityTable, entry.From.Options, entry.To.Options)...)
+				ops = append(ops, relOptionOps("TABLE", formatRelationTargetName(entry.SchemaName, entry.To), entry.SchemaName, entry.Name, 'r', entry.To.OID, PriorityConstraint, entry.From.Options, entry.To.Options)...)
 			}
 
 		case DiffDrop:

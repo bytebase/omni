@@ -1097,7 +1097,8 @@ func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 // storageSchema and storageChanged are the two sides
 // TestSyncedStorageAndDeferralMigrates migrates between. They declare
 // DEFERRABLE on columns as well as on tables, which PostgreSQL applies to the
-// key before it.
+// key before it. parted_2025_id is attached to parted_id on both sides, and
+// grow gains the column that makes its TOAST table along with a TOAST option.
 const storageSchema = `
 CREATE SCHEMA st;
 CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
@@ -1112,6 +1113,9 @@ CREATE TABLE st.child (
 CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+CREATE INDEX parted_id ON st.parted (id);
+CREATE TABLE st.grow (id int);
 CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 `
 
@@ -1130,6 +1134,9 @@ CREATE INDEX child_note ON st.child (note);
 CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+CREATE INDEX parted_id ON st.parted (id);
+CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();

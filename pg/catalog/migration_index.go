@@ -130,10 +130,11 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						continue
 					}
 					if idxTo.ParentIndexOID != 0 {
-						if !attachingRel {
+						if !attachingRel && idxFrom.ParentIndexOID == 0 {
 							attachOps = append(attachOps, attachIndexOp(to, relEntry.SchemaName, idxTo))
 						}
 						if !indexesChanged(from, to, idxFrom, idxTo) {
+							ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
 							continue
 						}
 					}

@@ -2166,19 +2166,29 @@ func applyIndexDiffs(tbl *metadatapb.TableMetadata, cat *Catalog, rel RelationDi
 		case DiffDrop:
 			tbl.Indexes = removeIndexByName(tbl.Indexes, id.Name)
 		case DiffModify:
-			if id.To != nil {
-				for i, idx := range tbl.Indexes {
-					if idx.Name == id.Name {
-						updated := indexToProto(cat, rel.To, id.To)
-						if updated.Comment == "" {
-							updated.Comment = idx.Comment
-						}
-						if len(updated.Constraints) == 0 {
-							updated.Constraints = idx.Constraints
-						}
-						tbl.Indexes[i] = updated
-						break
+			if id.To == nil {
+				continue
+			}
+			// An exclusion constraint states its index's storage parameters
+			// in its expression, which LoadMetadata reads them from.
+			if con := cat.constraintByOID(id.To.ConstraintOID); con != nil && con.Type == ConstraintExclude {
+				for _, exclude := range tbl.ExcludeConstraints {
+					if exclude.Name == con.Name {
+						exclude.Expression = formatExcludeConstraintExpr(cat, con)
 					}
+				}
+			}
+			for i, idx := range tbl.Indexes {
+				if idx.Name == id.Name {
+					updated := indexToProto(cat, rel.To, id.To)
+					if updated.Comment == "" {
+						updated.Comment = idx.Comment
+					}
+					if len(updated.Constraints) == 0 {
+						updated.Constraints = idx.Constraints
+					}
+					tbl.Indexes[i] = updated
+					break
 				}
 			}
 		default:

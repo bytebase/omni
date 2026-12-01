@@ -35,7 +35,7 @@ func diffIndexes(from, to *Catalog, fromRelOID, toRelOID uint32) []IndexDiffEntr
 	}
 	for name, fromIdx := range fromMap {
 		toIdx := toMap[name]
-		if fromIdx.ParentIndexOID != 0 && (toIdx == nil || toIdx.ParentIndexOID != 0) {
+		if fromIdx.ParentIndexOID != 0 && (toIdx == nil || toIdx.ParentIndexOID != 0 && relOptionsEqual(fromIdx.Options, toIdx.Options)) {
 			delete(fromMap, name)
 			delete(toMap, name)
 		}

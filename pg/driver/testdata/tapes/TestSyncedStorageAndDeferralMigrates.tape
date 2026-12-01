@@ -18,6 +18,9 @@
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 | CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
@@ -397,6 +400,66 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -654,6 +717,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -894,6 +975,81 @@
 : string
 | {t}
 : bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
 : null
 : string
 | 0
@@ -1166,6 +1322,23 @@
 : string
 | st
 : string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967302
+: string
+| st
+: string
 | parent
 : int64 8192
 : int64 16384
@@ -1179,7 +1352,7 @@
 : string
 | []
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | st
 : string
@@ -1412,7 +1585,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967303
+: int64 4294967304
 : string
 | st
 : string
@@ -1707,6 +1880,9 @@
 | CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
 < ok 0 -
@@ -1827,7 +2003,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967304
+: int64 4294967305
 : string
 | st
 : string
@@ -2033,6 +2209,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -2230,6 +2436,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -2425,6 +2640,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -2447,7 +2712,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967305
+: int64 4294967306
 : string
 | st
 : string
@@ -2654,7 +2919,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967307
 : string
 | st
 : string
@@ -2671,7 +2936,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967307
+: int64 4294967308
+: string
+| st
+: string
+| grow
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967309
 : string
 | st
 : string
@@ -2688,7 +2970,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | st
 : string
@@ -2903,7 +3185,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | st
 : string
@@ -3186,20 +3468,23 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
-| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
-| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
-| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
+| ALTER TABLE st.grow ADD COLUMN body text;
+| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
+| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
 | ALTER INDEX st.child_note RESET (fillfactor);
+| ALTER INDEX st.parted_2025_id SET (fillfactor='70');
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
 | ALTER TABLE "st"."fresh" OWNER TO postgres;
 | CREATE INDEX fresh_body ON st.fresh USING btree (body) WITH (fillfactor='65');
@@ -3322,7 +3607,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967304
+: int64 4294967305
 : string
 | st
 : string
@@ -3559,6 +3844,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -3845,6 +4190,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -4090,6 +4453,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -4112,7 +4550,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | st
 : string
@@ -4319,7 +4757,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967307
 : string
 | st
 : string
@@ -4336,7 +4774,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967311
+: int64 4294967313
 : string
 | st
 : string
@@ -4353,7 +4791,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967307
+: int64 4294967308
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967309
 : string
 | st
 : string
@@ -4370,7 +4825,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | st
 : string
@@ -4603,7 +5058,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | st
 : string
@@ -4898,6 +5353,9 @@
 | CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
 < ok 0 -
@@ -5027,7 +5485,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967312
+: int64 4294967314
 : string
 | st
 : string
@@ -5233,6 +5691,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -5430,6 +5918,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -5625,6 +6122,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -5647,7 +6194,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967315
 : string
 | st
 : string
@@ -5854,7 +6401,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | st
 : string
@@ -5871,7 +6418,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967315
+: int64 4294967317
+: string
+| st
+: string
+| grow
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967318
 : string
 | st
 : string
@@ -5888,7 +6452,7 @@
 : string
 | []
 < row
-: int64 4294967316
+: int64 4294967319
 : string
 | st
 : string
@@ -6103,7 +6667,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967317
+: int64 4294967320
 : string
 | st
 : string
@@ -6386,21 +6950,24 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
-| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
-| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
-| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
+| ALTER TABLE st.grow ADD COLUMN body text;
+| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
+| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
 | ALTER INDEX st.child_note RESET (fillfactor);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor='65');
+| ALTER INDEX st.parted_2025_id SET (fillfactor='70');
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -6529,7 +7096,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967312
+: int64 4294967314
 : string
 | st
 : string
@@ -6766,6 +7333,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -7052,6 +7679,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -7297,6 +7942,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -7319,7 +8039,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967318
+: int64 4294967321
 : string
 | st
 : string
@@ -7526,7 +8246,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | st
 : string
@@ -7543,7 +8263,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967319
+: int64 4294967322
 : string
 | st
 : string
@@ -7560,7 +8280,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967315
+: int64 4294967317
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967318
 : string
 | st
 : string
@@ -7577,7 +8314,7 @@
 : string
 | []
 < row
-: int64 4294967316
+: int64 4294967319
 : string
 | st
 : string
@@ -7810,7 +8547,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967317
+: int64 4294967320
 : string
 | st
 : string
@@ -8105,6 +8842,9 @@
 | CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
 < ok 0 -
@@ -8243,7 +8983,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967320
+: int64 4294967323
 : string
 | st
 : string
@@ -8449,6 +9189,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -8646,6 +9416,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -8841,6 +9620,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -8863,7 +9692,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967321
+: int64 4294967324
 : string
 | st
 : string
@@ -9070,7 +9899,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967325
 : string
 | st
 : string
@@ -9087,7 +9916,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967323
+: int64 4294967326
+: string
+| st
+: string
+| grow
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967327
 : string
 | st
 : string
@@ -9104,7 +9950,7 @@
 : string
 | []
 < row
-: int64 4294967324
+: int64 4294967328
 : string
 | st
 : string
@@ -9319,7 +10165,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967329
 : string
 | st
 : string
@@ -9602,21 +10448,24 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
-| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
-| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
-| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
+| ALTER TABLE st.grow ADD COLUMN body text;
+| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
+| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
 | ALTER INDEX st.child_note RESET (fillfactor);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor='65');
+| ALTER INDEX st.parted_2025_id SET (fillfactor='70');
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -9754,7 +10603,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967320
+: int64 4294967323
 : string
 | st
 : string
@@ -9991,6 +10840,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -10277,6 +11186,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -10522,6 +11449,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -10544,7 +11546,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967326
+: int64 4294967330
 : string
 | st
 : string
@@ -10751,7 +11753,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967325
 : string
 | st
 : string
@@ -10768,7 +11770,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967327
+: int64 4294967331
 : string
 | st
 : string
@@ -10785,7 +11787,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967323
+: int64 4294967326
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967327
 : string
 | st
 : string
@@ -10802,7 +11821,7 @@
 : string
 | []
 < row
-: int64 4294967324
+: int64 4294967328
 : string
 | st
 : string
@@ -11035,7 +12054,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967329
 : string
 | st
 : string
@@ -11330,6 +12349,9 @@
 | CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
 < ok 0 -
@@ -11477,7 +12499,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967328
+: int64 4294967332
 : string
 | st
 : string
@@ -11683,6 +12705,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -11880,6 +12932,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -12075,6 +13136,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -12097,7 +13208,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967329
+: int64 4294967333
 : string
 | st
 : string
@@ -12304,7 +13415,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967330
+: int64 4294967334
 : string
 | st
 : string
@@ -12321,7 +13432,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967331
+: int64 4294967335
+: string
+| st
+: string
+| grow
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967336
 : string
 | st
 : string
@@ -12338,7 +13466,7 @@
 : string
 | []
 < row
-: int64 4294967332
+: int64 4294967337
 : string
 | st
 : string
@@ -12553,7 +13681,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967333
+: int64 4294967338
 : string
 | st
 : string
@@ -12849,6 +13977,9 @@
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 | CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
@@ -13007,7 +14138,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967334
+: int64 4294967339
 : string
 | st
 : string
@@ -13244,6 +14375,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -13530,6 +14721,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -13775,6 +14984,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -13797,7 +15081,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967335
+: int64 4294967340
 : string
 | st
 : string
@@ -14004,7 +15288,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967336
+: int64 4294967341
 : string
 | st
 : string
@@ -14021,7 +15305,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967337
+: int64 4294967342
 : string
 | st
 : string
@@ -14038,7 +15322,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967338
+: int64 4294967343
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967344
 : string
 | st
 : string
@@ -14055,7 +15356,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967345
 : string
 | st
 : string
@@ -14288,7 +15589,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967340
+: int64 4294967346
 : string
 | st
 : string
@@ -14571,16 +15872,19 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
 | ALTER TABLE "st"."child" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."child" SET (fillfactor='70', autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
 | ALTER INDEX st.child_note SET (fillfactor='60');
+| ALTER INDEX st.parted_2025_id RESET (fillfactor);
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -14736,7 +16040,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967334
+: int64 4294967339
 : string
 | st
 : string
@@ -14942,6 +16246,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -15139,6 +16473,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -15334,6 +16677,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -15356,7 +16749,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967341
+: int64 4294967347
 : string
 | st
 : string
@@ -15563,7 +16956,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967336
+: int64 4294967341
 : string
 | st
 : string
@@ -15580,7 +16973,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967338
+: int64 4294967343
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967344
 : string
 | st
 : string
@@ -15597,7 +17007,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967345
 : string
 | st
 : string
@@ -15812,7 +17222,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967340
+: int64 4294967346
 : string
 | st
 : string
@@ -16108,6 +17518,9 @@
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 | CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
@@ -16275,7 +17688,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967342
+: int64 4294967348
 : string
 | st
 : string
@@ -16512,6 +17925,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -16798,6 +18271,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -17043,6 +18534,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -17065,7 +18631,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967343
+: int64 4294967349
 : string
 | st
 : string
@@ -17272,7 +18838,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967344
+: int64 4294967350
 : string
 | st
 : string
@@ -17289,7 +18855,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967345
+: int64 4294967351
 : string
 | st
 : string
@@ -17306,7 +18872,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967346
+: int64 4294967352
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967353
 : string
 | st
 : string
@@ -17323,7 +18906,7 @@
 : string
 | []
 < row
-: int64 4294967347
+: int64 4294967354
 : string
 | st
 : string
@@ -17556,7 +19139,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967355
 : string
 | st
 : string
@@ -17839,16 +19422,19 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
 | ALTER TABLE "st"."child" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."child" SET (fillfactor='70', autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
 | ALTER INDEX st.child_note SET (fillfactor='60');
+| ALTER INDEX st.parted_2025_id RESET (fillfactor);
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -18013,7 +19599,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967342
+: int64 4294967348
 : string
 | st
 : string
@@ -18219,6 +19805,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -18416,6 +20032,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -18611,6 +20236,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -18633,7 +20308,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967349
+: int64 4294967356
 : string
 | st
 : string
@@ -18840,7 +20515,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967344
+: int64 4294967350
 : string
 | st
 : string
@@ -18857,7 +20532,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967346
+: int64 4294967352
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967353
 : string
 | st
 : string
@@ -18874,7 +20566,7 @@
 : string
 | []
 < row
-: int64 4294967347
+: int64 4294967354
 : string
 | st
 : string
@@ -19089,7 +20781,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967355
 : string
 | st
 : string
@@ -19385,6 +21077,9 @@
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 | CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
@@ -19561,7 +21256,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967350
+: int64 4294967357
 : string
 | st
 : string
@@ -19798,6 +21493,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -20084,6 +21839,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -20329,6 +22102,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -20351,7 +22199,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967351
+: int64 4294967358
 : string
 | st
 : string
@@ -20558,7 +22406,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967359
 : string
 | st
 : string
@@ -20575,7 +22423,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967353
+: int64 4294967360
 : string
 | st
 : string
@@ -20592,7 +22440,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967354
+: int64 4294967361
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967362
 : string
 | st
 : string
@@ -20609,7 +22474,7 @@
 : string
 | []
 < row
-: int64 4294967355
+: int64 4294967363
 : string
 | st
 : string
@@ -20842,7 +22707,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967356
+: int64 4294967364
 : string
 | st
 : string
@@ -21125,16 +22990,19 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
 | ALTER TABLE "st"."child" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."child" SET (fillfactor='70', autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
 | ALTER INDEX st.child_note SET (fillfactor='60');
+| ALTER INDEX st.parted_2025_id RESET (fillfactor);
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -21308,7 +23176,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967350
+: int64 4294967357
 : string
 | st
 : string
@@ -21514,6 +23382,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -21711,6 +23609,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -21906,6 +23813,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -21928,7 +23885,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967357
+: int64 4294967365
 : string
 | st
 : string
@@ -22135,7 +24092,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967359
 : string
 | st
 : string
@@ -22152,7 +24109,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967354
+: int64 4294967361
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967362
 : string
 | st
 : string
@@ -22169,7 +24143,7 @@
 : string
 | []
 < row
-: int64 4294967355
+: int64 4294967363
 : string
 | st
 : string
@@ -22384,7 +24358,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967356
+: int64 4294967364
 : string
 | st
 : string
@@ -22680,6 +24654,9 @@
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 | CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
@@ -23059,6 +25036,66 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -23316,6 +25353,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -23556,6 +25611,81 @@
 : string
 | {t}
 : bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
 : null
 : string
 | 0
@@ -23828,6 +25958,23 @@
 : string
 | st
 : string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967302
+: string
+| st
+: string
 | parent
 : int64 8192
 : int64 16384
@@ -23841,7 +25988,7 @@
 : string
 | []
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | st
 : string
@@ -24074,7 +26221,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967303
+: int64 4294967304
 : string
 | st
 : string
@@ -24369,6 +26516,9 @@
 | CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
 < ok 0 -
@@ -24489,7 +26639,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967304
+: int64 4294967305
 : string
 | st
 : string
@@ -24695,6 +26845,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -24892,6 +27072,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -25087,6 +27276,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -25109,7 +27348,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967305
+: int64 4294967306
 : string
 | st
 : string
@@ -25316,7 +27555,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967307
 : string
 | st
 : string
@@ -25333,7 +27572,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967307
+: int64 4294967308
+: string
+| st
+: string
+| grow
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967309
 : string
 | st
 : string
@@ -25350,7 +27606,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | st
 : string
@@ -25565,7 +27821,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | st
 : string
@@ -25848,20 +28104,23 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
-| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
-| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
-| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
+| ALTER TABLE st.grow ADD COLUMN body text;
+| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
+| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
 | ALTER INDEX st.child_note RESET (fillfactor);
+| ALTER INDEX st.parted_2025_id SET (fillfactor='70');
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"();
 | ALTER TABLE "st"."fresh" OWNER TO postgres;
 | CREATE INDEX fresh_body ON st.fresh USING btree (body) WITH (fillfactor='65');
@@ -25984,7 +28243,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967304
+: int64 4294967305
 : string
 | st
 : string
@@ -26221,6 +28480,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -26507,6 +28826,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -26752,6 +29089,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -26774,7 +29186,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | st
 : string
@@ -26981,7 +29393,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967307
 : string
 | st
 : string
@@ -26998,7 +29410,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967311
+: int64 4294967313
 : string
 | st
 : string
@@ -27015,7 +29427,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967307
+: int64 4294967308
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967309
 : string
 | st
 : string
@@ -27032,7 +29461,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | st
 : string
@@ -27265,7 +29694,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | st
 : string
@@ -27560,6 +29989,9 @@
 | CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
 < ok 0 -
@@ -27689,7 +30121,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967312
+: int64 4294967314
 : string
 | st
 : string
@@ -27895,6 +30327,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -28092,6 +30554,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -28287,6 +30758,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -28309,7 +30830,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967315
 : string
 | st
 : string
@@ -28516,7 +31037,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | st
 : string
@@ -28533,7 +31054,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967315
+: int64 4294967317
+: string
+| st
+: string
+| grow
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967318
 : string
 | st
 : string
@@ -28550,7 +31088,7 @@
 : string
 | []
 < row
-: int64 4294967316
+: int64 4294967319
 : string
 | st
 : string
@@ -28765,7 +31303,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967317
+: int64 4294967320
 : string
 | st
 : string
@@ -29048,21 +31586,24 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
-| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
-| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
-| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
+| ALTER TABLE st.grow ADD COLUMN body text;
+| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
+| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
 | ALTER INDEX st.child_note RESET (fillfactor);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor='65');
+| ALTER INDEX st.parted_2025_id SET (fillfactor='70');
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -29191,7 +31732,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967312
+: int64 4294967314
 : string
 | st
 : string
@@ -29428,6 +31969,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -29714,6 +32315,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -29959,6 +32578,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -29981,7 +32675,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967318
+: int64 4294967321
 : string
 | st
 : string
@@ -30188,7 +32882,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | st
 : string
@@ -30205,7 +32899,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967319
+: int64 4294967322
 : string
 | st
 : string
@@ -30222,7 +32916,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967315
+: int64 4294967317
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967318
 : string
 | st
 : string
@@ -30239,7 +32950,7 @@
 : string
 | []
 < row
-: int64 4294967316
+: int64 4294967319
 : string
 | st
 : string
@@ -30472,7 +33183,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967317
+: int64 4294967320
 : string
 | st
 : string
@@ -30767,6 +33478,9 @@
 | CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
 < ok 0 -
@@ -30905,7 +33619,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967320
+: int64 4294967323
 : string
 | st
 : string
@@ -31111,6 +33825,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -31308,6 +34052,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -31503,6 +34256,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -31525,7 +34328,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967321
+: int64 4294967324
 : string
 | st
 : string
@@ -31732,7 +34535,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967325
 : string
 | st
 : string
@@ -31749,7 +34552,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967323
+: int64 4294967326
+: string
+| st
+: string
+| grow
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967327
 : string
 | st
 : string
@@ -31766,7 +34586,7 @@
 : string
 | []
 < row
-: int64 4294967324
+: int64 4294967328
 : string
 | st
 : string
@@ -31981,7 +34801,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967329
 : string
 | st
 : string
@@ -32264,21 +35084,24 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
-| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
-| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
 | CREATE TABLE "st"."fresh" (
 |     "id" integer NOT NULL,
 |     "body" text,
 |     CONSTRAINT "fresh_pkey" PRIMARY KEY ("id") WITH (fillfactor='85') DEFERRABLE
 | ) WITH (fillfactor='75', toast.autovacuum_enabled='false');
-| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | CREATE TABLE "st"."parted_2026" PARTITION OF "st"."parted" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled=off);
+| ALTER TABLE st.grow ADD COLUMN body text;
+| ALTER TABLE "st"."child" RESET (autovacuum_enabled);
+| ALTER TABLE "st"."child" SET (fillfactor='60', toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" SET (toast.autovacuum_enabled='false');
+| ALTER TABLE "st"."parted_2025" RESET (fillfactor);
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor='40') DEFERRABLE;
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey DEFERRABLE INITIALLY DEFERRED;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='50') DEFERRABLE;
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED;
 | ALTER INDEX st.child_note RESET (fillfactor);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor='65');
+| ALTER INDEX st.parted_2025_id SET (fillfactor='70');
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -32416,7 +35239,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967320
+: int64 4294967323
 : string
 | st
 : string
@@ -32653,6 +35476,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -32939,6 +35822,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -33184,6 +36085,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -33206,7 +36182,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967326
+: int64 4294967330
 : string
 | st
 : string
@@ -33413,7 +36389,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967325
 : string
 | st
 : string
@@ -33430,7 +36406,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967327
+: int64 4294967331
 : string
 | st
 : string
@@ -33447,7 +36423,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967323
+: int64 4294967326
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967327
 : string
 | st
 : string
@@ -33464,7 +36457,7 @@
 : string
 | []
 < row
-: int64 4294967324
+: int64 4294967328
 : string
 | st
 : string
@@ -33697,7 +36690,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967329
 : string
 | st
 : string
@@ -33992,6 +36985,9 @@
 | CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 |
 < ok 0 -
@@ -34139,7 +37135,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967328
+: int64 4294967332
 : string
 | st
 : string
@@ -34345,6 +37341,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -34542,6 +37568,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -34737,6 +37772,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -34759,7 +37844,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967329
+: int64 4294967333
 : string
 | st
 : string
@@ -34966,7 +38051,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967330
+: int64 4294967334
 : string
 | st
 : string
@@ -34983,7 +38068,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967331
+: int64 4294967335
+: string
+| st
+: string
+| grow
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967336
 : string
 | st
 : string
@@ -35000,7 +38102,7 @@
 : string
 | []
 < row
-: int64 4294967332
+: int64 4294967337
 : string
 | st
 : string
@@ -35215,7 +38317,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967333
+: int64 4294967338
 : string
 | st
 : string
@@ -35511,6 +38613,9 @@
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 | CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
@@ -35669,7 +38774,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967334
+: int64 4294967339
 : string
 | st
 : string
@@ -35906,6 +39011,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -36192,6 +39357,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -36437,6 +39620,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -36459,7 +39717,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967335
+: int64 4294967340
 : string
 | st
 : string
@@ -36666,7 +39924,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967336
+: int64 4294967341
 : string
 | st
 : string
@@ -36683,7 +39941,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967337
+: int64 4294967342
 : string
 | st
 : string
@@ -36700,7 +39958,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967338
+: int64 4294967343
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967344
 : string
 | st
 : string
@@ -36717,7 +39992,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967345
 : string
 | st
 : string
@@ -36950,7 +40225,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967340
+: int64 4294967346
 : string
 | st
 : string
@@ -37233,16 +40508,19 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
 | ALTER TABLE "st"."child" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."child" SET (fillfactor='70', autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
 | ALTER INDEX st.child_note SET (fillfactor='60');
+| ALTER INDEX st.parted_2025_id RESET (fillfactor);
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -37398,7 +40676,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967334
+: int64 4294967339
 : string
 | st
 : string
@@ -37604,6 +40882,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -37801,6 +41109,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -37996,6 +41313,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -38018,7 +41385,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967341
+: int64 4294967347
 : string
 | st
 : string
@@ -38225,7 +41592,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967336
+: int64 4294967341
 : string
 | st
 : string
@@ -38242,7 +41609,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967338
+: int64 4294967343
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967344
 : string
 | st
 : string
@@ -38259,7 +41643,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967345
 : string
 | st
 : string
@@ -38474,7 +41858,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967340
+: int64 4294967346
 : string
 | st
 : string
@@ -38770,6 +42154,9 @@
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 | CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
@@ -38937,7 +42324,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967342
+: int64 4294967348
 : string
 | st
 : string
@@ -39174,6 +42561,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -39460,6 +42907,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -39705,6 +43170,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -39727,7 +43267,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967343
+: int64 4294967349
 : string
 | st
 : string
@@ -39934,7 +43474,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967344
+: int64 4294967350
 : string
 | st
 : string
@@ -39951,7 +43491,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967345
+: int64 4294967351
 : string
 | st
 : string
@@ -39968,7 +43508,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967346
+: int64 4294967352
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967353
 : string
 | st
 : string
@@ -39985,7 +43542,7 @@
 : string
 | []
 < row
-: int64 4294967347
+: int64 4294967354
 : string
 | st
 : string
@@ -40218,7 +43775,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967355
 : string
 | st
 : string
@@ -40501,16 +44058,19 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
 | ALTER TABLE "st"."child" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."child" SET (fillfactor='70', autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
 | ALTER INDEX st.child_note SET (fillfactor='60');
+| ALTER INDEX st.parted_2025_id RESET (fillfactor);
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -40675,7 +44235,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967342
+: int64 4294967348
 : string
 | st
 : string
@@ -40881,6 +44441,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -41078,6 +44668,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -41273,6 +44872,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -41295,7 +44944,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967349
+: int64 4294967356
 : string
 | st
 : string
@@ -41502,7 +45151,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967344
+: int64 4294967350
 : string
 | st
 : string
@@ -41519,7 +45168,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967346
+: int64 4294967352
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967353
 : string
 | st
 : string
@@ -41536,7 +45202,7 @@
 : string
 | []
 < row
-: int64 4294967347
+: int64 4294967354
 : string
 | st
 : string
@@ -41751,7 +45417,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967355
 : string
 | st
 : string
@@ -42047,6 +45713,9 @@
 | CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
 | CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
 | CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+| CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
+| CREATE INDEX parted_id ON st.parted (id);
+| CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
 | CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 | CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 | CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
@@ -42223,7 +45892,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967350
+: int64 4294967357
 : string
 | st
 : string
@@ -42460,6 +46129,66 @@
 | st
 : string
 | fresh
+: string
+| body
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
+| grow
 : string
 | body
 : string
@@ -42746,6 +46475,24 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
+< row
+: string
+| st
+: string
+| parted_2026_id_idx
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -42991,6 +46738,81 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id) WITH (fillfactor='70')
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2026
+: string
+| parted_2026_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2026_id_idx ON st.parted_2026 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -43013,7 +46835,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967351
+: int64 4294967358
 : string
 | st
 : string
@@ -43220,7 +47042,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967359
 : string
 | st
 : string
@@ -43237,7 +47059,7 @@
 : string
 | ["fillfactor=60","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967353
+: int64 4294967360
 : string
 | st
 : string
@@ -43254,7 +47076,24 @@
 : string
 | ["fillfactor=75","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967354
+: int64 4294967361
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| ["toast.autovacuum_enabled=false"]
+< row
+: int64 4294967362
 : string
 | st
 : string
@@ -43271,7 +47110,7 @@
 : string
 | []
 < row
-: int64 4294967355
+: int64 4294967363
 : string
 | st
 : string
@@ -43504,7 +47343,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967356
+: int64 4294967364
 : string
 | st
 : string
@@ -43787,16 +47626,19 @@
 | ALTER TABLE st.child DROP CONSTRAINT child_no_overlap;
 | ALTER TABLE st.child DROP CONSTRAINT child_pkey;
 | ALTER TABLE st.parent DROP CONSTRAINT parent_code_key;
+| ALTER TABLE st.grow DROP COLUMN body;
 | DROP TABLE "st"."fresh" CASCADE;
 | DROP TABLE "st"."parted_2026" CASCADE;
 | ALTER TABLE "st"."child" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."child" SET (fillfactor='70', autovacuum_enabled='false');
+| ALTER TABLE "st"."grow" RESET (toast.autovacuum_enabled);
 | ALTER TABLE "st"."parted_2025" SET (fillfactor='90');
 | ALTER TABLE st.child ADD CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&);
 | ALTER TABLE "st"."child" ALTER CONSTRAINT child_parent_id_fkey NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE st.child ADD CONSTRAINT child_pkey PRIMARY KEY (id) WITH (fillfactor='80');
 | ALTER TABLE st.parent ADD CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor='70');
 | ALTER INDEX st.child_note SET (fillfactor='60');
+| ALTER INDEX st.parted_2025_id RESET (fillfactor);
 | CREATE CONSTRAINT TRIGGER "child_check" AFTER INSERT ON "st"."child" FOR EACH ROW EXECUTE FUNCTION "st"."noop"()
 < ok 0 -
 > query
@@ -43970,7 +47812,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967350
+: int64 4294967357
 : string
 | st
 : string
@@ -44176,6 +48018,36 @@
 : string
 | st
 : string
+| grow
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
+| st
+: string
 | parent
 : string
 | id
@@ -44373,6 +48245,15 @@
 < column "relname" "NAME"
 < column "nspname" "NAME"
 < column "relname" "NAME"
+< row
+: string
+| st
+: string
+| parted_2025_id
+: string
+| st
+: string
+| parted_id
 > query
 |
 | SELECT 
@@ -44568,6 +48449,56 @@
 | 0
 : bool false
 : bool false
+< row
+: string
+| st
+: string
+| parted
+: string
+| parted_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_id ON ONLY st.parted USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| st
+: string
+| parted_2025
+: string
+| parted_2025_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX parted_2025_id ON st.parted_2025 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -44590,7 +48521,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967357
+: int64 4294967365
 : string
 | st
 : string
@@ -44797,7 +48728,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967352
+: int64 4294967359
 : string
 | st
 : string
@@ -44814,7 +48745,24 @@
 : string
 | ["fillfactor=70","autovacuum_enabled=false"]
 < row
-: int64 4294967354
+: int64 4294967361
+: string
+| st
+: string
+| grow
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967362
 : string
 | st
 : string
@@ -44831,7 +48779,7 @@
 : string
 | []
 < row
-: int64 4294967355
+: int64 4294967363
 : string
 | st
 : string
@@ -45046,7 +48994,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967356
+: int64 4294967364
 : string
 | st
 : string

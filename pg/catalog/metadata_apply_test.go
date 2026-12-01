@@ -2933,3 +2933,61 @@ func TestWalkThroughRenamesPolicyColumns(t *testing.T) {
 	require.Equal(t, "(new_id > 0)", policies[0].UsingExpression)
 	require.Equal(t, "it's mine", policies[0].Comment)
 }
+
+func TestWalkThroughAppliesStorageAndDeferral(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "s",
+		Tables: []*metadatapb.TableMetadata{{
+			Name: "t",
+			Columns: []*metadatapb.ColumnMetadata{
+				{Name: "id", Position: 1, Type: "integer"},
+				{Name: "body", Position: 2, Type: "text", Nullable: true},
+				{Name: "r", Position: 3, Type: "int4range", Nullable: true},
+			},
+			Indexes: []*metadatapb.IndexMetadata{
+				{Name: "t_pkey", Type: "btree", Expressions: []string{"id"}, Unique: true, Primary: true, IsConstraint: true, Definition: "CREATE UNIQUE INDEX t_pkey ON s.t USING btree (id);"},
+				{Name: "ex", Type: "gist", Expressions: []string{"r"}, IsConstraint: true, Definition: "CREATE INDEX ex ON s.t USING gist (r);"},
+			},
+			ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{{Name: "ex", Expression: "EXCLUDE USING gist (r WITH &&)"}},
+		}},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`
+		ALTER INDEX s.ex SET (fillfactor = 50);
+		ALTER TABLE s.t SET (fillfactor = 70, toast.autovacuum_enabled = off);
+		ALTER TABLE s.t ADD CONSTRAINT t_body_key UNIQUE (body) WITH (fillfactor = 80) DEFERRABLE INITIALLY DEFERRED;
+		CREATE TABLE s.c (tid int REFERENCES s.t DEFERRABLE);
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	var table, child *metadatapb.TableMetadata
+	for _, tbl := range applied.Schemas[0].Tables {
+		switch tbl.Name {
+		case "t":
+			table = tbl
+		case "c":
+			child = tbl
+		}
+	}
+	require.Equal(t, []string{"fillfactor=70", "toast.autovacuum_enabled=off"}, table.StorageParameters)
+	require.Equal(t, "EXCLUDE USING gist (r WITH &&) WITH (fillfactor='50')", table.ExcludeConstraints[0].Expression)
+	key := table.Indexes[len(table.Indexes)-1]
+	require.Equal(t, "t_body_key", key.Name)
+	require.True(t, key.Deferrable)
+	require.True(t, key.InitiallyDeferred)
+	require.True(t, child.ForeignKeys[0].Deferrable)
+	require.False(t, child.ForeignKeys[0].InitiallyDeferred)
+
+	// The applied metadata loads back to the catalog the walk-through ended with.
+	reloaded := New()
+	_, err = reloaded.LoadMetadata(context.Background(), applied, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	require.True(t, Diff(after, reloaded).IsEmpty(), "%+v", Diff(after, reloaded))
+}
