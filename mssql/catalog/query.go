@@ -57,7 +57,7 @@ type qcol struct {
 	name     string
 	typ      qtype
 	identity bool
-	guid     bool // uniqueidentifier, the type a ROWGUIDCOL column has
+	rowguid  bool // the table's ROWGUIDCOL, which $ROWGUID names
 	hidden   bool // HIDDEN: named, but not in *
 	// noInsert is a column an INSERT without a column list does not fill:
 	// computed, rowversion, or a system-versioned table's period column.
@@ -88,12 +88,11 @@ func (r *qrel) col(name string) *qcol {
 	return nil
 }
 
-// rowguidCol is the column $ROWGUID may name. The catalog does not record
-// ROWGUIDCOL, so it is the relation's first uniqueidentifier column, the only
-// type the property takes; with none, $ROWGUID names nothing.
+// rowguidCol is the column $ROWGUID names; with no ROWGUIDCOL, it names
+// nothing.
 func (r *qrel) rowguidCol() *qcol {
 	for i := range r.cols {
-		if r.cols[i].guid {
+		if r.cols[i].rowguid {
 			return &r.cols[i]
 		}
 	}
@@ -880,19 +879,21 @@ func (b *binder) resultName(e ast.ExprNode, sc *qscope) string {
 	case *ast.ParenExpr:
 		return b.resultName(v.Expr, sc)
 	case *ast.ColumnRef:
-		switch strings.ToUpper(v.Column) {
-		case "$IDENTITY", "IDENTITYCOL":
-			if !b.pseudoColumn(v) {
-				return v.Column
-			}
-			if bound, ok := b.bound[v]; ok && bound.rel != nil {
-				if c := bound.rel.identityCol(); c != nil {
-					return c.name
-				}
-			}
+		if !b.pseudoColumn(v) {
+			return v.Column
+		}
+		bound, ok := b.bound[v]
+		if !ok || bound.rel == nil {
 			return ""
 		}
-		return v.Column
+		c := bound.rel.rowguidCol()
+		if up := strings.ToUpper(v.Column); up == "$IDENTITY" || up == "IDENTITYCOL" {
+			c = bound.rel.identityCol()
+		}
+		if c == nil {
+			return ""
+		}
+		return c.name
 	}
 	return ""
 }
@@ -1555,7 +1556,7 @@ func tableColumns(t *metadata.TableMetadata) []qcol {
 			name:     c.Name,
 			typ:      typeClass(c.Type),
 			identity: c.IsIdentity,
-			guid:     strings.HasPrefix(base, "uniqueidentifier"),
+			rowguid:  c.IsRowguidcol,
 			noInsert: isComputedColumnType(c.Type) || strings.HasPrefix(base, "timestamp") || strings.HasPrefix(base, "rowversion"),
 		})
 	}
