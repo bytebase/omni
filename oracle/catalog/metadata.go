@@ -3250,6 +3250,12 @@ func (e *oracleMetadataExtractor) extractCreateSequence(n *ast.CreateSequenceStm
 		sequence.CacheSize = "0"
 	}
 	sequence.Cycle = n.Cycle
+	sequence.Order = n.Order
+	sequence.Keep = n.Keep
+	sequence.Scale = n.Scale
+	sequence.Sharded = n.Shard
+	sequence.Extend = (n.Scale || n.Shard) && (n.ScaleExtend || n.ShardExtend)
+	sequence.Session = n.Session
 	e.sequences[sequenceName] = sequence
 	e.sequenceCurrent[sequenceName] = e.sequenceInitialCurrent(inc, startVal, minVal, maxVal, hasStart, hasMin, hasMax)
 }
@@ -3346,6 +3352,7 @@ func (e *oracleMetadataExtractor) extractAlterSequence(n *ast.AlterSequenceStmt)
 	case n.NoCycle:
 		sequence.Cycle = false
 	}
+	applySequenceFlags(sequence, n)
 	if n.RestartWith != nil {
 		sequence.Start = e.nodeText(n.RestartWith)
 		if restartVal, ok := parseSignedBigInt(sequence.Start); ok {
@@ -3353,6 +3360,31 @@ func (e *oracleMetadataExtractor) extractAlterSequence(n *ast.AlterSequenceStmt)
 		}
 	} else if n.Restart {
 		e.sequenceCurrent[name] = e.sequenceInitialCurrent(inc, nil, minVal, maxVal, false, hasMin, hasMax)
+	}
+}
+
+// applySequenceFlags applies an ALTER SEQUENCE's ORDER, KEEP, SCALE, SHARD
+// and SESSION clauses. A SCALE or SHARD clause without EXTEND is NOEXTEND, and
+// EXTEND goes once neither is left.
+func applySequenceFlags(sequence *metadatapb.SequenceMetadata, n *ast.AlterSequenceStmt) {
+	set := func(target *bool, on, off bool) {
+		switch {
+		case on:
+			*target = true
+		case off:
+			*target = false
+		}
+	}
+	set(&sequence.Order, n.Order, n.NoOrder)
+	set(&sequence.Keep, n.Keep, n.NoKeep)
+	set(&sequence.Scale, n.Scale, n.NoScale)
+	set(&sequence.Sharded, n.Shard, n.NoShard)
+	set(&sequence.Session, n.Session, n.Global)
+	if n.Scale || n.Shard {
+		sequence.Extend = n.ScaleExtend || n.ShardExtend
+	}
+	if !sequence.Scale && !sequence.Sharded {
+		sequence.Extend = false
 	}
 }
 

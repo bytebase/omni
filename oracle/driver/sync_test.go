@@ -13,10 +13,13 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
+	"github.com/bytebase/omni/oracle/catalog"
 	"github.com/bytebase/omni/oracle/internal/testcontainer"
 	oracleparser "github.com/bytebase/omni/oracle/parser"
 )
@@ -834,6 +837,64 @@ END;
 	// last_value and the DDL say.
 	if ddl := selectOne(t, d.db, `SELECT TO_CHAR(DBMS_METADATA.GET_DDL('SEQUENCE', 'UP_SEQ', 'OMNI_APP')) FROM DUAL`); !strings.Contains(ddl, "START WITH 200") {
 		t.Errorf("the sequence's DDL = %q, want it to say START WITH 200", ddl)
+	}
+}
+
+// TestSequenceOptionsMigrate syncs sequences, turns their ORDER, KEEP, SCALE,
+// EXTEND and SESSION options on or off in the snapshot, applies the migration
+// the catalog plans, and requires the resynced sequences to be the edited ones
+// with nothing left to migrate.
+func TestSequenceOptionsMigrate(t *testing.T) {
+	d := openTestDriver(t)
+	execCorpus(t, d.db, `
+CREATE USER OMNI_APP NO AUTHENTICATION QUOTA UNLIMITED ON USERS;
+GRANT CREATE SESSION, CREATE SEQUENCE TO OMNI_APP;
+CREATE SEQUENCE OMNI_APP.PLAIN_SEQ;
+CREATE SEQUENCE OMNI_APP.FLAG_SEQ ORDER KEEP SCALE EXTEND SESSION;
+CREATE SEQUENCE OMNI_APP.EXTEND_SEQ SCALE EXTEND;
+CREATE SEQUENCE OMNI_APP.NOEXTEND_SEQ SCALE;
+`)
+	ctx := context.Background()
+	source, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := proto.CloneOf(source)
+	for _, seq := range onlySchema(t, target).Sequences {
+		switch seq.Name {
+		case "PLAIN_SEQ":
+			seq.Order, seq.Keep, seq.Scale, seq.Extend, seq.Session = true, true, true, true, true
+		case "FLAG_SEQ":
+			seq.Order, seq.Keep, seq.Scale, seq.Extend, seq.Session = false, false, false, false, false
+		case "EXTEND_SEQ":
+			seq.Extend = false
+		case "NOEXTEND_SEQ":
+			seq.Extend = true
+		}
+	}
+	migrate := func(from *metadatapb.DatabaseSchemaMetadata) string {
+		t.Helper()
+		migration, err := catalog.Engine.MetadataMigration(ctx, analysis.MetadataMigrationRequest{
+			From: &analysis.Database{Name: testSchema, Metadata: from},
+			To:   &analysis.Database{Name: testSchema, Metadata: target},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return migration
+	}
+	migration := migrate(source)
+	execCorpus(t, d.db, "ALTER SESSION SET CURRENT_SCHEMA = OMNI_APP;\n"+migration)
+
+	resynced, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(onlySchema(t, target).Sequences, onlySchema(t, resynced).Sequences, protocmp.Transform()); diff != "" {
+		t.Errorf("resynced sequences after\n%s\n(-want +got):\n%s", migration, diff)
+	}
+	if again := migrate(resynced); again != "" {
+		t.Errorf("the resynced schema still migrates:\n%s", again)
 	}
 }
 

@@ -25,8 +25,9 @@ replay tests exercise.
   extractor rebuilt these from the AST and lost both
   (`STATUSIN('A','B')` instead of `STATUS IN ('A', 'B')`), which broke a
   definition's round trip.
-- `CREATE SEQUENCE` records `MINVALUE`, `MAXVALUE`, `CACHE` and `CYCLE` as well
-  as `START WITH` and `INCREMENT BY`. The Bytebase extractor dropped the rest,
+- `CREATE SEQUENCE` records `MINVALUE`, `MAXVALUE`, `CACHE`, `CYCLE`, `ORDER`,
+  `KEEP`, `SCALE`/`EXTEND`, `SESSION` and `SHARD` as well as `START WITH` and
+  `INCREMENT BY`. The Bytebase extractor dropped the rest,
   so a deparse could not restore them. A changed sequence renders
   `ALTER SEQUENCE` instead of being silently skipped.
 - `NVARCHAR2` and `NCHAR` keep the character length they declare. The Bytebase
@@ -294,7 +295,8 @@ replay tests exercise.
 It restores, from a synced snapshot:
 
 - Sequences, with `START WITH`, `INCREMENT BY`, `MINVALUE`, `MAXVALUE`,
-  `CACHE` and `CYCLE`, created before the tables whose defaults call them.
+  `CACHE`, `CYCLE`, `ORDER`, `KEEP`, `SCALE`/`EXTEND`, `SESSION` and `SHARD`,
+  created before the tables whose defaults call them.
   Oracle's dictionary does not carry the declared `START WITH`;
   `oracle/driver`'s sync reads every other option, so a dump of its snapshot
   restarts a sequence at its minimum value.

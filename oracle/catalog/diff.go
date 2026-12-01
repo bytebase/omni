@@ -1034,6 +1034,12 @@ func sequenceEqual(a, b *metadatapb.SequenceMetadata) bool {
 		a.GetIncrement() == b.GetIncrement() &&
 		a.GetCycle() == b.GetCycle() &&
 		a.GetCacheSize() == b.GetCacheSize() &&
+		a.GetOrder() == b.GetOrder() &&
+		a.GetKeep() == b.GetKeep() &&
+		a.GetScale() == b.GetScale() &&
+		a.GetExtend() == b.GetExtend() &&
+		a.GetSession() == b.GetSession() &&
+		a.GetSharded() == b.GetSharded() &&
 		a.GetOwnerTable() == b.GetOwnerTable() &&
 		a.GetOwnerColumn() == b.GetOwnerColumn() &&
 		a.GetComment() == b.GetComment()

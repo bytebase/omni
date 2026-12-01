@@ -154,6 +154,75 @@ func sequenceOptionChanges(oldSeq, newSeq *metadatapb.SequenceMetadata, moved bo
 	return clauses
 }
 
+// sequenceFlagClauses states a sequence's ORDER, KEEP, SCALE, SHARD and
+// SESSION options. Each is written only where it is on, so a release that
+// lacks the option, whose sync never sets it, is never sent it. One EXTEND
+// modifier applies to both SCALE and SHARD.
+func sequenceFlagClauses(seq *metadatapb.SequenceMetadata) []string {
+	var clauses []string
+	if seq.GetOrder() {
+		clauses = append(clauses, "ORDER")
+	}
+	if seq.GetKeep() {
+		clauses = append(clauses, "KEEP")
+	}
+	if seq.GetScale() {
+		clauses = append(clauses, "SCALE")
+	}
+	if seq.GetSharded() {
+		clauses = append(clauses, "SHARD")
+	}
+	if seq.GetExtend() && (seq.GetScale() || seq.GetSharded()) {
+		clauses = append(clauses, "EXTEND")
+	}
+	if seq.GetSession() {
+		clauses = append(clauses, "SESSION")
+	}
+	return clauses
+}
+
+// sequenceFlagChanges returns the clauses that turn oldSeq's ORDER, KEEP,
+// SCALE, SHARD and SESSION options into newSeq's.
+func sequenceFlagChanges(oldSeq, newSeq *metadatapb.SequenceMetadata) []string {
+	var clauses []string
+	toggle := func(was, is bool, on, off string) {
+		switch {
+		case is && !was:
+			clauses = append(clauses, on)
+		case was && !is:
+			clauses = append(clauses, off)
+		}
+	}
+	toggle(oldSeq.GetOrder(), newSeq.GetOrder(), "ORDER", "NOORDER")
+	toggle(oldSeq.GetKeep(), newSeq.GetKeep(), "KEEP", "NOKEEP")
+	if oldSeq.GetScale() && !newSeq.GetScale() {
+		clauses = append(clauses, "NOSCALE")
+	}
+	if oldSeq.GetSharded() && !newSeq.GetSharded() {
+		clauses = append(clauses, "NOSHARD")
+	}
+	// EXTEND is stated through a SCALE or SHARD clause, so a changed EXTEND
+	// restates the one that stays on.
+	extendChanged := oldSeq.GetExtend() != newSeq.GetExtend()
+	scale := newSeq.GetScale() && (!oldSeq.GetScale() || extendChanged)
+	shard := newSeq.GetSharded() && (!oldSeq.GetSharded() || extendChanged)
+	if scale {
+		clauses = append(clauses, "SCALE")
+	}
+	if shard {
+		clauses = append(clauses, "SHARD")
+	}
+	if scale || shard {
+		if newSeq.GetExtend() {
+			clauses = append(clauses, "EXTEND")
+		} else {
+			clauses = append(clauses, "NOEXTEND")
+		}
+	}
+	toggle(oldSeq.GetSession(), newSeq.GetSession(), "SESSION", "GLOBAL")
+	return clauses
+}
+
 func boundClause(keyword, value string) string {
 	if value == "" {
 		return "NO" + keyword

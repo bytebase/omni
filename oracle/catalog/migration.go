@@ -2722,6 +2722,9 @@ func writeMigrationCreateSequence(out *strings.Builder, schema string, seq *meta
 	if seq.Cycle {
 		_, _ = out.WriteString(` CYCLE`)
 	}
+	for _, clause := range sequenceFlagClauses(seq) {
+		_, _ = out.WriteString(" " + clause)
+	}
 
 	_, _ = out.WriteString(`;`)
 	_, _ = out.WriteString("\n")
@@ -3721,6 +3724,7 @@ func writeMigrationAlterSequence(out *strings.Builder, schema string, oldSeq, ne
 			clauses = append(clauses, "NOCYCLE")
 		}
 	}
+	clauses = append(clauses, sequenceFlagChanges(oldSeq, newSeq)...)
 	if shift.restart != nil {
 		clauses = append(clauses, "RESTART START WITH "+shift.restart.String())
 	}

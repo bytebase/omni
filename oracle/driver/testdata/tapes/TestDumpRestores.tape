@@ -33,6 +33,14 @@
 < ok 0 0
 > exec
 |
+| CREATE SEQUENCE FLAG_SEQ ORDER KEEP SCALE EXTEND SESSION
+< ok 0 0
+> exec
+|
+| CREATE SEQUENCE SCALE_SEQ SCALE NOEXTEND
+< ok 0 0
+> exec
+|
 |
 | CREATE TABLE TYPES (
 |   ID NUMBER(10) NOT NULL,
@@ -3315,6 +3323,33 @@
 < column "SHARDED_FLAG" "NCHAR" "string"
 < row
 : string
+| FLAG_SEQ
+: string
+| 1
+: string
+| 9999999999999999999999999999
+: string
+| 1
+: string
+| N
+: string
+| Y
+: string
+| 20
+: string
+| 1
+: string
+| Y
+: string
+| Y
+: string
+| Y
+: string
+| Y
+: string
+| N
+< row
+: string
 | ISEQ$$_9000001
 : string
 | 1
@@ -3442,6 +3477,33 @@
 | N
 : string
 | N
+: string
+| N
+: string
+| N
+: string
+| N
+< row
+: string
+| SCALE_SEQ
+: string
+| 1
+: string
+| 9999999999999999999999999999
+: string
+| 1
+: string
+| N
+: string
+| N
+: string
+| 20
+: string
+| 1
+: string
+| N
+: string
+| Y
 : string
 | N
 : string
@@ -66939,12 +67001,22 @@
 | ALTER SESSION SET CURRENT_SCHEMA = OMNI_DUMP
 < ok 0 0
 > exec
+| CREATE SEQUENCE "FLAG_SEQ" MAXVALUE 9999999999999999999999999999 MINVALUE 1 CACHE 20 ORDER KEEP SCALE EXTEND SESSION
+< ok 0 0
+> exec
+|
+|
 | CREATE SEQUENCE "OPTION_SEQ" INCREMENT BY 2 MAXVALUE 100000 MINVALUE 1 CACHE 20
 < ok 0 0
 > exec
 |
 |
 | CREATE SEQUENCE "PLAIN_SEQ" MAXVALUE 9999999999999999999999999999 MINVALUE 1 CACHE 20
+< ok 0 0
+> exec
+|
+|
+| CREATE SEQUENCE "SCALE_SEQ" MAXVALUE 9999999999999999999999999999 MINVALUE 1 CACHE 20 SCALE
 < ok 0 0
 > exec
 |
@@ -70257,6 +70329,33 @@
 < column "SHARDED_FLAG" "NCHAR" "string"
 < row
 : string
+| FLAG_SEQ
+: string
+| 1
+: string
+| 9999999999999999999999999999
+: string
+| 1
+: string
+| N
+: string
+| Y
+: string
+| 20
+: string
+| 1
+: string
+| Y
+: string
+| Y
+: string
+| Y
+: string
+| Y
+: string
+| N
+< row
+: string
 | ISEQ$$_9000024
 : string
 | 1
@@ -70384,6 +70483,33 @@
 | N
 : string
 | N
+: string
+| N
+: string
+| N
+: string
+| N
+< row
+: string
+| SCALE_SEQ
+: string
+| 1
+: string
+| 9999999999999999999999999999
+: string
+| 1
+: string
+| N
+: string
+| N
+: string
+| 20
+: string
+| 1
+: string
+| N
+: string
+| Y
 : string
 | N
 : string
