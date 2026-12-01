@@ -78,8 +78,8 @@ queries that hold the text.
   a column); Cloud Spanner runs the first two. omni returns a span for each;
   the rows keep the emulator's refusal.
 - Lineage is unstated throughout, so the suite holds only its arity. A column
-  read through a view names the view's column, not the columns the view
-  reads.
+  read through a view names the view's column and, through nested views, the
+  columns its definition reads (`query_span_view_test.go`).
 
 ## query-span/spanner.yaml
 
