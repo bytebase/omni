@@ -100,6 +100,16 @@ func IsReservedKeyword(word string) bool {
 	return isOracleSQLReservedKeyword(Token{Type: tok, Str: strings.ToUpper(word)})
 }
 
+// IsLiteralTokenType reports whether a token type is a string or number literal.
+func IsLiteralTokenType(typ int) bool {
+	switch typ {
+	case tokICONST, tokFCONST, tokSCONST, tokNCHARLIT:
+		return true
+	default:
+		return false
+	}
+}
+
 // Tokenize runs the Oracle lexer and returns all non-EOF tokens.
 func Tokenize(sql string) []Token {
 	// Completion sees every branch of a conditional compilation directive:

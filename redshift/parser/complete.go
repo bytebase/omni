@@ -67,6 +67,17 @@ func IsIdentifierTokenType(tokenType int) bool {
 	return false
 }
 
+// IsLiteralTokenType reports whether a token type is a string, number, bit, or
+// hexadecimal literal.
+func IsLiteralTokenType(tokenType int) bool {
+	switch tokenType {
+	case ICONST, FCONST, SCONST, BCONST, XCONST:
+		return true
+	default:
+		return false
+	}
+}
+
 // RuleCandidate represents a grammar rule that is a completion candidate.
 type RuleCandidate struct {
 	Rule string

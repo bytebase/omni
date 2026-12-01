@@ -200,7 +200,7 @@ func TestEngineExtractChangesInTheDefaultDatabase(t *testing.T) {
 	}
 	want := &analysis.Changes{
 		Resources:     []analysis.ChangedResource{{Database: "db", Table: "t"}, {Database: "other", Table: "t1"}},
-		DMLStatements: []analysis.DMLStatement{{Text: "UPDATE other.t1 SET a = 1", Shape: "UPDATE other.t1 SET a=?"}},
+		DMLStatements: []analysis.DMLStatement{{Text: "UPDATE other.t1 SET a = 1", Shape: "UPDATE other . t1 SET a = ?"}},
 		DMLCount:      1,
 		InsertCount:   2,
 	}

@@ -354,7 +354,7 @@ func TestEngineExtractChangesResolveInTheDefaultDatabaseAndSchema(t *testing.T) 
 	if !reflect.DeepEqual(changes.Resources, want) || changes.DMLCount != 1 || changes.InsertCount != 2 {
 		t.Fatalf("changes = %+v", changes)
 	}
-	if !reflect.DeepEqual(changes.DMLStatements, []analysis.DMLStatement{{Text: "UPDATE t SET a = 1;", Shape: "UPDATE t SET a=?;"}}) {
+	if !reflect.DeepEqual(changes.DMLStatements, []analysis.DMLStatement{{Text: "UPDATE t SET a = 1;", Shape: "UPDATE t SET a = ? ;"}}) {
 		t.Fatalf("DML statements = %+v", changes.DMLStatements)
 	}
 }

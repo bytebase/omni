@@ -1422,6 +1422,17 @@ func IsReserved(kind TokenKind) bool {
 	return kind >= 700 && !nonReservedKeywords[kind]
 }
 
+// IsLiteralTokenType reports whether a token kind is a string, number, bit, or
+// hexadecimal literal.
+func IsLiteralTokenType(kind TokenKind) bool {
+	switch kind {
+	case tokInt, tokFloat, tokString, tokHexLiteral, tokBitLiteral:
+		return true
+	default:
+		return false
+	}
+}
+
 // KeywordToken returns the keyword TokenKind for a name, or (0, false)
 // if name is not a keyword. Lookup is case-insensitive.
 func KeywordToken(name string) (TokenKind, bool) {

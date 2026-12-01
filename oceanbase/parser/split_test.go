@@ -171,6 +171,11 @@ func TestSplitQuotingAndComments(t *testing.T) {
 			want: []string{"SELECT 1 -- ;\n", " SELECT 2"},
 		},
 		{
+			name: "line comments end at a carriage return",
+			sql:  "SELECT 1 -- c\r; SELECT 2 # c\r; SELECT 3;",
+			want: []string{"SELECT 1 -- c\r", " SELECT 2 # c\r", " SELECT 3"},
+		},
+		{
 			name: "semicolon in hash comment",
 			sql:  "SELECT 1 # ;\n; SELECT 2;",
 			want: []string{"SELECT 1 # ;\n", " SELECT 2"},

@@ -58,7 +58,7 @@ func retriesAsSQL(stmt string) bool {
 		case isPLSpace(c):
 			i++
 		case c == '#' || c == '-' && i+1 < len(stmt) && stmt[i+1] == '-':
-			for i < len(stmt) && stmt[i] != '\n' {
+			for i < len(stmt) && stmt[i] != '\n' && stmt[i] != '\r' {
 				i++
 			}
 		case c == '/' && i+1 < len(stmt) && stmt[i+1] == '*':

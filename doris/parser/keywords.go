@@ -1433,6 +1433,17 @@ func IsReserved(kind TokenKind) bool {
 	return kind >= 700 && !nonReservedKeywords[kind]
 }
 
+// IsLiteralTokenType reports whether a token kind is a string, number, bit, or
+// hexadecimal literal.
+func IsLiteralTokenType(kind TokenKind) bool {
+	switch kind {
+	case tokInt, tokFloat, tokString, tokHexLiteral, tokBitLiteral:
+		return true
+	default:
+		return false
+	}
+}
+
 // tokenNames maps a TokenKind to its display name. It is built at package
 // init and only read afterwards, so concurrent callers of TokenName need no
 // locking.

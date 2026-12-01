@@ -226,6 +226,12 @@ func IsIdentTokenType(typ int) bool {
 	return typ == tokIDENT || typ >= 700
 }
 
+// IsLiteralTokenType reports whether a token type is a string, number, bit, or
+// hexadecimal literal.
+func IsLiteralTokenType(typ int) bool {
+	return typ >= tokICONST && typ <= tokXCONST
+}
+
 // IsStringTokenType reports whether a token type is a string literal.
 func IsStringTokenType(typ int) bool {
 	return typ == tokSCONST

@@ -1973,6 +1973,12 @@ func NewLexerWithOffset(input string, baseOffset int) *Lexer {
 	return &Lexer{input: input, baseOffset: baseOffset}
 }
 
+// Failed reports whether the lexer met text it cannot lex, such as a string or
+// comment that never closes.
+func (l *Lexer) Failed() bool {
+	return l.hasErr || l.execUnclosed
+}
+
 // NextToken returns the next token from the input.
 func (l *Lexer) NextToken() Token {
 	tok := l.nextToken()

@@ -135,7 +135,7 @@ func skipTrivia(sql string, start, end int) int {
 		case isSpace(sql[i]):
 			i++
 		case sql[i] == '#', strings.HasPrefix(sql[i:end], "-- "), strings.HasPrefix(sql[i:end], "--\t"), strings.HasPrefix(sql[i:end], "--\n"), strings.HasPrefix(sql[i:end], "--\r"):
-			for i < end && sql[i] != '\n' {
+			for i < end && sql[i] != '\n' && sql[i] != '\r' {
 				i++
 			}
 		case strings.HasPrefix(sql[i:end], "/*") && !strings.HasPrefix(sql[i:end], "/*!"):

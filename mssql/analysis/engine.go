@@ -248,7 +248,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 func appendChanges(changes *analysis.Changes, statement StatementChanges) {
 	changes.Resources = append(changes.Resources, statement.Resources...)
 	for _, text := range statement.DMLStatements {
-		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: analysis.StatementShape(text, false)})
+		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: statementShape(text)})
 	}
 	changes.DMLCount += statement.DMLCount
 	changes.InsertCount += statement.InsertCount

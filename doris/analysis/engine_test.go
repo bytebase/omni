@@ -186,7 +186,7 @@ func TestEngineExtractChangesResolveInTheDefaultDatabaseAndDropTableIDs(t *testi
 			{Database: "other", Table: "t1"},
 			{Database: "v2", DatabaseOnly: true},
 		},
-		DMLStatements: []analysis.DMLStatement{{Text: "UPDATE other.t1 SET a = 1;", Shape: "UPDATE other.t1 SET a=?;"}, {Text: "INSERT INTO DORIS_INTERNAL_TABLE_ID(7) SELECT 1;", Shape: "INSERT INTO DORIS_INTERNAL_TABLE_ID(?)SELECT ?;"}},
+		DMLStatements: []analysis.DMLStatement{{Text: "UPDATE other.t1 SET a = 1;", Shape: "UPDATE other . t1 SET a = ? ;"}, {Text: "INSERT INTO DORIS_INTERNAL_TABLE_ID(7) SELECT 1;", Shape: "INSERT INTO DORIS_INTERNAL_TABLE_ID ( ? ) SELECT ? ;"}},
 		DMLCount:      2,
 		InsertCount:   2,
 	}
