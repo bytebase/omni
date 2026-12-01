@@ -29,7 +29,10 @@ type ResolvedQuerySpanResult = analysis.QuerySpanResult
 
 // ResolvedQuerySpan is a query span resolved against metadata.
 type ResolvedQuerySpan struct {
-	Type             QueryType
+	Type QueryType
+	// ExplainAnalyze marks an EXPLAIN ANALYZE: Type is the executed statement's,
+	// and the result is its plan.
+	ExplainAnalyze   bool
 	SourceColumns    ColumnSet
 	PredicateColumns ColumnSet
 	Results          []ResolvedQuerySpanResult

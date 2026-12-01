@@ -90,7 +90,7 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 		return nil, fmt.Errorf("failed to parse Trino statement: %s", single)
 	}
 	node := file.Stmts[0]
-	queryType, _ := QueryTypeOf(node)
+	queryType, explainAnalyze := QueryTypeOf(node)
 	// Promote a user SELECT/EXPLAIN that references a system schema, matching the
 	// legacy containsSystemSchema heuristic.
 	switch queryType {
@@ -134,9 +134,10 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 		// DML/DDL/unknown: report accessed tables as source columns (table-level,
 		// no column expansion), no results — mirroring the legacy basic span.
 		return &ResolvedQuerySpan{
-			Type:          queryType,
-			SourceColumns: tables,
-			Results:       []ResolvedQuerySpanResult{},
+			Type:           queryType,
+			ExplainAnalyze: explainAnalyze,
+			SourceColumns:  tables,
+			Results:        []ResolvedQuerySpanResult{},
 		}, nil
 	}
 
@@ -171,6 +172,7 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 
 	span := &ResolvedQuerySpan{
 		Type:             queryType,
+		ExplainAnalyze:   explainAnalyze,
 		SourceColumns:    fullSourceColumns,
 		PredicateColumns: predicateColumns,
 		Results:          results,

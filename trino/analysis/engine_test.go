@@ -108,6 +108,22 @@ func TestEngineQuerySpansResolveInTheDefaultCatalogAndSchema(t *testing.T) {
 	}
 }
 
+func TestEngineQuerySpansFlagExplainAnalyze(t *testing.T) {
+	statements := []analysis.QuerySpanStatement{{Text: "EXPLAIN ANALYZE SELECT id FROM t"}, {Text: "EXPLAIN ANALYZE UPDATE t SET id = 1"}, {Text: "EXPLAIN SELECT id FROM t"}}
+	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "cat", Catalog: trinoSpanCatalog()}, statements)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []struct {
+		queryType analysis.QueryType
+		analyze   bool
+	}{{analysis.Select, true}, {analysis.DML, true}, {analysis.Explain, false}} {
+		if spans[i].Type != want.queryType || spans[i].ExplainAnalyze != want.analyze {
+			t.Errorf("%q: Type = %v, ExplainAnalyze = %v", statements[i].Text, spans[i].Type, spans[i].ExplainAnalyze)
+		}
+	}
+}
+
 func TestEngineQuerySpansReportAMissingTableOnTheSpan(t *testing.T) {
 	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "cat", Catalog: trinoSpanCatalog()}, []analysis.QuerySpanStatement{{Text: "SELECT * FROM nope"}})
 	if err != nil {
