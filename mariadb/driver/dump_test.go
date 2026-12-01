@@ -452,6 +452,118 @@ func TestSystemVersioningAndPeriodsRoundTrip(t *testing.T) {
 	}
 }
 
+func TestPackagesRoundTrip(t *testing.T) {
+	const oracle = "SET sql_mode = ORACLE;\n\n" +
+		"CREATE PACKAGE pkg AS\n  FUNCTION f1(a INT) RETURN INT;\n  PROCEDURE p1;\nEND;\n\n" +
+		"CREATE PACKAGE BODY pkg AS\n  cnt INT := 0;\n  FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;\n" +
+		"  PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;\nEND;\n\n" +
+		"CREATE PACKAGE spec_only AS\n  FUNCTION g RETURN INT;\nEND;\n\n" +
+		"SET sql_mode = DEFAULT;"
+	const native = "\n\nCREATE PACKAGE native COMMENT 'kept' SQL SECURITY INVOKER\n  FUNCTION f(a INT) RETURNS INT;\nEND;\n\n" +
+		"CREATE PACKAGE BODY native\n  DECLARE n INT DEFAULT 1;\n  FUNCTION f(a INT) RETURNS INT BEGIN RETURN a + n; END;\nEND;\n\n" +
+		"CREATE VIEW v_native AS SELECT native.f(1) AS x;"
+	for _, role := range []string{testcontainer.MariaDB1011, testcontainer.MariaDB114, "default"} {
+		t.Run(role, func(t *testing.T) {
+			setup, want := oracle, []string{"pkg ORACLE body", "spec_only ORACLE"}
+			// 10.11 reads a package only under sql_mode ORACLE.
+			if role != testcontainer.MariaDB1011 {
+				setup += native
+				want = append([]string{"native body"}, want...)
+			}
+			source, restored, err := dumpAndRestore(t, role, "omni_packages_roundtrip", setup)
+			if err != nil {
+				t.Fatalf("restoring dump on %s: %v", role, err)
+			}
+			var got []string
+			for _, pkg := range source.Schemas[0].Packages {
+				desc := pkg.Name
+				if strings.Contains(pkg.SqlMode, "ORACLE") {
+					desc += " ORACLE"
+				}
+				if pkg.Body != "" {
+					desc += " body"
+				}
+				got = append(got, desc)
+				if strings.Contains(pkg.Definition+pkg.Body, "DEFINER=") || !strings.HasPrefix(pkg.Definition, "CREATE PACKAGE ") ||
+					(pkg.Body != "" && !strings.HasPrefix(pkg.Body, "CREATE PACKAGE BODY ")) {
+					t.Errorf("package %s = %q, body %q", pkg.Name, pkg.Definition, pkg.Body)
+				}
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("synced packages = %q, want %q", got, want)
+			}
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
+			}
+		})
+	}
+}
+
+func TestSystemTimeAutoPartitions(t *testing.T) {
+	const dbName = "omni_auto_partitions"
+	const declared = "CREATE TABLE grown (id INT) WITH SYSTEM VERSIONING\n" +
+		"\tPARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS '2026-11-01 00:00:00' AUTO PARTITIONS 3;\n\n" +
+		"CREATE TABLE lim (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO;\n\n" +
+		"CREATE TABLE fresh (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR AUTO;"
+	// The session clock is past STARTS, so the UPDATE makes the server add a
+	// HISTORY partition for each day since.
+	const setup = declared + "\n\nINSERT INTO grown VALUES (1);\n\nUPDATE grown SET id = 2;"
+	for _, role := range []string{testcontainer.MariaDB1011, testcontainer.MariaDB114, "default"} {
+		t.Run(role, func(t *testing.T) {
+			ctx := context.Background()
+			source, restored, err := dumpAndRestore(t, role, dbName, setup)
+			if err != nil {
+				t.Fatalf("restoring dump on %s: %v", role, err)
+			}
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
+			}
+			for _, tbl := range source.Schemas[0].Tables {
+				if tbl.Name == "grown" && len(tbl.Partitions) <= 3 {
+					t.Errorf("grown has %d partitions, want the ones the server added", len(tbl.Partitions))
+				}
+			}
+
+			synced := catalog.New()
+			if _, err := synced.LoadMetadataInto(ctx, source, dbName); err != nil {
+				t.Fatal(err)
+			}
+			plan := func(sdl string) string {
+				t.Helper()
+				to, err := catalog.LoadSDL("CREATE DATABASE " + dbName + " COLLATE " + source.Collation + ";\nUSE " + dbName + ";\n" + sdl)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return catalog.GenerateMigration(synced, to, catalog.Diff(synced, to)).SQL()
+			}
+			if got := plan(declared); got != "" {
+				t.Errorf("the declared tables plan against the synced ones:\n%s", got)
+			}
+			changed := strings.Replace(declared, "LIMIT 1000", "LIMIT 500", 1)
+			migration := plan(changed)
+			if !strings.Contains(migration, "LIMIT 500") {
+				t.Fatalf("a changed LIMIT plans:\n%s", migration)
+			}
+			d := openTestDriver(t, role, dbName)
+			execCorpus(t, d.db, setup)
+			if _, err := d.Execute(ctx, migration, driver.ExecuteOptions{Transaction: driver.AutoCommit}); err != nil {
+				t.Fatalf("applying the migration: %v\n%s", err, migration)
+			}
+			migrated, err := d.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			synced = catalog.New()
+			if _, err := synced.LoadMetadataInto(ctx, migrated, dbName); err != nil {
+				t.Fatal(err)
+			}
+			if got := plan(changed); got != "" {
+				t.Errorf("the migrated database still plans:\n%s", got)
+			}
+		})
+	}
+}
+
 // TestTriggerOrderSDL rolls each target out declaratively: the SDL dump of the current schema
 // against the target's SDL files, concatenated in path order, diffed by the catalog. An unchanged
 // schema plans nothing, and the plan leaves the server's triggers in the target's order.

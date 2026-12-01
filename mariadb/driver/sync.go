@@ -431,12 +431,13 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		return nil, err
 	}
 
-	functions, procedures, err := d.syncRoutines(ctx, d.databaseName)
+	functions, procedures, packages, err := d.syncRoutines(ctx, d.databaseName)
 	if err != nil {
 		return nil, err
 	}
 	schemaMetadata.Functions = functions
 	schemaMetadata.Procedures = procedures
+	schemaMetadata.Packages = packages
 
 	const tableQuery = `
 		SELECT
@@ -729,7 +730,7 @@ func (d *Driver) showCreateTriggerBody(ctx context.Context, databaseName, trigge
 	return strings.TrimSpace(stmt.BodyText), nil
 }
 
-func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*metadatapb.FunctionMetadata, []*metadatapb.ProcedureMetadata, error) {
+func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*metadatapb.FunctionMetadata, []*metadatapb.ProcedureMetadata, []*metadatapb.PackageMetadata, error) {
 	const routinesQuery = `
 		SELECT
 			ROUTINE_NAME,
@@ -741,12 +742,12 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			IFNULL(ROUTINE_COMMENT, '')
 		FROM
 			INFORMATION_SCHEMA.ROUTINES
-		WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE IN ('FUNCTION', 'PROCEDURE')
+		WHERE ROUTINE_SCHEMA = ?
 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
 	`
 	rows, err := d.db.QueryContext(ctx, routinesQuery, databaseName)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to execute query %q: %w", routinesQuery, err)
+		return nil, nil, nil, fmt.Errorf("failed to execute query %q: %w", routinesQuery, err)
 	}
 	defer rows.Close()
 
@@ -759,7 +760,7 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 		var name, routineType, comment string
 		var sqlMode, charsetClient, collationConn, databaseCollate sql.NullString
 		if err := rows.Scan(&name, &routineType, &sqlMode, &charsetClient, &collationConn, &databaseCollate, &comment); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		rawRoutines = append(rawRoutines, routineRow{
 			name:            name,
@@ -772,17 +773,46 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 		})
 	}
 	if err := rows.Err(); err != nil {
-		return nil, nil, fmt.Errorf("failed to execute query %q: %w", routinesQuery, err)
+		return nil, nil, nil, fmt.Errorf("failed to execute query %q: %w", routinesQuery, err)
 	}
 	_ = rows.Close()
 
 	var functions []*metadatapb.FunctionMetadata
 	var procedures []*metadatapb.ProcedureMetadata
+	var packages []*metadatapb.PackageMetadata
+	// PACKAGE sorts before PACKAGE BODY, so a body finds its specification.
+	packageIndex := make(map[string]*metadatapb.PackageMetadata)
 	for _, r := range rawRoutines {
-		if strings.EqualFold(r.routineType, "PROCEDURE") {
+		switch strings.ToUpper(r.routineType) {
+		case "PACKAGE":
+			def, err := d.getCreatePackageStmt(ctx, databaseName, r.name, false)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			pkg := &metadatapb.PackageMetadata{
+				Name:                r.name,
+				Definition:          def,
+				SqlMode:             r.sqlMode,
+				CharacterSetClient:  r.charsetClient,
+				CollationConnection: r.collationConn,
+				DatabaseCollation:   r.databaseCollate,
+			}
+			packageIndex[r.name] = pkg
+			packages = append(packages, pkg)
+		case "PACKAGE BODY":
+			pkg, ok := packageIndex[r.name]
+			if !ok {
+				continue
+			}
+			def, err := d.getCreatePackageStmt(ctx, databaseName, r.name, true)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			pkg.Body = def
+		case "PROCEDURE":
 			def, err := d.getCreateProcedureStmt(ctx, databaseName, r.name)
 			if err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 			procedures = append(procedures, &metadatapb.ProcedureMetadata{
 				Name:                r.name,
@@ -793,10 +823,10 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 				DatabaseCollation:   r.databaseCollate,
 				Comment:             r.comment,
 			})
-		} else {
+		case "FUNCTION":
 			def, err := d.getCreateFunctionStmt(ctx, databaseName, r.name, r.databaseCollate)
 			if err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 			functions = append(functions, &metadatapb.FunctionMetadata{
 				Name:                r.name,
@@ -809,7 +839,7 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			})
 		}
 	}
-	return functions, procedures, nil
+	return functions, procedures, packages, nil
 }
 
 func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functionName, databaseCollation string) (string, error) {
@@ -834,6 +864,22 @@ func (d *Driver) getCreateProcedureStmt(ctx context.Context, databaseName, procN
 		return "", err
 	}
 	if idx := strings.Index(p, " PROCEDURE "); idx >= 0 {
+		p = "CREATE" + p[idx:]
+	}
+	return p, nil
+}
+
+// getCreatePackageStmt is SHOW CREATE PACKAGE [BODY] without its DEFINER.
+func (d *Driver) getCreatePackageStmt(ctx context.Context, databaseName, packageName string, body bool) (string, error) {
+	kind, column := " PACKAGE ", "Create Package"
+	if body {
+		kind, column = " PACKAGE BODY ", "Create Package Body"
+	}
+	p, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE%s%s.%s", kind, quoteBacktick(databaseName), quoteBacktick(packageName)), column)
+	if err != nil || p == "" {
+		return "", err
+	}
+	if idx := strings.Index(p, kind); idx >= 0 {
 		p = "CREATE" + p[idx:]
 	}
 	return p, nil

@@ -4635,9 +4635,17 @@ type PackageMetadata struct {
 	// The name of the package.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The definition is the definition of a package.
-	Definition    string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
+	// The CREATE PACKAGE BODY statement of a MariaDB package, empty when it has
+	// none. MariaDB's definition is the specification alone.
+	Body string `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
+	// MySQL specific metadata.
+	CharacterSetClient  string `protobuf:"bytes,4,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
+	CollationConnection string `protobuf:"bytes,5,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
+	DatabaseCollation   string `protobuf:"bytes,6,opt,name=database_collation,json=databaseCollation,proto3" json:"database_collation,omitempty"`
+	SqlMode             string `protobuf:"bytes,7,opt,name=sql_mode,json=sqlMode,proto3" json:"sql_mode,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PackageMetadata) Reset() {
@@ -4680,6 +4688,41 @@ func (x *PackageMetadata) GetName() string {
 func (x *PackageMetadata) GetDefinition() string {
 	if x != nil {
 		return x.Definition
+	}
+	return ""
+}
+
+func (x *PackageMetadata) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *PackageMetadata) GetCharacterSetClient() string {
+	if x != nil {
+		return x.CharacterSetClient
+	}
+	return ""
+}
+
+func (x *PackageMetadata) GetCollationConnection() string {
+	if x != nil {
+		return x.CollationConnection
+	}
+	return ""
+}
+
+func (x *PackageMetadata) GetDatabaseCollation() string {
+	if x != nil {
+		return x.DatabaseCollation
+	}
+	return ""
+}
+
+func (x *PackageMetadata) GetSqlMode() string {
+	if x != nil {
+		return x.SqlMode
 	}
 	return ""
 }
@@ -6412,12 +6455,17 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x12database_collation\x18\x06 \x01(\tR\x11databaseCollation\x12\x19\n" +
 	"\bsql_mode\x18\a \x01(\tR\asqlMode\x12\x18\n" +
 	"\acomment\x18\t \x01(\tR\acomment\x12\x1b\n" +
-	"\tskip_dump\x18\b \x01(\bR\bskipDump\"E\n" +
+	"\tskip_dump\x18\b \x01(\bR\bskipDump\"\x88\x02\n" +
 	"\x0fPackageMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
 	"definition\x18\x02 \x01(\tR\n" +
-	"definition\"\xfd\b\n" +
+	"definition\x12\x12\n" +
+	"\x04body\x18\x03 \x01(\tR\x04body\x120\n" +
+	"\x14character_set_client\x18\x04 \x01(\tR\x12characterSetClient\x121\n" +
+	"\x14collation_connection\x18\x05 \x01(\tR\x13collationConnection\x12-\n" +
+	"\x12database_collation\x18\x06 \x01(\tR\x11databaseCollation\x12\x19\n" +
+	"\bsql_mode\x18\a \x01(\tR\asqlMode\"\xfd\b\n" +
 	"\rIndexMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vexpressions\x18\x02 \x03(\tR\vexpressions\x12\x1d\n" +

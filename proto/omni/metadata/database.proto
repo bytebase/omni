@@ -1234,6 +1234,19 @@ message PackageMetadata {
 
   // The definition is the definition of a package.
   string definition = 2;
+
+  // The CREATE PACKAGE BODY statement of a MariaDB package, empty when it has
+  // none. MariaDB's definition is the specification alone.
+  string body = 3;
+
+  // MySQL specific metadata.
+  string character_set_client = 4;
+
+  string collation_connection = 5;
+
+  string database_collation = 6;
+
+  string sql_mode = 7;
 }
 
 // IndexMetadata is the metadata for indexes.
