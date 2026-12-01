@@ -84,6 +84,16 @@ func TestValidateQueryFailsClosedOnLexError(t *testing.T) {
 	}
 }
 
+// Doris has no '#' comment: the pinned 3.1.4 server rejects every script below
+// at the '#', so none of them may read as an empty, read-only script.
+func TestValidateQueryRejectsHash(t *testing.T) {
+	for _, script := range []string{"# DROP TABLE t", "#\nDROP TABLE t", "SELECT 1 # ; DROP TABLE t", "SELECT 1 # c\r+ 1"} {
+		if readOnly, _, err := ValidateQuery(script); err == nil {
+			t.Errorf("ValidateQuery(%q) = %v, nil; want the lex error", script, readOnly)
+		}
+	}
+}
+
 func TestValidateQuery(t *testing.T) {
 	tests := []struct {
 		statement   string
