@@ -113,6 +113,10 @@ type Relation struct {
 	// ForeignServer and ForeignOptions store server and ftoptions for RelKind='f'.
 	ForeignServer  string
 	ForeignOptions []string
+	// Options holds a table's storage parameters as pg_class.reloptions
+	// states them, "name=value", followed by its TOAST table's as
+	// "toast.name=value" (RelKind 'r' only).
+	Options []string
 	// OwnerName is the role that owns the relation, for ALTER ... OWNED BY.
 	OwnerName     string
 	OwnerExplicit bool

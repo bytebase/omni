@@ -8074,8 +8074,8 @@ func TestRound37Fixes(t *testing.T) {
 		ixMeta(`CREATE INDEX ix_a ON public.ix_t USING btree (a) WITH (fillfactor='90')`),
 	)
 	require.NoError(t, err)
-	require.Contains(t, ixSQL, `ALTER INDEX "public"."ix_a" RESET (deduplicate_items)`)
-	require.Contains(t, ixSQL, `ALTER INDEX "public"."ix_a" SET (fillfactor='90')`)
+	require.Contains(t, ixSQL, `ALTER INDEX public.ix_a RESET (deduplicate_items)`)
+	require.Contains(t, ixSQL, `ALTER INDEX public.ix_a SET (fillfactor='90')`)
 
 	// 33. A source-only index dropped with its column is dropped IF EXISTS, after the column drop removed it.
 	dcMeta := func(withCol bool) *metadatapb.DatabaseSchemaMetadata {

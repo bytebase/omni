@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -296,5 +297,31 @@ CREATE TABLE child PARTITION OF p FOR VALUES FROM (0) TO (10);`
 CREATE INDEX pi ON public.p (id);
 ALTER INDEX public.pi ATTACH PARTITION public.zci`; got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// TestMigrationIndexStorageParameters sets and resets the storage parameters
+// of an index and of a key constraint's index in place, and of a table.
+func TestMigrationIndexStorageParameters(t *testing.T) {
+	from, err := LoadSQL(`CREATE TABLE t (id int PRIMARY KEY, a text) WITH (fillfactor = 70);
+		CREATE INDEX t_a ON t (a) WITH (fillfactor = 60, deduplicate_items = off)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := LoadSQL(`CREATE TABLE t (id int PRIMARY KEY WITH (fillfactor = 80), a text) WITH (toast.autovacuum_enabled = false);
+		CREATE INDEX t_a ON t (a) WITH (fillfactor = 50)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := opsSQL(GenerateMigration(from, to, Diff(from, to)))
+	want := []string{
+		`ALTER TABLE "public"."t" RESET (fillfactor)`,
+		`ALTER TABLE "public"."t" SET (toast.autovacuum_enabled='false')`,
+		"ALTER INDEX public.t_a RESET (deduplicate_items)",
+		"ALTER INDEX public.t_a SET (fillfactor='50')",
+		"ALTER INDEX public.t_pkey SET (fillfactor='80')",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

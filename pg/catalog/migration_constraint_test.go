@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -378,5 +379,30 @@ func TestMigrationLeavesPartitionCopiesToParent(t *testing.T) {
 				t.Errorf("got:\n%s\nwant:\n%s", got, tt.want)
 			}
 		})
+	}
+}
+
+// TestMigrationConstraintDeferral alters a foreign key's deferral in place,
+// and drops and adds a key whose deferral changes, which ALTER CONSTRAINT
+// refuses.
+func TestMigrationConstraintDeferral(t *testing.T) {
+	from, err := LoadSQL(`CREATE TABLE p (id int PRIMARY KEY, u int UNIQUE);
+		CREATE TABLE c (pid int REFERENCES p DEFERRABLE)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := LoadSQL(`CREATE TABLE p (id int PRIMARY KEY, u int UNIQUE DEFERRABLE);
+		CREATE TABLE c (pid int REFERENCES p DEFERRABLE INITIALLY DEFERRED)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := opsSQL(GenerateMigration(from, to, Diff(from, to)))
+	want := []string{
+		"ALTER TABLE public.p DROP CONSTRAINT p_u_key",
+		`ALTER TABLE "public"."c" ALTER CONSTRAINT c_pid_fkey DEFERRABLE INITIALLY DEFERRED`,
+		"ALTER TABLE public.p ADD CONSTRAINT p_u_key UNIQUE (u) DEFERRABLE",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

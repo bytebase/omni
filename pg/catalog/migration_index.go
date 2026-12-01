@@ -125,6 +125,7 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					if idxFrom.ConstraintOID != 0 || idxTo.ConstraintOID != 0 {
 						if idxFrom.ConstraintOID != 0 && idxTo.ConstraintOID != 0 && !recreatedConIdxOIDs[idxTo.OID] && !indexesStructurallyChanged(from, to, idxFrom, idxTo) {
 							renameOps = append(renameOps, buildIndexColumnRenameOps(relEntry.SchemaName, idxTo, effectiveIndexColumnNames(from, idxFrom), effectiveIndexColumnNames(to, idxTo))...)
+							ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
 						}
 						continue
 					}
@@ -138,6 +139,7 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					}
 					if !indexesStructurallyChanged(from, to, idxFrom, idxTo) {
 						renameOps = append(renameOps, buildIndexColumnRenameOps(relEntry.SchemaName, idxTo, effectiveIndexColumnNames(from, idxFrom), effectiveIndexColumnNames(to, idxTo))...)
+						ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
 						continue
 					}
 					// Indexes cannot be structurally ALTERed — DROP + CREATE.
@@ -240,6 +242,36 @@ func isTempIndex(schemaName string, idx *Index) bool {
 		}
 	}
 	return false
+}
+
+// indexOptionOps resets and sets the storage parameters that differ between
+// two versions of an index.
+func indexOptionOps(schemaName string, from, to *Index) []MigrationOp {
+	return relOptionOps("INDEX", formatIndexTargetName(schemaName, to), schemaName, to.Name, 'i', to.OID, PriorityIndex, from.Options, to.Options)
+}
+
+// relOptionOps returns ALTER <kind> target RESET (...) and SET (...) for the
+// storage parameters that differ between from and to.
+func relOptionOps(kind, target, schemaName, name string, objType byte, oid uint32, priority int, from, to []string) []MigrationOp {
+	reset, set := relOptionsAlterClauses(from, to)
+	var ops []MigrationOp
+	for _, clause := range [][2]string{{"RESET", reset}, {"SET", set}} {
+		if clause[1] == "" {
+			continue
+		}
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterTable,
+			SchemaName:    schemaName,
+			ObjectName:    name,
+			SQL:           fmt.Sprintf("ALTER %s %s %s (%s)", kind, target, clause[0], clause[1]),
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       objType,
+			ObjOID:        oid,
+			Priority:      priority,
+		})
+	}
+	return ops
 }
 
 func formatIndexTargetName(schemaName string, idx *Index) string {
@@ -494,6 +526,7 @@ func buildCreateIndexSQL(idx *Index, rel *Relation, schemaName string) string {
 	if idx.NullsNotDistinct {
 		b.WriteString(" NULLS NOT DISTINCT")
 	}
+	b.WriteString(formatWithClause(idx.Options))
 
 	// WHERE clause.
 	if idx.WhereClause != "" {

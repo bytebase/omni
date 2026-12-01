@@ -3334,7 +3334,7 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 		}
 	}
 
-	if _, err := io.WriteString(out, ";\n\n"); err != nil {
+	if _, err := io.WriteString(out, formatWithClause(table.StorageParameters)+";\n\n"); err != nil {
 		return err
 	}
 	if err := writeNotValidChecks(out, schema, table.Name, table.CheckConstraints); err != nil {
@@ -3577,8 +3577,32 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 		}
 	}
 
-	_, err := io.WriteString(out, ";\n\n")
+	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred)+";\n\n")
 	return err
+}
+
+// keyConstraintTail renders what a primary key or unique constraint states
+// after its key list: the storage parameters of its index, which the index's
+// definition holds, and DEFERRABLE.
+func keyConstraintTail(index *metadatapb.IndexMetadata) string {
+	tail := ""
+	if stmt, err := parseStatement[*ast.IndexStmt](index.GetDefinition()); err == nil {
+		tail = formatWithClause(relOptionStrings(stmt.Options))
+	}
+	return tail + deferrableClause(index.GetDeferrable(), index.GetInitiallyDeferred())
+}
+
+// deferrableClause renders a constraint's DEFERRABLE clause as
+// pg_get_constraintdef does, or "" when it is not deferrable.
+func deferrableClause(deferrable, initiallyDeferred bool) string {
+	switch {
+	case !deferrable:
+		return ""
+	case initiallyDeferred:
+		return " DEFERRABLE INITIALLY DEFERRED"
+	default:
+		return " DEFERRABLE"
+	}
 }
 
 func writeAttachPartitionIndex(out io.Writer, parentSchema string, partition *metadatapb.TablePartitionMetadata) error {
@@ -3849,7 +3873,7 @@ func writeUniqueKey(out io.Writer, schema string, table string, index *metadatap
 			return err
 		}
 	}
-	if _, err := io.WriteString(out, ");\n\n"); err != nil {
+	if _, err := io.WriteString(out, ")"+keyConstraintTail(index)+";\n\n"); err != nil {
 		return err
 	}
 
@@ -3912,7 +3936,7 @@ func writePrimaryKey(out io.Writer, schema string, table string, index *metadata
 			return err
 		}
 	}
-	if _, err := io.WriteString(out, ");\n\n"); err != nil {
+	if _, err := io.WriteString(out, ")"+keyConstraintTail(index)+";\n\n"); err != nil {
 		return err
 	}
 
@@ -4148,7 +4172,7 @@ func writePartitionTable(out io.Writer, parentSchema string, columns []*metadata
 		}
 	}
 
-	if _, err := io.WriteString(out, ";\n\n"); err != nil {
+	if _, err := io.WriteString(out, formatWithClause(partition.StorageParameters)+";\n\n"); err != nil {
 		return err
 	}
 	if err := writeNotValidChecks(out, schema, partition.Name, partition.CheckConstraints); err != nil {

@@ -1393,6 +1393,7 @@ func relationToPartitionProto(c *Catalog, rel, parentRel *Relation, parentSchema
 	part.Indexes = tbl.Indexes
 	part.CheckConstraints = tbl.CheckConstraints
 	part.ExcludeConstraints = tbl.ExcludeConstraints
+	part.StorageParameters = tbl.StorageParameters
 	return part
 }
 
@@ -1579,6 +1580,7 @@ func modifyRelation(result *metadatapb.DatabaseSchemaMetadata, sm *metadatapb.Sc
 		tbl.Unlogged = rel.To.Persistence == 'u'
 		tbl.RowLevelSecurity = rel.To.RowSecurity
 		tbl.ForceRowLevelSecurity = rel.To.ForceRowSecurity
+		tbl.StorageParameters = slices.Clone(rel.To.Options)
 		if (rel.From != nil && rel.From.OwnerName != rel.To.OwnerName) ||
 			(rel.To.OwnerExplicit && tbl.Owner != rel.To.OwnerName) ||
 			(rel.To.OwnerName != "" && rel.To.OwnerName != "postgres" && tbl.Owner != rel.To.OwnerName) {
@@ -2023,6 +2025,9 @@ func applyPartitionDiffs(p *metadatapb.TablePartitionMetadata, catBefore, cat *C
 		p.Expression = meta.Expression
 		p.Schema = meta.Schema
 	}
+	if rel.To != nil {
+		p.StorageParameters = slices.Clone(rel.To.Options)
+	}
 	tbl := &metadatapb.TableMetadata{Indexes: p.Indexes, CheckConstraints: p.CheckConstraints, ExcludeConstraints: p.ExcludeConstraints}
 	applyIndexDiffs(tbl, cat, rel)
 	applyConstraintDiffs(tbl, catBefore, cat, rel)
@@ -2316,6 +2321,10 @@ func indexToProto(cat *Catalog, rel *Relation, idx *Index) *metadatapb.IndexMeta
 		Primary:      idx.IsPrimary,
 		IsConstraint: idx.ConstraintOID != 0,
 	}
+	if con := cat.constraintByOID(idx.ConstraintOID); con != nil && con.Type != ConstraintExclude {
+		im.Deferrable = con.Deferrable
+		im.InitiallyDeferred = con.Deferred
+	}
 	if cat != nil && idx.ParentIndexOID != 0 {
 		if parentIdx := cat.GetIndexByOID(idx.ParentIndexOID); parentIdx != nil {
 			im.ParentIndexName = parentIdx.Name
@@ -2370,12 +2379,12 @@ func indexToProto(cat *Catalog, rel *Relation, idx *Index) *metadatapb.IndexMeta
 	}
 
 	if !idx.IsPrimary && idx.ConstraintOID == 0 && rel != nil && rel.Schema != nil &&
-		(idx.WhereClause != "" || nKey < len(idx.Columns) || len(idx.OpClasses) > 0 || idx.NullsNotDistinct || hasUnmodeledIndexOptions(idx)) {
+		(idx.WhereClause != "" || nKey < len(idx.Columns) || len(idx.OpClasses) > 0 || idx.NullsNotDistinct || len(idx.Options) > 0 || hasUnmodeledIndexOptions(idx)) {
 		im.Definition = buildCreateIndexSQL(idx, rel, rel.Schema.Name)
-	} else if (idx.IsPrimary || idx.ConstraintOID != 0) && (nKey < len(idx.Columns) || idx.NullsNotDistinct) && rel != nil && rel.Schema != nil {
+	} else if (idx.IsPrimary || idx.ConstraintOID != 0) && (nKey < len(idx.Columns) || idx.NullsNotDistinct || len(idx.Options) > 0) && rel != nil && rel.Schema != nil {
 		// Expressions holds only the key columns; the definition keeps the
-		// INCLUDE columns and NULLS NOT DISTINCT, which metadataKeyConstraint
-		// reads back.
+		// INCLUDE columns, NULLS NOT DISTINCT and storage parameters, which
+		// metadataKeyConstraint reads back.
 		im.Definition = buildCreateIndexSQL(idx, rel, rel.Schema.Name)
 	}
 
@@ -2457,6 +2466,8 @@ func constraintToFKProto(cat *Catalog, rel *Relation, con *Constraint) *metadata
 	fk.OnUpdate = wtFKActionToString(con.FKUpdAction)
 	fk.OnDelete = wtFKActionToString(con.FKDelAction)
 	fk.MatchType = wtFKMatchToString(con.FKMatchType)
+	fk.Deferrable = con.Deferrable
+	fk.InitiallyDeferred = con.Deferred
 	return fk
 }
 
@@ -3105,6 +3116,7 @@ func relationToTableProto(c *Catalog, rel *Relation) *metadatapb.TableMetadata {
 		Unlogged:              rel.Persistence == 'u',
 		RowLevelSecurity:      rel.RowSecurity,
 		ForceRowLevelSecurity: rel.ForceRowSecurity,
+		StorageParameters:     slices.Clone(rel.Options),
 	}
 
 	for _, col := range rel.Columns {

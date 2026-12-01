@@ -36,10 +36,8 @@ func writePrimaryKeyConstraintSDL(out io.Writer, index *metadatapb.IndexMetadata
 			return err
 		}
 	}
-	if _, err := io.WriteString(out, ")"); err != nil {
-		return err
-	}
-	return nil
+	_, err := io.WriteString(out, ")"+keyConstraintTail(index))
+	return err
 }
 
 // writeUniqueKeyConstraintSDL writes a single unique key constraint SDL
@@ -67,10 +65,8 @@ func writeUniqueKeyConstraintSDL(out io.Writer, index *metadatapb.IndexMetadata)
 			return err
 		}
 	}
-	if _, err := io.WriteString(out, ")"); err != nil {
-		return err
-	}
-	return nil
+	_, err := io.WriteString(out, ")"+keyConstraintTail(index))
+	return err
 }
 
 func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
@@ -778,7 +774,8 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 			return err
 		}
 	}
-	return nil
+	_, err := io.WriteString(out, formatWithClause(table.StorageParameters))
+	return err
 }
 
 func writeTableConstraintsSDL(out io.Writer, table *metadatapb.TableMetadata, writeSep func() error, tablesMissingColumns map[string]bool) error {
@@ -955,6 +952,7 @@ func writePartitionSDL(out io.Writer, schemaName string, parent sdltable, partit
 			Columns:            parent.columns,
 			CheckConstraints:   partition.CheckConstraints,
 			ExcludeConstraints: partition.ExcludeConstraints,
+			StorageParameters:  partition.StorageParameters,
 		}, nil, nil); err != nil {
 			return err
 		}
@@ -977,7 +975,7 @@ func writePartitionSDL(out io.Writer, schemaName string, parent sdltable, partit
 			return err
 		}
 	}
-	_, err := io.WriteString(out, ";\n\n")
+	_, err := io.WriteString(out, formatWithClause(partition.StorageParameters)+";\n\n")
 	return err
 }
 
@@ -1361,7 +1359,8 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 			return err
 		}
 	}
-	return nil
+	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred))
+	return err
 }
 
 func writeMaterializedViewCommentSDL(out io.Writer, schemaName string, view *metadatapb.MaterializedViewMetadata) error {

@@ -721,6 +721,7 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 
 	savedTablespace := parentIdx.Tablespace
 	savedParent := parentIdx.ParentIndexOID
+	savedOptions := parentIdx.Options
 	for _, item := range cmds.Items {
 		atc, ok := item.(*nodes.AlterTableCmd)
 		if !ok {
@@ -731,6 +732,12 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 			parentIdx.Tablespace = normalizeTablespace(atc.Name)
 		case nodes.AT_ChangeOwner:
 			c.addWarning(CodeWarning, fmt.Sprintf("cannot change owner of index %q", parentIdx.Name))
+		case nodes.AT_SetRelOptions, nodes.AT_ReplaceRelOptions:
+			opts, _ := atc.Def.(*nodes.List)
+			parentIdx.Options = setRelOptions(parentIdx.Options, opts, false, false)
+		case nodes.AT_ResetRelOptions:
+			opts, _ := atc.Def.(*nodes.List)
+			parentIdx.Options = setRelOptions(parentIdx.Options, opts, true, false)
 		case nodes.AT_AttachPartition:
 			if !allowAttachPartition {
 				return errWrongObjectType(parentIdx.Name, "a table")
@@ -742,6 +749,7 @@ func (c *Catalog) execAlterIndexCmds(parentIdx *Index, cmds *nodes.List, allowAt
 			if err := c.atExecAttachIndexPartition(parentIdx, pc); err != nil {
 				parentIdx.Tablespace = savedTablespace
 				parentIdx.ParentIndexOID = savedParent
+				parentIdx.Options = savedOptions
 				return err
 			}
 		}
@@ -1189,6 +1197,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			rel.CheckOption = newCO
 			rel.SecurityBarrier, rel.SecurityInvoker = barrier, invoker
 		}
+		if rel.RelKind == 'r' {
+			rel.Options = setRelOptions(rel.Options, opts, false, columnsNeedToastTable(rel.Columns))
+		}
 		return nil
 
 	case nodes.AT_ResetRelOptions:
@@ -1211,6 +1222,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 					rel.SecurityInvoker = false
 				}
 			}
+		}
+		if rel.RelKind == 'r' {
+			rel.Options = setRelOptions(rel.Options, opts, true, columnsNeedToastTable(rel.Columns))
 		}
 		return nil
 

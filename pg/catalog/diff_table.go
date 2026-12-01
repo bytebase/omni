@@ -116,6 +116,9 @@ func compareRelation(fromCat, toCat *Catalog, key relKey, from, to *Relation) (R
 	if from.RowSecurity != to.RowSecurity {
 		changed = true
 	}
+	if !relOptionsEqual(from.Options, to.Options) {
+		changed = true
+	}
 	if from.ForceRowSecurity != to.ForceRowSecurity {
 		changed = true
 	}

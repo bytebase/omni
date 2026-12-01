@@ -13688,7 +13688,7 @@
 > exec
 | SET search_path TO "test_47", public;
 | ALTER TABLE t1 DROP CONSTRAINT name_unique;
-| ALTER TABLE t1 ADD CONSTRAINT name_unique UNIQUE (name) DEFERRABLE INITIALLY IMMEDIATE
+| ALTER TABLE t1 ADD CONSTRAINT name_unique UNIQUE (name) DEFERRABLE
 < ok 0 -
 > exec
 | SET search_path TO "test_48", public;

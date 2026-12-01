@@ -67,7 +67,7 @@ func diffIndexes(from, to *Catalog, fromRelOID, toRelOID uint32) []IndexDiffEntr
 		}
 
 		// Both exist — compare fields.
-		if toIdx.ParentIndexOID != 0 || indexesChanged(from, to, fromIdx, toIdx) {
+		if toIdx.ParentIndexOID != 0 || indexesChanged(from, to, fromIdx, toIdx) || !relOptionsEqual(fromIdx.Options, toIdx.Options) {
 			result = append(result, IndexDiffEntry{
 				Action: DiffModify,
 				Name:   name,
@@ -77,15 +77,16 @@ func diffIndexes(from, to *Catalog, fromRelOID, toRelOID uint32) []IndexDiffEntr
 		}
 	}
 
-	// Constraint-backed indexes: surface an in-place column rename when the
-	// backing index itself was not structurally changed.
+	// Constraint-backed indexes: surface an in-place column rename or storage
+	// parameter change when the backing index itself was not structurally
+	// changed.
 	for name, toIdx := range toConIdxMap {
 		fromIdx, ok := fromConIdxMap[name]
 		if !ok {
 			continue
 		}
 		if !indexesStructurallyChanged(from, to, fromIdx, toIdx) &&
-			!stringSliceEqual(effectiveIndexColumnNames(from, fromIdx), effectiveIndexColumnNames(to, toIdx)) {
+			(!stringSliceEqual(effectiveIndexColumnNames(from, fromIdx), effectiveIndexColumnNames(to, toIdx)) || !relOptionsEqual(fromIdx.Options, toIdx.Options)) {
 			result = append(result, IndexDiffEntry{
 				Action: DiffModify,
 				Name:   name,

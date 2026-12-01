@@ -1022,3 +1022,115 @@ CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
 ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;
 CREATE POLICY fresh_p ON rls.fresh FOR SELECT USING (rls.allowed(note));
 `
+
+// TestSyncedStorageAndDeferralMigrates migrates between two schemas that
+// differ in storage parameters (a table's, its TOAST table's, a partition's,
+// an index's and a key constraint's) and in which constraints are
+// DEFERRABLE, through the metadata migration, through SDL, and through SDL
+// to the schema's own DDL. Each migration must leave the server as the target
+// is, and a second migration to the target must find nothing to do.
+func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
+	ctx := context.Background()
+	for _, role := range []string{"pg16", testcontainer.Default} {
+		t.Run(role, func(t *testing.T) {
+			for _, dir := range []struct{ name, from, to string }{
+				{"forward", storageSchema, storageChanged},
+				{"reverse", storageChanged, storageSchema},
+			} {
+				target := syncSetup(t, role, "omni_storage_"+dir.name+"_target", dir.to)
+				want, err := sdlDefinition(target.meta)
+				if err != nil {
+					t.Fatal(err)
+				}
+				// The DDL leaves the public schema's comment as the server made it.
+				ddl := "COMMENT ON SCHEMA public IS 'standard public schema';\n" + dir.to
+				if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
+					t.Fatal(err)
+				} else if plan != nil && plan.SQL() != "" {
+					t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
+				}
+				sdlTo := func(target string) func(*metadatapb.DatabaseSchemaMetadata) (string, error) {
+					return func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+						source, err := sdlDefinition(from)
+						if err != nil {
+							return "", err
+						}
+						plan, err := catalog.BuildSDLMigrationPlan(source, target, catalog.SDLMigrationOptions{})
+						if err != nil || plan == nil {
+							return "", err
+						}
+						return plan.SQL(), nil
+					}
+				}
+				migrations := map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error){
+					"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+						return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
+					},
+					"sdl": sdlTo(want),
+					"ddl": sdlTo(ddl),
+				}
+				for _, kind := range []string{"metadata", "sdl", "ddl"} {
+					source := syncSetup(t, role, "omni_storage_"+dir.name+"_"+kind, dir.from)
+					migration, err := migrations[kind](source.meta)
+					if err != nil {
+						t.Fatalf("%s %s: %v", dir.name, kind, err)
+					}
+					if _, err := source.db.ExecContext(ctx, migration); err != nil {
+						t.Fatalf("%s %s migration failed: %v\n%s", dir.name, kind, err, migration)
+					}
+					migrated, err := source.SyncDatabase(ctx)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if diff := restoreDiff(target.meta, migrated); diff != "" {
+						t.Errorf("%s %s migration leaves the database different from its target (-target +migrated):\n%s\n%s", dir.name, kind, diff, migration)
+					}
+					if again, err := migrations[kind](migrated); err != nil || again != "" {
+						t.Errorf("%s %s: a second migration is not empty (%v):\n%s", dir.name, kind, err, again)
+					}
+				}
+			}
+		})
+	}
+}
+
+// storageSchema and storageChanged are the two sides
+// TestSyncedStorageAndDeferralMigrates migrates between. They declare
+// DEFERRABLE on columns as well as on tables, which PostgreSQL applies to the
+// key before it.
+const storageSchema = `
+CREATE SCHEMA st;
+CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
+CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) WITH (fillfactor = 70));
+CREATE TABLE st.child (
+    id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 80),
+    parent_id int REFERENCES st.parent,
+    note text,
+    during tstzrange,
+    CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&)
+) WITH (fillfactor = 70, autovacuum_enabled = false);
+CREATE INDEX child_note ON st.child (note) WITH (fillfactor = 60);
+CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
+CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') WITH (fillfactor = 90);
+CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
+`
+
+const storageChanged = `
+CREATE SCHEMA st;
+CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
+CREATE TABLE st.parent (id int PRIMARY KEY, code text, CONSTRAINT parent_code_key UNIQUE (code) DEFERRABLE INITIALLY DEFERRED);
+CREATE TABLE st.child (
+    id int CONSTRAINT child_pkey PRIMARY KEY WITH (fillfactor = 50) DEFERRABLE,
+    parent_id int REFERENCES st.parent DEFERRABLE INITIALLY DEFERRED,
+    note text,
+    during tstzrange,
+    CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&) WITH (fillfactor = 40) DEFERRABLE
+) WITH (fillfactor = 60, toast.autovacuum_enabled = false);
+CREATE INDEX child_note ON st.child (note);
+CREATE TABLE st.parted (id int, d date) PARTITION BY RANGE (d);
+CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (autovacuum_enabled = off);
+CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
+CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
+CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
+`

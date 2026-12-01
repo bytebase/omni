@@ -108,10 +108,11 @@
 |     "Quoted Col" text,
 |     updated_at timestamptz,
 |     dropped text,
-|     CONSTRAINT customer_email_key UNIQUE (email),
+|     CONSTRAINT customer_email_key UNIQUE (email) WITH (fillfactor = 70) DEFERRABLE,
 |     CONSTRAINT customer_name_check CHECK (length(name) > 0) NOT VALID
 | );
 | ALTER TABLE app.customer DROP COLUMN dropped;
+| ALTER TABLE app.customer SET (fillfactor = 80, autovacuum_enabled = false, toast.autovacuum_enabled = false);
 | ALTER SEQUENCE app.owned_seq OWNED BY app.customer.owned;
 | ALTER TABLE app.customer OWNER TO corpus_owner;
 | COMMENT ON TABLE app.customer IS 'who buys';
@@ -146,11 +147,14 @@
 |         ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED
 | );
 | COMMENT ON CONSTRAINT orders_customer_fk ON app.orders IS 'an order belongs to a customer';
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED
+|     FOR EACH ROW EXECUTE FUNCTION app.touch();
 |
 | CREATE TABLE app.booking (
 |     room int,
 |     during tstzrange,
-|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&)
+|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor = 60)
+|         DEFERRABLE INITIALLY DEFERRED
 | );
 |
 | CREATE TABLE app.ref_target (a int, b int, UNIQUE (a, b));
@@ -159,7 +163,7 @@
 |     FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT
 | );
 |
-| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
+| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY WITH (fillfactor = 90) DEFERRABLE INITIALLY DEFERRED, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
 | CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
@@ -182,7 +186,7 @@
 | CREATE TABLE app.measurement_2025_eu PARTITION OF app.measurement_2025 FOR VALUES IN ('eu');
 | CREATE TABLE app.measurement_2025_other PARTITION OF app.measurement_2025 DEFAULT;
 | CREATE TABLE app.measurement_2026 PARTITION OF app.measurement
-|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor = 50);
 | CREATE INDEX measurement_city ON app.measurement (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_key ON app.measurement (city_id, logdate, region);
 | COMMENT ON TABLE app.measurement_2026 IS 'this year';
@@ -5272,12 +5276,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -5296,6 +5304,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : string
 | Mixed Case
@@ -5308,7 +5318,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id")
+| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id") WITH (fillfactor='90')
 : string
 | {"\"Id\""}
 : string
@@ -5319,6 +5329,8 @@
 : null
 : string
 | 0
+: bool true
+: bool true
 < row
 : string
 | app
@@ -5342,6 +5354,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5365,6 +5379,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5388,6 +5404,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5400,7 +5418,7 @@
 : bool false
 : bool false
 : string
-| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during)
+| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60')
 : string
 | {room,during}
 : string
@@ -5411,6 +5429,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5434,6 +5454,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5446,7 +5468,7 @@
 : bool true
 : bool false
 : string
-| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email)
+| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70')
 : string
 | {email}
 : string
@@ -5458,6 +5480,8 @@
 | one account per email
 : string
 | 0
+: bool true
+: bool false
 < row
 : string
 | app
@@ -5481,6 +5505,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5504,6 +5530,8 @@
 : null
 : string
 | 1
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5527,6 +5555,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5551,6 +5581,8 @@
 | happy flags
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5574,6 +5606,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5597,6 +5631,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5620,6 +5656,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5643,6 +5681,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5666,6 +5706,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5689,6 +5731,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5712,6 +5756,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5735,6 +5781,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5758,6 +5806,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5781,6 +5831,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5804,6 +5856,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5827,6 +5881,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5850,6 +5906,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5873,6 +5931,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5896,6 +5956,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -5919,6 +5981,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -5962,6 +6026,17 @@
 | names_insert
 : string
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
+: null
+< row
+: int64 4294967804
+: string
+| app
+: string
+| orders
+: string
+| orders_touch
+: string
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()
 : null
 > query
 |
@@ -6116,7 +6191,7 @@
 : string
 | booking_no_overlap
 : string
-| EXCLUDE USING gist (room WITH =, during WITH &&)
+| EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
 > query
 |
 | SELECT
@@ -6129,7 +6204,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -6155,6 +6232,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 < row
 : string
 | app
@@ -6176,6 +6255,8 @@
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON UPDATE SET NULL ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 : string
 | an order belongs to a customer
+: bool true
+: bool true
 < row
 : string
 | app
@@ -6196,6 +6277,8 @@
 : string
 | FOREIGN KEY (x, y) REFERENCES app.ref_target(a, b) MATCH FULL ON DELETE SET DEFAULT
 : null
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -6242,7 +6325,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967804
+: int64 4294967805
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -6334,7 +6417,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -6354,8 +6440,9 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
-: int64 4294967805
+: int64 4294967806
 : string
 | Mixed Case
 : string
@@ -6369,8 +6456,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967806
+: int64 4294967807
 : string
 | app
 : string
@@ -6384,8 +6473,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967807
+: int64 4294967808
 : string
 | app
 : string
@@ -6399,8 +6490,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967808
+: int64 4294967809
 : string
 | app
 : string
@@ -6414,8 +6507,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967809
+: int64 4294967810
 : string
 | app
 : string
@@ -6429,8 +6524,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967810
+: int64 4294967811
 : string
 | app
 : string
@@ -6444,8 +6541,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967811
+: int64 4294967812
 : string
 | app
 : string
@@ -6460,8 +6559,10 @@
 : bool false
 : bool true
 : bool true
+: string
+| ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967812
+: int64 4294967813
 : string
 | app
 : string
@@ -6475,8 +6576,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967813
+: int64 4294967814
 : string
 | app
 : string
@@ -6490,8 +6593,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967814
+: int64 4294967815
 : string
 | app
 : string
@@ -6505,8 +6610,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967815
+: int64 4294967816
 : string
 | app
 : string
@@ -6520,8 +6627,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967816
+: int64 4294967817
 : string
 | app
 : string
@@ -6535,8 +6644,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967817
+: int64 4294967818
 : string
 | app
 : string
@@ -6550,8 +6661,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967818
+: int64 4294967819
 : string
 | app
 : string
@@ -6565,8 +6678,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967819
+: int64 4294967820
 : string
 | app
 : string
@@ -6580,8 +6695,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | app
 : string
@@ -6595,8 +6712,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967821
+: int64 4294967822
 : string
 | audit
 : string
@@ -6610,8 +6729,10 @@
 : bool true
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967822
+: int64 4294967823
 : string
 | public
 : string
@@ -6625,8 +6746,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | public
 : string
@@ -6640,6 +6763,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -6650,7 +6775,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -6676,6 +6804,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : string
 | app
@@ -6692,6 +6821,8 @@
 : string
 | RANGE (logdate)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -6708,6 +6839,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -6724,6 +6857,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -6741,6 +6876,8 @@
 | RANGE (logdate)
 : string
 | this year
+: string
+| ["fillfactor=50"]
 < row
 : string
 | app
@@ -6757,6 +6894,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -6773,6 +6912,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -6789,6 +6930,8 @@
 : string
 | RANGE ("On")
 : null
+: string
+| []
 < row
 : string
 | app
@@ -6805,6 +6948,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -6821,6 +6966,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -6837,6 +6984,8 @@
 : string
 | LIST (v)
 : null
+: string
+| []
 < row
 : string
 | audit
@@ -6854,6 +7003,8 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -6873,7 +7024,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -6886,7 +7037,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -6902,7 +7053,7 @@
 | happy ones
 : null
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -6916,7 +7067,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -6927,7 +7078,7 @@
 : null
 : null
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -6938,7 +7089,7 @@
 : null
 : null
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | public
 : string
@@ -7209,7 +7360,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -7745,12 +7896,6 @@
 : int64 4294967742
 : int64 0
 < row
-: int64 4294967831
-: int64 0
-< row
-: int64 4294967831
-: int64 0
-< row
 : int64 4294967832
 : int64 0
 < row
@@ -7769,9 +7914,6 @@
 : int64 4294967834
 : int64 0
 < row
-: int64 4294967834
-: int64 0
-< row
 : int64 4294967835
 : int64 0
 < row
@@ -7779,6 +7921,15 @@
 : int64 0
 < row
 : int64 4294967835
+: int64 0
+< row
+: int64 4294967836
+: int64 0
+< row
+: int64 4294967836
+: int64 0
+< row
+: int64 4294967836
 : int64 0
 < row
 : int64 4294967769
@@ -7829,7 +7980,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -7846,7 +7997,7 @@
 : string
 | adds integers
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -7862,7 +8013,7 @@
 |
 : null
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -7878,7 +8029,7 @@
 |
 : null
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -7895,7 +8046,7 @@
 |
 : null
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -7914,7 +8065,7 @@
 |
 : null
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -7932,7 +8083,7 @@
 |
 : null
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | app
 : string
@@ -7952,7 +8103,7 @@
 |
 : null
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | audit
 : string
@@ -13206,36 +13357,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967844
-: int64 4294967811
+: int64 4294967845
+: int64 4294967812
 : int64 31
 < row
-: int64 4294967845
-: int64 4294967811
-: int64 1
-< row
 : int64 4294967846
-: int64 4294967811
-: int64 2
+: int64 4294967812
+: int64 1
 < row
 : int64 4294967847
-: int64 4294967815
-: int64 1
+: int64 4294967812
+: int64 2
 < row
 : int64 4294967848
-: int64 4294967822
+: int64 4294967816
 : int64 1
 < row
 : int64 4294967849
-: int64 4294967821
-: int64 2
+: int64 4294967823
+: int64 1
 < row
 : int64 4294967850
-: int64 4294967818
+: int64 4294967822
 : int64 2
 < row
 : int64 4294967851
-: int64 4294967820
+: int64 4294967819
+: int64 2
+< row
+: int64 4294967852
+: int64 4294967821
 : int64 1
 > query
 |
@@ -13275,7 +13426,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -13293,7 +13444,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -13310,7 +13461,7 @@
 : null
 : bool false
 < row
-: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -13327,7 +13478,7 @@
 : null
 : bool false
 < row
-: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -13344,7 +13495,7 @@
 : null
 : bool false
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -13361,7 +13512,7 @@
 : null
 : bool false
 < row
-: int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -13378,7 +13529,7 @@
 : null
 : bool false
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -13395,7 +13546,7 @@
 : null
 : bool false
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | audit
 : string
@@ -13412,7 +13563,7 @@
 : null
 : bool false
 < row
-: int64 4294967849
+: int64 4294967850
 : string
 | audit
 : string
@@ -13429,7 +13580,7 @@
 : null
 : bool true
 < row
-: int64 4294967848
+: int64 4294967849
 : string
 | public
 : string
@@ -13526,7 +13677,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | app
 : string
@@ -13536,7 +13687,7 @@
 : string
 | how it feels
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | app
 : string
@@ -13546,7 +13697,7 @@
 : string
 | how it feels
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | app
 : string
@@ -13556,7 +13707,7 @@
 : string
 | how it feels
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | public
 : string
@@ -13608,8 +13759,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967856
 : int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -13625,8 +13776,8 @@
 : string
 | street line
 < row
-: int64 4294967856
 : int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -13640,8 +13791,8 @@
 : null
 : null
 < row
-: int64 4294967856
 : int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -13655,8 +13806,8 @@
 : null
 : null
 < row
-: int64 4294967858
 : int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -13669,8 +13820,8 @@
 : null
 : null
 < row
-: int64 4294967858
 : int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -13683,8 +13834,8 @@
 : null
 : null
 < row
-: int64 4294967860
 : int64 4294967861
+: int64 4294967862
 : string
 | app
 : string
@@ -13727,7 +13878,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967862
+: int64 4294967863
 : string
 | app
 : string
@@ -13779,7 +13930,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967863
+: int64 4294967864
 : string
 | app
 : string
@@ -13818,7 +13969,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967864
+: int64 4294967865
 : string
 | corpus_ddl
 : string
@@ -13834,7 +13985,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967865
+: int64 4294967866
 : string
 | corpus_drop
 : string
@@ -13996,10 +14147,11 @@
 |     "Quoted Col" text,
 |     updated_at timestamptz,
 |     dropped text,
-|     CONSTRAINT customer_email_key UNIQUE (email),
+|     CONSTRAINT customer_email_key UNIQUE (email) WITH (fillfactor = 70) DEFERRABLE,
 |     CONSTRAINT customer_name_check CHECK (length(name) > 0) NOT VALID
 | );
 | ALTER TABLE app.customer DROP COLUMN dropped;
+| ALTER TABLE app.customer SET (fillfactor = 80, autovacuum_enabled = false, toast.autovacuum_enabled = false);
 | ALTER SEQUENCE app.owned_seq OWNED BY app.customer.owned;
 | ALTER TABLE app.customer OWNER TO corpus_owner;
 | COMMENT ON TABLE app.customer IS 'who buys';
@@ -14034,11 +14186,14 @@
 |         ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED
 | );
 | COMMENT ON CONSTRAINT orders_customer_fk ON app.orders IS 'an order belongs to a customer';
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED
+|     FOR EACH ROW EXECUTE FUNCTION app.touch();
 |
 | CREATE TABLE app.booking (
 |     room int,
 |     during tstzrange,
-|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&)
+|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor = 60)
+|         DEFERRABLE INITIALLY DEFERRED
 | );
 |
 | CREATE TABLE app.ref_target (a int, b int, UNIQUE (a, b));
@@ -14047,7 +14202,7 @@
 |     FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT
 | );
 |
-| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
+| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY WITH (fillfactor = 90) DEFERRABLE INITIALLY DEFERRED, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
 | CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
@@ -14070,7 +14225,7 @@
 | CREATE TABLE app.measurement_2025_eu PARTITION OF app.measurement_2025 FOR VALUES IN ('eu');
 | CREATE TABLE app.measurement_2025_other PARTITION OF app.measurement_2025 DEFAULT;
 | CREATE TABLE app.measurement_2026 PARTITION OF app.measurement
-|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor = 50);
 | CREATE INDEX measurement_city ON app.measurement (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_key ON app.measurement (city_id, logdate, region);
 | COMMENT ON TABLE app.measurement_2026 IS 'this year';
@@ -19108,12 +19263,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -19132,6 +19291,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : string
 | Mixed Case
@@ -19144,7 +19305,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id")
+| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id") WITH (fillfactor='90')
 : string
 | {"\"Id\""}
 : string
@@ -19155,6 +19316,8 @@
 : null
 : string
 | 0
+: bool true
+: bool true
 < row
 : string
 | app
@@ -19178,6 +19341,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19201,6 +19366,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19224,6 +19391,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19236,7 +19405,7 @@
 : bool false
 : bool false
 : string
-| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during)
+| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60')
 : string
 | {room,during}
 : string
@@ -19247,6 +19416,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19270,6 +19441,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19282,7 +19455,7 @@
 : bool true
 : bool false
 : string
-| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email)
+| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70')
 : string
 | {email}
 : string
@@ -19294,6 +19467,8 @@
 | one account per email
 : string
 | 0
+: bool true
+: bool false
 < row
 : string
 | app
@@ -19317,6 +19492,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19340,6 +19517,8 @@
 : null
 : string
 | 1
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19363,6 +19542,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19387,6 +19568,8 @@
 | happy flags
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19410,6 +19593,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19433,6 +19618,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19456,6 +19643,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19479,6 +19668,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19502,6 +19693,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19525,6 +19718,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19548,6 +19743,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19571,6 +19768,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19594,6 +19793,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19617,6 +19818,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19640,6 +19843,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19663,6 +19868,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19686,6 +19893,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19709,6 +19918,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19732,6 +19943,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -19755,6 +19968,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -19798,6 +20013,17 @@
 | names_insert
 : string
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
+: null
+< row
+: int64 4294967778
+: string
+| app
+: string
+| orders
+: string
+| orders_touch
+: string
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()
 : null
 > query
 |
@@ -19952,7 +20178,7 @@
 : string
 | booking_no_overlap
 : string
-| EXCLUDE USING gist (room WITH =, during WITH &&)
+| EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
 > query
 |
 | SELECT
@@ -19965,7 +20191,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -19991,6 +20219,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 < row
 : string
 | app
@@ -20012,6 +20242,8 @@
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON UPDATE SET NULL ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 : string
 | an order belongs to a customer
+: bool true
+: bool true
 < row
 : string
 | app
@@ -20032,6 +20264,8 @@
 : string
 | FOREIGN KEY (x, y) REFERENCES app.ref_target(a, b) MATCH FULL ON DELETE SET DEFAULT
 : null
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -20078,7 +20312,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967778
+: int64 4294967779
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -20170,7 +20404,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -20190,8 +20427,9 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
-: int64 4294967779
+: int64 4294967780
 : string
 | Mixed Case
 : string
@@ -20205,8 +20443,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967780
+: int64 4294967781
 : string
 | app
 : string
@@ -20220,8 +20460,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967781
+: int64 4294967782
 : string
 | app
 : string
@@ -20235,8 +20477,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967782
+: int64 4294967783
 : string
 | app
 : string
@@ -20250,8 +20494,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967783
+: int64 4294967784
 : string
 | app
 : string
@@ -20265,8 +20511,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967784
+: int64 4294967785
 : string
 | app
 : string
@@ -20280,8 +20528,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967785
+: int64 4294967786
 : string
 | app
 : string
@@ -20296,8 +20546,10 @@
 : bool false
 : bool true
 : bool true
+: string
+| ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967786
+: int64 4294967787
 : string
 | app
 : string
@@ -20311,8 +20563,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967787
+: int64 4294967788
 : string
 | app
 : string
@@ -20326,8 +20580,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967788
+: int64 4294967789
 : string
 | app
 : string
@@ -20341,8 +20597,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967789
+: int64 4294967790
 : string
 | app
 : string
@@ -20356,8 +20614,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967790
+: int64 4294967791
 : string
 | app
 : string
@@ -20371,8 +20631,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967791
+: int64 4294967792
 : string
 | app
 : string
@@ -20386,8 +20648,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967792
+: int64 4294967793
 : string
 | app
 : string
@@ -20401,8 +20665,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967793
+: int64 4294967794
 : string
 | app
 : string
@@ -20416,8 +20682,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967794
+: int64 4294967795
 : string
 | app
 : string
@@ -20431,8 +20699,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967795
+: int64 4294967796
 : string
 | audit
 : string
@@ -20446,8 +20716,10 @@
 : bool true
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967796
+: int64 4294967797
 : string
 | public
 : string
@@ -20461,8 +20733,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967797
+: int64 4294967798
 : string
 | public
 : string
@@ -20476,6 +20750,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -20486,7 +20762,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -20512,6 +20791,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : string
 | app
@@ -20528,6 +20808,8 @@
 : string
 | RANGE (logdate)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -20544,6 +20826,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -20560,6 +20844,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -20577,6 +20863,8 @@
 | RANGE (logdate)
 : string
 | this year
+: string
+| ["fillfactor=50"]
 < row
 : string
 | app
@@ -20593,6 +20881,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -20609,6 +20899,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -20625,6 +20917,8 @@
 : string
 | RANGE ("On")
 : null
+: string
+| []
 < row
 : string
 | app
@@ -20641,6 +20935,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -20657,6 +20953,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -20673,6 +20971,8 @@
 : string
 | LIST (v)
 : null
+: string
+| []
 < row
 : string
 | audit
@@ -20690,6 +20990,8 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -20709,7 +21011,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967798
+: int64 4294967799
 : string
 | app
 : string
@@ -20722,7 +21024,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967799
+: int64 4294967800
 : string
 | app
 : string
@@ -20738,7 +21040,7 @@
 | happy ones
 : null
 < row
-: int64 4294967800
+: int64 4294967801
 : string
 | app
 : string
@@ -20752,7 +21054,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967801
+: int64 4294967802
 : string
 | app
 : string
@@ -20763,7 +21065,7 @@
 : null
 : null
 < row
-: int64 4294967802
+: int64 4294967803
 : string
 | app
 : string
@@ -20774,7 +21076,7 @@
 : null
 : null
 < row
-: int64 4294967803
+: int64 4294967804
 : string
 | public
 : string
@@ -21045,7 +21347,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967804
+: int64 4294967805
 : string
 | app
 : string
@@ -21785,16 +22087,16 @@
 : int64 4294967721
 : int64 0
 < row
-: int64 4294967805
-: int64 0
-< row
-: int64 4294967805
-: int64 0
-< row
 : int64 4294967806
 : int64 0
 < row
 : int64 4294967806
+: int64 0
+< row
+: int64 4294967807
+: int64 0
+< row
+: int64 4294967807
 : int64 0
 < row
 : int64 4294967745
@@ -21847,7 +22149,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967807
+: int64 4294967808
 : string
 | app
 : string
@@ -21864,7 +22166,7 @@
 : string
 | adds integers
 < row
-: int64 4294967808
+: int64 4294967809
 : string
 | app
 : string
@@ -21880,7 +22182,7 @@
 |
 : null
 < row
-: int64 4294967809
+: int64 4294967810
 : string
 | app
 : string
@@ -21896,7 +22198,7 @@
 |
 : null
 < row
-: int64 4294967810
+: int64 4294967811
 : string
 | app
 : string
@@ -21913,7 +22215,7 @@
 |
 : null
 < row
-: int64 4294967811
+: int64 4294967812
 : string
 | app
 : string
@@ -21932,7 +22234,7 @@
 |
 : null
 < row
-: int64 4294967812
+: int64 4294967813
 : string
 | app
 : string
@@ -21950,7 +22252,7 @@
 |
 : null
 < row
-: int64 4294967813
+: int64 4294967814
 : string
 | app
 : string
@@ -21970,7 +22272,7 @@
 |
 : null
 < row
-: int64 4294967814
+: int64 4294967815
 : string
 | audit
 : string
@@ -26984,36 +27286,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967815
-: int64 4294967785
+: int64 4294967816
+: int64 4294967786
 : int64 31
 < row
-: int64 4294967816
-: int64 4294967785
-: int64 1
-< row
 : int64 4294967817
-: int64 4294967785
-: int64 2
+: int64 4294967786
+: int64 1
 < row
 : int64 4294967818
-: int64 4294967789
-: int64 1
+: int64 4294967786
+: int64 2
 < row
 : int64 4294967819
-: int64 4294967796
+: int64 4294967790
 : int64 1
 < row
 : int64 4294967820
-: int64 4294967795
-: int64 2
+: int64 4294967797
+: int64 1
 < row
 : int64 4294967821
-: int64 4294967792
+: int64 4294967796
 : int64 2
 < row
 : int64 4294967822
-: int64 4294967794
+: int64 4294967793
+: int64 2
+< row
+: int64 4294967823
+: int64 4294967795
 : int64 1
 > query
 |
@@ -27053,7 +27355,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | app
 : string
@@ -27071,7 +27373,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967817
+: int64 4294967818
 : string
 | app
 : string
@@ -27088,7 +27390,7 @@
 : null
 : bool false
 < row
-: int64 4294967816
+: int64 4294967817
 : string
 | app
 : string
@@ -27105,7 +27407,7 @@
 : null
 : bool false
 < row
-: int64 4294967818
+: int64 4294967819
 : string
 | app
 : string
@@ -27122,7 +27424,7 @@
 : null
 : bool false
 < row
-: int64 4294967815
+: int64 4294967816
 : string
 | app
 : string
@@ -27139,7 +27441,7 @@
 : null
 : bool false
 < row
-: int64 4294967821
+: int64 4294967822
 : string
 | app
 : string
@@ -27156,7 +27458,7 @@
 : null
 : bool false
 < row
-: int64 4294967822
+: int64 4294967823
 : string
 | app
 : string
@@ -27173,7 +27475,7 @@
 : null
 : bool false
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | audit
 : string
@@ -27190,7 +27492,7 @@
 : null
 : bool false
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | audit
 : string
@@ -27207,7 +27509,7 @@
 : null
 : bool false
 < row
-: int64 4294967819
+: int64 4294967820
 : string
 | public
 : string
@@ -27304,7 +27606,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -27314,7 +27616,7 @@
 : string
 | how it feels
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -27324,7 +27626,7 @@
 : string
 | how it feels
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -27334,7 +27636,7 @@
 : string
 | how it feels
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | public
 : string
@@ -27386,8 +27688,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967827
 : int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -27403,8 +27705,8 @@
 : string
 | street line
 < row
-: int64 4294967827
 : int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -27418,8 +27720,8 @@
 : null
 : null
 < row
-: int64 4294967827
 : int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -27433,8 +27735,8 @@
 : null
 : null
 < row
-: int64 4294967829
 : int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -27447,8 +27749,8 @@
 : null
 : null
 < row
-: int64 4294967829
 : int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -27461,8 +27763,8 @@
 : null
 : null
 < row
-: int64 4294967831
 : int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -27505,7 +27807,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -27559,7 +27861,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -27597,7 +27899,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | corpus_ddl
 : string
@@ -27613,7 +27915,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | corpus_drop
 : string
@@ -27775,10 +28077,11 @@
 |     "Quoted Col" text,
 |     updated_at timestamptz,
 |     dropped text,
-|     CONSTRAINT customer_email_key UNIQUE (email),
+|     CONSTRAINT customer_email_key UNIQUE (email) WITH (fillfactor = 70) DEFERRABLE,
 |     CONSTRAINT customer_name_check CHECK (length(name) > 0) NOT VALID
 | );
 | ALTER TABLE app.customer DROP COLUMN dropped;
+| ALTER TABLE app.customer SET (fillfactor = 80, autovacuum_enabled = false, toast.autovacuum_enabled = false);
 | ALTER SEQUENCE app.owned_seq OWNED BY app.customer.owned;
 | ALTER TABLE app.customer OWNER TO corpus_owner;
 | COMMENT ON TABLE app.customer IS 'who buys';
@@ -27813,11 +28116,14 @@
 |         ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED
 | );
 | COMMENT ON CONSTRAINT orders_customer_fk ON app.orders IS 'an order belongs to a customer';
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED
+|     FOR EACH ROW EXECUTE FUNCTION app.touch();
 |
 | CREATE TABLE app.booking (
 |     room int,
 |     during tstzrange,
-|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&)
+|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor = 60)
+|         DEFERRABLE INITIALLY DEFERRED
 | );
 |
 | CREATE TABLE app.ref_target (a int, b int, UNIQUE (a, b));
@@ -27826,7 +28132,7 @@
 |     FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT
 | );
 |
-| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
+| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY WITH (fillfactor = 90) DEFERRABLE INITIALLY DEFERRED, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
 | CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
@@ -27849,7 +28155,7 @@
 | CREATE TABLE app.measurement_2025_eu PARTITION OF app.measurement_2025 FOR VALUES IN ('eu');
 | CREATE TABLE app.measurement_2025_other PARTITION OF app.measurement_2025 DEFAULT;
 | CREATE TABLE app.measurement_2026 PARTITION OF app.measurement
-|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor = 50);
 | CREATE INDEX measurement_city ON app.measurement (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_key ON app.measurement (city_id, logdate, region);
 | COMMENT ON TABLE app.measurement_2026 IS 'this year';
@@ -32891,12 +33197,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -32915,6 +33225,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : string
 | Mixed Case
@@ -32927,7 +33239,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id")
+| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id") WITH (fillfactor='90')
 : string
 | {"\"Id\""}
 : string
@@ -32938,6 +33250,8 @@
 : null
 : string
 | 0
+: bool true
+: bool true
 < row
 : string
 | app
@@ -32961,6 +33275,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -32984,6 +33300,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33007,6 +33325,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33019,7 +33339,7 @@
 : bool false
 : bool false
 : string
-| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during)
+| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60')
 : string
 | {room,during}
 : string
@@ -33030,6 +33350,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33053,6 +33375,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33065,7 +33389,7 @@
 : bool true
 : bool false
 : string
-| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email)
+| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70')
 : string
 | {email}
 : string
@@ -33077,6 +33401,8 @@
 | one account per email
 : string
 | 0
+: bool true
+: bool false
 < row
 : string
 | app
@@ -33100,6 +33426,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33123,6 +33451,8 @@
 : null
 : string
 | 1
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33146,6 +33476,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33170,6 +33502,8 @@
 | happy flags
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33193,6 +33527,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33216,6 +33552,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33239,6 +33577,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33262,6 +33602,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33285,6 +33627,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33308,6 +33652,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33331,6 +33677,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33354,6 +33702,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33377,6 +33727,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33400,6 +33752,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33423,6 +33777,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33446,6 +33802,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33469,6 +33827,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33492,6 +33852,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33515,6 +33877,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -33538,6 +33902,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -33581,6 +33947,17 @@
 | names_insert
 : string
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
+: null
+< row
+: int64 4294967780
+: string
+| app
+: string
+| orders
+: string
+| orders_touch
+: string
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()
 : null
 > query
 |
@@ -33735,7 +34112,7 @@
 : string
 | booking_no_overlap
 : string
-| EXCLUDE USING gist (room WITH =, during WITH &&)
+| EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
 > query
 |
 | SELECT
@@ -33748,7 +34125,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -33774,6 +34153,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 < row
 : string
 | app
@@ -33795,6 +34176,8 @@
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON UPDATE SET NULL ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 : string
 | an order belongs to a customer
+: bool true
+: bool true
 < row
 : string
 | app
@@ -33815,6 +34198,8 @@
 : string
 | FOREIGN KEY (x, y) REFERENCES app.ref_target(a, b) MATCH FULL ON DELETE SET DEFAULT
 : null
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -33861,7 +34246,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967780
+: int64 4294967781
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -33953,7 +34338,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -33973,8 +34361,9 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
-: int64 4294967781
+: int64 4294967782
 : string
 | Mixed Case
 : string
@@ -33988,8 +34377,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967782
+: int64 4294967783
 : string
 | app
 : string
@@ -34003,8 +34394,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967783
+: int64 4294967784
 : string
 | app
 : string
@@ -34018,8 +34411,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967784
+: int64 4294967785
 : string
 | app
 : string
@@ -34033,8 +34428,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967785
+: int64 4294967786
 : string
 | app
 : string
@@ -34048,8 +34445,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967786
+: int64 4294967787
 : string
 | app
 : string
@@ -34063,8 +34462,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967787
+: int64 4294967788
 : string
 | app
 : string
@@ -34079,8 +34480,10 @@
 : bool false
 : bool true
 : bool true
+: string
+| ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967788
+: int64 4294967789
 : string
 | app
 : string
@@ -34094,8 +34497,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967789
+: int64 4294967790
 : string
 | app
 : string
@@ -34109,8 +34514,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967790
+: int64 4294967791
 : string
 | app
 : string
@@ -34124,8 +34531,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967791
+: int64 4294967792
 : string
 | app
 : string
@@ -34139,8 +34548,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967792
+: int64 4294967793
 : string
 | app
 : string
@@ -34154,8 +34565,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967793
+: int64 4294967794
 : string
 | app
 : string
@@ -34169,8 +34582,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967794
+: int64 4294967795
 : string
 | app
 : string
@@ -34184,8 +34599,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967795
+: int64 4294967796
 : string
 | app
 : string
@@ -34199,8 +34616,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967796
+: int64 4294967797
 : string
 | app
 : string
@@ -34214,8 +34633,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967797
+: int64 4294967798
 : string
 | audit
 : string
@@ -34229,8 +34650,10 @@
 : bool true
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967798
+: int64 4294967799
 : string
 | public
 : string
@@ -34244,8 +34667,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967799
+: int64 4294967800
 : string
 | public
 : string
@@ -34259,6 +34684,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -34269,7 +34696,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -34295,6 +34725,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : string
 | app
@@ -34311,6 +34742,8 @@
 : string
 | RANGE (logdate)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -34327,6 +34760,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -34343,6 +34778,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -34360,6 +34797,8 @@
 | RANGE (logdate)
 : string
 | this year
+: string
+| ["fillfactor=50"]
 < row
 : string
 | app
@@ -34376,6 +34815,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -34392,6 +34833,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -34408,6 +34851,8 @@
 : string
 | RANGE ("On")
 : null
+: string
+| []
 < row
 : string
 | app
@@ -34424,6 +34869,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -34440,6 +34887,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -34456,6 +34905,8 @@
 : string
 | LIST (v)
 : null
+: string
+| []
 < row
 : string
 | audit
@@ -34473,6 +34924,8 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -34492,7 +34945,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967800
+: int64 4294967801
 : string
 | app
 : string
@@ -34505,7 +34958,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967801
+: int64 4294967802
 : string
 | app
 : string
@@ -34521,7 +34974,7 @@
 | happy ones
 : null
 < row
-: int64 4294967802
+: int64 4294967803
 : string
 | app
 : string
@@ -34535,7 +34988,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967803
+: int64 4294967804
 : string
 | app
 : string
@@ -34546,7 +34999,7 @@
 : null
 : null
 < row
-: int64 4294967804
+: int64 4294967805
 : string
 | app
 : string
@@ -34557,7 +35010,7 @@
 : null
 : null
 < row
-: int64 4294967805
+: int64 4294967806
 : string
 | public
 : string
@@ -34828,7 +35281,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967806
+: int64 4294967807
 : string
 | app
 : string
@@ -35568,16 +36021,16 @@
 : int64 4294967722
 : int64 0
 < row
-: int64 4294967807
-: int64 0
-< row
-: int64 4294967807
-: int64 0
-< row
 : int64 4294967808
 : int64 0
 < row
 : int64 4294967808
+: int64 0
+< row
+: int64 4294967809
+: int64 0
+< row
+: int64 4294967809
 : int64 0
 < row
 : int64 4294967746
@@ -35630,7 +36083,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967809
+: int64 4294967810
 : string
 | app
 : string
@@ -35647,7 +36100,7 @@
 : string
 | adds integers
 < row
-: int64 4294967810
+: int64 4294967811
 : string
 | app
 : string
@@ -35663,7 +36116,7 @@
 |
 : null
 < row
-: int64 4294967811
+: int64 4294967812
 : string
 | app
 : string
@@ -35679,7 +36132,7 @@
 |
 : null
 < row
-: int64 4294967812
+: int64 4294967813
 : string
 | app
 : string
@@ -35696,7 +36149,7 @@
 |
 : null
 < row
-: int64 4294967813
+: int64 4294967814
 : string
 | app
 : string
@@ -35715,7 +36168,7 @@
 |
 : null
 < row
-: int64 4294967814
+: int64 4294967815
 : string
 | app
 : string
@@ -35733,7 +36186,7 @@
 |
 : null
 < row
-: int64 4294967815
+: int64 4294967816
 : string
 | app
 : string
@@ -35753,7 +36206,7 @@
 |
 : null
 < row
-: int64 4294967816
+: int64 4294967817
 : string
 | audit
 : string
@@ -40799,36 +41252,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967817
-: int64 4294967787
+: int64 4294967818
+: int64 4294967788
 : int64 31
 < row
-: int64 4294967818
-: int64 4294967787
-: int64 1
-< row
 : int64 4294967819
-: int64 4294967787
-: int64 2
+: int64 4294967788
+: int64 1
 < row
 : int64 4294967820
-: int64 4294967791
-: int64 1
+: int64 4294967788
+: int64 2
 < row
 : int64 4294967821
-: int64 4294967798
+: int64 4294967792
 : int64 1
 < row
 : int64 4294967822
-: int64 4294967797
-: int64 2
+: int64 4294967799
+: int64 1
 < row
 : int64 4294967823
-: int64 4294967794
+: int64 4294967798
 : int64 2
 < row
 : int64 4294967824
-: int64 4294967796
+: int64 4294967795
+: int64 2
+< row
+: int64 4294967825
+: int64 4294967797
 : int64 1
 > query
 |
@@ -40868,7 +41321,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -40886,7 +41339,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967819
+: int64 4294967820
 : string
 | app
 : string
@@ -40903,7 +41356,7 @@
 : null
 : bool false
 < row
-: int64 4294967818
+: int64 4294967819
 : string
 | app
 : string
@@ -40920,7 +41373,7 @@
 : null
 : bool false
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | app
 : string
@@ -40937,7 +41390,7 @@
 : null
 : bool false
 < row
-: int64 4294967817
+: int64 4294967818
 : string
 | app
 : string
@@ -40954,7 +41407,7 @@
 : null
 : bool false
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | app
 : string
@@ -40971,7 +41424,7 @@
 : null
 : bool false
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -40988,7 +41441,7 @@
 : null
 : bool false
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | audit
 : string
@@ -41005,7 +41458,7 @@
 : null
 : bool false
 < row
-: int64 4294967822
+: int64 4294967823
 : string
 | audit
 : string
@@ -41022,7 +41475,7 @@
 : null
 : bool false
 < row
-: int64 4294967821
+: int64 4294967822
 : string
 | public
 : string
@@ -41119,7 +41572,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -41129,7 +41582,7 @@
 : string
 | how it feels
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -41139,7 +41592,7 @@
 : string
 | how it feels
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -41149,7 +41602,7 @@
 : string
 | how it feels
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | public
 : string
@@ -41201,8 +41654,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967829
 : int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -41218,8 +41671,8 @@
 : string
 | street line
 < row
-: int64 4294967829
 : int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -41233,8 +41686,8 @@
 : null
 : null
 < row
-: int64 4294967829
 : int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -41248,8 +41701,8 @@
 : null
 : null
 < row
-: int64 4294967831
 : int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -41262,8 +41715,8 @@
 : null
 : null
 < row
-: int64 4294967831
 : int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -41276,8 +41729,8 @@
 : null
 : null
 < row
-: int64 4294967833
 : int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -41320,7 +41773,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -41374,7 +41827,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -41412,7 +41865,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | corpus_ddl
 : string
@@ -41428,7 +41881,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | corpus_drop
 : string
@@ -41590,10 +42043,11 @@
 |     "Quoted Col" text,
 |     updated_at timestamptz,
 |     dropped text,
-|     CONSTRAINT customer_email_key UNIQUE (email),
+|     CONSTRAINT customer_email_key UNIQUE (email) WITH (fillfactor = 70) DEFERRABLE,
 |     CONSTRAINT customer_name_check CHECK (length(name) > 0) NOT VALID
 | );
 | ALTER TABLE app.customer DROP COLUMN dropped;
+| ALTER TABLE app.customer SET (fillfactor = 80, autovacuum_enabled = false, toast.autovacuum_enabled = false);
 | ALTER SEQUENCE app.owned_seq OWNED BY app.customer.owned;
 | ALTER TABLE app.customer OWNER TO corpus_owner;
 | COMMENT ON TABLE app.customer IS 'who buys';
@@ -41628,11 +42082,14 @@
 |         ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED
 | );
 | COMMENT ON CONSTRAINT orders_customer_fk ON app.orders IS 'an order belongs to a customer';
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED
+|     FOR EACH ROW EXECUTE FUNCTION app.touch();
 |
 | CREATE TABLE app.booking (
 |     room int,
 |     during tstzrange,
-|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&)
+|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor = 60)
+|         DEFERRABLE INITIALLY DEFERRED
 | );
 |
 | CREATE TABLE app.ref_target (a int, b int, UNIQUE (a, b));
@@ -41641,7 +42098,7 @@
 |     FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT
 | );
 |
-| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
+| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY WITH (fillfactor = 90) DEFERRABLE INITIALLY DEFERRED, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
 | CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
@@ -41664,7 +42121,7 @@
 | CREATE TABLE app.measurement_2025_eu PARTITION OF app.measurement_2025 FOR VALUES IN ('eu');
 | CREATE TABLE app.measurement_2025_other PARTITION OF app.measurement_2025 DEFAULT;
 | CREATE TABLE app.measurement_2026 PARTITION OF app.measurement
-|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor = 50);
 | CREATE INDEX measurement_city ON app.measurement (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_key ON app.measurement (city_id, logdate, region);
 | COMMENT ON TABLE app.measurement_2026 IS 'this year';
@@ -46710,12 +47167,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -46734,6 +47195,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : string
 | Mixed Case
@@ -46746,7 +47209,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id")
+| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id") WITH (fillfactor='90')
 : string
 | {"\"Id\""}
 : string
@@ -46757,6 +47220,8 @@
 : null
 : string
 | 0
+: bool true
+: bool true
 < row
 : string
 | app
@@ -46780,6 +47245,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -46803,6 +47270,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -46826,6 +47295,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -46838,7 +47309,7 @@
 : bool false
 : bool false
 : string
-| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during)
+| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60')
 : string
 | {room,during}
 : string
@@ -46849,6 +47320,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -46872,6 +47345,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -46884,7 +47359,7 @@
 : bool true
 : bool false
 : string
-| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email)
+| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70')
 : string
 | {email}
 : string
@@ -46896,6 +47371,8 @@
 | one account per email
 : string
 | 0
+: bool true
+: bool false
 < row
 : string
 | app
@@ -46919,6 +47396,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -46942,6 +47421,8 @@
 : null
 : string
 | 1
+: bool false
+: bool false
 < row
 : string
 | app
@@ -46965,6 +47446,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -46989,6 +47472,8 @@
 | happy flags
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47012,6 +47497,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47035,6 +47522,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47058,6 +47547,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47081,6 +47572,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47104,6 +47597,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47127,6 +47622,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47150,6 +47647,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47173,6 +47672,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47196,6 +47697,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47219,6 +47722,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47242,6 +47747,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47265,6 +47772,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47288,6 +47797,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47311,6 +47822,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47334,6 +47847,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -47357,6 +47872,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -47400,6 +47917,17 @@
 | names_insert
 : string
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
+: null
+< row
+: int64 4294967782
+: string
+| app
+: string
+| orders
+: string
+| orders_touch
+: string
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()
 : null
 > query
 |
@@ -47554,7 +48082,7 @@
 : string
 | booking_no_overlap
 : string
-| EXCLUDE USING gist (room WITH =, during WITH &&)
+| EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
 > query
 |
 | SELECT
@@ -47567,7 +48095,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -47593,6 +48123,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 < row
 : string
 | app
@@ -47614,6 +48146,8 @@
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON UPDATE SET NULL ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 : string
 | an order belongs to a customer
+: bool true
+: bool true
 < row
 : string
 | app
@@ -47634,6 +48168,8 @@
 : string
 | FOREIGN KEY (x, y) REFERENCES app.ref_target(a, b) MATCH FULL ON DELETE SET DEFAULT
 : null
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -47680,7 +48216,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967782
+: int64 4294967783
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -47772,7 +48308,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -47792,8 +48331,9 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
-: int64 4294967783
+: int64 4294967784
 : string
 | Mixed Case
 : string
@@ -47807,8 +48347,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967784
+: int64 4294967785
 : string
 | app
 : string
@@ -47822,8 +48364,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967785
+: int64 4294967786
 : string
 | app
 : string
@@ -47837,8 +48381,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967786
+: int64 4294967787
 : string
 | app
 : string
@@ -47852,8 +48398,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967787
+: int64 4294967788
 : string
 | app
 : string
@@ -47867,8 +48415,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967788
+: int64 4294967789
 : string
 | app
 : string
@@ -47882,8 +48432,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967789
+: int64 4294967790
 : string
 | app
 : string
@@ -47898,8 +48450,10 @@
 : bool false
 : bool true
 : bool true
+: string
+| ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967790
+: int64 4294967791
 : string
 | app
 : string
@@ -47913,8 +48467,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967791
+: int64 4294967792
 : string
 | app
 : string
@@ -47928,8 +48484,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967792
+: int64 4294967793
 : string
 | app
 : string
@@ -47943,8 +48501,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967793
+: int64 4294967794
 : string
 | app
 : string
@@ -47958,8 +48518,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967794
+: int64 4294967795
 : string
 | app
 : string
@@ -47973,8 +48535,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967795
+: int64 4294967796
 : string
 | app
 : string
@@ -47988,8 +48552,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967796
+: int64 4294967797
 : string
 | app
 : string
@@ -48003,8 +48569,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967797
+: int64 4294967798
 : string
 | app
 : string
@@ -48018,8 +48586,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967798
+: int64 4294967799
 : string
 | app
 : string
@@ -48033,8 +48603,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967799
+: int64 4294967800
 : string
 | audit
 : string
@@ -48048,8 +48620,10 @@
 : bool true
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967800
+: int64 4294967801
 : string
 | public
 : string
@@ -48063,8 +48637,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967801
+: int64 4294967802
 : string
 | public
 : string
@@ -48078,6 +48654,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -48088,7 +48666,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -48114,6 +48695,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : string
 | app
@@ -48130,6 +48712,8 @@
 : string
 | RANGE (logdate)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -48146,6 +48730,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -48162,6 +48748,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -48179,6 +48767,8 @@
 | RANGE (logdate)
 : string
 | this year
+: string
+| ["fillfactor=50"]
 < row
 : string
 | app
@@ -48195,6 +48785,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -48211,6 +48803,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -48227,6 +48821,8 @@
 : string
 | RANGE ("On")
 : null
+: string
+| []
 < row
 : string
 | app
@@ -48243,6 +48839,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -48259,6 +48857,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -48275,6 +48875,8 @@
 : string
 | LIST (v)
 : null
+: string
+| []
 < row
 : string
 | audit
@@ -48292,6 +48894,8 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -48311,7 +48915,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967802
+: int64 4294967803
 : string
 | app
 : string
@@ -48324,7 +48928,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967803
+: int64 4294967804
 : string
 | app
 : string
@@ -48340,7 +48944,7 @@
 | happy ones
 : null
 < row
-: int64 4294967804
+: int64 4294967805
 : string
 | app
 : string
@@ -48354,7 +48958,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967805
+: int64 4294967806
 : string
 | app
 : string
@@ -48365,7 +48969,7 @@
 : null
 : null
 < row
-: int64 4294967806
+: int64 4294967807
 : string
 | app
 : string
@@ -48376,7 +48980,7 @@
 : null
 : null
 < row
-: int64 4294967807
+: int64 4294967808
 : string
 | public
 : string
@@ -48647,7 +49251,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967808
+: int64 4294967809
 : string
 | app
 : string
@@ -49171,12 +49775,6 @@
 : int64 4294967721
 : int64 0
 < row
-: int64 4294967809
-: int64 0
-< row
-: int64 4294967809
-: int64 0
-< row
 : int64 4294967810
 : int64 0
 < row
@@ -49195,9 +49793,6 @@
 : int64 4294967812
 : int64 0
 < row
-: int64 4294967812
-: int64 0
-< row
 : int64 4294967813
 : int64 0
 < row
@@ -49205,6 +49800,15 @@
 : int64 0
 < row
 : int64 4294967813
+: int64 0
+< row
+: int64 4294967814
+: int64 0
+< row
+: int64 4294967814
+: int64 0
+< row
+: int64 4294967814
 : int64 0
 < row
 : int64 4294967748
@@ -49255,7 +49859,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967814
+: int64 4294967815
 : string
 | app
 : string
@@ -49272,7 +49876,7 @@
 : string
 | adds integers
 < row
-: int64 4294967815
+: int64 4294967816
 : string
 | app
 : string
@@ -49288,7 +49892,7 @@
 |
 : null
 < row
-: int64 4294967816
+: int64 4294967817
 : string
 | app
 : string
@@ -49304,7 +49908,7 @@
 |
 : null
 < row
-: int64 4294967817
+: int64 4294967818
 : string
 | app
 : string
@@ -49321,7 +49925,7 @@
 |
 : null
 < row
-: int64 4294967818
+: int64 4294967819
 : string
 | app
 : string
@@ -49340,7 +49944,7 @@
 |
 : null
 < row
-: int64 4294967819
+: int64 4294967820
 : string
 | app
 : string
@@ -49358,7 +49962,7 @@
 |
 : null
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | app
 : string
@@ -49378,7 +49982,7 @@
 |
 : null
 < row
-: int64 4294967821
+: int64 4294967822
 : string
 | audit
 : string
@@ -54488,36 +55092,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967822
-: int64 4294967789
+: int64 4294967823
+: int64 4294967790
 : int64 31
 < row
-: int64 4294967823
-: int64 4294967789
-: int64 1
-< row
 : int64 4294967824
-: int64 4294967789
-: int64 2
+: int64 4294967790
+: int64 1
 < row
 : int64 4294967825
-: int64 4294967793
-: int64 1
+: int64 4294967790
+: int64 2
 < row
 : int64 4294967826
-: int64 4294967800
+: int64 4294967794
 : int64 1
 < row
 : int64 4294967827
-: int64 4294967799
-: int64 2
+: int64 4294967801
+: int64 1
 < row
 : int64 4294967828
-: int64 4294967796
+: int64 4294967800
 : int64 2
 < row
 : int64 4294967829
-: int64 4294967798
+: int64 4294967797
+: int64 2
+< row
+: int64 4294967830
+: int64 4294967799
 : int64 1
 > query
 |
@@ -54557,7 +55161,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -54575,7 +55179,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -54592,7 +55196,7 @@
 : null
 : bool false
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | app
 : string
@@ -54609,7 +55213,7 @@
 : null
 : bool false
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -54626,7 +55230,7 @@
 : null
 : bool false
 < row
-: int64 4294967822
+: int64 4294967823
 : string
 | app
 : string
@@ -54643,7 +55247,7 @@
 : null
 : bool false
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -54660,7 +55264,7 @@
 : null
 : bool false
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -54677,7 +55281,7 @@
 : null
 : bool false
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | audit
 : string
@@ -54694,7 +55298,7 @@
 : null
 : bool false
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | audit
 : string
@@ -54711,7 +55315,7 @@
 : null
 : bool false
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | public
 : string
@@ -54808,7 +55412,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -54818,7 +55422,7 @@
 : string
 | how it feels
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -54828,7 +55432,7 @@
 : string
 | how it feels
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -54838,7 +55442,7 @@
 : string
 | how it feels
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | public
 : string
@@ -54890,8 +55494,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967834
 : int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -54907,8 +55511,8 @@
 : string
 | street line
 < row
-: int64 4294967834
 : int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -54922,8 +55526,8 @@
 : null
 : null
 < row
-: int64 4294967834
 : int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -54937,8 +55541,8 @@
 : null
 : null
 < row
-: int64 4294967836
 : int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -54951,8 +55555,8 @@
 : null
 : null
 < row
-: int64 4294967836
 : int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -54965,8 +55569,8 @@
 : null
 : null
 < row
-: int64 4294967838
 : int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -55009,7 +55613,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -55063,7 +55667,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -55102,7 +55706,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | corpus_ddl
 : string
@@ -55118,7 +55722,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | corpus_drop
 : string
@@ -55280,10 +55884,11 @@
 |     "Quoted Col" text,
 |     updated_at timestamptz,
 |     dropped text,
-|     CONSTRAINT customer_email_key UNIQUE (email),
+|     CONSTRAINT customer_email_key UNIQUE (email) WITH (fillfactor = 70) DEFERRABLE,
 |     CONSTRAINT customer_name_check CHECK (length(name) > 0) NOT VALID
 | );
 | ALTER TABLE app.customer DROP COLUMN dropped;
+| ALTER TABLE app.customer SET (fillfactor = 80, autovacuum_enabled = false, toast.autovacuum_enabled = false);
 | ALTER SEQUENCE app.owned_seq OWNED BY app.customer.owned;
 | ALTER TABLE app.customer OWNER TO corpus_owner;
 | COMMENT ON TABLE app.customer IS 'who buys';
@@ -55318,11 +55923,14 @@
 |         ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED
 | );
 | COMMENT ON CONSTRAINT orders_customer_fk ON app.orders IS 'an order belongs to a customer';
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED
+|     FOR EACH ROW EXECUTE FUNCTION app.touch();
 |
 | CREATE TABLE app.booking (
 |     room int,
 |     during tstzrange,
-|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&)
+|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor = 60)
+|         DEFERRABLE INITIALLY DEFERRED
 | );
 |
 | CREATE TABLE app.ref_target (a int, b int, UNIQUE (a, b));
@@ -55331,7 +55939,7 @@
 |     FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT
 | );
 |
-| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
+| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY WITH (fillfactor = 90) DEFERRABLE INITIALLY DEFERRED, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
 | CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
@@ -55354,7 +55962,7 @@
 | CREATE TABLE app.measurement_2025_eu PARTITION OF app.measurement_2025 FOR VALUES IN ('eu');
 | CREATE TABLE app.measurement_2025_other PARTITION OF app.measurement_2025 DEFAULT;
 | CREATE TABLE app.measurement_2026 PARTITION OF app.measurement
-|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor = 50);
 | CREATE INDEX measurement_city ON app.measurement (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_key ON app.measurement (city_id, logdate, region);
 | COMMENT ON TABLE app.measurement_2026 IS 'this year';
@@ -60424,12 +61032,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -60448,6 +61060,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : string
 | Mixed Case
@@ -60460,7 +61074,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id")
+| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id") WITH (fillfactor='90')
 : string
 | {"\"Id\""}
 : string
@@ -60471,6 +61085,8 @@
 : null
 : string
 | 0
+: bool true
+: bool true
 < row
 : string
 | app
@@ -60494,6 +61110,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60517,6 +61135,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60540,6 +61160,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60552,7 +61174,7 @@
 : bool false
 : bool false
 : string
-| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during)
+| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60')
 : string
 | {room,during}
 : string
@@ -60563,6 +61185,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60586,6 +61210,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60598,7 +61224,7 @@
 : bool true
 : bool false
 : string
-| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email)
+| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70')
 : string
 | {email}
 : string
@@ -60610,6 +61236,8 @@
 | one account per email
 : string
 | 0
+: bool true
+: bool false
 < row
 : string
 | app
@@ -60633,6 +61261,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60656,6 +61286,8 @@
 : null
 : string
 | 1
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60679,6 +61311,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60703,6 +61337,8 @@
 | happy flags
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60726,6 +61362,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60749,6 +61387,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60772,6 +61412,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60795,6 +61437,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60818,6 +61462,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60841,6 +61487,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60864,6 +61512,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60887,6 +61537,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60910,6 +61562,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60933,6 +61587,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60956,6 +61612,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -60979,6 +61637,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -61002,6 +61662,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -61025,6 +61687,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -61048,6 +61712,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -61071,6 +61737,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -61114,6 +61782,17 @@
 | names_insert
 : string
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
+: null
+< row
+: int64 4294967794
+: string
+| app
+: string
+| orders
+: string
+| orders_touch
+: string
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()
 : null
 > query
 |
@@ -61268,7 +61947,7 @@
 : string
 | booking_no_overlap
 : string
-| EXCLUDE USING gist (room WITH =, during WITH &&)
+| EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
 > query
 |
 | SELECT
@@ -61281,7 +61960,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -61307,6 +61988,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 < row
 : string
 | app
@@ -61328,6 +62011,8 @@
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON UPDATE SET NULL ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 : string
 | an order belongs to a customer
+: bool true
+: bool true
 < row
 : string
 | app
@@ -61348,6 +62033,8 @@
 : string
 | FOREIGN KEY (x, y) REFERENCES app.ref_target(a, b) MATCH FULL ON DELETE SET DEFAULT
 : null
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -61394,7 +62081,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967794
+: int64 4294967795
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -61486,7 +62173,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -61506,8 +62196,9 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
-: int64 4294967795
+: int64 4294967796
 : string
 | Mixed Case
 : string
@@ -61521,8 +62212,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967796
+: int64 4294967797
 : string
 | app
 : string
@@ -61536,8 +62229,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967797
+: int64 4294967798
 : string
 | app
 : string
@@ -61551,8 +62246,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967798
+: int64 4294967799
 : string
 | app
 : string
@@ -61566,8 +62263,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967799
+: int64 4294967800
 : string
 | app
 : string
@@ -61581,8 +62280,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967800
+: int64 4294967801
 : string
 | app
 : string
@@ -61596,8 +62297,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967801
+: int64 4294967802
 : string
 | app
 : string
@@ -61612,8 +62315,10 @@
 : bool false
 : bool true
 : bool true
+: string
+| ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967802
+: int64 4294967803
 : string
 | app
 : string
@@ -61627,8 +62332,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967803
+: int64 4294967804
 : string
 | app
 : string
@@ -61642,8 +62349,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967804
+: int64 4294967805
 : string
 | app
 : string
@@ -61657,8 +62366,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967805
+: int64 4294967806
 : string
 | app
 : string
@@ -61672,8 +62383,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967806
+: int64 4294967807
 : string
 | app
 : string
@@ -61687,8 +62400,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967807
+: int64 4294967808
 : string
 | app
 : string
@@ -61702,8 +62417,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967808
+: int64 4294967809
 : string
 | app
 : string
@@ -61717,8 +62434,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967809
+: int64 4294967810
 : string
 | app
 : string
@@ -61732,8 +62451,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967810
+: int64 4294967811
 : string
 | app
 : string
@@ -61747,8 +62468,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967811
+: int64 4294967812
 : string
 | audit
 : string
@@ -61762,8 +62485,10 @@
 : bool true
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967812
+: int64 4294967813
 : string
 | public
 : string
@@ -61777,8 +62502,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967813
+: int64 4294967814
 : string
 | public
 : string
@@ -61792,6 +62519,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -61802,7 +62531,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -61828,6 +62560,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : string
 | app
@@ -61844,6 +62577,8 @@
 : string
 | RANGE (logdate)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -61860,6 +62595,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -61876,6 +62613,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -61893,6 +62632,8 @@
 | RANGE (logdate)
 : string
 | this year
+: string
+| ["fillfactor=50"]
 < row
 : string
 | app
@@ -61909,6 +62650,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -61925,6 +62668,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -61941,6 +62686,8 @@
 : string
 | RANGE ("On")
 : null
+: string
+| []
 < row
 : string
 | app
@@ -61957,6 +62704,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -61973,6 +62722,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -61989,6 +62740,8 @@
 : string
 | LIST (v)
 : null
+: string
+| []
 < row
 : string
 | audit
@@ -62006,6 +62759,8 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -62025,7 +62780,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967814
+: int64 4294967815
 : string
 | app
 : string
@@ -62038,7 +62793,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967815
+: int64 4294967816
 : string
 | app
 : string
@@ -62054,7 +62809,7 @@
 | happy ones
 : null
 < row
-: int64 4294967816
+: int64 4294967817
 : string
 | app
 : string
@@ -62068,7 +62823,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967817
+: int64 4294967818
 : string
 | app
 : string
@@ -62079,7 +62834,7 @@
 : null
 : null
 < row
-: int64 4294967818
+: int64 4294967819
 : string
 | app
 : string
@@ -62090,7 +62845,7 @@
 : null
 : null
 < row
-: int64 4294967819
+: int64 4294967820
 : string
 | public
 : string
@@ -62361,7 +63116,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | app
 : string
@@ -62897,12 +63652,6 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967821
-: int64 0
-< row
-: int64 4294967821
-: int64 0
-< row
 : int64 4294967822
 : int64 0
 < row
@@ -62921,9 +63670,6 @@
 : int64 4294967824
 : int64 0
 < row
-: int64 4294967824
-: int64 0
-< row
 : int64 4294967825
 : int64 0
 < row
@@ -62931,6 +63677,15 @@
 : int64 0
 < row
 : int64 4294967825
+: int64 0
+< row
+: int64 4294967826
+: int64 0
+< row
+: int64 4294967826
+: int64 0
+< row
+: int64 4294967826
 : int64 0
 < row
 : int64 4294967760
@@ -62981,7 +63736,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -62998,7 +63753,7 @@
 : string
 | adds integers
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -63014,7 +63769,7 @@
 |
 : null
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -63030,7 +63785,7 @@
 |
 : null
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -63047,7 +63802,7 @@
 |
 : null
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -63066,7 +63821,7 @@
 |
 : null
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -63084,7 +63839,7 @@
 |
 : null
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -63104,7 +63859,7 @@
 |
 : null
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | audit
 : string
@@ -68358,36 +69113,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967834
-: int64 4294967801
+: int64 4294967835
+: int64 4294967802
 : int64 31
 < row
-: int64 4294967835
-: int64 4294967801
-: int64 1
-< row
 : int64 4294967836
-: int64 4294967801
-: int64 2
+: int64 4294967802
+: int64 1
 < row
 : int64 4294967837
-: int64 4294967805
-: int64 1
+: int64 4294967802
+: int64 2
 < row
 : int64 4294967838
-: int64 4294967812
+: int64 4294967806
 : int64 1
 < row
 : int64 4294967839
-: int64 4294967811
-: int64 2
+: int64 4294967813
+: int64 1
 < row
 : int64 4294967840
-: int64 4294967808
+: int64 4294967812
 : int64 2
 < row
 : int64 4294967841
-: int64 4294967810
+: int64 4294967809
+: int64 2
+< row
+: int64 4294967842
+: int64 4294967811
 : int64 1
 > query
 |
@@ -68427,7 +69182,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | app
 : string
@@ -68445,7 +69200,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -68462,7 +69217,7 @@
 : null
 : bool false
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -68479,7 +69234,7 @@
 : null
 : bool false
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -68496,7 +69251,7 @@
 : null
 : bool false
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -68513,7 +69268,7 @@
 : null
 : bool false
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -68530,7 +69285,7 @@
 : null
 : bool false
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -68547,7 +69302,7 @@
 : null
 : bool false
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | audit
 : string
@@ -68564,7 +69319,7 @@
 : null
 : bool false
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | audit
 : string
@@ -68581,7 +69336,7 @@
 : null
 : bool true
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | public
 : string
@@ -68678,7 +69433,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -68688,7 +69443,7 @@
 : string
 | how it feels
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -68698,7 +69453,7 @@
 : string
 | how it feels
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -68708,7 +69463,7 @@
 : string
 | how it feels
 < row
-: int64 4294967845
+: int64 4294967846
 : string
 | public
 : string
@@ -68760,8 +69515,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967846
 : int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -68777,8 +69532,8 @@
 : string
 | street line
 < row
-: int64 4294967846
 : int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -68792,8 +69547,8 @@
 : null
 : null
 < row
-: int64 4294967846
 : int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -68807,8 +69562,8 @@
 : null
 : null
 < row
-: int64 4294967848
 : int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -68821,8 +69576,8 @@
 : null
 : null
 < row
-: int64 4294967848
 : int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -68835,8 +69590,8 @@
 : null
 : null
 < row
-: int64 4294967850
 : int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -68879,7 +69634,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -68931,7 +69686,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -68970,7 +69725,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | corpus_ddl
 : string
@@ -68986,7 +69741,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | corpus_drop
 : string
@@ -69148,10 +69903,11 @@
 |     "Quoted Col" text,
 |     updated_at timestamptz,
 |     dropped text,
-|     CONSTRAINT customer_email_key UNIQUE (email),
+|     CONSTRAINT customer_email_key UNIQUE (email) WITH (fillfactor = 70) DEFERRABLE,
 |     CONSTRAINT customer_name_check CHECK (length(name) > 0) NOT VALID
 | );
 | ALTER TABLE app.customer DROP COLUMN dropped;
+| ALTER TABLE app.customer SET (fillfactor = 80, autovacuum_enabled = false, toast.autovacuum_enabled = false);
 | ALTER SEQUENCE app.owned_seq OWNED BY app.customer.owned;
 | ALTER TABLE app.customer OWNER TO corpus_owner;
 | COMMENT ON TABLE app.customer IS 'who buys';
@@ -69186,11 +69942,14 @@
 |         ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED
 | );
 | COMMENT ON CONSTRAINT orders_customer_fk ON app.orders IS 'an order belongs to a customer';
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED
+|     FOR EACH ROW EXECUTE FUNCTION app.touch();
 |
 | CREATE TABLE app.booking (
 |     room int,
 |     during tstzrange,
-|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&)
+|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor = 60)
+|         DEFERRABLE INITIALLY DEFERRED
 | );
 |
 | CREATE TABLE app.ref_target (a int, b int, UNIQUE (a, b));
@@ -69199,7 +69958,7 @@
 |     FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT
 | );
 |
-| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
+| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY WITH (fillfactor = 90) DEFERRABLE INITIALLY DEFERRED, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
 | CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
@@ -69222,7 +69981,7 @@
 | CREATE TABLE app.measurement_2025_eu PARTITION OF app.measurement_2025 FOR VALUES IN ('eu');
 | CREATE TABLE app.measurement_2025_other PARTITION OF app.measurement_2025 DEFAULT;
 | CREATE TABLE app.measurement_2026 PARTITION OF app.measurement
-|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor = 50);
 | CREATE INDEX measurement_city ON app.measurement (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_key ON app.measurement (city_id, logdate, region);
 | COMMENT ON TABLE app.measurement_2026 IS 'this year';
@@ -74292,12 +75051,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -74316,6 +75079,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : string
 | Mixed Case
@@ -74328,7 +75093,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id")
+| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id") WITH (fillfactor='90')
 : string
 | {"\"Id\""}
 : string
@@ -74339,6 +75104,8 @@
 : null
 : string
 | 0
+: bool true
+: bool true
 < row
 : string
 | app
@@ -74362,6 +75129,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74385,6 +75154,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74408,6 +75179,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74420,7 +75193,7 @@
 : bool false
 : bool false
 : string
-| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during)
+| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60')
 : string
 | {room,during}
 : string
@@ -74431,6 +75204,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74454,6 +75229,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74466,7 +75243,7 @@
 : bool true
 : bool false
 : string
-| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email)
+| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70')
 : string
 | {email}
 : string
@@ -74478,6 +75255,8 @@
 | one account per email
 : string
 | 0
+: bool true
+: bool false
 < row
 : string
 | app
@@ -74501,6 +75280,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74524,6 +75305,8 @@
 : null
 : string
 | 1
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74547,6 +75330,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74571,6 +75356,8 @@
 | happy flags
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74594,6 +75381,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74617,6 +75406,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74640,6 +75431,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74663,6 +75456,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74686,6 +75481,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74709,6 +75506,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74732,6 +75531,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74755,6 +75556,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74778,6 +75581,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74801,6 +75606,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74824,6 +75631,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74847,6 +75656,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74870,6 +75681,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74893,6 +75706,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74916,6 +75731,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -74939,6 +75756,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -74982,6 +75801,17 @@
 | names_insert
 : string
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
+: null
+< row
+: int64 4294967794
+: string
+| app
+: string
+| orders
+: string
+| orders_touch
+: string
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()
 : null
 > query
 |
@@ -75136,7 +75966,7 @@
 : string
 | booking_no_overlap
 : string
-| EXCLUDE USING gist (room WITH =, during WITH &&)
+| EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
 > query
 |
 | SELECT
@@ -75149,7 +75979,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -75175,6 +76007,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 < row
 : string
 | app
@@ -75196,6 +76030,8 @@
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON UPDATE SET NULL ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 : string
 | an order belongs to a customer
+: bool true
+: bool true
 < row
 : string
 | app
@@ -75216,6 +76052,8 @@
 : string
 | FOREIGN KEY (x, y) REFERENCES app.ref_target(a, b) MATCH FULL ON DELETE SET DEFAULT
 : null
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -75262,7 +76100,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967794
+: int64 4294967795
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -75354,7 +76192,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -75374,8 +76215,9 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
-: int64 4294967795
+: int64 4294967796
 : string
 | Mixed Case
 : string
@@ -75389,8 +76231,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967796
+: int64 4294967797
 : string
 | app
 : string
@@ -75404,8 +76248,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967797
+: int64 4294967798
 : string
 | app
 : string
@@ -75419,8 +76265,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967798
+: int64 4294967799
 : string
 | app
 : string
@@ -75434,8 +76282,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967799
+: int64 4294967800
 : string
 | app
 : string
@@ -75449,8 +76299,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967800
+: int64 4294967801
 : string
 | app
 : string
@@ -75464,8 +76316,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967801
+: int64 4294967802
 : string
 | app
 : string
@@ -75480,8 +76334,10 @@
 : bool false
 : bool true
 : bool true
+: string
+| ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967802
+: int64 4294967803
 : string
 | app
 : string
@@ -75495,8 +76351,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967803
+: int64 4294967804
 : string
 | app
 : string
@@ -75510,8 +76368,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967804
+: int64 4294967805
 : string
 | app
 : string
@@ -75525,8 +76385,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967805
+: int64 4294967806
 : string
 | app
 : string
@@ -75540,8 +76402,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967806
+: int64 4294967807
 : string
 | app
 : string
@@ -75555,8 +76419,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967807
+: int64 4294967808
 : string
 | app
 : string
@@ -75570,8 +76436,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967808
+: int64 4294967809
 : string
 | app
 : string
@@ -75585,8 +76453,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967809
+: int64 4294967810
 : string
 | app
 : string
@@ -75600,8 +76470,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967810
+: int64 4294967811
 : string
 | app
 : string
@@ -75615,8 +76487,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967811
+: int64 4294967812
 : string
 | audit
 : string
@@ -75630,8 +76504,10 @@
 : bool true
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967812
+: int64 4294967813
 : string
 | public
 : string
@@ -75645,8 +76521,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967813
+: int64 4294967814
 : string
 | public
 : string
@@ -75660,6 +76538,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -75670,7 +76550,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -75696,6 +76579,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : string
 | app
@@ -75712,6 +76596,8 @@
 : string
 | RANGE (logdate)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -75728,6 +76614,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -75744,6 +76632,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -75761,6 +76651,8 @@
 | RANGE (logdate)
 : string
 | this year
+: string
+| ["fillfactor=50"]
 < row
 : string
 | app
@@ -75777,6 +76669,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -75793,6 +76687,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -75809,6 +76705,8 @@
 : string
 | RANGE ("On")
 : null
+: string
+| []
 < row
 : string
 | app
@@ -75825,6 +76723,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -75841,6 +76741,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -75857,6 +76759,8 @@
 : string
 | LIST (v)
 : null
+: string
+| []
 < row
 : string
 | audit
@@ -75874,6 +76778,8 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -75893,7 +76799,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967814
+: int64 4294967815
 : string
 | app
 : string
@@ -75906,7 +76812,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967815
+: int64 4294967816
 : string
 | app
 : string
@@ -75922,7 +76828,7 @@
 | happy ones
 : null
 < row
-: int64 4294967816
+: int64 4294967817
 : string
 | app
 : string
@@ -75936,7 +76842,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967817
+: int64 4294967818
 : string
 | app
 : string
@@ -75947,7 +76853,7 @@
 : null
 : null
 < row
-: int64 4294967818
+: int64 4294967819
 : string
 | app
 : string
@@ -75958,7 +76864,7 @@
 : null
 : null
 < row
-: int64 4294967819
+: int64 4294967820
 : string
 | public
 : string
@@ -76229,7 +77135,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | app
 : string
@@ -76765,12 +77671,6 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967821
-: int64 0
-< row
-: int64 4294967821
-: int64 0
-< row
 : int64 4294967822
 : int64 0
 < row
@@ -76789,9 +77689,6 @@
 : int64 4294967824
 : int64 0
 < row
-: int64 4294967824
-: int64 0
-< row
 : int64 4294967825
 : int64 0
 < row
@@ -76799,6 +77696,15 @@
 : int64 0
 < row
 : int64 4294967825
+: int64 0
+< row
+: int64 4294967826
+: int64 0
+< row
+: int64 4294967826
+: int64 0
+< row
+: int64 4294967826
 : int64 0
 < row
 : int64 4294967760
@@ -76849,7 +77755,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -76866,7 +77772,7 @@
 : string
 | adds integers
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -76882,7 +77788,7 @@
 |
 : null
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -76898,7 +77804,7 @@
 |
 : null
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -76915,7 +77821,7 @@
 |
 : null
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -76934,7 +77840,7 @@
 |
 : null
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -76952,7 +77858,7 @@
 |
 : null
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -76972,7 +77878,7 @@
 |
 : null
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | audit
 : string
@@ -82226,36 +83132,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967834
-: int64 4294967801
+: int64 4294967835
+: int64 4294967802
 : int64 31
 < row
-: int64 4294967835
-: int64 4294967801
-: int64 1
-< row
 : int64 4294967836
-: int64 4294967801
-: int64 2
+: int64 4294967802
+: int64 1
 < row
 : int64 4294967837
-: int64 4294967805
-: int64 1
+: int64 4294967802
+: int64 2
 < row
 : int64 4294967838
-: int64 4294967812
+: int64 4294967806
 : int64 1
 < row
 : int64 4294967839
-: int64 4294967811
-: int64 2
+: int64 4294967813
+: int64 1
 < row
 : int64 4294967840
-: int64 4294967808
+: int64 4294967812
 : int64 2
 < row
 : int64 4294967841
-: int64 4294967810
+: int64 4294967809
+: int64 2
+< row
+: int64 4294967842
+: int64 4294967811
 : int64 1
 > query
 |
@@ -82295,7 +83201,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | app
 : string
@@ -82313,7 +83219,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -82330,7 +83236,7 @@
 : null
 : bool false
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -82347,7 +83253,7 @@
 : null
 : bool false
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -82364,7 +83270,7 @@
 : null
 : bool false
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -82381,7 +83287,7 @@
 : null
 : bool false
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -82398,7 +83304,7 @@
 : null
 : bool false
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -82415,7 +83321,7 @@
 : null
 : bool false
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | audit
 : string
@@ -82432,7 +83338,7 @@
 : null
 : bool false
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | audit
 : string
@@ -82449,7 +83355,7 @@
 : null
 : bool true
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | public
 : string
@@ -82546,7 +83452,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -82556,7 +83462,7 @@
 : string
 | how it feels
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -82566,7 +83472,7 @@
 : string
 | how it feels
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -82576,7 +83482,7 @@
 : string
 | how it feels
 < row
-: int64 4294967845
+: int64 4294967846
 : string
 | public
 : string
@@ -82628,8 +83534,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967846
 : int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -82645,8 +83551,8 @@
 : string
 | street line
 < row
-: int64 4294967846
 : int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -82660,8 +83566,8 @@
 : null
 : null
 < row
-: int64 4294967846
 : int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -82675,8 +83581,8 @@
 : null
 : null
 < row
-: int64 4294967848
 : int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -82689,8 +83595,8 @@
 : null
 : null
 < row
-: int64 4294967848
 : int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -82703,8 +83609,8 @@
 : null
 : null
 < row
-: int64 4294967850
 : int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -82747,7 +83653,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -82799,7 +83705,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -82838,7 +83744,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | corpus_ddl
 : string
@@ -82854,7 +83760,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | corpus_drop
 : string
@@ -83016,10 +83922,11 @@
 |     "Quoted Col" text,
 |     updated_at timestamptz,
 |     dropped text,
-|     CONSTRAINT customer_email_key UNIQUE (email),
+|     CONSTRAINT customer_email_key UNIQUE (email) WITH (fillfactor = 70) DEFERRABLE,
 |     CONSTRAINT customer_name_check CHECK (length(name) > 0) NOT VALID
 | );
 | ALTER TABLE app.customer DROP COLUMN dropped;
+| ALTER TABLE app.customer SET (fillfactor = 80, autovacuum_enabled = false, toast.autovacuum_enabled = false);
 | ALTER SEQUENCE app.owned_seq OWNED BY app.customer.owned;
 | ALTER TABLE app.customer OWNER TO corpus_owner;
 | COMMENT ON TABLE app.customer IS 'who buys';
@@ -83054,11 +83961,14 @@
 |         ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED
 | );
 | COMMENT ON CONSTRAINT orders_customer_fk ON app.orders IS 'an order belongs to a customer';
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED
+|     FOR EACH ROW EXECUTE FUNCTION app.touch();
 |
 | CREATE TABLE app.booking (
 |     room int,
 |     during tstzrange,
-|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&)
+|     CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor = 60)
+|         DEFERRABLE INITIALLY DEFERRED
 | );
 |
 | CREATE TABLE app.ref_target (a int, b int, UNIQUE (a, b));
@@ -83067,7 +83977,7 @@
 |     FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT
 | );
 |
-| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
+| CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY WITH (fillfactor = 90) DEFERRABLE INITIALLY DEFERRED, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
 | CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
@@ -83090,7 +84000,7 @@
 | CREATE TABLE app.measurement_2025_eu PARTITION OF app.measurement_2025 FOR VALUES IN ('eu');
 | CREATE TABLE app.measurement_2025_other PARTITION OF app.measurement_2025 DEFAULT;
 | CREATE TABLE app.measurement_2026 PARTITION OF app.measurement
-|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+|     FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor = 50);
 | CREATE INDEX measurement_city ON app.measurement (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_key ON app.measurement (city_id, logdate, region);
 | COMMENT ON TABLE app.measurement_2026 IS 'this year';
@@ -88228,12 +89138,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -88252,6 +89166,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : string
 | Mixed Case
@@ -88264,7 +89180,7 @@
 : bool true
 : bool true
 : string
-| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id")
+| CREATE UNIQUE INDEX "Table_pkey" ON "Mixed Case"."Table" USING btree ("Id") WITH (fillfactor='90')
 : string
 | {"\"Id\""}
 : string
@@ -88275,6 +89191,8 @@
 : null
 : string
 | 0
+: bool true
+: bool true
 < row
 : string
 | app
@@ -88298,6 +89216,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88321,6 +89241,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88344,6 +89266,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88356,7 +89280,7 @@
 : bool false
 : bool false
 : string
-| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during)
+| CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60')
 : string
 | {room,during}
 : string
@@ -88367,6 +89291,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88390,6 +89316,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88402,7 +89330,7 @@
 : bool true
 : bool false
 : string
-| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email)
+| CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70')
 : string
 | {email}
 : string
@@ -88414,6 +89342,8 @@
 | one account per email
 : string
 | 0
+: bool true
+: bool false
 < row
 : string
 | app
@@ -88437,6 +89367,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88460,6 +89392,8 @@
 : null
 : string
 | 1
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88483,6 +89417,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88507,6 +89443,8 @@
 | happy flags
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88530,6 +89468,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88553,6 +89493,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88576,6 +89518,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88599,6 +89543,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88622,6 +89568,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88645,6 +89593,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88668,6 +89618,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88691,6 +89643,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88714,6 +89668,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88737,6 +89693,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88760,6 +89718,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88783,6 +89743,8 @@
 : null
 : string
 | 0 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88806,6 +89768,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88829,6 +89793,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88852,6 +89818,8 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
 < row
 : string
 | app
@@ -88875,6 +89843,8 @@
 : null
 : string
 | 0
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -88918,6 +89888,17 @@
 | names_insert
 : string
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
+: null
+< row
+: int64 4294967828
+: string
+| app
+: string
+| orders
+: string
+| orders_touch
+: string
+| CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()
 : null
 > query
 |
@@ -89072,7 +90053,7 @@
 : string
 | booking_no_overlap
 : string
-| EXCLUDE USING gist (room WITH =, during WITH &&)
+| EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
 > query
 |
 | SELECT
@@ -89085,7 +90066,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -89111,6 +90094,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 < row
 : string
 | app
@@ -89132,6 +90117,8 @@
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON UPDATE SET NULL ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
 : string
 | an order belongs to a customer
+: bool true
+: bool true
 < row
 : string
 | app
@@ -89152,6 +90139,8 @@
 : string
 | FOREIGN KEY (x, y) REFERENCES app.ref_target(a, b) MATCH FULL ON DELETE SET DEFAULT
 : null
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -89198,7 +90187,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967828
+: int64 4294967829
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -89290,7 +90279,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -89310,8 +90302,9 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | Mixed Case
 : string
@@ -89325,8 +90318,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -89340,8 +90335,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -89355,8 +90352,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -89370,8 +90369,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -89385,8 +90386,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -89400,8 +90403,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -89416,8 +90421,10 @@
 : bool false
 : bool true
 : bool true
+: string
+| ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -89431,8 +90438,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -89446,8 +90455,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -89461,8 +90472,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -89476,8 +90489,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -89491,8 +90506,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -89506,8 +90523,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | app
 : string
@@ -89521,8 +90540,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -89536,8 +90557,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -89551,8 +90574,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967845
+: int64 4294967846
 : string
 | audit
 : string
@@ -89566,8 +90591,10 @@
 : bool true
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967846
+: int64 4294967847
 : string
 | public
 : string
@@ -89581,8 +90608,10 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 < row
-: int64 4294967847
+: int64 4294967848
 : string
 | public
 : string
@@ -89596,6 +90625,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -89606,7 +90637,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -89632,6 +90666,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : string
 | app
@@ -89648,6 +90683,8 @@
 : string
 | RANGE (logdate)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -89664,6 +90701,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -89680,6 +90719,8 @@
 : string
 | LIST (region)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -89697,6 +90738,8 @@
 | RANGE (logdate)
 : string
 | this year
+: string
+| ["fillfactor=50"]
 < row
 : string
 | app
@@ -89713,6 +90756,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -89729,6 +90774,8 @@
 : string
 | HASH (id)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -89745,6 +90792,8 @@
 : string
 | RANGE ("On")
 : null
+: string
+| []
 < row
 : string
 | app
@@ -89761,6 +90810,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -89777,6 +90828,8 @@
 : string
 | RANGE (a, b)
 : null
+: string
+| []
 < row
 : string
 | app
@@ -89793,6 +90846,8 @@
 : string
 | LIST (v)
 : null
+: string
+| []
 < row
 : string
 | audit
@@ -89810,6 +90865,8 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -89829,7 +90886,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -89842,7 +90899,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -89858,7 +90915,7 @@
 | happy ones
 : null
 < row
-: int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -89872,7 +90929,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -89883,7 +90940,7 @@
 : null
 : null
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -89894,7 +90951,7 @@
 : null
 : null
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | public
 : string
@@ -90165,7 +91222,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | app
 : string
@@ -90743,12 +91800,6 @@
 : int64 4294967742
 : int64 0
 < row
-: int64 4294967855
-: int64 0
-< row
-: int64 4294967855
-: int64 0
-< row
 : int64 4294967856
 : int64 0
 < row
@@ -90767,9 +91818,6 @@
 : int64 4294967858
 : int64 0
 < row
-: int64 4294967858
-: int64 0
-< row
 : int64 4294967859
 : int64 0
 < row
@@ -90777,6 +91825,15 @@
 : int64 0
 < row
 : int64 4294967859
+: int64 0
+< row
+: int64 4294967860
+: int64 0
+< row
+: int64 4294967860
+: int64 0
+< row
+: int64 4294967860
 : int64 0
 < row
 : int64 4294967793
@@ -90827,7 +91884,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -90844,7 +91901,7 @@
 : string
 | adds integers
 < row
-: int64 4294967861
+: int64 4294967862
 : string
 | app
 : string
@@ -90860,7 +91917,7 @@
 |
 : null
 < row
-: int64 4294967862
+: int64 4294967863
 : string
 | app
 : string
@@ -90876,7 +91933,7 @@
 |
 : null
 < row
-: int64 4294967863
+: int64 4294967864
 : string
 | app
 : string
@@ -90893,7 +91950,7 @@
 |
 : null
 < row
-: int64 4294967864
+: int64 4294967865
 : string
 | app
 : string
@@ -90912,7 +91969,7 @@
 |
 : null
 < row
-: int64 4294967865
+: int64 4294967866
 : string
 | app
 : string
@@ -90930,7 +91987,7 @@
 |
 : null
 < row
-: int64 4294967866
+: int64 4294967867
 : string
 | app
 : string
@@ -90950,7 +92007,7 @@
 |
 : null
 < row
-: int64 4294967867
+: int64 4294967868
 : string
 | audit
 : string
@@ -96560,36 +97617,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967868
-: int64 4294967835
+: int64 4294967869
+: int64 4294967836
 : int64 31
 < row
-: int64 4294967869
-: int64 4294967835
-: int64 1
-< row
 : int64 4294967870
-: int64 4294967835
-: int64 2
+: int64 4294967836
+: int64 1
 < row
 : int64 4294967871
-: int64 4294967839
-: int64 1
+: int64 4294967836
+: int64 2
 < row
 : int64 4294967872
-: int64 4294967846
+: int64 4294967840
 : int64 1
 < row
 : int64 4294967873
-: int64 4294967845
-: int64 2
+: int64 4294967847
+: int64 1
 < row
 : int64 4294967874
-: int64 4294967842
+: int64 4294967846
 : int64 2
 < row
 : int64 4294967875
-: int64 4294967844
+: int64 4294967843
+: int64 2
+< row
+: int64 4294967876
+: int64 4294967845
 : int64 1
 > query
 |
@@ -96629,7 +97686,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967876
+: int64 4294967877
 : string
 | app
 : string
@@ -96647,7 +97704,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967870
+: int64 4294967871
 : string
 | app
 : string
@@ -96664,7 +97721,7 @@
 : null
 : bool false
 < row
-: int64 4294967869
+: int64 4294967870
 : string
 | app
 : string
@@ -96681,7 +97738,7 @@
 : null
 : bool false
 < row
-: int64 4294967871
+: int64 4294967872
 : string
 | app
 : string
@@ -96698,7 +97755,7 @@
 : null
 : bool false
 < row
-: int64 4294967868
+: int64 4294967869
 : string
 | app
 : string
@@ -96715,7 +97772,7 @@
 : null
 : bool false
 < row
-: int64 4294967874
+: int64 4294967875
 : string
 | app
 : string
@@ -96732,7 +97789,7 @@
 : null
 : bool false
 < row
-: int64 4294967875
+: int64 4294967876
 : string
 | app
 : string
@@ -96749,7 +97806,7 @@
 : null
 : bool false
 < row
-: int64 4294967877
+: int64 4294967878
 : string
 | audit
 : string
@@ -96766,7 +97823,7 @@
 : null
 : bool false
 < row
-: int64 4294967873
+: int64 4294967874
 : string
 | audit
 : string
@@ -96783,7 +97840,7 @@
 : null
 : bool true
 < row
-: int64 4294967872
+: int64 4294967873
 : string
 | public
 : string
@@ -96880,7 +97937,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967878
+: int64 4294967879
 : string
 | app
 : string
@@ -96890,7 +97947,7 @@
 : string
 | how it feels
 < row
-: int64 4294967878
+: int64 4294967879
 : string
 | app
 : string
@@ -96900,7 +97957,7 @@
 : string
 | how it feels
 < row
-: int64 4294967878
+: int64 4294967879
 : string
 | app
 : string
@@ -96910,7 +97967,7 @@
 : string
 | how it feels
 < row
-: int64 4294967879
+: int64 4294967880
 : string
 | public
 : string
@@ -96962,8 +98019,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967880
 : int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -96979,8 +98036,8 @@
 : string
 | street line
 < row
-: int64 4294967880
 : int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -96994,8 +98051,8 @@
 : null
 : null
 < row
-: int64 4294967880
 : int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -97009,8 +98066,8 @@
 : null
 : null
 < row
-: int64 4294967882
 : int64 4294967883
+: int64 4294967884
 : string
 | app
 : string
@@ -97023,8 +98080,8 @@
 : null
 : null
 < row
-: int64 4294967882
 : int64 4294967883
+: int64 4294967884
 : string
 | app
 : string
@@ -97037,8 +98094,8 @@
 : null
 : null
 < row
-: int64 4294967884
 : int64 4294967885
+: int64 4294967886
 : string
 | app
 : string
@@ -97081,7 +98138,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967886
+: int64 4294967887
 : string
 | app
 : string
@@ -97133,7 +98190,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967887
+: int64 4294967888
 : string
 | app
 : string
@@ -97172,7 +98229,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967888
+: int64 4294967889
 : string
 | corpus_ddl
 : string
@@ -97188,7 +98245,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967889
+: int64 4294967890
 : string
 | corpus_drop
 : string

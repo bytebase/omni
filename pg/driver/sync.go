@@ -390,7 +390,9 @@ SELECT
 	confupdtype AS update_option,
 	confmatchtype AS match_option,
 	pg_get_constraintdef(c.oid) AS fk_def,
-	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+	c.condeferrable,
+	c.condeferred
 FROM
 	pg_constraint c
 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -429,6 +431,8 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 			&fkMetadata.MatchType,
 			&fkDefinition,
 			&fkComment,
+			&fkMetadata.Deferrable,
+			&fkMetadata.InitiallyDeferred,
 		); err != nil {
 			return nil, err
 		}
@@ -760,7 +764,8 @@ func getListTableQuery(isAtLeastPG10 bool) string {
 		tbl.tableowner,
 		pc.relpersistence = 'u',
 		pc.relrowsecurity,
-		pc.relforcerowsecurity
+		pc.relforcerowsecurity,
+		` + storageParametersColumn("pc") + `
 	FROM pg_catalog.pg_tables tbl
 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')` + fmt.Sprintf(`
@@ -812,8 +817,12 @@ func getTables(
 		var schemaName string
 		var dataSize, indexSize sql.NullInt64
 		var comment sql.NullString
-		if err := rows.Scan(&oid, &schemaName, &table.Name, &dataSize, &indexSize, &table.RowCount, &comment, &table.Owner, &table.Unlogged, &table.RowLevelSecurity, &table.ForceRowLevelSecurity); err != nil {
+		var storageParameters string
+		if err := rows.Scan(&oid, &schemaName, &table.Name, &dataSize, &indexSize, &table.RowCount, &comment, &table.Owner, &table.Unlogged, &table.RowLevelSecurity, &table.ForceRowLevelSecurity, &storageParameters); err != nil {
 			return nil, nil, nil, err
+		}
+		if err := json.Unmarshal([]byte(storageParameters), &table.StorageParameters); err != nil {
+			return nil, nil, nil, fmt.Errorf("table %q.%q storage parameters: %w", schemaName, table.Name, err)
 		}
 		if !dataSize.Valid || !indexSize.Valid {
 			return nil, nil, nil, fmt.Errorf("pg_table_size or pg_indexes_size returned NULL for table %q.%q — this typically means the database user lacks permission; grant the pg_read_all_stats role to fix this", schemaName, table.Name)
@@ -866,6 +875,14 @@ WHERE n.nspname NOT IN (%s)
 ORDER BY n.nspname, c.relname, pol.polname;`, pganalysis.SystemSchemaWhereClause)
 
 // getPolicies reads the row-level security policies of every table.
+// storageParametersColumn reads, as a JSON array, the storage parameters of
+// the relation alias names and then its TOAST table's, named "toast.name".
+func storageParametersColumn(alias string) string {
+	return fmt.Sprintf(`pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(%[1]s.reloptions, '{}'),
+		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+			WHERE toast.oid = %[1]s.reltoastrelid ORDER BY u.n)))::text`, alias)
+}
+
 func getPolicies(txn *sql.Tx) (map[tableKey][]*metadatapb.PolicyMetadata, error) {
 	rows, err := txn.Query(listPolicyQuery)
 	if err != nil {
@@ -954,7 +971,8 @@ SELECT
 	i2.partstrat AS partition_type,
 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+	` + storageParametersColumn("c") + `
 FROM
 	pg_catalog.pg_class c
 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -981,9 +999,9 @@ func getTablePartitions(txn *sql.Tx, indexMap map[tableKey][]*metadatapb.IndexMe
 	defer rows.Close()
 
 	for rows.Next() {
-		var schemaName, tableName, inhSchemaName, inhTableName, partitionType, relPartBound, partKeyDef string
+		var schemaName, tableName, inhSchemaName, inhTableName, partitionType, relPartBound, partKeyDef, storageParameters string
 		var comment sql.NullString
-		if err := rows.Scan(&schemaName, &tableName, &inhSchemaName, &inhTableName, &partitionType, &relPartBound, &partKeyDef, &comment); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &inhSchemaName, &inhTableName, &partitionType, &relPartBound, &partKeyDef, &comment, &storageParameters); err != nil {
 			return nil, err
 		}
 		if pganalysis.IsSystemTable(tableName) || pganalysis.IsSystemTable(inhTableName) {
@@ -1000,6 +1018,9 @@ func getTablePartitions(txn *sql.Tx, indexMap map[tableKey][]*metadatapb.IndexMe
 			Indexes:            indexMap[key],
 			CheckConstraints:   checksMap[key],
 			ExcludeConstraints: excludesMap[key],
+		}
+		if err := json.Unmarshal([]byte(storageParameters), &metadata.StorageParameters); err != nil {
+			return nil, fmt.Errorf("partition %q.%q storage parameters: %w", schemaName, tableName, err)
 		}
 		switch strings.ToLower(partitionType) {
 		case "l":
@@ -2218,12 +2239,16 @@ SELECT
          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
         obj_description(i.oid)) as comment,
     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-    ix.indoption as index_options
+    ix.indoption as index_options,
+    -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+    COALESCE(kc.condeferrable, false),
+    COALESCE(kc.condeferred, false)
 FROM pg_class i
 JOIN pg_index ix ON i.oid = ix.indexrelid
 JOIN pg_class t ON ix.indrelid = t.oid
 JOIN pg_namespace n ON t.relnamespace = n.oid
-JOIN pg_am am ON i.relam = am.oid` + fmt.Sprintf(`
+JOIN pg_am am ON i.relam = am.oid
+LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')` + fmt.Sprintf(`
 WHERE n.nspname NOT IN (%s)
   AND n.nspname NOT LIKE 'pg_temp%%'
   AND n.nspname NOT LIKE 'pg_toast%%'
@@ -2293,6 +2318,8 @@ func getIndexes(txn *sql.Tx, indexInheritanceMap map[indexKey]*indexKey) (map[ta
 			&isConstraint,
 			&comment,
 			&indexOptions, // scan indoption string
+			&index.Deferrable,
+			&index.InitiallyDeferred,
 		); err != nil {
 			return nil, err
 		}

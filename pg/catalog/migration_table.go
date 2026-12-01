@@ -100,6 +100,9 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			if persistenceChanged(from, to, entry) {
 				persistence = append(persistence, entry)
 			}
+			if !tableRebuilt(from, to, entry.From, entry.To) {
+				ops = append(ops, relOptionOps("TABLE", formatRelationTargetName(entry.SchemaName, entry.To), entry.SchemaName, entry.Name, 'r', entry.To.OID, PriorityTable, entry.From.Options, entry.To.Options)...)
+			}
 
 		case DiffDrop:
 			if entry.From == nil {
@@ -257,7 +260,7 @@ func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relati
 	for _, con := range constraints {
 		switch con.Type {
 		case ConstraintPK:
-			inlineConstraints = append(inlineConstraints, formatPKConstraint(rel, con))
+			inlineConstraints = append(inlineConstraints, formatPKConstraint(c, rel, con))
 		case ConstraintUnique:
 			inlineConstraints = append(inlineConstraints, formatUniqueConstraint(c, rel, con))
 		case ConstraintCheck:
@@ -287,8 +290,31 @@ func formatCreateTable(from, c *Catalog, schemaName string, fromRel, rel *Relati
 
 	// Append USING clause for explicit or non-default table access method.
 	b.WriteString(formatRelationUsingClause(from, c, fromRel, rel, forceExplicitHeap))
+	b.WriteString(formatWithClause(rel.Options))
 
 	return b.String()
+}
+
+// formatWithClause renders storage parameters as a WITH clause, or "" for
+// none.
+func formatWithClause(opts []string) string {
+	if len(opts) == 0 {
+		return ""
+	}
+	return " WITH (" + formatRelOptions(opts) + ")"
+}
+
+// formatConstraintIndexClauses renders what a key or exclusion constraint
+// states about its backing index after the key list: INCLUDE and WITH.
+func formatConstraintIndexClauses(c *Catalog, con *Constraint, include []string) string {
+	clause := ""
+	if len(include) > 0 {
+		clause += fmt.Sprintf(" INCLUDE (%s)", strings.Join(include, ", "))
+	}
+	if idx := c.GetIndexByOID(con.IndexOID); idx != nil {
+		clause += formatWithClause(idx.Options)
+	}
+	return clause
 }
 
 func formatRelationUsingClause(from, to *Catalog, fromRel, toRel *Relation, forceExplicitHeap bool) string {
@@ -657,15 +683,11 @@ func columnExplicitCompression(col *Column) string {
 }
 
 // formatPKConstraint formats a PRIMARY KEY constraint clause.
-func formatPKConstraint(rel *Relation, con *Constraint) string {
+func formatPKConstraint(c *Catalog, rel *Relation, con *Constraint) string {
 	cols := columnAttnumsToQuotedNames(rel, con.Columns)
 	clause := fmt.Sprintf("CONSTRAINT %s PRIMARY KEY (%s)",
 		quoteIdentAlways(con.Name), strings.Join(cols, ", "))
-	if len(con.IncludeColumns) > 0 {
-		inc := columnAttnumsToQuotedNames(rel, con.IncludeColumns)
-		clause += fmt.Sprintf(" INCLUDE (%s)", strings.Join(inc, ", "))
-	}
-	return clause
+	return clause + formatConstraintIndexClauses(c, con, columnAttnumsToQuotedNames(rel, con.IncludeColumns)) + deferrableClause(con.Deferrable, con.Deferred)
 }
 
 // formatUniqueConstraint formats a UNIQUE constraint clause.
@@ -677,11 +699,7 @@ func formatUniqueConstraint(c *Catalog, rel *Relation, con *Constraint) string {
 	}
 	clause := fmt.Sprintf("CONSTRAINT %s UNIQUE%s (%s)",
 		quoteIdentAlways(con.Name), nulls, strings.Join(cols, ", "))
-	if len(con.IncludeColumns) > 0 {
-		inc := columnAttnumsToQuotedNames(rel, con.IncludeColumns)
-		clause += fmt.Sprintf(" INCLUDE (%s)", strings.Join(inc, ", "))
-	}
-	return clause
+	return clause + formatConstraintIndexClauses(c, con, columnAttnumsToQuotedNames(rel, con.IncludeColumns)) + deferrableClause(con.Deferrable, con.Deferred)
 }
 
 // formatCheckConstraint formats a CHECK constraint clause.
