@@ -15,6 +15,9 @@ type Instance struct {
 	// LowerCaseTableNames is MySQL's lower_case_table_names and its forks':
 	// 0, 1 or 2. Other engines leave it 0.
 	LowerCaseTableNames int32
+	// CaseSensitiveDatabaseNames reports that SQL Server's server collation
+	// compares database names as written. Other engines leave it false.
+	CaseSensitiveDatabaseNames bool
 }
 
 // Role is one server role or user.

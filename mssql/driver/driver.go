@@ -299,7 +299,8 @@ func (d *Driver) Close() error {
 // Instance reads the server version and its user databases.
 func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 	var version, fullVersion string
-	if err := d.db.QueryRowContext(ctx, "SELECT SERVERPROPERTY('productversion'), @@VERSION").Scan(&version, &fullVersion); err != nil {
+	var caseInsensitiveNames int32
+	if err := d.db.QueryRowContext(ctx, "SELECT SERVERPROPERTY('productversion'), @@VERSION, CONVERT(int, COLLATIONPROPERTY(CONVERT(nvarchar(128), SERVERPROPERTY('Collation')), 'ComparisonStyle')) & 1").Scan(&version, &fullVersion, &caseInsensitiveNames); err != nil {
 		return nil, err
 	}
 	for _, token := range strings.Fields(fullVersion) {
@@ -331,5 +332,5 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return &driver.Instance{Version: version, Databases: databases}, nil
+	return &driver.Instance{Version: version, Databases: databases, CaseSensitiveDatabaseNames: caseInsensitiveNames == 0}, nil
 }

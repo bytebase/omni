@@ -18,9 +18,7 @@ type querySpanExtractor struct {
 	defaultDatabase     string
 	defaultSchema       string
 	ignoreCaseSensitive bool
-	// ignoreServerCase matches the names the server's collation compares
-	// case-insensitively: databases, temp tables and table variables.
-	ignoreServerCase bool
+	caseRules
 	// sourceCases holds how a column reference matches the names of a table
 	// source whose names are not the statement's database's: a table or view
 	// of the catalog, a temp table, a table variable, or an alias of one.
@@ -51,7 +49,18 @@ type querySpanExtractor struct {
 	setOption *ast.SetOptionStmt
 }
 
-func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog Catalog, tempTables map[string]*TempTable, ignoreCaseSensitive, ignoreServerCase bool) *querySpanExtractor {
+// caseRules is how an extractor matches the names its own database does not
+// decide.
+type caseRules struct {
+	// ignoreDatabaseCase folds the names in a database whose own collation is
+	// not case-sensitive.
+	ignoreDatabaseCase bool
+	// ignoreServerCase matches the names the server's collation compares
+	// case-insensitively: databases, temp tables and table variables.
+	ignoreServerCase bool
+}
+
+func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog Catalog, tempTables map[string]*TempTable, ignoreCaseSensitive bool, rules caseRules) *querySpanExtractor {
 	if defaultSchema == "" {
 		// Fall back to the default schema `dbo`.
 		// Reference: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/ownership-and-user-schema-separation#the-dbo-schema
@@ -63,7 +72,7 @@ func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog
 		catalog:             catalog,
 		tempTables:          tempTables,
 		ignoreCaseSensitive: ignoreCaseSensitive,
-		ignoreServerCase:    ignoreServerCase,
+		caseRules:           rules,
 		sourceCases:         map[tableSource]sourceCase{},
 		predicateColumns:    make(ColumnSet),
 	}
@@ -245,12 +254,12 @@ type catalogRelation struct {
 	ignoreCase bool
 }
 
-// ignoresCase reports whether database folds the names in it: as the server
-// does unless its catalog collation is case-sensitive. A Database that does
+// ignoresCase reports whether database folds the names in it: as the caller
+// asks unless its catalog collation is case-sensitive, whatever the server's. A Database that does
 // not say follows the extractor's rule.
 func (q *querySpanExtractor) ignoresCase(database Database) bool {
 	if d, ok := database.(interface{ CaseSensitiveNames() bool }); ok {
-		return q.ignoreServerCase && !d.CaseSensitiveNames()
+		return q.ignoreDatabaseCase && !d.CaseSensitiveNames()
 	}
 	return q.ignoreCaseSensitive
 }
@@ -355,7 +364,7 @@ func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out ColumnSet, s
 		if !ok {
 			continue
 		}
-		viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, rel.ignoreCase, q.ignoreServerCase)
+		viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, rel.ignoreCase, q.caseRules)
 		for t := range viewQ.collectAccessTables(cv.Query) {
 			t, tRel := viewQ.resolveAccessTable(t)
 			if !isSystemResource(t, q.ignoreServerCase) {
@@ -401,7 +410,7 @@ func (q *querySpanExtractor) getColumnsFromCreateView(definition string, viewDat
 		}
 	}
 
-	newQ := newQuerySpanExtractor(viewDatabaseName, viewSchemaName, q.catalog, q.tempTables, ignoreCase, q.ignoreServerCase)
+	newQ := newQuerySpanExtractor(viewDatabaseName, viewSchemaName, q.catalog, q.tempTables, ignoreCase, q.caseRules)
 	newQ.source = definition
 	newQ.viewResolutionStack = cloneViewResolutionStack(q.viewResolutionStack)
 	newQ.viewResolutionStack[key] = true
@@ -1240,7 +1249,7 @@ func (q *querySpanExtractor) extractCTEBody(cteName string, body *ast.SelectStmt
 			defaultDatabase:     q.defaultDatabase,
 			defaultSchema:       q.defaultSchema,
 			ignoreCaseSensitive: q.ignoreCaseSensitive,
-			ignoreServerCase:    q.ignoreServerCase,
+			caseRules:           q.caseRules,
 			sourceCases:         q.sourceCases,
 			catalog:             q.catalog,
 			tempTables:          q.tempTables,
@@ -1979,7 +1988,7 @@ func (q *querySpanExtractor) cloneForSubquery() *querySpanExtractor {
 		defaultDatabase:     q.defaultDatabase,
 		defaultSchema:       q.defaultSchema,
 		ignoreCaseSensitive: q.ignoreCaseSensitive,
-		ignoreServerCase:    q.ignoreServerCase,
+		caseRules:           q.caseRules,
 		sourceCases:         q.sourceCases,
 		catalog:             q.catalog,
 		tempTables:          q.tempTables,
