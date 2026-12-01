@@ -98,7 +98,7 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 			ast = stmts[0].AST
 			switch n := ast.(type) {
 			case *tree.CreateTable:
-				tables[n.Table.Schema()+"."+n.Table.Object()] = len(payloads)
+				tables[n.Table.Schema()+"\x00"+n.Table.Object()] = len(payloads)
 			case *tree.CreateSequence:
 				all = append(all, [2]string{n.Name.Schema(), n.Name.Object()})
 			}
@@ -112,7 +112,7 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	sb := &strings.Builder{}
 	written := make(map[int]bool)
 	// The sequences and tables the script has created so far, as
-	// schema.name.
+	// schema\x00name.
 	sequences := make(map[string]bool)
 	// The defaults taken out of a CREATE TABLE are set once every table
 	// exists.
@@ -125,11 +125,11 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 		_, _ = sb.WriteString("\n\n")
 		switch n := asts[i].(type) {
 		case *tree.CreateSequence:
-			sequences[n.Name.Schema()+"."+n.Name.Object()] = true
+			sequences[n.Name.Schema()+"\x00"+n.Name.Object()] = true
 		case *tree.CreateView:
-			sequences[n.Name.Schema()+"."+n.Name.Object()] = true
+			sequences[n.Name.Schema()+"\x00"+n.Name.Object()] = true
 		case *tree.CreateTable:
-			sequences[n.Table.Schema()+"."+n.Table.Object()] = true
+			sequences[n.Table.Schema()+"\x00"+n.Table.Object()] = true
 			// An identity's sequence renamed since its table was created is
 			// renamed again from the name CREATE TABLE gives it.
 			schema := n.Table.Schema()
@@ -139,16 +139,16 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 					continue
 				}
 				created := createdSequenceName(identity, sequences)
-				sequences[schema+"."+created] = true
+				sequences[schema+"\x00"+created] = true
 				if created != identity.name {
 					renames = append(renames, [2]string{created, identity.name})
 				}
 			}
-			taken := func(name string) bool { return sequences[schema+"."+name] }
+			taken := func(name string) bool { return sequences[schema+"\x00"+name] }
 			for _, rename := range orderRenames(renames, taken) {
 				fmt.Fprintf(sb, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", tree.NameString(schema), tree.NameString(rename[0]), tree.NameString(schema), tree.NameString(rename[1]))
-				delete(sequences, schema+"."+rename[0])
-				sequences[schema+"."+rename[1]] = true
+				delete(sequences, schema+"\x00"+rename[0])
+				sequences[schema+"\x00"+rename[1]] = true
 			}
 		}
 	}
@@ -164,7 +164,7 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 			if j := slices.IndexFunc(identities, func(identity identitySequence) bool {
 				return identity.schema == create.Name.Schema() && identity.name == create.Name.Object()
 			}); j >= 0 {
-				if owner, ok := tables[identities[j].schema+"."+identities[j].table]; ok && !written[owner] {
+				if owner, ok := tables[identities[j].schema+"\x00"+identities[j].table]; ok && !written[owner] {
 					write(owner)
 				}
 				continue
@@ -206,7 +206,7 @@ func deferDefaults(payload string, stmts statements.Statements, all [][2]string,
 			}
 			called := calledSequencesIn(*clause.expr)
 			if !slices.ContainsFunc(all, func(sequence [2]string) bool {
-				return !sequences[sequence[0]+"."+sequence[1]] && slices.Contains(called, sequence[0]+"."+sequence[1])
+				return !sequences[sequence[0]+"\x00"+sequence[1]] && slices.Contains(called, sequence[0]+"\x00"+sequence[1])
 			}) {
 				continue
 			}
@@ -240,7 +240,7 @@ func listIdentitySequences(ctx context.Context, txn *sql.Tx) ([]identitySequence
 		}
 		// Another sequence OWNED BY the identity column is no identity's;
 		// the column's nextval names its own.
-		if !slices.Contains(calledSequences(columnDefault), i.schema+"."+i.name) {
+		if !slices.Contains(calledSequences(columnDefault), i.schema+"\x00"+i.name) {
 			continue
 		}
 		identities = append(identities, i)
@@ -254,7 +254,7 @@ func listIdentitySequences(ctx context.Context, txn *sql.Tx) ([]identitySequence
 func createdSequenceName(i identitySequence, sequences map[string]bool) string {
 	base := i.table + "_" + i.column + "_seq"
 	name := base
-	for n := 1; sequences[i.schema+"."+name]; n++ {
+	for n := 1; sequences[i.schema+"\x00"+name]; n++ {
 		name = base + strconv.Itoa(n)
 	}
 	return name

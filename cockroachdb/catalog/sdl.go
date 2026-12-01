@@ -256,7 +256,8 @@ func (l *sdlLoader) load(stmt tree.Statement) error {
 		if sequence == nil {
 			return fmt.Errorf("sequence %s is not created", from.String())
 		}
-		if schemaOf(&to) != s.Name || findSequence(s, string(to.ObjectName)) != nil || schemaTable(s, string(to.ObjectName)) != nil {
+		// An unqualified new name keeps the sequence's schema.
+		if to.ExplicitSchema && string(to.SchemaName) != s.Name || findSequence(s, string(to.ObjectName)) != nil || schemaTable(s, string(to.ObjectName)) != nil {
 			return fmt.Errorf("sequence %s cannot be renamed to %s", from.String(), to.String())
 		}
 		sequence.Name = string(to.ObjectName)

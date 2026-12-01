@@ -28,7 +28,7 @@ type columnKey struct {
 	column string
 }
 
-// calledSequences returns the sequences, as schema.name unquoted, that the
+// calledSequences returns the sequences, as schema\x00name unquoted, that the
 // nextval, currval and setval calls of an expression name.
 func calledSequences(expr string) []string {
 	parsed, err := crparser.ParseExpr(expr)
@@ -77,7 +77,7 @@ func (v sequenceVisitor) VisitPre(expr tree.Expr) (bool, tree.Expr) {
 			if name.ExplicitSchema {
 				schema = string(name.SchemaName)
 			}
-			v(schema + "." + string(name.ObjectName))
+			v(schema + "\x00" + string(name.ObjectName))
 		}
 	}
 	return true, expr
@@ -199,7 +199,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	for schemaName, sequences := range sequenceMap {
 		for _, sequence := range sequences {
 			columnDefault, ok := identityDefaults[columnKey{tableKey{Schema: schemaName, Table: sequence.OwnerTable}, sequence.OwnerColumn}]
-			if ok && !slices.Contains(calledSequences(columnDefault), schemaName+"."+sequence.Name) {
+			if ok && !slices.Contains(calledSequences(columnDefault), schemaName+"\x00"+sequence.Name) {
 				sequence.OwnerTable, sequence.OwnerColumn = "", ""
 			}
 		}

@@ -316,7 +316,7 @@ func TestCalledSequences(t *testing.T) {
 		`nextval('plain')`:                          "public.plain",
 		`unique_rowid()`:                            "",
 	} {
-		got := strings.Join(calledSequences(expr), ",")
+		got := strings.ReplaceAll(strings.Join(calledSequences(expr), ","), "\x00", ".")
 		if got != want {
 			t.Errorf("calledSequences(%s) = %q, want %q", expr, got, want)
 		}
