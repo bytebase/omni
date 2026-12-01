@@ -234,6 +234,7 @@ func (c *Catalog) removeSequenceObjects(stmt *nodes.DropStmt) error {
 			continue
 		}
 		if cascade && len(c.findNormalDependents('s', t.seq.OID)) > 0 {
+			c.dropColumnDefaultsOn('s', t.seq.OID)
 			c.dropDependents('s', t.seq.OID)
 		}
 		if c.sequenceByOID[t.seq.OID] != nil {
@@ -241,6 +242,28 @@ func (c *Catalog) removeSequenceObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 	return nil
+}
+
+// dropColumnDefaultsOn drops the column defaults that depend on the object,
+// leaving their columns: PostgreSQL's dependent is the default, not the table.
+func (c *Catalog) dropColumnDefaultsOn(refType byte, refOID uint32) {
+	for _, dep := range c.findNormalDependents(refType, refOID) {
+		if dep.ObjType != 'r' || dep.ObjSubID <= 0 {
+			continue
+		}
+		rel := c.relationByOID[dep.ObjOID]
+		if rel == nil {
+			continue
+		}
+		for _, col := range rel.Columns {
+			if col.AttNum == int16(dep.ObjSubID) && col.HasDefault && col.Generated == 0 {
+				c.clearColumnDefaultDeps(rel, col)
+				col.HasDefault = false
+				col.Default = ""
+				col.DefaultAnalyzed = nil
+			}
+		}
+	}
 }
 
 // removeTypeObjects handles DROP TYPE for one or more types (enum or domain).

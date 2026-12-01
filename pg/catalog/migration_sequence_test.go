@@ -347,3 +347,88 @@ func TestContainerSequenceRangeMigration(t *testing.T) {
 		}
 	})
 }
+
+func TestMigrationSerialSequenceOptions(t *testing.T) {
+	tests := []struct {
+		name, from, to string
+		// want holds statements the migration runs, in this order.
+		want, forbid []string
+	}{
+		{
+			name:   "a kept serial's sequence takes its new options",
+			from:   `CREATE TABLE t (id serial);`,
+			to:     `CREATE TABLE t (id serial); ALTER SEQUENCE t_id_seq INCREMENT 5 CACHE 10;`,
+			want:   []string{"ALTER SEQUENCE \"public\".\"t_id_seq\"\n    INCREMENT BY 5\n    CACHE 10"},
+			forbid: []string{"CREATE SEQUENCE", "OWNED BY", "ALTER TABLE"},
+		},
+		{
+			name:   "a new table's serial is created, then given its options",
+			to:     `CREATE TABLE t (id serial); ALTER SEQUENCE t_id_seq INCREMENT 5;`,
+			want:   []string{`"id" serial NOT NULL`, "ALTER SEQUENCE \"public\".\"t_id_seq\"\n    INCREMENT BY 5"},
+			forbid: []string{"CREATE SEQUENCE", "OWNED BY"},
+		},
+		{
+			name:   "a new table's quoted serial outside the search path is created by its column",
+			to:     `CREATE SCHEMA s; CREATE TABLE s."T" (id serial); ALTER SEQUENCE s."T_id_seq" INCREMENT 5;`,
+			want:   []string{`"id" serial NOT NULL`, "ALTER SEQUENCE \"s\".\"T_id_seq\"\n    INCREMENT BY 5"},
+			forbid: []string{"CREATE SEQUENCE", "OWNED BY"},
+		},
+		{
+			name: "an added serial column's sequence exists before the column",
+			from: `CREATE TABLE t (a int);`,
+			to:   `CREATE TABLE t (a int, id serial); ALTER SEQUENCE t_id_seq START 100;`,
+			want: []string{"CREATE SEQUENCE \"public\".\"t_id_seq\"", "START WITH 100", "ADD COLUMN id integer NOT NULL DEFAULT nextval('t_id_seq'::regclass)", `OWNED BY "public"."t"."id"`},
+		},
+		{
+			name: "an added serial column outside the search path names its sequence's schema",
+			from: `CREATE SCHEMA gs; CREATE TABLE gs.t (a int);`,
+			to:   `CREATE SCHEMA gs; CREATE TABLE gs.t (a int, id serial);`,
+			want: []string{"CREATE SEQUENCE \"gs\".\"t_id_seq\"", "ADD COLUMN id integer NOT NULL DEFAULT nextval('gs.t_id_seq'::regclass)"},
+		},
+		{
+			name: "a column that becomes serial gets its sequence first",
+			from: `CREATE TABLE t (id int);`,
+			to:   `CREATE TABLE t (id serial);`,
+			want: []string{"CREATE SEQUENCE \"public\".\"t_id_seq\"", "ALTER COLUMN id SET DEFAULT nextval('t_id_seq'::regclass)", `OWNED BY "public"."t"."id"`},
+		},
+		{
+			name: "a column that stops being serial loses its default, then its sequence",
+			from: `CREATE TABLE t (id serial);`,
+			to:   `CREATE TABLE t (id int NOT NULL);`,
+			want: []string{"ALTER COLUMN id DROP DEFAULT", `DROP SEQUENCE "public"."t_id_seq"`},
+		},
+		{
+			name:   "a dropped serial column takes its sequence",
+			from:   `CREATE TABLE t (id serial, a int);`,
+			to:     `CREATE TABLE t (a int);`,
+			want:   []string{"DROP COLUMN id"},
+			forbid: []string{"SEQUENCE"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			from, err := LoadSQL(tt.from)
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQL(tt.to)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+			rest := sql
+			for _, w := range tt.want {
+				i := strings.Index(rest, w)
+				if i < 0 {
+					t.Fatalf("migration lacks %q after the statements before it:\n%s", w, sql)
+				}
+				rest = rest[i+len(w):]
+			}
+			for _, f := range tt.forbid {
+				if strings.Contains(sql, f) {
+					t.Errorf("migration has %q:\n%s", f, sql)
+				}
+			}
+		})
+	}
+}

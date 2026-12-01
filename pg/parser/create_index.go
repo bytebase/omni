@@ -100,12 +100,6 @@ func (p *Parser) parseIndexStmt() (*nodes.IndexStmt, error) {
 		return nil, err
 	}
 
-	// opt_unique_null_treatment
-	nullsNotDistinct, err := p.parseOptUniqueNullTreatment()
-	if err != nil {
-		return nil, err
-	}
-
 	// opt_include
 	var includeParams *nodes.List
 	if p.cur.Type == INCLUDE {
@@ -120,6 +114,12 @@ func (p *Parser) parseIndexStmt() (*nodes.IndexStmt, error) {
 		if _, err := p.expect(')'); err != nil {
 			return nil, err
 		}
+	}
+
+	// opt_unique_null_treatment
+	nullsNotDistinct, err := p.parseOptUniqueNullTreatment()
+	if err != nil {
+		return nil, err
 	}
 
 	// opt_reloptions

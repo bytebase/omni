@@ -1118,6 +1118,103 @@ func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 	}
 }
 
+// TestSyncedSerialAndMatViewOptionsMigrate migrates between two synced schemas
+// that differ in serial sequences' options and materialized views' storage
+// parameters, through the metadata migration, the synced SDL and the DDL,
+// applies each migration on the server, and holds the result to the target.
+func TestSyncedSerialAndMatViewOptionsMigrate(t *testing.T) {
+	ctx := context.Background()
+	for _, role := range []string{"pg16", testcontainer.Default} {
+		t.Run(role, func(t *testing.T) {
+			for _, dir := range []struct{ name, from, to string }{
+				{"forward", serialOptionsSchema, serialOptionsChanged},
+				{"reverse", serialOptionsChanged, serialOptionsSchema},
+			} {
+				target := syncSetup(t, role, "omni_serial_"+dir.name+"_target", dir.to)
+				want, err := sdlDefinition(target.meta)
+				if err != nil {
+					t.Fatal(err)
+				}
+				ddl := "COMMENT ON SCHEMA public IS 'standard public schema';\n" + dir.to
+				if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
+					t.Fatal(err)
+				} else if plan != nil && plan.SQL() != "" {
+					t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
+				}
+				sdlTo := func(target string) func(*metadatapb.DatabaseSchemaMetadata) (string, error) {
+					return func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+						source, err := sdlDefinition(from)
+						if err != nil {
+							return "", err
+						}
+						plan, err := catalog.BuildSDLMigrationPlan(source, target, catalog.SDLMigrationOptions{})
+						if err != nil || plan == nil {
+							return "", err
+						}
+						return plan.SQL(), nil
+					}
+				}
+				migrations := map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error){
+					"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+						return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
+					},
+					"sdl": sdlTo(want),
+					"ddl": sdlTo(ddl),
+				}
+				for _, kind := range []string{"metadata", "sdl", "ddl"} {
+					source := syncSetup(t, role, "omni_serial_"+dir.name+"_"+kind, dir.from)
+					migration, err := migrations[kind](source.meta)
+					if err != nil {
+						t.Fatalf("%s %s: %v", dir.name, kind, err)
+					}
+					if _, err := source.db.ExecContext(ctx, migration); err != nil {
+						t.Fatalf("%s %s migration failed: %v\n%s", dir.name, kind, err, migration)
+					}
+					migrated, err := source.SyncDatabase(ctx)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if diff := restoreDiff(target.meta, migrated); diff != "" {
+						t.Errorf("%s %s migration leaves the database different from its target (-target +migrated):\n%s\n%s", dir.name, kind, diff, migration)
+					}
+					if again, err := migrations[kind](migrated); err != nil || again != "" {
+						t.Errorf("%s %s: a second migration is not empty (%v):\n%s", dir.name, kind, err, again)
+					}
+				}
+			}
+		})
+	}
+}
+
+// serialOptionsSchema and serialOptionsChanged are the two sides
+// TestSyncedSerialAndMatViewOptionsMigrate migrates between: keep's serial
+// changes options, grow gains a serial column, shrink's id stops being one,
+// fresh is a new table whose serial has options of its own, and the
+// materialized views change and gain storage parameters. keep_k is a unique
+// index pg_get_indexdef prints with INCLUDE before NULLS NOT DISTINCT.
+const serialOptionsSchema = `
+CREATE SCHEMA gs;
+CREATE TABLE gs.keep (id serial, k int, v int);
+CREATE UNIQUE INDEX keep_k ON gs.keep (k) INCLUDE (v) NULLS NOT DISTINCT;
+CREATE TABLE gs.grow (a int);
+CREATE TABLE gs.shrink (id serial, a int);
+CREATE MATERIALIZED VIEW gs.mv WITH (fillfactor = 70) AS SELECT k, v FROM gs.keep;
+`
+
+const serialOptionsChanged = `
+CREATE SCHEMA gs;
+CREATE TABLE gs.keep (id serial, k int, v int);
+ALTER SEQUENCE gs.keep_id_seq INCREMENT BY 5 CACHE 10;
+CREATE UNIQUE INDEX keep_k ON gs.keep (k) INCLUDE (v) NULLS NOT DISTINCT;
+CREATE TABLE gs.grow (a int, id serial);
+ALTER SEQUENCE gs.grow_id_seq START WITH 100;
+CREATE TABLE gs.shrink (id int NOT NULL, a int);
+CREATE TABLE gs.fresh (id bigserial, body text);
+ALTER SEQUENCE gs.fresh_id_seq INCREMENT BY 2 MAXVALUE 1000000;
+CREATE MATERIALIZED VIEW gs.mv WITH (fillfactor = 50, autovacuum_enabled = false) AS SELECT k, v FROM gs.keep;
+CREATE MATERIALIZED VIEW gs.mv_text WITH (toast.autovacuum_enabled = false) AS SELECT body FROM gs.fresh;
+`
+
 // storageSchema and storageChanged are the two sides
 // TestSyncedStorageAndDeferralMigrates migrates between. They declare
 // DEFERRABLE on columns as well as on tables, which PostgreSQL applies to the

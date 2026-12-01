@@ -1249,6 +1249,9 @@ message MaterializedViewMetadata {
 
   // The list of partitions of the materialized view's container (Oracle).
   repeated TablePartitionMetadata partitions = 10;
+
+  // PostgreSQL storage parameters as TableMetadata states a table's.
+  repeated string storage_parameters = 11;
 }
 
 message DependencyTable {

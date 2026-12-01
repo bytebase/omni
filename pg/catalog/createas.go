@@ -253,6 +253,7 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		ArrayOID:      arrayOID,
 		AnalyzedQuery: analyzedQuery,
 		IsPopulated:   relkind == 'm' && !into.SkipData,
+		Options:       setRelOptions(nil, into.Options, false, columnsNeedToastTable(columns)),
 	}
 
 	schema.Relations[mvName] = rel

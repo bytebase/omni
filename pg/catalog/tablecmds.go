@@ -509,6 +509,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				cd.Type = TypeName{Name: colTypeName, TypeMod: -1}
 				cd.NotNull = true
 				cd.Default = fmt.Sprintf("nextval('%s'::regclass)", seqName)
+				if !slices.Contains(c.searchPathWithCatalog(), schema.OID) {
+					cd.Default = fmt.Sprintf("nextval('%s'::regclass)", strings.ReplaceAll(quoteIdentifier(schema.Name)+"."+quoteIdentifier(seqName), "'", "''"))
+				}
 				serials = append(serials, serialInfo{colIdx: i, seqName: seqName, typeOID: seqTypeOID})
 			}
 		}
@@ -1079,6 +1082,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			seq.OwnerRelOID = rel.OID
 			seq.OwnerAttNum = rel.Columns[si.colIdx].AttNum
 			c.recordDependency('s', seq.OID, 0, 'r', rel.OID, int32(rel.Columns[si.colIdx].AttNum), DepAuto)
+			if !si.isIdentity {
+				// A serial's default draws on the sequence, as a nextval default does.
+				c.recordDependency('r', rel.OID, int32(rel.Columns[si.colIdx].AttNum), 's', seq.OID, 0, DepNormal)
+			}
 		}
 	}
 

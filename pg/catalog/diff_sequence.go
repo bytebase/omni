@@ -7,8 +7,8 @@ import (
 
 // diffSequences compares standalone sequences between two catalogs.
 // Identity key is (schemaName, seqName).
-// A sequence its column manages (sequenceManagedByColumn) is skipped: the
-// column's DDL creates and drops it.
+// A sequence its column's DDL creates or drops (sequenceLeftToColumn) is
+// skipped.
 func diffSequences(from, to *Catalog) []SequenceDiffEntry {
 	type seqKey struct {
 		schema string
@@ -19,7 +19,7 @@ func diffSequences(from, to *Catalog) []SequenceDiffEntry {
 	fromMap := make(map[seqKey]*Sequence)
 	for _, s := range from.UserSchemas() {
 		for _, seq := range s.Sequences {
-			if sequenceManagedByColumn(from, seq) || from.isExtensionMember(seq.OID) {
+			if sequenceLeftToColumn(from, to, seq, from) || from.isExtensionMember(seq.OID) {
 				continue
 			}
 			fromMap[seqKey{schema: s.Name, name: seq.Name}] = seq
@@ -29,7 +29,7 @@ func diffSequences(from, to *Catalog) []SequenceDiffEntry {
 	toMap := make(map[seqKey]*Sequence)
 	for _, s := range to.UserSchemas() {
 		for _, seq := range s.Sequences {
-			if sequenceManagedByColumn(to, seq) || to.isExtensionMember(seq.OID) {
+			if sequenceLeftToColumn(from, to, seq, to) || to.isExtensionMember(seq.OID) {
 				continue
 			}
 			toMap[seqKey{schema: s.Name, name: seq.Name}] = seq
@@ -118,6 +118,29 @@ func sequenceManagedByColumn(c *Catalog, seq *Sequence) bool {
 		return seq.Name == rel.Name+"_"+col.Name+"_seq" && seqIsSerialAbsorbed(c, rel.Schema.Name, seq.Name)
 	}
 	return false
+}
+
+// sequenceLeftToColumn reports whether the migration makes or removes seq, a
+// sequence of cat (from or to), through its column: an identity column's
+// always, and a serial column's when its table is created or rebuilt (written
+// as serial, with serial's options) or dropped with it. A kept serial
+// column's sequence, or an added one's (written with its nextval default), is
+// diffed on its own.
+func sequenceLeftToColumn(from, to *Catalog, seq *Sequence, cat *Catalog) bool {
+	if !sequenceManagedByColumn(cat, seq) {
+		return false
+	}
+	rel := cat.GetRelationByOID(seq.OwnerRelOID)
+	for _, col := range rel.Columns {
+		if col.AttNum == seq.OwnerAttNum && col.Identity != 0 {
+			return true
+		}
+	}
+	if cat == from {
+		return ownerDropped(from, to, seq)
+	}
+	fromRel := from.GetRelation(rel.Schema.Name, rel.Name)
+	return fromRel == nil || tableRebuilt(from, to, fromRel, rel)
 }
 
 // sequenceOwner returns "schema.table.column" for the column that owns seq,

@@ -265,7 +265,7 @@
 |     AS 'SELECT count(*) FROM app.customer';
 |
 | -- Materialized views.
-| CREATE MATERIALIZED VIEW app.order_totals AS
+| CREATE MATERIALIZED VIEW app.order_totals WITH (fillfactor = 70, toast.autovacuum_enabled = false) AS
 |     SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id
 |     WITH NO DATA;
 | CREATE UNIQUE INDEX order_totals_customer ON app.order_totals (customer_id);
@@ -278,10 +278,11 @@
 | CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
-| -- column after a dropped one, a view of a relation it reads no column of, a
-| -- name with an apostrophe, an array of a user type.
+| -- column after a dropped one, with options of its own, a view of a relation it
+| -- reads no column of, a name with an apostrophe, an array of a user type.
 | CREATE TABLE app.seq_owner (removed text, id serial, payload text);
 | ALTER TABLE app.seq_owner DROP COLUMN removed;
+| ALTER SEQUENCE app.seq_owner_id_seq INCREMENT BY 3 CACHE 2;
 | CREATE TABLE public.z_source (v int);
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
@@ -8351,7 +8352,10 @@
 |     ON DELETE TO public.plain DO INSTEAD NOTHING;
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -8365,6 +8369,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967839
 : string
@@ -8378,6 +8383,8 @@
 |   GROUP BY customer_id;
 : string
 | per customer
+: string
+| ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -14561,9 +14568,9 @@
 : int64 1
 : int64 1
 : int64 2147483647
-: int64 1
+: int64 3
 : bool false
-: int64 1
+: int64 2
 : null
 : null
 : bool false
@@ -15571,7 +15578,7 @@
 |     AS 'SELECT count(*) FROM app.customer';
 |
 | -- Materialized views.
-| CREATE MATERIALIZED VIEW app.order_totals AS
+| CREATE MATERIALIZED VIEW app.order_totals WITH (fillfactor = 70, toast.autovacuum_enabled = false) AS
 |     SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id
 |     WITH NO DATA;
 | CREATE UNIQUE INDEX order_totals_customer ON app.order_totals (customer_id);
@@ -15584,10 +15591,11 @@
 | CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
-| -- column after a dropped one, a view of a relation it reads no column of, a
-| -- name with an apostrophe, an array of a user type.
+| -- column after a dropped one, with options of its own, a view of a relation it
+| -- reads no column of, a name with an apostrophe, an array of a user type.
 | CREATE TABLE app.seq_owner (removed text, id serial, payload text);
 | ALTER TABLE app.seq_owner DROP COLUMN removed;
+| ALTER SEQUENCE app.seq_owner_id_seq INCREMENT BY 3 CACHE 2;
 | CREATE TABLE public.z_source (v int);
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
@@ -23605,7 +23613,10 @@
 |     ON DELETE TO public.plain DO INSTEAD NOTHING;
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -23619,6 +23630,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967813
 : string
@@ -23632,6 +23644,8 @@
 |   GROUP BY orders.customer_id;
 : string
 | per customer
+: string
+| ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -29757,9 +29771,9 @@
 : int64 1
 : int64 1
 : int64 2147483647
-: int64 1
+: int64 3
 : bool false
-: int64 1
+: int64 2
 : null
 : null
 : bool false
@@ -30768,7 +30782,7 @@
 |     AS 'SELECT count(*) FROM app.customer';
 |
 | -- Materialized views.
-| CREATE MATERIALIZED VIEW app.order_totals AS
+| CREATE MATERIALIZED VIEW app.order_totals WITH (fillfactor = 70, toast.autovacuum_enabled = false) AS
 |     SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id
 |     WITH NO DATA;
 | CREATE UNIQUE INDEX order_totals_customer ON app.order_totals (customer_id);
@@ -30781,10 +30795,11 @@
 | CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
-| -- column after a dropped one, a view of a relation it reads no column of, a
-| -- name with an apostrophe, an array of a user type.
+| -- column after a dropped one, with options of its own, a view of a relation it
+| -- reads no column of, a name with an apostrophe, an array of a user type.
 | CREATE TABLE app.seq_owner (removed text, id serial, payload text);
 | ALTER TABLE app.seq_owner DROP COLUMN removed;
+| ALTER SEQUENCE app.seq_owner_id_seq INCREMENT BY 3 CACHE 2;
 | CREATE TABLE public.z_source (v int);
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
@@ -38806,7 +38821,10 @@
 |     ON DELETE TO public.plain DO INSTEAD NOTHING;
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -38820,6 +38838,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967815
 : string
@@ -38833,6 +38852,8 @@
 |   GROUP BY orders.customer_id;
 : string
 | per customer
+: string
+| ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -44990,9 +45011,9 @@
 : int64 1
 : int64 1
 : int64 2147483647
-: int64 1
+: int64 3
 : bool false
-: int64 1
+: int64 2
 : null
 : null
 : bool false
@@ -46001,7 +46022,7 @@
 |     AS 'SELECT count(*) FROM app.customer';
 |
 | -- Materialized views.
-| CREATE MATERIALIZED VIEW app.order_totals AS
+| CREATE MATERIALIZED VIEW app.order_totals WITH (fillfactor = 70, toast.autovacuum_enabled = false) AS
 |     SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id
 |     WITH NO DATA;
 | CREATE UNIQUE INDEX order_totals_customer ON app.order_totals (customer_id);
@@ -46014,10 +46035,11 @@
 | CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
-| -- column after a dropped one, a view of a relation it reads no column of, a
-| -- name with an apostrophe, an array of a user type.
+| -- column after a dropped one, with options of its own, a view of a relation it
+| -- reads no column of, a name with an apostrophe, an array of a user type.
 | CREATE TABLE app.seq_owner (removed text, id serial, payload text);
 | ALTER TABLE app.seq_owner DROP COLUMN removed;
+| ALTER SEQUENCE app.seq_owner_id_seq INCREMENT BY 3 CACHE 2;
 | CREATE TABLE public.z_source (v int);
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
@@ -54043,7 +54065,10 @@
 |     ON DELETE TO public.plain DO INSTEAD NOTHING;
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -54057,6 +54082,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967817
 : string
@@ -54070,6 +54096,8 @@
 |   GROUP BY orders.customer_id;
 : string
 | per customer
+: string
+| ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -60097,9 +60125,9 @@
 : int64 1
 : int64 1
 : int64 2147483647
-: int64 1
+: int64 3
 : bool false
-: int64 1
+: int64 2
 : null
 : null
 : bool false
@@ -61109,7 +61137,7 @@
 |     AS 'SELECT count(*) FROM app.customer';
 |
 | -- Materialized views.
-| CREATE MATERIALIZED VIEW app.order_totals AS
+| CREATE MATERIALIZED VIEW app.order_totals WITH (fillfactor = 70, toast.autovacuum_enabled = false) AS
 |     SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id
 |     WITH NO DATA;
 | CREATE UNIQUE INDEX order_totals_customer ON app.order_totals (customer_id);
@@ -61122,10 +61150,11 @@
 | CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
-| -- column after a dropped one, a view of a relation it reads no column of, a
-| -- name with an apostrophe, an array of a user type.
+| -- column after a dropped one, with options of its own, a view of a relation it
+| -- reads no column of, a name with an apostrophe, an array of a user type.
 | CREATE TABLE app.seq_owner (removed text, id serial, payload text);
 | ALTER TABLE app.seq_owner DROP COLUMN removed;
+| ALTER SEQUENCE app.seq_owner_id_seq INCREMENT BY 3 CACHE 2;
 | CREATE TABLE public.z_source (v int);
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
@@ -69175,7 +69204,10 @@
 |     ON DELETE TO public.plain DO INSTEAD NOTHING;
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -69189,6 +69221,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967829
 : string
@@ -69202,6 +69235,8 @@
 |   GROUP BY orders.customer_id;
 : string
 | per customer
+: string
+| ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -75385,9 +75420,9 @@
 : int64 1
 : int64 1
 : int64 2147483647
-: int64 1
+: int64 3
 : bool false
-: int64 1
+: int64 2
 : null
 : null
 : bool false
@@ -76395,7 +76430,7 @@
 |     AS 'SELECT count(*) FROM app.customer';
 |
 | -- Materialized views.
-| CREATE MATERIALIZED VIEW app.order_totals AS
+| CREATE MATERIALIZED VIEW app.order_totals WITH (fillfactor = 70, toast.autovacuum_enabled = false) AS
 |     SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id
 |     WITH NO DATA;
 | CREATE UNIQUE INDEX order_totals_customer ON app.order_totals (customer_id);
@@ -76408,10 +76443,11 @@
 | CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
-| -- column after a dropped one, a view of a relation it reads no column of, a
-| -- name with an apostrophe, an array of a user type.
+| -- column after a dropped one, with options of its own, a view of a relation it
+| -- reads no column of, a name with an apostrophe, an array of a user type.
 | CREATE TABLE app.seq_owner (removed text, id serial, payload text);
 | ALTER TABLE app.seq_owner DROP COLUMN removed;
+| ALTER SEQUENCE app.seq_owner_id_seq INCREMENT BY 3 CACHE 2;
 | CREATE TABLE public.z_source (v int);
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
@@ -84461,7 +84497,10 @@
 |     ON DELETE TO public.plain DO INSTEAD NOTHING;
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -84475,6 +84514,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967829
 : string
@@ -84488,6 +84528,8 @@
 |   GROUP BY customer_id;
 : string
 | per customer
+: string
+| ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -90671,9 +90713,9 @@
 : int64 1
 : int64 1
 : int64 2147483647
-: int64 1
+: int64 3
 : bool false
-: int64 1
+: int64 2
 : null
 : null
 : bool false
@@ -91681,7 +91723,7 @@
 |     AS 'SELECT count(*) FROM app.customer';
 |
 | -- Materialized views.
-| CREATE MATERIALIZED VIEW app.order_totals AS
+| CREATE MATERIALIZED VIEW app.order_totals WITH (fillfactor = 70, toast.autovacuum_enabled = false) AS
 |     SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id
 |     WITH NO DATA;
 | CREATE UNIQUE INDEX order_totals_customer ON app.order_totals (customer_id);
@@ -91694,10 +91736,11 @@
 | CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
-| -- column after a dropped one, a view of a relation it reads no column of, a
-| -- name with an apostrophe, an array of a user type.
+| -- column after a dropped one, with options of its own, a view of a relation it
+| -- reads no column of, a name with an apostrophe, an array of a user type.
 | CREATE TABLE app.seq_owner (removed text, id serial, payload text);
 | ALTER TABLE app.seq_owner DROP COLUMN removed;
+| ALTER SEQUENCE app.seq_owner_id_seq INCREMENT BY 3 CACHE 2;
 | CREATE TABLE public.z_source (v int);
 | CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 | CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;
@@ -99815,7 +99858,10 @@
 |     ON DELETE TO public.plain DO INSTEAD NOTHING;
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -99829,6 +99875,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967863
 : string
@@ -99842,6 +99889,8 @@
 |   GROUP BY customer_id;
 : string
 | per customer
+: string
+| ["fillfactor=70","toast.autovacuum_enabled=false"]
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -106423,9 +106472,9 @@
 : int64 1
 : int64 1
 : int64 2147483647
-: int64 1
+: int64 3
 : bool false
-: int64 1
+: int64 2
 : null
 : null
 : bool false

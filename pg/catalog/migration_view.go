@@ -185,8 +185,12 @@ func buildCreateMatViewOpWithContext(from, to *Catalog, entry RelationDiffEntry)
 	def, _ := to.GetMatViewDefinition(entry.SchemaName, entry.Name)
 	usingClause := formatRelationUsingClause(from, to, entry.From, entry.To, false)
 
-	sql := fmt.Sprintf("CREATE MATERIALIZED VIEW %s%s AS %s",
-		qn, usingClause, strings.TrimRight(def, " \t\n\r;"))
+	var options []string
+	if entry.To != nil {
+		options = entry.To.Options
+	}
+	sql := fmt.Sprintf("CREATE MATERIALIZED VIEW %s%s%s AS %s",
+		qn, usingClause, formatWithClause(options), strings.TrimRight(def, " \t\n\r;"))
 	if entry.To != nil && !entry.To.IsPopulated {
 		sql += " WITH NO DATA"
 	}
@@ -283,14 +287,14 @@ func buildModifyMatViewOps(from, to *Catalog, entry RelationDiffEntry) []Migrati
 		sameAM := normalizeRelationAccessMethod(entry.From) == normalizeRelationAccessMethod(entry.To)
 		samePop := entry.From.IsPopulated == entry.To.IsPopulated
 		if sameDef && samePers && sameAM && samePop && len(entry.Columns) == 0 {
-			// Only the view's indexes (or other sub-objects) changed; their
-			// own generators migrate them.
-			return nil
+			// Only the view's storage parameters or sub-objects changed; the
+			// sub-objects' own generators migrate them.
+			return matViewOptionOps(qn, entry)
 		}
 		if sameDef && samePers && len(entry.Columns) == 0 && len(entry.Indexes) == 0 && (!sameAM || !samePop) {
 			// An access method or population change alters the view in place,
 			// which keeps its indexes, dependents, privileges and comments.
-			var ops []MigrationOp
+			ops := matViewOptionOps(qn, entry)
 			alter := func(sql string) {
 				ops = append(ops, MigrationOp{
 					Type:          OpAlterView,
@@ -332,6 +336,17 @@ func buildModifyMatViewOps(from, to *Catalog, entry RelationDiffEntry) []Migrati
 
 	createOp := buildCreateMatViewOpWithContext(from, to, entry)
 	return append([]MigrationOp{dropOp, createOp}, restoreRebuiltViewOps(to, entry.SchemaName, entry.To)...)
+}
+
+// matViewOptionOps sets and resets the storage parameters that differ between
+// the two versions of a materialized view, as view alterations so that a
+// migration rebuilding the view replaces them.
+func matViewOptionOps(qn string, entry RelationDiffEntry) []MigrationOp {
+	ops := relOptionOps("MATERIALIZED VIEW", qn, entry.SchemaName, entry.Name, 'r', entry.To.OID, PriorityView, entry.From.Options, entry.To.Options)
+	for i := range ops {
+		ops[i].Type = OpAlterView
+	}
+	return ops
 }
 
 // viewRef identifies a view by schema and name.

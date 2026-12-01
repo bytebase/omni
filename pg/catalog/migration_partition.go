@@ -894,12 +894,6 @@ func restoreRebuiltTableDependents(from, to *Catalog, diff *SchemaDiff, entry Re
 			if ownerCol == nil {
 				continue
 			}
-			defTypeOID := ownerCol.TypeOID
-			bounds, hasBounds := seqBounds[defTypeOID]
-			if !hasBounds {
-				defTypeOID = seq.TypeOID
-				bounds = seqBounds[defTypeOID]
-			}
 			defaultSeqName := rel.Name + "_" + ownerCol.Name + "_seq"
 			if ownerCol.Identity != 0 && seq.Name != defaultSeqName {
 				defaultTarget := migrationQualifiedName(entry.SchemaName, defaultSeqName)
@@ -918,51 +912,7 @@ func restoreRebuiltTableDependents(from, to *Catalog, diff *SchemaDiff, entry Re
 					Priority:      PriorityColumn,
 				})
 			}
-			defaultSeq := Sequence{
-				Name:        seq.Name,
-				Schema:      seq.Schema,
-				Persistence: normalizeRelPersistence(rel.Persistence),
-				TypeOID:     defTypeOID,
-				Increment:   1,
-				MinValue:    1,
-				MaxValue:    bounds[1],
-				Start:       1,
-				CacheValue:  1,
-				OwnerRelOID: rel.OID,
-				OwnerAttNum: ownerCol.AttNum,
-			}
-			if alterSQL := formatAlterSequence(to, to, entry.SchemaName, &defaultSeq, seq); alterSQL != "" {
-				ops = append(ops, MigrationOp{
-					Type:          OpAlterSequence,
-					SchemaName:    entry.SchemaName,
-					ObjectName:    seq.Name,
-					SQL:           alterSQL,
-					Transactional: true,
-					Phase:         PhaseMain,
-					ObjType:       'S',
-					ObjOID:        seq.OID,
-					Priority:      PriorityConstraint,
-				})
-			}
-			seqPers := normalizeRelPersistence(seq.Persistence)
-			relPers := normalizeRelPersistence(rel.Persistence)
-			if seqPers != relPers && relPers != 't' && (seqPers == 'u' || seqPers == 'p') {
-				mode := "LOGGED"
-				if seqPers == 'u' {
-					mode = "UNLOGGED"
-				}
-				ops = append(ops, MigrationOp{
-					Type:          OpAlterSequence,
-					SchemaName:    entry.SchemaName,
-					ObjectName:    seq.Name,
-					SQL:           fmt.Sprintf("ALTER SEQUENCE %s SET %s", formatSequenceTargetName(entry.SchemaName, seq), mode),
-					Transactional: true,
-					Phase:         PhaseMain,
-					ObjType:       'S',
-					ObjOID:        seq.OID,
-					Priority:      PriorityConstraint,
-				})
-			}
+			ops = append(ops, columnSequenceOptionOps(to, entry.SchemaName, rel, ownerCol, seq)...)
 			for _, gop := range restoreGrantOps(to, 's', seq.OID) {
 				if !handledGrantSQL[gop.SQL] {
 					ops = append(ops, gop)
@@ -1039,4 +989,62 @@ func formatPartitionBound(bound *PartitionBound) string {
 		fmt.Fprintf(&b, "FOR VALUES WITH (MODULUS %d, REMAINDER %d)", bound.Modulus, bound.Remainder)
 	}
 	return b.String()
+}
+
+// columnSequenceOptionOps sets seq's options and persistence where they differ
+// from those its column's CREATE TABLE gives it.
+func columnSequenceOptionOps(to *Catalog, schemaName string, rel *Relation, ownerCol *Column, seq *Sequence) []MigrationOp {
+	var ops []MigrationOp
+	defTypeOID := ownerCol.TypeOID
+	bounds, hasBounds := seqBounds[defTypeOID]
+	if !hasBounds {
+		defTypeOID = seq.TypeOID
+		bounds = seqBounds[defTypeOID]
+	}
+	defaultSeq := Sequence{
+		Name:        seq.Name,
+		Schema:      seq.Schema,
+		Persistence: normalizeRelPersistence(rel.Persistence),
+		TypeOID:     defTypeOID,
+		Increment:   1,
+		MinValue:    1,
+		MaxValue:    bounds[1],
+		Start:       1,
+		CacheValue:  1,
+		OwnerRelOID: rel.OID,
+		OwnerAttNum: ownerCol.AttNum,
+	}
+	if alterSQL := formatAlterSequence(to, to, schemaName, &defaultSeq, seq); alterSQL != "" {
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterSequence,
+			SchemaName:    schemaName,
+			ObjectName:    seq.Name,
+			SQL:           alterSQL,
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       'S',
+			ObjOID:        seq.OID,
+			Priority:      PriorityConstraint,
+		})
+	}
+	seqPers := normalizeRelPersistence(seq.Persistence)
+	relPers := normalizeRelPersistence(rel.Persistence)
+	if seqPers != relPers && relPers != 't' && (seqPers == 'u' || seqPers == 'p') {
+		mode := "LOGGED"
+		if seqPers == 'u' {
+			mode = "UNLOGGED"
+		}
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterSequence,
+			SchemaName:    schemaName,
+			ObjectName:    seq.Name,
+			SQL:           fmt.Sprintf("ALTER SEQUENCE %s SET %s", formatSequenceTargetName(schemaName, seq), mode),
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       'S',
+			ObjOID:        seq.OID,
+			Priority:      PriorityConstraint,
+		})
+	}
+	return ops
 }

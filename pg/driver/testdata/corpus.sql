@@ -255,7 +255,7 @@ CREATE FUNCTION app.customer_count() RETURNS bigint LANGUAGE sql STABLE
     AS 'SELECT count(*) FROM app.customer';
 
 -- Materialized views.
-CREATE MATERIALIZED VIEW app.order_totals AS
+CREATE MATERIALIZED VIEW app.order_totals WITH (fillfactor = 70, toast.autovacuum_enabled = false) AS
     SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id
     WITH NO DATA;
 CREATE UNIQUE INDEX order_totals_customer ON app.order_totals (customer_id);
@@ -268,10 +268,11 @@ CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
 CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 
 -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
--- column after a dropped one, a view of a relation it reads no column of, a
--- name with an apostrophe, an array of a user type.
+-- column after a dropped one, with options of its own, a view of a relation it
+-- reads no column of, a name with an apostrophe, an array of a user type.
 CREATE TABLE app.seq_owner (removed text, id serial, payload text);
 ALTER TABLE app.seq_owner DROP COLUMN removed;
+ALTER SEQUENCE app.seq_owner_id_seq INCREMENT BY 3 CACHE 2;
 CREATE TABLE public.z_source (v int);
 CREATE VIEW public.a_count AS SELECT count(*) AS n FROM public.z_source;
 CREATE VIEW app."owner's view" AS SELECT id FROM app.customer;

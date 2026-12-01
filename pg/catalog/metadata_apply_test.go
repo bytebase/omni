@@ -3034,6 +3034,115 @@ func TestWalkThroughRenameKeepsStorageParameters(t *testing.T) {
 	}
 }
 
+func TestWalkThroughRenameKeepsPersistenceAndRowSecurity(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "s",
+		Tables: []*metadatapb.TableMetadata{{
+			Name:     "t",
+			Columns:  []*metadatapb.ColumnMetadata{{Name: "id", Position: 1, Type: "integer", Nullable: true}},
+			Policies: []*metadatapb.PolicyMetadata{{Name: "kept", Command: "ALL", Roles: []string{"public"}, UsingExpression: "(id > 1)", Comment: "kept policy"}},
+		}},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`
+		ALTER TABLE s.t SET UNLOGGED;
+		ALTER TABLE s.t ENABLE ROW LEVEL SECURITY;
+		ALTER TABLE s.t FORCE ROW LEVEL SECURITY;
+		CREATE POLICY added ON s.t USING (id > 0);
+		ALTER TABLE s.t RENAME TO u;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	require.Len(t, applied.Schemas[0].Tables, 1)
+	tbl := applied.Schemas[0].Tables[0]
+	require.Equal(t, "u", tbl.Name)
+	require.True(t, tbl.Unlogged)
+	require.True(t, tbl.RowLevelSecurity)
+	require.True(t, tbl.ForceRowLevelSecurity)
+	var policies []string
+	for _, p := range tbl.Policies {
+		policies = append(policies, p.Name+":"+p.Comment)
+	}
+	require.ElementsMatch(t, []string{"kept:kept policy", "added:"}, policies)
+
+	reloaded := New()
+	_, err = reloaded.LoadMetadata(context.Background(), applied, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	require.True(t, Diff(after, reloaded).IsEmpty(), "%+v", Diff(after, reloaded))
+}
+
+func TestWalkThroughKeepsMatViewStorageParameters(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{{
+		Name:   "s",
+		Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Position: 1, Type: "integer", Nullable: true}}}},
+		MaterializedViews: []*metadatapb.MaterializedViewMetadata{
+			{Name: "kept", Definition: " SELECT id\n   FROM s.t;", StorageParameters: []string{"fillfactor=70"}},
+			{Name: "renamed", Definition: " SELECT id\n   FROM s.t;", StorageParameters: []string{"autovacuum_enabled=false"}},
+		},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`
+		ALTER MATERIALIZED VIEW s.kept SET (fillfactor = 50, autovacuum_enabled = off);
+		ALTER MATERIALIZED VIEW s.renamed RENAME TO moved;
+		CREATE MATERIALIZED VIEW s.added WITH (fillfactor = 60) AS SELECT id FROM s.t;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	got := map[string][]string{}
+	for _, mv := range applied.Schemas[0].MaterializedViews {
+		got[mv.Name] = mv.StorageParameters
+	}
+	require.Equal(t, map[string][]string{
+		"kept":  {"fillfactor=50", "autovacuum_enabled=off"},
+		"moved": {"autovacuum_enabled=false"},
+		"added": {"fillfactor=60"},
+	}, got)
+
+	reloaded := New()
+	_, err = reloaded.LoadMetadata(context.Background(), applied, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	require.True(t, Diff(after, reloaded).IsEmpty(), "%+v", Diff(after, reloaded))
+}
+
+func TestWalkThroughDropsSerialColumnOnly(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "s",
+		Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{
+			{Name: "id", Position: 1, Type: "integer", Default: "nextval('s.t_id_seq'::regclass)"},
+			{Name: "a", Position: 2, Type: "integer", Nullable: true},
+		}}},
+		Sequences: []*metadatapb.SequenceMetadata{{
+			Name: "t_id_seq", DataType: "integer", Start: "1", MinValue: "1", MaxValue: "2147483647", Increment: "1", CacheSize: "1", OwnerTable: "t", OwnerColumn: "id",
+		}},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`ALTER TABLE s.t DROP COLUMN id;`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	require.Len(t, applied.Schemas[0].Tables, 1)
+	require.Len(t, applied.Schemas[0].Tables[0].Columns, 1)
+	require.Equal(t, "a", applied.Schemas[0].Tables[0].Columns[0].Name)
+	require.Empty(t, applied.Schemas[0].Sequences)
+}
+
 func TestWalkThroughResetsAttachedIndexOptions(t *testing.T) {
 	before := New()
 	_, err := before.Exec(`CREATE TABLE p (id int) PARTITION BY RANGE (id);

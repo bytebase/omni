@@ -110,6 +110,25 @@ func TestUniqueNullsNotDistinct(t *testing.T) {
 		}
 	})
 
+	// IndexStmt takes opt_include before opt_unique_null_treatment
+	// (gram.y IndexStmt), the order pg_get_indexdef prints; PostgreSQL 17.12
+	// rejects the reverse at INCLUDE.
+	t.Run("CREATE UNIQUE INDEX INCLUDE NULLS NOT DISTINCT", func(t *testing.T) {
+		for _, tc := range []struct{ sql, want string }{
+			{"CREATE UNIQUE INDEX i ON t USING btree (a) INCLUDE (b) NULLS NOT DISTINCT", "accept"},
+			{"CREATE UNIQUE INDEX i ON t (a) INCLUDE (b) NULLS NOT DISTINCT WITH (fillfactor = 70) WHERE a > 0", "accept"},
+			{"CREATE UNIQUE INDEX i ON t (a) NULLS NOT DISTINCT INCLUDE (b)", "reject@50"},
+		} {
+			if got := omniVerdict(tc.sql); got != tc.want {
+				t.Errorf("%s: omni says %s, PostgreSQL %s", tc.sql, got, tc.want)
+			}
+		}
+		idx := singleStmt(t, "CREATE UNIQUE INDEX i ON t (a) INCLUDE (b) NULLS NOT DISTINCT").(*nodes.IndexStmt)
+		if !idx.Nulls_not_distinct || idx.IndexIncludingParams == nil || len(idx.IndexIncludingParams.Items) != 1 {
+			t.Fatalf("expected one INCLUDE column and Nulls_not_distinct, got %+v", idx)
+		}
+	})
+
 	// Regression-sanity: NULLS FIRST/LAST in ORDER BY must still work
 	// (exercises the unchanged NULLS_LA reclassification path).
 	t.Run("ORDER BY x NULLS FIRST (baseline)", func(t *testing.T) {
