@@ -892,3 +892,28 @@ func TestCreatedIdentityRangesStayConsistent(t *testing.T) {
 	_, err = catalog.LoadSDL(all.String())
 	require.NoError(t, err)
 }
+
+// TestMultiFileDefinitionNamesIdentityBeforeLaterOwnedSequences names a
+// table's identity sequence from the sequences written before its file, not
+// a sequence a later table's file creates.
+func TestMultiFileDefinitionNamesIdentityBeforeLaterOwnedSequences(t *testing.T) {
+	sequence := func(name, table, column string) *metadata.SequenceMetadata {
+		return &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: table, OwnerColumn: column}
+	}
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables: []*metadata.TableMetadata{
+			{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}},
+			{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "n", Type: "bigint", Nullable: true}}},
+		},
+		Sequences: []*metadata.SequenceMetadata{sequence("numbers", "a", "id"), sequence("a_id_seq", "z", "n")},
+	}}}
+	files, err := catalog.MultiFileDefinition(meta)
+	require.NoError(t, err)
+	var all strings.Builder
+	for _, file := range files {
+		all.WriteString(file.Content)
+	}
+	require.Contains(t, all.String(), `ALTER SEQUENCE "public"."a_id_seq" RENAME TO "public"."numbers";`)
+	_, err = catalog.LoadSDL(all.String())
+	require.NoError(t, err)
+}

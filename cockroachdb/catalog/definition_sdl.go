@@ -187,6 +187,15 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 		return []DefinitionFile{}, nil
 	}
 	r := newRenderer(metadata.Name, metadata.Schemas)
+	// An owned sequence is written in its table's file, so it holds its name
+	// only from there.
+	for _, schema := range metadata.Schemas {
+		for _, sequence := range schema.Sequences {
+			if sequence.OwnerTable != "" && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
+				delete(r.sequences, schema.Name+"\x00"+sequence.Name)
+			}
+		}
+	}
 	var files []DefinitionFile
 	add := func(name string, write func(*strings.Builder)) {
 		var buf strings.Builder
@@ -240,6 +249,7 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 					if !sequence.SkipDump && sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
 						owned = append(owned, sequence)
 						writeSequenceSDL(buf, schema.Name, sequence)
+						r.created(schema.Name, sequence.Name)
 					}
 				}
 				r.writeTableSDL(buf, schema.Name, table)
