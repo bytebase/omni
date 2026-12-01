@@ -25,6 +25,19 @@
 | END;
 < ok 0 0
 > exec
+| CREATE PACKAGE esc AS
+|   FUNCTION s RETURN VARCHAR2;
+| END;
+< ok 0 0
+> exec
+| SET sql_mode = 'ORACLE,NO_BACKSLASH_ESCAPES';
+< ok 0 0
+> exec
+| CREATE PACKAGE BODY esc AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
+| END;
+< ok 0 0
+> exec
 | SET sql_mode = DEFAULT;
 < ok 0 0
 > exec
@@ -323,6 +336,21 @@
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+< row
+: bytes
 | native
 : bytes
 | PACKAGE
@@ -368,6 +396,21 @@
 |
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE BODY
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+< row
+: bytes
 | native
 : bytes
 | PACKAGE BODY
@@ -396,6 +439,30 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 |
+> query
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+< result
+< column "Package" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
 > query
 | SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`
 < result
@@ -463,6 +530,30 @@
 : bytes
 | CREATE DEFINER="root"@"%" PACKAGE "spec_only" AS
 |   FUNCTION g RETURN INT;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+< result
+< column "Package body" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package Body" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
 | END
 : bytes
 | utf8mb4
@@ -628,6 +719,40 @@
 | SET collation_connection = utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
+< ok 0 0
+> exec
+| CREATE PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_uca1400_ai_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
+< ok 0 0
+> exec
+| CREATE PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
+| END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_uca1400_ai_ci
+< ok 0 0
+> exec
 | SET sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION'
 < ok 0 0
 > exec
@@ -635,6 +760,18 @@
 |     COMMENT 'kept'
 |  FUNCTION f(a INT) RETURNS INT;
 | END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_uca1400_ai_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION'
 < ok 0 0
 > exec
 | CREATE PACKAGE BODY `native` DECLARE n INT DEFAULT 1;
@@ -658,6 +795,18 @@
 |   FUNCTION f1(a INT) RETURN INT;
 |   PROCEDURE p1;
 | END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_uca1400_ai_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
 < ok 0 0
 > exec
 | CREATE PACKAGE BODY "pkg" AS
@@ -980,6 +1129,21 @@
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+< row
+: bytes
 | native
 : bytes
 | PACKAGE
@@ -1025,6 +1189,21 @@
 |
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE BODY
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+< row
+: bytes
 | native
 : bytes
 | PACKAGE BODY
@@ -1053,6 +1232,30 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 |
+> query
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+< result
+< column "Package" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
 > query
 | SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`
 < result
@@ -1120,6 +1323,30 @@
 : bytes
 | CREATE DEFINER="root"@"%" PACKAGE "spec_only" AS
 |   FUNCTION g RETURN INT;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+< result
+< column "Package body" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package Body" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
 | END
 : bytes
 | utf8mb4
@@ -1274,6 +1501,19 @@
 | END;
 < ok 0 0
 > exec
+| CREATE PACKAGE esc AS
+|   FUNCTION s RETURN VARCHAR2;
+| END;
+< ok 0 0
+> exec
+| SET sql_mode = 'ORACLE,NO_BACKSLASH_ESCAPES';
+< ok 0 0
+> exec
+| CREATE PACKAGE BODY esc AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
+| END;
+< ok 0 0
+> exec
 | SET sql_mode = DEFAULT;
 < ok 0 0
 > query
@@ -1516,6 +1756,21 @@
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
 | pkg
 : bytes
 | PACKAGE
@@ -1546,6 +1801,21 @@
 |
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE BODY
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
 | pkg
 : bytes
 | PACKAGE BODY
@@ -1559,6 +1829,30 @@
 | utf8mb4_general_ci
 : bytes
 |
+> query
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+< result
+< column "Package" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
 > query
 | SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`
 < result
@@ -1601,6 +1895,30 @@
 : bytes
 | CREATE DEFINER="root"@"%" PACKAGE "spec_only" AS
 |   FUNCTION g RETURN INT;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+< result
+< column "Package body" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package Body" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
 | END
 : bytes
 | utf8mb4
@@ -1718,10 +2036,56 @@
 | SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
 < ok 0 0
 > exec
+| CREATE PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
+< ok 0 0
+> exec
+| CREATE PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
+| END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
+< ok 0 0
+> exec
 | CREATE PACKAGE "pkg" AS
 |   FUNCTION f1(a INT) RETURN INT;
 |   PROCEDURE p1;
 | END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
 < ok 0 0
 > exec
 | CREATE PACKAGE BODY "pkg" AS
@@ -1999,6 +2363,21 @@
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
 | pkg
 : bytes
 | PACKAGE
@@ -2029,6 +2408,21 @@
 |
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE BODY
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
 | pkg
 : bytes
 | PACKAGE BODY
@@ -2042,6 +2436,30 @@
 | utf8mb4_general_ci
 : bytes
 |
+> query
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+< result
+< column "Package" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
 > query
 | SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`
 < result
@@ -2084,6 +2502,30 @@
 : bytes
 | CREATE DEFINER="root"@"%" PACKAGE "spec_only" AS
 |   FUNCTION g RETURN INT;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+< result
+< column "Package body" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package Body" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
 | END
 : bytes
 | utf8mb4
@@ -2188,6 +2630,19 @@
 > exec
 | CREATE PACKAGE spec_only AS
 |   FUNCTION g RETURN INT;
+| END;
+< ok 0 0
+> exec
+| CREATE PACKAGE esc AS
+|   FUNCTION s RETURN VARCHAR2;
+| END;
+< ok 0 0
+> exec
+| SET sql_mode = 'ORACLE,NO_BACKSLASH_ESCAPES';
+< ok 0 0
+> exec
+| CREATE PACKAGE BODY esc AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
 | END;
 < ok 0 0
 > exec
@@ -2489,6 +2944,21 @@
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+< row
+: bytes
 | native
 : bytes
 | PACKAGE
@@ -2534,6 +3004,21 @@
 |
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE BODY
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+< row
+: bytes
 | native
 : bytes
 | PACKAGE BODY
@@ -2562,6 +3047,30 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 |
+> query
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+< result
+< column "Package" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
 > query
 | SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`
 < result
@@ -2629,6 +3138,30 @@
 : bytes
 | CREATE DEFINER="root"@"%" PACKAGE "spec_only" AS
 |   FUNCTION g RETURN INT;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+< result
+< column "Package body" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package Body" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
 | END
 : bytes
 | utf8mb4
@@ -2794,6 +3327,40 @@
 | SET collation_connection = utf8mb4_uca1400_ai_ci
 < ok 0 0
 > exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
+< ok 0 0
+> exec
+| CREATE PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_uca1400_ai_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
+< ok 0 0
+> exec
+| CREATE PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
+| END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_uca1400_ai_ci
+< ok 0 0
+> exec
 | SET sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION'
 < ok 0 0
 > exec
@@ -2801,6 +3368,18 @@
 |     COMMENT 'kept'
 |  FUNCTION f(a INT) RETURNS INT;
 | END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_uca1400_ai_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION'
 < ok 0 0
 > exec
 | CREATE PACKAGE BODY `native` DECLARE n INT DEFAULT 1;
@@ -2824,6 +3403,18 @@
 |   FUNCTION f1(a INT) RETURN INT;
 |   PROCEDURE p1;
 | END
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_uca1400_ai_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT'
 < ok 0 0
 > exec
 | CREATE PACKAGE BODY "pkg" AS
@@ -3146,6 +3737,21 @@
 < column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+< row
+: bytes
 | native
 : bytes
 | PACKAGE
@@ -3191,6 +3797,21 @@
 |
 < row
 : bytes
+| esc
+: bytes
+| PACKAGE BODY
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+< row
+: bytes
 | native
 : bytes
 | PACKAGE BODY
@@ -3219,6 +3840,30 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 |
+> query
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+< result
+< column "Package" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE "esc" AS
+|   FUNCTION s RETURN VARCHAR2;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
 > query
 | SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`
 < result
@@ -3286,6 +3931,30 @@
 : bytes
 | CREATE DEFINER="root"@"%" PACKAGE "spec_only" AS
 |   FUNCTION g RETURN INT;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+< result
+< column "Package body" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package Body" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| esc
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_BACKSLASH_ESCAPES,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE BODY "esc" AS
+|   FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\b'; END;
 | END
 : bytes
 | utf8mb4

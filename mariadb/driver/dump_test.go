@@ -458,17 +458,20 @@ func TestPackagesRoundTrip(t *testing.T) {
 		"CREATE PACKAGE BODY pkg AS\n  cnt INT := 0;\n  FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;\n" +
 		"  PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;\nEND;\n\n" +
 		"CREATE PACKAGE spec_only AS\n  FUNCTION g RETURN INT;\nEND;\n\n" +
+		"CREATE PACKAGE esc AS\n  FUNCTION s RETURN VARCHAR2;\nEND;\n\n" +
+		"SET sql_mode = 'ORACLE,NO_BACKSLASH_ESCAPES';\n\n" +
+		"CREATE PACKAGE BODY esc AS\n  FUNCTION s RETURN VARCHAR2 AS BEGIN RETURN 'a\\b'; END;\nEND;\n\n" +
 		"SET sql_mode = DEFAULT;"
 	const native = "\n\nCREATE PACKAGE native COMMENT 'kept' SQL SECURITY INVOKER\n  FUNCTION f(a INT) RETURNS INT;\nEND;\n\n" +
 		"CREATE PACKAGE BODY native\n  DECLARE n INT DEFAULT 1;\n  FUNCTION f(a INT) RETURNS INT BEGIN RETURN a + n; END;\nEND;\n\n" +
 		"CREATE VIEW v_native AS SELECT native.f(1) AS x;"
 	for _, role := range []string{testcontainer.MariaDB1011, testcontainer.MariaDB114, "default"} {
 		t.Run(role, func(t *testing.T) {
-			setup, want := oracle, []string{"pkg ORACLE body", "spec_only ORACLE"}
+			setup, want := oracle, []string{"esc ORACLE body", "pkg ORACLE body", "spec_only ORACLE"}
 			// 10.11 reads a package only under sql_mode ORACLE.
 			if role != testcontainer.MariaDB1011 {
 				setup += native
-				want = append([]string{"native body"}, want...)
+				want = slices.Insert(want, 1, "native body")
 			}
 			source, restored, err := dumpAndRestore(t, role, "omni_packages_roundtrip", setup)
 			if err != nil {
@@ -480,13 +483,17 @@ func TestPackagesRoundTrip(t *testing.T) {
 				if strings.Contains(pkg.SqlMode, "ORACLE") {
 					desc += " ORACLE"
 				}
-				if pkg.Body != "" {
+				if pkg.Body != nil {
 					desc += " body"
 				}
 				got = append(got, desc)
-				if strings.Contains(pkg.Definition+pkg.Body, "DEFINER=") || !strings.HasPrefix(pkg.Definition, "CREATE PACKAGE ") ||
-					(pkg.Body != "" && !strings.HasPrefix(pkg.Body, "CREATE PACKAGE BODY ")) {
-					t.Errorf("package %s = %q, body %q", pkg.Name, pkg.Definition, pkg.Body)
+				if pkg.Name == "esc" && (strings.Contains(pkg.SqlMode, "NO_BACKSLASH_ESCAPES") || !strings.Contains(pkg.GetBody().GetSqlMode(), "NO_BACKSLASH_ESCAPES")) {
+					t.Errorf("esc sql_mode = %q, body's %q", pkg.SqlMode, pkg.GetBody().GetSqlMode())
+				}
+				body := pkg.GetBody().GetDefinition()
+				if strings.Contains(pkg.Definition+body, "DEFINER=") || !strings.HasPrefix(pkg.Definition, "CREATE PACKAGE ") ||
+					(pkg.Body != nil && !strings.HasPrefix(body, "CREATE PACKAGE BODY ")) {
+					t.Errorf("package %s = %q, body %q", pkg.Name, pkg.Definition, body)
 				}
 			}
 			if !slices.Equal(got, want) {
@@ -503,11 +510,14 @@ func TestSystemTimeAutoPartitions(t *testing.T) {
 	const dbName = "omni_auto_partitions"
 	const declared = "CREATE TABLE grown (id INT) WITH SYSTEM VERSIONING\n" +
 		"\tPARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS '2026-11-01 00:00:00' AUTO PARTITIONS 3;\n\n" +
+		"CREATE TABLE listed (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 DAY\n" +
+		"\tSTARTS '2026-11-01 00:00:00' AUTO (PARTITION h0 HISTORY, PARTITION cur CURRENT COMMENT 'now');\n\n" +
 		"CREATE TABLE lim (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO;\n\n" +
 		"CREATE TABLE fresh (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR AUTO;"
 	// The session clock is past STARTS, so the UPDATE makes the server add a
 	// HISTORY partition for each day since.
-	const setup = declared + "\n\nINSERT INTO grown VALUES (1);\n\nUPDATE grown SET id = 2;"
+	const setup = declared + "\n\nINSERT INTO grown VALUES (1);\n\nUPDATE grown SET id = 2;\n\n" +
+		"INSERT INTO listed VALUES (1);\n\nUPDATE listed SET id = 2;"
 	for _, role := range []string{testcontainer.MariaDB1011, testcontainer.MariaDB114, "default"} {
 		t.Run(role, func(t *testing.T) {
 			ctx := context.Background()
@@ -519,8 +529,8 @@ func TestSystemTimeAutoPartitions(t *testing.T) {
 				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
 			}
 			for _, tbl := range source.Schemas[0].Tables {
-				if tbl.Name == "grown" && len(tbl.Partitions) <= 3 {
-					t.Errorf("grown has %d partitions, want the ones the server added", len(tbl.Partitions))
+				if n := map[string]int{"grown": 3, "listed": 2}[tbl.Name]; len(tbl.Partitions) <= n {
+					t.Errorf("%s has %d partitions, want the ones the server added", tbl.Name, len(tbl.Partitions))
 				}
 			}
 

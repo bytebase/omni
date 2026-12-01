@@ -428,21 +428,30 @@ func writeProcedure(out io.Writer, procedure *metadata.ProcedureMetadata) error 
 	return err
 }
 
-// writePackage writes a package's specification and then its body, both under
-// the specification's session settings.
+// writePackage writes a package's specification and then its body, each under
+// the session it was created under.
 func writePackage(out io.Writer, pkg *metadata.PackageMetadata) error {
 	header := emptyCommentLine + packageHeader + quoteIdent(pkg.Name) + "\n" + emptyCommentLine
 	if _, err := io.WriteString(out, header); err != nil {
 		return err
 	}
-	if err := writeAdditionalEventsIfSet(out, pkg.CharacterSetClient, pkg.CharacterSetClient, pkg.CollationConnection, pkg.SqlMode); err != nil {
+	if err := writePackageStatement(out, pkg.CharacterSetClient, pkg.CollationConnection, pkg.SqlMode, pkg.Definition); err != nil {
 		return err
 	}
-	text := delimiterDoubleSemi + pkg.Definition + ";;\n"
-	if pkg.Body != "" {
-		text += pkg.Body + ";;\n"
+	if body := pkg.GetBody(); body.GetDefinition() != "" {
+		if err := writePackageStatement(out, body.CharacterSetClient, body.CollationConnection, body.SqlMode, body.Definition); err != nil {
+			return err
+		}
 	}
-	_, err := io.WriteString(out, text+delimiterSemi+"\n")
+	_, err := io.WriteString(out, "\n")
+	return err
+}
+
+func writePackageStatement(out io.Writer, characterSetClient, collationConnection, sqlMode, statement string) error {
+	if err := writeAdditionalEventsIfSet(out, characterSetClient, characterSetClient, collationConnection, sqlMode); err != nil {
+		return err
+	}
+	_, err := io.WriteString(out, delimiterDoubleSemi+statement+";;\n"+delimiterSemi)
 	return err
 }
 

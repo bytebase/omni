@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -16,7 +17,7 @@ func diffPartitions(from, to *Table, n *Normalizer) bool {
 		return canonicalPartitionSpec(from, n) != canonicalPartitionSpec(to, n)
 	}
 	a, b := partitionSpecWithResolvedEngine(from, n), partitionSpecWithResolvedEngine(to, n)
-	foldSystemTimeSpecs(a, b)
+	foldSystemTimeSpecs(a, b, n.CanonicalEngine(from), n.CanonicalEngine(to))
 	return showPartitioning(a) != showPartitioning(b)
 }
 
@@ -27,8 +28,9 @@ const systemTimeDefaultParts = 2
 // foldSystemTimeSpecs folds what the server decides for two SYSTEM_TIME
 // partitionings out of their comparison. A STARTS one side leaves out is the
 // time the server created the table, so it matches any. Under AUTO the server
-// adds HISTORY partitions as time passes, so their number is not schema.
-func foldSystemTimeSpecs(a, b *PartitionInfo) {
+// appends HISTORY partitions as time passes, so only the ones both sides have
+// are compared, with the CURRENT one.
+func foldSystemTimeSpecs(a, b *PartitionInfo, engineA, engineB string) {
 	if a.Type != "SYSTEM_TIME" || b.Type != "SYSTEM_TIME" {
 		return
 	}
@@ -36,14 +38,43 @@ func foldSystemTimeSpecs(a, b *PartitionInfo) {
 	if a.Starts == "" || b.Starts == "" {
 		a.Starts, b.Starts = "", ""
 	}
-	for _, pi := range []*PartitionInfo{a, b} {
-		switch {
-		case a.Auto && b.Auto:
-			pi.NumParts, pi.Partitions = 0, nil
-		case pi.NumParts == 0 && len(pi.Partitions) == 0:
-			pi.NumParts = systemTimeDefaultParts
+	if !a.Auto || !b.Auto {
+		for _, pi := range []*PartitionInfo{a, b} {
+			if pi.NumParts == 0 && len(pi.Partitions) == 0 {
+				pi.NumParts = systemTimeDefaultParts
+			}
+		}
+		return
+	}
+	if (len(a.Partitions) == 0) != (len(b.Partitions) == 0) && a.SubType == "" && b.SubType == "" {
+		a.Partitions, b.Partitions = systemTimeDefinitions(a, engineA), systemTimeDefinitions(b, engineB)
+	}
+	a.NumParts, b.NumParts = 0, 0
+	history := func(pi *PartitionInfo) int {
+		return len(pi.Partitions) - 1 // the last partition is the CURRENT one
+	}
+	if k := min(history(a), history(b)); k >= 0 {
+		for _, pi := range []*PartitionInfo{a, b} {
+			pi.Partitions = append(pi.Partitions[:k:k], pi.Partitions[len(pi.Partitions)-1])
 		}
 	}
+}
+
+// systemTimeDefinitions are the partitions of a SYSTEM_TIME partitioning: those
+// it lists, or the ones the server names for its PARTITIONS count.
+func systemTimeDefinitions(pi *PartitionInfo, engine string) []*PartitionDefInfo {
+	if len(pi.Partitions) > 0 {
+		return pi.Partitions
+	}
+	count := pi.NumParts
+	if count == 0 {
+		count = systemTimeDefaultParts
+	}
+	var defs []*PartitionDefInfo
+	for i := range count - 1 {
+		defs = append(defs, &PartitionDefInfo{Name: fmt.Sprintf("p%d", i), SystemTime: "HISTORY", Engine: engine})
+	}
+	return append(defs, &PartitionDefInfo{Name: "pn", SystemTime: "CURRENT", Engine: engine})
 }
 
 // dateOnlyStarts is a STARTS literal that names a day, which starts at midnight.

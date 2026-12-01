@@ -808,7 +808,12 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			if err != nil {
 				return nil, nil, nil, err
 			}
-			pkg.Body = def
+			pkg.Body = &metadatapb.PackageBodyMetadata{
+				Definition:          def,
+				CharacterSetClient:  r.charsetClient,
+				CollationConnection: r.collationConn,
+				SqlMode:             r.sqlMode,
+			}
 		case "PROCEDURE":
 			def, err := d.getCreateProcedureStmt(ctx, databaseName, r.name)
 			if err != nil {
@@ -847,15 +852,7 @@ func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functi
 	if err != nil || f == "" {
 		return "", err
 	}
-	if idx := strings.Index(f, " FUNCTION "); idx >= 0 {
-		kind := f[idx:]
-		// AGGREGATE follows the DEFINER clause this drops.
-		if strings.HasSuffix(f[:idx], " AGGREGATE") {
-			kind = " AGGREGATE" + kind
-		}
-		f = "CREATE" + kind
-	}
-	return stripReturnsCharset(f, databaseCollation), nil
+	return stripReturnsCharset(withoutDefiner(f), databaseCollation), nil
 }
 
 func (d *Driver) getCreateProcedureStmt(ctx context.Context, databaseName, procName string) (string, error) {
@@ -863,10 +860,7 @@ func (d *Driver) getCreateProcedureStmt(ctx context.Context, databaseName, procN
 	if err != nil || p == "" {
 		return "", err
 	}
-	if idx := strings.Index(p, " PROCEDURE "); idx >= 0 {
-		p = "CREATE" + p[idx:]
-	}
-	return p, nil
+	return withoutDefiner(p), nil
 }
 
 // getCreatePackageStmt is SHOW CREATE PACKAGE [BODY] without its DEFINER.
@@ -879,10 +873,51 @@ func (d *Driver) getCreatePackageStmt(ctx context.Context, databaseName, package
 	if err != nil || p == "" {
 		return "", err
 	}
-	if idx := strings.Index(p, kind); idx >= 0 {
-		p = "CREATE" + p[idx:]
+	return withoutDefiner(p), nil
+}
+
+// withoutDefiner drops the DEFINER = user@host that SHOW CREATE writes after
+// CREATE, reading past its quoted parts, which may hold any text.
+func withoutDefiner(stmt string) string {
+	rest, ok := strings.CutPrefix(stmt, "CREATE DEFINER=")
+	if !ok {
+		return stmt
 	}
-	return p, nil
+	i := skipDefinerPart(rest, 0)
+	if i < len(rest) && rest[i] == '@' {
+		i = skipDefinerPart(rest, i+1)
+	}
+	if i > len(rest) || !strings.HasPrefix(rest[i:], " ") {
+		return stmt
+	}
+	return "CREATE" + rest[i:]
+}
+
+// skipDefinerPart returns the index past the user or host at s[i], quoted with
+// a backtick, a double quote under ANSI_QUOTES, or a single quote, where a
+// doubled quote stands for one; or unquoted, up to '@' or a space.
+func skipDefinerPart(s string, i int) int {
+	if i >= len(s) {
+		return len(s) + 1
+	}
+	q := s[i]
+	if q != '`' && q != '"' && q != '\'' {
+		for i < len(s) && s[i] != '@' && s[i] != ' ' {
+			i++
+		}
+		return i
+	}
+	for i++; i < len(s); i++ {
+		if s[i] != q {
+			continue
+		}
+		if i+1 < len(s) && s[i+1] == q {
+			i++
+			continue
+		}
+		return i + 1
+	}
+	return len(s) + 1
 }
 
 func (d *Driver) showCreateColumn(ctx context.Context, query, colName string) (string, error) {

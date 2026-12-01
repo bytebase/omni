@@ -8,6 +8,10 @@
 | 	PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS '2026-11-01 00:00:00' AUTO PARTITIONS 3;
 < ok 0 0
 > exec
+| CREATE TABLE listed (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 DAY
+| 	STARTS '2026-11-01 00:00:00' AUTO (PARTITION h0 HISTORY, PARTITION cur CURRENT COMMENT 'now');
+< ok 0 0
+> exec
 | CREATE TABLE lim (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO;
 < ok 0 0
 > exec
@@ -18,6 +22,12 @@
 < ok 1 0
 > exec
 | UPDATE grown SET id = 2;
+< ok 1 0
+> exec
+| INSERT INTO listed VALUES (1);
+< ok 1 0
+> exec
+| UPDATE listed SET id = 2;
 < ok 1 0
 > query
 | SELECT VERSION()
@@ -131,6 +141,27 @@
 < row
 : bytes
 | lim
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| listed
 : bytes
 | id
 : uint64 1
@@ -582,6 +613,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -624,6 +879,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -751,6 +1033,29 @@
 | ''
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 14
+: bytes
+| 229376
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
 > query
 |
 | 		SELECT
@@ -770,7 +1075,7 @@
 | utf8mb4_uca1400_ai_ci
 > exec
 | DROP DATABASE `omni_auto_partitions`
-< ok 3 0
+< ok 4 0
 > exec
 | CREATE DATABASE `omni_auto_partitions`
 < ok 1 0
@@ -806,6 +1111,26 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 | PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+< ok 0 0
+> exec
+| CREATE TABLE `listed` (
+|   `id` int DEFAULT NULL
+| ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+| PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE=InnoDB,
+|  PARTITION `p1` HISTORY ENGINE=InnoDB,
+|  PARTITION `p2` HISTORY ENGINE=InnoDB,
+|  PARTITION `p3` HISTORY ENGINE=InnoDB,
+|  PARTITION `p4` HISTORY ENGINE=InnoDB,
+|  PARTITION `p5` HISTORY ENGINE=InnoDB,
+|  PARTITION `p6` HISTORY ENGINE=InnoDB,
+|  PARTITION `p7` HISTORY ENGINE=InnoDB,
+|  PARTITION `p8` HISTORY ENGINE=InnoDB,
+|  PARTITION `p9` HISTORY ENGINE=InnoDB,
+|  PARTITION `p10` HISTORY ENGINE=InnoDB,
+|  PARTITION `p11` HISTORY ENGINE=InnoDB,
+|  PARTITION `p12` HISTORY ENGINE=InnoDB,
+|  PARTITION `cur` CURRENT ENGINE=InnoDB COMMENT = 'now')
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -946,6 +1271,27 @@
 : null
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
 > query
 |
 | 			SELECT
@@ -1379,6 +1725,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -1421,6 +1991,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -1538,6 +2135,29 @@
 | 2
 : bytes
 | 32768
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 14
+: bytes
+| 229376
 : bytes
 | 0
 : bytes
@@ -1572,6 +2192,10 @@
 | 	PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS '2026-11-01 00:00:00' AUTO PARTITIONS 3;
 < ok 0 0
 > exec
+| CREATE TABLE listed (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 DAY
+| 	STARTS '2026-11-01 00:00:00' AUTO (PARTITION h0 HISTORY, PARTITION cur CURRENT COMMENT 'now');
+< ok 0 0
+> exec
 | CREATE TABLE lim (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO;
 < ok 0 0
 > exec
@@ -1582,6 +2206,12 @@
 < ok 1 0
 > exec
 | UPDATE grown SET id = 2;
+< ok 1 0
+> exec
+| INSERT INTO listed VALUES (1);
+< ok 1 0
+> exec
+| UPDATE listed SET id = 2;
 < ok 1 0
 > exec
 | SET @@system_versioning_alter_history = KEEP;
@@ -1720,6 +2350,27 @@
 : null
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
 > query
 |
 | 			SELECT
@@ -2153,6 +2804,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -2195,6 +3070,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 500 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -2312,6 +3214,29 @@
 | 2
 : bytes
 | 32768
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 14
+: bytes
+| 229376
 : bytes
 | 0
 : bytes
@@ -2346,6 +3271,10 @@
 | 	PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS '2026-11-01 00:00:00' AUTO PARTITIONS 3;
 < ok 0 0
 > exec
+| CREATE TABLE listed (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 DAY
+| 	STARTS '2026-11-01 00:00:00' AUTO (PARTITION h0 HISTORY, PARTITION cur CURRENT COMMENT 'now');
+< ok 0 0
+> exec
 | CREATE TABLE lim (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO;
 < ok 0 0
 > exec
@@ -2356,6 +3285,12 @@
 < ok 1 0
 > exec
 | UPDATE grown SET id = 2;
+< ok 1 0
+> exec
+| INSERT INTO listed VALUES (1);
+< ok 1 0
+> exec
+| UPDATE listed SET id = 2;
 < ok 1 0
 > query
 | SELECT VERSION()
@@ -2469,6 +3404,27 @@
 < row
 : bytes
 | lim
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| listed
 : bytes
 | id
 : uint64 1
@@ -2920,6 +3876,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -2962,6 +4142,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -3089,6 +4296,29 @@
 | ''
 : bytes
 | utf8mb4
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 14
+: bytes
+| 229376
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
 |
 | 		SELECT
@@ -3108,7 +4338,7 @@
 | utf8mb4_general_ci
 > exec
 | DROP DATABASE `omni_auto_partitions`
-< ok 3 0
+< ok 4 0
 > exec
 | CREATE DATABASE `omni_auto_partitions`
 < ok 1 0
@@ -3144,6 +4374,26 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 | PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+< ok 0 0
+> exec
+| CREATE TABLE `listed` (
+|   `id` int DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
+| PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE=InnoDB,
+|  PARTITION `p1` HISTORY ENGINE=InnoDB,
+|  PARTITION `p2` HISTORY ENGINE=InnoDB,
+|  PARTITION `p3` HISTORY ENGINE=InnoDB,
+|  PARTITION `p4` HISTORY ENGINE=InnoDB,
+|  PARTITION `p5` HISTORY ENGINE=InnoDB,
+|  PARTITION `p6` HISTORY ENGINE=InnoDB,
+|  PARTITION `p7` HISTORY ENGINE=InnoDB,
+|  PARTITION `p8` HISTORY ENGINE=InnoDB,
+|  PARTITION `p9` HISTORY ENGINE=InnoDB,
+|  PARTITION `p10` HISTORY ENGINE=InnoDB,
+|  PARTITION `p11` HISTORY ENGINE=InnoDB,
+|  PARTITION `p12` HISTORY ENGINE=InnoDB,
+|  PARTITION `cur` CURRENT ENGINE=InnoDB COMMENT = 'now')
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -3284,6 +4534,27 @@
 : null
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
 > query
 |
 | 			SELECT
@@ -3717,6 +4988,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -3759,6 +5254,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -3876,6 +5398,29 @@
 | 2
 : bytes
 | 32768
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 14
+: bytes
+| 229376
 : bytes
 | 0
 : bytes
@@ -3910,6 +5455,10 @@
 | 	PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS '2026-11-01 00:00:00' AUTO PARTITIONS 3;
 < ok 0 0
 > exec
+| CREATE TABLE listed (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 DAY
+| 	STARTS '2026-11-01 00:00:00' AUTO (PARTITION h0 HISTORY, PARTITION cur CURRENT COMMENT 'now');
+< ok 0 0
+> exec
 | CREATE TABLE lim (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO;
 < ok 0 0
 > exec
@@ -3920,6 +5469,12 @@
 < ok 1 0
 > exec
 | UPDATE grown SET id = 2;
+< ok 1 0
+> exec
+| INSERT INTO listed VALUES (1);
+< ok 1 0
+> exec
+| UPDATE listed SET id = 2;
 < ok 1 0
 > exec
 | SET @@system_versioning_alter_history = KEEP;
@@ -4058,6 +5613,27 @@
 : null
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
 > query
 |
 | 			SELECT
@@ -4491,6 +6067,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -4533,6 +6333,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 500 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -4660,6 +6487,29 @@
 | ''
 : bytes
 | utf8mb4
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 14
+: bytes
+| 229376
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+| utf8mb4
 > query
 |
 | 		SELECT
@@ -4684,6 +6534,10 @@
 | 	PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS '2026-11-01 00:00:00' AUTO PARTITIONS 3;
 < ok 0 0
 > exec
+| CREATE TABLE listed (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 DAY
+| 	STARTS '2026-11-01 00:00:00' AUTO (PARTITION h0 HISTORY, PARTITION cur CURRENT COMMENT 'now');
+< ok 0 0
+> exec
 | CREATE TABLE lim (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO;
 < ok 0 0
 > exec
@@ -4694,6 +6548,12 @@
 < ok 1 0
 > exec
 | UPDATE grown SET id = 2;
+< ok 1 0
+> exec
+| INSERT INTO listed VALUES (1);
+< ok 1 0
+> exec
+| UPDATE listed SET id = 2;
 < ok 1 0
 > query
 | SELECT VERSION()
@@ -4825,6 +6685,27 @@
 : null
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
 > query
 |
 | 			SELECT
@@ -5258,6 +7139,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -5300,6 +7405,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -5427,6 +7559,29 @@
 | ''
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 14
+: bytes
+| 229376
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
 > query
 |
 | 		SELECT
@@ -5446,7 +7601,7 @@
 | utf8mb4_uca1400_ai_ci
 > exec
 | DROP DATABASE `omni_auto_partitions`
-< ok 3 0
+< ok 4 0
 > exec
 | CREATE DATABASE `omni_auto_partitions`
 < ok 1 0
@@ -5482,6 +7637,26 @@
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 | PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+< ok 0 0
+> exec
+| CREATE TABLE `listed` (
+|   `id` int DEFAULT NULL
+| ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+| PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE=InnoDB,
+|  PARTITION `p1` HISTORY ENGINE=InnoDB,
+|  PARTITION `p2` HISTORY ENGINE=InnoDB,
+|  PARTITION `p3` HISTORY ENGINE=InnoDB,
+|  PARTITION `p4` HISTORY ENGINE=InnoDB,
+|  PARTITION `p5` HISTORY ENGINE=InnoDB,
+|  PARTITION `p6` HISTORY ENGINE=InnoDB,
+|  PARTITION `p7` HISTORY ENGINE=InnoDB,
+|  PARTITION `p8` HISTORY ENGINE=InnoDB,
+|  PARTITION `p9` HISTORY ENGINE=InnoDB,
+|  PARTITION `p10` HISTORY ENGINE=InnoDB,
+|  PARTITION `p11` HISTORY ENGINE=InnoDB,
+|  PARTITION `p12` HISTORY ENGINE=InnoDB,
+|  PARTITION `cur` CURRENT ENGINE=InnoDB COMMENT = 'now')
 < ok 0 0
 > exec
 | SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP
@@ -5622,6 +7797,27 @@
 : null
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
 > query
 |
 | 			SELECT
@@ -6055,6 +8251,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -6097,6 +8517,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -6224,6 +8671,29 @@
 | ''
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 14
+: bytes
+| 229376
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
 > query
 |
 | 		SELECT
@@ -6248,6 +8718,10 @@
 | 	PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS '2026-11-01 00:00:00' AUTO PARTITIONS 3;
 < ok 0 0
 > exec
+| CREATE TABLE listed (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 DAY
+| 	STARTS '2026-11-01 00:00:00' AUTO (PARTITION h0 HISTORY, PARTITION cur CURRENT COMMENT 'now');
+< ok 0 0
+> exec
 | CREATE TABLE lim (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO;
 < ok 0 0
 > exec
@@ -6258,6 +8732,12 @@
 < ok 1 0
 > exec
 | UPDATE grown SET id = 2;
+< ok 1 0
+> exec
+| INSERT INTO listed VALUES (1);
+< ok 1 0
+> exec
+| UPDATE listed SET id = 2;
 < ok 1 0
 > exec
 | SET @@system_versioning_alter_history = KEEP;
@@ -6396,6 +8876,27 @@
 : null
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
 > query
 |
 | 			SELECT
@@ -6829,6 +9330,230 @@
 | CURRENT
 : bytes
 |
+< row
+: bytes
+| listed
+: bytes
+| h0
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-02 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p1
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-03 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p2
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-04 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p3
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-05 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p4
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-06 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p5
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-07 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p6
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-08 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p7
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-09 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p8
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-10 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p9
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-11 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p10
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-12 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p11
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-13 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| p12
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| 2026-11-14 00:00:00
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| cur
+: null
+: bytes
+| SYSTEM_TIME
+: null
+: bytes
+| unix_timestamp(`row_end`)
+: null
+: bytes
+| CURRENT
+: bytes
+| now
 > query
 | SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
 < result
@@ -6871,6 +9596,33 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 500 AUTO
 | PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| listed
+: bytes
+| CREATE TABLE `listed` (
+|   `id` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
+|  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
+| (PARTITION `h0` HISTORY ENGINE = InnoDB,
+|  PARTITION `p1` HISTORY ENGINE = InnoDB,
+|  PARTITION `p2` HISTORY ENGINE = InnoDB,
+|  PARTITION `p3` HISTORY ENGINE = InnoDB,
+|  PARTITION `p4` HISTORY ENGINE = InnoDB,
+|  PARTITION `p5` HISTORY ENGINE = InnoDB,
+|  PARTITION `p6` HISTORY ENGINE = InnoDB,
+|  PARTITION `p7` HISTORY ENGINE = InnoDB,
+|  PARTITION `p8` HISTORY ENGINE = InnoDB,
+|  PARTITION `p9` HISTORY ENGINE = InnoDB,
+|  PARTITION `p10` HISTORY ENGINE = InnoDB,
+|  PARTITION `p11` HISTORY ENGINE = InnoDB,
+|  PARTITION `p12` HISTORY ENGINE = InnoDB,
+|  PARTITION `cur` CURRENT COMMENT = 'now' ENGINE = InnoDB)
 > query
 |
 | 		SELECT
@@ -6988,6 +9740,29 @@
 | 2
 : bytes
 | 32768
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| listed
+: bytes
+| SYSTEM VERSIONED
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 14
+: bytes
+| 229376
 : bytes
 | 0
 : bytes
