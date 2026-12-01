@@ -1111,8 +1111,8 @@ func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 // dump and SDL keep a key's index clauses. parted_2025_id is attached to
 // parted_id on both sides, grow
 // gains the column that makes its TOAST table along with a TOAST option, and
-// child's foreign key changes its deferral while the key it references is
-// rebuilt.
+// child's and ref_user's foreign keys change their deferral while the key or
+// unique index they reference is rebuilt.
 const storageSchema = `
 CREATE SCHEMA st;
 CREATE FUNCTION st.noop() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NULL; END$$;
@@ -1130,6 +1130,9 @@ CREATE TABLE st.parted_2025 PARTITION OF st.parted FOR VALUES FROM ('2025-01-01'
 CREATE INDEX parted_2025_id ON st.parted_2025 (id);
 CREATE INDEX parted_id ON st.parted (id);
 CREATE TABLE st.grow (id int);
+CREATE TABLE st.ref (id int, payload int);
+CREATE UNIQUE INDEX ref_id ON st.ref (id);
+CREATE TABLE st.ref_user (ref_id int REFERENCES st.ref (id));
 CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child FOR EACH ROW EXECUTE FUNCTION st.noop();
 `
 
@@ -1151,6 +1154,9 @@ CREATE TABLE st.parted_2026 PARTITION OF st.parted FOR VALUES FROM ('2026-01-01'
 CREATE INDEX parted_2025_id ON st.parted_2025 (id) WITH (fillfactor = 70);
 CREATE INDEX parted_id ON st.parted (id);
 CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false);
+CREATE TABLE st.ref (id int, payload int);
+CREATE UNIQUE INDEX ref_id ON st.ref (id) INCLUDE (payload);
+CREATE TABLE st.ref_user (ref_id int REFERENCES st.ref (id) DEFERRABLE);
 CREATE TABLE st.fresh (
     id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE,
     body text,

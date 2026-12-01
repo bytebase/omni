@@ -109,8 +109,9 @@ func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry, droppedK
 }
 
 // droppedKeys returns, per to-catalog table OID, the column sets of the
-// primary and unique keys the migration drops, or "*" when it drops the table
-// whole: a foreign key referencing one cannot stay in place.
+// primary and unique keys and unique indexes the migration drops, or "*" when
+// it drops the table whole: a foreign key referencing one cannot stay in
+// place.
 func droppedKeys(from, to *Catalog, diff *SchemaDiff) map[uint32][]string {
 	keys := make(map[uint32][]string)
 	for _, rel := range diff.Relations {
@@ -124,6 +125,18 @@ func droppedKeys(from, to *Catalog, diff *SchemaDiff) map[uint32][]string {
 			if ce.From != nil && (ce.From.Type == ConstraintPK || ce.From.Type == ConstraintUnique) && ce.Action != DiffAdd {
 				keys[rel.To.OID] = append(keys[rel.To.OID], keyColumnSet(from, ce.From.RelOID, ce.From.Columns))
 			}
+		}
+		for _, ie := range rel.Indexes {
+			idx := ie.From
+			if idx == nil || !idx.IsUnique || idx.ConstraintOID != 0 || ie.Action == DiffAdd ||
+				ie.Action == DiffModify && ie.To != nil && !indexesStructurallyChanged(from, to, idx, ie.To) {
+				continue
+			}
+			nKey := idx.NKeyColumns
+			if nKey == 0 {
+				nKey = len(idx.Columns)
+			}
+			keys[rel.To.OID] = append(keys[rel.To.OID], keyColumnSet(from, idx.RelOID, idx.Columns[:nKey]))
 		}
 	}
 	return keys
