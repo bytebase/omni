@@ -337,7 +337,9 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 			{Name: "dbo", Tables: []*metadata.TableMetadata{table("T", "pub"), table("t", "secret")}},
 		}},
 		"cidb": {Name: "cidb", Schemas: []*metadata.SchemaMetadata{
-			{Name: "dbo", Tables: []*metadata.TableMetadata{table("t", "secret"), table("u", "C")}},
+			{Name: "dbo", Tables: []*metadata.TableMetadata{table("t", "secret"), table("u", "C")}, Views: []*metadata.ViewMetadata{
+				{Name: "v", Definition: "CREATE VIEW dbo.v AS SELECT secret AS A, secret + 1 AS B FROM dbo.t"},
+			}},
 		}},
 	}
 	catalog := analysis.Catalog{
@@ -367,6 +369,9 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 		{"cidb", "SELECT * FROM csdb.DBO.t", "not found"},
 		{"csdb", "SELECT c FROM cidb.dbo.u", "cidb.dbo.u.C"},
 		{"csdb", "SELECT x.c FROM cidb.dbo.u AS x", "cidb.dbo.u.C"},
+		{"csdb", "SELECT T.secret FROM cidb.DBO.T", "cidb.dbo.t.secret"},
+		{"csdb", "SELECT a FROM cidb.dbo.V", "cidb.dbo.t.secret"},
+		{"csdb", "SELECT b FROM cidb.dbo.v", "cidb.dbo.t.secret"},
 	} {
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: tc.database, IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: tc.statement}})
 		if err != nil {
@@ -404,6 +409,11 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 	}
 	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{batch[0], {Text: "SELECT x.C FROM #T AS X;"}}); err == nil {
 		t.Error("SELECT x.C FROM #T AS X in csdb resolved, want SQL Server's unbound identifier")
+	}
+	for _, text := range []string{"SELECT X.c FROM cidb.dbo.u AS x", "SELECT c FROM (SELECT C FROM cidb.dbo.u) s"} {
+		if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: text}}); err == nil {
+			t.Errorf("%s in csdb resolved, want SQL Server's unbound identifier", text)
+		}
 	}
 	spans, err = Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: "CREATE TABLE #U (C INT, D INT);"}, {Text: "WITH x AS (SELECT C AS A, D AS a FROM #U) SELECT a FROM x;"}})
 	if err != nil || len(spans[1].Results) != 1 || !spans[1].Results[0].SourceColumns[analysis.ColumnResource{Table: "#U", Column: "D"}] {

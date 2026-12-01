@@ -95,10 +95,10 @@ func (q *querySpanExtractor) columnSegmentIsDelimited(v *ast.ColumnRef) bool {
 // matching tsqlIsFieldSensitive.
 func (q *querySpanExtractor) pseudoColumnCandidateSources(v *ast.ColumnRef) []tableSource {
 	matches := func(ts tableSource) bool {
-		if v.Table != "" && !q.isTableNameEqual(v.Table, ts) {
+		if v.Table != "" && !q.isQualifierEqual(v.Table, ts.GetTableName(), ts) {
 			return false
 		}
-		if v.Schema != "" && !q.isIdentifierEqual(v.Schema, ts.GetSchemaName()) {
+		if v.Schema != "" && !q.isQualifierEqual(v.Schema, ts.GetSchemaName(), ts) {
 			return false
 		}
 		if v.Database != "" && !q.isServerNameEqual(v.Database, ts.GetDatabaseName()) {
