@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/blang/semver/v4"
@@ -26,6 +27,58 @@ type columnKey struct {
 	tableKey
 	column string
 }
+
+// calledSequences returns the sequences, as schema.name unquoted, that the
+// nextval, currval and setval calls of an expression name.
+func calledSequences(expr string) []string {
+	parsed, err := crparser.ParseExpr(expr)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	_, _ = tree.WalkExpr(sequenceVisitor(func(name string) { names = append(names, name) }), parsed)
+	return names
+}
+
+type sequenceVisitor func(name string)
+
+func (v sequenceVisitor) VisitPre(expr tree.Expr) (bool, tree.Expr) {
+	call, ok := expr.(*tree.FuncExpr)
+	if !ok || len(call.Exprs) == 0 {
+		return true, expr
+	}
+	function, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
+	if !ok || function.NumParts != 1 || function.Parts[0] != "nextval" && function.Parts[0] != "currval" && function.Parts[0] != "setval" {
+		return true, expr
+	}
+	arg := call.Exprs[0]
+	for {
+		switch a := arg.(type) {
+		case *tree.ParenExpr:
+			arg = a.Expr
+			continue
+		case *tree.CastExpr:
+			arg = a.Expr
+			continue
+		case *tree.AnnotateTypeExpr:
+			arg = a.Expr
+			continue
+		}
+		break
+	}
+	if literal, ok := arg.(*tree.StrVal); ok {
+		if name, err := crparser.ParseQualifiedTableName(literal.RawString()); err == nil {
+			schema := "public"
+			if name.ExplicitSchema {
+				schema = string(name.SchemaName)
+			}
+			v(schema + "." + string(name.ObjectName))
+		}
+	}
+	return true, expr
+}
+
+func (sequenceVisitor) VisitPost(expr tree.Expr) tree.Expr { return expr }
 
 // SyncInstance reads the server version, its databases other than the
 // system ones, and its roles.
@@ -141,7 +194,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	for schemaName, sequences := range sequenceMap {
 		for _, sequence := range sequences {
 			columnDefault, ok := identityDefaults[columnKey{tableKey{Schema: schemaName, Table: sequence.OwnerTable}, sequence.OwnerColumn}]
-			if ok && !strings.Contains(columnDefault, "'"+tree.NameString(schemaName)+"."+tree.NameString(sequence.Name)+"'") {
+			if ok && !slices.Contains(calledSequences(columnDefault), schemaName+"."+sequence.Name) {
 				sequence.OwnerTable, sequence.OwnerColumn = "", ""
 			}
 		}

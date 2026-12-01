@@ -305,3 +305,20 @@ func TestKeywordOutsideQuotes(t *testing.T) {
 		t.Errorf("referenced = %+v, want id", referenced)
 	}
 }
+
+// TestCalledSequences decodes the sequence a default calls, quoted and
+// escaped as CockroachDB states it.
+func TestCalledSequences(t *testing.T) {
+	for expr, want := range map[string]string{
+		`nextval('public.t_id_seq'::REGCLASS)`:      "public.t_id_seq",
+		`nextval('public."t''x_id_seq"'::REGCLASS)`: "public.t'x_id_seq",
+		`nextval('app."Self Seq"'::REGCLASS) + 1`:   "app.Self Seq",
+		`nextval('plain')`:                          "public.plain",
+		`unique_rowid()`:                            "",
+	} {
+		got := strings.Join(calledSequences(expr), ",")
+		if got != want {
+			t.Errorf("calledSequences(%s) = %q, want %q", expr, got, want)
+		}
+	}
+}

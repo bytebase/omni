@@ -198,8 +198,9 @@ func deferDefaults(payload string, stmts statements.Statements, all [][2]string,
 			continue
 		}
 		expr := tree.AsString(column.DefaultExpr.Expr)
+		called := calledSequences(expr)
 		if !slices.ContainsFunc(all, func(sequence [2]string) bool {
-			return !sequences[sequence[0]+"."+sequence[1]] && strings.Contains(expr, "'"+tree.NameString(sequence[0])+"."+tree.NameString(sequence[1])+"'")
+			return !sequences[sequence[0]+"."+sequence[1]] && slices.Contains(called, sequence[0]+"."+sequence[1])
 		}) {
 			continue
 		}
@@ -232,7 +233,7 @@ func listIdentitySequences(ctx context.Context, txn *sql.Tx) ([]identitySequence
 		}
 		// Another sequence OWNED BY the identity column is no identity's;
 		// the column's nextval names its own.
-		if !strings.Contains(columnDefault, "'"+tree.NameString(i.schema)+"."+tree.NameString(i.name)+"'") {
+		if !slices.Contains(calledSequences(columnDefault), i.schema+"."+i.name) {
 			continue
 		}
 		identities = append(identities, i)
