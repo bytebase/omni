@@ -234,6 +234,26 @@ func TestDiffColumn(t *testing.T) {
 			},
 		},
 		{
+			name:    "identity sequence options changed",
+			fromSQL: "CREATE TABLE t1 (id int GENERATED ALWAYS AS IDENTITY);",
+			toSQL:   "CREATE TABLE t1 (id int GENERATED ALWAYS AS IDENTITY (INCREMENT BY 2 CACHE 5 CYCLE));",
+			check: func(t *testing.T, d *SchemaDiff) {
+				if len(d.Relations) != 1 || len(d.Relations[0].Columns) != 1 || d.Relations[0].Columns[0].Action != DiffModify {
+					t.Fatalf("expected one modified column, got %+v", d.Relations)
+				}
+			},
+		},
+		{
+			name:    "identity sequence options unchanged when written out",
+			fromSQL: "CREATE TABLE t1 (id int GENERATED ALWAYS AS IDENTITY);",
+			toSQL:   "CREATE TABLE t1 (id int GENERATED ALWAYS AS IDENTITY (INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1 NO CYCLE));",
+			check: func(t *testing.T, d *SchemaDiff) {
+				if !d.IsEmpty() {
+					t.Fatalf("expected no diff, got %+v", d.Relations)
+				}
+			},
+		},
+		{
 			name:    "generated column added",
 			fromSQL: "CREATE TABLE t1 (a int, b int);",
 			toSQL:   "CREATE TABLE t1 (a int, b int GENERATED ALWAYS AS (a * 2) STORED);",

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
+	"strconv"
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -652,43 +654,9 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 			return err
 		}
 
-		// Write identity options if we have the sequence
 		if identitySequence != nil {
-			hasOptions := false
-			// Check if we need to write options (non-default values)
-			if identitySequence.Start != "" && identitySequence.Start != "1" {
-				hasOptions = true
-			}
-			if identitySequence.Increment != "" && identitySequence.Increment != "1" {
-				hasOptions = true
-			}
-
-			if hasOptions {
-				if _, err := io.WriteString(out, " ("); err != nil {
-					return err
-				}
-
-				first := true
-				if identitySequence.Start != "" && identitySequence.Start != "1" {
-					if _, err := fmt.Fprintf(out, "START WITH %s", identitySequence.Start); err != nil {
-						return err
-					}
-					first = false
-				}
-				if identitySequence.Increment != "" && identitySequence.Increment != "1" {
-					if !first {
-						if _, err := io.WriteString(out, " "); err != nil {
-							return err
-						}
-					}
-					if _, err := fmt.Fprintf(out, "INCREMENT BY %s", identitySequence.Increment); err != nil {
-						return err
-					}
-				}
-
-				if _, err := io.WriteString(out, ")"); err != nil {
-					return err
-				}
+			if _, err := io.WriteString(out, identityOptionsSDL(column, identitySequence)); err != nil {
+				return err
 			}
 		}
 
@@ -1670,4 +1638,55 @@ func writeTriggerCommentSDL(out io.Writer, schemaName, tableName string, trigger
 
 	_, err := io.WriteString(out, "\n\n")
 	return err
+}
+
+// identityOptionsSDL writes the options of an identity column's sequence that
+// differ from the ones PostgreSQL derives, as " (START WITH 7 CYCLE)", so a
+// synced schema and its SDL load the same sequence.
+//
+// pg: src/backend/commands/sequence.c — init_params
+func identityOptionsSDL(column *metadatapb.ColumnMetadata, seq *metadatapb.SequenceMetadata) string {
+	typeName := seq.GetDataType()
+	if typeName == "" {
+		typeName = column.GetType()
+	}
+	var lo, hi int64
+	var known bool
+	switch strings.ToLower(typeName) {
+	case "smallint", "int2":
+		lo, hi, known = math.MinInt16, math.MaxInt16, true
+	case "integer", "int", "int4":
+		lo, hi, known = math.MinInt32, math.MaxInt32, true
+	case "bigint", "int8":
+		lo, hi, known = math.MinInt64, math.MaxInt64, true
+	}
+	increment := seq.GetIncrement()
+	descending := strings.HasPrefix(increment, "-")
+	minValue, maxValue, start := "1", strconv.FormatInt(hi, 10), seq.GetMinValue()
+	if descending {
+		minValue, maxValue, start = strconv.FormatInt(lo, 10), "-1", seq.GetMaxValue()
+	}
+	var opts []string
+	if v := seq.GetStart(); v != "" && v != start {
+		opts = append(opts, "START WITH "+v)
+	}
+	if increment != "" && increment != "1" {
+		opts = append(opts, "INCREMENT BY "+increment)
+	}
+	if v := seq.GetMinValue(); v != "" && (!known || v != minValue) {
+		opts = append(opts, "MINVALUE "+v)
+	}
+	if v := seq.GetMaxValue(); v != "" && (!known || v != maxValue) {
+		opts = append(opts, "MAXVALUE "+v)
+	}
+	if v := seq.GetCacheSize(); v != "" && v != "1" {
+		opts = append(opts, "CACHE "+v)
+	}
+	if seq.GetCycle() {
+		opts = append(opts, "CYCLE")
+	}
+	if len(opts) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(opts, " ") + ")"
 }

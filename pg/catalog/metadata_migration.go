@@ -87,8 +87,7 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 	extraComments := unloadedCommentOps(oldMeta, newMeta, skipSchemas)
 	extraDatabaseOps := databaseOwnerAlterOps(oldMeta, newMeta)
 	extraIndexOptionOps := indexOptionAlterOps(oldMeta, newMeta)
-	extraIdentityOps := identityOptionAlterOps(from, to)
-	if diff.IsEmpty() && len(sourceDrops) == 0 && len(extraRoutineOps) == 0 && len(extraComments) == 0 && len(extraDatabaseOps) == 0 && len(extraIndexOptionOps) == 0 && len(extraIdentityOps) == 0 {
+	if diff.IsEmpty() && len(sourceDrops) == 0 && len(extraRoutineOps) == 0 && len(extraComments) == 0 && len(extraDatabaseOps) == 0 && len(extraIndexOptionOps) == 0 {
 		return "", nil
 	}
 	if err := rejectAmbiguousUserTypes(oldMeta, newMeta, sourceSearchPath, targetSearchPath, skipSchemas); err != nil {
@@ -110,7 +109,6 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 	appendUnloadedCommentOps(plan, extraComments)
 	plan.Ops = append(plan.Ops, extraDatabaseOps...)
 	plan.Ops = append(plan.Ops, extraIndexOptionOps...)
-	plan.Ops = append(plan.Ops, extraIdentityOps...)
 	plan.Ops = insertSourceOnlyDrops(plan.Ops, sourceDrops)
 	if len(skipSchemas) > 0 {
 		plan = plan.Filter(func(op MigrationOp) bool {
@@ -4735,52 +4733,6 @@ func databaseOwnerAlterOps(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata) 
 		ObjType:       'd',
 		Priority:      PrioritySchema,
 	}}
-}
-
-// identityOptionAlterOps changes the sequence options of the identity
-// columns both catalogs have on a table neither rebuilds. Diff leaves them
-// out: the catalog simulation's readout of PostgreSQL does not carry them.
-func identityOptionAlterOps(from, to *Catalog) []MigrationOp {
-	var ops []MigrationOp
-	for _, schema := range to.UserSchemas() {
-		for _, toRel := range schema.Relations {
-			if (toRel.RelKind != 'r' && toRel.RelKind != 'p') || toRel.PartitionOf != 0 {
-				continue
-			}
-			fromRel := from.GetRelation(schema.Name, toRel.Name)
-			if fromRel == nil || fromRel.PartitionOf != 0 || tableRebuilt(from, to, fromRel, toRel) {
-				continue
-			}
-			for _, toCol := range toRel.Columns {
-				if toCol.Identity == 0 {
-					continue
-				}
-				i := slices.IndexFunc(fromRel.Columns, func(c *Column) bool { return c.Name == toCol.Name })
-				if i < 0 || fromRel.Columns[i].Identity == 0 {
-					continue
-				}
-				x, y := from.identitySequenceOf(fromRel, fromRel.Columns[i].AttNum), to.identitySequenceOf(toRel, toCol.AttNum)
-				if x == nil || y == nil {
-					continue
-				}
-				if sets := identitySequenceAlterations(x, y); sets != "" {
-					ops = append(ops, MigrationOp{
-						Type:          OpAlterColumn,
-						SchemaName:    schema.Name,
-						ObjectName:    toRel.Name,
-						SQL:           fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s %s", migrationQualifiedName(schema.Name, toRel.Name), quoteIdentifier(toCol.Name), sets),
-						Transactional: true,
-						Phase:         PhaseMain,
-						ObjType:       'r',
-						ObjOID:        toRel.OID,
-						Priority:      PriorityColumn,
-					})
-				}
-			}
-		}
-	}
-	slices.SortStableFunc(ops, func(a, b MigrationOp) int { return strings.Compare(a.SQL, b.SQL) })
-	return ops
 }
 
 // indexOptionAlterOps sets the storage options (WITH (...)) that an index kept

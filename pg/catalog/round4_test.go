@@ -649,10 +649,16 @@ func TestAlterSequenceRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// RESTART moves the current value only, as PostgreSQL's seqstart shows.
 	seq, _ := c.findSequence("", "s")
-	if seq.Start != 42 {
-		t.Errorf("sequence start: got %d, want 42", seq.Start)
+	if seq.Start != 1 {
+		t.Errorf("sequence start: got %d, want 1", seq.Start)
 	}
+
+	err = c.AlterSequenceStmt(makeAlterSeqStmt("", "s",
+		&nodes.DefElem{Defname: "restart", Arg: &nodes.Integer{Ival: 0}},
+	))
+	assertCode(t, err, CodeInvalidParameterValue)
 }
 
 func TestAlterSequenceCacheZeroError(t *testing.T) {

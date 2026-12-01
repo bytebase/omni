@@ -378,6 +378,7 @@ func (c *Catalog) AlterSequenceStmt(stmt *nodes.AlterSeqStmt) error {
 	// Duplicate DefElem detection.
 	// pg: src/backend/commands/sequence.c — init_params (duplicate option checks)
 	var sawAs, sawIncrement, sawMinValue, sawMaxValue, sawStart, sawRestart, sawCache, sawCycle, sawOwnedBy bool
+	var restart *int64
 	var resetMinValue, resetMaxValue bool
 	var clearOwnedBy bool
 	var newOwnedBy, newOwnedBySchema string
@@ -490,15 +491,16 @@ func (c *Catalog) AlterSequenceStmt(stmt *nodes.AlterSeqStmt) error {
 					return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
 				}
 				sawRestart = true
-				// RESTART [WITH value]: resets the start position.
-				// pg: src/backend/commands/sequence.c — AlterSequence (restart)
+				// RESTART [WITH value] moves the current value, which the
+				// catalog does not keep; START is unchanged.
+				// pg: src/backend/commands/sequence.c — init_params (restart_value)
 				v, ok, err := defElemInt64Strict(d)
 				if err != nil {
 					*seq = orig
 					return err
 				}
 				if ok {
-					seq.Start = v
+					restart = &v
 				}
 			case "cache":
 				if sawCache {
@@ -649,6 +651,18 @@ func (c *Catalog) AlterSequenceStmt(stmt *nodes.AlterSeqStmt) error {
 		*seq = orig
 		return errInvalidParameterValue(fmt.Sprintf("START value (%d) cannot be greater than MAXVALUE (%d)",
 			val, maxV))
+	}
+
+	// pg: src/backend/commands/sequence.c — init_params (RESTART crosscheck)
+	if restart != nil && *restart < seq.MinValue {
+		minV := seq.MinValue
+		*seq = orig
+		return errInvalidParameterValue(fmt.Sprintf("RESTART value (%d) cannot be less than MINVALUE (%d)", *restart, minV))
+	}
+	if restart != nil && *restart > seq.MaxValue {
+		maxV := seq.MaxValue
+		*seq = orig
+		return errInvalidParameterValue(fmt.Sprintf("RESTART value (%d) cannot be greater than MAXVALUE (%d)", *restart, maxV))
 	}
 
 	// Ownership is the last thing applied, so a failed check above leaves the

@@ -43,7 +43,7 @@ func diffColumns(from, to *Catalog, fromRel, toRel *Relation) []ColumnDiffEntry 
 		}
 
 		// Both exist — compare fields.
-		if columnsChanged(from, to, fromCol, toCol) {
+		if columnsChanged(from, to, fromCol, toCol) || identityOptionsChanged(from, to, fromRel, toRel, fromCol, toCol) {
 			result = append(result, ColumnDiffEntry{
 				Action: DiffModify,
 				Name:   name,
@@ -62,6 +62,16 @@ func diffColumns(from, to *Catalog, fromRel, toRel *Relation) []ColumnDiffEntry 
 	})
 
 	return result
+}
+
+// identityOptionsChanged reports whether a kept identity column's sequence
+// options differ. A partition has none of its own: it uses its root's.
+func identityOptionsChanged(from, to *Catalog, fromRel, toRel *Relation, a, b *Column) bool {
+	if a.Identity == 0 || b.Identity == 0 || fromRel.PartitionOf != 0 || toRel.PartitionOf != 0 {
+		return false
+	}
+	x, y := from.identitySequenceOf(fromRel, a.AttNum), to.identitySequenceOf(toRel, b.AttNum)
+	return x != nil && y != nil && identitySequenceAlterations(x, y) != ""
 }
 
 // columnsChanged returns true if any compared property differs between two columns.
