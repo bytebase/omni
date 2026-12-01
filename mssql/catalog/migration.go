@@ -90,6 +90,10 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	hasViewsToCreate := hasCreateViews(diff) || len(rebuiltViews) > 0
 	hasFunctionsToCreate := hasCreateFunctions(diff) || len(rebuiltFunctions) > 0
 
+	if table := blockingImpliedHistory(from, to, diff); table != "" {
+		text := fmt.Sprintf("-- UNSUPPORTED: the columns of %s change, but the target does not state its history table, whose columns must change with them; state the history table in the target.\n", table)
+		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
+	}
 	if consumer := blockingTemporalConsumer(from, to, diff); consumer != "" {
 		text := fmt.Sprintf("-- UNSUPPORTED: schema-bound %s reads a table FOR SYSTEM_TIME whose versioning the migration turns off; drop it first and recreate it after, manually.\n", consumer)
 		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
@@ -3275,6 +3279,23 @@ func versioningOffTables(from, to *Catalog, diff *SchemaDiff) []tableWithSchema 
 		}
 	}
 	return tables
+}
+
+// blockingImpliedHistory returns a versioned table whose columns change while
+// its history table, which must match them, is left out of the target.
+func blockingImpliedHistory(from, to *Catalog, diff *SchemaDiff) string {
+	if from == nil || to == nil {
+		return ""
+	}
+	for _, tableDiff := range diff.Tables {
+		if tableDiff.Action != DiffAlter || len(tableDiff.Columns) == 0 {
+			continue
+		}
+		if _, history := impliedHistoryTable(from, to, tableDiff.SchemaName, tableDiff.NewTable); history != "" {
+			return quote(tableDiff.SchemaName) + "." + quote(tableDiff.TableName)
+		}
+	}
+	return ""
 }
 
 // blockingTemporalConsumer returns a schema-bound view or function that reads

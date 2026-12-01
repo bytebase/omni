@@ -203,25 +203,39 @@ func Diff(from, to *Catalog) *SchemaDiff {
 // dropping it would lose the history.
 func keepImpliedHistoryTables(diff *SchemaDiff, from, to *Catalog) {
 	implied := make(map[string]bool)
+	impliedSchemas := make(map[string]bool)
 	for _, schema := range to.schemas {
 		for _, table := range schema.Tables {
-			period := table.GetSystemTime()
-			if !period.GetSystemVersioning() {
-				continue
-			}
-			historySchema, historyTable := period.HistorySchema, period.HistoryTable
-			if historyTable == "" {
-				source := from.GetTable(schema.Name, table.Name).GetSystemTime()
-				historySchema, historyTable = source.GetHistorySchema(), source.GetHistoryTable()
-			}
-			if historyTable != "" {
+			if historySchema, historyTable := impliedHistoryTable(from, to, schema.Name, table); historyTable != "" {
 				implied[strings.ToLower(historySchema+"."+historyTable)] = true
+				impliedSchemas[strings.ToLower(historySchema)] = true
 			}
 		}
 	}
 	diff.Tables = slices.DeleteFunc(diff.Tables, func(tableDiff *TableDiffEntry) bool {
 		return tableDiff.Action == DiffDrop && implied[strings.ToLower(tableDiff.SchemaName+"."+tableDiff.TableName)]
 	})
+	diff.Schemas = slices.DeleteFunc(diff.Schemas, func(schemaDiff *SchemaDiffEntry) bool {
+		return schemaDiff.Action == DiffDrop && impliedSchemas[strings.ToLower(schemaDiff.SchemaName)]
+	})
+}
+
+// impliedHistoryTable returns the history table of a target table that the
+// target versions with it but does not state, or "".
+func impliedHistoryTable(from, to *Catalog, schemaName string, table *metadata.TableMetadata) (string, string) {
+	period := table.GetSystemTime()
+	if !period.GetSystemVersioning() {
+		return "", ""
+	}
+	historySchema, historyTable := period.HistorySchema, period.HistoryTable
+	if historyTable == "" {
+		source := from.GetTable(schemaName, table.Name).GetSystemTime()
+		historySchema, historyTable = source.GetHistorySchema(), source.GetHistoryTable()
+	}
+	if historyTable == "" || to.GetTable(historySchema, historyTable) != nil || from.GetTable(historySchema, historyTable) == nil {
+		return "", ""
+	}
+	return historySchema, historyTable
 }
 
 func peerSchema(target, peer *Catalog, name string) *metadata.SchemaMetadata {

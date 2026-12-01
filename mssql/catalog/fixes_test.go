@@ -2536,6 +2536,26 @@ GO
     CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));`)
 	require.NoError(t, err)
 	require.Empty(t, GenerateMigration(from, declared, Diff(from, declared)).SQL())
+	withColumn, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, [n] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));`)
+	require.NoError(t, err)
+	require.Equal(t, "-- UNSUPPORTED: the columns of [dbo].[t] change, but the target does not state its history table, whose columns must change with them; state the history table in the target.\n",
+		GenerateMigration(from, withColumn, Diff(from, withColumn)).SQL())
+
+	// A history table in a schema the target leaves out keeps its schema.
+	audited := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{
+		{Name: "audit", Tables: []*metadata.TableMetadata{{Name: "t_history", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "s", Type: "datetime2(7)"}, {Name: "e", Type: "datetime2(7)"}}}}},
+		{Name: "dbo", Tables: []*metadata.TableMetadata{{
+			Name:       "t",
+			Columns:    []*metadata.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "s", Type: "datetime2(7)"}, {Name: "e", Type: "datetime2(7)"}},
+			Indexes:    []*metadata.IndexMetadata{{Name: "PK_t", Type: "CLUSTERED", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}}},
+			SystemTime: &metadata.SystemTimeMetadata{StartColumn: "s", EndColumn: "e", SystemVersioning: true, HistorySchema: "audit", HistoryTable: "t_history"},
+		}}},
+	}})
+	unnamedHistory, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON);`)
+	require.NoError(t, err)
+	require.Empty(t, GenerateMigration(audited, unnamedHistory, Diff(audited, unnamedHistory)).SQL())
 
 	// SQL Server refuses to turn versioning off under a schema-bound reader
 	// of the table FOR SYSTEM_TIME.
