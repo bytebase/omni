@@ -52,29 +52,30 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 	if diff.IsEmpty() {
 		return nil, nil
 	}
-	plan := GenerateMigration(from, to, diff)
-	if len(opts.SkipSchemas) > 0 {
-		skipSchemas := make(map[string]bool, len(opts.SkipSchemas))
-		for _, s := range opts.SkipSchemas {
-			if s != "" {
-				skipSchemas[s] = true
-			}
+	skipSchemas := make(map[string]bool, len(opts.SkipSchemas))
+	for _, s := range opts.SkipSchemas {
+		if s != "" {
+			skipSchemas[s] = true
 		}
-		if len(skipSchemas) > 0 {
-			var kept []MigrationOp
-			skippedAny := false
-			for _, op := range plan.Ops {
-				if opTargetsSkippedSchema(op, skipSchemas) {
-					skippedAny = true
-					continue
-				}
-				kept = append(kept, op)
+	}
+	if err := refuseEnumValueRemoval(diff, skipSchemas); err != nil {
+		return nil, err
+	}
+	plan := GenerateMigration(from, to, diff)
+	if len(skipSchemas) > 0 {
+		var kept []MigrationOp
+		skippedAny := false
+		for _, op := range plan.Ops {
+			if opTargetsSkippedSchema(op, skipSchemas) {
+				skippedAny = true
+				continue
 			}
-			plan = &MigrationPlan{Ops: kept}
-			if skippedAny && len(plan.Ops) > 0 {
-				if err := validateFilteredPlan(sourceSDL, from, diff, plan, skipSchemas); err != nil {
-					return nil, err
-				}
+			kept = append(kept, op)
+		}
+		plan = &MigrationPlan{Ops: kept}
+		if skippedAny && len(plan.Ops) > 0 {
+			if err := validateFilteredPlan(sourceSDL, from, diff, plan, skipSchemas); err != nil {
+				return nil, err
 			}
 		}
 	}

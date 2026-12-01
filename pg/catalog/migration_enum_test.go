@@ -181,3 +181,46 @@ func TestMigrationEnum(t *testing.T) {
 		})
 	}
 }
+
+func TestRefuseEnumValueRemoval(t *testing.T) {
+	const from = "CREATE SCHEMA s;\nCREATE TYPE public.status AS ENUM ('active', 'inactive');\nCREATE TYPE s.status AS ENUM ('active', 'inactive');\nCREATE TABLE public.t (st public.status);\n"
+	tests := []struct {
+		name, to, skip, wantErr string
+	}{
+		{
+			name:    "removed value",
+			to:      "CREATE SCHEMA s;\nCREATE TYPE public.status AS ENUM ('active');\nCREATE TYPE s.status AS ENUM ('active', 'inactive');\nCREATE TABLE public.t (st public.status);\n",
+			wantErr: `PostgreSQL cannot remove value 'inactive' from enum type "public"."status"`,
+		},
+		{
+			name:    "renamed value",
+			to:      "CREATE SCHEMA s;\nCREATE TYPE public.status AS ENUM ('active', 'off');\nCREATE TYPE s.status AS ENUM ('active', 'inactive');\nCREATE TABLE public.t (st public.status);\n",
+			wantErr: `PostgreSQL cannot remove value 'inactive' from enum type "public"."status"`,
+		},
+		{
+			name:    "reordered values",
+			to:      "CREATE SCHEMA s;\nCREATE TYPE public.status AS ENUM ('inactive', 'new', 'active');\nCREATE TYPE s.status AS ENUM ('active', 'inactive');\nCREATE TABLE public.t (st public.status);\n",
+			wantErr: `PostgreSQL cannot reorder the values of enum type "public"."status"`,
+		},
+		{
+			name: "added value",
+			to:   "CREATE SCHEMA s;\nCREATE TYPE public.status AS ENUM ('new', 'active', 'paused', 'inactive');\nCREATE TYPE s.status AS ENUM ('active', 'inactive');\nCREATE TABLE public.t (st public.status);\n",
+		},
+		{
+			name: "removed value in a skipped schema",
+			to:   "CREATE SCHEMA s;\nCREATE TYPE public.status AS ENUM ('active', 'inactive');\nCREATE TYPE s.status AS ENUM ('active');\nCREATE TABLE public.t (st public.status);\n",
+			skip: "s",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := BuildSDLMigrationPlan(from, tc.to, SDLMigrationOptions{SkipSchemas: []string{tc.skip}})
+			switch {
+			case tc.wantErr == "" && err != nil:
+				t.Fatalf("BuildSDLMigrationPlan: %v", err)
+			case tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)):
+				t.Fatalf("BuildSDLMigrationPlan error = %v, want %q", err, tc.wantErr)
+			}
+		})
+	}
+}
