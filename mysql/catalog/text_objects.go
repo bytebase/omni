@@ -446,6 +446,52 @@ func sdlTexts(sql, defaultDB string) ([]sdlText, string) {
 	return texts, string(blanked)
 }
 
+// SDLParseText returns an SDL text as a check that parses it in the default
+// sql_mode, as Bytebase's release check does, should read it: each statement
+// LoadSDL holds as text and each SET of the session sql_mode alone are blanked
+// out byte for byte, so that parsing the rest keeps every offset.
+func SDLParseText(sql string) string {
+	_, parsed := sdlTexts(sql, "")
+	var blanked []byte
+	for _, seg := range mysqlparser.Split(parsed) {
+		if seg.Empty() || !setsOnlySQLMode(seg.Text) {
+			continue
+		}
+		if blanked == nil {
+			blanked = []byte(parsed)
+		}
+		for i := seg.ByteStart; i < seg.ByteEnd; i++ {
+			if blanked[i] != '\n' {
+				blanked[i] = ' '
+			}
+		}
+	}
+	if blanked == nil {
+		return parsed
+	}
+	return string(blanked)
+}
+
+// setsOnlySQLMode reports whether text is one SET statement whose every
+// assignment is to the session sql_mode.
+func setsOnlySQLMode(text string) bool {
+	list, err := mysqlparser.Parse(text)
+	if err != nil || list == nil || len(list.Items) != 1 {
+		return false
+	}
+	set, ok := list.Items[0].(*nodes.SetStmt)
+	if !ok {
+		return false
+	}
+	scope := setScopeSession
+	for _, asgn := range set.Assignments {
+		if normalizeSetVariableName(asgn.Column) != "sql_mode" || resolveSetAssignmentScope(asgn, &scope) != setScopeSession {
+			return false
+		}
+	}
+	return true
+}
+
 // splitsAsWritten reports whether the splitter, which reads a backslash as an
 // escape, ends a statement where the server does under mode: no '"' identifier
 // holds a backslash, nor, under NO_BACKSLASH_ESCAPES, a string. Otherwise the

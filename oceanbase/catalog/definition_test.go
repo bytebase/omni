@@ -114,6 +114,7 @@ func TestFunctionDefinitionWithMultilineParameters(t *testing.T) {
 	want := "--\n" +
 		"-- Function structure for `f1`\n" +
 		"--\n" +
+		saveSessionStmt +
 		"SET character_set_client = utf8mb4;\n" +
 		"SET character_set_results = utf8mb4;\n" +
 		"SET collation_connection = utf8mb4_unicode_ci;\n" +
@@ -128,7 +129,8 @@ func TestFunctionDefinitionWithMultilineParameters(t *testing.T) {
 		"BEGIN\n" +
 		"    RETURN p_b;\n" +
 		"END;;\n" +
-		"DELIMITER ;\n\n"
+		"DELIMITER ;\n" +
+		restoreSessionStmt + "\n"
 	require.Equal(t, want, got)
 }
 
@@ -1033,8 +1035,8 @@ func TestWriteEventSessionSettings(t *testing.T) {
 		TimeZone:   "SYSTEM",
 	}))
 	got := buf.String()
-	require.NotContains(t, got, "SET character_set_client")
-	require.NotContains(t, got, "SET collation_connection")
+	require.NotContains(t, got, "SET character_set_client = utf")
+	require.NotContains(t, got, "SET collation_connection = utf")
 	require.Contains(t, got, "SET sql_mode = '';\n")
 	require.Contains(t, got, "SET time_zone = DEFAULT;\n")
 
@@ -1156,20 +1158,28 @@ func TestWriteViewsInDependencyOrderIsStable(t *testing.T) {
 	require.Less(t, strings.Index(got, "`z_checked`"), strings.Index(got, "`a_mv2`"), "the checked view a materialized view reads is written first")
 }
 
-// TestWriteMaterializedViewStatesSQLMode pins the mode a materialized view's section needs:
-// its comment arrives QUOTE()-escaped from the container table, so a backslash in it is an
-// escape character, and a stored routine's section written before it may have left a mode
-// where it is not.
-func TestWriteMaterializedViewStatesSQLMode(t *testing.T) {
-	var buf strings.Builder
-	require.NoError(t, writeMaterializedView(&buf, "", &metadata.MaterializedViewMetadata{
-		Name:       "mv",
-		Definition: "select `db`.`t`.`id` AS `id` from `db`.`t`",
-		Comment:    `owners\' materialized accounts`,
-	}))
-	got := buf.String()
-	require.Contains(t, got, "SET sql_mode = DEFAULT;\n")
-	require.Less(t, strings.Index(got, "SET sql_mode = DEFAULT;"), strings.Index(got, "CREATE MATERIALIZED VIEW"))
+// A function's section restores the session it changed, so the materialized view after it,
+// whose comment arrives QUOTE()-escaped, reads a backslash as an escape again.
+func TestMaterializedViewFollowsRestoredSession(t *testing.T) {
+	got, err := DatabaseDefinition(&metadata.DatabaseSchemaMetadata{
+		Name: "db",
+		Schemas: []*metadata.SchemaMetadata{{
+			Functions: []*metadata.FunctionMetadata{{
+				Name:       "f",
+				Definition: "CREATE FUNCTION `f`() RETURNS int RETURN 1",
+				SqlMode:    "NO_BACKSLASH_ESCAPES",
+			}},
+			MaterializedViews: []*metadata.MaterializedViewMetadata{{
+				Name:       "mv",
+				Definition: "select `db`.`t`.`id` AS `id` from `db`.`t`",
+				Comment:    `owners\' materialized accounts`,
+			}},
+		}},
+	}, DefinitionOptions{})
+	require.NoError(t, err)
+	restore := strings.Index(got, restoreSessionStmt)
+	require.Less(t, strings.Index(got, "CREATE FUNCTION"), restore)
+	require.Less(t, restore, strings.Index(got, "CREATE MATERIALIZED VIEW"))
 }
 
 // TestSDLOfMaterializedViewLoads pins that a snapshot with a materialized view renders SDL

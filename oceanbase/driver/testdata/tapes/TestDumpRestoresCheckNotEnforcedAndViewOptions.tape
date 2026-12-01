@@ -16,6 +16,9 @@
 | CREATE VIEW v_opts AS
 | 	SELECT id, x FROM t_chk WHERE x > 0 WITH LOCAL CHECK OPTION;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -686,6 +689,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 |
 | 		SELECT m.MVIEW_NAME, c.COLUMN_NAME, c.COLUMN_TYPE
@@ -713,6 +719,9 @@
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR"
 > exec
 | USE `omni_ob_options_roundtrip_restored`
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -745,6 +754,12 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -1416,6 +1431,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 > query
 |
 | 		SELECT m.MVIEW_NAME, c.COLUMN_NAME, c.COLUMN_TYPE

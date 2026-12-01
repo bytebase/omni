@@ -32,6 +32,9 @@
 > exec
 | CREATE VIEW `v ``q``` AS SELECT id FROM t;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -60,7 +63,7 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -134,9 +137,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -478,7 +481,7 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -501,8 +504,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -764,7 +767,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -883,6 +886,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE `omni_sync_quoted_roundtrip`
 < ok 3 0
 > exec
@@ -890,6 +896,9 @@
 < ok 1 0
 > exec
 | USE `omni_sync_quoted_roundtrip`
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -935,6 +944,9 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -950,6 +962,12 @@
 | CREATE FUNCTION `fn_bin`() RETURNS varchar(10) CHARSET utf8mb4 COLLATE utf8mb4_bin
 |     DETERMINISTIC
 | RETURN 'a'
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -969,7 +987,13 @@
 | RETURN 'a'
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `v ``q``` AS select `t`.`id` AS `id` from `t`
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -989,10 +1013,19 @@
 | SET NEW.kind = CONCAT(NEW.kind, 'it''s')
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -1022,7 +1055,7 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -1096,9 +1129,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -1440,7 +1473,7 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -1463,8 +1496,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -1726,7 +1759,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -1844,6 +1877,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestDumpRestoresQuotedBodiesAndCharsets/mysql84 mysql84#1
 > exec
@@ -1876,6 +1912,9 @@
 > exec
 | CREATE VIEW `v ``q``` AS SELECT id FROM t;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1904,7 +1943,7 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -1978,9 +2017,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -2322,7 +2361,7 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -2345,8 +2384,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -2608,7 +2647,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -2727,6 +2766,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE `omni_sync_quoted_roundtrip`
 < ok 3 0
 > exec
@@ -2734,6 +2776,9 @@
 < ok 1 0
 > exec
 | USE `omni_sync_quoted_roundtrip`
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -2779,6 +2824,9 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -2794,6 +2842,12 @@
 | CREATE FUNCTION `fn_bin`() RETURNS varchar(10) CHARSET utf8mb4 COLLATE utf8mb4_bin
 |     DETERMINISTIC
 | RETURN 'a'
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -2813,7 +2867,13 @@
 | RETURN 'a'
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `v ``q``` AS select `t`.`id` AS `id` from `t`
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -2833,10 +2893,19 @@
 | SET NEW.kind = CONCAT(NEW.kind, 'it''s')
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -2866,7 +2935,7 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -2940,9 +3009,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -3284,7 +3353,7 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -3307,8 +3376,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -3570,7 +3639,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -3688,3 +3757,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

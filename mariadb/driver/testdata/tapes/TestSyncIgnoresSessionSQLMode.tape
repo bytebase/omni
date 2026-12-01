@@ -1,0 +1,3794 @@
+-- pin: default mariadb:11.8.8 sha256:24e76fcec8c003a0362d0dd53f4806e7e79458d7fdeaf47437760e19496f5a9c mariadb-11.8.8
+-- pin: mariadb114 mariadb:11.4.13 sha256:5e73baf8179b29f115101bb102763a47a017361f3e9792daccba6646c3ab1532 mariadb-11.4.13
+
+== TestSyncIgnoresSessionSQLMode/default default#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(20) DEFAULT 'x\\y' COMMENT 'it''s a\\b', CHECK (id > 0)) COMMENT 'tab''s'
+< ok 0 0
+> exec
+| CREATE TABLE k (id INT, KEY (id)) PARTITION BY KEY ALGORITHM=1 (id) PARTITIONS 2
+< ok 0 0
+> exec
+| CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v AS SELECT id, name FROM t WHERE id > 1 WITH CASCADED CHECK OPTION
+< ok 0 0
+> exec
+| CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.name = 'it''s'
+< ok 0 0
+> exec
+| CREATE EVENT e ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO DELETE FROM t WHERE id < 0
+< ok 0 0
+> exec
+| SET NAMES latin1
+< ok 0 0
+> exec
+| SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES'
+< ok 0 0
+> exec
+| CREATE FUNCTION fn() RETURNS VARCHAR(10) DETERMINISTIC RETURN 'a\b'
+< ok 0 0
+> exec
+| SET NAMES utf8mb4
+< ok 0 0
+> exec
+| SET SESSION sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+| CREATE TABLE rc (a INT, b INT) PARTITION BY RANGE COLUMNS(a, b) SUBPARTITION BY KEY (b) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN (1, 2))
+< ok 0 0
+> exec
+| SET SESSION sql_mode = DEFAULT
+< ok 0 0
+> exec
+| CREATE VIEW vb AS SELECT 'a\\b' AS x, 'é' AS y, fn() AS z
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 11.8.8-MariaDB-ubu2404
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "UNSIGNED INT" "uint32"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| id
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| t
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| a
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| b
+: uint64 2
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| name
+: uint64 2
+: bytes
+| '\'x\\\\y\''
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 'it\'s a\\b'
+: null
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| name
+: uint64 2
+: bytes
+| '\'x\\\\y\''
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 'it\'s a\\b'
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| x
+: uint64 1
+: bytes
+| '\'\''
+: bytes
+| NO
+: bytes
+| varchar(3)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| y
+: uint64 2
+: bytes
+| '\'\''
+: bytes
+| NO
+: bytes
+| varchar(1)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| z
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| varchar(10)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CONSTRAINT_1
+: bytes
+| `id` > 0
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< row
+: bytes
+| v
+: bytes
+| select `omni_session_sql_mode`.`t`.`id` AS `id`,`omni_session_sql_mode`.`t`.`name` AS `name` from `omni_session_sql_mode`.`t` where `omni_session_sql_mode`.`t`.`id` > 1
+< row
+: bytes
+| vb
+: bytes
+| select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
+> query
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v` AS select `t`.`id` AS `id`,`t`.`name` AS `name` from `t` where `t`.`id` > 1 WITH CASCADED CHECK OPTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| vb
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `vb` AS select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| tr
+: bytes
+| t
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| SET NEW.name = 'it''s'
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE TRIGGER `omni_session_sql_mode`.`tr`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "DATETIME" precision 2 scale 2
+< row
+: bytes
+| tr
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.name = 'it''s'
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2026-11-13 00:00:00.00
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| SYSTEM
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE EVENT `omni_session_sql_mode`.`e`
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `e` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO DELETE FROM t WHERE id < 0
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| p0
+: null
+: bytes
+| KEY
+: null
+: bytes
+| `id`
+: null
+: null
+: bytes
+|
+< row
+: bytes
+| k
+: bytes
+| p1
+: null
+: bytes
+| KEY
+: null
+: bytes
+| `id`
+: null
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| p0
+: bytes
+| p0sp0
+: bytes
+| RANGE COLUMNS
+: bytes
+| KEY
+: bytes
+| `a`,`b`
+: bytes
+| `b`
+: bytes
+| 1,2
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| p0
+: bytes
+| p0sp1
+: bytes
+| RANGE COLUMNS
+: bytes
+| KEY
+: bytes
+| `a`,`b`
+: bytes
+| `b`
+: bytes
+| 1,2
+: bytes
+|
+> query
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| CREATE TABLE `k` (
+|   `id` int(11) DEFAULT NULL,
+|   KEY `id` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY KEY ALGORITHM = 1 (`id`)
+| PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| rc
+: bytes
+| CREATE TABLE `rc` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY RANGE  COLUMNS(`a`,`b`)
+| SUBPARTITION BY KEY (`b`)
+| SUBPARTITIONS 2
+| (PARTITION `p0` VALUES LESS THAN (1,2) ENGINE = InnoDB)
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| fn
+: bytes
+| FUNCTION
+: bytes
+| NO_BACKSLASH_ESCAPES
+: bytes
+| latin1
+: bytes
+| latin1_swedish_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+> query
+| SHOW CREATE FUNCTION `omni_session_sql_mode`.`fn`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| fn
+: bytes
+| NO_BACKSLASH_ESCAPES
+: bytes
+| CREATE DEFINER=`root`@`%` FUNCTION `fn`() RETURNS varchar(10) CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
+|     DETERMINISTIC
+| RETURN 'a\b'
+: bytes
+| latin1
+: bytes
+| latin1_swedish_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'tab\'s'
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_session_sql_mode
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
+| SET SESSION sql_mode = 'ANSI,NO_BACKSLASH_ESCAPES'
+< ok 0 0
+> query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| REAL_AS_FLOAT,PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ANSI,NO_BACKSLASH_ESCAPES
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 11.8.8-MariaDB-ubu2404
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "UNSIGNED INT" "uint32"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| id
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| t
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| a
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| b
+: uint64 2
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| name
+: uint64 2
+: bytes
+| '\'x\\\\y\''
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 'it\'s a\\b'
+: null
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| name
+: uint64 2
+: bytes
+| '\'x\\\\y\''
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 'it\'s a\\b'
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| x
+: uint64 1
+: bytes
+| '\'\''
+: bytes
+| NO
+: bytes
+| varchar(3)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| y
+: uint64 2
+: bytes
+| '\'\''
+: bytes
+| NO
+: bytes
+| varchar(1)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| z
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| varchar(10)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CONSTRAINT_1
+: bytes
+| `id` > 0
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< row
+: bytes
+| v
+: bytes
+| select `omni_session_sql_mode`.`t`.`id` AS `id`,`omni_session_sql_mode`.`t`.`name` AS `name` from `omni_session_sql_mode`.`t` where `omni_session_sql_mode`.`t`.`id` > 1
+< row
+: bytes
+| vb
+: bytes
+| select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
+> query
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v` AS select `t`.`id` AS `id`,`t`.`name` AS `name` from `t` where `t`.`id` > 1 WITH CASCADED CHECK OPTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| vb
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `vb` AS select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| tr
+: bytes
+| t
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| SET NEW.name = 'it''s'
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE TRIGGER `omni_session_sql_mode`.`tr`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "DATETIME" precision 2 scale 2
+< row
+: bytes
+| tr
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.name = 'it''s'
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2026-11-13 00:00:00.00
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| SYSTEM
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE EVENT `omni_session_sql_mode`.`e`
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `e` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO DELETE FROM t WHERE id < 0
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| p0
+: null
+: bytes
+| KEY
+: null
+: bytes
+| `id`
+: null
+: null
+: bytes
+|
+< row
+: bytes
+| k
+: bytes
+| p1
+: null
+: bytes
+| KEY
+: null
+: bytes
+| `id`
+: null
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| p0
+: bytes
+| p0sp0
+: bytes
+| RANGE COLUMNS
+: bytes
+| KEY
+: bytes
+| `a`,`b`
+: bytes
+| `b`
+: bytes
+| 1,2
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| p0
+: bytes
+| p0sp1
+: bytes
+| RANGE COLUMNS
+: bytes
+| KEY
+: bytes
+| `a`,`b`
+: bytes
+| `b`
+: bytes
+| 1,2
+: bytes
+|
+> query
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| CREATE TABLE `k` (
+|   `id` int(11) DEFAULT NULL,
+|   KEY `id` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY KEY ALGORITHM = 1 (`id`)
+| PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| rc
+: bytes
+| CREATE TABLE `rc` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY RANGE  COLUMNS(`a`,`b`)
+| SUBPARTITION BY KEY (`b`)
+| SUBPARTITIONS 2
+| (PARTITION `p0` VALUES LESS THAN (1,2) ENGINE = InnoDB)
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| fn
+: bytes
+| FUNCTION
+: bytes
+| NO_BACKSLASH_ESCAPES
+: bytes
+| latin1
+: bytes
+| latin1_swedish_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+> query
+| SHOW CREATE FUNCTION `omni_session_sql_mode`.`fn`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| fn
+: bytes
+| NO_BACKSLASH_ESCAPES
+: bytes
+| CREATE DEFINER=`root`@`%` FUNCTION `fn`() RETURNS varchar(10) CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
+|     DETERMINISTIC
+| RETURN 'a\b'
+: bytes
+| latin1
+: bytes
+| latin1_swedish_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'tab\'s'
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_session_sql_mode
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| REAL_AS_FLOAT,PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ANSI,NO_BACKSLASH_ESCAPES
+
+== TestSyncIgnoresSessionSQLMode/mariadb114 mariadb114#1
+> exec
+| CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(20) DEFAULT 'x\\y' COMMENT 'it''s a\\b', CHECK (id > 0)) COMMENT 'tab''s'
+< ok 0 0
+> exec
+| CREATE TABLE k (id INT, KEY (id)) PARTITION BY KEY ALGORITHM=1 (id) PARTITIONS 2
+< ok 0 0
+> exec
+| CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v AS SELECT id, name FROM t WHERE id > 1 WITH CASCADED CHECK OPTION
+< ok 0 0
+> exec
+| CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.name = 'it''s'
+< ok 0 0
+> exec
+| CREATE EVENT e ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO DELETE FROM t WHERE id < 0
+< ok 0 0
+> exec
+| SET NAMES latin1
+< ok 0 0
+> exec
+| SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES'
+< ok 0 0
+> exec
+| CREATE FUNCTION fn() RETURNS VARCHAR(10) DETERMINISTIC RETURN 'a\b'
+< ok 0 0
+> exec
+| SET NAMES utf8mb4
+< ok 0 0
+> exec
+| SET SESSION sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+| CREATE TABLE rc (a INT, b INT) PARTITION BY RANGE COLUMNS(a, b) SUBPARTITION BY KEY (b) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN (1, 2))
+< ok 0 0
+> exec
+| SET SESSION sql_mode = DEFAULT
+< ok 0 0
+> exec
+| CREATE VIEW vb AS SELECT 'a\\b' AS x, 'é' AS y, fn() AS z
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 11.4.13-MariaDB-ubu2404
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "UNSIGNED INT" "uint32"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| id
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| t
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| a
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| b
+: uint64 2
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| name
+: uint64 2
+: bytes
+| '\'x\\\\y\''
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 'it\'s a\\b'
+: null
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| name
+: uint64 2
+: bytes
+| '\'x\\\\y\''
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 'it\'s a\\b'
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| x
+: uint64 1
+: bytes
+| '\'\''
+: bytes
+| NO
+: bytes
+| varchar(3)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| y
+: uint64 2
+: bytes
+| '\'\''
+: bytes
+| NO
+: bytes
+| varchar(1)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| z
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| varchar(10)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CONSTRAINT_1
+: bytes
+| `id` > 0
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< row
+: bytes
+| v
+: bytes
+| select `omni_session_sql_mode`.`t`.`id` AS `id`,`omni_session_sql_mode`.`t`.`name` AS `name` from `omni_session_sql_mode`.`t` where `omni_session_sql_mode`.`t`.`id` > 1
+< row
+: bytes
+| vb
+: bytes
+| select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
+> query
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v` AS select `t`.`id` AS `id`,`t`.`name` AS `name` from `t` where `t`.`id` > 1 WITH CASCADED CHECK OPTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| vb
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `vb` AS select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| tr
+: bytes
+| t
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| SET NEW.name = 'it''s'
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE TRIGGER `omni_session_sql_mode`.`tr`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "DATETIME" precision 2 scale 2
+< row
+: bytes
+| tr
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.name = 'it''s'
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2026-11-13 00:00:00.00
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| SYSTEM
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE EVENT `omni_session_sql_mode`.`e`
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `e` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO DELETE FROM t WHERE id < 0
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| p0
+: null
+: bytes
+| KEY
+: null
+: bytes
+| `id`
+: null
+: null
+: bytes
+|
+< row
+: bytes
+| k
+: bytes
+| p1
+: null
+: bytes
+| KEY
+: null
+: bytes
+| `id`
+: null
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| p0
+: bytes
+| p0sp0
+: bytes
+| RANGE COLUMNS
+: bytes
+| KEY
+: bytes
+| `a`,`b`
+: bytes
+| `b`
+: bytes
+| 1,2
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| p0
+: bytes
+| p0sp1
+: bytes
+| RANGE COLUMNS
+: bytes
+| KEY
+: bytes
+| `a`,`b`
+: bytes
+| `b`
+: bytes
+| 1,2
+: bytes
+|
+> query
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| CREATE TABLE `k` (
+|   `id` int(11) DEFAULT NULL,
+|   KEY `id` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY KEY ALGORITHM = 1 (`id`)
+| PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| rc
+: bytes
+| CREATE TABLE `rc` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY RANGE  COLUMNS(`a`,`b`)
+| SUBPARTITION BY KEY (`b`)
+| SUBPARTITIONS 2
+| (PARTITION `p0` VALUES LESS THAN (1,2) ENGINE = InnoDB)
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| fn
+: bytes
+| FUNCTION
+: bytes
+| NO_BACKSLASH_ESCAPES
+: bytes
+| latin1
+: bytes
+| latin1_swedish_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+> query
+| SHOW CREATE FUNCTION `omni_session_sql_mode`.`fn`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| fn
+: bytes
+| NO_BACKSLASH_ESCAPES
+: bytes
+| CREATE DEFINER=`root`@`%` FUNCTION `fn`() RETURNS varchar(10) CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
+|     DETERMINISTIC
+| RETURN 'a\b'
+: bytes
+| latin1
+: bytes
+| latin1_swedish_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'tab\'s'
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_session_sql_mode
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
+| SET SESSION sql_mode = 'ANSI,NO_BACKSLASH_ESCAPES'
+< ok 0 0
+> query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| REAL_AS_FLOAT,PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ANSI,NO_BACKSLASH_ESCAPES
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 11.4.13-MariaDB-ubu2404
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "UNSIGNED INT" "uint32"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| id
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| t
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| id
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| a
+: uint64 1
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| b
+: uint64 2
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| name
+: uint64 2
+: bytes
+| '\'x\\\\y\''
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 'it\'s a\\b'
+: null
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| name
+: uint64 2
+: bytes
+| '\'x\\\\y\''
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 'it\'s a\\b'
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| x
+: uint64 1
+: bytes
+| '\'\''
+: bytes
+| NO
+: bytes
+| varchar(3)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| y
+: uint64 2
+: bytes
+| '\'\''
+: bytes
+| NO
+: bytes
+| varchar(1)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| z
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| varchar(10)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| ''
+: null
+: bytes
+|
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+< row
+: bytes
+| t
+: bytes
+| CONSTRAINT_1
+: bytes
+| `id` > 0
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+< row
+: bytes
+| v
+: bytes
+| select `omni_session_sql_mode`.`t`.`id` AS `id`,`omni_session_sql_mode`.`t`.`name` AS `name` from `omni_session_sql_mode`.`t` where `omni_session_sql_mode`.`t`.`id` > 1
+< row
+: bytes
+| vb
+: bytes
+| select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
+> query
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| v
+: bytes
+| CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v` AS select `t`.`id` AS `id`,`t`.`name` AS `name` from `t` where `t`.`id` > 1 WITH CASCADED CHECK OPTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
+< result
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< row
+: bytes
+| vb
+: bytes
+| CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `vb` AS select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| tr
+: bytes
+| t
+: bytes
+| INSERT
+: bytes
+| BEFORE
+: bytes
+| SET NEW.name = 'it''s'
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE TRIGGER `omni_session_sql_mode`.`tr`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "DATETIME" precision 2 scale 2
+< row
+: bytes
+| tr
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.name = 'it''s'
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2026-11-13 00:00:00.00
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| SYSTEM
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE EVENT `omni_session_sql_mode`.`e`
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| e
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `e` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO DELETE FROM t WHERE id < 0
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| p0
+: null
+: bytes
+| KEY
+: null
+: bytes
+| `id`
+: null
+: null
+: bytes
+|
+< row
+: bytes
+| k
+: bytes
+| p1
+: null
+: bytes
+| KEY
+: null
+: bytes
+| `id`
+: null
+: null
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| p0
+: bytes
+| p0sp0
+: bytes
+| RANGE COLUMNS
+: bytes
+| KEY
+: bytes
+| `a`,`b`
+: bytes
+| `b`
+: bytes
+| 1,2
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| p0
+: bytes
+| p0sp1
+: bytes
+| RANGE COLUMNS
+: bytes
+| KEY
+: bytes
+| `a`,`b`
+: bytes
+| `b`
+: bytes
+| 1,2
+: bytes
+|
+> query
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| CREATE TABLE `k` (
+|   `id` int(11) DEFAULT NULL,
+|   KEY `id` (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY KEY ALGORITHM = 1 (`id`)
+| PARTITIONS 2
+> query
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| rc
+: bytes
+| CREATE TABLE `rc` (
+|   `a` int(11) DEFAULT NULL,
+|   `b` int(11) DEFAULT NULL
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+|  PARTITION BY RANGE  COLUMNS(`a`,`b`)
+| SUBPARTITION BY KEY (`b`)
+| SUBPARTITIONS 2
+| (PARTITION `p0` VALUES LESS THAN (1,2) ENGINE = InnoDB)
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_session_sql_mode
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| fn
+: bytes
+| FUNCTION
+: bytes
+| NO_BACKSLASH_ESCAPES
+: bytes
+| latin1
+: bytes
+| latin1_swedish_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+|
+> query
+| SHOW CREATE FUNCTION `omni_session_sql_mode`.`fn`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| fn
+: bytes
+| NO_BACKSLASH_ESCAPES
+: bytes
+| CREATE DEFINER=`root`@`%` FUNCTION `fn`() RETURNS varchar(10) CHARSET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci
+|     DETERMINISTIC
+| RETURN 'a\b'
+: bytes
+| latin1
+: bytes
+| latin1_swedish_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_session_sql_mode
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| k
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| rc
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 2
+: bytes
+| 32768
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| partitioned
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'tab\'s'
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+< row
+: bytes
+| vb
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_session_sql_mode
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| REAL_AS_FLOAT,PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ANSI,NO_BACKSLASH_ESCAPES

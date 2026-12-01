@@ -12,6 +12,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -40,7 +43,7 @@
 | sdl_deep_exo_1
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -97,9 +100,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -263,7 +266,7 @@
 | sdl_deep_exo_1
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -286,8 +289,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -374,7 +377,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -426,8 +429,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#10
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -456,7 +465,7 @@
 | sdl_deep_exo_5
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -531,9 +540,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -675,7 +684,7 @@
 | sdl_deep_exo_5
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -698,8 +707,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -786,7 +795,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -838,6 +847,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#11
 > begin
@@ -852,6 +864,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -880,7 +895,7 @@
 | sdl_deep_exo_6
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -955,9 +970,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -1099,7 +1114,7 @@
 | sdl_deep_exo_6
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -1122,8 +1137,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -1210,7 +1225,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -1262,8 +1277,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#12
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1292,7 +1313,7 @@
 | sdl_deep_exo_6
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -1367,9 +1388,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -1511,7 +1532,7 @@
 | sdl_deep_exo_6
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -1534,8 +1555,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -1622,7 +1643,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -1674,6 +1695,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#13
 > begin
@@ -1689,6 +1713,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1717,7 +1744,7 @@
 | sdl_deep_exo_7
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -1774,9 +1801,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -1985,7 +2012,7 @@
 | sdl_deep_exo_7
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -2008,8 +2035,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -2096,7 +2123,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -2148,8 +2175,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#14
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -2178,7 +2211,7 @@
 | sdl_deep_exo_7
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -2235,9 +2268,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -2446,7 +2479,7 @@
 | sdl_deep_exo_7
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -2469,8 +2502,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -2557,7 +2590,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -2609,6 +2642,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#15
 > begin
@@ -2628,6 +2664,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -2656,7 +2695,7 @@
 | sdl_deep_exo_8
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -2713,9 +2752,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -3011,7 +3050,7 @@
 | sdl_deep_exo_8
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -3034,8 +3073,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -3122,7 +3161,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -3174,8 +3213,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#16
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -3204,7 +3249,7 @@
 | sdl_deep_exo_8
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -3261,9 +3306,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -3559,7 +3604,7 @@
 | sdl_deep_exo_8
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -3582,8 +3627,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -3670,7 +3715,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -3722,6 +3767,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#17
 > begin
@@ -3736,6 +3784,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -3764,7 +3815,7 @@
 | sdl_deep_exo_9
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -3821,9 +3872,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -4009,7 +4060,7 @@
 | sdl_deep_exo_9
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -4032,8 +4083,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -4120,7 +4171,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -4172,8 +4223,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#18
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -4202,7 +4259,7 @@
 | sdl_deep_exo_9
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -4259,9 +4316,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -4447,7 +4504,7 @@
 | sdl_deep_exo_9
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -4470,8 +4527,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -4558,7 +4615,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -4610,6 +4667,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#19
 > begin
@@ -4626,6 +4686,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -4654,7 +4717,7 @@
 | sdl_deep_exo_10
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -4747,9 +4810,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -4913,7 +4976,7 @@
 | sdl_deep_exo_10
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -4936,8 +4999,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -5024,7 +5087,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -5076,8 +5139,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#2
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -5106,7 +5175,7 @@
 | sdl_deep_exo_1
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -5163,9 +5232,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -5329,7 +5398,7 @@
 | sdl_deep_exo_1
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -5352,8 +5421,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -5440,7 +5509,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -5492,8 +5561,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#20
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -5522,7 +5597,7 @@
 | sdl_deep_exo_10
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -5615,9 +5690,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -5781,7 +5856,7 @@
 | sdl_deep_exo_10
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -5804,8 +5879,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -5892,7 +5967,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -5944,6 +6019,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#21
 > begin
@@ -5958,6 +6036,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -5986,7 +6067,7 @@
 | sdl_deep_exo_11
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -6043,9 +6124,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -6231,7 +6312,7 @@
 | sdl_deep_exo_11
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -6254,8 +6335,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -6342,7 +6423,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -6394,8 +6475,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#22
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -6424,7 +6511,7 @@
 | sdl_deep_exo_11
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -6481,9 +6568,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -6669,7 +6756,7 @@
 | sdl_deep_exo_11
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -6692,8 +6779,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -6780,7 +6867,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -6832,6 +6919,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#23
 > begin
@@ -6846,6 +6936,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -6874,7 +6967,7 @@
 | sdl_deep_exo_12
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -6931,9 +7024,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -7119,7 +7212,7 @@
 | sdl_deep_exo_12
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -7142,8 +7235,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -7230,7 +7323,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -7282,8 +7375,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#24
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -7312,7 +7411,7 @@
 | sdl_deep_exo_12
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -7369,9 +7468,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -7557,7 +7656,7 @@
 | sdl_deep_exo_12
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -7580,8 +7679,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -7668,7 +7767,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -7720,6 +7819,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#25
 > begin
@@ -7734,6 +7836,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -7762,7 +7867,7 @@
 | sdl_deep_exo_13
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -7819,9 +7924,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -8007,7 +8112,7 @@
 | sdl_deep_exo_13
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -8030,8 +8135,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -8118,7 +8223,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -8170,8 +8275,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#26
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -8200,7 +8311,7 @@
 | sdl_deep_exo_13
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -8257,9 +8368,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -8445,7 +8556,7 @@
 | sdl_deep_exo_13
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -8468,8 +8579,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -8556,7 +8667,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -8608,6 +8719,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#27
 > begin
@@ -8621,6 +8735,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -8649,7 +8766,7 @@
 | sdl_deep_exo_14
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -8706,9 +8823,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -8872,7 +8989,7 @@
 | sdl_deep_exo_14
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -8895,8 +9012,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -8983,7 +9100,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -9035,8 +9152,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#28
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -9065,7 +9188,7 @@
 | sdl_deep_exo_14
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -9122,9 +9245,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -9288,7 +9411,7 @@
 | sdl_deep_exo_14
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -9311,8 +9434,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -9399,7 +9522,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -9451,6 +9574,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#29
 > begin
@@ -9465,6 +9591,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -9493,7 +9622,7 @@
 | sdl_deep_exo_15
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -9550,9 +9679,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -9740,7 +9869,7 @@
 | sdl_deep_exo_15
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -9763,8 +9892,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -9851,7 +9980,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -9903,6 +10032,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#3
 > begin
@@ -9916,6 +10048,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -9944,7 +10079,7 @@
 | sdl_deep_exo_2
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -10001,9 +10136,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -10169,7 +10304,7 @@
 | sdl_deep_exo_2
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -10192,8 +10327,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -10280,7 +10415,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -10332,8 +10467,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#30
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -10362,7 +10503,7 @@
 | sdl_deep_exo_15
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -10419,9 +10560,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -10609,7 +10750,7 @@
 | sdl_deep_exo_15
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -10632,8 +10773,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -10720,7 +10861,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -10772,6 +10913,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#31
 > begin
@@ -10784,6 +10928,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -10812,7 +10959,7 @@
 | sdl_deep_exo_16
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -10869,9 +11016,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -11014,7 +11161,7 @@
 | sdl_deep_exo_16
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -11037,8 +11184,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -11125,7 +11272,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -11177,8 +11324,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#32
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -11207,7 +11360,7 @@
 | sdl_deep_exo_16
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -11264,9 +11417,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -11409,7 +11562,7 @@
 | sdl_deep_exo_16
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -11432,8 +11585,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -11520,7 +11673,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -11572,6 +11725,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#33
 > begin
@@ -11586,6 +11742,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -11614,7 +11773,7 @@
 | sdl_deep_exo_17
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -11671,9 +11830,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -11862,7 +12021,7 @@
 | sdl_deep_exo_17
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -11885,8 +12044,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -11973,7 +12132,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -12025,8 +12184,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#34
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -12055,7 +12220,7 @@
 | sdl_deep_exo_17
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -12112,9 +12277,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -12303,7 +12468,7 @@
 | sdl_deep_exo_17
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -12326,8 +12491,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -12414,7 +12579,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -12466,6 +12631,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#35
 > begin
@@ -12479,6 +12647,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -12507,7 +12678,7 @@
 | sdl_deep_exo_18
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -12564,9 +12735,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -12732,7 +12903,7 @@
 | sdl_deep_exo_18
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -12755,8 +12926,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -12843,7 +13014,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -12895,8 +13066,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#36
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -12925,7 +13102,7 @@
 | sdl_deep_exo_18
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -12982,9 +13159,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -13150,7 +13327,7 @@
 | sdl_deep_exo_18
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -13173,8 +13350,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -13261,7 +13438,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -13313,6 +13490,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#37
 > begin
@@ -13326,6 +13506,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -13354,7 +13537,7 @@
 | sdl_deep_exo_19
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -13411,9 +13594,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -13579,7 +13762,7 @@
 | sdl_deep_exo_19
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -13602,8 +13785,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -13690,7 +13873,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -13742,8 +13925,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#38
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -13772,7 +13961,7 @@
 | sdl_deep_exo_19
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -13829,9 +14018,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -13997,7 +14186,7 @@
 | sdl_deep_exo_19
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -14020,8 +14209,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -14108,7 +14297,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -14160,6 +14349,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#39
 > begin
@@ -14172,6 +14364,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -14200,7 +14395,7 @@
 | sdl_deep_exo_20
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -14257,9 +14452,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -14402,7 +14597,7 @@
 | sdl_deep_exo_20
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -14425,8 +14620,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -14513,7 +14708,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -14565,8 +14760,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#4
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -14595,7 +14796,7 @@
 | sdl_deep_exo_2
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -14652,9 +14853,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -14820,7 +15021,7 @@
 | sdl_deep_exo_2
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -14843,8 +15044,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -14931,7 +15132,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -14983,8 +15184,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#40
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -15013,7 +15220,7 @@
 | sdl_deep_exo_20
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -15070,9 +15277,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -15215,7 +15422,7 @@
 | sdl_deep_exo_20
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -15238,8 +15445,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -15326,7 +15533,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -15378,6 +15585,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#41
 > begin
@@ -15397,6 +15607,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -15425,7 +15638,7 @@
 | sdl_deep_exo_21
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -15500,9 +15713,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -15757,7 +15970,7 @@
 | sdl_deep_exo_21
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -15780,8 +15993,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -15868,7 +16081,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -15920,8 +16133,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#42
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -15950,7 +16169,7 @@
 | sdl_deep_exo_21
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -16025,9 +16244,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -16282,7 +16501,7 @@
 | sdl_deep_exo_21
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -16305,8 +16524,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -16393,7 +16612,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -16445,6 +16664,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#43
 > begin
@@ -16458,6 +16680,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -16486,7 +16711,7 @@
 | sdl_deep_exo_22
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -16543,9 +16768,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -16687,7 +16912,7 @@
 | sdl_deep_exo_22
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -16710,8 +16935,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -16798,7 +17023,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -16850,8 +17075,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#44
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -16880,7 +17111,7 @@
 | sdl_deep_exo_22
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -16937,9 +17168,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -17081,7 +17312,7 @@
 | sdl_deep_exo_22
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -17104,8 +17335,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -17192,7 +17423,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -17244,6 +17475,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#45
 > begin
@@ -17257,6 +17491,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -17285,7 +17522,7 @@
 | sdl_deep_exo_23
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -17342,9 +17579,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -17510,7 +17747,7 @@
 | sdl_deep_exo_23
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -17533,8 +17770,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -17621,7 +17858,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -17673,8 +17910,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#46
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -17703,7 +17946,7 @@
 | sdl_deep_exo_23
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -17760,9 +18003,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -17928,7 +18171,7 @@
 | sdl_deep_exo_23
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -17951,8 +18194,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -18039,7 +18282,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -18091,6 +18334,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#47
 > begin
@@ -18104,6 +18350,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -18132,7 +18381,7 @@
 | sdl_deep_exo_24
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -18207,9 +18456,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -18351,7 +18600,7 @@
 | sdl_deep_exo_24
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -18374,8 +18623,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -18462,7 +18711,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -18514,8 +18763,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#48
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -18544,7 +18799,7 @@
 | sdl_deep_exo_24
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -18619,9 +18874,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -18763,7 +19018,7 @@
 | sdl_deep_exo_24
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -18786,8 +19041,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -18874,7 +19129,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -18926,6 +19181,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#5
 > begin
@@ -18939,6 +19197,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -18967,7 +19228,7 @@
 | sdl_deep_exo_3
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -19042,9 +19303,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -19186,7 +19447,7 @@
 | sdl_deep_exo_3
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -19209,8 +19470,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -19297,7 +19558,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -19349,8 +19610,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#6
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -19379,7 +19646,7 @@
 | sdl_deep_exo_3
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -19454,9 +19721,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -19598,7 +19865,7 @@
 | sdl_deep_exo_3
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -19621,8 +19888,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -19709,7 +19976,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -19761,6 +20028,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#7
 > begin
@@ -19777,6 +20047,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -19805,7 +20078,7 @@
 | sdl_deep_exo_4
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -19862,9 +20135,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -20094,7 +20367,7 @@
 | sdl_deep_exo_4
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -20117,8 +20390,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -20205,7 +20478,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -20257,8 +20530,14 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#8
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -20287,7 +20566,7 @@
 | sdl_deep_exo_4
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -20344,9 +20623,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -20576,7 +20855,7 @@
 | sdl_deep_exo_4
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -20599,8 +20878,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -20687,7 +20966,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -20739,6 +21018,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSDLDeepExoticIdempotence default#9
 > begin
@@ -20753,6 +21035,9 @@
 < ok 0 0
 > commit
 < ok
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -20781,7 +21066,7 @@
 | sdl_deep_exo_5
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR"
+< column "INDEX_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
 < column "COLLATION" "VARCHAR"
 < column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
@@ -20856,9 +21141,9 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "TEXT"
+< column "QUOTE(COLUMN_COMMENT)" "TEXT" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
-< column "EXTRA" "VARCHAR"
+< column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
 < row
 : bytes
@@ -21000,7 +21285,7 @@
 | sdl_deep_exo_5
 < result
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
 < column "DELETE_RULE" "ENUM" "string"
 < column "UPDATE_RULE" "ENUM" "string"
@@ -21023,8 +21308,8 @@
 < result
 < column "TABLE_SCHEMA" "VARCHAR" "string"
 < column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR"
-< column "COLUMN_NAME" "VARCHAR"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
 < column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
 < column "REFERENCED_COLUMN_NAME" "VARCHAR"
 > query
@@ -21111,7 +21396,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "VARCHAR" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
@@ -21163,3 +21448,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

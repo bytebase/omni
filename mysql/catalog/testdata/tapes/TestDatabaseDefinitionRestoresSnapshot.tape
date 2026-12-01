@@ -78,6 +78,9 @@
 | USE dump
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -119,6 +122,9 @@
 | ) ENGINE=MEMORY DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -140,10 +146,16 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | CREATE OR REPLACE VIEW `v_alias` AS select `src`.`id` AS `id` from (`src`.`a``b` `src` join `src`.`u` on((`src`.`id` = `src`.`u`.`id`)))
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `v_fn` AS select `f``n`(1) AS `n`
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -163,10 +175,16 @@
 | SET NEW.`c``d` = 'x'
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > exec
 | CREATE DATABASE `sdl`
@@ -241,8 +259,8 @@
 > query
 | SHOW CREATE TABLE `src`.`a``b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a`b
@@ -260,8 +278,8 @@
 > query
 | SHOW CREATE TABLE `dump`.`a``b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a`b
@@ -279,8 +297,8 @@
 > query
 | SHOW CREATE TABLE `src`.`u`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | u
@@ -292,8 +310,8 @@
 > query
 | SHOW CREATE TABLE `dump`.`u`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | u
@@ -305,8 +323,8 @@
 > query
 | SHOW CREATE TABLE `src`.`mem`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | mem
@@ -321,8 +339,8 @@
 > query
 | SHOW CREATE TABLE `dump`.`mem`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | mem
@@ -383,12 +401,12 @@
 > query
 | SHOW CREATE FUNCTION `src`.`f``n`
 < result
-< column "Function" "VARCHAR"
-< column "sql_mode" "VARCHAR"
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
 < column "Create Function" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
-< column "Database Collation" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
 < row
 : bytes
 | f`n
@@ -411,12 +429,12 @@
 > query
 | SHOW CREATE FUNCTION `dump`.`f``n`
 < result
-< column "Function" "VARCHAR"
-< column "sql_mode" "VARCHAR"
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
 < column "Create Function" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
-< column "Database Collation" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
 < row
 : bytes
 | f`n
@@ -456,8 +474,8 @@
 > query
 | SHOW CREATE TABLE `src`.`a``b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a`b
@@ -475,8 +493,8 @@
 > query
 | SHOW CREATE TABLE `sdl`.`a``b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a`b
@@ -494,8 +512,8 @@
 > query
 | SHOW CREATE TABLE `src`.`u`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | u
@@ -507,8 +525,8 @@
 > query
 | SHOW CREATE TABLE `sdl`.`u`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | u
@@ -520,8 +538,8 @@
 > query
 | SHOW CREATE TABLE `src`.`mem`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | mem
@@ -536,8 +554,8 @@
 > query
 | SHOW CREATE TABLE `sdl`.`mem`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | mem
@@ -598,12 +616,12 @@
 > query
 | SHOW CREATE FUNCTION `src`.`f``n`
 < result
-< column "Function" "VARCHAR"
-< column "sql_mode" "VARCHAR"
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
 < column "Create Function" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
-< column "Database Collation" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
 < row
 : bytes
 | f`n
@@ -626,12 +644,12 @@
 > query
 | SHOW CREATE FUNCTION `sdl`.`f``n`
 < result
-< column "Function" "VARCHAR"
-< column "sql_mode" "VARCHAR"
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
 < column "Create Function" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
-< column "Database Collation" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
 < row
 : bytes
 | f`n
@@ -648,7 +666,7 @@
 : bytes
 | utf8mb4
 : bytes
-| utf8mb4_0900_ai_ci
+| utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
 > query

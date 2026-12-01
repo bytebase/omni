@@ -78,6 +78,9 @@
 | USE dump
 < ok 0 0
 > exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
+< ok 0 0
+> exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
 < ok 0 0
 > exec
@@ -119,6 +122,9 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 < ok 0 0
 > exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
 | SET character_set_client = utf8mb4
 < ok 0 0
 > exec
@@ -140,10 +146,16 @@
 | END
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | CREATE OR REPLACE VIEW `v_alias` AS select `src`.`id` AS `id` from (`a``b` `src` join `u` on (`src`.`id` = `u`.`id`))
 < ok 0 0
 > exec
 | CREATE OR REPLACE VIEW `v_fn` AS select `f``n`(1) AS `n`
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
 < ok 0 0
 > exec
 | SET character_set_client = utf8mb4
@@ -163,10 +175,16 @@
 | SET NEW.id = NEW.id + 1
 < ok 0 0
 > exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
 | SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
 < ok 0 0
 > exec
 | CREATE DATABASE `sdl`

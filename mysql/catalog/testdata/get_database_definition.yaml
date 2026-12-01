@@ -232,6 +232,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -269,6 +270,7 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;
 - description: Generated columns and complex indexes
   metadata: |
     {
@@ -465,6 +467,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -498,6 +501,7 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;
 - description: Views and triggers
   metadata: |
     {
@@ -696,6 +700,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -752,6 +757,7 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;
 - description: Stored procedures and functions
   metadata: |
     {
@@ -844,6 +850,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -903,6 +910,7 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;
 - description: Partitioned tables
   metadata: |
     {
@@ -1338,6 +1346,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -1430,6 +1439,7 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;
 - description: Events
   metadata: |
     {
@@ -1522,6 +1532,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -1551,6 +1562,7 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;
 - description: Character sets and collations
   metadata: |
     {
@@ -1637,6 +1649,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -1653,6 +1666,7 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;
 - description: Check constraints with string literals and function with multiline parameters
   metadata: |
     {
@@ -1726,6 +1740,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -1751,6 +1766,7 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;
 - description: Connected foreign key dependencies
   metadata: |
     {
@@ -2133,6 +2149,7 @@
       "collation": "utf8mb4_0900_ai_ci"
     }
   expected: |
+    SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
     SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
     SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
     --
@@ -2192,3 +2209,4 @@
 
     SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
     SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+    SET SQL_MODE=@OLD_SQL_MODE;

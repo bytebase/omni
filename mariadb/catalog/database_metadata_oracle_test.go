@@ -6,7 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/bytebase/omni/mariadb/internal/testcontainer"
+	"github.com/bytebase/omni/metadata"
 )
 
 // TestOracle_DatabaseMetadataRestoresOnServer executes a MariaDB schema on both
@@ -142,7 +145,29 @@ CREATE EVENT ev_daily ON SCHEDULE EVERY 1 DAY COMMENT 'daily job' DO SELECT 1;
 	}
 
 	// Restore via dump format on the pinned MariaDB server (must preserve PRECEDES order too).
-	dump, err := DatabaseDefinition(meta, DefinitionOptions{PrintHeader: true})
+	// A dump runs under the sql_mode it sets, and the catalog states no program's own, which
+	// a synced snapshot does: state the one the server created them under.
+	var sqlMode string
+	if err := conn.QueryRowContext(context.Background(), "SELECT @@SESSION.sql_mode").Scan(&sqlMode); err != nil {
+		t.Fatal(err)
+	}
+	dumped := proto.Clone(meta).(*metadata.DatabaseSchemaMetadata)
+	schemaMeta := dumped.Schemas[0]
+	for _, f := range schemaMeta.Functions {
+		f.SqlMode = sqlMode
+	}
+	for _, p := range schemaMeta.Procedures {
+		p.SqlMode = sqlMode
+	}
+	for _, e := range schemaMeta.Events {
+		e.SqlMode = sqlMode
+	}
+	for _, tbl := range schemaMeta.Tables {
+		for _, tr := range tbl.Triggers {
+			tr.SqlMode = sqlMode
+		}
+	}
+	dump, err := DatabaseDefinition(dumped, DefinitionOptions{PrintHeader: true})
 	if err != nil {
 		t.Fatalf("DatabaseDefinition(dump): %v", err)
 	}

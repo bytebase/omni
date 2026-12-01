@@ -11,6 +11,9 @@
 | 				CREATE USER 'sync''quote'@'%' IDENTIFIED BY 'quote-pass';
 | 			
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -143,6 +146,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSyncInstance/lctn1 lctn1#1
 > exec
@@ -152,6 +158,9 @@
 | 				GRANT SELECT ON sync_extra.* TO 'sync_reader'@'%';
 | 				CREATE USER 'sync''quote'@'%' IDENTIFIED BY 'quote-pass';
 | 			
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -268,7 +277,7 @@
 | 		WHERE LOWER(SCHEMA_NAME) NOT IN ('LBACSYS', 'ORAAUDITOR', 'SYS', '__public', 'information_schema', 'mysql', 'oceanbase', 'performance_schema', 'sys')
 | 		ORDER BY SCHEMA_NAME
 < result
-< column "SCHEMA_NAME" "VARCHAR"
+< column "SCHEMA_NAME" "VARCHAR" "string"
 < column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
 < column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
 < row
@@ -285,6 +294,9 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
 
 == TestSyncInstance/mysql84 mysql84#1
 > exec
@@ -294,6 +306,9 @@
 | 				GRANT SELECT ON sync_extra.* TO 'sync_reader'@'%';
 | 				CREATE USER 'sync''quote'@'%' IDENTIFIED BY 'quote-pass';
 | 			
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -427,3 +442,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

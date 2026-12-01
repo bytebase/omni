@@ -69,6 +69,9 @@
 | CREATE VIEW v_named_cols_ref AS
 | 	SELECT renamed_id FROM v_named_cols;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1373,3 +1376,6 @@
 | utf8mb4_bin
 : bytes
 |
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

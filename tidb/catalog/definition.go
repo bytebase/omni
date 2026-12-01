@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	disableUniqueAndForeignKeyCheckStmt = "SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;\nSET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;\n"
-	restoreUniqueAndForeignKeyCheckStmt = "SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;\nSET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;\n"
+	disableUniqueAndForeignKeyCheckStmt = "SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\nSET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;\nSET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;\n"
+	restoreUniqueAndForeignKeyCheckStmt = "SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;\nSET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;\nSET SQL_MODE=@OLD_SQL_MODE;\n"
 
 	emptyCommentLine      = "--\n"
 	tempViewHeader        = "-- Temporary view structure for "
@@ -51,8 +51,8 @@ const (
 
 // DefinitionOptions selects the form DatabaseDefinition renders.
 type DefinitionOptions struct {
-	// PrintHeader wraps the output in statements that disable and restore unique
-	// and foreign key checks.
+	// PrintHeader wraps the output in statements that set the sql_mode mysqldump
+	// sets and disable unique and foreign key checks, and restore both after.
 	PrintHeader bool
 }
 

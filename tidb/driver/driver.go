@@ -10,6 +10,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
 	"net"
@@ -39,6 +40,8 @@ type Driver struct {
 	engineVersion string
 	appName       string
 	killOnCancel  bool
+	// q is the connection a sync reads through, set by syncSession.
+	q queryer
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -202,6 +205,34 @@ func (d *Driver) killQueryOnCancel(err error, connID uint64) {
 	}
 }
 
+type queryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// syncSession runs read on one connection whose sql_mode is pinned empty, as
+// mysqldump does, since SHOW CREATE output follows the session's sql_mode:
+// ANSI_QUOTES quotes identifiers with '"' there. The connection's own sql_mode
+// is restored before it returns to the pool.
+func syncSession[T any](ctx context.Context, d *Driver, read func(*Driver, context.Context) (T, error)) (T, error) {
+	var zero T
+	conn, err := d.db.Conn(ctx)
+	if err != nil {
+		return zero, err
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, "SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''"); err != nil {
+		return zero, err
+	}
+	s := *d
+	s.q = conn
+	v, err := read(&s, ctx)
+	if _, rerr := conn.ExecContext(context.WithoutCancel(ctx), "SET SESSION sql_mode = @omni_saved_sql_mode"); rerr != nil {
+		_ = conn.Raw(func(any) error { return sqldriver.ErrBadConn })
+	}
+	return v, err
+}
+
 // Ping reaches the server.
 func (d *Driver) Ping(ctx context.Context) error {
 	return d.db.PingContext(ctx)
@@ -216,7 +247,7 @@ func (d *Driver) Close() error {
 func (d *Driver) getVersion(ctx context.Context) (string, error) {
 	const query = "SELECT VERSION()"
 	var version string
-	if err := d.db.QueryRowContext(ctx, query).Scan(&version); err != nil {
+	if err := d.q.QueryRowContext(ctx, query).Scan(&version); err != nil {
 		return "", fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
 	return version, nil
@@ -225,7 +256,7 @@ func (d *Driver) getVersion(ctx context.Context) (string, error) {
 func (d *Driver) getServerVariable(ctx context.Context, varName string) (string, error) {
 	query := fmt.Sprintf("SHOW VARIABLES LIKE '%s'", strings.ReplaceAll(varName, "'", "''"))
 	var found, value string
-	if err := d.db.QueryRowContext(ctx, query).Scan(&found, &value); err != nil {
+	if err := d.q.QueryRowContext(ctx, query).Scan(&found, &value); err != nil {
 		return "", fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
 	if varName != found {
@@ -272,7 +303,7 @@ func formatAccount(user, host string) accountRef {
 
 func (d *Driver) getGrantFromUser(ctx context.Context, quotedAccount string) ([]string, error) {
 	query := "SHOW GRANTS FOR " + quotedAccount
-	rows, err := d.db.QueryContext(ctx, query)
+	rows, err := d.q.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query grants for %s: %w", quotedAccount, err)
 	}
@@ -319,7 +350,7 @@ func (d *Driver) getUsersFromMySQLUser(ctx context.Context) ([]accountRef, error
 }
 
 func (d *Driver) scanAccounts(ctx context.Context, query, table string) ([]accountRef, error) {
-	rows, err := d.db.QueryContext(ctx, query)
+	rows, err := d.q.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query %s: %w", table, err)
 	}

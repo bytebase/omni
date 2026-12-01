@@ -3,6 +3,8 @@ package catalog
 import (
 	"strings"
 	"testing"
+
+	mysqlparser "github.com/bytebase/omni/mysql/parser"
 )
 
 func TestScanCreateHeader(t *testing.T) {
@@ -145,5 +147,29 @@ func TestLoadSDLReadsTextProgramsBeforeViews(t *testing.T) {
 	}
 	if cols := c.DatabaseMetadata("app").GetSchemas()[0].GetViews()[0].GetColumns(); len(cols) != 1 || cols[0].GetType() != "int" {
 		t.Errorf("v's columns = %v", cols)
+	}
+}
+
+func TestSDLParseText(t *testing.T) {
+	const sdl = "SET sql_mode = 'ANSI';\n" +
+		"CREATE TRIGGER \"tr\" BEFORE INSERT ON \"t\" FOR EACH ROW SET NEW.\"a\" = 1;\n" +
+		"CREATE PROCEDURE \"p\"() SELECT \"a\" || 'x' FROM \"t\";\n" +
+		"SET @@SESSION.sql_mode = DEFAULT;\n" +
+		"SET GLOBAL sql_mode = '';\n" +
+		"SET sql_mode = '', foreign_key_checks = 0;\n" +
+		"CREATE FUNCTION f() RETURNS INT DETERMINISTIC RETURN 1;\n"
+	got := SDLParseText(sdl)
+	if len(got) != len(sdl) || strings.Count(got, "\n") != strings.Count(sdl, "\n") {
+		t.Fatalf("offsets moved:\n%s", got)
+	}
+	var kept []string
+	for _, seg := range mysqlparser.Split(got) {
+		if !seg.Empty() {
+			kept = append(kept, strings.TrimSpace(seg.Text))
+		}
+	}
+	want := []string{"SET GLOBAL sql_mode = ''", "SET sql_mode = '', foreign_key_checks = 0", "CREATE FUNCTION f() RETURNS INT DETERMINISTIC RETURN 1"}
+	if strings.Join(kept, "\n") != strings.Join(want, "\n") {
+		t.Errorf("kept %q, want %q", kept, want)
 	}
 }

@@ -69,6 +69,9 @@
 | CREATE VIEW v_named_cols_ref AS
 | 	SELECT renamed_id FROM v_named_cols;
 < ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -1374,6 +1377,9 @@
 : bytes
 |
 > exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
 | DROP DATABASE `omni_dump_roundtrip`
 < ok 0 0
 > exec
@@ -1381,6 +1387,9 @@
 < ok 0 0
 > exec
 | USE `omni_dump_roundtrip`
+< ok 0 0
+> exec
+| SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO'
 < ok 0 0
 > exec
 | SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0
@@ -1477,6 +1486,12 @@
 < ok 0 0
 > exec
 | SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS
+< ok 0 0
+> exec
+| SET SQL_MODE=@OLD_SQL_MODE
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
 | SELECT VERSION()
@@ -2782,3 +2797,6 @@
 | utf8mb4_bin
 : bytes
 |
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

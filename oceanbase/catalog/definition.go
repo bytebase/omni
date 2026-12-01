@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	disableUniqueAndForeignKeyCheckStmt = "SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;\nSET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;\n"
-	restoreUniqueAndForeignKeyCheckStmt = "SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;\nSET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;\n"
+	disableUniqueAndForeignKeyCheckStmt = "SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\nSET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;\nSET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;\n"
+	restoreUniqueAndForeignKeyCheckStmt = "SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;\nSET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;\nSET SQL_MODE=@OLD_SQL_MODE;\n"
 
 	emptyCommentLine       = "--\n"
 	tempViewHeader         = "-- Temporary view structure for "
@@ -35,6 +35,8 @@ const (
 	setTimezone            = "SET time_zone = "
 	delimiterDoubleSemi    = "DELIMITER ;;\n"
 	delimiterSemi          = "DELIMITER ;\n"
+	saveSessionStmt        = "SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;\n"
+	restoreSessionStmt     = "SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;\n"
 
 	mysqlTypeBlob       = "blob"
 	mysqlTypeTinyBob    = "tinyblob"
@@ -53,8 +55,9 @@ const (
 
 // DefinitionOptions selects the form DatabaseDefinition renders.
 type DefinitionOptions struct {
-	// PrintHeader wraps the mysqldump-style output in statements that disable and
-	// restore unique and foreign key checks. SDL output ignores it.
+	// PrintHeader wraps the mysqldump-style output in statements that set the
+	// sql_mode mysqldump sets and disable unique and foreign key checks, and
+	// restore both after. SDL output ignores it.
 	PrintHeader bool
 	// SDLFormat renders the declarative form LoadSDL reads instead of the
 	// mysqldump-style restore script.
@@ -205,12 +208,6 @@ func writeMaterializedView(out *strings.Builder, dbName string, view *metadata.M
 		return err
 	}
 
-	// The comment arrives QUOTE()-escaped, so a backslash in it is an escape character: say
-	// so, because a stored routine's section before this one may have left a mode where it is
-	// not.
-	if _, err := io.WriteString(out, "SET sql_mode = DEFAULT;\n"); err != nil {
-		return err
-	}
 	if _, err := fmt.Fprintf(out, "CREATE MATERIALIZED VIEW %s", quoteIdent(view.Name)); err != nil {
 		return err
 	}
@@ -313,7 +310,8 @@ func writeEvent(out io.Writer, event *metadata.EventMetadata) error {
 	// Set charset, collation, sql mode and timezone. OceanBase states no character set or
 	// collation for an event, so those lines are written only when the metadata carries
 	// them; an empty sql_mode is a value the server states and is written as one.
-	if err := writeAdditionalEventsIfSet(out, event.CharacterSetClient, event.CharacterSetClient, event.CollationConnection, event.SqlMode, true); err != nil {
+	saved, err := writeAdditionalEventsIfSet(out, event.CharacterSetClient, event.CharacterSetClient, event.CollationConnection, event.SqlMode, true)
+	if err != nil {
 		return err
 	}
 	// OceanBase refuses the literal SYSTEM as a session zone, and SYSTEM is the zone the
@@ -343,8 +341,13 @@ func writeEvent(out io.Writer, event *metadata.EventMetadata) error {
 	if _, err := io.WriteString(out, delimiterSemi); err != nil {
 		return err
 	}
+	if saved {
+		if _, err := io.WriteString(out, restoreSessionStmt); err != nil {
+			return err
+		}
+	}
 
-	_, err := io.WriteString(out, "\n")
+	_, err = io.WriteString(out, "\n")
 	return err
 }
 
@@ -364,7 +367,8 @@ func writeTrigger(out io.Writer, tableName string, trigger *metadata.TriggerMeta
 	}
 
 	// Set charset, collation, and sql mode when present.
-	if err := writeAdditionalEventsIfSet(out, trigger.CharacterSetClient, trigger.CharacterSetClient, trigger.CollationConnection, trigger.SqlMode, false); err != nil {
+	saved, err := writeAdditionalEventsIfSet(out, trigger.CharacterSetClient, trigger.CharacterSetClient, trigger.CollationConnection, trigger.SqlMode, false)
+	if err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, delimiterDoubleSemi); err != nil {
@@ -397,8 +401,13 @@ func writeTrigger(out io.Writer, tableName string, trigger *metadata.TriggerMeta
 	if _, err := io.WriteString(out, delimiterSemi); err != nil {
 		return err
 	}
+	if saved {
+		if _, err := io.WriteString(out, restoreSessionStmt); err != nil {
+			return err
+		}
+	}
 
-	_, err := io.WriteString(out, "\n")
+	_, err = io.WriteString(out, "\n")
 	return err
 }
 
@@ -418,7 +427,8 @@ func writeProcedure(out io.Writer, procedure *metadata.ProcedureMetadata) error 
 	}
 
 	// Set charset, collation, and sql mode.
-	if err := writeAdditionalEventsIfSet(out, procedure.CharacterSetClient, procedure.CharacterSetClient, procedure.CollationConnection, procedure.SqlMode, false); err != nil {
+	saved, err := writeAdditionalEventsIfSet(out, procedure.CharacterSetClient, procedure.CharacterSetClient, procedure.CollationConnection, procedure.SqlMode, false)
+	if err != nil {
 		return err
 	}
 
@@ -437,8 +447,13 @@ func writeProcedure(out io.Writer, procedure *metadata.ProcedureMetadata) error 
 	if _, err := io.WriteString(out, delimiterSemi); err != nil {
 		return err
 	}
+	if saved {
+		if _, err := io.WriteString(out, restoreSessionStmt); err != nil {
+			return err
+		}
+	}
 
-	_, err := io.WriteString(out, "\n")
+	_, err = io.WriteString(out, "\n")
 	return err
 }
 
@@ -458,7 +473,8 @@ func writeFunction(out io.Writer, function *metadata.FunctionMetadata) error {
 	}
 
 	// Set charset, collation, and sql mode.
-	if err := writeAdditionalEventsIfSet(out, function.CharacterSetClient, function.CharacterSetClient, function.CollationConnection, function.SqlMode, false); err != nil {
+	saved, err := writeAdditionalEventsIfSet(out, function.CharacterSetClient, function.CharacterSetClient, function.CollationConnection, function.SqlMode, false)
+	if err != nil {
 		return err
 	}
 
@@ -477,8 +493,13 @@ func writeFunction(out io.Writer, function *metadata.FunctionMetadata) error {
 	if _, err := io.WriteString(out, delimiterSemi); err != nil {
 		return err
 	}
+	if saved {
+		if _, err := io.WriteString(out, restoreSessionStmt); err != nil {
+			return err
+		}
+	}
 
-	_, err := io.WriteString(out, "\n")
+	_, err = io.WriteString(out, "\n")
 	return err
 }
 
@@ -1917,47 +1938,27 @@ func writeTemporaryView(out io.Writer, view *metadata.ViewMetadata) error {
 	return err
 }
 
-func writeAdditionalEventsIfSet(out io.Writer, characterSetClient, characterSetResult, collationConnection, sqlMode string, emitEmptySQLMode bool) error {
-	events := []struct {
-		condition bool
-		prefix    string
-		value     string
-	}{
-		{characterSetClient != "", setCharacterSetClient, characterSetClient},
-		{characterSetResult != "", setCharacterSetResult, characterSetResult},
-		{collationConnection != "", setCollation, collationConnection},
+// writeAdditionalEventsIfSet sets the session a stored program was created
+// under, after saving the script's own, and reports whether it did: the caller
+// restores the saved session after the program, as mysqldump does.
+func writeAdditionalEventsIfSet(out io.Writer, characterSetClient, characterSetResult, collationConnection, sqlMode string, emitEmptySQLMode bool) (bool, error) {
+	if characterSetClient == "" && characterSetResult == "" && collationConnection == "" && sqlMode == "" && !emitEmptySQLMode {
+		return false, nil
 	}
-
-	for _, event := range events {
-		if event.condition {
-			if _, err := io.WriteString(out, event.prefix); err != nil {
-				return err
-			}
-			if _, err := io.WriteString(out, event.value); err != nil {
-				return err
-			}
-			if _, err := io.WriteString(out, ";\n"); err != nil {
-				return err
-			}
+	var b strings.Builder
+	b.WriteString(saveSessionStmt)
+	for _, set := range []struct{ prefix, value string }{
+		{setCharacterSetClient, characterSetClient},
+		{setCharacterSetResult, characterSetResult},
+		{setCollation, collationConnection},
+	} {
+		if set.value != "" {
+			b.WriteString(set.prefix + set.value + ";\n")
 		}
 	}
-	hasSessionContext := characterSetClient != "" || characterSetResult != "" || collationConnection != "" || sqlMode != "" || emitEmptySQLMode
-	if hasSessionContext {
-		if _, err := io.WriteString(out, setSQLMode); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, "'"); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, sqlMode); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, "';\n"); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	b.WriteString(setSQLMode + "'" + sqlMode + "';\n")
+	_, err := io.WriteString(out, b.String())
+	return true, err
 }
 
 // getSDLFormat emits a canonical, deterministic SDL dump of the database metadata

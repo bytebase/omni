@@ -1,6 +1,9 @@
 -- pin: default mariadb:11.8.8 sha256:24e76fcec8c003a0362d0dd53f4806e7e79458d7fdeaf47437760e19496f5a9c mariadb-11.8.8
 
 == TestSyncDatabaseNotFound default#1
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
 > query
 | SELECT VERSION()
 < result
@@ -65,7 +68,7 @@
 < column "COLUMN_TYPE" "TEXT" "string"
 < column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
 < column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 > query
@@ -270,7 +273,7 @@
 < column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
 < column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 > query
 |
@@ -284,3 +287,6 @@
 < result
 < column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
 < column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0

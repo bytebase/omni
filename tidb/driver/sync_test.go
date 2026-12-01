@@ -246,7 +246,7 @@ func TestSyncForeignKeyReferencedDatabase(t *testing.T) {
 		}
 	}
 
-	d := &Driver{db: db, databaseName: "omni_fk_local"}
+	d := &Driver{db: db, q: db, databaseName: "omni_fk_local"}
 	fks, err := d.getForeignKeyList(context.Background(), "omni_fk_local")
 	if err != nil {
 		t.Fatal(err)
@@ -269,6 +269,10 @@ type fakeSyncConn struct{}
 func (fakeSyncConn) Prepare(string) (sqldriver.Stmt, error) { return nil, sqldriver.ErrSkip }
 func (fakeSyncConn) Close() error                           { return nil }
 func (fakeSyncConn) Begin() (sqldriver.Tx, error)           { return nil, sqldriver.ErrSkip }
+
+func (fakeSyncConn) ExecContext(context.Context, string, []sqldriver.NamedValue) (sqldriver.Result, error) {
+	return sqldriver.ResultNoRows, nil
+}
 
 func (fakeSyncConn) QueryContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
 	switch {
@@ -439,5 +443,57 @@ func TestSyncTiFlashVectorGlobalAndPlacementPolicy(t *testing.T) {
 		if !strings.Contains(dumped, want) {
 			t.Errorf("Dump missing %q:\n%s", want, dumped)
 		}
+	}
+}
+
+// sessionSQLModeSetup holds what SHOW CREATE and QUOTE() print differently
+// under another session sql_mode, and a table created under ANSI_QUOTES.
+const sessionSQLModeSetup = "CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(20) DEFAULT 'x\\\\y' COMMENT 'it''s a\\\\b') COMMENT 'tab''s'\n\n" +
+	"CREATE TABLE k (id INT, KEY (id)) PARTITION BY KEY (id) PARTITIONS 2\n\n" +
+	"CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v AS SELECT id, name FROM t WHERE id > 1 WITH CASCADED CHECK OPTION\n\n" +
+	"SET SESSION sql_mode = 'ANSI_QUOTES'\n\n" +
+	"CREATE TABLE rc (a INT, b INT) PARTITION BY RANGE COLUMNS(a, b) (PARTITION p0 VALUES LESS THAN (1, 2))\n\n" +
+	"SET SESSION sql_mode = DEFAULT\n\n" +
+	"CREATE VIEW vb AS SELECT 'a\\\\b' AS x, 'é' AS y"
+
+// The pool holds one connection, so the session sql_mode set here is the one
+// each sync starts from.
+const ansiSessionSQLMode = "ANSI,NO_BACKSLASH_ESCAPES"
+
+// setSessionSQLMode sets the session sql_mode and returns it as the server states it.
+func setSessionSQLMode(t *testing.T, db *sql.DB, mode string) string {
+	t.Helper()
+	if _, err := db.ExecContext(context.Background(), "SET SESSION sql_mode = '"+mode+"'"); err != nil {
+		t.Fatal(err)
+	}
+	return sessionSQLMode(t, db)
+}
+
+func sessionSQLMode(t *testing.T, db *sql.DB) string {
+	t.Helper()
+	var mode string
+	if err := db.QueryRowContext(context.Background(), "SELECT @@SESSION.sql_mode").Scan(&mode); err != nil {
+		t.Fatal(err)
+	}
+	return mode
+}
+
+func TestSyncIgnoresSessionSQLMode(t *testing.T) {
+	d := openTestDriver(t, "omni_session_sql_mode")
+	execCorpus(t, d.db, sessionSQLModeSetup)
+	want, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mode := setSessionSQLMode(t, d.db, ansiSessionSQLMode)
+	got, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("sync under sql_mode %s differs (-default +%s):\n%s", ansiSessionSQLMode, ansiSessionSQLMode, diff)
+	}
+	if after := sessionSQLMode(t, d.db); after != mode {
+		t.Errorf("sync left the session sql_mode %q, want %q", after, mode)
 	}
 }

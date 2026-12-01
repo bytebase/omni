@@ -104,6 +104,10 @@ func (s semverTriple) atLeast(maj, min, pat int) bool {
 // SyncInstance reads the verbatim TiDB version string, lower_case_table_names,
 // user accounts with their global grants, and non-system databases.
 func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
+	return syncSession(ctx, d, (*Driver).syncInstance)
+}
+
+func (d *Driver) syncInstance(ctx context.Context) (*driver.Instance, error) {
 	version, err := d.getVersion(ctx)
 	if err != nil {
 		return nil, err
@@ -132,7 +136,7 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 		FROM information_schema.SCHEMATA
 		WHERE LOWER(SCHEMA_NAME) NOT IN (` + systemDatabaseClause + `)
 		ORDER BY SCHEMA_NAME`
-	rows, err := d.db.QueryContext(ctx, query)
+	rows, err := d.q.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
@@ -164,12 +168,15 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 
 // SyncDatabase reads the full schema metadata of Config.Database, returning
 // driver.ErrNotFound when that database does not exist on the server.
-func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSchemaMetadata, err error) {
-	defer func() {
-		if err != nil {
-			err = wrapSyncDatabaseErr(err)
-		}
-	}()
+func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
+	meta, err := syncSession(ctx, d, (*Driver).syncDatabase)
+	if err != nil {
+		return nil, wrapSyncDatabaseErr(err)
+	}
+	return meta, nil
+}
+
+func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
 	schemaMetadata := &metadatapb.SchemaMetadata{Name: ""}
 
 	version, err := d.getVersion(ctx)
@@ -195,7 +202,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		FROM information_schema.TIDB_INDEXES
 		WHERE TABLE_SCHEMA = ?
 		ORDER BY TABLE_NAME, KEY_NAME, SEQ_IN_INDEX`
-	indexRows, err := d.db.QueryContext(ctx, indexQuery, d.databaseName)
+	indexRows, err := d.q.QueryContext(ctx, indexQuery, d.databaseName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", indexQuery, err)
 	}
@@ -270,7 +277,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		FROM information_schema.COLUMNS
 		WHERE TABLE_SCHEMA = ?
 		ORDER BY TABLE_NAME, ORDINAL_POSITION`
-	columnRows, err := d.db.QueryContext(ctx, columnQuery, d.databaseName)
+	columnRows, err := d.q.QueryContext(ctx, columnQuery, d.databaseName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", columnQuery, err)
 	}
@@ -334,7 +341,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		FROM information_schema.VIEWS
 		WHERE TABLE_SCHEMA = ?
 		ORDER BY TABLE_NAME`
-	viewRows, err := d.db.QueryContext(ctx, viewQuery, d.databaseName)
+	viewRows, err := d.q.QueryContext(ctx, viewQuery, d.databaseName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", viewQuery, err)
 	}
@@ -433,7 +440,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		FROM information_schema.TABLES
 		WHERE TABLE_SCHEMA = ?
 		ORDER BY TABLE_NAME`
-	tableRows, err := d.db.QueryContext(ctx, tableQuery, d.databaseName)
+	tableRows, err := d.q.QueryContext(ctx, tableQuery, d.databaseName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", tableQuery, err)
 	}
@@ -565,7 +572,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 	if hasPlacementPolicy {
 		dbDest = append(dbDest, &databaseMetadata.PlacementPolicy)
 	}
-	if err := d.db.QueryRowContext(ctx, databaseQuery, d.databaseName).Scan(dbDest...); err != nil {
+	if err := d.q.QueryRowContext(ctx, databaseQuery, d.databaseName).Scan(dbDest...); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf("database %q: %w", d.databaseName, driver.ErrNotFound)
 		}
@@ -638,7 +645,7 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string, h
 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
 	`
-	rows, err := d.db.QueryContext(ctx, query, databaseName)
+	rows, err := d.q.QueryContext(ctx, query, databaseName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
@@ -753,7 +760,7 @@ func (d *Driver) getForeignKeyList(ctx context.Context, databaseName string) (ma
 		WHERE kcu.POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND fks.CONSTRAINT_SCHEMA = ?
 		ORDER BY fks.TABLE_NAME, fks.CONSTRAINT_NAME, kcu.ORDINAL_POSITION;
 	`
-	fkRows, err := d.db.QueryContext(ctx, fkQuery, databaseName)
+	fkRows, err := d.q.QueryContext(ctx, fkQuery, databaseName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", fkQuery, err)
 	}
@@ -823,7 +830,7 @@ func (d *Driver) getCheckConstraintClauses(ctx context.Context, databaseName str
 		WHERE CONSTRAINT_SCHEMA = ?
 		ORDER BY CONSTRAINT_NAME
 	`
-	checkRows, err := d.db.QueryContext(ctx, checkQuery, databaseName)
+	checkRows, err := d.q.QueryContext(ctx, checkQuery, databaseName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", checkQuery, err)
 	}
@@ -853,7 +860,7 @@ func (d *Driver) getTiFlashReplicas(ctx context.Context, databaseName string) (m
 		WHERE TABLE_SCHEMA = ?
 		ORDER BY TABLE_NAME
 	`
-	rows, err := d.db.QueryContext(ctx, query, databaseName)
+	rows, err := d.q.QueryContext(ctx, query, databaseName)
 	if err != nil {
 		if isTiDBTableMissingErr(err) {
 			return nil, nil
@@ -897,7 +904,7 @@ func isTiDBTableMissingErr(err error) bool {
 func (d *Driver) populateTableDetailsFromShowCreate(ctx context.Context, databaseName, tableName string, table *metadatapb.TableMetadata, checkClauses map[string]string) error {
 	query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", quoteBacktick(databaseName), quoteBacktick(tableName))
 	var tblCol, createStmt sql.NullString
-	if err := d.db.QueryRowContext(ctx, query).Scan(&tblCol, &createStmt); err != nil {
+	if err := d.q.QueryRowContext(ctx, query).Scan(&tblCol, &createStmt); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -1094,7 +1101,7 @@ func extractTTLParts(val string) (string, string, bool) {
 func (d *Driver) readViewOptionsFromShowCreate(ctx context.Context, databaseName, viewName string) (algorithm, sqlSecurity, checkOption string, err error) {
 	query := fmt.Sprintf("SHOW CREATE VIEW %s.%s", quoteBacktick(databaseName), quoteBacktick(viewName))
 	var viewCol, createStmt, csClient, collConn sql.NullString
-	if err := d.db.QueryRowContext(ctx, query).Scan(&viewCol, &createStmt, &csClient, &collConn); err != nil {
+	if err := d.q.QueryRowContext(ctx, query).Scan(&viewCol, &createStmt, &csClient, &collConn); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return "", "", "", nil
 		}
@@ -1170,7 +1177,7 @@ func (d *Driver) getSequenceList(ctx context.Context, databaseName string) ([]*m
 		FROM information_schema.SEQUENCES
 		WHERE SEQUENCE_SCHEMA = ?
 		ORDER BY SEQUENCE_NAME`
-	rows, err := d.db.QueryContext(ctx, query, databaseName)
+	rows, err := d.q.QueryContext(ctx, query, databaseName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}

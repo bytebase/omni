@@ -1,3 +1,4 @@
+SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
 SET @OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@@EXPLICIT_DEFAULTS_FOR_TIMESTAMP, EXPLICIT_DEFAULTS_FOR_TIMESTAMP=1;
@@ -129,10 +130,10 @@ PARTITION BY LIST (`region`)
 (PARTITION `p_east` VALUES IN (1,2) ENGINE=InnoDB,
  PARTITION `p_other` DEFAULT ENGINE=InnoDB);
 
-SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode;
 --
 -- Function structure for `agg_total`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -148,10 +149,12 @@ BEGIN
 	END LOOP;
 END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Function structure for `fn_format_tag`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -165,8 +168,8 @@ BEGIN
 	RETURN CONCAT(p_prefix, '-', p_id);
 END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
-SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode;
 --
 -- View structure for `v_invoker`
 --
@@ -190,6 +193,7 @@ CREATE OR REPLACE VIEW `v_open_accounts` AS select `accounts`.`id` AS `acct_id`,
 --
 -- Procedure structure for `sp_touch_order`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -201,10 +205,12 @@ BEGIN
 	SELECT total INTO p_total FROM orders WHERE id = p_id;
 END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Event structure for `ev_daily_check`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -215,10 +221,12 @@ CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS 
 	DELETE FROM orders WHERE total < 0;
 END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 --
 -- Trigger structure for `trg_orders_bi`
 --
+SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone;
 SET character_set_client = utf8mb4;
 SET character_set_results = utf8mb4;
 SET collation_connection = utf8mb4_general_ci;
@@ -232,7 +240,9 @@ BEGIN
 	END IF;
 END;;
 DELIMITER ;
+SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
 
 SET EXPLICIT_DEFAULTS_FOR_TIMESTAMP=@OLD_EXPLICIT_DEFAULTS_FOR_TIMESTAMP;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
+SET SQL_MODE=@OLD_SQL_MODE;

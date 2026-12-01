@@ -273,7 +273,7 @@ func TestSyncForeignKeyReferencedDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	d := &Driver{db: db, databaseName: "omni_fk_local"}
+	d := &Driver{db: db, q: db, databaseName: "omni_fk_local"}
 	fks, err := d.getForeignKeyList(context.Background(), "omni_fk_local")
 	if err != nil {
 		t.Fatal(err)
@@ -317,5 +317,71 @@ func TestWithoutDefiner(t *testing.T) {
 		if got := withoutDefiner(tc.in); got != tc.want {
 			t.Errorf("withoutDefiner(%q) = %q, want %q", tc.in, got, tc.want)
 		}
+	}
+}
+
+// sessionSQLModeSetup holds what SHOW CREATE and QUOTE() print differently
+// under another session sql_mode, a function created under its own session,
+// and a table whose KEY column list is stored as ANSI_QUOTES writes it.
+const sessionSQLModeSetup = "CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(20) DEFAULT 'x\\\\y' COMMENT 'it''s a\\\\b', CHECK (id > 0)) COMMENT 'tab''s'\n\n" +
+	"CREATE TABLE k (id INT, KEY (id)) PARTITION BY KEY ALGORITHM=1 (id) PARTITIONS 2\n\n" +
+	"CREATE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW v AS SELECT id, name FROM t WHERE id > 1 WITH CASCADED CHECK OPTION\n\n" +
+	"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW SET NEW.name = 'it''s'\n\n" +
+	"CREATE EVENT e ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO DELETE FROM t WHERE id < 0\n\n" +
+	"SET NAMES latin1\n\n" +
+	"SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES'\n\n" +
+	"CREATE FUNCTION fn() RETURNS VARCHAR(10) DETERMINISTIC RETURN 'a\\b'\n\n" +
+	"SET NAMES utf8mb4\n\n" +
+	"SET SESSION sql_mode = 'ANSI_QUOTES'\n\n" +
+	"CREATE TABLE rc (a INT, b INT) PARTITION BY RANGE COLUMNS(a, b) SUBPARTITION BY KEY (b) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN (1, 2))\n\n" +
+	"SET SESSION sql_mode = DEFAULT\n\n" +
+	"CREATE VIEW vb AS SELECT 'a\\\\b' AS x, 'é' AS y, fn() AS z"
+
+// The pool holds one connection, so the session sql_mode set here is the one
+// each sync starts from.
+const ansiSessionSQLMode = "ANSI,NO_BACKSLASH_ESCAPES"
+
+// setSessionSQLMode sets the session sql_mode and returns it as the server states it.
+func setSessionSQLMode(t *testing.T, db *sql.DB, mode string) string {
+	t.Helper()
+	if _, err := db.ExecContext(context.Background(), "SET SESSION sql_mode = '"+mode+"'"); err != nil {
+		t.Fatal(err)
+	}
+	return sessionSQLMode(t, db)
+}
+
+func sessionSQLMode(t *testing.T, db *sql.DB) string {
+	t.Helper()
+	var mode string
+	if err := db.QueryRowContext(context.Background(), "SELECT @@SESSION.sql_mode").Scan(&mode); err != nil {
+		t.Fatal(err)
+	}
+	return mode
+}
+
+func TestSyncIgnoresSessionSQLMode(t *testing.T) {
+	for _, role := range []string{testcontainer.MariaDB114, "default"} {
+		t.Run(role, func(t *testing.T) {
+			d := openTestDriver(t, role, "omni_session_sql_mode")
+			execCorpus(t, d.db, sessionSQLModeSetup)
+			want, err := d.SyncDatabase(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p := want.Schemas[0].Tables[1].Partitions[0]; p.Expression != "`a`,`b`" || p.Subpartitions[0].Expression != "`b`" {
+				t.Errorf("rc partition = %v", p)
+			}
+			mode := setSessionSQLMode(t, d.db, ansiSessionSQLMode)
+			got, err := d.SyncDatabase(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+				t.Errorf("sync under sql_mode %s differs (-default +%s):\n%s", ansiSessionSQLMode, ansiSessionSQLMode, diff)
+			}
+			if after := sessionSQLMode(t, d.db); after != mode {
+				t.Errorf("sync left the session sql_mode %q, want %q", after, mode)
+			}
+		})
 	}
 }
