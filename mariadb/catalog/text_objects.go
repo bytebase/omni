@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/mariadb/ast"
@@ -9,9 +10,11 @@ import (
 
 // The catalog holds some stored programs as their CREATE statement's text
 // instead of parsing them: a package, whose body omni's parser does not read,
-// and a function or procedure created under an sql_mode with ANSI_QUOTES,
-// such as ORACLE, whose grammar omni's parser does not read either. Such an
-// object is compared by its text and sql_mode, and recreated from its text.
+// and a function, procedure or event created under an sql_mode with
+// ANSI_QUOTES, such as ORACLE, whose grammar omni's parser does not read
+// either. Such an object is compared by its text and sql_mode, and recreated
+// from its text. A trigger of such a mode is read from its header, as a
+// trigger's body is held as text anyway.
 
 // sqlModeReadsAsText reports whether a routine created under mode is held as
 // text: the mode quotes identifiers with '"', alone or through a combination
@@ -74,7 +77,9 @@ func qualifiedText(definition, database string) string {
 	if !ok || h.schema != "" || database == "" {
 		return definition
 	}
-	return definition[:h.nameStart] + migrationQuoteIdent(database) + "." + definition[h.nameStart:]
+	// The name is quoted in backticks, as every mode reads them, so a caller
+	// can find the qualifier as it finds that of a parsed object.
+	return definition[:h.nameStart] + migrationQuoteIdent(database) + "." + migrationQuoteIdent(h.name) + definition[h.nameEnd:]
 }
 
 // defineRoutineText installs a function or procedure held as text.
@@ -106,6 +111,50 @@ func (c *Catalog) defineRoutineText(db *Database, name string, isProcedure bool,
 	}
 	routines[key] = r
 	return nil
+}
+
+// defineEventText installs an event held as text.
+func (c *Catalog) defineEventText(db *Database, name string, h createHeader, definition string, ctx *SessionContext) error {
+	key := toLower(name)
+	if _, exists := db.Events[key]; exists && !h.orReplace {
+		if h.ifNotExists {
+			return nil
+		}
+		return errDupEvent(name)
+	}
+	e := &Event{Name: name, Database: db, Definition: textDefinition(definition)}
+	if ctx != nil {
+		e.SQLMode, e.CharacterSetClient, e.CollationConnection = ctx.SQLMode, ctx.CharacterSetClient, ctx.CollationConnection
+		e.HasSessionContext = true
+	}
+	db.Events[key] = e
+	return nil
+}
+
+// textTriggerStmt is the statement of a trigger held as text, with the body
+// left unparsed. Its position is unknown, so the catalog keeps no source text
+// for it and renders it from its parts.
+func textTriggerStmt(h createHeader, text string) *nodes.CreateTriggerStmt {
+	stmt := &nodes.CreateTriggerStmt{
+		Loc:         nodes.Loc{Start: -1, End: -1},
+		Schema:      h.schema,
+		OrReplace:   h.orReplace,
+		IfNotExists: h.ifNotExists,
+		Name:        h.name,
+		Timing:      h.timing,
+		Event:       h.event,
+		Table:       &nodes.TableRef{Loc: nodes.Loc{Start: -1, End: -1}, Schema: h.tableSchema, Name: h.table},
+		BodyText:    strings.TrimSpace(text[h.bodyStart:]),
+	}
+	if h.orderName != "" {
+		stmt.Order = &nodes.TriggerOrder{Loc: nodes.Loc{Start: -1, End: -1}, Follows: h.follows, TriggerName: h.orderName}
+	}
+	return stmt
+}
+
+// textTrigger reports whether a trigger's known sql_mode reads as text.
+func textTrigger(t *Trigger) bool {
+	return t != nil && t.HasSessionContext && sqlModeReadsAsText(t.SQLMode)
 }
 
 // definePackageText installs a package's specification or body. A body needs
@@ -141,24 +190,37 @@ func (c *Catalog) definePackageText(db *Database, name string, body bool, h crea
 	return nil
 }
 
-// createHeader is what the start of a CREATE FUNCTION, PROCEDURE or PACKAGE
-// [BODY] statement names.
+// createHeader is what the start of a CREATE FUNCTION, PROCEDURE, PACKAGE
+// [BODY], EVENT or TRIGGER statement names.
 type createHeader struct {
 	start       int // offset of CREATE
 	isProcedure bool
 	isPackage   bool
 	isBody      bool
+	isEvent     bool
+	isTrigger   bool
 	orReplace   bool
 	ifNotExists bool
 	schema      string
 	name        string
 	nameStart   int // offset of the name, or of its database where one is written
+	nameEnd     int // offset just past the name
+
+	// A trigger's timing, event, table and order, and where its body starts.
+	timing, event      string
+	tableSchema, table string
+	follows            bool
+	orderName          string
+	bodyStart          int
 }
 
 // scanCreateHeader reads the header of a stored-program CREATE statement:
 //
 //	CREATE [OR REPLACE] [DEFINER = account] [AGGREGATE]
-//	    {FUNCTION | PROCEDURE | PACKAGE [BODY]} [IF NOT EXISTS] [db.]name
+//	    {FUNCTION | PROCEDURE | PACKAGE [BODY] | EVENT} [IF NOT EXISTS] [db.]name
+//	CREATE [OR REPLACE] [DEFINER = account] TRIGGER [IF NOT EXISTS] [db.]name
+//	    {BEFORE | AFTER} {INSERT | UPDATE | DELETE} ON [db.]table FOR EACH ROW
+//	    [{FOLLOWS | PRECEDES} name]
 //
 // It reads '"' as quoting an identifier, as every sql_mode that holds a
 // routine as text does; a package of another mode writes its name unquoted
@@ -198,6 +260,10 @@ func scanCreateHeader(text string) (h createHeader, ok bool) {
 	case s.word("PACKAGE"):
 		h.isPackage = true
 		h.isBody = s.word("BODY")
+	case s.word("EVENT"):
+		h.isEvent = true
+	case s.word("TRIGGER"):
+		h.isTrigger = true
 	default:
 		return h, false
 	}
@@ -208,25 +274,41 @@ func scanCreateHeader(text string) (h createHeader, ok bool) {
 		h.ifNotExists = true
 	}
 	h.nameStart = s.pos
-	name, ok := s.ident()
-	if !ok {
+	if h.schema, h.name, ok = s.qualifiedIdent(); !ok {
 		return h, false
 	}
-	if s.symbol('.') {
-		h.schema = name
-		if name, ok = s.ident(); !ok {
+	h.nameEnd = s.identEnd
+	if !h.isTrigger {
+		return h, true
+	}
+	if h.timing = s.oneOf("BEFORE", "AFTER"); h.timing == "" {
+		return h, false
+	}
+	if h.event = s.oneOf("INSERT", "UPDATE", "DELETE"); h.event == "" || !s.word("ON") {
+		return h, false
+	}
+	if h.tableSchema, h.table, ok = s.qualifiedIdent(); !ok {
+		return h, false
+	}
+	if !s.word("FOR") || !s.word("EACH") || !s.word("ROW") {
+		return h, false
+	}
+	if order := s.oneOf("FOLLOWS", "PRECEDES"); order != "" {
+		h.follows = order == "FOLLOWS"
+		if h.orderName, ok = s.ident(); !ok {
 			return h, false
 		}
 	}
-	h.name = name
+	h.bodyStart = s.pos
 	return h, true
 }
 
 // headerScanner reads the words of a statement header, skipping the space
 // and comments between them.
 type headerScanner struct {
-	text string
-	pos  int
+	text     string
+	pos      int
+	identEnd int // offset just past the last identifier read
 }
 
 func (s *headerScanner) skip() {
@@ -265,6 +347,28 @@ func (s *headerScanner) word(kw string) bool {
 	return true
 }
 
+// oneOf consumes the first of kws that comes next and returns it, or "".
+func (s *headerScanner) oneOf(kws ...string) string {
+	if i := slices.IndexFunc(kws, s.word); i >= 0 {
+		return kws[i]
+	}
+	return ""
+}
+
+// qualifiedIdent consumes [db.]name.
+func (s *headerScanner) qualifiedIdent() (schema, name string, ok bool) {
+	if name, ok = s.ident(); !ok {
+		return "", "", false
+	}
+	if s.symbol('.') {
+		schema = name
+		if name, ok = s.ident(); !ok {
+			return "", "", false
+		}
+	}
+	return schema, name, true
+}
+
 func (s *headerScanner) symbol(b byte) bool {
 	if s.pos >= len(s.text) || s.text[s.pos] != b {
 		return false
@@ -292,7 +396,7 @@ func (s *headerScanner) ident() (string, bool) {
 				i++
 				continue
 			}
-			s.pos = i + 1
+			s.pos, s.identEnd = i+1, i+1
 			s.skip()
 			return b.String(), b.Len() > 0
 		}
@@ -306,6 +410,7 @@ func (s *headerScanner) ident() (string, bool) {
 		return "", false
 	}
 	name := s.text[start:s.pos]
+	s.identEnd = s.pos
 	s.skip()
 	return name, true
 }
@@ -321,6 +426,7 @@ func isHeaderIdentByte(b byte) bool {
 type sdlText struct {
 	header   createHeader
 	text     string
+	offset   int // of the statement in the SDL
 	database string
 	// session is what the SDL set before it: the sql_mode, known when modeSet,
 	// and the character set and collation where SET NAMES or the like named them.
@@ -351,7 +457,8 @@ func sdlTexts(sql string) ([]sdlText, string) {
 			if tokens := mariadbparser.Tokenize(text); len(tokens) > 0 {
 				text = text[:tokens[len(tokens)-1].End]
 			}
-			texts = append(texts, sdlText{header: h, text: text, database: database, session: session, modeSet: modeSet})
+			h.bodyStart -= h.start
+			texts = append(texts, sdlText{header: h, text: text, offset: seg.ByteStart + h.start, database: database, session: session, modeSet: modeSet})
 			if blanked == nil {
 				blanked = []byte(sql)
 			}
@@ -414,8 +521,11 @@ func (c *Catalog) installSDLText(t sdlText) error {
 	if t.modeSet {
 		ctx = &t.session
 	}
-	if t.header.isPackage {
+	switch {
+	case t.header.isPackage:
 		return c.definePackageText(db, t.header.name, t.header.isBody, t.header, t.text, ctx)
+	case t.header.isEvent:
+		return c.defineEventText(db, t.header.name, t.header, t.text, ctx)
 	}
 	return c.defineRoutineText(db, t.header.name, t.header.isProcedure, t.header, t.text, ctx)
 }
@@ -432,4 +542,71 @@ func isSQLModeSet(stmt nodes.Node) bool {
 		}
 	}
 	return false
+}
+
+// mergeSDLTextTriggers places the statement of each trigger held as text
+// among the parsed statements where the SDL writes it, so that it is ordered
+// among its table's triggers as written. It returns the statements and the
+// session each trigger statement it added is created under, nil when unknown.
+func mergeSDLTextTriggers(stmts []nodes.Node, texts []sdlText) ([]nodes.Node, map[nodes.Node]*SessionContext) {
+	sessions := make(map[nodes.Node]*SessionContext)
+	for _, t := range texts {
+		if !t.header.isTrigger {
+			continue
+		}
+		stmt := textTriggerStmt(t.header, t.text)
+		at := slices.IndexFunc(stmts, func(n nodes.Node) bool { return sdlStmtStart(n) > t.offset })
+		if at < 0 {
+			at = len(stmts)
+		}
+		stmts = slices.Insert(stmts, at, nodes.Node(stmt))
+		sessions[stmt] = nil
+		if t.modeSet {
+			sessions[stmt] = &t.session
+		}
+	}
+	return stmts, sessions
+}
+
+// sdlStmtStart is the offset of a statement LoadSDL accepts, or -1.
+func sdlStmtStart(n nodes.Node) int {
+	switch s := n.(type) {
+	case *nodes.CreateTableStmt:
+		return s.Loc.Start
+	case *nodes.CreateDatabaseStmt:
+		return s.Loc.Start
+	case *nodes.CreateIndexStmt:
+		return s.Loc.Start
+	case *nodes.CreateViewStmt:
+		return s.Loc.Start
+	case *nodes.CreateFunctionStmt:
+		return s.Loc.Start
+	case *nodes.CreateTriggerStmt:
+		return s.Loc.Start
+	case *nodes.CreateEventStmt:
+		return s.Loc.Start
+	case *nodes.CreateSequenceStmt:
+		return s.Loc.Start
+	case *nodes.UseStmt:
+		return s.Loc.Start
+	case *nodes.SetStmt:
+		return s.Loc.Start
+	}
+	return -1
+}
+
+// stampTextTrigger records on the trigger stmt created the session the SDL
+// created it under.
+func (c *Catalog) stampTextTrigger(stmt *nodes.CreateTriggerStmt, ctx *SessionContext) {
+	db := c.GetDatabase(stmt.Schema)
+	if stmt.Schema == "" {
+		db = c.GetDatabase(c.CurrentDatabase())
+	}
+	if db == nil || ctx == nil {
+		return
+	}
+	if tr := db.Triggers[toLower(stmt.Name)]; tr != nil {
+		tr.SQLMode, tr.CharacterSetClient, tr.CollationConnection = ctx.SQLMode, ctx.CharacterSetClient, ctx.CollationConnection
+		tr.HasSessionContext = true
+	}
 }

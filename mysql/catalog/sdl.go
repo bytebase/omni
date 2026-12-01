@@ -88,20 +88,25 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 	c.SetVersion(version)
 	c.session.ExplicitDefaultsForTimestamp = NormalizerFor(version).ExplicitDefaultsForTimestamp
 
-	list, err := mysqlparser.Parse(sql)
+	texts, parsed := sdlTexts(sql)
+	list, err := mysqlparser.Parse(parsed)
 	if err != nil {
 		return nil, err
 	}
-	if list == nil || len(list.Items) == 0 {
+	var stmts []nodes.Node
+	if list != nil {
+		stmts = list.Items
+	}
+	stmts, textTriggers := mergeSDLTextTriggers(stmts, texts)
+	if len(stmts) == 0 {
 		if defaultDB != "" {
 			if err := c.createDatabase(&nodes.CreateDatabaseStmt{Name: defaultDB, IfNotExists: true}); err != nil {
 				return nil, err
 			}
 			c.SetCurrentDatabase(defaultDB)
 		}
-		return c, nil
+		return c, c.installSDLTexts(texts)
 	}
-	stmts := list.Items
 
 	// Validate every statement before mutating any catalog state.
 	if err := validateSDL(stmts); err != nil {
@@ -156,6 +161,15 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 		if err := c.processUtility(stmts[idx], sql); err != nil {
 			return c, err
 		}
+		if mode, ok := textTriggers[stmts[idx]]; ok {
+			c.stampTextTrigger(stmts[idx].(*nodes.CreateTriggerStmt), mode)
+		}
+	}
+
+	// No parsed statement depends on a routine or event held as text: SDL
+	// loading checks no call a view or trigger makes.
+	if err := c.installSDLTexts(texts); err != nil {
+		return c, err
 	}
 
 	// Standalone CREATE INDEX statements in SDL run after CREATE TABLE, so verify

@@ -13,7 +13,9 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
+	mariadbanalysis "github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/mariadb/catalog"
 	"github.com/bytebase/omni/mariadb/internal/testcontainer"
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -730,5 +732,121 @@ func TestTriggerOrderSDL(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+const oracleProgramsTables = "CREATE TABLE t (id INT PRIMARY KEY, a INT);\n\n" +
+	"CREATE TABLE t2 (id INT);\n\n"
+
+// Each statement sets the sql_mode it is created under: the pool keeps a session's mode.
+const oracleProgramsFrom = oracleProgramsTables +
+	"SET sql_mode = ORACLE; CREATE FUNCTION fo(a INT) RETURN INT AS BEGIN RETURN a; END;\n\n" +
+	"SET sql_mode = ORACLE; CREATE TRIGGER tr_ora BEFORE INSERT ON t FOR EACH ROW DECLARE n INT := 1; BEGIN INSERT INTO \"t2\"(\"id\") VALUES (:NEW.\"id\" + n); END;\n\n" +
+	"SET sql_mode = DEFAULT; CREATE TRIGGER tr_plain BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_ora SET NEW.a = 1;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE TRIGGER tr_mode BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = 2;\n\n" +
+	"SET sql_mode = ORACLE; CREATE EVENT ev_ora ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE DO BEGIN DELETE FROM \"t\" WHERE \"id\" < 0; END;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE EVENT ev_gone ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE DO DELETE FROM \"t2\";\n\n" +
+	"SET sql_mode = DEFAULT"
+
+const oracleProgramsTo = oracleProgramsTables +
+	"SET sql_mode = ORACLE; CREATE FUNCTION fo(a INT) RETURN INT AS BEGIN RETURN a + 1; END;\n\n" +
+	"SET sql_mode = ORACLE; CREATE TRIGGER tr_ora BEFORE INSERT ON t FOR EACH ROW DECLARE n INT := 2; BEGIN INSERT INTO \"t2\"(\"id\") VALUES (:NEW.\"id\" + n); END;\n\n" +
+	"SET sql_mode = DEFAULT; CREATE TRIGGER tr_plain BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_ora SET NEW.a = 1;\n\n" +
+	"SET sql_mode = DEFAULT; CREATE TRIGGER tr_mode BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = 2;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE TRIGGER tr_new AFTER DELETE ON t FOR EACH ROW DELETE FROM \"t2\" WHERE \"id\" = OLD.\"id\";\n\n" +
+	"SET sql_mode = ORACLE; CREATE EVENT ev_ora ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE DO BEGIN DELETE FROM \"t\" WHERE \"id\" < 1; END;\n\n" +
+	"SET sql_mode = 'ANSI_QUOTES'; CREATE EVENT ev_new ON SCHEDULE EVERY 1 HOUR STARTS '2030-01-01 00:00:00' DISABLE DO DELETE FROM \"t\";\n\n" +
+	"SET sql_mode = DEFAULT"
+
+// TestOracleModeTriggersAndEventsMigrate migrates a database whose triggers and events are
+// written under sql_mode ORACLE or ANSI_QUOTES, by their synced snapshots and declaratively by
+// their SDL, holds the synced schema to plan nothing against its own SDL, and restores it from
+// its dump.
+func TestOracleModeTriggersAndEventsMigrate(t *testing.T) {
+	const dbName = "omni_oracle_programs"
+	role := testcontainer.MariaDB114
+	ctx := context.Background()
+	d := openTestDriver(t, role, dbName)
+	reset := func(script string) *metadatapb.DatabaseSchemaMetadata {
+		t.Helper()
+		for _, stmt := range []string{"SET sql_mode = DEFAULT", "DROP DATABASE " + dbName, "CREATE DATABASE " + dbName, "USE " + dbName} {
+			if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+				t.Fatal(err)
+			}
+		}
+		execCorpus(t, d.db, script)
+		meta, err := d.SyncDatabase(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return meta
+	}
+	sdl := func(meta *metadatapb.DatabaseSchemaMetadata) *catalog.Catalog {
+		t.Helper()
+		text, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := catalog.LoadSDL("CREATE DATABASE " + dbName + " COLLATE " + meta.Collation + ";\nUSE " + dbName + ";\n" + text)
+		if err != nil {
+			t.Fatalf("loading the SDL: %v\n%s", err, text)
+		}
+		return c
+	}
+	fromSnapshots := func(current, target *metadatapb.DatabaseSchemaMetadata) string {
+		t.Helper()
+		plan, err := mariadbanalysis.Engine.MetadataMigration(ctx, analysis.MetadataMigrationRequest{
+			From: &analysis.Database{Name: dbName, Metadata: current},
+			To:   &analysis.Database{Name: dbName, Metadata: target},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return plan
+	}
+	declarative := func(current, target *metadatapb.DatabaseSchemaMetadata) string {
+		from, to := sdl(current), sdl(target)
+		return catalog.GenerateMigration(from, to, catalog.Diff(from, to)).SQL()
+	}
+
+	target := reset(oracleProgramsTo)
+	if plan := declarative(target, target); plan != "" {
+		t.Errorf("the synced schema plans against its SDL:\n%s", plan)
+	}
+	for _, name := range []string{"snapshots", "sdl"} {
+		current := reset(oracleProgramsFrom)
+		plan := fromSnapshots(current, target)
+		if name == "sdl" {
+			plan = declarative(current, target)
+		}
+		if _, err := d.Execute(ctx, plan, driver.ExecuteOptions{Transaction: driver.AutoCommit}); err != nil {
+			t.Fatalf("%s: applying the migration: %v\n%s", name, err, plan)
+		}
+		migrated, err := d.SyncDatabase(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if diff := restoreDiff(target, migrated); diff != "" {
+			t.Errorf("%s: migrated database differs from target (-target +migrated):\n%s\nplan:\n%s", name, diff, plan)
+		}
+	}
+
+	source := reset(oracleProgramsFrom)
+	var dump strings.Builder
+	if err := d.Dump(ctx, &dump, source); err != nil {
+		t.Fatal(err)
+	}
+	reset("")
+	for _, stmt := range append(splitLikeMySQLClient(dump.String()), "SET sql_mode = DEFAULT") {
+		if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("restoring the dump: %s: %v", stmt, err)
+		}
+	}
+	restored, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := restoreDiff(source, restored); diff != "" {
+		t.Errorf("restored database differs from source (-source +restored):\n%s", diff)
 	}
 }

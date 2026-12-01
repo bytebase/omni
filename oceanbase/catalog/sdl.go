@@ -63,14 +63,19 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 	c.SetVersion(version)
 	c.session.ExplicitDefaultsForTimestamp = NormalizerFor(version).ExplicitDefaultsForTimestamp
 
-	list, err := obparser.Parse(sql)
+	texts, parsed := sdlTexts(sql)
+	list, err := obparser.Parse(parsed)
 	if err != nil {
 		return nil, err
 	}
-	if list == nil || len(list.Items) == 0 {
-		return c, nil
+	var stmts []nodes.Node
+	if list != nil {
+		stmts = list.Items
 	}
-	stmts := list.Items
+	stmts, textTriggers := mergeSDLTextTriggers(stmts, texts)
+	if len(stmts) == 0 {
+		return c, c.installSDLTexts(texts)
+	}
 
 	// Validate every statement before mutating any catalog state.
 	if err := validateSDL(stmts); err != nil {
@@ -107,9 +112,14 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 		if err := c.processUtility(stmts[idx], sql); err != nil {
 			return c, err
 		}
+		if mode, ok := textTriggers[stmts[idx]]; ok {
+			c.stampTextTrigger(stmts[idx].(*nodes.CreateTriggerStmt), mode)
+		}
 	}
 
-	return c, nil
+	// No parsed statement depends on a routine or event held as text: SDL
+	// loading checks no call a view or trigger makes.
+	return c, c.installSDLTexts(texts)
 }
 
 // ---------------------------------------------------------------------------

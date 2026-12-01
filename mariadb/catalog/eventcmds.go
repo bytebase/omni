@@ -274,6 +274,9 @@ func validateEventSchedule(sched *nodes.EventSchedule) error {
 }
 
 func showCreateEvent(e *Event) string {
+	if e.Definition != "" {
+		return e.Definition
+	}
 	var b strings.Builder
 
 	b.WriteString("CREATE")

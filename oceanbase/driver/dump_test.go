@@ -15,8 +15,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	oceanbaseanalysis "github.com/bytebase/omni/oceanbase/analysis"
 	"github.com/bytebase/omni/oceanbase/catalog"
 	"github.com/bytebase/omni/oceanbase/internal/testcontainer"
 )
@@ -684,5 +686,122 @@ func TestTriggerOrderSDL(t *testing.T) {
 		if again := migrate(dump(migrated), targetSDL); again != "" {
 			t.Errorf("%s: migrated database still plans:\n%s", name, again)
 		}
+	}
+}
+
+// Each statement stands alone: OceanBase answers 4016 to a CREATE FUNCTION sent with a SET.
+const ansiQuotesTables = "CREATE TABLE t (id INT PRIMARY KEY, a INT);\n\n" +
+	"CREATE TABLE t2 (id INT);\n\n"
+
+const ansiQuotesFrom = ansiQuotesTables +
+	"SET sql_mode = 'ANSI_QUOTES';\n\n" +
+	"CREATE FUNCTION f_ansi() RETURNS INT READS SQL DATA RETURN (SELECT COUNT(\"id\") FROM \"t\");\n\n" +
+	"CREATE PROCEDURE p_gone() SELECT \"id\" FROM \"t\";\n\n" +
+	"CREATE PROCEDURE p_switch() SELECT \"id\" FROM \"t\";\n\n" +
+	"CREATE TRIGGER tr_ansi BEFORE INSERT ON t FOR EACH ROW BEGIN INSERT INTO \"t2\"(\"id\") VALUES (NEW.\"id\"); END;\n\n" +
+	"CREATE TRIGGER tr_mode BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = 2;\n\n" +
+	"SET sql_mode = DEFAULT;\n\n" +
+	"CREATE TRIGGER tr_plain BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_ansi SET NEW.a = 1;"
+
+const ansiQuotesTo = ansiQuotesTables +
+	"SET sql_mode = 'ANSI_QUOTES';\n\n" +
+	"CREATE FUNCTION f_ansi() RETURNS INT READS SQL DATA RETURN (SELECT COUNT(\"a\") FROM \"t\");\n\n" +
+	"CREATE PROCEDURE p_new() SELECT \"id\" FROM \"t2\";\n\n" +
+	"CREATE TRIGGER tr_ansi BEFORE INSERT ON t FOR EACH ROW BEGIN INSERT INTO \"t2\"(\"id\") VALUES (NEW.\"id\" + 1); END;\n\n" +
+	"CREATE TRIGGER tr_new AFTER DELETE ON t FOR EACH ROW DELETE FROM \"t2\" WHERE \"id\" = OLD.\"id\";\n\n" +
+	"SET sql_mode = DEFAULT;\n\n" +
+	"CREATE PROCEDURE p_switch() SELECT \"id\" FROM t;\n\n" +
+	"CREATE TRIGGER tr_plain BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_ansi SET NEW.a = 1;\n\n" +
+	"CREATE TRIGGER tr_mode BEFORE UPDATE ON t FOR EACH ROW SET NEW.a = 2;"
+
+// TestANSIQuotesProgramsMigrate migrates a database whose routines and triggers are written
+// under ANSI_QUOTES, by their synced snapshots and declaratively by their SDL, holds the synced
+// schema to plan nothing against its own SDL, and restores it from its dump. Events are left
+// out: OceanBase records an event's sql_mode as its default whatever the session's.
+func TestANSIQuotesProgramsMigrate(t *testing.T) {
+	const dbName = "omni_ansi_quotes_programs"
+	ctx := context.Background()
+	d := openTestDriver(t, dbName)
+	reset := func(script string) *metadatapb.DatabaseSchemaMetadata {
+		t.Helper()
+		for _, stmt := range []string{"SET sql_mode = DEFAULT", "DROP DATABASE " + dbName, "CREATE DATABASE " + dbName, "USE " + dbName} {
+			if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+				t.Fatal(err)
+			}
+		}
+		execCorpus(t, d.db, script)
+		meta, err := d.SyncDatabase(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return meta
+	}
+	sdl := func(meta *metadatapb.DatabaseSchemaMetadata) *catalog.Catalog {
+		t.Helper()
+		text, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := catalog.LoadSDL("CREATE DATABASE " + dbName + ";\nUSE " + dbName + ";\n" + text)
+		if err != nil {
+			t.Fatalf("loading the SDL: %v\n%s", err, text)
+		}
+		return c
+	}
+	fromSnapshots := func(current, target *metadatapb.DatabaseSchemaMetadata) string {
+		t.Helper()
+		plan, err := oceanbaseanalysis.Engine.MetadataMigration(ctx, analysis.MetadataMigrationRequest{
+			From: &analysis.Database{Name: dbName, Metadata: current},
+			To:   &analysis.Database{Name: dbName, Metadata: target},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return plan
+	}
+	declarative := func(current, target *metadatapb.DatabaseSchemaMetadata) string {
+		from, to := sdl(current), sdl(target)
+		return catalog.GenerateMigration(from, to, catalog.Diff(from, to)).SQL()
+	}
+
+	target := reset(ansiQuotesTo)
+	if plan := declarative(target, target); plan != "" {
+		t.Errorf("the synced schema plans against its SDL:\n%s", plan)
+	}
+	for _, name := range []string{"snapshots", "sdl"} {
+		current := reset(ansiQuotesFrom)
+		plan := fromSnapshots(current, target)
+		if name == "sdl" {
+			plan = declarative(current, target)
+		}
+		if _, err := d.Execute(ctx, plan, driver.ExecuteOptions{Transaction: driver.AutoCommit}); err != nil {
+			t.Fatalf("%s: applying the migration: %v\n%s", name, err, plan)
+		}
+		migrated, err := d.SyncDatabase(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if diff := restoreDiff(target, migrated); diff != "" {
+			t.Errorf("%s: migrated database differs from target (-target +migrated):\n%s\nplan:\n%s", name, diff, plan)
+		}
+	}
+
+	source := reset(ansiQuotesFrom)
+	var dump strings.Builder
+	if err := d.Dump(ctx, &dump, source); err != nil {
+		t.Fatal(err)
+	}
+	reset("")
+	for _, stmt := range append(splitLikeMySQLClient(dump.String()), "SET sql_mode = DEFAULT") {
+		if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("restoring the dump: %s: %v", stmt, err)
+		}
+	}
+	restored, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := restoreDiff(source, restored); diff != "" {
+		t.Errorf("restored database differs from source (-source +restored):\n%s", diff)
 	}
 }

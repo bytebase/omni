@@ -154,6 +154,10 @@ func buildCreateTriggerOp(database string, trig, from *Trigger, created map[trig
 	}
 
 	sql := b.String()
+	if textTrigger(trig) || textTrigger(from) {
+		// A body written under an sql_mode that reads as text is created under its own sql_mode.
+		from = trig
+	}
 	if from != nil && from.HasSessionContext {
 		sql = renderWithSessionContext(sql, triggerSessionContext(from), false)
 	}

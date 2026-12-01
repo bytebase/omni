@@ -97,6 +97,9 @@ func eventModifyNeedsRecreate(from, to *Event) bool {
 	if from == nil || to == nil {
 		return false
 	}
+	if from.Definition != "" || to.Definition != "" {
+		return true
+	}
 	return scheduleHasEnds(from.Schedule) && !scheduleHasEnds(to.Schedule)
 }
 
@@ -110,6 +113,13 @@ func scheduleHasEnds(raw string) bool {
 // renderCreateEvent renders a CREATE EVENT statement in SHOW CREATE EVENT clause order, without
 // DEFINER. Defaults (ON COMPLETION NOT PRESERVE, ENABLE) are emitted explicitly.
 func renderCreateEvent(e *Event, noBackslash bool) string {
+	if e.Definition != "" {
+		db := ""
+		if e.Database != nil {
+			db = e.Database.Name
+		}
+		return delimitedText(qualifiedText(e.Definition, db))
+	}
 	var b strings.Builder
 	b.WriteString("CREATE EVENT ")
 	b.WriteString(eventIdent(e))
@@ -130,12 +140,13 @@ func renderAlterEventWithContext(to, from *Event) string {
 }
 
 // frameEventWithContext wraps an event statement in a save/restore of the session context it
-// runs under: the target event's own where it is known, else the old event's.
+// runs under: the target event's own where it is known, else the old event's, unless that one
+// was held as text: its sql_mode reads another grammar.
 func frameEventWithContext(stmtSQL string, to, from *Event) string {
 	switch {
 	case to != nil && to.HasSessionContext:
 		return renderWithSessionContext(stmtSQL, eventSessionContext(to), true)
-	case from != nil && from.HasSessionContext:
+	case from != nil && from.HasSessionContext && from.Definition == "":
 		return renderWithSessionContext(stmtSQL, eventSessionContext(from), true)
 	}
 	return stmtSQL

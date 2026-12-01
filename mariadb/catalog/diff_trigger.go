@@ -112,7 +112,7 @@ func triggersChanged(from, to *Trigger, n *Normalizer) bool {
 	if !strings.EqualFold(from.Table, to.Table) {
 		return true
 	}
-	if from.HasSessionContext && to.HasSessionContext && !sameSQLMode(from.SQLMode, to.SQLMode) {
+	if (from.HasSessionContext && to.HasSessionContext && !sameSQLMode(from.SQLMode, to.SQLMode)) || textTrigger(from) != textTrigger(to) {
 		return true
 	}
 	return canonicalTriggerBody(from.Body, n) != canonicalTriggerBody(to.Body, n)

@@ -1180,7 +1180,7 @@
 | SET collation_connection = utf8mb4_uca1400_ai_ci;
 < ok 0 0
 > exec
-| CREATE FUNCTION `omni_packages_migrate`."fo"(a INT) RETURN int(11)
+| CREATE FUNCTION `omni_packages_migrate`.`fo`(a INT) RETURN int(11)
 | AS BEGIN RETURN a + 1; END;
 < ok 0 0
 > exec
@@ -1305,7 +1305,7 @@
 | SET collation_connection = utf8mb4_uca1400_ai_ci;
 < ok 0 0
 > exec
-| CREATE PACKAGE `omni_packages_migrate`."pkg" AS
+| CREATE PACKAGE `omni_packages_migrate`.`pkg` AS
 |   FUNCTION f1(a INT) RETURN INT;
 |   PROCEDURE p1;
 | END;
@@ -1347,7 +1347,7 @@
 | SET collation_connection = utf8mb4_uca1400_ai_ci;
 < ok 0 0
 > exec
-| CREATE PACKAGE BODY `omni_packages_migrate`."pkg" AS
+| CREATE PACKAGE BODY `omni_packages_migrate`.`pkg` AS
 |   cnt INT := 0;
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
 |   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
@@ -1390,7 +1390,7 @@
 | SET collation_connection = utf8mb4_uca1400_ai_ci;
 < ok 0 0
 > exec
-| CREATE PROCEDURE `omni_packages_migrate`."po"(a INT)
+| CREATE PROCEDURE `omni_packages_migrate`.`po`(a INT)
 | AS n INT := a; BEGIN n := n + 1; END;
 < ok 0 0
 > exec
@@ -2533,7 +2533,7 @@
 | SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT';
 < ok 0 0
 > exec
-| CREATE FUNCTION `omni_packages_migrate`."fo"(a INT) RETURN int(11)
+| CREATE FUNCTION `omni_packages_migrate`.`fo`(a INT) RETURN int(11)
 | AS BEGIN RETURN a + 1; END;
 < ok 0 0
 > exec
@@ -2586,7 +2586,7 @@
 | SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT';
 < ok 0 0
 > exec
-| CREATE PACKAGE `omni_packages_migrate`."pkg" AS
+| CREATE PACKAGE `omni_packages_migrate`.`pkg` AS
 |   FUNCTION f1(a INT) RETURN INT;
 |   PROCEDURE p1;
 | END;
@@ -2604,7 +2604,7 @@
 | SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT';
 < ok 0 0
 > exec
-| CREATE PACKAGE BODY `omni_packages_migrate`."pkg" AS
+| CREATE PACKAGE BODY `omni_packages_migrate`.`pkg` AS
 |   cnt INT := 0;
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
 |   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
@@ -2623,7 +2623,7 @@
 | SET sql_mode = 'PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT';
 < ok 0 0
 > exec
-| CREATE PROCEDURE `omni_packages_migrate`."po"(a INT)
+| CREATE PROCEDURE `omni_packages_migrate`.`po`(a INT)
 | AS n INT := a; BEGIN n := n + 1; END;
 < ok 0 0
 > exec

@@ -403,6 +403,9 @@ func (c *Catalog) installMetadataObject(o *metadataObject) error {
 		}
 		return c.DefineTrigger(metadataTriggerStmt(o.trigger, o.parent))
 	default:
+		if sqlModeReadsAsText(o.event.GetSqlMode()) {
+			return c.defineEventText(c.GetDatabase(c.CurrentDatabase()), o.name, createHeader{}, o.event.GetDefinition(), nil)
+		}
 		stmt, err := parseFirstStatement[*nodes.CreateEventStmt](o.event.GetDefinition())
 		if err != nil {
 			return err

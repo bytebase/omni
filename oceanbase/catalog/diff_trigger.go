@@ -141,6 +141,10 @@ func triggersChanged(from, to *Trigger, n *Normalizer) bool {
 	if !strings.EqualFold(from.Table, to.Table) {
 		return true
 	}
+	// A body written under an sql_mode that reads as text means another thing under another mode.
+	if (textTrigger(from) || textTrigger(to)) && !(textTrigger(from) && textTrigger(to) && sameSQLMode(from.SQLMode, to.SQLMode)) {
+		return true
+	}
 	return canonicalTriggerBody(from.Body, n) != canonicalTriggerBody(to.Body, n)
 }
 

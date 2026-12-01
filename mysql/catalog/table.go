@@ -224,6 +224,9 @@ type Routine struct {
 	// "no context" (bare CREATE).
 	HasSessionContext bool
 	SkipDump          bool
+	// Definition is the CREATE statement of a routine held as text
+	// (text_objects.go), which then has no Params, Returns or Body.
+	Definition string
 }
 
 // RoutineParam represents a parameter of a stored routine.
@@ -299,6 +302,9 @@ type Event struct {
 	// populated from the synced metadata (via ApplySessionContext); it gates the recreate/
 	// ALTER framing so an authored empty sql_mode ('') round-trips.
 	HasSessionContext bool
+	// Definition is the CREATE statement of an event held as text
+	// (text_objects.go), which then has no schedule, status or body.
+	Definition string
 }
 
 // cloneTable returns a deep copy of the table's mutable state.

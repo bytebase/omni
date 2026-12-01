@@ -269,6 +269,9 @@ func (c *Catalog) ShowCreateEvent(database, name string) string {
 }
 
 func showCreateEvent(e *Event) string {
+	if e.Definition != "" {
+		return e.Definition
+	}
 	var b strings.Builder
 
 	b.WriteString("CREATE")

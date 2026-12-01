@@ -1654,7 +1654,8 @@ func writeAdditionalEventsIfSet(out io.Writer, characterSetClient, characterSetR
 // output DatabaseDefinition produces by default, the SDL dump:
 //   - contains only the constructive CREATE statements LoadSDL accepts (no SET
 //     headers, no DELIMITER blocks, no temporary-view scaffolding, no version-gated
-//     /*!50100 PARTITION */ executable comments);
+//     /*!50100 PARTITION */ executable comments), save the SET sql_mode around a
+//     program whose sql_mode reads as text (writeProgramSDL);
 //   - emits objects and intra-table clauses in a stable order (tables and views
 //     sorted by name; secondary indexes, foreign keys, and check constraints sorted
 //     by name) so the same metadata always produces byte-identical SDL;
@@ -1703,7 +1704,7 @@ func getSDLFormat(meta *metadata.DatabaseSchemaMetadata) (string, error) {
 	}
 	slices.SortFunc(functions, func(a, b *metadata.FunctionMetadata) int { return cmp.Compare(a.Name, b.Name) })
 	for _, function := range functions {
-		if err := writeRoutineSDL(&buf, function.Definition); err != nil {
+		if err := writeRoutineSDL(&buf, function.Definition, function.SqlMode); err != nil {
 			return "", err
 		}
 	}
@@ -1717,7 +1718,7 @@ func getSDLFormat(meta *metadata.DatabaseSchemaMetadata) (string, error) {
 	}
 	slices.SortFunc(procedures, func(a, b *metadata.ProcedureMetadata) int { return cmp.Compare(a.Name, b.Name) })
 	for _, procedure := range procedures {
-		if err := writeRoutineSDL(&buf, procedure.Definition); err != nil {
+		if err := writeRoutineSDL(&buf, procedure.Definition, procedure.SqlMode); err != nil {
 			return "", err
 		}
 	}
@@ -1953,15 +1954,23 @@ func rebaseViewBodyDatabaseQualifier(body, dbName, target string) string {
 // do not need DELIMITER wrapping, and omni's routine differ compares the body byte for
 // byte after trimming — reformatting would phantom-diff. A leading DEFINER, if one
 // somehow survives, is stripped to match omni's DEFINER-agnostic routine identity.
-func writeRoutineSDL(buf *strings.Builder, definition string) error {
+func writeRoutineSDL(buf *strings.Builder, definition, sqlMode string) error {
 	def := strings.TrimSpace(stripLeadingDefiner(definition))
 	if def == "" {
 		return nil
 	}
-	if _, err := fmt.Fprintf(buf, "%s;\n\n", def); err != nil {
-		return err
+	return writeProgramSDL(buf, def, sqlMode)
+}
+
+// writeProgramSDL emits a stored program's CREATE. One whose sql_mode reads as
+// text is framed by that sql_mode, which LoadSDL follows, and the default after it.
+func writeProgramSDL(buf *strings.Builder, def, sqlMode string) error {
+	stmt := def + ";\n\n"
+	if sqlModeReadsAsText(sqlMode) {
+		stmt = "SET sql_mode = " + quoteStringLiteral(sqlMode) + ";\n\n" + stmt + "SET sql_mode = DEFAULT;\n\n"
 	}
-	return nil
+	_, err := buf.WriteString(stmt)
+	return err
 }
 
 // writeTriggerSDL constructs a canonical CREATE TRIGGER from the trigger's metadata.
@@ -1975,11 +1984,8 @@ func writeTriggerSDL(buf *strings.Builder, tableName string, trigger *metadata.T
 	if follows != "" {
 		order = " FOLLOWS " + quoteIdent(follows)
 	}
-	if _, err := fmt.Fprintf(buf, "CREATE TRIGGER %s %s %s ON %s FOR EACH ROW%s\n%s;\n\n",
-		quoteIdent(trigger.Name), trigger.Timing, trigger.Event, quoteIdent(tableName), order, strings.TrimSpace(trigger.Body)); err != nil {
-		return err
-	}
-	return nil
+	return writeProgramSDL(buf, fmt.Sprintf("CREATE TRIGGER %s %s %s ON %s FOR EACH ROW%s\n%s",
+		quoteIdent(trigger.Name), trigger.Timing, trigger.Event, quoteIdent(tableName), order, strings.TrimSpace(trigger.Body)), trigger.SqlMode)
 }
 
 // sortTriggersSDL sorts a table's triggers, listed in the order they fire, by their position in
@@ -2018,10 +2024,7 @@ func writeEventSDL(buf *strings.Builder, event *metadata.EventMetadata) error {
 	if def == "" {
 		return nil
 	}
-	if _, err := fmt.Fprintf(buf, "%s;\n\n", def); err != nil {
-		return err
-	}
-	return nil
+	return writeProgramSDL(buf, def, event.SqlMode)
 }
 
 // stripLeadingDefiner removes a leading `CREATE DEFINER=<account> ` clause from a

@@ -165,6 +165,9 @@ func canonicalRoutine(r *Routine, n *Normalizer) string {
 	if r == nil {
 		return ""
 	}
+	if r.Definition != "" {
+		return textRoutineKey(r)
+	}
 	params := make([]string, 0, len(r.Params))
 	for _, p := range r.Params {
 		params = append(params, canonicalRoutineParam(p, n))
@@ -333,6 +336,9 @@ func canonicalRoutineExceptAlterable(r *Routine, n *Normalizer) string {
 	if r == nil {
 		return ""
 	}
+	if r.Definition != "" {
+		return textRoutineKey(r)
+	}
 	params := make([]string, 0, len(r.Params))
 	for _, p := range r.Params {
 		params = append(params, canonicalRoutineParam(p, n))
@@ -348,6 +354,12 @@ func canonicalRoutineExceptAlterable(r *Routine, n *Normalizer) string {
 		"det", strings.ToUpper(det),
 		"body", r.Body,
 	)
+}
+
+// textRoutineKey is the comparison key of a routine held as text: its text and
+// the sql_mode that text is read under.
+func textRoutineKey(r *Routine) string {
+	return encodeKeyFields("isproc", boolKey(r.IsProcedure), "text", r.Definition, "mode", sqlModeSet(r.SQLMode))
 }
 
 // boolKey renders a bool as a stable single-char key fragment.
