@@ -2089,6 +2089,25 @@ func (c *Catalog) cloneIndexConstraintToPartitionTree(parent *Relation, parentId
 	return nil
 }
 
+// clonedIndexName is the name a partition's copy of idx takes before any
+// suffix that keeps it unique: an index nobody named, from its column names.
+//
+// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt
+// pg: src/backend/commands/indexcmds.c — ChooseIndexName
+func (c *Catalog) clonedIndexName(partition *Relation, idx *Index) string {
+	con := c.constraints[idx.ConstraintOID]
+	switch {
+	case idx.IsPrimary:
+		return makePGObjectName(partition.Name, "", "pkey")
+	case con != nil && con.Type == ConstraintExclude:
+		return makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "excl")
+	case con != nil:
+		return makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "key")
+	default:
+		return makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "idx")
+	}
+}
+
 func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relation, idx *Index) *Index {
 	// Map parent attnums to partition attnums by column name.
 	partAttnums := c.mapColumnAttnums(parent, partition, idx.Columns)
@@ -2096,21 +2115,8 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		return nil // column not found in partition (shouldn't happen for valid partition)
 	}
 
-	// The clone is named as an index nobody named, from its column names.
-	// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt
-	// pg: src/backend/commands/indexcmds.c — ChooseIndexName
+	partIdxName := c.clonedIndexName(partition, idx)
 	con := c.constraints[idx.ConstraintOID]
-	var partIdxName string
-	switch {
-	case idx.IsPrimary:
-		partIdxName = makePGObjectName(partition.Name, "", "pkey")
-	case con != nil && con.Type == ConstraintExclude:
-		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "excl")
-	case con != nil:
-		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "key")
-	default:
-		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "idx")
-	}
 	// Ensure uniqueness against schema relation/index/sequence names and
 	// partition constraint names (for constraint indexes that name theirs).
 	nameInUse := func(name string) bool {

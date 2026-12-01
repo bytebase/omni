@@ -3033,3 +3033,22 @@ func TestWalkThroughRenameKeepsStorageParameters(t *testing.T) {
 		}
 	}
 }
+
+func TestWalkThroughResetsAttachedIndexOptions(t *testing.T) {
+	before := New()
+	_, err := before.Exec(`CREATE TABLE p (id int) PARTITION BY RANGE (id);
+		CREATE INDEX p_id ON p (id) WITH (fillfactor = 90);
+		CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);`, nil)
+	require.NoError(t, err)
+	meta := ApplyDiffToMetadata(&metadatapb.DatabaseSchemaMetadata{Name: "db"}, New(), before, Diff(New(), before))
+	after := before.Clone()
+	results, err := after.Exec(`ALTER INDEX p1_id_idx RESET (fillfactor);`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	require.NoError(t, results[0].Error)
+
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	reloaded := New()
+	_, err = reloaded.LoadMetadata(context.Background(), applied, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	require.True(t, Diff(after, reloaded).IsEmpty(), "%+v", Diff(after, reloaded))
+}

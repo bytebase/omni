@@ -1103,7 +1103,11 @@ func (c *Catalog) installAttachedIndex(o *metadataObject) error {
 	}
 	for _, idx := range c.IndexesOf(rel.OID) {
 		if idx.ParentIndexOID == parent.OID {
-			if stmt, err := parseStatement[*nodes.IndexStmt](o.index.GetDefinition()); err == nil {
+			// A snapshot states an index's storage parameters in its
+			// definition, and leaves the definition out when it has none.
+			if o.index.GetDefinition() == "" {
+				idx.Options = nil
+			} else if stmt, err := parseStatement[*nodes.IndexStmt](o.index.GetDefinition()); err == nil {
 				idx.Options = relOptionStrings(stmt.Options)
 			}
 			return c.renameAttachedIndex(schema, idx, o.name)

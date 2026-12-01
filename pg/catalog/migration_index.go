@@ -26,9 +26,10 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						// A new partition copies the indexes its parent has when it is
 						// created, with their storage parameters; one whose parent index
 						// this migration creates after the partition is created here and
-						// attached.
+						// attached. A copy is altered only under the name PostgreSQL
+						// gives it, which the migration does not rename.
 						if idx.ConstraintOID != 0 || !created[idx.ParentIndexOID] {
-							if parent := to.indexes[idx.ParentIndexOID]; parent != nil {
+							if parent := to.indexes[idx.ParentIndexOID]; parent != nil && idx.Name == to.clonedIndexName(relEntry.To, parent) {
 								ops = append(ops, relOptionOps("INDEX", formatIndexTargetName(relEntry.SchemaName, idx), relEntry.SchemaName, idx.Name, 'i', idx.OID, PriorityIndex, inheritedIndexOptions(from, to, parent), idx.Options)...)
 							}
 							continue

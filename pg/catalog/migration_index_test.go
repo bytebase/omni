@@ -337,6 +337,9 @@ func TestMigrationNewPartitionIndexStorageParameters(t *testing.T) {
 		{"the parent's new options", "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 80)) PARTITION BY RANGE (id);" +
 			"CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10)",
 			"ALTER INDEX public.p1_pkey SET (fillfactor='80')"},
+		{"a renamed copy", "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id);" +
+			"CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER INDEX p1_pkey RENAME TO custom_key; ALTER INDEX custom_key SET (fillfactor = 60)",
+			""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			from, err := LoadSQL("CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id)")
@@ -348,7 +351,7 @@ func TestMigrationNewPartitionIndexStorageParameters(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := strings.Join(opsSQL(GenerateMigration(from, to, Diff(from, to))), "\n")
-			if !strings.Contains(got, tt.want) || strings.Contains(got, "ALTER INDEX public.p_pkey") {
+			if tt.want == "" && strings.Contains(got, "ALTER INDEX") || !strings.Contains(got, tt.want) || strings.Contains(got, "ALTER INDEX public.p_pkey") {
 				t.Errorf("migration does not set the new partition's key options alone:\n%s", got)
 			}
 		})
