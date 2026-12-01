@@ -21,8 +21,8 @@
 //
 //	func ExplainFormats() []string
 //
-// the QueryOptions.ExplainFormat names its Explain plans in; none means a
-// caller must not set Explain.
+// the QueryOptions.ExplainFormat names its Explain plans in, the default
+// first; none means a caller must not set Explain.
 //
 // A capability only some engines have, or one that a session rather than the
 // driver answers, is a probe interface in probe.go: a caller that must know it

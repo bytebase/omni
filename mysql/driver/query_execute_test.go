@@ -3,6 +3,8 @@ package driver
 import (
 	"bytes"
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -571,5 +573,31 @@ INSERT INTO sitems VALUES (1, 'a'), (2, 'b'), (3, 'c'), (4, 'd');`, driver.Execu
 				t.Errorf("ExplainJSON after the refused probes = %q, %v", kept, err)
 			}
 		})
+	}
+}
+
+// TestQueryExplainTableDescription: an explain request over EXPLAIN tbl_name
+// runs it as written, and the table description it answers with states no plan
+// format unless the request asked for JSON.
+func TestQueryExplainTableDescription(t *testing.T) {
+	sqlDB := sql.OpenDB(&fakeStatsConnector{
+		traditionalCols: []string{"Field", "Type"},
+		traditionalRows: [][]sqldriver.Value{{"id", "int"}},
+	})
+	defer sqlDB.Close()
+	for format, want := range map[string]string{"": "", "TEXT": "", "JSON": "JSON"} {
+		conn, err := sqlDB.Conn(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		sess := &session{driver: &Driver{db: sqlDB}, conn: conn}
+		results, err := sess.Query(context.Background(), "EXPLAIN items", driver.QueryOptions{Explain: true, ExplainFormat: format})
+		if err != nil || len(results) != 1 || results[0].Err != nil {
+			t.Fatalf("%q: explain = %+v, %v", format, results, err)
+		}
+		if results[0].Plan == nil || *results[0].Plan != (driver.Plan{Format: want}) {
+			t.Errorf("%q: Plan = %+v, want format %q", format, results[0].Plan, want)
+		}
+		_ = conn.Close()
 	}
 }

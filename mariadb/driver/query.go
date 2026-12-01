@@ -112,6 +112,15 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			break
 		}
 	}
+	if opts.Explain {
+		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+		for _, res := range results {
+			// DescribeExplain names no format for a plain EXPLAIN, which
+			// MariaDB answers with its text table.
+			res.Plan = nil
+			res.Plan = driver.ExplainPlan(res, format)
+		}
+	}
 	return results, nil
 }
 

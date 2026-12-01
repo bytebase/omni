@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -65,7 +66,9 @@ type Result struct {
 	Err      error
 	Latency  time.Duration
 	Messages []Message
-	// Plan is set when the result is a query plan.
+	// Plan is set when the result is a query plan. Every result an Explain
+	// request ran without error or truncation is one, except under BigQuery,
+	// whose Explain is a dry run.
 	Plan *Plan
 }
 
@@ -94,6 +97,34 @@ type Plan struct {
 	// Content is the plan where the engine states it beside the rows rather
 	// than in them; empty when the rows are the plan.
 	Content string
+}
+
+// ExplainPlanFormat is the format an Explain request's plans come back in:
+// format when formats, the engine's ExplainFormats, lists it, and otherwise the
+// first of formats, which is the engine's default.
+func ExplainPlanFormat(format string, formats []string) string {
+	for _, f := range formats {
+		if strings.EqualFold(f, format) {
+			return f
+		}
+	}
+	if len(formats) == 0 {
+		return ""
+	}
+	return formats[0]
+}
+
+// ExplainPlan is the Plan of result, which an Explain request returned in
+// format: the plan the driver described from the statement it ran, if any,
+// and none when the statement failed or its rows were cut short.
+func ExplainPlan(result *Result, format string) *Plan {
+	if result.Err != nil || result.Truncated {
+		return nil
+	}
+	if result.Plan != nil {
+		return result.Plan
+	}
+	return &Plan{Format: format}
 }
 
 // Kind says which field of a Value holds it.
