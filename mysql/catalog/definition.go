@@ -1738,7 +1738,7 @@ func getSDLFormat(meta *metadata.DatabaseSchemaMetadata) (string, error) {
 	}
 
 	// Triggers hang off tables (TableMetadata.Triggers); emit them after every table
-	// in deterministic (table, trigger) order.
+	// in deterministic order: by table, then as sortTriggersSDL orders them.
 	for _, table := range tables {
 		triggers := make([]*metadata.TriggerMetadata, 0, len(table.Triggers))
 		for _, trigger := range table.Triggers {
@@ -1747,9 +1747,9 @@ func getSDLFormat(meta *metadata.DatabaseSchemaMetadata) (string, error) {
 			}
 			triggers = append(triggers, trigger)
 		}
-		slices.SortFunc(triggers, func(a, b *metadata.TriggerMetadata) int { return cmp.Compare(a.Name, b.Name) })
+		follows := sortTriggersSDL(triggers)
 		for _, trigger := range triggers {
-			if err := writeTriggerSDL(&buf, table.Name, trigger); err != nil {
+			if err := writeTriggerSDL(&buf, table.Name, trigger, follows[trigger]); err != nil {
 				return "", err
 			}
 		}
@@ -1968,14 +1968,43 @@ func writeRoutineSDL(buf *strings.Builder, definition string) error {
 // MySQL stores only the action statement (TriggerMetadata.Body) plus the timing,
 // event, and owning table, so the CREATE wrapper is rebuilt here exactly as omni's
 // loader expects: `CREATE TRIGGER <name> <timing> <event> ON <table> FOR EACH ROW
-// <body>`. DEFINER is omitted (omni's trigger differ ignores it) and the body is
-// emitted verbatim (compared byte for byte after trimming).
-func writeTriggerSDL(buf *strings.Builder, tableName string, trigger *metadata.TriggerMetadata) error {
-	if _, err := fmt.Fprintf(buf, "CREATE TRIGGER %s %s %s ON %s FOR EACH ROW\n%s;\n\n",
-		quoteIdent(trigger.Name), trigger.Timing, trigger.Event, quoteIdent(tableName), strings.TrimSpace(trigger.Body)); err != nil {
+// [FOLLOWS <follows>] <body>`. DEFINER is omitted (omni's trigger differ ignores it) and
+// the body is emitted verbatim (compared byte for byte after trimming).
+func writeTriggerSDL(buf *strings.Builder, tableName string, trigger *metadata.TriggerMetadata, follows string) error {
+	order := ""
+	if follows != "" {
+		order = " FOLLOWS " + quoteIdent(follows)
+	}
+	if _, err := fmt.Fprintf(buf, "CREATE TRIGGER %s %s %s ON %s FOR EACH ROW%s\n%s;\n\n",
+		quoteIdent(trigger.Name), trigger.Timing, trigger.Event, quoteIdent(tableName), order, strings.TrimSpace(trigger.Body)); err != nil {
 		return err
 	}
 	return nil
+}
+
+// sortTriggersSDL sorts a table's triggers, listed in the order they fire, by their position in
+// their timing and event group, then by name, and returns the trigger each one after the first
+// of its group follows. The SDL names that one with FOLLOWS, so it stays a script the server
+// runs in order.
+func sortTriggersSDL(triggers []*metadata.TriggerMetadata) map[*metadata.TriggerMetadata]string {
+	type group struct{ timing, event string }
+	previous := make(map[group]string)
+	position := make(map[group]int)
+	rank := make(map[*metadata.TriggerMetadata]int, len(triggers))
+	follows := make(map[*metadata.TriggerMetadata]string)
+	for _, trigger := range triggers {
+		g := group{strings.ToUpper(trigger.Timing), strings.ToUpper(trigger.Event)}
+		if name, ok := previous[g]; ok {
+			follows[trigger] = name
+		}
+		previous[g] = trigger.Name
+		rank[trigger] = position[g]
+		position[g]++
+	}
+	slices.SortFunc(triggers, func(a, b *metadata.TriggerMetadata) int {
+		return cmp.Or(cmp.Compare(rank[a], rank[b]), cmp.Compare(a.Name, b.Name))
+	})
+	return follows
 }
 
 // writeEventSDL emits a scheduled event. The synced Definition is the full

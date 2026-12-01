@@ -246,46 +246,67 @@ func triggerOrders(meta *metadatapb.DatabaseSchemaMetadata) []string {
 	return out
 }
 
-func TestTriggerOrderRoundTrip(t *testing.T) {
-	const table = "CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT);\n\n" +
-		"CREATE TABLE u (id INT PRIMARY KEY);\n\n"
-	const dbName = "omni_trigger_order"
-	// Each state names its triggers in creation order; FOLLOWS/PRECEDES puts the
-	// action order out of both name and creation order.
-	from := table +
-		"CREATE TRIGGER tr_a BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;\n\n" +
-		"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW PRECEDES tr_a SET NEW.a = 3;\n\n" +
-		"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_c SET NEW.a = 2;\n\n" +
+const triggerOrderDB = "omni_trigger_order"
+
+const triggerOrderTables = "CREATE TABLE t (id INT PRIMARY KEY, a INT, b INT);\n\n" +
+	"CREATE TABLE u (id INT PRIMARY KEY);\n\n"
+
+// Each state names its triggers in creation order; FOLLOWS/PRECEDES puts the
+// action order out of both name and creation order.
+var triggerOrderFrom = triggerOrderTables +
+	"CREATE TRIGGER tr_a BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;\n\n" +
+	"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW PRECEDES tr_a SET NEW.a = 3;\n\n" +
+	"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr_c SET NEW.a = 2;\n\n" +
+	"CREATE TRIGGER tr_d BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 4;\n\n" +
+	"CREATE TRIGGER up_y AFTER UPDATE ON t FOR EACH ROW SET @y = 1;\n\n" +
+	"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW PRECEDES up_y SET @x = 1;\n\n" +
+	"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;"
+
+var triggerOrderTargets = map[string]string{
+	"reversed": triggerOrderTables +
 		"CREATE TRIGGER tr_d BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 4;\n\n" +
+		"CREATE TRIGGER tr_a BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;\n\n" +
+		"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 2;\n\n" +
+		"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 3;\n\n" +
 		"CREATE TRIGGER up_y AFTER UPDATE ON t FOR EACH ROW SET @y = 1;\n\n" +
-		"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW PRECEDES up_y SET @x = 1;\n\n" +
-		"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;"
-	targets := map[string]string{
-		"reversed": table +
-			"CREATE TRIGGER tr_d BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 4;\n\n" +
-			"CREATE TRIGGER tr_a BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;\n\n" +
-			"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 2;\n\n" +
-			"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 3;\n\n" +
-			"CREATE TRIGGER up_y AFTER UPDATE ON t FOR EACH ROW SET @y = 1;\n\n" +
-			"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW SET @x = 1;\n\n" +
-			"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;",
-		"added-changed-dropped": table +
-			"CREATE TRIGGER new_first BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 0;\n\n" +
-			"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 3;\n\n" +
-			"CREATE TRIGGER new_mid BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 5;\n\n" +
-			"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 22;\n\n" +
-			"CREATE TRIGGER tr_d BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 4;\n\n" +
-			"CREATE TRIGGER zz_tail BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 6;\n\n" +
-			"CREATE TRIGGER aa_tail BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 7;\n\n" +
-			"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW SET @x = 1;\n\n" +
-			"CREATE TRIGGER new_up AFTER UPDATE ON t FOR EACH ROW SET @z = 1;\n\n" +
-			"CREATE TRIGGER del_two BEFORE DELETE ON u FOR EACH ROW SET @e = 1;\n\n" +
-			"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;",
+		"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW SET @x = 1;\n\n" +
+		"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;",
+	"added-changed-dropped": triggerOrderTables +
+		"CREATE TRIGGER new_first BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 0;\n\n" +
+		"CREATE TRIGGER tr_c BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 3;\n\n" +
+		"CREATE TRIGGER new_mid BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 5;\n\n" +
+		"CREATE TRIGGER tr_b BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 22;\n\n" +
+		"CREATE TRIGGER tr_d BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 4;\n\n" +
+		"CREATE TRIGGER zz_tail BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 6;\n\n" +
+		"CREATE TRIGGER aa_tail BEFORE INSERT ON t FOR EACH ROW SET NEW.b = 7;\n\n" +
+		"CREATE TRIGGER up_x AFTER UPDATE ON t FOR EACH ROW SET @x = 1;\n\n" +
+		"CREATE TRIGGER new_up AFTER UPDATE ON t FOR EACH ROW SET @z = 1;\n\n" +
+		"CREATE TRIGGER del_two BEFORE DELETE ON u FOR EACH ROW SET @e = 1;\n\n" +
+		"CREATE TRIGGER del_one BEFORE DELETE ON u FOR EACH ROW SET @d = 1;",
+}
+
+// resetTriggerOrder recreates the test database from script and syncs it.
+func resetTriggerOrder(t *testing.T, d *Driver, script string) *metadatapb.DatabaseSchemaMetadata {
+	t.Helper()
+	ctx := context.Background()
+	for _, stmt := range []string{"DROP DATABASE " + triggerOrderDB, "CREATE DATABASE " + triggerOrderDB, "USE " + triggerOrderDB} {
+		if _, err := d.db.ExecContext(ctx, stmt); err != nil {
+			t.Fatal(err)
+		}
 	}
+	execCorpus(t, d.db, script)
+	meta, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return meta
+}
+
+func TestTriggerOrderRoundTrip(t *testing.T) {
 	for _, role := range []string{testcontainer.MariaDB1011, "default"} {
 		t.Run(role, func(t *testing.T) {
 			ctx := context.Background()
-			source, restored, err := dumpAndRestore(t, role, dbName, from)
+			source, restored, err := dumpAndRestore(t, role, triggerOrderDB, triggerOrderFrom)
 			if err != nil {
 				t.Fatalf("restoring dump on %s: %v", role, err)
 			}
@@ -300,29 +321,15 @@ func TestTriggerOrderRoundTrip(t *testing.T) {
 				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
 			}
 
-			d := &Driver{db: testcontainer.OpenWith(t, testcontainer.Options{Role: role, Database: dbName, MultiStatements: true}), databaseName: dbName}
-			reset := func(script string) *metadatapb.DatabaseSchemaMetadata {
-				t.Helper()
-				for _, stmt := range []string{"DROP DATABASE " + dbName, "CREATE DATABASE " + dbName, "USE " + dbName} {
-					if _, err := d.db.ExecContext(ctx, stmt); err != nil {
-						t.Fatal(err)
-					}
-				}
-				execCorpus(t, d.db, script)
-				meta, err := d.SyncDatabase(ctx)
-				if err != nil {
-					t.Fatal(err)
-				}
-				return meta
-			}
-			for _, name := range slices.Sorted(maps.Keys(targets)) {
-				target := reset(targets[name])
-				current := reset(from)
+			d := &Driver{db: testcontainer.OpenWith(t, testcontainer.Options{Role: role, Database: triggerOrderDB, MultiStatements: true}), databaseName: triggerOrderDB}
+			for _, name := range slices.Sorted(maps.Keys(triggerOrderTargets)) {
+				target := resetTriggerOrder(t, d, triggerOrderTargets[name])
+				current := resetTriggerOrder(t, d, triggerOrderFrom)
 				fromCat, toCat := catalog.New(), catalog.New()
-				if _, err := fromCat.LoadMetadataInto(ctx, current, dbName); err != nil {
+				if _, err := fromCat.LoadMetadataInto(ctx, current, triggerOrderDB); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := toCat.LoadMetadataInto(ctx, target, dbName); err != nil {
+				if _, err := toCat.LoadMetadataInto(ctx, target, triggerOrderDB); err != nil {
 					t.Fatal(err)
 				}
 				plan := catalog.GenerateMigration(fromCat, toCat, catalog.Diff(fromCat, toCat))
@@ -440,6 +447,76 @@ func TestSystemVersioningAndPeriodsRoundTrip(t *testing.T) {
 			}
 			if diff := restoreDiff(source, migrated); diff != "" {
 				t.Errorf("migrated database differs from target (-target +migrated):\n%s\nplan:\n%s", diff, plan.SQL())
+			}
+		})
+	}
+}
+
+// TestTriggerOrderSDL rolls each target out declaratively: the SDL dump of the current schema
+// against the target's SDL files, concatenated in path order, diffed by the catalog. An unchanged
+// schema plans nothing, and the plan leaves the server's triggers in the target's order.
+func TestTriggerOrderSDL(t *testing.T) {
+	for _, role := range []string{testcontainer.MariaDB1011, "default"} {
+		t.Run(role, func(t *testing.T) {
+			ctx := context.Background()
+			d := &Driver{db: testcontainer.OpenWith(t, testcontainer.Options{Role: role, MultiStatements: true}), databaseName: triggerOrderDB}
+			if _, err := d.db.ExecContext(ctx, "CREATE DATABASE IF NOT EXISTS "+triggerOrderDB); err != nil {
+				t.Fatal(err)
+			}
+			dump := func(meta *metadatapb.DatabaseSchemaMetadata) string {
+				t.Helper()
+				text, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return text
+			}
+			files := func(meta *metadatapb.DatabaseSchemaMetadata) string {
+				t.Helper()
+				defs, err := catalog.MultiFileDefinition(meta)
+				if err != nil {
+					t.Fatal(err)
+				}
+				slices.SortFunc(defs, func(a, b catalog.DefinitionFile) int { return strings.Compare(a.Name, b.Name) })
+				var contents []string
+				for _, def := range defs {
+					contents = append(contents, def.Content)
+				}
+				return strings.Join(contents, "\n")
+			}
+			migrate := func(source, target string) string {
+				t.Helper()
+				load := func(sdl string) *catalog.Catalog {
+					c, err := catalog.LoadSDL("CREATE DATABASE " + triggerOrderDB + ";\nUSE " + triggerOrderDB + ";\n" + sdl)
+					if err != nil {
+						t.Fatal(err)
+					}
+					return c
+				}
+				from, to := load(source), load(target)
+				return catalog.GenerateMigration(from, to, catalog.Diff(from, to)).SQL()
+			}
+			for _, name := range slices.Sorted(maps.Keys(triggerOrderTargets)) {
+				target := resetTriggerOrder(t, d, triggerOrderTargets[name])
+				targetSDL := files(target)
+				current := resetTriggerOrder(t, d, triggerOrderFrom)
+				if plan := migrate(dump(current), files(current)); plan != "" {
+					t.Errorf("%s: unchanged schema planned:\n%s", name, plan)
+				}
+				plan := migrate(dump(current), targetSDL)
+				if _, err := d.Execute(ctx, plan, driver.ExecuteOptions{Transaction: driver.AutoCommit}); err != nil {
+					t.Fatalf("%s: applying the migration: %v\n%s", name, err, plan)
+				}
+				migrated, err := d.SyncDatabase(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if diff := restoreDiff(target, migrated); diff != "" {
+					t.Errorf("%s: migrated database differs from target (-target +migrated):\n%s\nplan:\n%s", name, diff, plan)
+				}
+				if again := migrate(dump(migrated), targetSDL); again != "" {
+					t.Errorf("%s: migrated database still plans:\n%s", name, again)
+				}
 			}
 		})
 	}

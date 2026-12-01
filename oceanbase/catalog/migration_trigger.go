@@ -38,17 +38,20 @@ import (
 // apply-correctness holds by construction.
 //
 // implemented by omni:triggers breadth node
-func generateTriggerDDL(from, to *Catalog, diff *SchemaDiff, _ *Normalizer) []MigrationOp {
+func generateTriggerDDL(_, to *Catalog, diff *SchemaDiff, _ *Normalizer) []MigrationOp {
 	var ops []MigrationOp
 
-	var created map[triggerKey]bool
-	if triggerOrderSynced(from, to) {
-		created = make(map[triggerKey]bool)
-		for _, te := range diff.Triggers {
-			if te.To != nil {
-				created[triggerKey{db: te.Database, name: te.Name}] = true
-			}
+	created := make(map[triggerKey]bool)
+	for _, te := range diff.Triggers {
+		if te.To != nil {
+			created[triggerKey{db: te.Database, name: te.Name}] = true
 		}
+	}
+	placed := func(trig *Trigger) map[triggerKey]bool {
+		if triggerOrderStated(to, trig) {
+			return created
+		}
+		return nil
 	}
 
 	for i := range diff.Triggers {
@@ -60,7 +63,7 @@ func generateTriggerDDL(from, to *Catalog, diff *SchemaDiff, _ *Normalizer) []Mi
 			}
 			// A brand-new trigger emits a BARE CREATE (→ server-default session): no original
 			// context to preserve (nil framing source).
-			ops = append(ops, buildCreateTriggerOp(te.Database, te.To, nil, created))
+			ops = append(ops, buildCreateTriggerOp(te.Database, te.To, nil, placed(te.To)))
 		case DiffDrop:
 			if te.From == nil || dropTriggerSuppressed(to, te.From) {
 				continue
@@ -81,7 +84,7 @@ func generateTriggerDDL(from, to *Catalog, diff *SchemaDiff, _ *Normalizer) []Mi
 				// The recreate runs under the OLD trigger's session context (te.From), so a
 				// trigger authored under a non-default sql_mode/charset/collation is re-created
 				// identically.
-				ops = append(ops, buildCreateTriggerOp(te.Database, te.To, te.From, created))
+				ops = append(ops, buildCreateTriggerOp(te.Database, te.To, te.From, placed(te.To)))
 			}
 		}
 	}
