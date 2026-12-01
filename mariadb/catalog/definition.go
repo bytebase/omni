@@ -1833,21 +1833,23 @@ func writeRoutineSDL(buf *strings.Builder, definition, sqlMode string) error {
 	return writeStoredProgramSDL(buf, definition, sqlMode)
 }
 
-// writeStoredProgramSDL emits a stored program's CREATE, framed by sqlMode and
-// the default after it unless sqlMode is empty.
+// writeStoredProgramSDL emits a stored program's CREATE, unless sqlMode is
+// empty framed by that sql_mode and the default after it, and delimited by
+// delimitedText where the mode reads as text.
 func writeStoredProgramSDL(buf *strings.Builder, definition, sqlMode string) error {
 	def := strings.TrimSpace(stripLeadingDefiner(definition))
 	if def == "" {
 		return nil
 	}
-	format := "%s;\n\n"
+	stmt := def + ";\n\n"
+	if sqlModeReadsAsText(sqlMode) {
+		stmt = delimitedText(def) + "\n"
+	}
 	if sqlMode != "" {
-		format = "SET sql_mode = " + quoteStringLiteral(sqlMode) + ";\n\n%s;\n\nSET sql_mode = DEFAULT;\n\n"
+		stmt = "SET sql_mode = " + quoteStringLiteral(sqlMode) + ";\n\n" + stmt + "SET sql_mode = DEFAULT;\n\n"
 	}
-	if _, err := fmt.Fprintf(buf, format, def); err != nil {
-		return err
-	}
-	return nil
+	_, err := buf.WriteString(stmt)
+	return err
 }
 
 // writePackageSDL emits a package's specification and then its body, each

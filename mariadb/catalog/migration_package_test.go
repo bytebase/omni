@@ -22,7 +22,7 @@ func TestGeneratePackageDDL(t *testing.T) {
 		{
 			"framed by its sql_mode", "",
 			"SET sql_mode = ORACLE;\nCREATE PACKAGE \"p\" AS PROCEDURE q; END;\n",
-			"SET @saved_sql_mode = @@sql_mode;\nSET sql_mode = 'ORACLE';\nCREATE PACKAGE \"p\" AS PROCEDURE q; END;\nSET sql_mode = @saved_sql_mode;\n",
+			"SET @saved_sql_mode = @@sql_mode;\nSET sql_mode = 'ORACLE';\nDELIMITER ;;\nCREATE PACKAGE \"p\" AS PROCEDURE q; END;;\nDELIMITER ;\n;\nSET sql_mode = @saved_sql_mode;\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

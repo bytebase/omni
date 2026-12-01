@@ -32,6 +32,9 @@ func generatePackageDDL(diff *SchemaDiff) []MigrationOp {
 				return
 			}
 			sql := part.Definition
+			if part.HasSessionContext && sqlModeReadsAsText(part.SQLMode) {
+				sql = delimitedText(sql)
+			}
 			if part.HasSessionContext {
 				sql = renderWithSessionContext(sql, SessionContext{
 					SQLMode:             part.SQLMode,

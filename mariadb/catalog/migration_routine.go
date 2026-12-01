@@ -80,7 +80,7 @@ func createRoutineOp(e *RoutineDiffEntry, r, from *Routine, _ *Normalizer) Migra
 	sql := renderCreateRoutine(e.Database, r, ctx.HasSessionContext && noBackslashEscapes(ctx.SQLMode))
 	if r.Definition != "" {
 		// A routine held as text creates itself in the database the migration runs in.
-		sql = r.Definition
+		sql = delimitedText(r.Definition)
 	}
 	if ctx.HasSessionContext {
 		sql = renderWithSessionContext(sql, routineSessionContext(ctx), false)

@@ -520,7 +520,7 @@ func TestPackagesMigrate(t *testing.T) {
 		"CREATE PACKAGE native FUNCTION f(a INT) RETURNS INT;\nEND;"
 	const to = "SET sql_mode = ORACLE;\n\n" +
 		"CREATE FUNCTION fo(a INT) RETURN INT AS BEGIN RETURN a + 1; END;\n\n" +
-		"CREATE PROCEDURE po(a INT) AS BEGIN NULL; END;\n\n" +
+		"CREATE PROCEDURE po(a INT) AS n INT := a; BEGIN n := n + 1; END;\n\n" +
 		"CREATE PACKAGE pkg AS\n  FUNCTION f1(a INT) RETURN INT;\n  PROCEDURE p1;\nEND;\n\n" +
 		"CREATE PACKAGE BODY pkg AS\n  cnt INT := 0;\n  FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;\n" +
 		"  PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;\nEND;\n\n" +

@@ -33,6 +33,7 @@ func TestLoadSDLHoldsPackagesAndOracleRoutinesAsText(t *testing.T) {
 	const sdl = dbDDL + "CREATE TABLE t (a INT);\n" +
 		"SET sql_mode = '" + oracleMode + "';\n" +
 		"CREATE FUNCTION \"fo\"(a INT) RETURN int(11)\nAS BEGIN RETURN a + 1; END;\n" +
+		"DELIMITER ;;\nCREATE FUNCTION \"fv\"() RETURN int(11)\nAS n INT := 1; BEGIN RETURN n; END;;\nDELIMITER ;\n" +
 		"CREATE PACKAGE \"pkg\" AS\n  FUNCTION f1(a INT) RETURN INT;\nEND;\n" +
 		"CREATE PACKAGE BODY \"pkg\" AS\n  FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a; END;\nEND;\n" +
 		"SET sql_mode = DEFAULT;\n" +
@@ -62,6 +63,8 @@ func TestLoadSDLHoldsPackagesAndOracleRoutinesAsText(t *testing.T) {
 		Functions: []*metadata.FunctionMetadata{
 			{Name: "fo", Definition: "CREATE FUNCTION \"fo\"(a INT) RETURN int(11)\nAS BEGIN RETURN a + 1; END", SqlMode: oracleMode},
 			{Name: "fd", Definition: "CREATE FUNCTION `fd`(a INT) RETURNS int(11)\nRETURN a"},
+			// ORACLE declares before BEGIN, each declaration ending in ';'.
+			{Name: "fv", Definition: "CREATE FUNCTION \"fv\"() RETURN int(11)\nAS n INT := 1; BEGIN RETURN n; END", SqlMode: oracleMode},
 		},
 		Packages: []*metadata.PackageMetadata{
 			{Name: "pkg", Definition: "CREATE PACKAGE \"pkg\" AS\n  FUNCTION f1(a INT) RETURN INT;\nEND", SqlMode: oracleMode, Body: &metadata.PackageBodyMetadata{

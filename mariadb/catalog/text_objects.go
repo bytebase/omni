@@ -58,6 +58,14 @@ func textDefinition(definition string) string {
 	return strings.TrimSuffix(strings.TrimSpace(stripLeadingDefiner(def)), ";")
 }
 
+// delimitedText wraps the CREATE of a routine held as text in DELIMITER ;;, so
+// that a splitter keeps with it the declarations ORACLE writes before BEGIN,
+// each ending in ';'. It ends in "DELIMITER ;" and a newline, so a ';' written
+// after it ends an empty statement.
+func delimitedText(definition string) string {
+	return "DELIMITER ;;\n" + definition + ";;\nDELIMITER ;\n"
+}
+
 // defineRoutineText installs a function or procedure held as text.
 func (c *Catalog) defineRoutineText(db *Database, name string, isProcedure bool, h createHeader, definition string, ctx *SessionContext) error {
 	routines := db.Functions
