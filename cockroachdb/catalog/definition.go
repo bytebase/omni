@@ -365,6 +365,14 @@ func orderRenames(renames [][2]string, taken func(string) bool) [][2]string {
 	return ordered
 }
 
+// created records a relation written, whose name an identity's sequence
+// written later cannot take.
+func (r renderer) created(schema, name string) {
+	if r.sequences != nil {
+		r.sequences[schema+"\x00"+name] = true
+	}
+}
+
 // createdSequenceName is the name CREATE TABLE gives the sequence of an
 // identity column: <table>_<column>_seq, numbered past a name a sequence that
 // exists holds.
@@ -665,7 +673,7 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 // writeTable writes CREATE TABLE with its primary key and checks, the table's
 // comments, and its secondary indexes.
 func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadatapb.TableMetadata) {
-	r.sequences[schema+"\x00"+table.Name] = true
+	r.created(schema, table.Name)
 	columns, primary, checks := tableShape(table)
 	r.writeCreateTable(buf, schema, table, columns, primary, checks)
 	writeStorageParams(buf, table)
@@ -901,10 +909,12 @@ func quoteList(names []string) string {
 }
 
 func (r renderer) writeView(buf *strings.Builder, schema string, view *metadatapb.ViewMetadata) {
+	r.created(schema, view.Name)
 	fmt.Fprintf(buf, "CREATE VIEW %s.%s%s AS \n%s;\n\n", quoteIdent(schema), quoteIdent(view.Name), columnList(view.Columns), r.query(view.Definition))
 }
 
 func (r renderer) writeMaterializedView(buf *strings.Builder, schema string, view *metadatapb.MaterializedViewMetadata) {
+	r.created(schema, view.Name)
 	// Not WITH NO DATA: CockroachDB indexes only a populated materialized view.
 	fmt.Fprintf(buf, "CREATE MATERIALIZED VIEW %s.%s%s AS \n%s;\n\n", quoteIdent(schema), quoteIdent(view.Name), columnList(view.Columns), r.query(view.Definition))
 	r.writeIndexes(buf, schema, view.Name, materializedViewIndexes(view))

@@ -604,6 +604,19 @@ func TestMetadataMigrationIdentitySequenceNames(t *testing.T) {
 	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_a_seq" RENAME TO "public"."t_b_seq"`)
 	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_b_seq1" RENAME TO "public"."custom"`)
 
+	// A view the migration drops and creates again, calling an identity's
+	// sequence a standalone one replaces, goes before the identity's table.
+	viewOn := []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT nextval('public.a_id_seq'::REGCLASS) AS n"}}
+	migration, err = catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("a")}, Views: viewOn, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "a")}}),
+		db(&metadata.SchemaMetadata{Views: viewOn, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	order = []string{`DROP VIEW "public"."v"`, `DROP TABLE "public"."a"`, `CREATE SEQUENCE "public"."a_id_seq"`, `CREATE VIEW "public"."v"`}
+	for i := 1; i < len(order); i++ {
+		require.Less(t, strings.Index(migration, order[i-1]), strings.Index(migration, order[i]), migration)
+	}
+
 	// A table the migration drops frees its name first.
 	migration, err = catalog.MetadataMigration(
 		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{notNull("id")}}, {Name: "t_id_seq", Columns: []*metadata.ColumnMetadata{notNull("x")}}}}),
@@ -667,4 +680,24 @@ func TestMetadataMigrationFamilyOfLateKeyColumn(t *testing.T) {
 	migration, err := catalog.MetadataMigration(table("a", "a"), table("b", "id"), catalog.MetadataMigrationOptions{})
 	require.NoError(t, err)
 	require.Contains(t, migration, `ADD COLUMN "b" bigint NOT NULL FAMILY "f2"`)
+}
+
+// TestDefinitionRenamesIdentitySequencesPastViews names an identity's sequence
+// past a view written before its table.
+func TestDefinitionRenamesIdentitySequencesPastViews(t *testing.T) {
+	sequence := func(name, table string) *metadata.SequenceMetadata {
+		return &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: table, OwnerColumn: "id"}
+	}
+	identity := func(name string, columns ...*metadata.ColumnMetadata) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: name, Columns: append([]*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}, columns...)}
+	}
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables:    []*metadata.TableMetadata{identity("z"), identity("t", &metadata.ColumnMetadata{Name: "v", Type: "bigint", Nullable: true, Default: "nextval('public.z_id_seq'::REGCLASS)"})},
+		Views:     []*metadata.ViewMetadata{{Name: "t_id_seq", Definition: "SELECT 1 AS n"}},
+		Sequences: []*metadata.SequenceMetadata{sequence("z_id_seq", "z"), sequence("numbers", "t")},
+	}}}
+	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(def, `CREATE VIEW "public"."t_id_seq"`), strings.Index(def, `CREATE TABLE "public"."t"`), def)
+	require.Contains(t, def, `ALTER SEQUENCE "public"."t_id_seq1" RENAME TO "public"."numbers";`)
 }
