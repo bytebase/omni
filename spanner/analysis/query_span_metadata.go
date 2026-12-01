@@ -218,6 +218,7 @@ func (q *querySpanResolver) addTableResources(out ColumnSet, span *QuerySpan, vi
 	for _, t := range refs {
 		r := ColumnResource{Database: q.resourceDatabase(t.Database), Schema: t.Schema, Table: t.Table}
 		if !t.IsSystem {
+			r.Schema = q.schemaName(t.Schema)
 			if canonical, view := q.spannerRelation(t.Schema, t.Table); canonical != "" {
 				r.Table = canonical
 				if view != nil && !views[r] {
@@ -297,15 +298,15 @@ func (q *querySpanResolver) expandTablesToColumns(span *QuerySpan) (ColumnSet, *
 				firstNotFound = notFound
 			}
 			// Keep the table-level resource for the missing object.
-			set[ColumnResource{Database: db, Schema: t.Schema, Table: t.Table}] = true
+			set[ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: t.Table}] = true
 			continue
 		}
 		if len(columns) == 0 {
-			set[ColumnResource{Database: db, Schema: t.Schema, Table: canonicalTable}] = true
+			set[ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: canonicalTable}] = true
 			continue
 		}
 		for _, col := range columns {
-			set[ColumnResource{Database: db, Schema: t.Schema, Table: canonicalTable, Column: col}] = true
+			set[ColumnResource{Database: db, Schema: q.schemaName(t.Schema), Table: canonicalTable, Column: col}] = true
 		}
 	}
 	return set, firstNotFound, nil
@@ -545,7 +546,7 @@ func (q *querySpanResolver) expandBaseTableColumns(rel ColumnRef, plain bool, ex
 		if containsFold(except, col) {
 			continue
 		}
-		res := ColumnResource{Database: db, Schema: rel.Schema, Table: canonicalTable, Column: col}
+		res := ColumnResource{Database: db, Schema: q.schemaName(rel.Schema), Table: canonicalTable, Column: col}
 		out = append(out, ResolvedQuerySpanResult{
 			Name:          col,
 			SourceColumns: ColumnSet{res: true},
@@ -767,7 +768,7 @@ type namedColumns struct {
 // tableColumns returns the metadata-canonical table name and the column names of
 // the given table or view, per the dialect metadata model:
 //   - spanner (SchemaScopedMetadata): the schema named by the reference
-//     (case-SENSITIVE; "" is the default schema) within the default database;
+//     (case-insensitive; "" is the default schema) within the default database;
 //   - bigquery: the written dataset resolved as the DATABASE (default fill-in)
 //     with its single unnamed schema.
 //
@@ -870,13 +871,36 @@ func (q *querySpanResolver) getDatabaseMetadata(database string) (*metadata.Data
 	}
 }
 
+// findSchema matches name case-insensitively, as Spanner resolves schema
+// names, preferring an exact match.
 func findSchema(meta *metadata.DatabaseSchemaMetadata, name string) *metadata.SchemaMetadata {
+	var folded *metadata.SchemaMetadata
 	for _, schema := range meta.GetSchemas() {
 		if schema.GetName() == name {
 			return schema
 		}
+		if folded == nil && strings.EqualFold(schema.GetName(), name) {
+			folded = schema
+		}
 	}
-	return nil
+	return folded
+}
+
+// schemaName returns the metadata spelling of a written schema name, so a
+// resource names its schema as Bytebase's metadata does; the written name when
+// the metadata lacks it.
+func (q *querySpanResolver) schemaName(schema string) string {
+	if !q.opts.SchemaScopedMetadata {
+		return schema
+	}
+	dbMetadata, err := q.getDatabaseMetadata(q.opts.DefaultDatabase)
+	if err != nil {
+		return schema
+	}
+	if meta := findSchema(dbMetadata, schema); meta != nil {
+		return meta.GetName()
+	}
+	return schema
 }
 
 func findTable(schema *metadata.SchemaMetadata, name string) *metadata.TableMetadata {

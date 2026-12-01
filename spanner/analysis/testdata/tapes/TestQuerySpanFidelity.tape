@@ -647,6 +647,30 @@
 | {"columns":["name"],"tables":["Customers"]}
 > query
 | -- omni:span-query
+| SELECT Region, goal FROM SALES.targets
+< result
+< column "verdict" "JSON"
+< row
+: string
+| {"columns":["Region","goal"],"tables":["sales.Targets"]}
+> query
+| -- omni:span-query
+| SELECT t.Goal FROM Sales.Targets AS t
+< result
+< column "verdict" "JSON"
+< row
+: string
+| {"columns":["Goal"],"tables":["sales.Targets"]}
+> query
+| -- omni:span-query
+| SELECT * FROM SALES.RegionGoals
+< result
+< column "verdict" "JSON"
+< row
+: string
+| {"columns":["Region","Goal"],"tables":["Customers","sales.Targets","sales.RegionGoals"]}
+> query
+| -- omni:span-query
 | SELECT Orders.Name FROM Customers AS Orders
 < result
 < column "verdict" "JSON"

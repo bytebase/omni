@@ -234,6 +234,15 @@ Customers	Customers	engine	shop	default	tables	SELECT `customers`.`name` FROM `c
 name	name	engine	shop	default	results	SELECT customers.name FROM customers
 Customers.Name	~	engine	shop	default	lineage	SELECT customers.name FROM customers
 Customers	Customers	engine	shop	default	tables	SELECT customers.name FROM customers
+Region, goal	Region, goal	engine	shop	default	results	SELECT Region, goal FROM SALES.targets
+sales.Targets.Region | sales.Targets.Goal	~ | ~	engine	shop	default	lineage	SELECT Region, goal FROM SALES.targets
+sales.Targets	sales.Targets	engine	shop	default	tables	SELECT Region, goal FROM SALES.targets
+Goal	Goal	engine	shop	default	results	SELECT t.Goal FROM Sales.Targets AS t
+sales.Targets.Goal	~	engine	shop	default	lineage	SELECT t.Goal FROM Sales.Targets AS t
+sales.Targets	sales.Targets	engine	shop	default	tables	SELECT t.Goal FROM Sales.Targets AS t
+Region, Goal	Region, Goal	engine	shop	default	results	SELECT * FROM SALES.RegionGoals
+sales.RegionGoals.Region | sales.RegionGoals.Goal	~ | ~	engine	shop	default	lineage	SELECT * FROM SALES.RegionGoals
+Customers, sales.RegionGoals, sales.Targets	Customers, sales.RegionGoals, sales.Targets	engine	shop	default	tables	SELECT * FROM SALES.RegionGoals
 Name	Name	engine	shop	default	results	SELECT Orders.Name FROM Customers AS Orders
 Customers.Name	~	engine	shop	default	lineage	SELECT Orders.Name FROM Customers AS Orders
 Customers	Customers	engine	shop	default	tables	SELECT Orders.Name FROM Customers AS Orders
