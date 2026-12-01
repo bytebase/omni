@@ -481,8 +481,10 @@ func (d *differ) diffSequences() {
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
 			if isIdentitySequence(schema, sequence) {
-				// It goes with its column or table, after what calls it lets go.
-				if findSequence(d.to.byName[schema.Name], sequence.Name) == nil {
+				// It goes with its column or table, after what calls it lets
+				// go, unless the target keeps an identity's sequence of its
+				// name.
+				if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || !isIdentitySequence(d.to.byName[schema.Name], target) {
 					d.droppedSequences[schema.Name+"."+sequence.Name] = true
 				}
 				continue
@@ -1120,8 +1122,9 @@ func identitySequence(side *snapshot, schema, table string, column *metadatapb.C
 	return nil
 }
 
-// renameKeptIdentities renames kept identities' sequences, before the
-// defaults that call them, in an order where none takes a name another holds.
+// renameKeptIdentities renames kept identities' sequences, once the dropped
+// sequences are gone and before a new sequence or a default takes a name, in
+// an order where none takes a name another holds.
 func (d *differ) renameKeptIdentities() {
 	for _, schema := range slices.Sorted(maps.Keys(d.keptRenames)) {
 		taken := func(name string) bool {
@@ -1129,7 +1132,7 @@ func (d *differ) renameKeptIdentities() {
 				d.from.table(schema, name) != nil || d.to.table(schema, name) != nil
 		}
 		for _, rename := range orderRenames(d.keptRenames[schema], taken) {
-			d.add(phaseCreateSequences, MigrationOp{Type: OpAlterSequence, SchemaName: schema, ObjectName: rename[1],
+			d.add(phaseDropSequences, MigrationOp{Type: OpAlterSequence, SchemaName: schema, ObjectName: rename[1],
 				SQL: fmt.Sprintf("ALTER SEQUENCE %s.%s RENAME TO %s.%s", quoteIdent(schema), quoteIdent(rename[0]), quoteIdent(schema), quoteIdent(rename[1]))})
 		}
 	}
@@ -1776,6 +1779,16 @@ func (d *differ) createObjects() {
 		for _, table := range schema.Tables {
 			if d.from.table(schema.Name, table.Name) != nil {
 				r.sequences[schema.Name+"\x00"+table.Name] = true
+			}
+		}
+		for _, view := range schema.Views {
+			if findView(d.from.byName[schema.Name], view.Name) != nil && !d.rebuilt[getObjectID(schema.Name, view.Name)] {
+				r.sequences[schema.Name+"\x00"+view.Name] = true
+			}
+		}
+		for _, view := range schema.MaterializedViews {
+			if findMaterializedView(d.from.byName[schema.Name], view.Name) != nil && !d.rebuilt[getObjectID(schema.Name, view.Name)] {
+				r.sequences[schema.Name+"\x00"+view.Name] = true
 			}
 		}
 		for _, sequence := range schema.Sequences {

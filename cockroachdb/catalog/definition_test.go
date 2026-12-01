@@ -513,3 +513,52 @@ ALTER SEQUENCE "public"."t_a_seq" RENAME TO "public"."t_b_seq"`, migration)
 	require.NoError(t, err)
 	require.Empty(t, same)
 }
+
+// TestMetadataMigrationIdentitySequenceNames covers what shares a name with
+// an identity's sequence across a migration: a kept view the new sequence
+// numbers past, a standalone sequence that replaces a dropped identity's under
+// its name, and one that takes the name a kept identity's sequence frees.
+func TestMetadataMigrationIdentitySequenceNames(t *testing.T) {
+	sequence := func(name, owner string) *metadata.SequenceMetadata {
+		s := &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807"}
+		if owner != "" {
+			s.OwnerTable, s.OwnerColumn = owner, "id"
+		}
+		return s
+	}
+	identity := func(name string, columns ...*metadata.ColumnMetadata) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: name, Columns: append([]*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}, columns...)}
+	}
+	plain := func(name, def string) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: name, Columns: []*metadata.ColumnMetadata{{Name: "v", Type: "bigint", Nullable: true, Default: def}}}
+	}
+	db := func(schema *metadata.SchemaMetadata) *metadata.DatabaseSchemaMetadata {
+		schema.Name = "public"
+		return &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{schema}}
+	}
+	view := []*metadata.ViewMetadata{{Name: "t_id_seq", Definition: "SELECT 1 AS n"}}
+	migration, err := catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Views: view}),
+		db(&metadata.SchemaMetadata{Views: view, Tables: []*metadata.TableMetadata{identity("t")}, Sequences: []*metadata.SequenceMetadata{sequence("numbers", "t")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_id_seq1" RENAME TO "public"."numbers"`)
+
+	const calls = "nextval('public.a_id_seq'::REGCLASS)"
+	migration, err = catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("a"), plain("b", calls)}, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "a")}}),
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{plain("b", calls)}, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	order := []string{`"b" DROP DEFAULT`, `DROP TABLE "public"."a"`, `CREATE SEQUENCE "public"."a_id_seq"`, `"b" ALTER COLUMN "v" SET DEFAULT`}
+	for i := 1; i < len(order); i++ {
+		require.Less(t, strings.Index(migration, order[i-1]), strings.Index(migration, order[i]), migration)
+	}
+
+	migration, err = catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("t")}, Sequences: []*metadata.SequenceMetadata{sequence("t_id_seq", "t")}}),
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("t")}, Sequences: []*metadata.SequenceMetadata{sequence("numbers", "t"), sequence("t_id_seq", "")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(migration, `RENAME TO "public"."numbers"`), strings.Index(migration, `CREATE SEQUENCE "public"."t_id_seq"`), migration)
+}
