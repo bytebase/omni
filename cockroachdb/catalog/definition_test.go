@@ -478,3 +478,38 @@ func TestMetadataMigrationDropsIdentityAfterConsumers(t *testing.T) {
 	require.NoError(t, err)
 	require.Less(t, strings.Index(migration, `DROP TABLE "public"."z"`), strings.Index(migration, "DROP IDENTITY"), migration)
 }
+
+// TestMetadataMigrationOrdersKeptIdentityRenames frees a name before a kept
+// identity's sequence takes it.
+func TestMetadataMigrationOrdersKeptIdentityRenames(t *testing.T) {
+	snapshot := func(a, b string) *metadata.DatabaseSchemaMetadata {
+		sequence := func(name, column string) *metadata.SequenceMetadata {
+			return &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "t", OwnerColumn: column}
+		}
+		return &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+			Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{
+				{Name: "a", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
+				{Name: "b", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
+			}}},
+			Sequences: []*metadata.SequenceMetadata{sequence(a, "a"), sequence(b, "b")},
+		}}}
+	}
+	migration, err := catalog.MetadataMigration(snapshot("t_a_seq", "t_b_seq"), snapshot("t_b_seq", "custom"), catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Equal(t, `ALTER SEQUENCE "public"."t_b_seq" RENAME TO "public"."custom";
+ALTER SEQUENCE "public"."t_a_seq" RENAME TO "public"."t_b_seq"`, migration)
+
+	// The first family outlives its last column.
+	source, target := snapshotOf("db"), snapshotOf("db")
+	source.Schemas[0].Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "f0", Columns: []string{"qty"}}, {Name: "f1", Columns: []string{"id"}}}
+	source.Schemas[0].Tables[0].Indexes = source.Schemas[0].Tables[0].Indexes[:1]
+	target.Schemas[0].Tables[0].Columns = target.Schemas[0].Tables[0].Columns[:1]
+	target.Schemas[0].Tables[0].Indexes = target.Schemas[0].Tables[0].Indexes[:1]
+	target.Schemas[0].Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "f0"}, {Name: "f1", Columns: []string{"id"}}}
+	migration, err = catalog.MetadataMigration(source, target, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ALTER TABLE "app"."items" DROP COLUMN "qty"`)
+	same, err := catalog.MetadataMigration(target, target, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Empty(t, same)
+}

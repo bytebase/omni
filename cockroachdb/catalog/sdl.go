@@ -785,7 +785,7 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, c *metadatapb.ColumnMetadata, always bool, options tree.SequenceOptions, dataType string) error {
 	s := l.schema(schema)
 	name := table.Name + "_" + c.Name + "_seq"
-	for n := 1; findSequence(s, name) != nil; n++ {
+	for n := 1; findSequence(s, name) != nil || schemaTable(s, name) != nil || findView(s, name) != nil || findMaterializedView(s, name) != nil; n++ {
 		name = fmt.Sprintf("%s_%s_seq%d", table.Name, c.Name, n)
 	}
 	sequence := &metadatapb.SequenceMetadata{Name: name, DataType: dataType, OwnerTable: table.Name, OwnerColumn: c.Name}

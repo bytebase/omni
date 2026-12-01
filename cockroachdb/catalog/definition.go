@@ -203,9 +203,10 @@ type renderer struct {
 	// identities maps an identity column, by identityKey, to the sequence it
 	// owns, whose options its GENERATED AS IDENTITY states.
 	identities map[string]*metadatapb.SequenceMetadata
-	// sequences holds the sequences that exist where the next table is
-	// written, as schema\x00name: every one no identity owns, and those of
-	// the identities written so far.
+	// sequences holds the relations that exist where the next table is
+	// written, as schema\x00name: every sequence no identity owns, and the
+	// tables and identity sequences written so far, whose names an identity's
+	// sequence cannot take.
 	sequences map[string]bool
 	// identityNames holds the identities' sequences as schema.name, and
 	// deferred the defaults that call one before its table exists, which
@@ -426,6 +427,8 @@ func familyClauses(table *metadatapb.TableMetadata, columns []*metadatapb.Column
 	if len(table.ColumnFamilies) == 0 {
 		return nil
 	}
+	// The first family outlives its last column, but v25.2.3 takes no empty
+	// FAMILY f () it states, so an empty family is left out.
 	var clauses []string
 	for _, family := range tableFamilies(table, columns) {
 		if len(family.Columns) > 0 {
@@ -646,6 +649,7 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 // writeTable writes CREATE TABLE with its primary key and checks, the table's
 // comments, and its secondary indexes.
 func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadatapb.TableMetadata) {
+	r.sequences[schema+"\x00"+table.Name] = true
 	columns, primary, checks := tableShape(table)
 	r.writeCreateTable(buf, schema, table, columns, primary, checks)
 	writeStorageParams(buf, table)

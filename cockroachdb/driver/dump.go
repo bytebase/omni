@@ -80,6 +80,9 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	var asts []tree.Statement
 	var parsed []statements.Statements
 	tables := make(map[string]int)
+	// Every sequence the payloads create, identities' included, as schema
+	// and name.
+	var all [][2]string
 	for rows.Next() {
 		var payload string
 		if err := rows.Scan(&payload); err != nil {
@@ -90,8 +93,11 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 		stmts, err := crparser.Parse(payload)
 		if err == nil && len(stmts) > 0 {
 			ast = stmts[0].AST
-			if create, ok := ast.(*tree.CreateTable); ok {
-				tables[create.Table.Schema()+"."+create.Table.Object()] = len(payloads)
+			switch n := ast.(type) {
+			case *tree.CreateTable:
+				tables[n.Table.Schema()+"."+n.Table.Object()] = len(payloads)
+			case *tree.CreateSequence:
+				all = append(all, [2]string{n.Name.Schema(), n.Name.Object()})
 			}
 		}
 		payloads, asts, parsed = append(payloads, payload), append(asts, ast), append(parsed, stmts)
@@ -102,21 +108,25 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 
 	sb := &strings.Builder{}
 	written := make(map[int]bool)
-	// The sequences the script has created so far, as schema.name.
+	// The sequences and tables the script has created so far, as
+	// schema.name.
 	sequences := make(map[string]bool)
 	// The defaults taken out of a CREATE TABLE are set once every table
 	// exists.
 	var deferred []string
 	write := func(i int) {
 		written[i] = true
-		payload, defaults := deferIdentityDefaults(payloads[i], parsed[i], identities, sequences)
+		payload, defaults := deferDefaults(payloads[i], parsed[i], all, sequences)
 		deferred = append(deferred, defaults...)
 		_, _ = sb.WriteString(payload)
 		_, _ = sb.WriteString("\n\n")
 		switch n := asts[i].(type) {
 		case *tree.CreateSequence:
 			sequences[n.Name.Schema()+"."+n.Name.Object()] = true
+		case *tree.CreateView:
+			sequences[n.Name.Schema()+"."+n.Name.Object()] = true
 		case *tree.CreateTable:
+			sequences[n.Table.Schema()+"."+n.Table.Object()] = true
 			// An identity's sequence renamed since its table was created is
 			// renamed again from the name CREATE TABLE gives it.
 			schema := n.Table.Schema()
@@ -166,11 +176,11 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	return sb.String(), nil
 }
 
-// deferIdentityDefaults takes out of a CREATE TABLE payload each column
-// default that calls an identity's sequence not created yet, its own table's
-// or one whose table comes later, and returns them as ALTER TABLE ... SET
-// DEFAULT.
-func deferIdentityDefaults(payload string, stmts statements.Statements, identities []identitySequence, sequences map[string]bool) (string, []string) {
+// deferDefaults takes out of a CREATE TABLE payload each column default that
+// calls a sequence not created yet, such as its own table's identity sequence
+// or one an identity table moved ahead of creates later, and returns them as
+// ALTER TABLE ... SET DEFAULT.
+func deferDefaults(payload string, stmts statements.Statements, all [][2]string, sequences map[string]bool) (string, []string) {
 	if len(stmts) == 0 {
 		return payload, nil
 	}
@@ -185,8 +195,8 @@ func deferIdentityDefaults(payload string, stmts statements.Statements, identiti
 			continue
 		}
 		expr := tree.AsString(column.DefaultExpr.Expr)
-		if !slices.ContainsFunc(identities, func(i identitySequence) bool {
-			return !sequences[i.schema+"."+i.name] && strings.Contains(expr, "'"+tree.NameString(i.schema)+"."+tree.NameString(i.name)+"'")
+		if !slices.ContainsFunc(all, func(sequence [2]string) bool {
+			return !sequences[sequence[0]+"."+sequence[1]] && strings.Contains(expr, "'"+tree.NameString(sequence[0])+"."+tree.NameString(sequence[1])+"'")
 		}) {
 			continue
 		}

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -205,6 +206,9 @@ type differ struct {
 	// newIdentities holds the schema-qualified names of the sequences of the
 	// identities the target adds, which their columns create.
 	newIdentities map[string]bool
+	// keptRenames holds, by schema, the renames of kept identities'
+	// sequences, which renameKeptIdentities orders.
+	keptRenames map[string][][2]string
 }
 
 func (d *differ) add(phase int, op MigrationOp) {
@@ -230,9 +234,11 @@ func (d *differ) diff() error {
 		}
 	}
 	d.planRoutines()
+	d.keptRenames = make(map[string][][2]string)
 	if err := d.diffTables(); err != nil {
 		return err
 	}
+	d.renameKeptIdentities()
 	d.diffViews()
 	d.diffRoutines()
 	d.orderDrops()
@@ -1008,8 +1014,8 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		if oldSequence != nil && newSequence != nil {
 			oldSequence, newSequence = createdIdentitySequence(oldColumn, oldSequence), createdIdentitySequence(column, newSequence)
 		}
-		if oldSequence != nil && column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
-			d.renameIdentitySequence(phaseCreateSequences, schema, oldSequence.Name, newSequence)
+		if oldSequence != nil && newSequence != nil && column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED && oldSequence.Name != newSequence.Name {
+			d.keptRenames[schema] = append(d.keptRenames[schema], [2]string{oldSequence.Name, newSequence.Name})
 		}
 		switch {
 		case oldColumn.IdentityGeneration == column.IdentityGeneration:
@@ -1114,6 +1120,21 @@ func identitySequence(side *snapshot, schema, table string, column *metadatapb.C
 	return nil
 }
 
+// renameKeptIdentities renames kept identities' sequences, before the
+// defaults that call them, in an order where none takes a name another holds.
+func (d *differ) renameKeptIdentities() {
+	for _, schema := range slices.Sorted(maps.Keys(d.keptRenames)) {
+		taken := func(name string) bool {
+			return findSequence(d.from.byName[schema], name) != nil || findSequence(d.to.byName[schema], name) != nil ||
+				d.from.table(schema, name) != nil || d.to.table(schema, name) != nil
+		}
+		for _, rename := range orderRenames(d.keptRenames[schema], taken) {
+			d.add(phaseCreateSequences, MigrationOp{Type: OpAlterSequence, SchemaName: schema, ObjectName: rename[1],
+				SQL: fmt.Sprintf("ALTER SEQUENCE %s.%s RENAME TO %s.%s", quoteIdent(schema), quoteIdent(rename[0]), quoteIdent(schema), quoteIdent(rename[1]))})
+		}
+	}
+}
+
 // renameIdentitySequence renames an identity's sequence from the name it has
 // to the target's, when they differ.
 func (d *differ) renameIdentitySequence(phase int, schema, from string, to *metadatapb.SequenceMetadata) {
@@ -1129,7 +1150,7 @@ func (d *differ) renameIdentitySequence(phase int, schema, from string, to *meta
 // names the source's sequences and the target's other sequences hold.
 func (d *differ) createdSequenceName(schema, table, column string) string {
 	taken := func(name string) bool {
-		if findSequence(d.from.byName[schema], name) != nil && !d.droppedSequences[schema+"."+name] {
+		if findSequence(d.from.byName[schema], name) != nil && !d.droppedSequences[schema+"."+name] || d.from.table(schema, name) != nil || d.to.table(schema, name) != nil {
 			return true
 		}
 		sequence := findSequence(d.to.byName[schema], name)
@@ -1221,8 +1242,8 @@ func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, oldFamil
 		}
 	}
 	var target []string
-	for _, family := range newFamilies {
-		if len(family.Columns) > 0 {
+	for i, family := range newFamilies {
+		if i == 0 || len(family.Columns) > 0 {
 			target = append(target, family.Name)
 		}
 	}
@@ -1752,6 +1773,11 @@ func (d *differ) createObjects() {
 	// the identities of new tables.
 	clear(r.sequences)
 	for _, schema := range d.to.schemas {
+		for _, table := range schema.Tables {
+			if d.from.table(schema.Name, table.Name) != nil {
+				r.sequences[schema.Name+"\x00"+table.Name] = true
+			}
+		}
 		for _, sequence := range schema.Sequences {
 			if !isIdentitySequence(schema, sequence) || d.from.table(schema.Name, sequence.OwnerTable) != nil {
 				r.sequences[schema.Name+"\x00"+sequence.Name] = true
