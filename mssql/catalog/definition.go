@@ -152,6 +152,16 @@ func systemVersioningOn(schemaName string, table *metadata.TableMetadata) string
 	return fmt.Sprintf("ALTER TABLE %s.%s SET (SYSTEM_VERSIONING = %s)", quote(schemaName), quote(table.Name), versioning)
 }
 
+// systemTimeClause matches FOR SYSTEM_TIME with any whitespace or comments
+// between the two words.
+var systemTimeClause = regexp.MustCompile(`(?is)\bFOR(?:\s|/\*.*?\*/|--[^\n]*)+SYSTEM_TIME\b`)
+
+// readsSystemTime reports whether a module's text queries a table FOR
+// SYSTEM_TIME.
+func readsSystemTime(definition string) bool {
+	return systemTimeClause.MatchString(definition)
+}
+
 // periodColumnClause is GENERATED ALWAYS AS ROW START or END, and HIDDEN, for
 // a column of the SYSTEM_TIME period; "" for any other column.
 func periodColumnClause(period *metadata.SystemTimeMetadata, column *metadata.ColumnMetadata) string {
@@ -550,7 +560,7 @@ func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.Sc
 				lastWasFunction = false
 			} else if fws, ok := funcMap[node]; ok {
 				// A function may read a table FOR SYSTEM_TIME.
-				if strings.Contains(strings.ToUpper(fws.function.Definition), "FOR SYSTEM_TIME") && writeSystemVersioning(out, schemas, versioned, isWritten) {
+				if readsSystemTime(fws.function.Definition) && writeSystemVersioning(out, schemas, versioned, isWritten) {
 					needGoBeforeFn = false
 				}
 				if needGoBeforeFn {

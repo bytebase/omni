@@ -3315,7 +3315,7 @@ func blockingTemporalConsumer(from, to *Catalog, diff *SchemaDiff) string {
 				names, definitions = append(names, function.Name), append(definitions, function.Definition)
 			}
 			for i, definition := range definitions {
-				if isSchemaBound(definition) && strings.Contains(strings.ToUpper(definition), "FOR SYSTEM_TIME") &&
+				if isSchemaBound(definition) && readsSystemTime(definition) &&
 					definitionReferencesTable(definition, schema.Name, table.schema, table.table.Name) {
 					return quote(schema.Name) + "." + quote(names[i])
 				}

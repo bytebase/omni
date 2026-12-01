@@ -2430,6 +2430,18 @@ ALTER INDEX [IX_heap] ON [dbo].[heap] REBUILD PARTITION = ALL WITH (DATA_COMPRES
 	require.Equal(t, "ROW", c.GetTable("dbo", "heap").Indexes[0].DataCompression)
 }
 
+func TestReadsSystemTime(t *testing.T) {
+	for _, definition := range []string{
+		"SELECT 1 FROM t FOR SYSTEM_TIME ALL",
+		"SELECT 1 FROM t for\n\tsystem_time ALL",
+		"SELECT 1 FROM t FOR /* as of */ SYSTEM_TIME ALL",
+		"SELECT 1 FROM t FOR -- history\nSYSTEM_TIME ALL",
+	} {
+		require.True(t, readsSystemTime(definition), definition)
+	}
+	require.False(t, readsSystemTime("SELECT 1 FROM t FOR XML PATH"))
+}
+
 func TestDefinitionVersionsBeforeTemporalFunction(t *testing.T) {
 	c, err := LoadSQL(`CREATE TABLE [dbo].[t_history] ([id] int NOT NULL, [s] datetime2(7) NOT NULL, [e] datetime2(7) NOT NULL);
 CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
