@@ -3,6 +3,8 @@ package driver
 import (
 	"bytes"
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -196,3 +198,29 @@ func TestQueryExecuteAndStats(t *testing.T) {
 		t.Fatalf("truncRes = %+v, %v", truncRes, err)
 	}
 }
+
+// TestQueryExplainPlanFormat: a plain EXPLAIN states no format of its own, and
+// OceanBase answers it with its text table, so an explain request names it
+// TEXT.
+func TestQueryExplainPlanFormat(t *testing.T) {
+	sqlDB := sql.OpenDB(rowsConnector{eventRowsDriver{}})
+	defer sqlDB.Close()
+	conn, err := sqlDB.Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess := &session{driver: &Driver{db: sqlDB}, conn: conn}
+	results, err := sess.Query(context.Background(), "SELECT 1", driver.QueryOptions{Explain: true})
+	if err != nil || len(results) != 1 || results[0].Err != nil {
+		t.Fatalf("explain = %+v, %v", results, err)
+	}
+	if want := (&driver.Plan{Format: "TEXT"}); results[0].Plan == nil || *results[0].Plan != *want {
+		t.Errorf("Plan = %+v, want %+v", results[0].Plan, want)
+	}
+}
+
+// rowsConnector opens a test driver without registering it by name.
+type rowsConnector struct{ d sqldriver.Driver }
+
+func (c rowsConnector) Connect(context.Context) (sqldriver.Conn, error) { return c.d.Open("") }
+func (c rowsConnector) Driver() sqldriver.Driver                        { return c.d }

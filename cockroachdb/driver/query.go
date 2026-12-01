@@ -79,13 +79,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			return nil, err
 		}
 		var plan *driver.Plan
-		if opts.Explain {
-			format := "TEXT"
-			if planAsJSON {
-				format = "JSON"
-			}
-			plan = &driver.Plan{Format: format}
-		} else if format, executed, ok := describeExplain(statement); ok {
+		if format, executed, ok := describeExplain(statement); ok && !opts.Explain {
 			plan = &driver.Plan{Format: format, Executed: executed}
 		}
 		prepared = append(prepared, preparedStmt{text: statement, returnsData: returnsData, planAsJSON: planAsJSON, plan: plan})
@@ -159,6 +153,12 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		}
 	}
 
+	if opts.Explain {
+		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+		for _, res := range results {
+			res.Plan = driver.ExplainPlan(res, format)
+		}
+	}
 	return results, nil
 }
 

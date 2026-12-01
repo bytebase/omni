@@ -3,6 +3,8 @@ package driver
 import (
 	"bytes"
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -303,5 +305,27 @@ CREATE PROCEDURE rcount() BEGIN SELECT COUNT(*) AS n FROM ritems; END`); err != 
 	var myErr *gomysql.MySQLError
 	if !errors.As(leak[0].Err, &myErr) || myErr.Number != 1146 {
 		t.Fatalf("session state leaked into the next session: %+v", leak)
+	}
+}
+
+// TestQueryExplainPlanFormat: a plain EXPLAIN states no format of its own, and
+// MariaDB answers it with its text table, so an explain request names it TEXT.
+func TestQueryExplainPlanFormat(t *testing.T) {
+	sqlDB := sql.OpenDB(&fakeStatsConnector{
+		traditionalCols: []string{"id", "select_type"},
+		traditionalRows: [][]sqldriver.Value{{"1", "SIMPLE"}},
+	})
+	defer sqlDB.Close()
+	conn, err := sqlDB.Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess := &session{driver: &Driver{db: sqlDB}, conn: conn}
+	results, err := sess.Query(context.Background(), "SELECT 1", driver.QueryOptions{Explain: true})
+	if err != nil || len(results) != 1 || results[0].Err != nil {
+		t.Fatalf("explain = %+v, %v", results, err)
+	}
+	if want := (&driver.Plan{Format: "TEXT"}); results[0].Plan == nil || *results[0].Plan != *want {
+		t.Errorf("Plan = %+v, want %+v", results[0].Plan, want)
 	}
 }

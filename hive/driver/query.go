@@ -87,6 +87,12 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		}
 		results = append(results, result)
 	}
+	if opts.Explain {
+		format := driver.ExplainPlanFormat(opts.ExplainFormat, ExplainFormats())
+		for _, res := range results {
+			res.Plan = driver.ExplainPlan(res, format)
+		}
+	}
 	return results, nil
 }
 

@@ -116,7 +116,7 @@ func (f *fakeStatsConn) QueryContext(_ context.Context, query string, _ []sqldri
 			rows: [][]sqldriver.Value{{f.c.jsonPlan}},
 		}, nil
 	}
-	if strings.HasPrefix(query, "EXPLAIN FORMAT=TRADITIONAL ") {
+	if strings.HasPrefix(query, "EXPLAIN FORMAT=TRADITIONAL ") || strings.HasPrefix(query, "EXPLAIN SELECT ") {
 		return &fakeStatsRows{
 			cols: f.c.traditionalCols,
 			rows: f.c.traditionalRows,

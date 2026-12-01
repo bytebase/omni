@@ -134,6 +134,17 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			break
 		}
 	}
+	if opts.Explain {
+		// A plain EXPLAIN follows the session's explain_format from 8.0.32, so
+		// only the JSON asked for outright has a format to name.
+		format := ""
+		if strings.EqualFold(opts.ExplainFormat, "JSON") {
+			format = "JSON"
+		}
+		for _, res := range results {
+			res.Plan = driver.ExplainPlan(res, format)
+		}
+	}
 	return results, nil
 }
 
