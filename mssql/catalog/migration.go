@@ -90,6 +90,10 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	hasViewsToCreate := hasCreateViews(diff) || len(rebuiltViews) > 0
 	hasFunctionsToCreate := hasCreateFunctions(diff) || len(rebuiltFunctions) > 0
 
+	if consumer := blockingTemporalConsumer(from, to, diff); consumer != "" {
+		text := fmt.Sprintf("-- UNSUPPORTED: schema-bound %s reads a table FOR SYSTEM_TIME whose versioning the migration turns off; drop it first and recreate it after, manually.\n", consumer)
+		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
+	}
 	var buf strings.Builder
 	versioningOn := writeSystemVersioningOff(&buf, from, to, diff)
 	inbound := inboundForeignKeys(from, diff)
@@ -3207,25 +3211,10 @@ func writeSystemVersioningOff(buf *strings.Builder, from, to *Catalog, diff *Sch
 	if to == nil {
 		to = New()
 	}
-	changed := make(map[string]bool)
-	for _, tableDiff := range diff.Tables {
-		changed[strings.ToLower(tableDiff.SchemaName+"."+tableDiff.TableName)] = true
-	}
 	off := make(map[string]bool)
-	for _, schema := range from.schemas {
-		for _, table := range schema.Tables {
-			period := table.GetSystemTime()
-			if !period.GetSystemVersioning() || table.GetSkipDump() {
-				continue
-			}
-			key := strings.ToLower(schema.Name + "." + table.Name)
-			target := to.GetTable(schema.Name, table.Name)
-			if changed[key] || changed[strings.ToLower(period.HistorySchema+"."+period.HistoryTable)] ||
-				target == nil || !versioningEqual(period, target.GetSystemTime()) {
-				off[key] = true
-				fmt.Fprintf(buf, "ALTER TABLE %s.%s SET (SYSTEM_VERSIONING = OFF);\n", quote(schema.Name), quote(table.Name))
-			}
-		}
+	for _, table := range versioningOffTables(from, to, diff) {
+		off[strings.ToLower(table.schema+"."+table.table.Name)] = true
+		fmt.Fprintf(buf, "ALTER TABLE %s.%s SET (SYSTEM_VERSIONING = OFF);\n", quote(table.schema), quote(table.table.Name))
 	}
 	if len(off) > 0 {
 		buf.WriteString("GO\n")
@@ -3258,6 +3247,57 @@ func writeSystemVersioningOff(buf *strings.Builder, from, to *Catalog, diff *Sch
 	return on
 }
 
+// versioningOffTables returns the source's versioned tables the migration
+// touches, through the table itself, its history table, or its versioning.
+func versioningOffTables(from, to *Catalog, diff *SchemaDiff) []tableWithSchema {
+	changed := make(map[string]bool)
+	for _, tableDiff := range diff.Tables {
+		changed[strings.ToLower(tableDiff.SchemaName+"."+tableDiff.TableName)] = true
+	}
+	var tables []tableWithSchema
+	for _, schema := range from.schemas {
+		for _, table := range schema.Tables {
+			period := table.GetSystemTime()
+			if !period.GetSystemVersioning() || table.GetSkipDump() {
+				continue
+			}
+			target := to.GetTable(schema.Name, table.Name)
+			if changed[strings.ToLower(schema.Name+"."+table.Name)] || changed[strings.ToLower(period.HistorySchema+"."+period.HistoryTable)] ||
+				target == nil || !versioningEqual(period, target.GetSystemTime()) {
+				tables = append(tables, tableWithSchema{schema: schema.Name, table: table})
+			}
+		}
+	}
+	return tables
+}
+
+// blockingTemporalConsumer returns a schema-bound view or function that reads
+// FOR SYSTEM_TIME a table whose versioning the migration turns off, which SQL
+// Server refuses while the consumer exists.
+func blockingTemporalConsumer(from, to *Catalog, diff *SchemaDiff) string {
+	if from == nil || to == nil {
+		return ""
+	}
+	for _, table := range versioningOffTables(from, to, diff) {
+		for _, schema := range from.schemas {
+			var names, definitions []string
+			for _, view := range schema.Views {
+				names, definitions = append(names, view.Name), append(definitions, view.Definition)
+			}
+			for _, function := range schema.Functions {
+				names, definitions = append(names, function.Name), append(definitions, function.Definition)
+			}
+			for i, definition := range definitions {
+				if isSchemaBound(definition) && strings.Contains(strings.ToUpper(definition), "FOR SYSTEM_TIME") &&
+					definitionReferencesTable(definition, schema.Name, table.schema, table.table.Name) {
+					return quote(schema.Name) + "." + quote(names[i])
+				}
+			}
+		}
+	}
+	return ""
+}
+
 // baseCompression is the DATA_COMPRESSION of the table's clustered index, or
 // of its heap. SQL Server carries it to the heap a dropped clustered index
 // leaves, and from a heap to a clustered index created without the option.
@@ -3271,7 +3311,7 @@ func baseCompression(table *metadata.TableMetadata) string {
 // statedBaseCompression states NONE on a clustered index the migration
 // creates on a table whose heap may still be compressed.
 func statedBaseCompression(tableDiff *TableDiffEntry, index *metadata.IndexMetadata) *metadata.IndexMetadata {
-	if index.DataCompression != "" || baseCompression(tableDiff.OldTable) == "" || clusteredIndex(tableDiff.NewTable) != index {
+	if index.DataCompression != "" || baseCompression(tableDiff.OldTable) == "" || clusteredIndex(tableDiff.NewTable) != index || index.Type == "CLUSTERED COLUMNSTORE" {
 		return index
 	}
 	stated := proto.Clone(index).(*metadata.IndexMetadata)
@@ -3376,13 +3416,15 @@ func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry,
 		colDiff.OldColumn.Nullable != colDiff.NewColumn.Nullable ||
 		colDiff.collationChanged
 	droppedDefaultForAlter := false
-	if alterColumn {
-		// SQL Server refuses ALTER COLUMN while a default is bound to the
-		// column, even when that default is unchanged.
+	// SQL Server refuses ALTER COLUMN while a default is bound to the column,
+	// even when that default is unchanged, and a SPARSE column any default.
+	if alterColumn || (colDiff.NewColumn.IsSparse && !colDiff.OldColumn.IsSparse) {
 		if oldDefault != "" && colDiff.OldColumn.DefaultConstraintName != "" && !droppedDefaults[schemaName+"."+colDiff.OldColumn.DefaultConstraintName] {
 			fmt.Fprintf(&buf, "ALTER TABLE %s.%s DROP CONSTRAINT %s;\n", quote(schemaName), quote(tableName), quote(colDiff.OldColumn.DefaultConstraintName))
 			droppedDefaultForAlter = true
 		}
+	}
+	if alterColumn {
 		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), colDiff.NewColumn.Type)
 		if colDiff.NewColumn.Collation != "" && !isAliasType(colDiff.NewColumn.Type) {
 			fmt.Fprintf(&buf, " COLLATE %s", colDiff.NewColumn.Collation)

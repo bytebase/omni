@@ -952,7 +952,7 @@ GO
 func TestSparseAndCompressionMigrationFidelity(t *testing.T) {
 	columnChangeFidelity(t, `CREATE SCHEMA [fid_sc];
 GO
-CREATE TABLE [fid_sc].[sparse] ([id] INT NOT NULL CONSTRAINT [PK_sparse] PRIMARY KEY, [a] INT SPARSE NULL, [b] INT NULL, [c] INT SPARSE NULL);
+CREATE TABLE [fid_sc].[sparse] ([id] INT NOT NULL CONSTRAINT [PK_sparse] PRIMARY KEY, [a] INT SPARSE NULL, [b] INT NULL, [c] INT SPARSE NULL, [d] INT NULL CONSTRAINT [DF_sparse_d] DEFAULT (0));
 GO
 CREATE TABLE [fid_sc].[indexed] ([id] INT NOT NULL CONSTRAINT [PK_indexed] PRIMARY KEY WITH (DATA_COMPRESSION = PAGE), [n] INT NULL);
 GO
@@ -974,9 +974,11 @@ CREATE TABLE [fid_sc].[unpack] ([id] INT NULL) WITH (DATA_COMPRESSION = PAGE);
 GO
 CREATE TABLE [fid_sc].[pack] ([id] INT NULL, [s] INT SPARSE NULL);
 GO
+CREATE TABLE [fid_sc].[to_columnstore] ([id] INT NULL) WITH (DATA_COMPRESSION = PAGE);
+GO
 `, `CREATE SCHEMA [fid_sc];
 GO
-CREATE TABLE [fid_sc].[sparse] ([id] INT NOT NULL CONSTRAINT [PK_sparse] PRIMARY KEY, [a] INT NULL, [b] INT SPARSE NULL, [c] BIGINT SPARSE NULL);
+CREATE TABLE [fid_sc].[sparse] ([id] INT NOT NULL CONSTRAINT [PK_sparse] PRIMARY KEY, [a] INT NULL, [b] INT SPARSE NULL, [c] BIGINT SPARSE NULL, [d] INT SPARSE NULL);
 GO
 CREATE TABLE [fid_sc].[indexed] ([id] INT NOT NULL CONSTRAINT [PK_indexed] PRIMARY KEY, [n] INT NULL);
 GO
@@ -997,6 +999,10 @@ GO
 CREATE TABLE [fid_sc].[unpack] ([id] INT NULL, [s] INT SPARSE NULL);
 GO
 CREATE TABLE [fid_sc].[pack] ([id] INT NULL, [s] INT NULL) WITH (DATA_COMPRESSION = PAGE);
+GO
+CREATE TABLE [fid_sc].[to_columnstore] ([id] INT NULL);
+GO
+CREATE CLUSTERED COLUMNSTORE INDEX [CCI_to_columnstore] ON [fid_sc].[to_columnstore];
 GO
 `)
 }

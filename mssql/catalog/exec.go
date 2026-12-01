@@ -1813,6 +1813,13 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 		}
 	}
 	if strings.EqualFold(n.IndexName, "ALL") {
+		if compression, ok := dataCompressionSetting(n.Options); ok && table != nil && strings.EqualFold(n.Action, "REBUILD") && (n.Partition == "" || strings.EqualFold(n.Partition, "ALL")) {
+			for _, index := range table.Indexes {
+				if index.Type == "" || index.Type == "CLUSTERED" || index.Type == "NONCLUSTERED" {
+					index.DataCompression = compression
+				}
+			}
+		}
 		return nil
 	}
 	var idx *metadata.IndexMetadata

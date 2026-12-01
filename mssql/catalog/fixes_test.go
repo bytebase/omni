@@ -2446,10 +2446,14 @@ ALTER TABLE [dbo].[states] ADD CONSTRAINT [PK_states] PRIMARY KEY CLUSTERED ([id
 	require.Empty(t, states.DataCompression)
 	require.Empty(t, states.Indexes[0].DataCompression)
 
-	results, err = c.Exec(`DROP INDEX [CX_inherits] ON [dbo].[inherits];`, nil)
+	results, err = c.Exec(`DROP INDEX [CX_inherits] ON [dbo].[inherits];
+ALTER INDEX ALL ON [dbo].[states] REBUILD WITH (DATA_COMPRESSION = ROW);`, nil)
 	require.NoError(t, err)
-	require.NoError(t, results[0].Error)
+	for _, result := range results {
+		require.NoError(t, result.Error, result.SQL)
+	}
 	require.Equal(t, "PAGE", c.GetTable("dbo", "inherits").DataCompression)
+	require.Equal(t, "ROW", c.GetTable("dbo", "states").Indexes[0].DataCompression)
 }
 
 func TestSystemVersionedTableRefusesDropAndTruncate(t *testing.T) {
@@ -2525,4 +2529,12 @@ GO
 
 	sql = GenerateMigration(from, from, Diff(from, from)).SQL()
 	require.Empty(t, sql)
+
+	// SQL Server refuses to turn versioning off under a schema-bound reader
+	// of the table FOR SYSTEM_TIME.
+	for _, c := range []*Catalog{from, to} {
+		c.GetSchema("dbo").Views = []*metadata.ViewMetadata{{Name: "v", Definition: "CREATE VIEW [dbo].[v] WITH SCHEMABINDING AS SELECT [id] FROM [dbo].[t] FOR SYSTEM_TIME ALL"}}
+	}
+	sql = GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.Equal(t, "-- UNSUPPORTED: schema-bound [dbo].[v] reads a table FOR SYSTEM_TIME whose versioning the migration turns off; drop it first and recreate it after, manually.\n", sql)
 }
