@@ -1014,3 +1014,52 @@ CREATE CLUSTERED INDEX [CX_recluster_n] ON [fid_sc].[recluster] ([n]);
 GO
 `)
 }
+
+// TestTemporalAddListFidelity runs ADD lists that name PERIOD before and after
+// its columns, and history tables in a schema whose name holds a dot, on the
+// server, and requires the catalog to read each period as the server stores
+// it.
+func TestTemporalAddListFidelity(t *testing.T) {
+	const script = `CREATE SCHEMA [fid_tl];
+GO
+CREATE SCHEMA [fid_tl.h];
+GO
+CREATE TABLE [fid_tl].[before] ([id] INT NOT NULL CONSTRAINT [PK_before] PRIMARY KEY);
+GO
+ALTER TABLE [fid_tl].[before] ADD PERIOD FOR SYSTEM_TIME ([s], [e]),
+    [s] DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL,
+    [e] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL;
+GO
+ALTER TABLE [fid_tl].[before] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_tl.h].[before_history]));
+GO
+CREATE TABLE [fid_tl].[after] ([id] INT NOT NULL CONSTRAINT [PK_after] PRIMARY KEY);
+GO
+ALTER TABLE [fid_tl].[after] ADD [s] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    [e] DATETIME2 GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([s], [e]);
+GO
+CREATE TABLE [fid_tl].[created] (
+    [id] INT NOT NULL CONSTRAINT [PK_created] PRIMARY KEY,
+    [s] DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL,
+    [e] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    PERIOD FOR SYSTEM_TIME ([s], [e])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_tl.h].[created_history]));
+GO
+`
+	db := testcontainer.Open(t)
+	execScript(t, db, script)
+	stored, err := driver.SyncDatabase(context.Background(), db, testcontainer.Database(t))
+	require.NoError(t, err)
+	synced := catalog.New()
+	require.NoError(t, synced.LoadMetadata(context.Background(), stored))
+	loaded, err := catalog.LoadSQL(script)
+	require.NoError(t, err)
+	for _, name := range []string{"before", "after", "created"} {
+		want, got := synced.GetTable("fid_tl", name), loaded.GetTable("fid_tl", name)
+		require.NotNil(t, want.GetSystemTime(), name)
+		require.True(t, proto.Equal(want.GetSystemTime(), got.GetSystemTime()), "%s: the server stores %v, the catalog %v", name, want.GetSystemTime(), got.GetSystemTime())
+		for i, column := range want.Columns {
+			require.Equal(t, column.IsInvisible, got.Columns[i].IsInvisible, "%s.%s", name, column.Name)
+		}
+	}
+}

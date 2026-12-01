@@ -252,7 +252,7 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 	for {
 		// PERIOD FOR SYSTEM_TIME is one of the list's items, before or after
 		// the columns it names (tableElement, TSql160.g:28890; measured).
-		if p.cur.Type == kwPERIOD {
+		if p.cur.Type == kwPERIOD && p.peekNext().Type == kwFOR {
 			action, err := p.parseAlterTableAddPeriod()
 			if err != nil {
 				return nil, err

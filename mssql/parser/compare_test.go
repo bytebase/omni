@@ -10588,6 +10588,15 @@ func TestParseAlterTablePeriod(t *testing.T) {
 				t.Errorf("%s: actions %v", sql, types)
 			}
 		}
+		// A column may be named period.
+		for _, sql := range []string{"ALTER TABLE t ADD period int", "ALTER TABLE t ADD x int, period int"} {
+			stmt := ParseAndCheck(t, sql).Items[0].(*ast.AlterTableStmt)
+			for _, item := range stmt.Actions.Items {
+				if item.(*ast.AlterTableAction).Type != ast.ATAddColumn {
+					t.Errorf("%s: %v is not a column", sql, item.(*ast.AlterTableAction).Type)
+				}
+			}
+		}
 	})
 
 	// DROP PERIOD FOR SYSTEM_TIME
