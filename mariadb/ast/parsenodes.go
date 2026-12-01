@@ -1590,14 +1590,14 @@ func (s *UseStmt) stmtNode() {}
 //
 // Which fields a statement can set is MariaDB's modifier list: EXTENDED and
 // PARTITIONS are still here, and there is no EXPLAIN ANALYZE at all -- MariaDB
-// spells that ANALYZE ... stmt, a statement of its own -- so no statement sets
-// Analyze (mariadb/parser/explain_forms_test.go). Stmt is nil for the FOR
+// spells that ANALYZE ... stmt, a statement of its own, which is the one that
+// sets Analyze (mariadb/parser/explain_forms_test.go). Stmt is nil for the FOR
 // CONNECTION form, which is how a consumer tells it from a connection id that
 // happens to be 0.
 type ExplainStmt struct {
 	Loc           Loc
 	Format        string // any ident_or_text: JSON, TRADITIONAL, quoted or not
-	Analyze       bool   // EXPLAIN ANALYZE: no MariaDB syntax sets this
+	Analyze       bool   // ANALYZE [FORMAT = format] stmt
 	Extended      bool   // EXPLAIN EXTENDED
 	ExtendedAll   bool   // EXPLAIN EXTENDED ALL, which sets Extended too
 	Partitions    bool   // EXPLAIN PARTITIONS

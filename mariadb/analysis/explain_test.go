@@ -60,8 +60,7 @@ func TestExplainStatementJSON(t *testing.T) {
 }
 
 // TestDescribeExplain pins what a result says about a plan the caller asked for
-// itself. An omitted FORMAT is unknown rather than text, because from MySQL
-// 8.0.32 it follows the session's explain_format.
+// itself. An omitted FORMAT is text, MariaDB having no explain_format.
 func TestDescribeExplain(t *testing.T) {
 	tests := []struct {
 		statement string
@@ -72,8 +71,10 @@ func TestDescribeExplain(t *testing.T) {
 		{statement: "EXPLAIN FORMAT=JSON SELECT 1", format: "json", isExplain: true},
 		{statement: "explain format = json select 1", format: "json", isExplain: true},
 		{statement: "EXPLAIN FORMAT=TRADITIONAL SELECT 1", format: "text", isExplain: true},
-		{statement: "EXPLAIN SELECT 1", isExplain: true},
-		{statement: "ANALYZE SELECT 1", executed: true, isExplain: true},
+		{statement: "EXPLAIN SELECT 1", format: "text", isExplain: true},
+		{statement: "EXPLAIN EXTENDED SELECT 1", format: "text", isExplain: true},
+		{statement: "ANALYZE SELECT 1", format: "text", executed: true, isExplain: true},
+		{statement: "ANALYZE FORMAT=JSON SELECT 1", format: "json", executed: true, isExplain: true},
 		{statement: "SELECT 1"},
 		{statement: "SELECT 1; SELECT 2"},
 		// EXPLAIN over a table name describes its columns. The result is a
