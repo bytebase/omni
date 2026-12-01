@@ -1730,9 +1730,20 @@ func routineSequences(definition string) []string {
 }
 
 // sequenceCalls returns the sequences, schema-qualified, that the nextval,
-// currval and setval calls of SQL text name.
+// currval and setval calls of SQL text name: from its statements' trees, or
+// from its tokens where it does not parse, as a PL/pgSQL body does not.
 func sequenceCalls(text string) []string {
 	var sequences []string
+	if stmts, err := crparser.Parse(text); err == nil {
+		for _, stmt := range stmts {
+			tree.WalkStmt(&exprVisitor{visit: func(e tree.Expr) {
+				for _, name := range calledSequences(e) {
+					sequences = append(sequences, schemaOf(name)+"."+string(name.ObjectName))
+				}
+			}}, stmt.AST)
+		}
+		return sequences
+	}
 	tokens, _ := crparser.Tokens(text)
 	for i := 0; i+2 < len(tokens); i++ {
 		if (strings.EqualFold(tokens[i].Str, "nextval") || strings.EqualFold(tokens[i].Str, "currval") || strings.EqualFold(tokens[i].Str, "setval")) && tokens[i+1].Str == "(" {
