@@ -368,6 +368,12 @@ func TestMigrationSerialSequenceOptions(t *testing.T) {
 			forbid: []string{"CREATE SEQUENCE", "OWNED BY"},
 		},
 		{
+			name:   "a new table's quoted serial outside the search path is created by its column",
+			to:     `CREATE SCHEMA s; CREATE TABLE s."T" (id serial); ALTER SEQUENCE s."T_id_seq" INCREMENT 5;`,
+			want:   []string{`"id" serial NOT NULL`, "ALTER SEQUENCE \"s\".\"T_id_seq\"\n    INCREMENT BY 5"},
+			forbid: []string{"CREATE SEQUENCE", "OWNED BY"},
+		},
+		{
 			name: "an added serial column's sequence exists before the column",
 			from: `CREATE TABLE t (a int);`,
 			to:   `CREATE TABLE t (a int, id serial); ALTER SEQUENCE t_id_seq START 100;`,

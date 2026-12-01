@@ -1794,6 +1794,7 @@ func (c *Catalog) dropDependentObject(objType byte, objOID uint32) {
 		if seq == nil {
 			return
 		}
+		c.dropColumnDefaultsOn('s', seq.OID)
 		c.dropDependents('s', seq.OID)
 		if c.sequenceByOID[seq.OID] == seq {
 			c.removeSequence(seq.Schema, seq)

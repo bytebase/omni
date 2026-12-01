@@ -482,14 +482,11 @@
 | SET search_path TO "dep_oracle_8"
 < ok 0 -
 > exec
-| CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED)
+| CREATE TABLE t (a int, b serial)
 < ok 0 -
 > exec
-| ALTER TABLE t DROP COLUMN a
-< error
-| 2BP01 cannot drop column a of table t because other objects depend on it
-| detail: column b of table t depends on column a of table t
-| hint: Use DROP ... CASCADE to drop the dependent objects too.
+| DROP SEQUENCE t_b_seq CASCADE
+< ok 0 -
 > query
 |
 | SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
@@ -542,11 +539,14 @@
 | SET search_path TO "dep_oracle_9"
 < ok 0 -
 > exec
-| CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED, c int)
+| CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED)
 < ok 0 -
 > exec
-| ALTER TABLE t DROP COLUMN a CASCADE
-< ok 0 -
+| ALTER TABLE t DROP COLUMN a
+< error
+| 2BP01 cannot drop column a of table t because other objects depend on it
+| detail: column b of table t depends on column a of table t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
 > query
 |
 | SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
@@ -582,7 +582,10 @@
 | relation t
 < row
 : string
-| column t.c
+| column t.a
+< row
+: string
+| column t.b
 > exec
 | DROP SCHEMA IF EXISTS "dep_oracle_9" CASCADE
 < ok 0 -
@@ -594,6 +597,60 @@
 < ok 0 -
 > exec
 | SET search_path TO "dep_oracle_10"
+< ok 0 -
+> exec
+| CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED, c int)
+< ok 0 -
+> exec
+| ALTER TABLE t DROP COLUMN a CASCADE
+< ok 0 -
+> query
+|
+| SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
+|             WHEN c.relkind = 'S' THEN 'sequence ' || c.relname
+|             ELSE 'relation ' || c.relname END
+| FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm', 'i', 'I', 'S')
+| UNION ALL
+| SELECT 'column ' || c.relname || '.' || a.attname
+|        || coalesce(' comment ' || col_description(c.oid, a.attnum), '')
+| FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+|      JOIN pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm')
+|       AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'trigger ' || r.relname || '.' || tg.tgname
+| FROM pg_trigger tg JOIN pg_class r ON r.oid = tg.tgrelid
+|      JOIN pg_namespace n ON n.oid = r.relnamespace
+| WHERE n.nspname = $1 AND NOT tg.tgisinternal
+| UNION ALL
+| SELECT 'constraint ' || r.relname || '.' || con.conname
+|        || CASE WHEN con.contype IN ('p', 'u', 'x') THEN ' index ' || i.relname ELSE '' END
+| FROM pg_constraint con JOIN pg_class r ON r.oid = con.conrelid
+|      JOIN pg_namespace n ON n.oid = r.relnamespace
+|      LEFT JOIN pg_class i ON i.oid = con.conindid
+| WHERE n.nspname = $1
+: string
+| dep_oracle_10
+< result
+< column "case" "TEXT"
+< row
+: string
+| relation t
+< row
+: string
+| column t.c
+> exec
+| DROP SCHEMA IF EXISTS "dep_oracle_10" CASCADE
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "dep_oracle_11" CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA "dep_oracle_11"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_11"
 < ok 0 -
 > exec
 | CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED)
@@ -631,23 +688,23 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_10
+| dep_oracle_11
 < result
 < column "case" "TEXT"
 < row
 : string
 | relation t
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_10" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_11" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_11"
+| DROP SCHEMA IF EXISTS "dep_oracle_12" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_11"
+| CREATE SCHEMA "dep_oracle_12"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_12"
 < ok 0 -
 > exec
 | CREATE TABLE t (a int, b int)
@@ -685,7 +742,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_11
+| dep_oracle_12
 < result
 < column "case" "TEXT"
 < row
@@ -701,16 +758,16 @@
 : string
 | column v.a
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_11" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_12" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_12"
+| DROP SCHEMA IF EXISTS "dep_oracle_13" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_12"
+| CREATE SCHEMA "dep_oracle_13"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_13"
 < ok 0 -
 > exec
 | CREATE TABLE t (a int, b int)
@@ -760,72 +817,6 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_12
-< result
-< column "case" "TEXT"
-< row
-: string
-| relation w
-< row
-: string
-| relation t
-< row
-: string
-| column w.b
-< row
-: string
-| column t.b
-> exec
-| DROP SCHEMA IF EXISTS "dep_oracle_12" CASCADE
-< ok 0 -
-> exec
-| DROP SCHEMA IF EXISTS "dep_oracle_13" CASCADE
-< ok 0 -
-> exec
-| CREATE SCHEMA "dep_oracle_13"
-< ok 0 -
-> exec
-| SET search_path TO "dep_oracle_13"
-< ok 0 -
-> exec
-| CREATE TABLE t (a int, b int)
-< ok 0 -
-> exec
-| CREATE VIEW v AS SELECT a FROM t ORDER BY b
-< ok 0 -
-> exec
-| ALTER TABLE t DROP COLUMN b
-< error
-| 2BP01 cannot drop column b of table t because other objects depend on it
-| detail: view v depends on column b of table t
-| hint: Use DROP ... CASCADE to drop the dependent objects too.
-> query
-|
-| SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
-|             WHEN c.relkind = 'S' THEN 'sequence ' || c.relname
-|             ELSE 'relation ' || c.relname END
-| FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm', 'i', 'I', 'S')
-| UNION ALL
-| SELECT 'column ' || c.relname || '.' || a.attname
-|        || coalesce(' comment ' || col_description(c.oid, a.attnum), '')
-| FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
-|      JOIN pg_namespace n ON n.oid = c.relnamespace
-| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm')
-|       AND a.attnum > 0 AND NOT a.attisdropped
-| UNION ALL
-| SELECT 'trigger ' || r.relname || '.' || tg.tgname
-| FROM pg_trigger tg JOIN pg_class r ON r.oid = tg.tgrelid
-|      JOIN pg_namespace n ON n.oid = r.relnamespace
-| WHERE n.nspname = $1 AND NOT tg.tgisinternal
-| UNION ALL
-| SELECT 'constraint ' || r.relname || '.' || con.conname
-|        || CASE WHEN con.contype IN ('p', 'u', 'x') THEN ' index ' || i.relname ELSE '' END
-| FROM pg_constraint con JOIN pg_class r ON r.oid = con.conrelid
-|      JOIN pg_namespace n ON n.oid = r.relnamespace
-|      LEFT JOIN pg_class i ON i.oid = con.conindid
-| WHERE n.nspname = $1
-: string
 | dep_oracle_13
 < result
 < column "case" "TEXT"
@@ -834,16 +825,13 @@
 | relation t
 < row
 : string
-| relation v
-< row
-: string
-| column t.a
+| relation w
 < row
 : string
 | column t.b
 < row
 : string
-| column v.a
+| column w.b
 > exec
 | DROP SCHEMA IF EXISTS "dep_oracle_13" CASCADE
 < ok 0 -
@@ -860,7 +848,7 @@
 | CREATE TABLE t (a int, b int)
 < ok 0 -
 > exec
-| CREATE VIEW v AS SELECT a, count(*) FROM t GROUP BY a HAVING max(b) > 0
+| CREATE VIEW v AS SELECT a FROM t ORDER BY b
 < ok 0 -
 > exec
 | ALTER TABLE t DROP COLUMN b
@@ -913,9 +901,6 @@
 < row
 : string
 | column v.a
-< row
-: string
-| column v.count
 > exec
 | DROP SCHEMA IF EXISTS "dep_oracle_14" CASCADE
 < ok 0 -
@@ -929,23 +914,17 @@
 | SET search_path TO "dep_oracle_15"
 < ok 0 -
 > exec
-| CREATE TABLE u (id int, name text)
+| CREATE TABLE t (a int, b int)
 < ok 0 -
 > exec
-| CREATE TABLE o (id int, uid int)
+| CREATE VIEW v AS SELECT a, count(*) FROM t GROUP BY a HAVING max(b) > 0
 < ok 0 -
 > exec
-| CREATE VIEW v AS SELECT u.name FROM u JOIN o ON o.uid = u.id
-< ok 0 -
-> exec
-| ALTER TABLE o DROP COLUMN uid
+| ALTER TABLE t DROP COLUMN b
 < error
-| 2BP01 cannot drop column uid of table o because other objects depend on it
-| detail: view v depends on column uid of table o
+| 2BP01 cannot drop column b of table t because other objects depend on it
+| detail: view v depends on column b of table t
 | hint: Use DROP ... CASCADE to drop the dependent objects too.
-> exec
-| ALTER TABLE o DROP COLUMN id
-< ok 0 -
 > query
 |
 | SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
@@ -978,25 +957,22 @@
 < column "case" "TEXT"
 < row
 : string
-| relation u
-< row
-: string
-| relation o
+| relation t
 < row
 : string
 | relation v
 < row
 : string
-| column u.id
+| column t.a
 < row
 : string
-| column u.name
+| column t.b
 < row
 : string
-| column o.uid
+| column v.a
 < row
 : string
-| column v.name
+| column v.count
 > exec
 | DROP SCHEMA IF EXISTS "dep_oracle_15" CASCADE
 < ok 0 -
@@ -1016,13 +992,13 @@
 | CREATE TABLE o (id int, uid int)
 < ok 0 -
 > exec
-| CREATE VIEW v AS SELECT u.name FROM u WHERE EXISTS (SELECT 1 FROM o WHERE o.uid = u.id)
+| CREATE VIEW v AS SELECT u.name FROM u JOIN o ON o.uid = u.id
 < ok 0 -
 > exec
-| ALTER TABLE u DROP COLUMN id
+| ALTER TABLE o DROP COLUMN uid
 < error
-| 2BP01 cannot drop column id of table u because other objects depend on it
-| detail: view v depends on column id of table u
+| 2BP01 cannot drop column uid of table o because other objects depend on it
+| detail: view v depends on column uid of table o
 | hint: Use DROP ... CASCADE to drop the dependent objects too.
 > exec
 | ALTER TABLE o DROP COLUMN id
@@ -1097,7 +1073,7 @@
 | CREATE TABLE o (id int, uid int)
 < ok 0 -
 > exec
-| CREATE VIEW v AS SELECT u.name FROM u WHERE u.id IN (SELECT uid FROM o)
+| CREATE VIEW v AS SELECT u.name FROM u WHERE EXISTS (SELECT 1 FROM o WHERE o.uid = u.id)
 < ok 0 -
 > exec
 | ALTER TABLE u DROP COLUMN id
@@ -1105,6 +1081,9 @@
 | 2BP01 cannot drop column id of table u because other objects depend on it
 | detail: view v depends on column id of table u
 | hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| ALTER TABLE o DROP COLUMN id
+< ok 0 -
 > query
 |
 | SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
@@ -1152,9 +1131,6 @@
 | column u.name
 < row
 : string
-| column o.id
-< row
-: string
 | column o.uid
 < row
 : string
@@ -1170,6 +1146,87 @@
 < ok 0 -
 > exec
 | SET search_path TO "dep_oracle_18"
+< ok 0 -
+> exec
+| CREATE TABLE u (id int, name text)
+< ok 0 -
+> exec
+| CREATE TABLE o (id int, uid int)
+< ok 0 -
+> exec
+| CREATE VIEW v AS SELECT u.name FROM u WHERE u.id IN (SELECT uid FROM o)
+< ok 0 -
+> exec
+| ALTER TABLE u DROP COLUMN id
+< error
+| 2BP01 cannot drop column id of table u because other objects depend on it
+| detail: view v depends on column id of table u
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> query
+|
+| SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
+|             WHEN c.relkind = 'S' THEN 'sequence ' || c.relname
+|             ELSE 'relation ' || c.relname END
+| FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm', 'i', 'I', 'S')
+| UNION ALL
+| SELECT 'column ' || c.relname || '.' || a.attname
+|        || coalesce(' comment ' || col_description(c.oid, a.attnum), '')
+| FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+|      JOIN pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm')
+|       AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'trigger ' || r.relname || '.' || tg.tgname
+| FROM pg_trigger tg JOIN pg_class r ON r.oid = tg.tgrelid
+|      JOIN pg_namespace n ON n.oid = r.relnamespace
+| WHERE n.nspname = $1 AND NOT tg.tgisinternal
+| UNION ALL
+| SELECT 'constraint ' || r.relname || '.' || con.conname
+|        || CASE WHEN con.contype IN ('p', 'u', 'x') THEN ' index ' || i.relname ELSE '' END
+| FROM pg_constraint con JOIN pg_class r ON r.oid = con.conrelid
+|      JOIN pg_namespace n ON n.oid = r.relnamespace
+|      LEFT JOIN pg_class i ON i.oid = con.conindid
+| WHERE n.nspname = $1
+: string
+| dep_oracle_18
+< result
+< column "case" "TEXT"
+< row
+: string
+| relation u
+< row
+: string
+| relation o
+< row
+: string
+| relation v
+< row
+: string
+| column u.id
+< row
+: string
+| column u.name
+< row
+: string
+| column o.id
+< row
+: string
+| column o.uid
+< row
+: string
+| column v.name
+> exec
+| DROP SCHEMA IF EXISTS "dep_oracle_18" CASCADE
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "dep_oracle_19" CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA "dep_oracle_19"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_19"
 < ok 0 -
 > exec
 | CREATE TABLE t (a int, x int)
@@ -1251,7 +1308,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_18
+| dep_oracle_19
 < result
 < column "case" "TEXT"
 < row
@@ -1276,16 +1333,16 @@
 : string
 | column t.x
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_18" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_19" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_19"
+| DROP SCHEMA IF EXISTS "dep_oracle_20" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_19"
+| CREATE SCHEMA "dep_oracle_20"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_20"
 < ok 0 -
 > exec
 | CREATE TABLE t (a int, b int)
@@ -1326,7 +1383,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_19
+| dep_oracle_20
 < result
 < column "case" "TEXT"
 < row
@@ -1345,16 +1402,16 @@
 : string
 | column v.x
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_19" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_20" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_20"
+| DROP SCHEMA IF EXISTS "dep_oracle_21" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_20"
+| CREATE SCHEMA "dep_oracle_21"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_21"
 < ok 0 -
 > exec
 | CREATE TABLE t (id int PRIMARY KEY, n int)
@@ -1401,7 +1458,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_20
+| dep_oracle_21
 < result
 < column "case" "TEXT"
 < row
@@ -1414,16 +1471,16 @@
 : string
 | column c.tid
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_20" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_21" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_21"
+| DROP SCHEMA IF EXISTS "dep_oracle_22" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_21"
+| CREATE SCHEMA "dep_oracle_22"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_22"
 < ok 0 -
 > exec
 | CREATE TABLE t (id int PRIMARY KEY, parent int REFERENCES t (id))
@@ -1464,7 +1521,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_21
+| dep_oracle_22
 < result
 < column "case" "TEXT"
 < row
@@ -1480,16 +1537,16 @@
 : string
 | constraint t.t_pkey index t_pkey
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_21" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_22" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_22"
+| DROP SCHEMA IF EXISTS "dep_oracle_23" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_22"
+| CREATE SCHEMA "dep_oracle_23"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_23"
 < ok 0 -
 > exec
 | CREATE TABLE t (a int, b int)
@@ -1536,7 +1593,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_22
+| dep_oracle_23
 < result
 < column "case" "TEXT"
 < row
@@ -1549,16 +1606,16 @@
 : string
 | trigger t.tg
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_22" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_23" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_23"
+| DROP SCHEMA IF EXISTS "dep_oracle_24" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_23"
+| CREATE SCHEMA "dep_oracle_24"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_24"
 < ok 0 -
 > exec
 | CREATE TABLE t (a int, b int, c int, d int, e int)
@@ -1623,7 +1680,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_23
+| dep_oracle_24
 < result
 < column "case" "TEXT"
 < row
@@ -1639,16 +1696,16 @@
 : string
 | column v.c
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_23" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_24" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_24"
+| DROP SCHEMA IF EXISTS "dep_oracle_25" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_24"
+| CREATE SCHEMA "dep_oracle_25"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_25"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, x int, y int)
@@ -1700,7 +1757,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_24
+| dep_oracle_25
 < result
 < column "case" "TEXT"
 < row
@@ -1716,16 +1773,16 @@
 : string
 | column p.id
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_24" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_25" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_25"
+| DROP SCHEMA IF EXISTS "dep_oracle_26" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_25"
+| CREATE SCHEMA "dep_oracle_26"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_26"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, x int, y int) PARTITION BY RANGE (id)
@@ -1773,7 +1830,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_25
+| dep_oracle_26
 < result
 < column "case" "TEXT"
 < row
@@ -1804,16 +1861,16 @@
 : string
 | column p.y
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_25" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_26" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_26"
+| DROP SCHEMA IF EXISTS "dep_oracle_27" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_26"
+| CREATE SCHEMA "dep_oracle_27"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_27"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, a int)
@@ -1857,7 +1914,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_26
+| dep_oracle_27
 < result
 < column "case" "TEXT"
 < row
@@ -1885,16 +1942,16 @@
 : string
 | column v.a
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_26" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_27" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_27"
+| DROP SCHEMA IF EXISTS "dep_oracle_28" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_27"
+| CREATE SCHEMA "dep_oracle_28"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_28"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, a int) PARTITION BY RANGE (id)
@@ -1941,7 +1998,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_27
+| dep_oracle_28
 < result
 < column "case" "TEXT"
 < row
@@ -1957,16 +2014,16 @@
 : string
 | column p.id
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_27" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_28" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_28"
+| DROP SCHEMA IF EXISTS "dep_oracle_29" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_28"
+| CREATE SCHEMA "dep_oracle_29"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_29"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, a int, b int) PARTITION BY RANGE (id)
@@ -2022,7 +2079,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_28
+| dep_oracle_29
 < result
 < column "case" "TEXT"
 < row
@@ -2038,16 +2095,16 @@
 : string
 | column p1.id
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_28" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_29" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_29"
+| DROP SCHEMA IF EXISTS "dep_oracle_30" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_29"
+| CREATE SCHEMA "dep_oracle_30"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_30"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, a int)
@@ -2106,7 +2163,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_29
+| dep_oracle_30
 < result
 < column "case" "TEXT"
 < row
@@ -2161,16 +2218,16 @@
 : string
 | column v.a
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_29" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_30" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_30"
+| DROP SCHEMA IF EXISTS "dep_oracle_31" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_30"
+| CREATE SCHEMA "dep_oracle_31"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_31"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, a int, b int) PARTITION BY RANGE (id)
@@ -2211,7 +2268,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_30
+| dep_oracle_31
 < result
 < column "case" "TEXT"
 < row
@@ -2242,16 +2299,16 @@
 : string
 | column p1.b
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_30" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_31" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_31"
+| DROP SCHEMA IF EXISTS "dep_oracle_32" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_31"
+| CREATE SCHEMA "dep_oracle_32"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_32"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, a int, b int) PARTITION BY RANGE (id)
@@ -2301,7 +2358,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_31
+| dep_oracle_32
 < result
 < column "case" "TEXT"
 < row
@@ -2323,16 +2380,16 @@
 : string
 | column p1.a
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_31" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_32" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_32"
+| DROP SCHEMA IF EXISTS "dep_oracle_33" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_32"
+| CREATE SCHEMA "dep_oracle_33"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_33"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, a int)
@@ -2402,7 +2459,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_32
+| dep_oracle_33
 < result
 < column "case" "TEXT"
 < row
@@ -2454,16 +2511,16 @@
 : string
 | column r.id
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_32" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_33" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_33"
+| DROP SCHEMA IF EXISTS "dep_oracle_34" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_33"
+| CREATE SCHEMA "dep_oracle_34"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_34"
 < ok 0 -
 > exec
 | CREATE TABLE p (a int, b int) PARTITION BY RANGE (a)
@@ -2510,7 +2567,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_33
+| dep_oracle_34
 < result
 < column "case" "TEXT"
 < row
@@ -2532,16 +2589,16 @@
 : string
 | column p.b
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_33" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_34" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_34"
+| DROP SCHEMA IF EXISTS "dep_oracle_35" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_34"
+| CREATE SCHEMA "dep_oracle_35"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_35"
 < ok 0 -
 > exec
 | CREATE TABLE t (id int PRIMARY KEY, k int)
@@ -2588,7 +2645,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_34
+| dep_oracle_35
 < result
 < column "case" "TEXT"
 < row
@@ -2616,54 +2673,6 @@
 : string
 | column p1.tid
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_34" CASCADE
-< ok 0 -
-> exec
-| DROP SCHEMA IF EXISTS "dep_oracle_35" CASCADE
-< ok 0 -
-> exec
-| CREATE SCHEMA "dep_oracle_35"
-< ok 0 -
-> exec
-| SET search_path TO "dep_oracle_35"
-< ok 0 -
-> exec
-| CREATE TABLE t (id int PRIMARY KEY, n int CHECK (n > 0), m int GENERATED ALWAYS AS (n * 2) STORED, parent int REFERENCES t (id))
-< ok 0 -
-> exec
-| DROP TABLE t
-< ok 0 -
-> query
-|
-| SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
-|             WHEN c.relkind = 'S' THEN 'sequence ' || c.relname
-|             ELSE 'relation ' || c.relname END
-| FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm', 'i', 'I', 'S')
-| UNION ALL
-| SELECT 'column ' || c.relname || '.' || a.attname
-|        || coalesce(' comment ' || col_description(c.oid, a.attnum), '')
-| FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
-|      JOIN pg_namespace n ON n.oid = c.relnamespace
-| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm')
-|       AND a.attnum > 0 AND NOT a.attisdropped
-| UNION ALL
-| SELECT 'trigger ' || r.relname || '.' || tg.tgname
-| FROM pg_trigger tg JOIN pg_class r ON r.oid = tg.tgrelid
-|      JOIN pg_namespace n ON n.oid = r.relnamespace
-| WHERE n.nspname = $1 AND NOT tg.tgisinternal
-| UNION ALL
-| SELECT 'constraint ' || r.relname || '.' || con.conname
-|        || CASE WHEN con.contype IN ('p', 'u', 'x') THEN ' index ' || i.relname ELSE '' END
-| FROM pg_constraint con JOIN pg_class r ON r.oid = con.conrelid
-|      JOIN pg_namespace n ON n.oid = r.relnamespace
-|      LEFT JOIN pg_class i ON i.oid = con.conindid
-| WHERE n.nspname = $1
-: string
-| dep_oracle_35
-< result
-< column "case" "TEXT"
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_35" CASCADE
 < ok 0 -
 > exec
@@ -2676,13 +2685,7 @@
 | SET search_path TO "dep_oracle_36"
 < ok 0 -
 > exec
-| CREATE TABLE t (a int, b int)
-< ok 0 -
-> exec
-| CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$
-< ok 0 -
-> exec
-| CREATE TRIGGER tg BEFORE UPDATE OF b ON t FOR EACH ROW EXECUTE FUNCTION f()
+| CREATE TABLE t (id int PRIMARY KEY, n int CHECK (n > 0), m int GENERATED ALWAYS AS (n * 2) STORED, parent int REFERENCES t (id))
 < ok 0 -
 > exec
 | DROP TABLE t
@@ -2730,19 +2733,16 @@
 | SET search_path TO "dep_oracle_37"
 < ok 0 -
 > exec
-| CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED)
+| CREATE TABLE t (a int, b int)
 < ok 0 -
 > exec
-| CREATE VIEW v AS SELECT b FROM t
+| CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$
+< ok 0 -
+> exec
+| CREATE TRIGGER tg BEFORE UPDATE OF b ON t FOR EACH ROW EXECUTE FUNCTION f()
 < ok 0 -
 > exec
 | DROP TABLE t
-< error
-| 2BP01 cannot drop table t because other objects depend on it
-| detail: view v depends on table t
-| hint: Use DROP ... CASCADE to drop the dependent objects too.
-> exec
-| DROP TABLE t CASCADE
 < ok 0 -
 > query
 |
@@ -2787,6 +2787,63 @@
 | SET search_path TO "dep_oracle_38"
 < ok 0 -
 > exec
+| CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED)
+< ok 0 -
+> exec
+| CREATE VIEW v AS SELECT b FROM t
+< ok 0 -
+> exec
+| DROP TABLE t
+< error
+| 2BP01 cannot drop table t because other objects depend on it
+| detail: view v depends on table t
+| hint: Use DROP ... CASCADE to drop the dependent objects too.
+> exec
+| DROP TABLE t CASCADE
+< ok 0 -
+> query
+|
+| SELECT CASE WHEN c.relkind IN ('i', 'I') THEN 'index ' || c.relname
+|             WHEN c.relkind = 'S' THEN 'sequence ' || c.relname
+|             ELSE 'relation ' || c.relname END
+| FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm', 'i', 'I', 'S')
+| UNION ALL
+| SELECT 'column ' || c.relname || '.' || a.attname
+|        || coalesce(' comment ' || col_description(c.oid, a.attnum), '')
+| FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+|      JOIN pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm')
+|       AND a.attnum > 0 AND NOT a.attisdropped
+| UNION ALL
+| SELECT 'trigger ' || r.relname || '.' || tg.tgname
+| FROM pg_trigger tg JOIN pg_class r ON r.oid = tg.tgrelid
+|      JOIN pg_namespace n ON n.oid = r.relnamespace
+| WHERE n.nspname = $1 AND NOT tg.tgisinternal
+| UNION ALL
+| SELECT 'constraint ' || r.relname || '.' || con.conname
+|        || CASE WHEN con.contype IN ('p', 'u', 'x') THEN ' index ' || i.relname ELSE '' END
+| FROM pg_constraint con JOIN pg_class r ON r.oid = con.conrelid
+|      JOIN pg_namespace n ON n.oid = r.relnamespace
+|      LEFT JOIN pg_class i ON i.oid = con.conindid
+| WHERE n.nspname = $1
+: string
+| dep_oracle_38
+< result
+< column "case" "TEXT"
+> exec
+| DROP SCHEMA IF EXISTS "dep_oracle_38" CASCADE
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "dep_oracle_39" CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA "dep_oracle_39"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_39"
+< ok 0 -
+> exec
 | CREATE TABLE t (id int PRIMARY KEY)
 < ok 0 -
 > exec
@@ -2822,9 +2879,12 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_38
+| dep_oracle_39
 < result
 < column "case" "TEXT"
+< row
+: string
+| relation c
 < row
 : string
 | relation t
@@ -2833,13 +2893,10 @@
 | index t_pkey
 < row
 : string
-| relation c
+| column c.tid
 < row
 : string
 | column t.id
-< row
-: string
-| column c.tid
 < row
 : string
 | constraint c.c_tid_fkey
@@ -2847,16 +2904,16 @@
 : string
 | constraint t.t_pkey index t_pkey
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_38" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_39" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_39"
+| DROP SCHEMA IF EXISTS "dep_oracle_40" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_39"
+| CREATE SCHEMA "dep_oracle_40"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_40"
 < ok 0 -
 > exec
 | CREATE TABLE t (id int, n int CHECK (n > 0), m int, g int GENERATED ALWAYS AS (m * 2) STORED, k int, w int)
@@ -2918,7 +2975,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_39
+| dep_oracle_40
 < result
 < column "case" "TEXT"
 < row
@@ -2955,16 +3012,16 @@
 : string
 | constraint t.t_n_check
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_39" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_40" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_40"
+| DROP SCHEMA IF EXISTS "dep_oracle_41" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_40"
+| CREATE SCHEMA "dep_oracle_41"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_41"
 < ok 0 -
 > exec
 | CREATE TABLE t (c int CHECK (c > 0), d int, CHECK (d > 0), CHECK (c < d))
@@ -3005,7 +3062,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_40
+| dep_oracle_41
 < result
 < column "case" "TEXT"
 < row
@@ -3018,16 +3075,16 @@
 : string
 | column t.d
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_40" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_41" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_41"
+| DROP SCHEMA IF EXISTS "dep_oracle_42" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_41"
+| CREATE SCHEMA "dep_oracle_42"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_42"
 < ok 0 -
 > exec
 | CREATE TABLE t (id int PRIMARY KEY, code text CONSTRAINT t_code_key UNIQUE)
@@ -3068,7 +3125,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_41
+| dep_oracle_42
 < result
 < column "case" "TEXT"
 < row
@@ -3087,16 +3144,16 @@
 : string
 | constraint t.t_pk index t_pk
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_41" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_42" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_42"
+| DROP SCHEMA IF EXISTS "dep_oracle_43" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_42"
+| CREATE SCHEMA "dep_oracle_43"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_43"
 < ok 0 -
 > exec
 | CREATE TABLE t (id int PRIMARY KEY, code text CONSTRAINT t_code_key UNIQUE)
@@ -3141,7 +3198,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_42
+| dep_oracle_43
 < result
 < column "case" "TEXT"
 < row
@@ -3166,16 +3223,16 @@
 : string
 | constraint t.t_pk index t_pk
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_42" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_43" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_43"
+| DROP SCHEMA IF EXISTS "dep_oracle_44" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_43"
+| CREATE SCHEMA "dep_oracle_44"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_44"
 < ok 0 -
 > exec
 | CREATE TABLE t (r int4range, EXCLUDE USING gist (r WITH &&))
@@ -3213,7 +3270,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_43
+| dep_oracle_44
 < result
 < column "case" "TEXT"
 < row
@@ -3229,16 +3286,16 @@
 : string
 | constraint t.t_ex2 index t_ex2
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_43" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_44" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_44"
+| DROP SCHEMA IF EXISTS "dep_oracle_45" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_44"
+| CREATE SCHEMA "dep_oracle_45"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_45"
 < ok 0 -
 > exec
 | CREATE TABLE p (id int, PRIMARY KEY (id)) PARTITION BY RANGE (id)
@@ -3279,7 +3336,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_44
+| dep_oracle_45
 < result
 < column "case" "TEXT"
 < row
@@ -3307,16 +3364,16 @@
 : string
 | constraint p.p_pk index p_pk
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_44" CASCADE
-< ok 0 -
-> exec
 | DROP SCHEMA IF EXISTS "dep_oracle_45" CASCADE
 < ok 0 -
 > exec
-| CREATE SCHEMA "dep_oracle_45"
+| DROP SCHEMA IF EXISTS "dep_oracle_46" CASCADE
 < ok 0 -
 > exec
-| SET search_path TO "dep_oracle_45"
+| CREATE SCHEMA "dep_oracle_46"
+< ok 0 -
+> exec
+| SET search_path TO "dep_oracle_46"
 < ok 0 -
 > exec
 | CREATE TABLE t (id int PRIMARY KEY, code text CONSTRAINT t_code_key UNIQUE, CONSTRAINT foo CHECK (id > 0))
@@ -3392,7 +3449,7 @@
 |      LEFT JOIN pg_class i ON i.oid = con.conindid
 | WHERE n.nspname = $1
 : string
-| dep_oracle_45
+| dep_oracle_46
 < result
 < column "case" "TEXT"
 < row
@@ -3432,5 +3489,5 @@
 : string
 | constraint t.foo
 > exec
-| DROP SCHEMA IF EXISTS "dep_oracle_45" CASCADE
+| DROP SCHEMA IF EXISTS "dep_oracle_46" CASCADE
 < ok 0 -

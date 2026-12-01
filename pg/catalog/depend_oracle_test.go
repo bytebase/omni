@@ -54,6 +54,9 @@ ALTER TABLE t DROP COLUMN b;`},
 		{"drop sequence refuses a serial's sequence", `
 CREATE TABLE t (a int, b serial);
 DROP SEQUENCE t_b_seq;`},
+		{"drop sequence cascade takes only a serial's default", `
+CREATE TABLE t (a int, b serial);
+DROP SEQUENCE t_b_seq CASCADE;`},
 		{"drop column refuses a generated column", `
 CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED);
 ALTER TABLE t DROP COLUMN a;`},

@@ -313,6 +313,16 @@ func TestMigrationMatViewStorageParameters(t *testing.T) {
 			want: []string{`DROP MATERIALIZED VIEW "public"."mv"`, `CREATE MATERIALIZED VIEW "public"."mv" WITH (fillfactor='70') AS`},
 		},
 		{
+			name: "a view rebuilt for its table's column type takes its new parameters",
+			from: `CREATE TABLE t (id int); CREATE MATERIALIZED VIEW mv WITH (fillfactor = 70) AS SELECT id FROM t;`,
+			to:   `CREATE TABLE t (id bigint); CREATE MATERIALIZED VIEW mv WITH (fillfactor = 50) AS SELECT id FROM t;`,
+			want: []string{
+				`DROP MATERIALIZED VIEW IF EXISTS "public"."mv"`,
+				`ALTER TABLE public.t ALTER COLUMN id TYPE bigint`,
+				`CREATE MATERIALIZED VIEW "public"."mv" WITH (fillfactor='50') AS`,
+			},
+		},
+		{
 			name: "ALTER MATERIALIZED VIEW SET is kept",
 			from: `CREATE MATERIALIZED VIEW mv AS SELECT 1 AS x;`,
 			to:   `CREATE MATERIALIZED VIEW mv AS SELECT 1 AS x; ALTER MATERIALIZED VIEW mv SET (fillfactor = 50);`,
