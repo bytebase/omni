@@ -445,6 +445,20 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 		})
 	}
 
+	// --- SET the sequence options of a kept identity ---
+	if oldCol.Identity != 0 && newCol.Identity != 0 {
+		fromRel, toRel := from.GetRelation(schemaName, relName), to.GetRelation(schemaName, relName)
+		if fromRel != nil && toRel != nil && identityOptionsChanged(from, to, fromRel, toRel, oldCol, newCol) {
+			ops = append(ops, MigrationOp{
+				Type:          OpAlterColumn,
+				SchemaName:    schemaName,
+				ObjectName:    relName,
+				SQL:           fmt.Sprintf("%s %s", colRef, identitySequenceAlterations(from.identitySequenceOf(fromRel, oldCol.AttNum), to.identitySequenceOf(toRel, newCol.AttNum))),
+				Transactional: true,
+			})
+		}
+	}
+
 	oldStor := columnExplicitStorage(from, oldCol)
 	newStor := columnExplicitStorage(to, newCol)
 	if oldStor != newStor || (alterTypeEmitted && newStor != "") {

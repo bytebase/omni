@@ -235,6 +235,17 @@ func TestMigrationColumn(t *testing.T) {
 			},
 		},
 		{
+			name:    "change IDENTITY sequence options",
+			fromSQL: `CREATE TABLE t (id integer GENERATED ALWAYS AS IDENTITY (CACHE 5 CYCLE));`,
+			toSQL:   `CREATE TABLE t (id integer GENERATED ALWAYS AS IDENTITY (INCREMENT BY 2 MAXVALUE 100));`,
+			check: func(t *testing.T, plan *MigrationPlan) {
+				want := `ALTER TABLE public.t ALTER COLUMN id SET INCREMENT BY 2 SET MAXVALUE 100 SET CACHE 1 SET NO CYCLE`
+				if got := opsSQL(plan); len(got) != 1 || got[0] != want {
+					t.Errorf("expected [%s], got: %v", want, got)
+				}
+			},
+		},
+		{
 			name:    "drop IDENTITY",
 			fromSQL: `CREATE TABLE t (id integer GENERATED ALWAYS AS IDENTITY);`,
 			toSQL:   `CREATE TABLE t (id integer);`,

@@ -48,7 +48,8 @@ func TestWalkSimulation(t *testing.T) {
 		// Functions, procedures, triggers, event triggers, CALL and DO on
 		// programs@objects, quoted type names on programs@quoted, ALTER
 		// COLUMN TYPE ... USING on programs@retype and programs@generated,
-		// and identity columns' types on programs@identity. What the walk
+		// and identity columns' types and sequence options on
+		// programs@identity. What the walk
 		// misses is what the sync does not list: a type, such as a quoted
 		// "integer", which a domain may supply, a role or a language
 		// (42704); an event trigger, which the synced schema here leaves
@@ -61,10 +62,11 @@ func TestWalkSimulation(t *testing.T) {
 		// for f(NEW)) or a domain in a schema named as a table (a.b%TYPE),
 		// for a qualified column (42703). Left too are a built-in name a
 		// user routine may shadow (42803, 42P20, and a set-returning
-		// function's 0A000), and a procedure's RETURNS clause, which the
-		// parser refuses (42601).
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 0.686},
-		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), 0.686},
+		// function's 0A000), a procedure's RETURNS clause, which the
+		// parser refuses (42601), and an identity sequence option out of
+		// its bounds (22023).
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 0.679},
+		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), 0.679},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{
