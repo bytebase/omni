@@ -20,6 +20,7 @@ import (
 	mssql "github.com/microsoft/go-mssqldb"
 	"github.com/testcontainers/testcontainers-go"
 	tcmssql "github.com/testcontainers/testcontainers-go/modules/mssql"
+	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/bytebase/omni/enginetest"
 	"github.com/bytebase/omni/enginetest/compat"
@@ -33,6 +34,10 @@ var Pins = func() string {
 
 // Default is the pin role of the SQL Server the tests ask.
 const Default = "default"
+
+// CaseSensitive is the pin role of a SQL Server whose server collation,
+// which compares database names, is case-sensitive.
+const CaseSensitive = "case_sensitive"
 
 // password is the sa password of a server this package starts.
 const password = "Str0ngPa$$w0rd!"
@@ -179,7 +184,14 @@ func (in *instance) start(ctx context.Context) (err error) {
 			err = fmt.Errorf("docker provider panic: %v", r)
 		}
 	}()
-	c, err := tcmssql.Run(ctx, in.pin.ImageRef(), tcmssql.WithAcceptEULA(), tcmssql.WithPassword(password))
+	opts := []testcontainers.ContainerCustomizer{tcmssql.WithAcceptEULA(), tcmssql.WithPassword(password)}
+	if in.pin.Role == CaseSensitive {
+		// The server changes its collation after it first reports ready, and
+		// fails queries until it has.
+		opts = append(opts, testcontainers.WithEnv(map[string]string{"MSSQL_COLLATION": "Latin1_General_CS_AS"}),
+			testcontainers.WithAdditionalWaitStrategy(wait.ForLog("The default collation was successfully changed.")))
+	}
+	c, err := tcmssql.Run(ctx, in.pin.ImageRef(), opts...)
 	if c != nil {
 		in.container = c
 	}

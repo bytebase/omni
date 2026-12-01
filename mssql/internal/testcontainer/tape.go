@@ -33,6 +33,12 @@ func Open(t testing.TB) *sql.DB {
 	return tape.Open(t, server, Default)
 }
 
+// OpenCaseSensitive is Open on the CaseSensitive server.
+func OpenCaseSensitive(t testing.TB) *sql.DB {
+	t.Helper()
+	return tape.Open(t, server, CaseSensitive)
+}
+
 // Database is the name of the database Open connects t to: one per
 // top-level test, named for it, so that a test reads the same DB_NAME() in
 // every recording. SQL Server keeps 128 characters of a name, so a long test

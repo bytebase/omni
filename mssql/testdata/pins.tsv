@@ -20,9 +20,12 @@
 # simulate.tsv suites (TestSimulation, TestQuerySimulation and
 # TestProgramSimulation) on the default-pinned server; judge revision 1 reads
 # SPARSE, ROWGUIDCOL, NOT FOR REPLICATION and disabled and untrusted
-# constraints back.
+# constraints back. case_sensitive is the default image started with the
+# server collation Latin1_General_CS_AS, for the tests of what that collation
+# decides, such as database names.
 # columns: role, image, digest, source tag, [judge revision]
 default	mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04	sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718	16.0.4305.5
 parser	mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04	sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718	16.0.4305.5	3
 simulate	mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04	sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718	16.0.4305.5	1
 scriptdom	mcr.microsoft.com/dotnet/sdk:8.0.425	sha256:ec9c0a0dc5f60adc2065762050638dd5ed5facfc53716d4580a42d86027c8e80	161.9142.1
+case_sensitive	mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04	sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718	16.0.4305.5

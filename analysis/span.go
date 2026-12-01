@@ -12,7 +12,11 @@ type QuerySpanRequest struct {
 	// IgnoreCaseSensitive compares identifiers case-insensitively whatever the
 	// database's own rule.
 	IgnoreCaseSensitive bool
-	Catalog             Catalog
+	// CaseSensitiveDatabaseNames is the instance's
+	// driver.Instance.CaseSensitiveDatabaseNames: database names match as
+	// written even under IgnoreCaseSensitive. Only SQL Server reads it.
+	CaseSensitiveDatabaseNames bool
+	Catalog                    Catalog
 }
 
 // QuerySpanStatement is one non-empty statement of a script.

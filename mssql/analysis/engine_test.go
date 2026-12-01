@@ -431,6 +431,79 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 	}
 }
 
+func TestEngineQuerySpansFollowTheServersDatabaseNameCase(t *testing.T) {
+	databases := map[string]*metadata.DatabaseSchemaMetadata{
+		"Secret": {Name: "Secret", Schemas: []*metadata.SchemaMetadata{
+			{Name: "dbo", Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "upper", Type: "int"}}}}},
+		}},
+		"secret": {Name: "secret", Schemas: []*metadata.SchemaMetadata{
+			{Name: "dbo", Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "lower", Type: "int"}}}}},
+		}},
+	}
+	catalog := analysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"Secret", "secret"}, nil },
+		GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+			db := databases[name]
+			if db == nil {
+				return nil, nil
+			}
+			return &analysis.Database{Name: name, Metadata: db}, nil
+		},
+	}
+	read := func(caseSensitiveServer bool, statements ...string) (string, error) {
+		var batch []analysis.QuerySpanStatement
+		for _, text := range statements {
+			batch = append(batch, analysis.QuerySpanStatement{Text: text})
+		}
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "secret", IgnoreCaseSensitive: true, CaseSensitiveDatabaseNames: caseSensitiveServer, Catalog: catalog}, batch)
+		if err != nil {
+			return "", err
+		}
+		span := spans[len(spans)-1]
+		if span.NotFoundError != nil {
+			return "not found", nil
+		}
+		var sources []string
+		for _, result := range span.Results {
+			for c := range result.SourceColumns {
+				sources = append(sources, c.Database+"."+c.Schema+"."+c.Table+"."+c.Column)
+			}
+		}
+		slices.Sort(sources)
+		return strings.Join(sources, ","), nil
+	}
+	// Each database's own collation is case-insensitive, so the names in it
+	// fold whatever the server's collation does.
+	for _, tc := range []struct {
+		statement           string
+		caseSensitiveServer bool
+		want                string
+	}{
+		{"SELECT * FROM Secret.dbo.t", true, "Secret.dbo.t.upper"},
+		{"SELECT * FROM secret.dbo.t", true, "secret.dbo.t.lower"},
+		{"SELECT * FROM SECRET.dbo.t", true, "not found"},
+		{"SELECT * FROM SECRET.dbo.t", false, "Secret.dbo.t.upper"},
+		{"SELECT * FROM Secret.DBO.T", true, "Secret.dbo.t.upper"},
+		{"SELECT * FROM DBO.T", true, "secret.dbo.t.lower"},
+	} {
+		got, err := read(tc.caseSensitiveServer, tc.statement)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.statement, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s on a server that compares database names as written=%v reads %s, want %s", tc.statement, tc.caseSensitiveServer, got, tc.want)
+		}
+	}
+	// tempdb's collation is the server's, so a temp table's name is written
+	// as declared there.
+	if got, err := read(true, "CREATE TABLE #T (C INT);", "SELECT C FROM #T;"); err != nil || got != "..#T.C" {
+		t.Errorf("SELECT C FROM #T = %s, %v", got, err)
+	}
+	if got, err := read(true, "CREATE TABLE #T (C INT);", "SELECT C FROM #t;"); err == nil && got == "..#T.C" {
+		t.Error("SELECT C FROM #t read #T on a case-sensitive server")
+	}
+}
+
 func TestEngineQuerySpansReturnTheParsersError(t *testing.T) {
 	_, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: mssqlSpanCatalog()}, []analysis.QuerySpanStatement{{Text: "SELECT * FROM", Start: analysis.Position{Line: 3, Column: 1}}})
 	var parseErr *parser.ParseError

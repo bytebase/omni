@@ -21,7 +21,11 @@ type ResolveOptions struct {
 	// the names the server's collation compares (databases, temp tables, table
 	// variables): the default database's catalog collation is case-sensitive.
 	CaseSensitiveNames bool
-	Catalog            Catalog
+	// ServerCaseSensitive matches the names the server's collation compares
+	// (databases, temp tables, table variables) as written even under
+	// IgnoreCaseSensitive: the server's collation is case-sensitive.
+	ServerCaseSensitive bool
+	Catalog             Catalog
 	// TempTables holds the temp tables and table variables the batch has
 	// declared so far. ResolveQuerySpan reads it and adds the ones the
 	// statement declares: DECLARE @t TABLE, CREATE TABLE #t and SELECT ...
@@ -46,7 +50,10 @@ type ResolveOptions struct {
 // possibly wrapped. Statements that are not queries return their QueryType and
 // the tables they access, with no Results.
 func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
-	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.Catalog, opts.TempTables, opts.IgnoreCaseSensitive && !opts.CaseSensitiveNames, opts.IgnoreCaseSensitive)
+	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.Catalog, opts.TempTables, opts.IgnoreCaseSensitive && !opts.CaseSensitiveNames, caseRules{
+		ignoreDatabaseCase: opts.IgnoreCaseSensitive,
+		ignoreServerCase:   opts.IgnoreCaseSensitive && !opts.ServerCaseSensitive,
+	})
 	span, err := q.getQuerySpan(statement)
 	if err != nil {
 		return nil, err

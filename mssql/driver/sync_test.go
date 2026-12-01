@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -164,7 +165,7 @@ func TestSyncInstance(t *testing.T) {
 			names = append(names, fmt.Sprintf("%s %s", database.Name, database.Collation))
 		}
 	}
-	out, err := json.MarshalIndent(map[string]any{"version": instance.Version, "databases": names}, "", "  ")
+	out, err := json.MarshalIndent(map[string]any{"version": instance.Version, "databases": names, "caseSensitiveDatabaseNames": instance.CaseSensitiveDatabaseNames}, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,6 +187,38 @@ func TestSyncInstance(t *testing.T) {
 	}
 	if diff := cmp.Diff(string(want), got); diff != "" {
 		t.Errorf("SyncInstance differs from %s (-want +got):\n%s", golden, diff)
+	}
+}
+
+// TestSyncInstanceOnACaseSensitiveServer pins that a server whose collation
+// is case-sensitive reports so, and that it holds two databases whose names
+// differ only in case.
+func TestSyncInstanceOnACaseSensitiveServer(t *testing.T) {
+	d := &Driver{db: testcontainer.OpenCaseSensitive(t), databaseName: testcontainer.Database(t)}
+	t.Cleanup(func() { _ = d.db.Close() })
+	// The default file names of the two would collide: SQL Server compares
+	// file paths without case.
+	for _, stmt := range []string{
+		"CREATE DATABASE [Secret]",
+		"CREATE DATABASE [secret] ON (NAME = secret, FILENAME = '/var/opt/mssql/data/secret_lower.mdf') LOG ON (NAME = secret_log, FILENAME = '/var/opt/mssql/data/secret_lower.ldf')",
+	} {
+		if _, err := d.db.ExecContext(context.Background(), stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	instance, err := d.SyncInstance(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, database := range instance.Databases {
+		if strings.EqualFold(database.Name, "secret") {
+			names = append(names, database.Name)
+		}
+	}
+	slices.Sort(names)
+	if !instance.CaseSensitiveDatabaseNames || !slices.Equal(names, []string{"Secret", "secret"}) {
+		t.Fatalf("CaseSensitiveDatabaseNames = %v, databases %v", instance.CaseSensitiveDatabaseNames, names)
 	}
 }
 

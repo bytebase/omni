@@ -5,10 +5,11 @@
 | CREATE DATABASE [omni_instance_extra]
 < ok 0 -
 > query
-| SELECT SERVERPROPERTY('productversion'), @@VERSION
+| SELECT SERVERPROPERTY('productversion'), @@VERSION, CONVERT(int, COLLATIONPROPERTY(CONVERT(nvarchar(128), SERVERPROPERTY('Collation')), 'ComparisonStyle')) & 1
 < result
 < column "" "SQL_VARIANT"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | 16.0.4305.5
@@ -17,6 +18,7 @@
 | 	Oct  2 2026 17:28:11 
 | 	Copyright (C) 2022 Microsoft Corporation
 | 	Developer Edition (64-bit) on Linux (Ubuntu 22.04.5 LTS) <X64>
+: int64 1
 > query
 | SELECT name, collation_name FROM sys.databases WHERE name NOT IN ('master', 'model', 'msdb', 'tempdb', 'rdscore') ORDER BY name
 < result
