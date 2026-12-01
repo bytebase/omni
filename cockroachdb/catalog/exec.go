@@ -913,12 +913,16 @@ func sequenceCalled(e tree.Expr) *tree.TableName {
 	if !ok || !slices.Contains([]string{"nextval", "currval", "setval"}, strings.ToLower(name.Parts[0])) {
 		return nil
 	}
-	arg := unparen(call.Exprs[0])
-	if cast, ok := arg.(*tree.CastExpr); ok {
-		arg = unparen(cast.Expr)
-	}
-	if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
-		arg = unparen(annotation.Expr)
+	arg := call.Exprs[0]
+	for {
+		arg = unparen(arg)
+		if cast, ok := arg.(*tree.CastExpr); ok {
+			arg = cast.Expr
+		} else if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
+			arg = annotation.Expr
+		} else {
+			break
+		}
 	}
 	if str, ok := arg.(*tree.StrVal); ok {
 		if tn, err := parser.ParseQualifiedTableName(str.RawString()); err == nil {
