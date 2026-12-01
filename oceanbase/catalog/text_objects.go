@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -128,6 +129,18 @@ func textTriggerStmt(h createHeader, text string) *nodes.CreateTriggerStmt {
 		stmt.Order = &nodes.TriggerOrder{Follows: h.follows, TriggerName: h.orderName}
 	}
 	return stmt
+}
+
+// withUnstatedFrom is the session a program held as text is created under:
+// its own, whose sql_mode its text is read in, with each other part an SDL
+// leaves unstated taken from old, the program it recreates, when known.
+func withUnstatedFrom(own SessionContext, old *SessionContext) SessionContext {
+	if old != nil {
+		own.CharacterSetClient = cmp.Or(own.CharacterSetClient, old.CharacterSetClient)
+		own.CollationConnection = cmp.Or(own.CollationConnection, old.CollationConnection)
+		own.TimeZone = cmp.Or(own.TimeZone, old.TimeZone)
+	}
+	return own
 }
 
 // textTrigger reports whether a trigger's known sql_mode reads as text.
@@ -421,6 +434,9 @@ func (c *Catalog) installSDLText(t sdlText) error {
 	name := t.header.schema
 	if name == "" {
 		name = t.database
+	}
+	if name == "" {
+		return errNoDatabaseSelected()
 	}
 	db, err := c.resolveDatabase(name)
 	if err != nil {

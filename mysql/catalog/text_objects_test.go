@@ -77,3 +77,41 @@ func TestLoadSDLHoldsANSIQuotesProgramsAsText(t *testing.T) {
 		t.Errorf("a qualifier survives:\n%s", stripped)
 	}
 }
+
+// An SDL states only a program's sql_mode, so a recreate keeps the rest of the synced session,
+// and a program held as text lands in the database current where it is written.
+func TestSDLMigrationKeepsUnstatedSessionOfTextPrograms(t *testing.T) {
+	const source = "SET sql_mode = 'ANSI_QUOTES';\n" +
+		"CREATE EVENT \"e\" ON SCHEDULE AT '2030-01-01 00:00:00' DO DELETE FROM \"t\";\n" +
+		"CREATE PROCEDURE \"p\"() SELECT \"a\" FROM \"t\";\n" +
+		"SET sql_mode = DEFAULT;\n" +
+		"CREATE TABLE t (a INT);\n"
+	target := strings.ReplaceAll(source, "FROM \"t\"", "FROM \"t\" WHERE \"a\" > 0")
+	synced := SessionContext{SQLMode: "ANSI_QUOTES", CharacterSetClient: "latin1", CollationConnection: "latin1_swedish_ci", TimeZone: "+08:00"}
+	plan, err := BuildSDLMigrationPlan(source, target, SDLMigrationOptions{Database: "app", SourceSessionContext: &SessionContextMap{
+		Events:     map[string]SessionContext{"e": synced},
+		Procedures: map[string]SessionContext{"p": synced},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sql := plan.SQL()
+	for want, n := range map[string]int{
+		"SET sql_mode = 'ANSI_QUOTES'":                 2,
+		"SET character_set_client = latin1":            2,
+		"SET collation_connection = latin1_swedish_ci": 2,
+		"SET time_zone = '+08:00'":                     1,
+	} {
+		if got := strings.Count(sql, want); got != n {
+			t.Errorf("plan states %q %d times, want %d:\n%s", want, got, n, sql)
+		}
+	}
+
+	c, err := LoadSDLInDatabase("SET sql_mode = 'ANSI_QUOTES';\nCREATE PROCEDURE \"p\"() SELECT 1;\nSET sql_mode = DEFAULT;\nCREATE DATABASE other;\nUSE other;\n", "app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.GetDatabase("app").Procedures["p"] == nil {
+		t.Errorf("p is not in app")
+	}
+}

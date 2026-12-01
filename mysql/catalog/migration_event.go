@@ -171,11 +171,18 @@ func renderCreateEvent(e *Event) string {
 // session (a non-UTC time_zone in particular changes how a literal schedule is
 // interpreted). Without synced context (`from` nil / unset) it is a bare CREATE.
 func renderCreateEventWithContext(to, from *Event) string {
-	if to.Definition != "" || (from != nil && from.Definition != "") {
-		// An event held as text is created under its own sql_mode, which its text is read in.
-		from = to
+	if to.Definition == "" && (from == nil || from.Definition == "") {
+		return frameEventWithContext(renderCreateEvent(to), from)
 	}
-	return frameEventWithContext(renderCreateEvent(to), from)
+	if !to.HasSessionContext {
+		return renderCreateEvent(to)
+	}
+	var old *SessionContext
+	if from != nil && from.HasSessionContext {
+		ctx := eventSessionContext(from)
+		old = &ctx
+	}
+	return renderWithSessionContext(renderCreateEvent(to), withUnstatedFrom(eventSessionContext(to), old), true)
 }
 
 // renderAlterEventWithContext renders the target event's ALTER and, when the OLD event

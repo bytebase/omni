@@ -145,7 +145,12 @@ func renderAlterEventWithContext(to, from *Event) string {
 func frameEventWithContext(stmtSQL string, to, from *Event) string {
 	switch {
 	case to != nil && to.HasSessionContext:
-		return renderWithSessionContext(stmtSQL, eventSessionContext(to), true)
+		var old *SessionContext
+		if from != nil && from.HasSessionContext {
+			c := eventSessionContext(from)
+			old = &c
+		}
+		return renderWithSessionContext(stmtSQL, withUnstatedFrom(eventSessionContext(to), old), true)
 	case from != nil && from.HasSessionContext && from.Definition == "":
 		return renderWithSessionContext(stmtSQL, eventSessionContext(from), true)
 	}

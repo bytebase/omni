@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -114,6 +115,18 @@ func textTriggerStmt(h createHeader, text string) *nodes.CreateTriggerStmt {
 		stmt.Order = &nodes.TriggerOrder{Follows: h.follows, TriggerName: h.orderName}
 	}
 	return stmt
+}
+
+// withUnstatedFrom is the session a program held as text is created under:
+// its own, whose sql_mode its text is read in, with each other part an SDL
+// leaves unstated taken from old, the program it recreates, when known.
+func withUnstatedFrom(own SessionContext, old *SessionContext) SessionContext {
+	if old != nil {
+		own.CharacterSetClient = cmp.Or(own.CharacterSetClient, old.CharacterSetClient)
+		own.CollationConnection = cmp.Or(own.CollationConnection, old.CollationConnection)
+		own.TimeZone = cmp.Or(own.TimeZone, old.TimeZone)
+	}
+	return own
 }
 
 // textTrigger reports whether a trigger's known sql_mode reads as text.
@@ -344,13 +357,14 @@ type sdlText struct {
 // sdlTexts finds the statements of an SDL text held as text: a CREATE
 // FUNCTION, PROCEDURE, EVENT or TRIGGER written under an sql_mode that reads
 // as text. It returns them, and sql with each of them blanked out, byte for
-// byte, so that parsing the rest keeps every offset. The sql_mode and database
-// are followed through the SET and USE statements in written order.
-func sdlTexts(sql string) ([]sdlText, string) {
+// byte, so that parsing the rest keeps every offset. The sql_mode and database,
+// defaultDB until a USE, are followed through the SET and USE statements in
+// written order.
+func sdlTexts(sql, defaultDB string) ([]sdlText, string) {
 	var texts []sdlText
 	var blanked []byte
 	scratch := New()
-	sqlMode, database := "", ""
+	sqlMode, database := "", defaultDB
 	for _, seg := range mysqlparser.Split(sql) {
 		if seg.Empty() {
 			continue
@@ -407,6 +421,9 @@ func (c *Catalog) installSDLText(t sdlText) error {
 	name := t.header.schema
 	if name == "" {
 		name = t.database
+	}
+	if name == "" {
+		return errNoDatabaseSelected()
 	}
 	db, err := c.resolveDatabase(name)
 	if err != nil {

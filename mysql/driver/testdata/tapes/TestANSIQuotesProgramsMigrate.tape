@@ -3784,9 +3784,33 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
 | CREATE FUNCTION `f_ansi`() RETURNS int
 |     READS SQL DATA
 | RETURN (SELECT COUNT("a") FROM "t");
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -3824,7 +3848,31 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
 | CREATE TRIGGER `tr_ansi` BEFORE INSERT ON `t` FOR EACH ROW PRECEDES `tr_plain` BEGIN INSERT INTO "t2"("id") VALUES (NEW."id" + 1); END;
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -3860,7 +3908,43 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
+| SET @saved_time_zone = @@time_zone;
+< ok 0 0
+> exec
+|
+| SET time_zone = 'SYSTEM';
+< ok 0 0
+> exec
+|
 | CREATE EVENT `ev_ansi` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM "t" WHERE "id" < 1;
+< ok 0 0
+> exec
+|
+| SET time_zone = @saved_time_zone;
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -5577,9 +5661,33 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
 | CREATE FUNCTION `f_ansi`() RETURNS int
 |     READS SQL DATA
 | RETURN (SELECT COUNT("a") FROM "t");
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -5617,7 +5725,31 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
 | CREATE TRIGGER `tr_ansi` BEFORE INSERT ON `t` FOR EACH ROW PRECEDES `tr_plain` BEGIN INSERT INTO "t2"("id") VALUES (NEW."id" + 1); END;
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -5653,7 +5785,43 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
+| SET @saved_time_zone = @@time_zone;
+< ok 0 0
+> exec
+|
+| SET time_zone = 'SYSTEM';
+< ok 0 0
+> exec
+|
 | CREATE EVENT `ev_ansi` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM "t" WHERE "id" < 1;
+< ok 0 0
+> exec
+|
+| SET time_zone = @saved_time_zone;
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -12385,9 +12553,33 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
 | CREATE FUNCTION `f_ansi`() RETURNS int
 |     READS SQL DATA
 | RETURN (SELECT COUNT("a") FROM "t");
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -12425,7 +12617,31 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
 | CREATE TRIGGER `tr_ansi` BEFORE INSERT ON `t` FOR EACH ROW PRECEDES `tr_plain` BEGIN INSERT INTO "t2"("id") VALUES (NEW."id" + 1); END;
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -12461,7 +12677,43 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
+| SET @saved_time_zone = @@time_zone;
+< ok 0 0
+> exec
+|
+| SET time_zone = 'SYSTEM';
+< ok 0 0
+> exec
+|
 | CREATE EVENT `ev_ansi` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM "t" WHERE "id" < 1;
+< ok 0 0
+> exec
+|
+| SET time_zone = @saved_time_zone;
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -14178,9 +14430,33 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
 | CREATE FUNCTION `f_ansi`() RETURNS int
 |     READS SQL DATA
 | RETURN (SELECT COUNT("a") FROM "t");
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -14218,7 +14494,31 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
 | CREATE TRIGGER `tr_ansi` BEFORE INSERT ON `t` FOR EACH ROW PRECEDES `tr_plain` BEGIN INSERT INTO "t2"("id") VALUES (NEW."id" + 1); END;
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |
@@ -14254,7 +14554,43 @@
 < ok 0 0
 > exec
 |
+| SET @saved_cs_client = @@character_set_client;
+< ok 0 0
+> exec
+|
+| SET character_set_client = utf8mb4;
+< ok 0 0
+> exec
+|
+| SET @saved_coll_conn = @@collation_connection;
+< ok 0 0
+> exec
+|
+| SET collation_connection = utf8mb4_general_ci;
+< ok 0 0
+> exec
+|
+| SET @saved_time_zone = @@time_zone;
+< ok 0 0
+> exec
+|
+| SET time_zone = 'SYSTEM';
+< ok 0 0
+> exec
+|
 | CREATE EVENT `ev_ansi` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM "t" WHERE "id" < 1;
+< ok 0 0
+> exec
+|
+| SET time_zone = @saved_time_zone;
+< ok 0 0
+> exec
+|
+| SET collation_connection = @saved_coll_conn;
+< ok 0 0
+> exec
+|
+| SET character_set_client = @saved_cs_client;
 < ok 0 0
 > exec
 |

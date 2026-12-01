@@ -106,11 +106,17 @@ func routineOps(e *RoutineDiffEntry, n *Normalizer) []MigrationOp {
 // original sql_mode/charset/collation; on a first-time create `from` is nil → bare CREATE.
 func createRoutineOp(e *RoutineDiffEntry, r, from *Routine, n *Normalizer) MigrationOp {
 	sql := renderCreateRoutine(e.Database, r, n)
-	if r.Definition != "" || (from != nil && from.Definition != "") {
-		// A routine held as text is created under its own sql_mode, which its text is read in.
-		from = r
-	}
-	if from != nil && from.HasSessionContext {
+	switch {
+	case r.Definition != "" || (from != nil && from.Definition != ""):
+		if r.HasSessionContext {
+			var old *SessionContext
+			if from != nil && from.HasSessionContext {
+				ctx := routineSessionContext(from)
+				old = &ctx
+			}
+			sql = renderWithSessionContext(sql, withUnstatedFrom(routineSessionContext(r), old), false)
+		}
+	case from != nil && from.HasSessionContext:
 		sql = renderWithSessionContext(sql, routineSessionContext(from), false)
 	}
 	return MigrationOp{

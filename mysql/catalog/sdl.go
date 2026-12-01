@@ -88,7 +88,7 @@ func loadSDL(sql string, version Version, defaultDB string) (*Catalog, error) {
 	c.SetVersion(version)
 	c.session.ExplicitDefaultsForTimestamp = NormalizerFor(version).ExplicitDefaultsForTimestamp
 
-	texts, parsed := sdlTexts(sql)
+	texts, parsed := sdlTexts(sql, defaultDB)
 	list, err := mysqlparser.Parse(parsed)
 	if err != nil {
 		return nil, err

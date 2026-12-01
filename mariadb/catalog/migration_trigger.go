@@ -151,7 +151,12 @@ func buildCreateTriggerOp(database string, trig, from *Trigger, placement *Trigg
 	}
 	switch {
 	case trig.HasSessionContext:
-		sql = renderWithSessionContext(sql, triggerSessionContext(trig), false)
+		var old *SessionContext
+		if from != nil && from.HasSessionContext {
+			c := triggerSessionContext(from)
+			old = &c
+		}
+		sql = renderWithSessionContext(sql, withUnstatedFrom(triggerSessionContext(trig), old), false)
 	case from != nil && from.HasSessionContext && !textTrigger(from):
 		sql = renderWithSessionContext(sql, triggerSessionContext(from), false)
 	}
