@@ -333,6 +333,9 @@ func TestWithoutEmptyFamily(t *testing.T) {
 		"CREATE TABLE public.\"Fam Q\" (\n\tid INT8 NOT NULL,\n\tCONSTRAINT \"Fam Q_pkey\" PRIMARY KEY (id ASC),\n\tFAMILY \"First \"\"Fam\" (),\n\tFAMILY f1 (id)\n)": {
 			"CREATE TABLE public.\"Fam Q\" (\n\tid INT8 NOT NULL,\n\tCONSTRAINT \"Fam Q_pkey\" PRIMARY KEY (id ASC),\n\tFAMILY f1 (id)\n)", `First "Fam`,
 		},
+		"CREATE TABLE public.q (\n\t\"a,\n\tFAMILY f0 ()b\" INT8 NOT NULL,\n\tc STRING NULL DEFAULT e'\\',\n\tFAMILY f1 ()',\n\tCONSTRAINT q_pkey PRIMARY KEY (\"a,\n\tFAMILY f0 ()b\" ASC),\n\tFAMILY f2 (),\n\tFAMILY f3 (\"a,\n\tFAMILY f0 ()b\", c)\n)": {
+			"CREATE TABLE public.q (\n\t\"a,\n\tFAMILY f0 ()b\" INT8 NOT NULL,\n\tc STRING NULL DEFAULT e'\\',\n\tFAMILY f1 ()',\n\tCONSTRAINT q_pkey PRIMARY KEY (\"a,\n\tFAMILY f0 ()b\" ASC),\n\tFAMILY f3 (\"a,\n\tFAMILY f0 ()b\", c)\n)", "f2",
+		},
 		"CREATE TABLE public.t (\n\tid INT8 NOT NULL,\n\tCONSTRAINT t_pkey PRIMARY KEY (id ASC),\n\tFAMILY f0 (id)\n)": {
 			"CREATE TABLE public.t (\n\tid INT8 NOT NULL,\n\tCONSTRAINT t_pkey PRIMARY KEY (id ASC),\n\tFAMILY f0 (id)\n)", "",
 		},

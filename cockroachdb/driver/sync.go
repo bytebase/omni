@@ -897,7 +897,13 @@ var emptyFamily = regexp.MustCompile(`,\n\tFAMILY ("(?:[^"]|"")*"|[^\s"(]+) \(\)
 // withoutEmptyFamily returns a SHOW CREATE TABLE answer without its empty
 // family's clause, and that family's name.
 func withoutEmptyFamily(statement string) (string, string) {
-	match := emptyFamily.FindStringSubmatchIndex(statement)
+	var match []int
+	for _, m := range emptyFamily.FindAllStringSubmatchIndex(statement, -1) {
+		if unquoted(statement, m[0]) {
+			match = m
+			break
+		}
+	}
 	if match == nil {
 		return statement, ""
 	}
@@ -906,6 +912,27 @@ func withoutEmptyFamily(statement string) (string, string) {
 		name = strings.ReplaceAll(strings.TrimSuffix(unquoted, `"`), `""`, `"`)
 	}
 	return statement[:match[0]] + statement[match[1]:], name
+}
+
+// unquoted reports whether offset end of sql lies outside a quoted identifier
+// and a string literal, as SHOW CREATE writes them: 'x', e'x' with backslash
+// escapes, and "x".
+func unquoted(sql string, end int) bool {
+	var quote byte
+	escapes := false
+	for i := 0; i < end; i++ {
+		c := sql[i]
+		switch {
+		case quote == 0 && (c == '"' || c == '\''):
+			quote = c
+			escapes = c == '\'' && i > 0 && (sql[i-1] == 'e' || sql[i-1] == 'E')
+		case quote != 0 && escapes && c == '\\':
+			i++
+		case c == quote:
+			quote = 0
+		}
+	}
+	return quote == 0
 }
 
 var listMaterializedViewQuery = `
