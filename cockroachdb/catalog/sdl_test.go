@@ -662,7 +662,14 @@ func TestSDLRoutineSequenceNames(t *testing.T) {
 			require.Nil(t, plan, "%v", plan.SQL())
 		})
 	}
+	// A user's function of the same name takes its argument as written.
 	plan, err := catalog.BuildSDLMigrationPlan(
+		"CREATE SCHEMA app; CREATE FUNCTION app.nextval(v STRING) RETURNS STRING LANGUAGE SQL AS $$ SELECT v $$; CREATE FUNCTION public.f() RETURNS STRING LANGUAGE SQL AS $$ SELECT app.nextval('s') $$;",
+		"CREATE SCHEMA app; CREATE FUNCTION app.nextval(v STRING) RETURNS STRING LANGUAGE SQL AS $$ SELECT v $$; CREATE FUNCTION public.f() RETURNS STRING LANGUAGE SQL AS $$ SELECT app.nextval('public.s') $$;",
+		catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.NotNil(t, plan)
+	plan, err = catalog.BuildSDLMigrationPlan(
 		"CREATE SEQUENCE public.s; CREATE SEQUENCE public.t; CREATE FUNCTION public.f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT nextval('public.s'::REGCLASS) $$;",
 		"CREATE SEQUENCE public.s; CREATE SEQUENCE public.t; CREATE FUNCTION public.f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT nextval('t') $$;",
 		catalog.SDLMigrationOptions{})

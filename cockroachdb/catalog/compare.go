@@ -286,10 +286,11 @@ func (v literalCastStripper) VisitPre(expr tree.Expr) (bool, tree.Expr) {
 // sequenceCall is a call of nextval, currval or setval with its sequence
 // named as CockroachDB stores it, which resolves the name in its schema and
 // casts it to REGCLASS: nextval('s') as nextval('public.s'::REGCLASS). Both
-// read nextval('public.s'). Any other call is returned as it is.
+// read nextval('public.s'). Any other call, as one of a user's function in
+// another schema, is returned as it is.
 func sequenceCall(e *tree.FuncExpr) tree.Expr {
 	name, ok := e.Func.FunctionReference.(*tree.UnresolvedName)
-	if !ok || len(e.Exprs) == 0 {
+	if !ok || len(e.Exprs) == 0 || name.NumParts > 2 || name.NumParts == 2 && !strings.EqualFold(name.Parts[1], "pg_catalog") {
 		return e
 	}
 	switch strings.ToLower(name.Parts[0]) {
