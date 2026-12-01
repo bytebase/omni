@@ -204,12 +204,12 @@ func spanCatalog(ctx context.Context, catalog analysis.Catalog) Catalog {
 				return nil, err
 			}
 			if !database.Metadata.GetCaseSensitiveNames() {
-				return lookupDatabase{database.Lookup(false)}, nil
+				return lookupDatabase{lookup: database.Lookup(false)}, nil
 			}
 			if caseSensitive[database] == nil {
 				caseSensitive[database] = analysis.NewLookup(database.Metadata, true, true)
 			}
-			return lookupDatabase{caseSensitive[database]}, nil
+			return lookupDatabase{lookup: caseSensitive[database], caseSensitive: true}, nil
 		}
 	}
 	return c
@@ -217,7 +217,14 @@ func spanCatalog(ctx context.Context, catalog analysis.Catalog) Catalog {
 
 // lookupDatabase is a synced database's Database, through the caller's name
 // matching.
-type lookupDatabase struct{ lookup *analysis.Lookup }
+type lookupDatabase struct {
+	lookup        *analysis.Lookup
+	caseSensitive bool
+}
+
+// CaseSensitiveNames reports whether the database's catalog collation is
+// case-sensitive.
+func (d lookupDatabase) CaseSensitiveNames() bool { return d.caseSensitive }
 
 func (d lookupDatabase) ListSchemaNames() []string { return d.lookup.ListSchemaNames() }
 

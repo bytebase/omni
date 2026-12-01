@@ -362,6 +362,9 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 		{"csdb", "SELECT * FROM DBO.t", "not found"},
 		{"csdb", "SELECT t.secret FROM dbo.t", "csdb.dbo.t.secret"},
 		{"cidb", "SELECT * FROM DBO.T", "cidb.dbo.t.secret"},
+		{"csdb", "SELECT * FROM cidb.DBO.T", "cidb.dbo.t.secret"},
+		{"cidb", "SELECT * FROM csdb.dbo.t", "csdb.dbo.t.secret"},
+		{"cidb", "SELECT * FROM csdb.DBO.t", "not found"},
 	} {
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: tc.database, IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: tc.statement}})
 		if err != nil {
@@ -399,6 +402,10 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 	}
 	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{batch[0], {Text: "SELECT x.C FROM #T AS X;"}}); err == nil {
 		t.Error("SELECT x.C FROM #T AS X in csdb resolved, want SQL Server's unbound identifier")
+	}
+	spans, err = Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: "CREATE TABLE #U (C INT, D INT);"}, {Text: "WITH x AS (SELECT C AS A, D AS a FROM #U) SELECT a FROM x;"}})
+	if err != nil || len(spans[1].Results) != 1 || !spans[1].Results[0].SourceColumns[analysis.ColumnResource{Table: "#U", Column: "D"}] {
+		t.Fatalf("a derived alias of a temp table column in csdb = %+v, %v", spans[1], err)
 	}
 }
 

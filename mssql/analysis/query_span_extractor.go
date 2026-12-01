@@ -195,7 +195,7 @@ func (q *querySpanExtractor) tsqlFindTableSchemaByParts(linkedServer, rawDatabas
 	switch {
 	case rel == nil:
 	case rel.view != nil:
-		viewColumns, err := q.getColumnsFromCreateView(rel.view.Definition, rel.database, rel.schema, rel.name)
+		viewColumns, err := q.getColumnsFromCreateView(rel.view.Definition, rel.database, rel.schema, rel.name, rel.ignoreCase)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get columns for view %s.%s.%s: %w", rel.database, rel.schema, rel.name, err)
 		}
@@ -230,6 +230,18 @@ type catalogRelation struct {
 	database, schema, name string
 	table                  *metadata.TableMetadata // nil for a view
 	view                   *metadata.ViewMetadata  // nil for a table
+	// ignoreCase is whether the relation's database folds the names in it.
+	ignoreCase bool
+}
+
+// ignoresCase reports whether database folds the names in it: as the server
+// does unless its catalog collation is case-sensitive. A Database that does
+// not say follows the extractor's rule.
+func (q *querySpanExtractor) ignoresCase(database Database) bool {
+	if d, ok := database.(interface{ CaseSensitiveNames() bool }); ok {
+		return q.ignoreServerCase && !d.CaseSensitiveNames()
+	}
+	return q.ignoreCaseSensitive
 }
 
 // findRelation looks a table or view up in the catalog. An empty database or
@@ -251,21 +263,22 @@ func (q *querySpanExtractor) findRelation(database, schema, name string) (*catal
 		if databaseMeta == nil {
 			return nil, fmt.Errorf("database metadata for database %q not found (database not synced)", databaseName)
 		}
+		ignoreCase := q.ignoresCase(databaseMeta)
 		for _, schemaName := range databaseMeta.ListSchemaNames() {
-			if schema != "" && !q.isIdentifierEqual(schema, schemaName) {
+			if schema != "" && !identifierEqual(schema, schemaName, ignoreCase) {
 				continue
 			}
 			schemaSchema := databaseMeta.GetSchema(schemaName)
 			for _, tableName := range schemaSchema.ListTableNames() {
-				if q.isIdentifierEqual(name, tableName) {
+				if identifierEqual(name, tableName, ignoreCase) {
 					table := schemaSchema.GetTable(tableName)
-					return &catalogRelation{database: databaseName, schema: schemaName, name: table.Name, table: table}, nil
+					return &catalogRelation{database: databaseName, schema: schemaName, name: table.Name, table: table, ignoreCase: ignoreCase}, nil
 				}
 			}
 			for _, viewName := range schemaSchema.ListViewNames() {
-				if q.isIdentifierEqual(name, viewName) {
+				if identifierEqual(name, viewName, ignoreCase) {
 					view := schemaSchema.GetView(viewName)
-					return &catalogRelation{database: databaseName, schema: schemaName, name: view.Name, view: view}, nil
+					return &catalogRelation{database: databaseName, schema: schemaName, name: view.Name, view: view, ignoreCase: ignoreCase}, nil
 				}
 			}
 		}
@@ -326,7 +339,7 @@ func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out ColumnSet, s
 		if !ok {
 			continue
 		}
-		viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, q.ignoreCaseSensitive, q.ignoreServerCase)
+		viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, rel.ignoreCase, q.ignoreServerCase)
 		for t := range viewQ.collectAccessTables(cv.Query) {
 			t, tRel := viewQ.resolveAccessTable(t)
 			if !isSystemResource(t, q.ignoreServerCase) {
@@ -339,7 +352,7 @@ func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out ColumnSet, s
 
 // getColumnsFromCreateView parses a CREATE VIEW definition with omni, extracts
 // the body's result columns, and applies the optional column alias list.
-func (q *querySpanExtractor) getColumnsFromCreateView(definition string, viewDatabaseName string, viewSchemaName string, viewName string) ([]QuerySpanResult, error) {
+func (q *querySpanExtractor) getColumnsFromCreateView(definition string, viewDatabaseName string, viewSchemaName string, viewName string, ignoreCase bool) ([]QuerySpanResult, error) {
 	key := tsqlViewResolutionKey(viewDatabaseName, viewSchemaName, viewName)
 	if q.viewResolutionStack[key] {
 		return nil, fmt.Errorf("cyclic view reference detected while resolving %q", viewName)
@@ -372,7 +385,7 @@ func (q *querySpanExtractor) getColumnsFromCreateView(definition string, viewDat
 		}
 	}
 
-	newQ := newQuerySpanExtractor(viewDatabaseName, viewSchemaName, q.catalog, q.tempTables, q.ignoreCaseSensitive, q.ignoreServerCase)
+	newQ := newQuerySpanExtractor(viewDatabaseName, viewSchemaName, q.catalog, q.tempTables, ignoreCase, q.ignoreServerCase)
 	newQ.source = definition
 	newQ.viewResolutionStack = cloneViewResolutionStack(q.viewResolutionStack)
 	newQ.viewResolutionStack[key] = true
@@ -589,11 +602,13 @@ func (q *querySpanExtractor) isTableNameEqual(name string, ts tableSource) bool 
 	return q.isIdentifierEqual(name, ts.GetTableName())
 }
 
-// isColumnNameEqual compares a column reference to column.
+// isColumnNameEqual compares a column reference to column. A temp table's
+// column goes by the name it was declared with; an alias of one is the
+// database's.
 func (q *querySpanExtractor) isColumnNameEqual(name string, column QuerySpanResult) bool {
 	if column.IsPlainField {
 		for source := range column.SourceColumns {
-			if isTempName(source.Table) {
+			if isTempName(source.Table) && source.Column == column.Name {
 				return q.isServerNameEqual(name, column.Name)
 			}
 		}
