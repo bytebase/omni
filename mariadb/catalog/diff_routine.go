@@ -142,7 +142,8 @@ func sameSQLMode(a, b string) bool {
 
 // canonicalRoutine is the comparison key of a routine: its parameters in order,
 // the RETURNS type of a function, the characteristics with defaults folded
-// (canonicalRoutineCharacteristics), and the body, which is compared as written.
+// (canonicalRoutineCharacteristics), and the body, which is compared as written,
+// as is the definition of a routine held as text.
 // The definer is left out. routineAlterSuffices says which differences an ALTER
 // can apply.
 func canonicalRoutine(r *Routine, n *Normalizer) string {
@@ -160,6 +161,7 @@ func canonicalRoutine(r *Routine, n *Normalizer) string {
 		"returns", canonicalRoutineReturns(r, n),
 		"chars", canonicalRoutineCharacteristics(r, n),
 		"body", r.Body,
+		"text", r.Definition,
 	)
 }
 
@@ -298,6 +300,7 @@ func canonicalRoutineExceptAlterable(r *Routine, n *Normalizer) string {
 		"returns", canonicalRoutineReturns(r, n),
 		"det", strings.ToUpper(det),
 		"body", r.Body,
+		"text", r.Definition,
 	)
 }
 

@@ -17,8 +17,10 @@ import (
 // out of declaration order.
 //
 // SDL describes a desired end state, so only the constructive subset of DDL is
-// allowed: CREATE {DATABASE,TABLE,INDEX,VIEW,FUNCTION,PROCEDURE,TRIGGER,EVENT}
-// plus the session statements USE and SET. DML (INSERT/UPDATE/DELETE/SELECT),
+// allowed: CREATE {DATABASE,TABLE,INDEX,VIEW,FUNCTION,PROCEDURE,PACKAGE [BODY],
+// TRIGGER,EVENT} plus the session statements USE and SET. A package, and a
+// routine under an sql_mode with ANSI_QUOTES, is held as its text
+// (text_objects.go) and installed after the rest. DML (INSERT/UPDATE/DELETE/SELECT),
 // destructive/mutating DDL (DROP, TRUNCATE, RENAME, ALTER) and the imperative
 // CREATE TABLE ... AS SELECT are rejected with a clear error.
 //
@@ -60,12 +62,13 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 	c.SetVersion(version)
 	c.session.ExplicitDefaultsForTimestamp = NormalizerFor(version).ExplicitDefaultsForTimestamp
 
-	list, err := mariadbparser.Parse(sql)
+	texts, parsed := sdlTexts(sql)
+	list, err := mariadbparser.Parse(parsed)
 	if err != nil {
 		return nil, err
 	}
 	if list == nil || len(list.Items) == 0 {
-		return c, nil
+		return c, c.installSDLTexts(texts)
 	}
 	stmts := list.Items
 
@@ -111,9 +114,23 @@ func LoadSDLWithVersion(sql string, version Version) (*Catalog, error) {
 			return c, err
 		}
 	}
+	// No parsed statement depends on one held as text: SDL loading checks no
+	// call a view makes.
+	if err := c.installSDLTexts(texts); err != nil {
+		return c, err
+	}
 	c.SetCurrentDatabase(dbAtIndex[len(stmts)-1])
 	final.restore(c)
 	return c, nil
+}
+
+func (c *Catalog) installSDLTexts(texts []sdlText) error {
+	for _, t := range texts {
+		if err := c.installSDLText(t); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // sdlSession is the session a statement of an SDL text runs under.

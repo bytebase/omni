@@ -66,17 +66,22 @@ func routineOps(e *RoutineDiffEntry, n *Normalizer) []MigrationOp {
 
 // createRoutineOp builds a CREATE FUNCTION/PROCEDURE op, wrapped in a save/restore of the
 // session context it is created under (renderWithSessionContext): r's own where it is known,
-// else that of `from`, the routine it recreates. The sql_mode a routine is created under is
+// else that of `from`, the routine it recreates, unless `from` was held as text: its sql_mode
+// reads another grammar. The sql_mode a routine is created under is
 // part of what its body computes, PIPES_AS_CONCAT for one.
 func createRoutineOp(e *RoutineDiffEntry, r, from *Routine, _ *Normalizer) MigrationOp {
 	// The context the statement executes under — r's own, else that of the routine
 	// it recreates — governs both the framing and how its comment literal is
 	// escaped, so the two cannot disagree (a backslash under NO_BACKSLASH_ESCAPES).
 	ctx := r
-	if !r.HasSessionContext && from != nil {
+	if !r.HasSessionContext && from != nil && from.Definition == "" {
 		ctx = from
 	}
 	sql := renderCreateRoutine(e.Database, r, ctx.HasSessionContext && noBackslashEscapes(ctx.SQLMode))
+	if r.Definition != "" {
+		// A routine held as text creates itself in the database the migration runs in.
+		sql = r.Definition
+	}
 	if ctx.HasSessionContext {
 		sql = renderWithSessionContext(sql, routineSessionContext(ctx), false)
 	}

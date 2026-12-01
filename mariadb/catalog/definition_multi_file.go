@@ -24,6 +24,7 @@ type DefinitionFile struct {
 //	views/{view}.sql          CREATE OR REPLACE VIEW (own-database qualifier stripped)
 //	functions/{fn}.sql        CREATE FUNCTION
 //	procedures/{proc}.sql     CREATE PROCEDURE
+//	packages/{pkg}.sql        CREATE PACKAGE and CREATE PACKAGE BODY
 //	triggers/{trigger}.sql    CREATE TRIGGER
 //	events/{event}.sql        CREATE EVENT
 //
@@ -95,7 +96,7 @@ func MultiFileDefinition(meta *metadata.DatabaseSchemaMetadata) ([]DefinitionFil
 	slices.SortFunc(functions, func(a, b *metadata.FunctionMetadata) int { return cmp.Compare(a.Name, b.Name) })
 	for _, function := range functions {
 		var buf strings.Builder
-		if err := writeRoutineSDL(&buf, function.Definition); err != nil {
+		if err := writeRoutineSDL(&buf, function.Definition, function.SqlMode); err != nil {
 			return nil, err
 		}
 		// A routine whose definition is empty produces no content; skip its file so the
@@ -120,7 +121,7 @@ func MultiFileDefinition(meta *metadata.DatabaseSchemaMetadata) ([]DefinitionFil
 	slices.SortFunc(procedures, func(a, b *metadata.ProcedureMetadata) int { return cmp.Compare(a.Name, b.Name) })
 	for _, procedure := range procedures {
 		var buf strings.Builder
-		if err := writeRoutineSDL(&buf, procedure.Definition); err != nil {
+		if err := writeRoutineSDL(&buf, procedure.Definition, procedure.SqlMode); err != nil {
 			return nil, err
 		}
 		if buf.Len() == 0 {
@@ -128,6 +129,20 @@ func MultiFileDefinition(meta *metadata.DatabaseSchemaMetadata) ([]DefinitionFil
 		}
 		files = append(files, DefinitionFile{
 			Name:    names.alloc("procedures", procedure.Name),
+			Content: buf.String(),
+		})
+	}
+
+	for _, pkg := range sortedPackages(sm) {
+		var buf strings.Builder
+		if err := writePackageSDL(&buf, pkg); err != nil {
+			return nil, err
+		}
+		if buf.Len() == 0 {
+			continue
+		}
+		files = append(files, DefinitionFile{
+			Name:    names.alloc("packages", pkg.Name),
 			Content: buf.String(),
 		})
 	}

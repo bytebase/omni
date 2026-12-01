@@ -232,6 +232,9 @@ type Routine struct {
 	Returns         string // return type string for functions (empty for procedures)
 	Body            string
 	Characteristics map[string]string // name -> value (DETERMINISTIC, COMMENT, etc.)
+	// Definition is the CREATE statement of a routine held as text
+	// (text_objects.go), which then has no Params, Returns or Body.
+	Definition string
 
 	// Session context the routine was created under, from the synced metadata
 	// (ApplySessionContext). It is not part of the routine's identity: a diff

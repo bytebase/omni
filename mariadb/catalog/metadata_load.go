@@ -17,8 +17,8 @@ import (
 
 // LoadMetadataReport lists the snapshot objects LoadMetadata could not install
 // as the snapshot defines them. Keys are "table:<name>", "view:<name>",
-// "function:<name>", "procedure:<name>", "trigger:<table>.<name>",
-// "event:<name>", and "sequence:<name>".
+// "function:<name>", "procedure:<name>", "package:<name>",
+// "trigger:<table>.<name>", "event:<name>", and "sequence:<name>".
 type LoadMetadataReport struct {
 	// Degraded maps each object replaced by a stand-in to the error its
 	// definition failed with.
@@ -138,6 +138,16 @@ func (c *Catalog) loadSessionSettings() func() {
 	}
 }
 
+// packagePartContext is the session a package part records, nil when it
+// records none.
+func packagePartContext(sqlMode, charsetClient, collationConnection string) *SessionContext {
+	ctx := SessionContext{SQLMode: sqlMode, CharacterSetClient: charsetClient, CollationConnection: collationConnection}
+	if ctx == (SessionContext{}) {
+		return nil
+	}
+	return &ctx
+}
+
 // sessionContexts collects the creation context the snapshot records for each
 // routine, trigger, and event in objects. An object with none recorded is left
 // out, so it keeps a bare recreate.
@@ -218,6 +228,7 @@ const (
 	metadataView
 	metadataFunction
 	metadataProcedure
+	metadataPackage
 	metadataTrigger
 	metadataEvent
 )
@@ -242,6 +253,7 @@ type metadataObject struct {
 	view      *metadata.ViewMetadata
 	function  *metadata.FunctionMetadata
 	procedure *metadata.ProcedureMetadata
+	pkg       *metadata.PackageMetadata
 	trigger   *metadata.TriggerMetadata
 	event     *metadata.EventMetadata
 
@@ -262,6 +274,8 @@ func (o *metadataObject) key() string {
 		return "function:" + o.name
 	case metadataProcedure:
 		return "procedure:" + o.name
+	case metadataPackage:
+		return "package:" + o.name
 	case metadataTrigger:
 		return "trigger:" + o.parent + "." + o.name
 	default:
@@ -308,6 +322,11 @@ func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata, database stri
 				out = append(out, &metadataObject{kind: metadataProcedure, name: p.GetName(), procedure: p})
 			}
 		}
+		for _, pkg := range s.GetPackages() {
+			if pkg.GetName() != "" {
+				out = append(out, &metadataObject{kind: metadataPackage, name: pkg.GetName(), pkg: pkg})
+			}
+		}
 		for _, e := range s.GetEvents() {
 			if e.GetName() != "" {
 				out = append(out, &metadataObject{kind: metadataEvent, name: e.GetName(), event: e})
@@ -351,17 +370,33 @@ func (c *Catalog) installMetadataObject(o *metadataObject) error {
 		nameViewColumns(c.installedView(o.name), metadataViewColumnNames(o.view))
 		return nil
 	case metadataFunction:
+		if sqlModeReadsAsText(o.function.GetSqlMode()) {
+			return c.defineRoutineText(c.GetDatabase(c.CurrentDatabase()), o.name, false, false, o.function.GetDefinition(), nil)
+		}
 		stmt, err := parseRoutine(o.function.GetDefinition(), false)
 		if err != nil {
 			return err
 		}
 		return c.DefineFunction(stmt)
 	case metadataProcedure:
+		if sqlModeReadsAsText(o.procedure.GetSqlMode()) {
+			return c.defineRoutineText(c.GetDatabase(c.CurrentDatabase()), o.name, true, false, o.procedure.GetDefinition(), nil)
+		}
 		stmt, err := parseRoutine(o.procedure.GetDefinition(), true)
 		if err != nil {
 			return err
 		}
 		return c.DefineProcedure(stmt)
+	case metadataPackage:
+		db := c.GetDatabase(c.CurrentDatabase())
+		spec := packagePartContext(o.pkg.GetSqlMode(), o.pkg.GetCharacterSetClient(), o.pkg.GetCollationConnection())
+		if err := c.definePackageText(db, o.name, false, false, o.pkg.GetDefinition(), spec); err != nil {
+			return err
+		}
+		if body := o.pkg.GetBody(); body != nil {
+			return c.definePackageText(db, o.name, true, false, body.GetDefinition(), packagePartContext(body.GetSqlMode(), body.GetCharacterSetClient(), body.GetCollationConnection()))
+		}
+		return nil
 	case metadataTrigger:
 		if o.trigger.GetTiming() == "" || o.trigger.GetEvent() == "" {
 			return errors.New("trigger has no timing or event")
