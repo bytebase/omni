@@ -44851,7 +44851,8 @@
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
 | 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
-| 		LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
 | 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
@@ -46966,9 +46967,10 @@
 | 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
 | 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
-| 	        LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
-| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V') AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
 | 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
 | 	
 < result
@@ -47399,13 +47401,14 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-| 		AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'S', 'V')
+| 		AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'S', 'V', 'TT')
 | 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
 | 	
 < result
@@ -48454,207 +48457,6 @@
 | 		CAST(p.[value] AS nvarchar(4000)) AS comment
 | 	FROM sys.extended_properties p
 | 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
-| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
-< result
-< column "object_id" "INT"
-< column "comment" "NVARCHAR"
-< row
-: int64 162099618
-: string
-| fk
-> query
-|
-| 	SELECT
-| 		s.name AS schema_name,
-| 		o.name AS table_name,
-| 		fk.object_id,
-| 		fk.name,
-| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
-| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
-| 		fk.delete_referential_action,
-| 		fk.update_referential_action,
-| 		fk.is_disabled,
-| 		fk.is_not_trusted,
-| 		fk.is_not_for_replication,
-| 		pc.name AS parent_column,
-| 		rc.name AS referenced_column
-| 	FROM sys.foreign_keys fk
-| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
-| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
-| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
-| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
-| 	
-< result
-< column "schema_name" "NVARCHAR"
-< column "table_name" "NVARCHAR"
-< column "object_id" "INT"
-< column "name" "NVARCHAR"
-< column "referenced_schema" "NVARCHAR"
-< column "referenced_table" "NVARCHAR"
-< column "delete_referential_action" "TINYINT"
-< column "update_referential_action" "TINYINT"
-< column "is_disabled" "BIT"
-< column "is_not_trusted" "BIT"
-< column "is_not_for_replication" "BIT"
-< column "parent_column" "NVARCHAR"
-< column "referenced_column" "NVARCHAR"
-< row
-: string
-| fid_b
-: string
-| children
-: int64 1333579789
-: string
-| FK_children_parents
-: string
-| fid_a
-: string
-| parents
-: int64 0
-: int64 0
-: bool false
-: bool false
-: bool false
-: string
-| parent_id
-: string
-| id
-< row
-: string
-| fid_cmt
-: string
-| kids
-: int64 162099618
-: string
-| FK_kids_parents
-: string
-| fid_cmt
-: string
-| parents
-: int64 0
-: int64 0
-: bool false
-: bool false
-: bool false
-: string
-| parent_id
-: string
-| id
-< row
-: string
-| fid_cols
-: string
-| orders
-: int64 1045578763
-: string
-| FK_orders_customers
-: string
-| fid_cols
-: string
-| customers
-: int64 1
-: int64 0
-: bool false
-: bool false
-: bool false
-: string
-| customer_id
-: string
-| id
-< row
-: string
-| fid_state
-: string
-| kids
-: int64 2099048
-: string
-| FK_kids_disabled
-: string
-| fid_state
-: string
-| parents
-: int64 0
-: int64 0
-: bool true
-: bool true
-: bool false
-: string
-| b
-: string
-| id
-< row
-: string
-| fid_state
-: string
-| kids
-: int64 34099162
-: string
-| FK_kids_d
-: string
-| fid_state
-: string
-| parents
-: int64 0
-: int64 0
-: bool false
-: bool true
-: bool false
-: string
-| d
-: string
-| id
-< row
-: string
-| fid_state
-: string
-| kids
-: int64 2085582468
-: string
-| FK_kids_nfr
-: string
-| fid_state
-: string
-| parents
-: int64 0
-: int64 0
-: bool true
-: bool true
-: bool true
-: string
-| c
-: string
-| id
-< row
-: string
-| fid_state
-: string
-| kids
-: int64 2117582582
-: string
-| FK_kids_untrusted
-: string
-| fid_state
-: string
-| parents
-: int64 0
-: int64 0
-: bool false
-: bool true
-: bool false
-: string
-| a
-: string
-| id
-> query
-|
-| 	SELECT 
-| 		p.major_id AS object_id,
-| 		CAST(p.[value] AS nvarchar(4000)) AS comment
-| 	FROM sys.extended_properties p
-| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
 | 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
 < result
 < column "object_id" "INT"
@@ -48667,8 +48469,9 @@
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
 | 	FROM sys.objects o
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U')
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'TT')
 | 	
 < result
 < column "object_id" "INT"
@@ -48996,6 +48799,207 @@
 : bool false
 : bool true
 : bool false
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 162099618
+: string
+| fk
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		fk.object_id,
+| 		fk.name,
+| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
+| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
+| 		fk.delete_referential_action,
+| 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
+| 		pc.name AS parent_column,
+| 		rc.name AS referenced_column
+| 	FROM sys.foreign_keys fk
+| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "referenced_schema" "NVARCHAR"
+< column "referenced_table" "NVARCHAR"
+< column "delete_referential_action" "TINYINT"
+< column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "parent_column" "NVARCHAR"
+< column "referenced_column" "NVARCHAR"
+< row
+: string
+| fid_b
+: string
+| children
+: int64 1333579789
+: string
+| FK_children_parents
+: string
+| fid_a
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 162099618
+: string
+| FK_kids_parents
+: string
+| fid_cmt
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1045578763
+: string
+| FK_orders_customers
+: string
+| fid_cols
+: string
+| customers
+: int64 1
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| customer_id
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 2099048
+: string
+| FK_kids_disabled
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool false
+: string
+| b
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 34099162
+: string
+| FK_kids_d
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| d
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 2085582468
+: string
+| FK_kids_nfr
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool true
+: string
+| c
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 2117582582
+: string
+| FK_kids_untrusted
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| a
+: string
+| id
 > query
 |
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -49526,6 +49530,33 @@
 | items
 > query
 |
+| 	SELECT
+| 		s.name,
+| 		t.name,
+| 		t.is_table_type,
+| 		TYPE_NAME(t.system_type_id),
+| 		t.max_length,
+| 		t.precision,
+| 		t.scale,
+| 		t.is_nullable,
+| 		OBJECT_NAME(tt.type_table_object_id)
+| 	FROM sys.types t
+| 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_table_type" "BIT"
+< column "" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_nullable" "BIT"
+< column "" "NVARCHAR"
+> query
+|
 | 	SELECT 
 | 		ep.major_id AS object_id,
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
@@ -49600,7 +49631,7 @@
 | 	SELECT
 | 		s.name,
 | 		seq.name,
-| 		tp.name,
+| 		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
 | 		seq.precision,
 | 		seq.scale,
 | 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
@@ -49624,7 +49655,7 @@
 < result
 < column "name" "NVARCHAR"
 < column "name" "NVARCHAR"
-< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
 < column "precision" "TINYINT"
 < column "scale" "TINYINT"
 < column "start_value" "NVARCHAR"
@@ -50136,7 +50167,8 @@
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
 | 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
-| 		LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
 | 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
@@ -52304,9 +52336,10 @@
 | 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
 | 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
-| 	        LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
-| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V') AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
 | 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
 | 	
 < result
@@ -52752,13 +52785,14 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-| 		AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'S', 'V')
+| 		AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'S', 'V', 'TT')
 | 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
 | 	
 < result
@@ -53849,207 +53883,6 @@
 | 		CAST(p.[value] AS nvarchar(4000)) AS comment
 | 	FROM sys.extended_properties p
 | 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
-| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
-< result
-< column "object_id" "INT"
-< column "comment" "NVARCHAR"
-< row
-: int64 162099618
-: string
-| fk
-> query
-|
-| 	SELECT
-| 		s.name AS schema_name,
-| 		o.name AS table_name,
-| 		fk.object_id,
-| 		fk.name,
-| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
-| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
-| 		fk.delete_referential_action,
-| 		fk.update_referential_action,
-| 		fk.is_disabled,
-| 		fk.is_not_trusted,
-| 		fk.is_not_for_replication,
-| 		pc.name AS parent_column,
-| 		rc.name AS referenced_column
-| 	FROM sys.foreign_keys fk
-| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
-| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
-| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
-| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
-| 	
-< result
-< column "schema_name" "NVARCHAR"
-< column "table_name" "NVARCHAR"
-< column "object_id" "INT"
-< column "name" "NVARCHAR"
-< column "referenced_schema" "NVARCHAR"
-< column "referenced_table" "NVARCHAR"
-< column "delete_referential_action" "TINYINT"
-< column "update_referential_action" "TINYINT"
-< column "is_disabled" "BIT"
-< column "is_not_trusted" "BIT"
-< column "is_not_for_replication" "BIT"
-< column "parent_column" "NVARCHAR"
-< column "referenced_column" "NVARCHAR"
-< row
-: string
-| fid_b
-: string
-| children
-: int64 1333579789
-: string
-| FK_children_parents
-: string
-| fid_a
-: string
-| parents
-: int64 0
-: int64 0
-: bool false
-: bool false
-: bool false
-: string
-| parent_id
-: string
-| id
-< row
-: string
-| fid_cmt
-: string
-| kids
-: int64 162099618
-: string
-| FK_kids_parents
-: string
-| fid_cmt
-: string
-| parents
-: int64 0
-: int64 0
-: bool false
-: bool false
-: bool false
-: string
-| parent_id
-: string
-| id
-< row
-: string
-| fid_cols
-: string
-| orders
-: int64 1045578763
-: string
-| FK_orders_customers
-: string
-| fid_cols
-: string
-| customers
-: int64 1
-: int64 0
-: bool false
-: bool false
-: bool false
-: string
-| customer_id
-: string
-| id
-< row
-: string
-| fid_state
-: string
-| kids
-: int64 2099048
-: string
-| FK_kids_disabled
-: string
-| fid_state
-: string
-| parents
-: int64 0
-: int64 0
-: bool true
-: bool true
-: bool false
-: string
-| b
-: string
-| id
-< row
-: string
-| fid_state
-: string
-| kids
-: int64 34099162
-: string
-| FK_kids_d
-: string
-| fid_state
-: string
-| parents
-: int64 0
-: int64 0
-: bool false
-: bool true
-: bool false
-: string
-| d
-: string
-| id
-< row
-: string
-| fid_state
-: string
-| kids
-: int64 2085582468
-: string
-| FK_kids_nfr
-: string
-| fid_state
-: string
-| parents
-: int64 0
-: int64 0
-: bool true
-: bool true
-: bool true
-: string
-| c
-: string
-| id
-< row
-: string
-| fid_state
-: string
-| kids
-: int64 2117582582
-: string
-| FK_kids_untrusted
-: string
-| fid_state
-: string
-| parents
-: int64 0
-: int64 0
-: bool false
-: bool true
-: bool false
-: string
-| a
-: string
-| id
-> query
-|
-| 	SELECT 
-| 		p.major_id AS object_id,
-| 		CAST(p.[value] AS nvarchar(4000)) AS comment
-| 	FROM sys.extended_properties p
-| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
 | 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
 < result
 < column "object_id" "INT"
@@ -54062,8 +53895,9 @@
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
 | 	FROM sys.objects o
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U')
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'TT')
 | 	
 < result
 < column "object_id" "INT"
@@ -54407,6 +54241,207 @@
 : bool false
 : bool true
 : bool false
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 162099618
+: string
+| fk
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		fk.object_id,
+| 		fk.name,
+| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
+| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
+| 		fk.delete_referential_action,
+| 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
+| 		pc.name AS parent_column,
+| 		rc.name AS referenced_column
+| 	FROM sys.foreign_keys fk
+| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "referenced_schema" "NVARCHAR"
+< column "referenced_table" "NVARCHAR"
+< column "delete_referential_action" "TINYINT"
+< column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "parent_column" "NVARCHAR"
+< column "referenced_column" "NVARCHAR"
+< row
+: string
+| fid_b
+: string
+| children
+: int64 1333579789
+: string
+| FK_children_parents
+: string
+| fid_a
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 162099618
+: string
+| FK_kids_parents
+: string
+| fid_cmt
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1045578763
+: string
+| FK_orders_customers
+: string
+| fid_cols
+: string
+| customers
+: int64 1
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| customer_id
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 2099048
+: string
+| FK_kids_disabled
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool false
+: string
+| b
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 34099162
+: string
+| FK_kids_d
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| d
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 2085582468
+: string
+| FK_kids_nfr
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool true
+: string
+| c
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 2117582582
+: string
+| FK_kids_untrusted
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| a
+: string
+| id
 > query
 |
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -54952,6 +54987,33 @@
 | items
 > query
 |
+| 	SELECT
+| 		s.name,
+| 		t.name,
+| 		t.is_table_type,
+| 		TYPE_NAME(t.system_type_id),
+| 		t.max_length,
+| 		t.precision,
+| 		t.scale,
+| 		t.is_nullable,
+| 		OBJECT_NAME(tt.type_table_object_id)
+| 	FROM sys.types t
+| 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_table_type" "BIT"
+< column "" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_nullable" "BIT"
+< column "" "NVARCHAR"
+> query
+|
 | 	SELECT 
 | 		ep.major_id AS object_id,
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
@@ -55026,7 +55088,7 @@
 | 	SELECT
 | 		s.name,
 | 		seq.name,
-| 		tp.name,
+| 		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
 | 		seq.precision,
 | 		seq.scale,
 | 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
@@ -55050,7 +55112,7 @@
 < result
 < column "name" "NVARCHAR"
 < column "name" "NVARCHAR"
-< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
 < column "precision" "TINYINT"
 < column "scale" "TINYINT"
 < column "start_value" "NVARCHAR"
@@ -55386,70 +55448,101 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_added_columns_keys_constraints
+: null
+< row
+: string
+| fid_added_comments_disabled_triggers
+: null
 < row
 : string
 | fid_added_constraint_state_rowguidcol
+: null
 < row
 : string
 | fid_added_cross_schema
+: null
 < row
 : string
 | fid_added_indexed_view
+: null
 < row
 : string
 | fid_added_schemabound_function_prerequisite_table
+: null
 < row
 : string
 | fid_added_temporal_sparse_compression
+: null
 < row
 : string
 | fid_added_transitive_early_functions
+: null
 < row
 : string
 | fid_added_views_functions_procedures_sequences
+: null
 < row
 : string
 | fid_b
+: null
+< row
+: string
+| fid_cmt
+: string
+| schema's note
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_iv
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_state
+: null
 < row
 : string
 | fid_tmp
+: null
 < row
 : string
 | fid_tmp_hist
+: null
 < row
 : string
 | fid_trans_fn
+: null
 < row
 : string
 | fid_udt
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -55486,11 +55579,11 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 146099561
+: int64 354100302
 : string
 | ((0))
 : string
-| DF__TT_lines_05__qty__standin1
+| DF__TT_lines_12__qty__standin1
 < row
 : int64 933578364
 : string
@@ -55570,7 +55663,7 @@
 | 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
 | 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
 | 	
 < result
@@ -55653,6 +55746,59 @@
 : string
 | added
 : int64 1061578820
+: int64 2
+: string
+| note
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 40
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+: int64 258099960
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+: int64 258099960
 : int64 2
 : string
 | note
@@ -56090,6 +56236,188 @@
 : int64 0
 : null
 : bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| parents
+: int64 98099390
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| parents
+: int64 98099390
+: int64 2
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 146099561
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 146099561
+: int64 2
+: string
+| parent_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 146099561
+: int64 3
+: string
+| n
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 226099846
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 226099846
+: int64 2
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
 : bool false
 : int64 0
 : null
@@ -57488,8 +57816,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 1
 : string
 | id
@@ -57514,8 +57842,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 2
 : string
 | phone
@@ -57541,8 +57869,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 3
 : string
 | qty
@@ -57557,7 +57885,7 @@
 : null
 : bool true
 : bool false
-: int64 146099561
+: int64 354100302
 : null
 : null
 : bool false
@@ -57567,8 +57895,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 4
 : string
 | label
@@ -57594,8 +57922,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 5
 : string
 | seq
@@ -57620,8 +57948,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 6
 : string
 | twice
@@ -57648,7 +57976,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 1
 : string
 | id
@@ -57674,7 +58002,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 2
 : string
 | phone
@@ -57701,7 +58029,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 3
 : string
 | fax
@@ -57728,7 +58056,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 4
 : string
 | credit
@@ -57754,7 +58082,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 5
 : string
 | note
@@ -57796,7 +58124,7 @@
 | 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
 | 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
-| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
 | 	
 < result
@@ -57827,6 +58155,21 @@
 < row
 : string
 | fid_added_columns_keys_constraints
+: string
+| added
+: string
+| PK_added
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_added_comments_disabled_triggers
 : string
 | added
 : string
@@ -57959,6 +58302,38 @@
 : string
 | CLUSTERED
 : null
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| PK_parents
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: string
+| pk
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| UQ_parents_code
+: string
+| code
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: string
+| unique
 < row
 : string
 | fid_cols
@@ -58173,7 +58548,7 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 : string
 | PK__TT_lines__standin2
 : string
@@ -58188,7 +58563,7 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 : string
 | UQ__TT_lines__standin3
 : string
@@ -58203,7 +58578,7 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 : string
 | UQ__TT_lines__standin3
 : string
@@ -58226,6 +58601,16 @@
 < column "object_id" "INT"
 < column "index_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 146099561
+: int64 2
+: string
+| index
+< row
+: int64 226099846
+: int64 1
+: string
+| view index
 > query
 |
 | 	SELECT
@@ -58252,7 +58637,7 @@
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-| 		AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'S', 'V', 'TT')
+| 		AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'S', 'V', 'TT')
 | 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
 | 	
 < result
@@ -58276,6 +58661,26 @@
 : string
 | added
 : int64 1061578820
+: int64 2
+: string
+| IX_added_note
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| note
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+: int64 258099960
 : int64 2
 : string
 | IX_added_note
@@ -58427,6 +58832,46 @@
 : null
 : string
 | note
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 146099561
+: int64 2
+: string
+| IX_kids_n
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| n
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 226099846
+: int64 1
+: string
+| UX_v
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
 : int64 1
 : bool false
 : bool false
@@ -58674,8 +59119,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 2
 : string
 | UX_lines_seq
@@ -58694,8 +59139,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 3
 : string
 | IX_lines_phone
@@ -58775,7 +59220,7 @@
 | 	INNER JOIN sys.schemas s ON o.schema_id = s.schema_id
 | 	INNER JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
 | 	INNER JOIN sys.columns col ON ic.object_id = col.object_id AND ic.column_id = col.column_id
-| 	WHERE s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'S', 'V')
+| 	WHERE s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'S', 'V')
 | 	ORDER BY s.name, o.name, i.name, ic.key_ordinal
 | 	
 < result
@@ -58802,7 +59247,7 @@
 | 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
 | 		INNER JOIN sys.objects o ON o.object_id = p.object_id
 | 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 		WHERE s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'V')
+| 		WHERE s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'V')
 | 		GROUP BY s.name, o.name, i.index_id, i.name
 < result
 < column "name" "NVARCHAR"
@@ -58835,6 +59280,28 @@
 < row
 : string
 | fid_added_columns_keys_constraints
+: string
+| added
+: string
+| IX_added_note
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+: string
+| PK_added
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_added_comments_disabled_triggers
 : string
 | added
 : string
@@ -59004,6 +59471,61 @@
 | children
 : string
 | PK_children
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| kids
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| kids
+: string
+| IX_kids_n
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| PK_parents
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| UQ_parents_code
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| v
+: string
+| UX_v
 : string
 | NONE
 : string
@@ -59261,13 +59783,17 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 178099675
+: string
+| check
 > query
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
 | 	FROM sys.objects o
 | 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
 | 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'TT')
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'TT')
 | 	
 < result
 < column "object_id" "INT"
@@ -59282,11 +59808,29 @@
 < row
 : int64 98099390
 : string
+| fid_cmt
+: string
+| parents
+< row
+: int64 146099561
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 258099960
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+< row
+: int64 306100131
+: string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 < row
-: int64 194099732
+: int64 402100473
 : string
 | fid_udt
 : string
@@ -59466,20 +60010,40 @@
 : bool false
 : bool false
 < row
-: int64 98099390
+: int64 146099561
 : string
-| CK__TT_lines_05__qty__standin4
-: int64 162099618
+| CK_kids_n
+: int64 178099675
+: string
+| ([n]>(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 258099960
+: string
+| CK_added_note
+: int64 290100074
+: string
+| ([note] IS NULL OR [note]<>'')
+: bool false
+: bool false
+: bool false
+< row
+: int64 306100131
+: string
+| CK__TT_lines_12__qty__standin4
+: int64 370100359
 : string
 | ([qty]>=(0))
 : bool false
 : bool false
 : bool false
 < row
-: int64 98099390
+: int64 306100131
 : string
-| CK__TT_lines_05D__id__standin5
-: int64 178099675
+| CK__TT_lines_123__id__standin5
+: int64 386100416
 : string
 | ([id]>(0))
 : bool false
@@ -59616,6 +60180,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 162099618
+: string
+| fk
 > query
 |
 | 	SELECT
@@ -59638,7 +60206,7 @@
 | 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
 | 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
 | 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
 | 	
 < result
@@ -59665,6 +60233,27 @@
 | FK_children_parents
 : string
 | fid_a
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 162099618
+: string
+| FK_kids_parents
+: string
+| fid_cmt
 : string
 | parents
 : int64 0
@@ -59810,7 +60399,25 @@
 : string
 | added
 < row
-: int64 194099732
+: int64 98099390
+: string
+| fid_cmt
+: string
+| parents
+< row
+: int64 146099561
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 258099960
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+< row
+: int64 402100473
 : string
 | fid_udt
 : string
@@ -59967,13 +60574,37 @@
 < result
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
+< row
+: int64 114099447
+: string
+| pk
+< row
+: int64 130099504
+: string
+| unique
+< row
+: int64 162099618
+: string
+| fk
+< row
+: int64 178099675
+: string
+| check
+< row
+: int64 210099789
+: string
+| trigger
+< row
+: int64 242099903
+: string
+| view trigger
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
 | 		FROM sys.dm_db_partition_stats ps
 | 		INNER JOIN sys.tables t ON t.object_id = ps.object_id
 | 		INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
-| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 		GROUP BY ps.object_id
 < result
 < column "object_id" "INT"
@@ -59982,7 +60613,16 @@
 : int64 50099219
 : int64 0
 < row
-: int64 194099732
+: int64 98099390
+: int64 0
+< row
+: int64 146099561
+: int64 0
+< row
+: int64 258099960
+: int64 0
+< row
+: int64 402100473
 : int64 0
 < row
 : int64 901578250
@@ -60127,6 +60767,12 @@
 : string
 | added
 < row
+: int64 258099960
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+< row
 : int64 50099219
 : string
 | fid_added_constraint_state_rowguidcol
@@ -60174,6 +60820,18 @@
 | fid_b
 : string
 | children
+< row
+: int64 146099561
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 98099390
+: string
+| fid_cmt
+: string
+| parents
 < row
 : int64 901578250
 : string
@@ -60265,7 +60923,7 @@
 : string
 | items
 < row
-: int64 194099732
+: int64 402100473
 : string
 | fid_udt
 : string
@@ -60285,7 +60943,7 @@
 | 	FROM sys.types t
 | 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
 | 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
-| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 	ORDER BY s.name, t.name
 < result
 < column "name" "NVARCHAR"
@@ -60323,7 +60981,7 @@
 : int64 0
 : bool false
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 < row
 : string
 | fid_udt
@@ -60376,6 +61034,14 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 226099846
+: string
+| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
 < row
 : string
 | fid_iv
@@ -60610,10 +61276,18 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 210099789
+: string
+| trigger
+< row
+: int64 242099903
+: string
+| view trigger
 > query
 |
 | SELECT
@@ -60633,12 +61307,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -60650,6 +61325,58 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
+< row
+: int64 210099789
+: string
+| tr_kids_off
+: string
+| UPDATE
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+: string
+| kids
+: string
+| fid_cmt
+: string
+| U 
+: bool true
+< row
+: int64 194099732
+: string
+| tr_kids_on
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+: string
+| kids
+: string
+| fid_cmt
+: string
+| U 
+: bool false
+< row
+: int64 242099903
+: string
+| tr_v
+: string
+| INSERT
+: string
+| INSTEAD OF
+: string
+| CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
+: string
+| v
+: string
+| fid_cmt
+: string
+| V 
+: bool true
 > query
 |
 | 		SELECT
@@ -60699,73 +61426,105 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_added_columns_keys_constraints
+: null
+< row
+: string
+| fid_added_comments_disabled_triggers
+: null
 < row
 : string
 | fid_added_constraint_state_rowguidcol
+: null
 < row
 : string
 | fid_added_cross_schema
+: null
 < row
 : string
 | fid_added_indexed_view
+: null
 < row
 : string
 | fid_added_schemabound_function_prerequisite_table
+: null
 < row
 : string
 | fid_added_temporal_sparse_compression
+: null
 < row
 : string
 | fid_added_transitive_early_functions
+: null
 < row
 : string
 | fid_added_user_defined_types
+: null
 < row
 : string
 | fid_added_views_functions_procedures_sequences
+: null
 < row
 : string
 | fid_b
+: null
+< row
+: string
+| fid_cmt
+: string
+| schema's note
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_iv
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_state
+: null
 < row
 : string
 | fid_tmp
+: null
 < row
 : string
 | fid_tmp_hist
+: null
 < row
 : string
 | fid_trans_fn
+: null
 < row
 : string
 | fid_udt
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -60802,11 +61561,11 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 146099561
+: int64 354100302
 : string
 | ((0))
 : string
-| DF__TT_lines_05__qty__standin1
+| DF__TT_lines_12__qty__standin1
 < row
 : int64 933578364
 : string
@@ -60886,7 +61645,7 @@
 | 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
 | 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
 | 	
 < result
@@ -60992,6 +61751,59 @@
 : bool false
 < row
 : string
+| fid_added_comments_disabled_triggers
+: string
+| added
+: int64 258099960
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+: int64 258099960
+: int64 2
+: string
+| note
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 40
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
 | fid_added_constraint_state_rowguidcol
 : string
 | added
@@ -61313,7 +62125,7 @@
 | fid_added_user_defined_types
 : string
 | added
-: int64 242099903
+: int64 450100644
 : int64 1
 : string
 | id
@@ -61339,7 +62151,7 @@
 | fid_added_user_defined_types
 : string
 | added
-: int64 242099903
+: int64 450100644
 : int64 2
 : string
 | note
@@ -61459,6 +62271,188 @@
 : int64 0
 : null
 : bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| parents
+: int64 98099390
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| parents
+: int64 98099390
+: int64 2
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 146099561
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 146099561
+: int64 2
+: string
+| parent_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 146099561
+: int64 3
+: string
+| n
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 226099846
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 226099846
+: int64 2
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
 : bool false
 : int64 0
 : null
@@ -62857,8 +63851,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 1
 : string
 | id
@@ -62883,8 +63877,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 2
 : string
 | phone
@@ -62910,8 +63904,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 3
 : string
 | qty
@@ -62926,7 +63920,7 @@
 : null
 : bool true
 : bool false
-: int64 146099561
+: int64 354100302
 : null
 : null
 : bool false
@@ -62936,8 +63930,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 4
 : string
 | label
@@ -62963,8 +63957,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 5
 : string
 | seq
@@ -62989,8 +63983,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 6
 : string
 | twice
@@ -63017,7 +64011,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 1
 : string
 | id
@@ -63043,7 +64037,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 2
 : string
 | phone
@@ -63070,7 +64064,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 3
 : string
 | fax
@@ -63097,7 +64091,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 4
 : string
 | credit
@@ -63123,7 +64117,7 @@
 | fid_udt
 : string
 | contacts
-: int64 194099732
+: int64 402100473
 : int64 5
 : string
 | note
@@ -63165,7 +64159,7 @@
 | 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
 | 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
-| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
 | 	
 < result
@@ -63196,6 +64190,21 @@
 < row
 : string
 | fid_added_columns_keys_constraints
+: string
+| added
+: string
+| PK_added
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_added_comments_disabled_triggers
 : string
 | added
 : string
@@ -63343,6 +64352,38 @@
 : string
 | CLUSTERED
 : null
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| PK_parents
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: string
+| pk
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| UQ_parents_code
+: string
+| code
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: string
+| unique
 < row
 : string
 | fid_cols
@@ -63557,7 +64598,7 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 : string
 | PK__TT_lines__standin2
 : string
@@ -63572,7 +64613,7 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 : string
 | UQ__TT_lines__standin3
 : string
@@ -63587,7 +64628,7 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 : string
 | UQ__TT_lines__standin3
 : string
@@ -63610,6 +64651,16 @@
 < column "object_id" "INT"
 < column "index_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 146099561
+: int64 2
+: string
+| index
+< row
+: int64 226099846
+: int64 1
+: string
+| view index
 > query
 |
 | 	SELECT
@@ -63636,7 +64687,7 @@
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-| 		AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'S', 'V', 'TT')
+| 		AND s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'S', 'V', 'TT')
 | 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
 | 	
 < result
@@ -63660,6 +64711,26 @@
 : string
 | added
 : int64 1061578820
+: int64 2
+: string
+| IX_added_note
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| note
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+: int64 258099960
 : int64 2
 : string
 | IX_added_note
@@ -63799,7 +64870,7 @@
 | fid_added_user_defined_types
 : string
 | added
-: int64 242099903
+: int64 450100644
 : int64 2
 : string
 | IX_added_note
@@ -63831,6 +64902,46 @@
 : null
 : string
 | note
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 146099561
+: int64 2
+: string
+| IX_kids_n
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| n
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 226099846
+: int64 1
+: string
+| UX_v
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
 : int64 1
 : bool false
 : bool false
@@ -64078,8 +65189,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 2
 : string
 | UX_lines_seq
@@ -64098,8 +65209,8 @@
 : string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
-: int64 98099390
+| TT_lines_123EB7A3
+: int64 306100131
 : int64 3
 : string
 | IX_lines_phone
@@ -64179,7 +65290,7 @@
 | 	INNER JOIN sys.schemas s ON o.schema_id = s.schema_id
 | 	INNER JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
 | 	INNER JOIN sys.columns col ON ic.object_id = col.object_id AND ic.column_id = col.column_id
-| 	WHERE s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'S', 'V')
+| 	WHERE s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'S', 'V')
 | 	ORDER BY s.name, o.name, i.name, ic.key_ordinal
 | 	
 < result
@@ -64206,7 +65317,7 @@
 | 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
 | 		INNER JOIN sys.objects o ON o.object_id = p.object_id
 | 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 		WHERE s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'V')
+| 		WHERE s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'V')
 | 		GROUP BY s.name, o.name, i.index_id, i.name
 < result
 < column "name" "NVARCHAR"
@@ -64239,6 +65350,28 @@
 < row
 : string
 | fid_added_columns_keys_constraints
+: string
+| added
+: string
+| IX_added_note
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+: string
+| PK_added
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_added_comments_disabled_triggers
 : string
 | added
 : string
@@ -64430,6 +65563,61 @@
 | children
 : string
 | PK_children
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| kids
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| kids
+: string
+| IX_kids_n
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| PK_parents
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| UQ_parents_code
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| v
+: string
+| UX_v
 : string
 | NONE
 : string
@@ -64687,13 +65875,17 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 178099675
+: string
+| check
 > query
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
 | 	FROM sys.objects o
 | 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
 | 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'TT')
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt') AND o.type IN ('U', 'TT')
 | 	
 < result
 < column "object_id" "INT"
@@ -64708,17 +65900,35 @@
 < row
 : int64 98099390
 : string
+| fid_cmt
+: string
+| parents
+< row
+: int64 146099561
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 258099960
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+< row
+: int64 306100131
+: string
 | fid_udt
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 < row
-: int64 194099732
+: int64 402100473
 : string
 | fid_udt
 : string
 | contacts
 < row
-: int64 242099903
+: int64 450100644
 : string
 | fid_added_user_defined_types
 : string
@@ -64898,30 +66108,50 @@
 : bool false
 : bool false
 < row
-: int64 98099390
+: int64 146099561
 : string
-| CK__TT_lines_05__qty__standin4
-: int64 162099618
+| CK_kids_n
+: int64 178099675
+: string
+| ([n]>(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 258099960
+: string
+| CK_added_note
+: int64 290100074
+: string
+| ([note] IS NULL OR [note]<>'')
+: bool false
+: bool false
+: bool false
+< row
+: int64 306100131
+: string
+| CK__TT_lines_12__qty__standin4
+: int64 370100359
 : string
 | ([qty]>=(0))
 : bool false
 : bool false
 : bool false
 < row
-: int64 98099390
+: int64 306100131
 : string
-| CK__TT_lines_05D__id__standin5
-: int64 178099675
+| CK__TT_lines_123__id__standin5
+: int64 386100416
 : string
 | ([id]>(0))
 : bool false
 : bool false
 : bool false
 < row
-: int64 242099903
+: int64 450100644
 : string
 | CK_added_note
-: int64 274100017
+: int64 482100758
 : string
 | ([note] IS NULL OR [note]<>'')
 : bool false
@@ -65058,6 +66288,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 162099618
+: string
+| fk
 > query
 |
 | 	SELECT
@@ -65080,7 +66314,7 @@
 | 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
 | 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
 | 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
-| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
 | 	
 < result
@@ -65107,6 +66341,27 @@
 | FK_children_parents
 : string
 | fid_a
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 162099618
+: string
+| FK_kids_parents
+: string
+| fid_cmt
 : string
 | parents
 : int64 0
@@ -65252,13 +66507,31 @@
 : string
 | added
 < row
-: int64 194099732
+: int64 98099390
+: string
+| fid_cmt
+: string
+| parents
+< row
+: int64 146099561
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 258099960
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+< row
+: int64 402100473
 : string
 | fid_udt
 : string
 | contacts
 < row
-: int64 242099903
+: int64 450100644
 : string
 | fid_added_user_defined_types
 : string
@@ -65415,13 +66688,37 @@
 < result
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
+< row
+: int64 114099447
+: string
+| pk
+< row
+: int64 130099504
+: string
+| unique
+< row
+: int64 162099618
+: string
+| fk
+< row
+: int64 178099675
+: string
+| check
+< row
+: int64 210099789
+: string
+| trigger
+< row
+: int64 242099903
+: string
+| view trigger
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
 | 		FROM sys.dm_db_partition_stats ps
 | 		INNER JOIN sys.tables t ON t.object_id = ps.object_id
 | 		INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
-| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 		GROUP BY ps.object_id
 < result
 < column "object_id" "INT"
@@ -65430,10 +66727,19 @@
 : int64 50099219
 : int64 0
 < row
-: int64 194099732
+: int64 98099390
 : int64 0
 < row
-: int64 242099903
+: int64 146099561
+: int64 0
+< row
+: int64 258099960
+: int64 0
+< row
+: int64 402100473
+: int64 0
+< row
+: int64 450100644
 : int64 0
 < row
 : int64 901578250
@@ -65578,6 +66884,12 @@
 : string
 | added
 < row
+: int64 258099960
+: string
+| fid_added_comments_disabled_triggers
+: string
+| added
+< row
 : int64 50099219
 : string
 | fid_added_constraint_state_rowguidcol
@@ -65614,7 +66926,7 @@
 : string
 | added
 < row
-: int64 242099903
+: int64 450100644
 : string
 | fid_added_user_defined_types
 : string
@@ -65631,6 +66943,18 @@
 | fid_b
 : string
 | children
+< row
+: int64 146099561
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 98099390
+: string
+| fid_cmt
+: string
+| parents
 < row
 : int64 901578250
 : string
@@ -65722,7 +67046,7 @@
 : string
 | items
 < row
-: int64 194099732
+: int64 402100473
 : string
 | fid_udt
 : string
@@ -65742,7 +67066,7 @@
 | 	FROM sys.types t
 | 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
 | 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
-| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_a',N'fid_added_columns_keys_constraints',N'fid_added_comments_disabled_triggers',N'fid_added_constraint_state_rowguidcol',N'fid_added_cross_schema',N'fid_added_indexed_view',N'fid_added_schemabound_function_prerequisite_table',N'fid_added_temporal_sparse_compression',N'fid_added_transitive_early_functions',N'fid_added_user_defined_types',N'fid_added_views_functions_procedures_sequences',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'fid_udt')
 | 	ORDER BY s.name, t.name
 < result
 < column "name" "NVARCHAR"
@@ -65780,7 +67104,7 @@
 : int64 0
 : bool false
 : string
-| TT_lines_05D8E0BE
+| TT_lines_123EB7A3
 < row
 : string
 | fid_udt
@@ -65833,6 +67157,14 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 226099846
+: string
+| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
 < row
 : string
 | fid_iv
@@ -66067,10 +67399,18 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 210099789
+: string
+| trigger
+< row
+: int64 242099903
+: string
+| view trigger
 > query
 |
 | SELECT
@@ -66090,12 +67430,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -66107,6 +67448,58 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
+< row
+: int64 210099789
+: string
+| tr_kids_off
+: string
+| UPDATE
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+: string
+| kids
+: string
+| fid_cmt
+: string
+| U 
+: bool true
+< row
+: int64 194099732
+: string
+| tr_kids_on
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+: string
+| kids
+: string
+| fid_cmt
+: string
+| U 
+: bool false
+< row
+: int64 242099903
+: string
+| tr_v
+: string
+| INSERT
+: string
+| INSTEAD OF
+: string
+| CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
+: string
+| v
+: string
+| fid_cmt
+: string
+| V 
+: bool true
 > query
 |
 | 		SELECT
