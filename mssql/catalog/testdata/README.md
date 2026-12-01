@@ -20,7 +20,9 @@ statements).
 
 A row holds omni's outcome and SQL Server's — the primary SQL Server error
 number (`mssql.Error.Number`) when refused, or `ok:` and a hash of the
-normalized DDL objects stored in the database afterwards. `TestSimulation`
+normalized DDL objects stored in the database afterwards, columns' SPARSE and
+ROWGUIDCOL and constraints' NOT FOR REPLICATION and disabled or untrusted
+state among them (the `simulate` pin's judge revision 1). `TestSimulation`
 (`../simulate_test.go`) replays it from `tapes/TestSimulation.tape` and starts
 no server. The design is
 `docs/specs/2026-11-11-engine-compatibility-without-servers-design.md` §3.

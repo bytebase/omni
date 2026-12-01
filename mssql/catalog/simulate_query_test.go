@@ -57,6 +57,7 @@ func TestQuerySimulation(t *testing.T) {
 	simulate.Check(t, simulate.Suite{
 		Path:     filepath.Join("testdata", "queries", "simulate.tsv"),
 		Pins:     testcontainer.Pins,
+		PinRole:  "simulate",
 		Fixtures: filepath.Join("testdata", "fixtures"),
 		Rows:     wrapped,
 		MadeUp:   testcontainer.Codec{}.MadeUp(),

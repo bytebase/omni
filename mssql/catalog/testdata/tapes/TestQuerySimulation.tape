@@ -112,6 +112,8 @@
 | 						+ CASE WHEN ic.object_id IS NOT NULL THEN
 | 							N' IDENTITY(' + CAST(ic.seed_value AS NVARCHAR(40)) + N',' + CAST(ic.increment_value AS NVARCHAR(40)) + N')'
 | 							ELSE N'' END
+| 						+ CASE WHEN c.is_sparse = 1 THEN N' SPARSE' ELSE N'' END
+| 						+ CASE WHEN c.is_rowguidcol = 1 THEN N' ROWGUIDCOL' ELSE N'' END
 | 						+ CASE WHEN c.is_nullable = 0 THEN N' NOT NULL' ELSE N' NULL' END
 | 						+ CASE WHEN dc.object_id IS NOT NULL THEN
 | 							CASE WHEN dc.is_system_named = 0 THEN N' CONSTRAINT ' + QUOTENAME(dc.name) ELSE N'' END
@@ -152,9 +154,13 @@
 | 	SELECT ck.parent_object_id AS object_id,
 | 		STRING_AGG(
 | 			CAST(
-| 				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' ADD '
-| 				+ CASE WHEN ck.is_system_named = 0 THEN N'CONSTRAINT ' + QUOTENAME(ck.name) + N' ' ELSE N'' END
-| 				+ N'CHECK ' + ck.definition + N';' + CHAR(10)
+| 				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name)
+| 				+ CASE WHEN ck.is_not_trusted = 1 THEN N' WITH NOCHECK' ELSE N'' END + N' ADD '
+| 				+ CASE WHEN ck.is_system_named = 0 OR ck.is_disabled = 1 THEN N'CONSTRAINT ' + QUOTENAME(ck.name) + N' ' ELSE N'' END
+| 				+ N'CHECK ' + CASE WHEN ck.is_not_for_replication = 1 THEN N'NOT FOR REPLICATION ' ELSE N'' END
+| 				+ ck.definition + N';'
+| 				+ CASE WHEN ck.is_disabled = 1 THEN N' ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' NOCHECK CONSTRAINT ' + QUOTENAME(ck.name) + N';' ELSE N'' END
+| 				+ CHAR(10)
 | 			AS NVARCHAR(MAX)),
 | 			N''
 | 		) WITHIN GROUP (ORDER BY ck.is_system_named, CASE WHEN ck.is_system_named = 0 THEN ck.name ELSE N'' END, ck.definition) AS text
@@ -166,14 +172,18 @@
 | 	SELECT fk.parent_object_id AS object_id,
 | 		STRING_AGG(
 | 			CAST(
-| 				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' ADD '
-| 				+ CASE WHEN fk.is_system_named = 0 THEN N'CONSTRAINT ' + QUOTENAME(fk.name) + N' ' ELSE N'' END
+| 				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name)
+| 				+ CASE WHEN fk.is_not_trusted = 1 THEN N' WITH NOCHECK' ELSE N'' END + N' ADD '
+| 				+ CASE WHEN fk.is_system_named = 0 OR fk.is_disabled = 1 THEN N'CONSTRAINT ' + QUOTENAME(fk.name) + N' ' ELSE N'' END
 | 				+ N'FOREIGN KEY (' + ISNULL(fpc.cols, N'') + N') REFERENCES '
 | 				+ QUOTENAME(OBJECT_SCHEMA_NAME(fk.referenced_object_id)) + N'.' + QUOTENAME(OBJECT_NAME(fk.referenced_object_id))
 | 				+ N' (' + ISNULL(frc.cols, N'') + N')'
 | 				+ CASE fk.delete_referential_action WHEN 1 THEN N' ON DELETE CASCADE' WHEN 2 THEN N' ON DELETE SET NULL' WHEN 3 THEN N' ON DELETE SET DEFAULT' ELSE N'' END
 | 				+ CASE fk.update_referential_action WHEN 1 THEN N' ON UPDATE CASCADE' WHEN 2 THEN N' ON UPDATE SET NULL' WHEN 3 THEN N' ON UPDATE SET DEFAULT' ELSE N'' END
-| 				+ N';' + CHAR(10)
+| 				+ CASE WHEN fk.is_not_for_replication = 1 THEN N' NOT FOR REPLICATION' ELSE N'' END
+| 				+ N';'
+| 				+ CASE WHEN fk.is_disabled = 1 THEN N' ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' NOCHECK CONSTRAINT ' + QUOTENAME(fk.name) + N';' ELSE N'' END
+| 				+ CHAR(10)
 | 			AS NVARCHAR(MAX)),
 | 			N''
 | 		) WITHIN GROUP (ORDER BY fk.is_system_named, CASE WHEN fk.is_system_named = 0 THEN fk.name ELSE N'' END, fk.object_id) AS text
