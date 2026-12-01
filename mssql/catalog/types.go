@@ -132,6 +132,22 @@ func (c *Catalog) execCreateType(n *ast.CreateTypeStmt, source string) error {
 		return mssqlErr(ErrTypeExists, "The type '%s' already exists, or you do not have permission to create it.", typeDisplayName(n.Name))
 	}
 	userType := &metadata.UserDefinedTypeMetadata{Name: typeName}
+	if n.TableDef != nil && !c.lenientMetadataLoad {
+		position := 0
+		for _, item := range n.TableDef.Items {
+			column, ok := item.(*ast.ColumnDef)
+			if !ok {
+				continue
+			}
+			position++
+			if err := c.tableTypeColumnError(column); err != nil {
+				return err
+			}
+			if column.Computed == nil && !c.validDataType(column.DataType, false) {
+				return mssqlErr(ErrUnknownColumnType, "Column, parameter, or variable #%d: Cannot find data type %s.", position, column.DataType.Name)
+			}
+		}
+	}
 	if n.TableDef != nil {
 		table := c.tableTypeMetadata(n, schemaName, source)
 		userType.Columns, userType.Indexes, userType.CheckConstraints = table.Columns, table.Indexes, table.CheckConstraints
