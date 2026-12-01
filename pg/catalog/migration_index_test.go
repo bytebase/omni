@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -296,5 +297,87 @@ CREATE TABLE child PARTITION OF p FOR VALUES FROM (0) TO (10);`
 CREATE INDEX pi ON public.p (id);
 ALTER INDEX public.pi ATTACH PARTITION public.zci`; got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// TestMigrationIndexStorageParameters sets and resets the storage parameters
+// of an index and of a key constraint's index in place, and of a table.
+func TestMigrationIndexStorageParameters(t *testing.T) {
+	from, err := LoadSQL(`CREATE TABLE t (id int PRIMARY KEY, a text) WITH (fillfactor = 70);
+		CREATE INDEX t_a ON t (a) WITH (fillfactor = 60, deduplicate_items = off)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := LoadSQL(`CREATE TABLE t (id int PRIMARY KEY WITH (fillfactor = 80), a text) WITH (toast.autovacuum_enabled = false);
+		CREATE INDEX t_a ON t (a) WITH (fillfactor = 50)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := opsSQL(GenerateMigration(from, to, Diff(from, to)))
+	want := []string{
+		`ALTER TABLE "public"."t" RESET (fillfactor)`,
+		`ALTER TABLE "public"."t" SET (toast.autovacuum_enabled='false')`,
+		"ALTER INDEX public.t_a RESET (deduplicate_items)",
+		"ALTER INDEX public.t_a SET (fillfactor='50')",
+		"ALTER INDEX public.t_pkey SET (fillfactor='80')",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestMigrationNewPartitionIndexStorageParameters sets the storage parameters
+// of a new partition's copy of its parent's key, which the partition takes
+// from the parent's as they are before the parent's own change.
+func TestMigrationNewPartitionIndexStorageParameters(t *testing.T) {
+	for _, tt := range []struct{ name, to, want string }{
+		{"own options", "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id);" +
+			"CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER INDEX p1_pkey SET (fillfactor = 60)",
+			"ALTER INDEX public.p1_pkey SET (fillfactor='60')"},
+		{"the parent's new options", "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 80)) PARTITION BY RANGE (id);" +
+			"CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10)",
+			"ALTER INDEX public.p1_pkey SET (fillfactor='80')"},
+		{"a renamed copy", "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id);" +
+			"CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER INDEX p1_pkey RENAME TO custom_key; ALTER INDEX custom_key SET (fillfactor = 60)",
+			""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			from, err := LoadSQL("CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id)")
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQL(tt.to)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := strings.Join(opsSQL(GenerateMigration(from, to, Diff(from, to))), "\n")
+			if tt.want == "" && strings.Contains(got, "ALTER INDEX") || !strings.Contains(got, tt.want) || strings.Contains(got, "ALTER INDEX public.p_pkey") {
+				t.Errorf("migration does not set the new partition's key options alone:\n%s", got)
+			}
+		})
+	}
+}
+
+// TestMigrationPartitionedIndexStorageParameters leaves a partitioned index's
+// storage parameters as they are: PostgreSQL refuses ALTER INDEX ... SET on
+// one, and its partitions' indexes are altered on their own.
+func TestMigrationPartitionedIndexStorageParameters(t *testing.T) {
+	from, err := LoadSQL(`CREATE TABLE p (id int) PARTITION BY RANGE (id);
+		CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);
+		CREATE INDEX p_id ON p (id) WITH (fillfactor = 90)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := LoadSQL(`CREATE TABLE p (id int) PARTITION BY RANGE (id);
+		CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);
+		CREATE INDEX p_id ON p (id) WITH (fillfactor = 80);
+		ALTER INDEX p1_id_idx SET (fillfactor = 70)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := opsSQL(GenerateMigration(from, to, Diff(from, to)))
+	want := []string{"ALTER INDEX public.p1_id_idx SET (fillfactor='70')"}
+	if !slices.Equal(got, want) {
+		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

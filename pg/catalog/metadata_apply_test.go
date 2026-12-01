@@ -2933,3 +2933,122 @@ func TestWalkThroughRenamesPolicyColumns(t *testing.T) {
 	require.Equal(t, "(new_id > 0)", policies[0].UsingExpression)
 	require.Equal(t, "it's mine", policies[0].Comment)
 }
+
+func TestWalkThroughAppliesStorageAndDeferral(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "s",
+		Tables: []*metadatapb.TableMetadata{{
+			Name: "t",
+			Columns: []*metadatapb.ColumnMetadata{
+				{Name: "id", Position: 1, Type: "integer"},
+				{Name: "body", Position: 2, Type: "text", Nullable: true},
+				{Name: "r", Position: 3, Type: "int4range", Nullable: true},
+			},
+			Indexes: []*metadatapb.IndexMetadata{
+				{Name: "t_pkey", Type: "btree", Expressions: []string{"id"}, Unique: true, Primary: true, IsConstraint: true, Definition: "CREATE UNIQUE INDEX t_pkey ON s.t USING btree (id);"},
+				{Name: "ex", Type: "gist", Expressions: []string{"r"}, IsConstraint: true, Definition: "CREATE INDEX ex ON s.t USING gist (r);"},
+			},
+			ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{{Name: "ex", Expression: "EXCLUDE USING gist (r WITH &&)"}},
+		}},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`
+		ALTER INDEX s.ex SET (fillfactor = 50);
+		ALTER TABLE s.t SET (fillfactor = 70, toast.autovacuum_enabled = off);
+		ALTER TABLE s.t ADD CONSTRAINT t_body_key UNIQUE (body) WITH (fillfactor = 80) DEFERRABLE INITIALLY DEFERRED;
+		CREATE TABLE s.c (tid int REFERENCES s.t DEFERRABLE);
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	var table, child *metadatapb.TableMetadata
+	for _, tbl := range applied.Schemas[0].Tables {
+		switch tbl.Name {
+		case "t":
+			table = tbl
+		case "c":
+			child = tbl
+		}
+	}
+	require.Equal(t, []string{"fillfactor=70", "toast.autovacuum_enabled=off"}, table.StorageParameters)
+	require.Equal(t, "EXCLUDE USING gist (r WITH &&) WITH (fillfactor='50')", table.ExcludeConstraints[0].Expression)
+	key := table.Indexes[len(table.Indexes)-1]
+	require.Equal(t, "t_body_key", key.Name)
+	require.True(t, key.Deferrable)
+	require.True(t, key.InitiallyDeferred)
+	require.True(t, child.ForeignKeys[0].Deferrable)
+	require.False(t, child.ForeignKeys[0].InitiallyDeferred)
+
+	// The applied metadata loads back to the catalog the walk-through ended with.
+	reloaded := New()
+	_, err = reloaded.LoadMetadata(context.Background(), applied, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	require.True(t, Diff(after, reloaded).IsEmpty(), "%+v", Diff(after, reloaded))
+}
+
+func TestWalkThroughRenameKeepsStorageParameters(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "s",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Position: 1, Type: "integer", Nullable: true}}},
+			{
+				Name:    "p",
+				Columns: []*metadatapb.ColumnMetadata{{Name: "id", Position: 1, Type: "integer", Nullable: true}},
+				Partitions: []*metadatapb.TablePartitionMetadata{{
+					Name: "p_1", Type: metadatapb.TablePartitionMetadata_RANGE, Expression: "RANGE (id)", Value: "FOR VALUES FROM (0) TO (10)",
+				}},
+			},
+		},
+	}}}
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`
+		ALTER TABLE s.t SET (fillfactor = 70);
+		ALTER TABLE s.t RENAME TO u;
+		ALTER TABLE s.p_1 SET (fillfactor = 60);
+		ALTER TABLE s.p_1 RENAME TO p_one;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	for _, tbl := range applied.Schemas[0].Tables {
+		switch tbl.Name {
+		case "u":
+			require.Equal(t, []string{"fillfactor=70"}, tbl.StorageParameters)
+		case "p":
+			require.Equal(t, "p_one", tbl.Partitions[0].Name)
+			require.Equal(t, []string{"fillfactor=60"}, tbl.Partitions[0].StorageParameters)
+		default:
+			t.Errorf("unexpected table %q", tbl.Name)
+		}
+	}
+}
+
+func TestWalkThroughResetsAttachedIndexOptions(t *testing.T) {
+	before := New()
+	_, err := before.Exec(`CREATE TABLE p (id int) PARTITION BY RANGE (id);
+		CREATE INDEX p_id ON p (id) WITH (fillfactor = 90);
+		CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);`, nil)
+	require.NoError(t, err)
+	meta := ApplyDiffToMetadata(&metadatapb.DatabaseSchemaMetadata{Name: "db"}, New(), before, Diff(New(), before))
+	after := before.Clone()
+	results, err := after.Exec(`ALTER INDEX p1_id_idx RESET (fillfactor);`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	require.NoError(t, results[0].Error)
+
+	applied := ApplyDiffToMetadata(meta, before, after, Diff(before, after))
+	reloaded := New()
+	_, err = reloaded.LoadMetadata(context.Background(), applied, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	require.True(t, Diff(after, reloaded).IsEmpty(), "%+v", Diff(after, reloaded))
+}

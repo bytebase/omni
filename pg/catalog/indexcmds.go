@@ -48,6 +48,9 @@ type Index struct {
 	// ParentIndexOID is the partitioned table's index this partition's index
 	// is attached to, or 0. Such an index comes and goes with its parent.
 	ParentIndexOID uint32
+	// Options holds the index's storage parameters as pg_class.reloptions
+	// states them, "name=value".
+	Options []string
 }
 
 // DefineIndex creates a new index on a relation.
@@ -497,6 +500,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		Exprs:             exprTexts,
 		OpClasses:         opClasses,
 		OpClassOptions:    opClassOptions,
+		Options:           relOptionStrings(stmt.Options),
 		Collations:        collations,
 		UserCollationOIDs: keyUserCollOIDs,
 		AnalyzedExprs:     analyzedExprs,

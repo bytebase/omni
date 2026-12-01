@@ -163,7 +163,7 @@ CREATE TABLE "Mixed Case"."Table" (
 
 ALTER TABLE "Mixed Case"."Table" OWNER TO "postgres";
 
-ALTER TABLE ONLY "Mixed Case"."Table" ADD CONSTRAINT "Table_pkey" PRIMARY KEY ("Id");
+ALTER TABLE ONLY "Mixed Case"."Table" ADD CONSTRAINT "Table_pkey" PRIMARY KEY ("Id") WITH (fillfactor='90') DEFERRABLE INITIALLY DEFERRED;
 
 CREATE TABLE "app"."Own Measure" (
     "Id" integer NOT NULL,
@@ -229,7 +229,7 @@ CREATE INDEX "attached_x_id" ON "app"."attached_x" (id);
 CREATE TABLE "app"."booking" (
     "room" integer,
     "during" tstzrange,
-    CONSTRAINT "booking_no_overlap" EXCLUDE USING gist (room WITH =, during WITH &&)
+    CONSTRAINT "booking_no_overlap" EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
 );
 
 ALTER TABLE "app"."booking" OWNER TO "postgres";
@@ -288,7 +288,7 @@ CREATE TABLE "app"."customer" (
     "moods" app._mood,
     CONSTRAINT "customer_balance_check" CHECK (balance >= 0::numeric),
     CONSTRAINT "customer_name_check" CHECK (length(name) > 0)
-);
+) WITH (fillfactor='80', autovacuum_enabled='false', toast.autovacuum_enabled='false');
 
 ALTER SEQUENCE "app"."owned_seq" OWNED BY "app"."customer"."owned";
 
@@ -320,7 +320,7 @@ ALTER TABLE "app"."customer" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY 
 
 ALTER TABLE ONLY "app"."customer" ADD CONSTRAINT "customer_pkey" PRIMARY KEY (id);
 
-ALTER TABLE ONLY "app"."customer" ADD CONSTRAINT "customer_email_key" UNIQUE (email);
+ALTER TABLE ONLY "app"."customer" ADD CONSTRAINT "customer_email_key" UNIQUE (email) WITH (fillfactor='70') DEFERRABLE;
 
 COMMENT ON CONSTRAINT "customer_email_key" ON "app"."customer" IS 'one account per email';
 
@@ -408,7 +408,7 @@ CREATE TABLE "app"."measurement_2026" (
     "region" text NOT NULL,
     "peak" integer,
     CONSTRAINT "measurement_peak_check" CHECK (peak > '-100'::integer)
-);
+) WITH (fillfactor='50');
 
 COMMENT ON CONSTRAINT "measurement_peak_check" ON "app"."measurement_2026" IS 'this year''s peaks';
 
@@ -679,6 +679,8 @@ CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((
 
 COMMENT ON TRIGGER "customer_touch" ON "app"."customer" IS 'keeps updated_at';
 
+CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch();
+
 CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert();
 
 CREATE RULE plain_log AS
@@ -693,7 +695,7 @@ ALTER TABLE "app"."orders"
     ADD CONSTRAINT "orders_customer_fk" FOREIGN KEY ("customer_id")
     REFERENCES "app"."customer" ("id")
     ON DELETE CASCADE
-    ON UPDATE SET NULL;
+    ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED;
 
 COMMENT ON CONSTRAINT "orders_customer_fk" ON "app"."orders" IS 'an order belongs to a customer';
 

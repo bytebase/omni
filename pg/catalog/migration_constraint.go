@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -9,11 +10,12 @@ import (
 // generateConstraintDDL produces DDL operations for constraint changes.
 func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	var ops []MigrationOp
+	dropped := droppedKeys(from, to, diff)
 
 	for _, rel := range diff.Relations {
 		switch rel.Action {
 		case DiffModify:
-			ops = append(ops, constraintOpsForRelation(to, rel)...)
+			ops = append(ops, constraintOpsForRelation(from, to, rel, dropped)...)
 		case DiffAdd:
 			// For newly added relations, inline constraints (PK, UNIQUE, CHECK)
 			// are handled by generateTableDDL. FK constraints should be deferred
@@ -65,7 +67,7 @@ func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 }
 
 // constraintOpsForRelation generates constraint DDL for a modified relation.
-func constraintOpsForRelation(to *Catalog, rel RelationDiffEntry) []MigrationOp {
+func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry, droppedKeys map[uint32][]string) []MigrationOp {
 	var ops []MigrationOp
 
 	for _, ce := range rel.Constraints {
@@ -86,6 +88,13 @@ func constraintOpsForRelation(to *Catalog, rel RelationDiffEntry) []MigrationOp 
 			}
 			ops = append(ops, buildDropConstraintOpForRel(rel.SchemaName, rel.Name, rel.From, ce.From))
 		case DiffModify:
+			if ce.From != nil && ce.To != nil && onlyDeferralChanged(from, to, ce.From, ce.To) &&
+				!slices.ContainsFunc(droppedKeys[ce.To.FRelOID], func(key string) bool {
+					return key == "*" || key == keyColumnSet(to, ce.To.FRelOID, ce.To.FColumns)
+				}) {
+				ops = append(ops, buildAlterConstraintDeferralOp(to, rel.SchemaName, rel.Name, ce.To))
+				continue
+			}
 			// Modified constraint = DROP old + ADD new.
 			if ce.From != nil {
 				ops = append(ops, buildDropConstraintOpForRel(rel.SchemaName, rel.Name, rel.From, ce.From))
@@ -97,6 +106,85 @@ func constraintOpsForRelation(to *Catalog, rel RelationDiffEntry) []MigrationOp 
 	}
 
 	return ops
+}
+
+// droppedKeys returns, per to-catalog table OID, the column sets of the
+// primary and unique keys and unique indexes the migration drops, or "*" when
+// it drops the table whole: a foreign key referencing one cannot stay in
+// place.
+func droppedKeys(from, to *Catalog, diff *SchemaDiff) map[uint32][]string {
+	keys := make(map[uint32][]string)
+	for _, rel := range diff.Relations {
+		if rel.Action != DiffModify || rel.From == nil || rel.To == nil {
+			continue
+		}
+		if tableRebuilt(from, to, rel.From, rel.To) {
+			keys[rel.To.OID] = append(keys[rel.To.OID], "*")
+		}
+		for _, ce := range rel.Constraints {
+			if ce.From != nil && (ce.From.Type == ConstraintPK || ce.From.Type == ConstraintUnique) && ce.Action != DiffAdd {
+				keys[rel.To.OID] = append(keys[rel.To.OID], keyColumnSet(from, ce.From.RelOID, ce.From.Columns))
+			}
+		}
+		for _, ie := range rel.Indexes {
+			idx := ie.From
+			if idx == nil || !idx.IsUnique || idx.ConstraintOID != 0 || ie.Action == DiffAdd ||
+				ie.Action == DiffModify && ie.To != nil && !indexesStructurallyChanged(from, to, idx, ie.To) {
+				continue
+			}
+			nKey := idx.NKeyColumns
+			if nKey == 0 {
+				nKey = len(idx.Columns)
+			}
+			keys[rel.To.OID] = append(keys[rel.To.OID], keyColumnSet(from, idx.RelOID, idx.Columns[:nKey]))
+		}
+	}
+	return keys
+}
+
+// keyColumnSet names a key's columns in sorted order, as a foreign key
+// matches a referenced key.
+func keyColumnSet(c *Catalog, relOID uint32, columns []int16) string {
+	names := resolveAttnumsToNames(c, relOID, columns)
+	slices.Sort(names)
+	return strings.Join(names, "\x00")
+}
+
+// onlyDeferralChanged reports whether a foreign key changed in nothing but
+// its DEFERRABLE and INITIALLY clauses, which ALTER CONSTRAINT sets in place.
+// PostgreSQL alters no other kind of constraint so.
+func onlyDeferralChanged(from, to *Catalog, a, b *Constraint) bool {
+	if a.Type != ConstraintFK || b.Type != ConstraintFK || a.Validated != b.Validated {
+		return false
+	}
+	same := *a
+	same.Deferrable, same.Deferred = b.Deferrable, b.Deferred
+	return constraintsEqual(from, to, &same, b)
+}
+
+// buildAlterConstraintDeferralOp sets a foreign key's DEFERRABLE and
+// INITIALLY clauses in place.
+func buildAlterConstraintDeferralOp(to *Catalog, schemaName, tableName string, con *Constraint) MigrationOp {
+	mode := " NOT DEFERRABLE"
+	if con.Deferrable {
+		mode = " DEFERRABLE"
+	}
+	if con.Deferred {
+		mode += " INITIALLY DEFERRED"
+	} else {
+		mode += " INITIALLY IMMEDIATE"
+	}
+	return MigrationOp{
+		Type:         OpAlterTable,
+		SchemaName:   schemaName,
+		ObjectName:   con.Name,
+		ParentObject: tableName,
+		SQL:          fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s%s", formatRelationTargetName(schemaName, to.GetRelationByOID(con.RelOID)), quoteIdentifier(con.Name), mode),
+		Phase:        PhaseMain,
+		ObjType:      'c',
+		ObjOID:       con.OID,
+		Priority:     PriorityConstraint,
+	}
 }
 
 // buildDropConstraintOp creates a DROP CONSTRAINT operation. An FK drops
@@ -143,19 +231,7 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 		colNames := resolveAttnumsToNames(to, con.RelOID, con.Columns)
 		clause := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s PRIMARY KEY (%s)",
 			qualifiedTable, quoteIdentifier(con.Name), joinQuoted(colNames))
-		if len(con.IncludeColumns) > 0 {
-			incNames := resolveAttnumsToNames(to, con.RelOID, con.IncludeColumns)
-			clause += fmt.Sprintf(" INCLUDE (%s)", joinQuoted(incNames))
-		}
-		if con.Deferrable {
-			clause += " DEFERRABLE"
-			if con.Deferred {
-				clause += " INITIALLY DEFERRED"
-			} else {
-				clause += " INITIALLY IMMEDIATE"
-			}
-		}
-		sql = clause
+		sql = clause + constraintIndexClauses(to, con) + deferrableClause(con.Deferrable, con.Deferred)
 
 	case ConstraintUnique:
 		colNames := resolveAttnumsToNames(to, con.RelOID, con.Columns)
@@ -165,19 +241,7 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 		}
 		clause := fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s UNIQUE%s (%s)",
 			qualifiedTable, quoteIdentifier(con.Name), nulls, joinQuoted(colNames))
-		if len(con.IncludeColumns) > 0 {
-			incNames := resolveAttnumsToNames(to, con.RelOID, con.IncludeColumns)
-			clause += fmt.Sprintf(" INCLUDE (%s)", joinQuoted(incNames))
-		}
-		if con.Deferrable {
-			clause += " DEFERRABLE"
-			if con.Deferred {
-				clause += " INITIALLY DEFERRED"
-			} else {
-				clause += " INITIALLY IMMEDIATE"
-			}
-		}
-		sql = clause
+		sql = clause + constraintIndexClauses(to, con) + deferrableClause(con.Deferrable, con.Deferred)
 
 	case ConstraintCheck:
 		sql = fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s CHECK (%s)",
@@ -254,6 +318,16 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 		ObjOID:       con.OID,
 		Priority:     priority,
 	}
+}
+
+// constraintIndexClauses renders a key or exclusion constraint's INCLUDE and
+// WITH clauses.
+func constraintIndexClauses(c *Catalog, con *Constraint) string {
+	var include []string
+	if len(con.IncludeColumns) > 0 {
+		include = []string{joinQuoted(resolveAttnumsToNames(c, con.RelOID, con.IncludeColumns))}
+	}
+	return formatConstraintIndexClauses(c, con, include)
 }
 
 // resolveAttnumsToNames converts attnum slice to column name slice using the catalog.
@@ -366,20 +440,9 @@ func formatExcludeConstraintExpr(c *Catalog, con *Constraint) string {
 		method = backing.AccessMethod
 	}
 	expr := fmt.Sprintf("EXCLUDE USING %s (%s)", method, strings.Join(parts, ", "))
-	if len(con.IncludeColumns) > 0 {
-		incNames := resolveAttnumsToNames(c, con.RelOID, con.IncludeColumns)
-		expr += fmt.Sprintf(" INCLUDE (%s)", joinQuoted(incNames))
-	}
+	expr += constraintIndexClauses(c, con)
 	if backing != nil && backing.WhereClause != "" {
 		expr += " WHERE (" + backing.WhereClause + ")"
 	}
-	if con.Deferrable {
-		expr += " DEFERRABLE"
-		if con.Deferred {
-			expr += " INITIALLY DEFERRED"
-		} else {
-			expr += " INITIALLY IMMEDIATE"
-		}
-	}
-	return expr
+	return expr + deferrableClause(con.Deferrable, con.Deferred)
 }

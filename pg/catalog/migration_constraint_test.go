@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -376,6 +377,60 @@ func TestMigrationLeavesPartitionCopiesToParent(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := generateMigrationSQL(t, tt.from, tt.to); got != tt.want {
 				t.Errorf("got:\n%s\nwant:\n%s", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestMigrationConstraintDeferral alters a foreign key's deferral in place,
+// and drops and adds a key whose deferral changes, which ALTER CONSTRAINT
+// refuses.
+func TestMigrationConstraintDeferral(t *testing.T) {
+	from, err := LoadSQL(`CREATE TABLE p (id int PRIMARY KEY, u int UNIQUE);
+		CREATE TABLE c (pid int REFERENCES p DEFERRABLE)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := LoadSQL(`CREATE TABLE p (id int PRIMARY KEY, u int UNIQUE DEFERRABLE);
+		CREATE TABLE c (pid int REFERENCES p DEFERRABLE INITIALLY DEFERRED)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := opsSQL(GenerateMigration(from, to, Diff(from, to)))
+	want := []string{
+		"ALTER TABLE public.p DROP CONSTRAINT p_u_key",
+		`ALTER TABLE "public"."c" ALTER CONSTRAINT c_pid_fkey DEFERRABLE INITIALLY DEFERRED`,
+		"ALTER TABLE public.p ADD CONSTRAINT p_u_key UNIQUE (u) DEFERRABLE",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestMigrationConstraintDeferralAcrossRebuiltKey drops and adds a foreign key
+// whose referenced key or unique index the migration rebuilds, which it could
+// not keep in place across the key's drop.
+func TestMigrationConstraintDeferralAcrossRebuiltKey(t *testing.T) {
+	for _, tt := range []struct{ name, from, to string }{
+		{"primary key",
+			`CREATE TABLE p (id int PRIMARY KEY, payload int)`,
+			`CREATE TABLE p (id int, payload int, PRIMARY KEY (id) INCLUDE (payload))`},
+		{"unique index",
+			`CREATE TABLE p (id int, payload int); CREATE UNIQUE INDEX p_id ON p (id)`,
+			`CREATE TABLE p (id int, payload int); CREATE UNIQUE INDEX p_id ON p (id) INCLUDE (payload)`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			from, err := LoadSQL(tt.from + `; CREATE TABLE c (pid int REFERENCES p (id))`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQL(tt.to + `; CREATE TABLE c (pid int REFERENCES p (id) DEFERRABLE)`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := strings.Join(opsSQL(GenerateMigration(from, to, Diff(from, to))), "\n")
+			if strings.Contains(got, "ALTER CONSTRAINT") || !strings.Contains(got, "DROP CONSTRAINT c_pid_fkey") {
+				t.Errorf("migration keeps the foreign key across its key's rebuild:\n%s", got)
 			}
 		})
 	}

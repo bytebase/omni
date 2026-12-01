@@ -98,10 +98,11 @@ CREATE TABLE app.customer (
     "Quoted Col" text,
     updated_at timestamptz,
     dropped text,
-    CONSTRAINT customer_email_key UNIQUE (email),
+    CONSTRAINT customer_email_key UNIQUE (email) WITH (fillfactor = 70) DEFERRABLE,
     CONSTRAINT customer_name_check CHECK (length(name) > 0) NOT VALID
 );
 ALTER TABLE app.customer DROP COLUMN dropped;
+ALTER TABLE app.customer SET (fillfactor = 80, autovacuum_enabled = false, toast.autovacuum_enabled = false);
 ALTER SEQUENCE app.owned_seq OWNED BY app.customer.owned;
 ALTER TABLE app.customer OWNER TO corpus_owner;
 COMMENT ON TABLE app.customer IS 'who buys';
@@ -136,11 +137,14 @@ CREATE TABLE app.orders (
         ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED
 );
 COMMENT ON CONSTRAINT orders_customer_fk ON app.orders IS 'an order belongs to a customer';
+CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION app.touch();
 
 CREATE TABLE app.booking (
     room int,
     during tstzrange,
-    CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&)
+    CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor = 60)
+        DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE app.ref_target (a int, b int, UNIQUE (a, b));
@@ -149,7 +153,7 @@ CREATE TABLE app.ref_source (
     FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT
 );
 
-CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
+CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY WITH (fillfactor = 90) DEFERRABLE INITIALLY DEFERRED, "Value" text);
 CREATE TABLE public.plain (a serial, b text);
 CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 
@@ -172,7 +176,7 @@ CREATE TABLE app.measurement_2025 PARTITION OF app.measurement
 CREATE TABLE app.measurement_2025_eu PARTITION OF app.measurement_2025 FOR VALUES IN ('eu');
 CREATE TABLE app.measurement_2025_other PARTITION OF app.measurement_2025 DEFAULT;
 CREATE TABLE app.measurement_2026 PARTITION OF app.measurement
-    FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+    FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor = 50);
 CREATE INDEX measurement_city ON app.measurement (city_id, logdate);
 CREATE UNIQUE INDEX measurement_key ON app.measurement (city_id, logdate, region);
 COMMENT ON TABLE app.measurement_2026 IS 'this year';

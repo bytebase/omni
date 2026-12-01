@@ -775,6 +775,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	} else {
 		rel.Persistence = 'p' // default: permanent
 	}
+	if relkind == 'r' {
+		rel.Options = setRelOptions(nil, stmt.Options, false, columnsNeedToastTable(columns))
+	}
 
 	switch stmt.OnCommit {
 	case nodes.ONCOMMIT_PRESERVE_ROWS:
@@ -1459,14 +1462,28 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 		result.ForeignOptions = fdwOpts
 	}
 
-	// Process inline column constraints.
+	// Process inline column constraints. A DEFERRABLE or INITIALLY clause
+	// applies to the key or foreign key before it, cons[last].
 	var cons []ConstraintDef
+	last, sawDeferrability, sawInitially := -1, false, false
 	if cd.Constraints != nil {
 		for _, item := range cd.Constraints.Items {
 			con, ok := item.(*nodes.Constraint)
 			if !ok {
 				continue
 			}
+			switch con.Contype {
+			case nodes.CONSTR_ATTR_DEFERRABLE, nodes.CONSTR_ATTR_NOT_DEFERRABLE, nodes.CONSTR_ATTR_DEFERRED, nodes.CONSTR_ATTR_IMMEDIATE:
+				var target *ConstraintDef
+				if last >= 0 {
+					target = &cons[last]
+				}
+				if err := applyConstraintAttr(target, con.Contype, &sawDeferrability, &sawInitially); err != nil {
+					return ColumnDef{}, nil, err
+				}
+				continue
+			}
+			last, sawDeferrability, sawInitially = -1, false, false
 			switch con.Contype {
 			case nodes.CONSTR_NOTNULL:
 				result.NotNull = true
@@ -1491,18 +1508,20 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 				if con.CookedExpr != "" {
 					result.GenerationExpr = con.CookedExpr
 				}
-			case nodes.CONSTR_PRIMARY:
-				cons = append(cons, ConstraintDef{
-					Name:    con.Conname,
-					Type:    ConstraintPK,
-					Columns: []string{cd.Colname},
-				})
-			case nodes.CONSTR_UNIQUE:
-				cons = append(cons, ConstraintDef{
-					Name:    con.Conname,
-					Type:    ConstraintUnique,
-					Columns: []string{cd.Colname},
-				})
+			case nodes.CONSTR_PRIMARY, nodes.CONSTR_UNIQUE:
+				def := ConstraintDef{
+					Name:             con.Conname,
+					Type:             ConstraintPK,
+					Columns:          []string{cd.Colname},
+					NullsNotDistinct: con.NullsNotDistinct,
+					IndexSpace:       con.Indexspace,
+					Options:          con.Options,
+				}
+				if con.Contype == nodes.CONSTR_UNIQUE {
+					def.Type = ConstraintUnique
+				}
+				cons = append(cons, def)
+				last = len(cons) - 1
 			case nodes.CONSTR_CHECK:
 				checkExpr := con.CookedExpr
 				// Raw check expression text will be filled from AnalyzeStandaloneExpr + DeparseExpr
@@ -1531,6 +1550,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 				}
 				def.RefColumns = stringListItems(con.PkAttrs)
 				cons = append(cons, def)
+				last = len(cons) - 1
 			}
 		}
 	}
@@ -1543,6 +1563,49 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 	}
 
 	return result, cons, nil
+}
+
+// applyConstraintAttr applies a column constraint's DEFERRABLE, NOT
+// DEFERRABLE or INITIALLY clause to con, the key or foreign key before it, or
+// refuses it when there is none.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformConstraintAttrs
+func applyConstraintAttr(con *ConstraintDef, attr nodes.ConstrType, sawDeferrability, sawInitially *bool) error {
+	clause := map[nodes.ConstrType]string{
+		nodes.CONSTR_ATTR_DEFERRABLE:     "DEFERRABLE",
+		nodes.CONSTR_ATTR_NOT_DEFERRABLE: "NOT DEFERRABLE",
+		nodes.CONSTR_ATTR_DEFERRED:       "INITIALLY DEFERRED",
+		nodes.CONSTR_ATTR_IMMEDIATE:      "INITIALLY IMMEDIATE",
+	}[attr]
+	if con == nil {
+		return &Error{Code: CodeSyntaxError, Message: "misplaced " + clause + " clause"}
+	}
+	mustBeDeferrable := &Error{Code: CodeSyntaxError, Message: "constraint declared INITIALLY DEFERRED must be DEFERRABLE"}
+	switch attr {
+	case nodes.CONSTR_ATTR_DEFERRABLE, nodes.CONSTR_ATTR_NOT_DEFERRABLE:
+		if *sawDeferrability {
+			return &Error{Code: CodeSyntaxError, Message: "multiple DEFERRABLE/NOT DEFERRABLE clauses not allowed"}
+		}
+		*sawDeferrability = true
+		con.Deferrable = attr == nodes.CONSTR_ATTR_DEFERRABLE
+		if !con.Deferrable && *sawInitially && con.Deferred {
+			return mustBeDeferrable
+		}
+	default:
+		if *sawInitially {
+			return &Error{Code: CodeSyntaxError, Message: "multiple INITIALLY IMMEDIATE/DEFERRED clauses not allowed"}
+		}
+		*sawInitially = true
+		con.Deferred = attr == nodes.CONSTR_ATTR_DEFERRED
+		if con.Deferred {
+			if !*sawDeferrability {
+				con.Deferrable = true
+			} else if !con.Deferrable {
+				return mustBeDeferrable
+			}
+		}
+	}
+	return nil
 }
 
 // extractDropObjectName extracts schema and name from a DropStmt object.
@@ -2026,6 +2089,25 @@ func (c *Catalog) cloneIndexConstraintToPartitionTree(parent *Relation, parentId
 	return nil
 }
 
+// clonedIndexName is the name a partition's copy of idx takes before any
+// suffix that keeps it unique: an index nobody named, from its column names.
+//
+// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt
+// pg: src/backend/commands/indexcmds.c — ChooseIndexName
+func (c *Catalog) clonedIndexName(partition *Relation, idx *Index) string {
+	con := c.constraints[idx.ConstraintOID]
+	switch {
+	case idx.IsPrimary:
+		return makePGObjectName(partition.Name, "", "pkey")
+	case con != nil && con.Type == ConstraintExclude:
+		return makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "excl")
+	case con != nil:
+		return makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "key")
+	default:
+		return makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "idx")
+	}
+}
+
 func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relation, idx *Index) *Index {
 	// Map parent attnums to partition attnums by column name.
 	partAttnums := c.mapColumnAttnums(parent, partition, idx.Columns)
@@ -2033,21 +2115,8 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		return nil // column not found in partition (shouldn't happen for valid partition)
 	}
 
-	// The clone is named as an index nobody named, from its column names.
-	// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt
-	// pg: src/backend/commands/indexcmds.c — ChooseIndexName
+	partIdxName := c.clonedIndexName(partition, idx)
 	con := c.constraints[idx.ConstraintOID]
-	var partIdxName string
-	switch {
-	case idx.IsPrimary:
-		partIdxName = makePGObjectName(partition.Name, "", "pkey")
-	case con != nil && con.Type == ConstraintExclude:
-		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "excl")
-	case con != nil:
-		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "key")
-	default:
-		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "idx")
-	}
 	// Ensure uniqueness against schema relation/index/sequence names and
 	// partition constraint names (for constraint indexes that name theirs).
 	nameInUse := func(name string) bool {
@@ -2115,6 +2184,7 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		Exprs:             slices.Clone(idx.Exprs),
 		OpClasses:         slices.Clone(idx.OpClasses),
 		OpClassOptions:    slices.Clone(idx.OpClassOptions),
+		Options:           slices.Clone(idx.Options),
 		Collations:        cloneStringSlices(idx.Collations),
 		UserCollationOIDs: slices.Clone(idx.UserCollationOIDs),
 		AnalyzedExprs:     slices.Clone(idx.AnalyzedExprs),
@@ -2435,6 +2505,7 @@ func (c *Catalog) cloneLikeIndexes(schema *Schema, src, dst *Relation) {
 			Exprs:             slices.Clone(idx.Exprs),
 			OpClasses:         slices.Clone(idx.OpClasses),
 			OpClassOptions:    slices.Clone(idx.OpClassOptions),
+			Options:           slices.Clone(idx.Options),
 			Collations:        cloneStringSlices(idx.Collations),
 			UserCollationOIDs: slices.Clone(idx.UserCollationOIDs),
 			AnalyzedExprs:     slices.Clone(idx.AnalyzedExprs),

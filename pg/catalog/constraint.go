@@ -212,6 +212,7 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 		idx = c.createIndexInternal(schema, rel, idxName, allAttnums, len(attnums), true, isPrimary, conOID)
 		idx.Tablespace = normalizeTablespace(effectiveTablespace)
 		idx.NullsNotDistinct = def.NullsNotDistinct
+		idx.Options = relOptionStrings(def.Options)
 	} else {
 		idx.IsUnique = true
 		idx.IsPrimary = isPrimary
@@ -941,6 +942,7 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		NKeyColumns:   len(attnums),
 		IndOption:     indOption,
 		OpClasses:     storedOpClasses,
+		Options:       relOptionStrings(def.Options),
 	}
 	if analyzedWhere != nil {
 		idx.WhereClause = c.DeparseExpr(analyzedWhere, []*RangeTableEntry{c.buildRelationRTE(rel)}, true)
@@ -1427,6 +1429,14 @@ func (c *Catalog) findEqualityOp(leftType, rightType uint32) uint32 {
 		}
 	}
 	return 0
+}
+
+// constraintByOID returns the constraint of oid, or nil.
+func (c *Catalog) constraintByOID(oid uint32) *Constraint {
+	if c == nil || oid == 0 {
+		return nil
+	}
+	return c.constraints[oid]
 }
 
 // registerConstraint adds a constraint to catalog maps.

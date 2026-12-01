@@ -464,6 +464,7 @@ func generatePartitionChildDDL(from, c *Catalog, entry RelationDiffEntry) []Migr
 			b.WriteString(quoteIdentifier(am))
 		}
 	}
+	b.WriteString(formatWithClause(rel.Options))
 
 	ops := []MigrationOp{{
 		Type:            OpCreateTable,

@@ -2498,8 +2498,11 @@ type TableMetadata struct {
 	// SQL Server's DATA_COMPRESSION of a heap (ROW or PAGE). Empty for NONE and
 	// for a table with a clustered index, which states its own.
 	DataCompression string `protobuf:"bytes,46,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// PostgreSQL storage parameters as pg_class.reloptions states them, each
+	// "name=value"; those of the table's TOAST table follow, named "toast.name".
+	StorageParameters []string `protobuf:"bytes,47,rep,name=storage_parameters,json=storageParameters,proto3" json:"storage_parameters,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *TableMetadata) Reset() {
@@ -2838,6 +2841,13 @@ func (x *TableMetadata) GetDataCompression() string {
 		return x.DataCompression
 	}
 	return ""
+}
+
+func (x *TableMetadata) GetStorageParameters() []string {
+	if x != nil {
+		return x.StorageParameters
+	}
+	return nil
 }
 
 // SystemTimeMetadata is a SQL Server table's PERIOD FOR SYSTEM_TIME and its
@@ -3467,9 +3477,12 @@ type TablePartitionMetadata struct {
 	// when the table retains an explicit subpartition template.
 	SubpartitionTemplate []*TablePartitionMetadata `protobuf:"bytes,16,rep,name=subpartition_template,json=subpartitionTemplate,proto3" json:"subpartition_template,omitempty"`
 	// Partition- or subpartition-level TABLESPACE name (when explicitly assigned).
-	Tablespace    *string `protobuf:"bytes,17,opt,name=tablespace,proto3,oneof" json:"tablespace,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Tablespace *string `protobuf:"bytes,17,opt,name=tablespace,proto3,oneof" json:"tablespace,omitempty"`
+	// PostgreSQL storage parameters of the partition, as TableMetadata states
+	// a table's.
+	StorageParameters []string `protobuf:"bytes,18,rep,name=storage_parameters,json=storageParameters,proto3" json:"storage_parameters,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *TablePartitionMetadata) Reset() {
@@ -3619,6 +3632,13 @@ func (x *TablePartitionMetadata) GetTablespace() string {
 		return *x.Tablespace
 	}
 	return ""
+}
+
+func (x *TablePartitionMetadata) GetStorageParameters() []string {
+	if x != nil {
+		return x.StorageParameters
+	}
+	return nil
 }
 
 // ColumnMetadata is the metadata for columns.
@@ -4881,8 +4901,15 @@ type IndexMetadata struct {
 	// index, COLUMNSTORE_ARCHIVE for a columnstore one. Empty for the default
 	// (NONE, COLUMNSTORE). A spatial index states it in spatial_config.
 	DataCompression string `protobuf:"bytes,28,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Whether the primary key or unique constraint the index backs is
+	// DEFERRABLE (PostgreSQL). An exclusion constraint states it in its
+	// expression.
+	Deferrable bool `protobuf:"varint,29,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
+	// Whether the primary key or unique constraint the index backs is
+	// INITIALLY DEFERRED (PostgreSQL).
+	InitiallyDeferred bool `protobuf:"varint,30,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *IndexMetadata) Reset() {
@@ -5109,6 +5136,20 @@ func (x *IndexMetadata) GetDataCompression() string {
 		return x.DataCompression
 	}
 	return ""
+}
+
+func (x *IndexMetadata) GetDeferrable() bool {
+	if x != nil {
+		return x.Deferrable
+	}
+	return false
+}
+
+func (x *IndexMetadata) GetInitiallyDeferred() bool {
+	if x != nil {
+		return x.InitiallyDeferred
+	}
+	return false
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.
@@ -5925,6 +5966,10 @@ type ForeignKeyMetadata struct {
 	// Whether the foreign key is NOT FOR REPLICATION (SQL Server): a replication
 	// agent's writes skip it.
 	NotForReplication bool `protobuf:"varint,12,opt,name=not_for_replication,json=notForReplication,proto3" json:"not_for_replication,omitempty"`
+	// Whether the foreign key is DEFERRABLE (PostgreSQL).
+	Deferrable bool `protobuf:"varint,13,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
+	// Whether the foreign key is INITIALLY DEFERRED (PostgreSQL).
+	InitiallyDeferred bool `protobuf:"varint,14,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -6039,6 +6084,20 @@ func (x *ForeignKeyMetadata) GetNotValidated() bool {
 func (x *ForeignKeyMetadata) GetNotForReplication() bool {
 	if x != nil {
 		return x.NotForReplication
+	}
+	return false
+}
+
+func (x *ForeignKeyMetadata) GetDeferrable() bool {
+	if x != nil {
+		return x.Deferrable
+	}
+	return false
+}
+
+func (x *ForeignKeyMetadata) GetInitiallyDeferred() bool {
+	if x != nil {
+		return x.InitiallyDeferred
 	}
 	return false
 }
@@ -6265,7 +6324,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x10MODE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fMODE_DEFAULT\x10\x01\x12\x14\n" +
 	"\x10MODE_APPEND_ONLY\x10\x02\x12\x14\n" +
-	"\x10MODE_INSERT_ONLY\x10\x03\"\xc4\x0f\n" +
+	"\x10MODE_INSERT_ONLY\x10\x03\"\xf3\x0f\n" +
 	"\rTableMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
 	"\acolumns\x18\x02 \x03(\v2\x1d.omni.metadata.ColumnMetadataR\acolumns\x126\n" +
@@ -6319,7 +6378,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\bpolicies\x18, \x03(\v2\x1d.omni.metadata.PolicyMetadataR\bpolicies\x12B\n" +
 	"\vsystem_time\x18- \x01(\v2!.omni.metadata.SystemTimeMetadataR\n" +
 	"systemTime\x12)\n" +
-	"\x10data_compression\x18. \x01(\tR\x0fdataCompressionB\x1c\n" +
+	"\x10data_compression\x18. \x01(\tR\x0fdataCompression\x12-\n" +
+	"\x12storage_parameters\x18/ \x03(\tR\x11storageParametersB\x1c\n" +
 	"\x1a_has_materialized_view_logJ\x04\b\r\x10\x0f\"\x89\x02\n" +
 	"\x12SystemTimeMetadata\x12!\n" +
 	"\fstart_column\x18\x01 \x01(\tR\vstartColumn\x12\x1d\n" +
@@ -6369,7 +6429,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\apattern\x18\n" +
 	" \x01(\tR\apattern\x12:\n" +
 	"\btriggers\x18\v \x03(\v2\x1e.omni.metadata.TriggerMetadataR\btriggers\x12!\n" +
-	"\fauto_refresh\x18\f \x01(\tR\vautoRefresh\"\xdb\a\n" +
+	"\fauto_refresh\x18\f \x01(\tR\vautoRefresh\"\x8a\b\n" +
 	"\x16TablePartitionMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12>\n" +
 	"\x04type\x18\x02 \x01(\x0e2*.omni.metadata.TablePartitionMetadata.TypeR\x04type\x12\x1e\n" +
@@ -6394,7 +6454,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x15subpartition_template\x18\x10 \x03(\v2%.omni.metadata.TablePartitionMetadataR\x14subpartitionTemplate\x12#\n" +
 	"\n" +
 	"tablespace\x18\x11 \x01(\tH\x00R\n" +
-	"tablespace\x88\x01\x01\"\x9b\x01\n" +
+	"tablespace\x88\x01\x01\x12-\n" +
+	"\x12storage_parameters\x18\x12 \x03(\tR\x11storageParameters\"\x9b\x01\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05RANGE\x10\x01\x12\x11\n" +
@@ -6543,7 +6604,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x120\n" +
 	"\x14character_set_client\x18\x02 \x01(\tR\x12characterSetClient\x121\n" +
 	"\x14collation_connection\x18\x03 \x01(\tR\x13collationConnection\x12\x19\n" +
-	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xfd\b\n" +
+	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xcc\t\n" +
 	"\rIndexMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vexpressions\x18\x02 \x03(\tR\vexpressions\x12\x1d\n" +
@@ -6578,7 +6639,11 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x11parser_properties\x18\x19 \x03(\v22.omni.metadata.IndexMetadata.ParserPropertiesEntryR\x10parserProperties\x12$\n" +
 	"\x0ekey_block_size\x18\x1a \x01(\x03R\fkeyBlockSize\x12)\n" +
 	"\x10without_overlaps\x18\x1b \x01(\bR\x0fwithoutOverlaps\x12)\n" +
-	"\x10data_compression\x18\x1c \x01(\tR\x0fdataCompression\x1aC\n" +
+	"\x10data_compression\x18\x1c \x01(\tR\x0fdataCompression\x12\x1e\n" +
+	"\n" +
+	"deferrable\x18\x1d \x01(\bR\n" +
+	"deferrable\x12-\n" +
+	"\x12initially_deferred\x18\x1e \x01(\bR\x11initiallyDeferred\x1aC\n" +
 	"\x15ParserPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"a\n" +
@@ -6654,7 +6719,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x18\a \x01(\tR\n" +
 	"definition\x12\x18\n" +
 	"\acomment\x18\b \x01(\tR\acomment\x12\x1b\n" +
-	"\tskip_dump\x18\t \x01(\bR\bskipDump\"\xb4\x03\n" +
+	"\tskip_dump\x18\t \x01(\bR\bskipDump\"\x83\x04\n" +
 	"\x12ForeignKeyMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acolumns\x18\x02 \x03(\tR\acolumns\x12+\n" +
@@ -6669,7 +6734,11 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\fnot_enforced\x18\n" +
 	" \x01(\bR\vnotEnforced\x12#\n" +
 	"\rnot_validated\x18\v \x01(\bR\fnotValidated\x12.\n" +
-	"\x13not_for_replication\x18\f \x01(\bR\x11notForReplicationB#Z!github.com/bytebase/omni/metadatab\x06proto3"
+	"\x13not_for_replication\x18\f \x01(\bR\x11notForReplication\x12\x1e\n" +
+	"\n" +
+	"deferrable\x18\r \x01(\bR\n" +
+	"deferrable\x12-\n" +
+	"\x12initially_deferred\x18\x0e \x01(\bR\x11initiallyDeferredB#Z!github.com/bytebase/omni/metadatab\x06proto3"
 
 var (
 	file_omni_metadata_database_proto_rawDescOnce sync.Once

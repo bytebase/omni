@@ -282,12 +282,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -306,6 +310,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 	SELECT
@@ -371,7 +377,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -397,6 +405,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -464,7 +474,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -484,6 +497,7 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967297
 : string
@@ -499,6 +513,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -509,7 +525,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -535,6 +554,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -1271,12 +1291,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -1295,6 +1319,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 	SELECT
@@ -1360,7 +1386,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -1386,6 +1414,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -1453,7 +1483,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -1473,6 +1506,7 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967299
 : string
@@ -1488,6 +1522,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -1498,7 +1534,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -1524,6 +1563,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -2226,12 +2266,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -2250,6 +2294,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 	SELECT
@@ -2315,7 +2361,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -2341,6 +2389,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -2408,7 +2458,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -2428,6 +2481,7 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967297
 : string
@@ -2443,6 +2497,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -2453,7 +2509,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -2479,6 +2538,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
@@ -3215,12 +3275,16 @@
 |          WHERE c.conindid = i.oid AND c.conrelid = t.oid AND c.contype IN ('u', 'p')),
 |         obj_description(i.oid)) as comment,
 |     -- Extract indoption array for sort order information (ASC/DESC, NULLS FIRST/LAST)
-|     ix.indoption as index_options
+|     ix.indoption as index_options,
+|     -- A primary key's or unique constraint's DEFERRABLE and INITIALLY DEFERRED.
+|     COALESCE(kc.condeferrable, false),
+|     COALESCE(kc.condeferred, false)
 | FROM pg_class i
 | JOIN pg_index ix ON i.oid = ix.indexrelid
 | JOIN pg_class t ON ix.indrelid = t.oid
 | JOIN pg_namespace n ON t.relnamespace = n.oid
 | JOIN pg_am am ON i.relam = am.oid
+| LEFT JOIN pg_constraint kc ON kc.conindid = i.oid AND kc.conrelid = t.oid AND kc.contype IN ('u', 'p')
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
 |   AND n.nspname NOT LIKE 'pg_temp%'
 |   AND n.nspname NOT LIKE 'pg_toast%'
@@ -3239,6 +3303,8 @@
 < column "is_constraint" "BOOL"
 < column "comment" "TEXT"
 < column "index_options" "-"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 	SELECT
@@ -3304,7 +3370,9 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
+| 	c.condeferrable,
+| 	c.condeferred
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -3330,6 +3398,8 @@
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
 < column "fk_comment" "TEXT"
+< column "condeferrable" "BOOL"
+< column "condeferred" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -3397,7 +3467,10 @@
 | 		tbl.tableowner,
 | 		pc.relpersistence = 'u',
 | 		pc.relrowsecurity,
-| 		pc.relforcerowsecurity
+| 		pc.relforcerowsecurity,
+| 		pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -3417,6 +3490,7 @@
 < column "?column?" "BOOL"
 < column "relrowsecurity" "BOOL"
 < column "relforcerowsecurity" "BOOL"
+< column "array_to_json" "TEXT"
 < row
 : int64 4294967299
 : string
@@ -3432,6 +3506,8 @@
 : bool false
 : bool false
 : bool false
+: string
+| []
 > query
 |
 | SELECT
@@ -3442,7 +3518,10 @@
 | 	i2.partstrat AS partition_type,
 | 	pg_get_expr(c.relpartbound, c.oid) AS rel_part_bound,
 | 	pg_get_partkeydef(i2.inhparent) AS part_key_def,
-| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment
+| 	pg_catalog.obj_description(c.oid, 'pg_class') AS partition_comment,
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(c.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = c.reltoastrelid ORDER BY u.n)))::text
 | FROM
 | 	pg_catalog.pg_class c
 | 	LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -3468,6 +3547,7 @@
 < column "rel_part_bound" "TEXT"
 < column "part_key_def" "TEXT"
 < column "partition_comment" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),

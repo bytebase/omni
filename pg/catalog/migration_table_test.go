@@ -277,3 +277,24 @@ func TestMigrationTable(t *testing.T) {
 		}
 	})
 }
+
+// TestMigrationTableToastOptionsFollowColumns sets a TOAST option after the
+// column that creates the TOAST table: set before it, the option is ignored.
+func TestMigrationTableToastOptionsFollowColumns(t *testing.T) {
+	from, err := LoadSQL("CREATE TABLE t (id int)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := LoadSQL("CREATE TABLE t (id int, body text) WITH (toast.autovacuum_enabled = false)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := opsSQL(GenerateMigration(from, to, Diff(from, to)))
+	want := []string{
+		"ALTER TABLE public.t ADD COLUMN body text",
+		`ALTER TABLE "public"."t" SET (toast.autovacuum_enabled='false')`,
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}

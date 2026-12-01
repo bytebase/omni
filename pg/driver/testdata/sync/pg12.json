@@ -31,14 +31,16 @@
               "type":  "btree",
               "unique":  true,
               "primary":  true,
-              "definition":  "CREATE UNIQUE INDEX \"Table_pkey\" ON \"Mixed Case\".\"Table\" USING btree (\"Id\");",
+              "definition":  "CREATE UNIQUE INDEX \"Table_pkey\" ON \"Mixed Case\".\"Table\" USING btree (\"Id\") WITH (fillfactor='90');",
               "isConstraint":  true,
               "opclassNames":  [
                 "int4_ops"
               ],
               "opclassDefaults":  [
                 true
-              ]
+              ],
+              "deferrable":  true,
+              "initiallyDeferred":  true
             }
           ],
           "dataSize":  "8192",
@@ -220,7 +222,7 @@
                 false
               ],
               "type":  "gist",
-              "definition":  "CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during);",
+              "definition":  "CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60');",
               "isConstraint":  true,
               "opclassNames":  [
                 "gist_int4_ops",
@@ -238,7 +240,7 @@
           "excludeConstraints":  [
             {
               "name":  "booking_no_overlap",
-              "expression":  "EXCLUDE USING gist (room WITH =, during WITH &&)"
+              "expression":  "EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED"
             }
           ]
         },
@@ -527,14 +529,15 @@
               "type":  "btree",
               "unique":  true,
               "comment":  "one account per email",
-              "definition":  "CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email);",
+              "definition":  "CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70');",
               "isConstraint":  true,
               "opclassNames":  [
                 "citext_ops"
               ],
               "opclassDefaults":  [
                 true
-              ]
+              ],
+              "deferrable":  true
             },
             {
               "name":  "customer_include",
@@ -703,6 +706,11 @@
               "usingExpression":  "(name = CURRENT_USER)",
               "comment":  "one's own row"
             }
+          ],
+          "storageParameters":  [
+            "fillfactor=80",
+            "autovacuum_enabled=false",
+            "toast.autovacuum_enabled=false"
           ]
         },
         {
@@ -1077,7 +1085,10 @@
                 }
               ],
               "schema":  "app",
-              "comment":  "this year"
+              "comment":  "this year",
+              "storageParameters":  [
+                "fillfactor=50"
+              ]
             }
           ],
           "checkConstraints":  [
@@ -1189,7 +1200,9 @@
               "onDelete":  "CASCADE",
               "onUpdate":  "SET NULL",
               "matchType":  "SIMPLE",
-              "comment":  "an order belongs to a customer"
+              "comment":  "an order belongs to a customer",
+              "deferrable":  true,
+              "initiallyDeferred":  true
             }
           ],
           "checkConstraints":  [
@@ -1198,7 +1211,13 @@
               "expression":  "(total >= 0::numeric) NOT VALID"
             }
           ],
-          "owner":  "postgres"
+          "owner":  "postgres",
+          "triggers":  [
+            {
+              "name":  "orders_touch",
+              "body":  "CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()"
+            }
+          ]
         },
         {
           "name":  "ref_source",

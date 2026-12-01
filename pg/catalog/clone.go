@@ -153,6 +153,7 @@ func (c *Catalog) Clone() *Catalog {
 			cr.PartitionBound = &pb
 		}
 		cr.ForeignOptions = slices.Clone(r.ForeignOptions)
+		cr.Options = slices.Clone(r.Options)
 		// AnalyzedQuery: shallow copy (shared, not mutated by dry-run).
 		// Fix Schema pointer.
 		cr.Schema = clone.schemas[r.Schema.OID]
@@ -217,6 +218,7 @@ func (c *Catalog) Clone() *Catalog {
 		}
 		ci.OpClasses = slices.Clone(idx.OpClasses)
 		ci.OpClassOptions = slices.Clone(idx.OpClassOptions)
+		ci.Options = slices.Clone(idx.Options)
 		ci.Collations = cloneStringSlices(idx.Collations)
 		ci.UserCollationOIDs = slices.Clone(idx.UserCollationOIDs)
 		ci.AnalyzedExprs = slices.Clone(idx.AnalyzedExprs)

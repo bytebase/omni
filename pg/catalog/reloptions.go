@@ -3,6 +3,7 @@ package catalog
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -803,4 +804,111 @@ func (c *Catalog) checkCompositeSelfReference(targetRowTypeOID, colTypeOID uint3
 		}
 	}
 	return nil
+}
+
+// relOptionStrings renders storage parameters as pg_class.reloptions states
+// them, "name=value"; a TOAST table's are named "toast.name".
+func relOptionStrings(opts *nodes.List) []string {
+	return setRelOptions(nil, opts, false, true)
+}
+
+// setRelOptions applies a SET (or RESET) list to stored storage parameters
+// as transformRelOptions does for the heap and then for its TOAST table: the
+// stored options the list names go, and a SET appends the list's in its
+// order. A relation without a TOAST table ignores toast.* options.
+//
+// pg: src/backend/access/common/reloptions.c — transformRelOptions
+// pg: src/backend/commands/tablecmds.c — ATExecSetRelOptions
+func setRelOptions(stored []string, opts *nodes.List, reset, hasToast bool) []string {
+	// A table holding toast.* options has a TOAST table, which PostgreSQL
+	// keeps after the columns that needed it are dropped.
+	hasToast = hasToast || slices.ContainsFunc(stored, func(opt string) bool { return strings.HasPrefix(opt, "toast.") })
+	var out []string
+	for _, namespace := range []string{"", "toast"} {
+		if namespace == "toast" && !hasToast {
+			continue
+		}
+		named := make(map[string]bool)
+		var added []string
+		if opts != nil {
+			for _, item := range opts.Items {
+				d, ok := item.(*nodes.DefElem)
+				if !ok || !strings.EqualFold(d.Defnamespace, namespace) {
+					continue
+				}
+				name := strings.ToLower(d.Defname)
+				if namespace != "" {
+					name = namespace + "." + name
+				}
+				named[name] = true
+				if !reset {
+					added = append(added, name+"="+relOptionValueText(d.Arg))
+				}
+			}
+		}
+		for _, opt := range stored {
+			name, _, _ := strings.Cut(opt, "=")
+			if ns, _, ok := strings.Cut(name, "."); (ok && ns == namespace || !ok && namespace == "") && !named[name] {
+				out = append(out, opt)
+			}
+		}
+		out = append(out, added...)
+	}
+	return out
+}
+
+// formatRelOptions renders stored storage parameters as a WITH or SET list
+// the way pg_get_indexdef does: a value is quoted unless it reads as an
+// identifier.
+//
+// pg: src/backend/utils/adt/ruleutils.c — flatten_reloptions
+func formatRelOptions(opts []string) string {
+	parts := make([]string, 0, len(opts))
+	for _, opt := range opts {
+		name, value, _ := strings.Cut(opt, "=")
+		parts = append(parts, name+"="+relOptionValueSQL(value))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func relOptionValueSQL(value string) string {
+	if value != "" && quoteIdentifier(value) == value {
+		return value
+	}
+	return quoteLiteral(value)
+}
+
+// relOptionsAlterClauses returns the RESET and SET lists that turn the stored
+// options from into to, either empty when nothing changes.
+func relOptionsAlterClauses(from, to []string) (reset, set string) {
+	values := func(opts []string) map[string]string {
+		m := make(map[string]string, len(opts))
+		for _, opt := range opts {
+			name, value, _ := strings.Cut(opt, "=")
+			m[name] = value
+		}
+		return m
+	}
+	fromValues, toValues := values(from), values(to)
+	var resets, sets []string
+	for _, opt := range from {
+		name, _, _ := strings.Cut(opt, "=")
+		if _, ok := toValues[name]; !ok {
+			resets = append(resets, name)
+		}
+	}
+	for _, opt := range to {
+		name, value, _ := strings.Cut(opt, "=")
+		if old, ok := fromValues[name]; !ok || old != value {
+			sets = append(sets, name+"="+relOptionValueSQL(value))
+		}
+	}
+	return strings.Join(resets, ", "), strings.Join(sets, ", ")
+}
+
+// relOptionsEqual reports whether two stored option lists set the same
+// parameters to the same values, in any order.
+func relOptionsEqual(a, b []string) bool {
+	reset, set := relOptionsAlterClauses(a, b)
+	return reset == "" && set == ""
 }

@@ -427,7 +427,7 @@ func appendPartitionTables(out []*metadataObject, schema string, t *metadata.Tab
 				kind:   metadataTable,
 				schema: partitionSchema,
 				name:   p.GetName(),
-				table:  &metadata.TableMetadata{Name: p.GetName(), Owner: t.GetOwner(), Columns: columns},
+				table:  &metadata.TableMetadata{Name: p.GetName(), Owner: t.GetOwner(), Columns: columns, StorageParameters: p.GetStorageParameters()},
 			}
 			if p.GetExpression() != "" && p.GetValue() != "" {
 				o.partitionOf, o.partitionParentSchema, o.partitionBound = parent, parentSchema, p.GetValue()
@@ -956,6 +956,9 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 		if rel := c.GetRelation(o.schema, o.name); rel != nil {
 			rel.RowSecurity = o.table.GetRowLevelSecurity()
 			rel.ForceRowSecurity = o.table.GetForceRowLevelSecurity()
+			if rel.RelKind == 'r' {
+				rel.Options = slices.Clone(o.table.GetStorageParameters())
+			}
 		}
 		if o.external != nil {
 			if rel := c.GetRelation(o.schema, o.name); rel != nil && rel.RelKind == 'f' {
@@ -1100,6 +1103,13 @@ func (c *Catalog) installAttachedIndex(o *metadataObject) error {
 	}
 	for _, idx := range c.IndexesOf(rel.OID) {
 		if idx.ParentIndexOID == parent.OID {
+			// A snapshot states an index's storage parameters in its
+			// definition, and leaves the definition out when it has none.
+			if o.index.GetDefinition() == "" {
+				idx.Options = nil
+			} else if stmt, err := parseStatement[*nodes.IndexStmt](o.index.GetDefinition()); err == nil {
+				idx.Options = relOptionStrings(stmt.Options)
+			}
 			return c.renameAttachedIndex(schema, idx, o.name)
 		}
 	}
@@ -1375,17 +1385,18 @@ func matViewStmt(schema, name string, sel *nodes.SelectStmt) *nodes.CreateTableA
 }
 
 func metadataKeyConstraint(idx *metadata.IndexMetadata) ConstraintDef {
-	def := ConstraintDef{Name: idx.GetName(), Type: ConstraintUnique}
+	def := ConstraintDef{Name: idx.GetName(), Type: ConstraintUnique, Deferrable: idx.GetDeferrable(), Deferred: idx.GetInitiallyDeferred()}
 	if idx.GetPrimary() {
 		def.Type = ConstraintPK
 	}
 	for _, expr := range idx.GetExpressions() {
 		def.Columns = append(def.Columns, unquoteIdent(expr))
 	}
-	// Expressions holds only the key columns; INCLUDE columns and NULLS NOT
-	// DISTINCT are in the definition.
+	// Expressions holds only the key columns; INCLUDE columns, NULLS NOT
+	// DISTINCT and storage parameters are in the definition.
 	if stmt, err := parseStatement[*nodes.IndexStmt](idx.GetDefinition()); err == nil {
 		def.NullsNotDistinct = stmt.Nulls_not_distinct && !idx.GetPrimary()
+		def.Options = stmt.Options
 		if stmt.IndexIncludingParams != nil {
 			for _, item := range stmt.IndexIncludingParams.Items {
 				if elem, ok := item.(*nodes.IndexElem); ok && elem.Name != "" {
@@ -1455,6 +1466,8 @@ func metadataForeignKey(schema string, fk *metadata.ForeignKeyMetadata) Constrai
 		FKUpdAction: fkActionCode(fk.GetOnUpdate()),
 		FKDelAction: fkActionCode(fk.GetOnDelete()),
 		FKMatchType: fkMatchCode(fk.GetMatchType()),
+		Deferrable:  fk.GetDeferrable(),
+		Deferred:    fk.GetInitiallyDeferred(),
 	}
 }
 

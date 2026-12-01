@@ -24,9 +24,14 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				for _, idx := range indexes {
 					if idx.ParentIndexOID != 0 {
 						// A new partition copies the indexes its parent has when it is
-						// created; one whose parent index this migration creates after
-						// the partition is created here and attached.
+						// created, with their storage parameters; one whose parent index
+						// this migration creates after the partition is created here and
+						// attached. A copy is altered only under the name PostgreSQL
+						// gives it, which the migration does not rename.
 						if idx.ConstraintOID != 0 || !created[idx.ParentIndexOID] {
+							if parent := to.indexes[idx.ParentIndexOID]; parent != nil && idx.Name == to.clonedIndexName(relEntry.To, parent) {
+								ops = append(ops, relOptionOps("INDEX", formatIndexTargetName(relEntry.SchemaName, idx), relEntry.SchemaName, idx.Name, 'i', idx.OID, PriorityIndex, inheritedIndexOptions(from, to, parent), idx.Options)...)
+							}
 							continue
 						}
 						attachOps = append(attachOps, attachIndexOp(to, relEntry.SchemaName, idx))
@@ -122,22 +127,34 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				case DiffModify:
 					idxFrom := idxEntry.From
 					idxTo := idxEntry.To
+					// PostgreSQL sets no storage parameter on a partitioned index,
+					// so a migration leaves them as they are.
+					optionsAlterable := relEntry.To.RelKind != 'p'
 					if idxFrom.ConstraintOID != 0 || idxTo.ConstraintOID != 0 {
 						if idxFrom.ConstraintOID != 0 && idxTo.ConstraintOID != 0 && !recreatedConIdxOIDs[idxTo.OID] && !indexesStructurallyChanged(from, to, idxFrom, idxTo) {
 							renameOps = append(renameOps, buildIndexColumnRenameOps(relEntry.SchemaName, idxTo, effectiveIndexColumnNames(from, idxFrom), effectiveIndexColumnNames(to, idxTo))...)
+							if optionsAlterable {
+								ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+							}
 						}
 						continue
 					}
 					if idxTo.ParentIndexOID != 0 {
-						if !attachingRel {
+						if !attachingRel && idxFrom.ParentIndexOID == 0 {
 							attachOps = append(attachOps, attachIndexOp(to, relEntry.SchemaName, idxTo))
 						}
 						if !indexesChanged(from, to, idxFrom, idxTo) {
+							if optionsAlterable {
+								ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+							}
 							continue
 						}
 					}
 					if !indexesStructurallyChanged(from, to, idxFrom, idxTo) {
 						renameOps = append(renameOps, buildIndexColumnRenameOps(relEntry.SchemaName, idxTo, effectiveIndexColumnNames(from, idxFrom), effectiveIndexColumnNames(to, idxTo))...)
+						if optionsAlterable {
+							ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+						}
 						continue
 					}
 					// Indexes cannot be structurally ALTERed — DROP + CREATE.
@@ -240,6 +257,49 @@ func isTempIndex(schemaName string, idx *Index) bool {
 		}
 	}
 	return false
+}
+
+// inheritedIndexOptions returns the storage parameters a new partition's copy
+// of parent starts with: those parent had before the migration, which does
+// not change a partitioned index's, or its new ones when the migration
+// creates it.
+func inheritedIndexOptions(from, to *Catalog, parent *Index) []string {
+	if schema := from.schemaByName[parent.Schema.Name]; schema != nil {
+		if old := schema.Indexes[parent.Name]; old != nil && !indexesStructurallyChanged(from, to, old, parent) {
+			return old.Options
+		}
+	}
+	return parent.Options
+}
+
+// indexOptionOps resets and sets the storage parameters that differ between
+// two versions of an index.
+func indexOptionOps(schemaName string, from, to *Index) []MigrationOp {
+	return relOptionOps("INDEX", formatIndexTargetName(schemaName, to), schemaName, to.Name, 'i', to.OID, PriorityIndex, from.Options, to.Options)
+}
+
+// relOptionOps returns ALTER <kind> target RESET (...) and SET (...) for the
+// storage parameters that differ between from and to.
+func relOptionOps(kind, target, schemaName, name string, objType byte, oid uint32, priority int, from, to []string) []MigrationOp {
+	reset, set := relOptionsAlterClauses(from, to)
+	var ops []MigrationOp
+	for _, clause := range [][2]string{{"RESET", reset}, {"SET", set}} {
+		if clause[1] == "" {
+			continue
+		}
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterTable,
+			SchemaName:    schemaName,
+			ObjectName:    name,
+			SQL:           fmt.Sprintf("ALTER %s %s %s (%s)", kind, target, clause[0], clause[1]),
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       objType,
+			ObjOID:        oid,
+			Priority:      priority,
+		})
+	}
+	return ops
 }
 
 func formatIndexTargetName(schemaName string, idx *Index) string {
@@ -494,6 +554,7 @@ func buildCreateIndexSQL(idx *Index, rel *Relation, schemaName string) string {
 	if idx.NullsNotDistinct {
 		b.WriteString(" NULLS NOT DISTINCT")
 	}
+	b.WriteString(formatWithClause(idx.Options))
 
 	// WHERE clause.
 	if idx.WhereClause != "" {
