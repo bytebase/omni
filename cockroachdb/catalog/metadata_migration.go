@@ -960,16 +960,17 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				added.OnUpdate = ""
 				alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET ON UPDATE "+defaultExpression(column.OnUpdate))
 			}
-			if !d.callsRoutine(column.Default) && !newIdentity {
+			if !d.callsRoutine(column.Default) && len(usedSequences(column.Default)) == 0 {
 				d.r.writeColumnDefinition(&buf, schema, new.Name, added)
 				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
 				continue
 			}
-			// CockroachDB takes no routine in an ADD COLUMN default, and a new
-			// identity's sequence may not exist yet, so the column is added
-			// bare, before any new routine that reads it, and the default is
-			// set once its routine or sequence exists. Rows already there
-			// get the default as ADD COLUMN would give it, before NOT NULL.
+			// CockroachDB takes no routine in an ADD COLUMN default, and on a
+			// table holding rows no sequence call either (0A000 on v25.2.3),
+			// so the column is added bare, before any new routine that reads
+			// it, and the default is set once its routine or sequence exists.
+			// Rows already there get the default as ADD COLUMN would give it,
+			// before NOT NULL.
 			bare := proto.CloneOf(added)
 			bare.Default, bare.Nullable = "", true
 			d.r.writeColumnDefinition(&buf, schema, new.Name, bare)

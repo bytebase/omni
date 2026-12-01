@@ -675,4 +675,12 @@ func TestSDLRoutineSequenceNames(t *testing.T) {
 		catalog.SDLMigrationOptions{})
 	require.NoError(t, err)
 	require.NotNil(t, plan)
+	// v25.2.3 stores setval('s', 5) without its value, a server bug that
+	// breaks the routine; the comparison keeps the value so the loss shows.
+	plan, err = catalog.BuildSDLMigrationPlan(
+		"CREATE SEQUENCE public.s; CREATE FUNCTION public.f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT setval('public.s'::REGCLASS) $$;",
+		"CREATE SEQUENCE s; CREATE FUNCTION f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT setval('s', 5) $$;",
+		catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.NotNil(t, plan)
 }

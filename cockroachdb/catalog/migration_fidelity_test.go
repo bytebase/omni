@@ -283,6 +283,27 @@ CREATE TABLE fid_o.created (id INT8 PRIMARY KEY, x INT8 ON UPDATE 3) WITH (ttl_e
 CREATE TABLE fid_o.switch_ttl (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expiration_expression = 'expires');
 `,
 		},
+		{
+			name: "sequence-defaults",
+			source: `CREATE SCHEMA fid_s;
+CREATE SEQUENCE fid_s.n_seq;
+CREATE TABLE fid_s.filled (id INT8 PRIMARY KEY);
+INSERT INTO fid_s.filled VALUES (1), (2);
+CREATE TABLE fid_s.empty (id INT8 PRIMARY KEY);
+`,
+			target: `CREATE SCHEMA fid_s;
+CREATE SEQUENCE fid_s.n_seq;
+CREATE SEQUENCE fid_s.m_seq START WITH 100;
+CREATE TABLE fid_s.filled (
+    id INT8 PRIMARY KEY,
+    n INT8 DEFAULT nextval('fid_s.n_seq'),
+    m INT8 NOT NULL DEFAULT nextval('fid_s.m_seq') + 1,
+    k INT8 NOT NULL DEFAULT nextval('fid_s.n_seq'),
+    UNIQUE INDEX filled_k_key (k)
+);
+CREATE TABLE fid_s.empty (id INT8 PRIMARY KEY, n INT8 NOT NULL DEFAULT nextval('fid_s.n_seq'));
+`,
+		},
 	}
 }
 
