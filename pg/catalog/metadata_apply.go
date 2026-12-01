@@ -3148,19 +3148,54 @@ func relationToTableProto(c *Catalog, rel *Relation) *metadatapb.TableMetadata {
 	return table
 }
 
+func columnRenamed(from, to *Relation) bool {
+	if from == nil || to == nil {
+		return false
+	}
+	names := make(map[int16]string, len(from.Columns))
+	for _, col := range from.Columns {
+		names[col.AttNum] = col.Name
+	}
+	for _, col := range to.Columns {
+		if name, ok := names[col.AttNum]; ok && name != col.Name {
+			return true
+		}
+	}
+	return false
+}
+
+// policyToProto deparses a policy's expressions again, as a renamed column
+// leaves the text they were created with stale.
 func policyToProto(c *Catalog, p *Policy) *metadatapb.PolicyMetadata {
+	using, check := p.UsingExpr, p.CheckExpr
+	if rel := c.relationByOID[p.RelOID]; rel != nil {
+		rtable := []*RangeTableEntry{c.buildRelationRTE(rel)}
+		if p.UsingAnalyzed != nil {
+			using = c.DeparseExpr(p.UsingAnalyzed, rtable, false)
+		}
+		if p.CheckAnalyzed != nil {
+			check = c.DeparseExpr(p.CheckAnalyzed, rtable, false)
+		}
+	}
 	return &metadatapb.PolicyMetadata{
 		Name:            p.Name,
 		Restrictive:     !p.Permissive,
 		Command:         strings.ToUpper(cmp.Or(p.CmdType, "all")),
 		Roles:           slices.Clone(p.Roles),
-		UsingExpression: p.UsingExpr,
-		CheckExpression: p.CheckExpr,
+		UsingExpression: using,
+		CheckExpression: check,
 		Comment:         c.comments[commentKey{ObjType: 'p', ObjOID: p.OID}],
 	}
 }
 
 func applyPolicyDiffs(tbl *metadatapb.TableMetadata, cat *Catalog, rel RelationDiffEntry) {
+	if columnRenamed(rel.From, rel.To) {
+		tbl.Policies = nil
+		for _, p := range cat.policiesByRel[rel.To.OID] {
+			tbl.Policies = append(tbl.Policies, policyToProto(cat, p))
+		}
+		return
+	}
 	for _, pd := range rel.Policies {
 		tbl.Policies = slices.DeleteFunc(tbl.Policies, func(p *metadatapb.PolicyMetadata) bool { return p.Name == pd.Name })
 		if pd.Action != DiffDrop && pd.To != nil {

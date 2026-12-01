@@ -85,7 +85,7 @@ func generatePolicyDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				// DROP + CREATE rebuilds the table; restoreRebuiltTableDependents recreates its target policies.
 				continue
 			}
-			ops = append(ops, policyOpsForRelation(rel.SchemaName, rel.Name, targetRel, rel.Policies)...)
+			ops = append(ops, policyOpsForRelation(from, to, rel.SchemaName, rel.Name, targetRel, rel.Policies)...)
 		case DiffAdd:
 			// For newly added relations, emit ENABLE ROW LEVEL SECURITY / FORCE ROW LEVEL SECURITY
 			// if the target table has RLS enabled.
@@ -141,7 +141,7 @@ func generatePolicyDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 }
 
 // policyOpsForRelation generates policy DDL for a modified relation.
-func policyOpsForRelation(schemaName, tableName string, targetRel *Relation, policies []PolicyDiffEntry) []MigrationOp {
+func policyOpsForRelation(from, to *Catalog, schemaName, tableName string, targetRel *Relation, policies []PolicyDiffEntry) []MigrationOp {
 	var ops []MigrationOp
 
 	for _, pe := range policies {
@@ -164,6 +164,21 @@ func policyOpsForRelation(schemaName, tableName string, targetRel *Relation, pol
 			if pe.From.CmdType != pe.To.CmdType || pe.From.Permissive != pe.To.Permissive {
 				ops = append(ops, buildDropPolicyOpForRel(schemaName, tableName, targetRel, pe.From.Name, pe.From.OID))
 				ops = append(ops, buildCreatePolicyOpForRel(schemaName, tableName, targetRel, pe.To))
+				// The drop takes the policy's comment, which the comment diff restores only when it changed.
+				if comment := to.comments[commentKey{ObjType: 'p', ObjOID: pe.To.OID}]; comment != "" && comment == from.comments[commentKey{ObjType: 'p', ObjOID: pe.From.OID}] {
+					ops = append(ops, MigrationOp{
+						Type:          OpComment,
+						SchemaName:    schemaName,
+						ObjectName:    pe.To.Name,
+						ParentObject:  tableName,
+						SQL:           fmt.Sprintf("COMMENT ON POLICY %s ON %s IS %s", quoteIdentAlways(pe.To.Name), formatRelationName(schemaName, tableName, targetRel), quoteLiteral(comment)),
+						Transactional: true,
+						Phase:         PhaseMain,
+						ObjType:       'p',
+						ObjOID:        pe.To.OID,
+						Priority:      PriorityMetadata,
+					})
+				}
 			} else {
 				// Simple change: ALTER POLICY.
 				ops = append(ops, buildAlterPolicyOpForRel(schemaName, tableName, targetRel, pe.From, pe.To))

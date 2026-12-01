@@ -2917,3 +2917,19 @@ func TestWalkThroughAppliesRowSecurity(t *testing.T) {
 	require.True(t, table.Policies[0].Restrictive)
 	require.Equal(t, &metadatapb.PolicyMetadata{Name: "p_new", Command: "DELETE", Roles: []string{"public"}, UsingExpression: "(id > 9)", Comment: "new"}, table.Policies[1])
 }
+
+func TestWalkThroughRenamesPolicyColumns(t *testing.T) {
+	meta := rowSecurityMetadata(true)
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`ALTER TABLE rls.secrets RENAME COLUMN id TO new_id;`, nil)
+	require.NoError(t, err)
+	require.NoError(t, results[0].Error)
+
+	policies := ApplyDiffToMetadata(meta, before, after, Diff(before, after)).Schemas[0].Tables[0].Policies
+	require.Len(t, policies, 2)
+	require.Equal(t, "(new_id > 0)", policies[0].UsingExpression)
+	require.Equal(t, "it's mine", policies[0].Comment)
+}

@@ -8375,3 +8375,13 @@ ALTER TABLE "public"."a_parent" SET UNLOGGED`, unlogged)
 	require.Equal(t, `ALTER TABLE "public"."a_parent" SET LOGGED;
 ALTER TABLE "public"."z_child" SET LOGGED`, logged)
 }
+
+func TestMetadataMigrationKeepsCommentOfRecreatedPolicy(t *testing.T) {
+	changed := rowSecurityMetadata(true)
+	changed.Schemas[0].Tables[0].Policies[0].Command = "UPDATE"
+	migration, err := testMetadataMigration(rowSecurityMetadata(true), changed)
+	require.NoError(t, err)
+	require.Equal(t, `DROP POLICY "p_read" ON "rls"."secrets";
+CREATE POLICY "p_read" ON "rls"."secrets" FOR UPDATE TO PUBLIC USING ((id > 0));
+COMMENT ON POLICY "p_read" ON "rls"."secrets" IS 'it''s mine'`, migration)
+}
