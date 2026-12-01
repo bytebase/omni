@@ -261,6 +261,16 @@ func (l *sdlLoader) load(stmt tree.Statement) error {
 			return fmt.Errorf("sequence %s cannot be renamed to %s", from.String(), to.String())
 		}
 		sequence.Name = string(to.ObjectName)
+		// CockroachDB holds a default's sequence by ID, so the default
+		// follows it.
+		for _, schema := range l.meta.Schemas {
+			for _, table := range schema.Tables {
+				for _, column := range table.Columns {
+					column.Default = renameSequenceIn(column.Default, [2]string{s.Name, string(from.ObjectName)}, [2]string{s.Name, sequence.Name})
+					column.OnUpdate = renameSequenceIn(column.OnUpdate, [2]string{s.Name, string(from.ObjectName)}, [2]string{s.Name, sequence.Name})
+				}
+			}
+		}
 	case *tree.AlterSequence:
 		s := l.schema(n.Name.Schema())
 		sequence := findSequence(s, n.Name.Object())
