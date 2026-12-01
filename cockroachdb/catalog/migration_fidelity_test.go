@@ -2,6 +2,7 @@ package catalog_test
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -16,10 +17,12 @@ import (
 // DDL. The test syncs both from the server, generates the migration between
 // the snapshots, runs it on the source, and requires the result to sync to
 // the target. A column a target adds comes last, where CockroachDB adds it.
+// Each query of unchanged must return no rows after the migration.
 type migrationCase struct {
-	name   string
-	source string
-	target string
+	name      string
+	source    string
+	target    string
+	unchanged []string
 }
 
 func migrationCases() []migrationCase {
@@ -290,6 +293,8 @@ CREATE SEQUENCE fid_s.n_seq;
 CREATE TABLE fid_s.filled (id INT8 PRIMARY KEY);
 INSERT INTO fid_s.filled VALUES (1), (2);
 CREATE TABLE fid_s.empty (id INT8 PRIMARY KEY);
+CREATE TABLE fid_s.touched (id INT8 PRIMARY KEY, u INT8 ON UPDATE 0) WITH (ttl_expire_after = '3 days');
+INSERT INTO fid_s.touched (id, u, crdb_internal_expiration) VALUES (1, 1, '2999-01-01'), (2, 2, '2999-01-01');
 `,
 			target: `CREATE SCHEMA fid_s;
 CREATE SEQUENCE fid_s.n_seq;
@@ -302,7 +307,16 @@ CREATE TABLE fid_s.filled (
     UNIQUE INDEX filled_k_key (k)
 );
 CREATE TABLE fid_s.empty (id INT8 PRIMARY KEY, n INT8 NOT NULL DEFAULT nextval('fid_s.n_seq'));
+CREATE TABLE fid_s.touched (id INT8 PRIMARY KEY, u INT8 ON UPDATE 0, n INT8 DEFAULT nextval('fid_s.n_seq')) WITH (ttl_expire_after = '3 days');
+CREATE MATERIALIZED VIEW fid_s.filled_n AS SELECT id, n FROM fid_s.filled;
+CREATE VIEW fid_s.filled_v AS SELECT id, m FROM fid_s.filled;
+CREATE MATERIALIZED VIEW fid_s.filled_m AS SELECT id, m FROM fid_s.filled_v;
 `,
+			unchanged: []string{
+				"SELECT id FROM fid_s.filled_n WHERE n IS NULL",
+				"SELECT id FROM fid_s.filled_m WHERE m IS NULL",
+				"SELECT id FROM fid_s.touched WHERE u IS DISTINCT FROM id OR crdb_internal_expiration <> '2999-01-01' OR n IS NULL",
+			},
 		},
 	}
 }
@@ -338,6 +352,7 @@ func TestMigrationFidelity(t *testing.T) {
 			require.NoError(t, err)
 			t.Logf("migration:\n%s", migration)
 			execScript(t, db, migration+";")
+			requireNoRows(t, db, tc.unchanged)
 			migrated := sync(t)
 			require.Equal(t, definition(t, target), definition(t, migrated), "migration:\n%s", migration)
 			rest, err := catalog.MetadataMigration(migrated, target, catalog.MetadataMigrationOptions{})
@@ -385,6 +400,7 @@ func TestSDLMigrationFidelity(t *testing.T) {
 			migration := plan.SQL()
 			t.Logf("migration:\n%s", migration)
 			execScript(t, db, migration+";")
+			requireNoRows(t, db, tc.unchanged)
 			migrated := sync(t)
 			require.Equal(t, render(t, target, catalog.DefinitionOptions{}), render(t, migrated, catalog.DefinitionOptions{}), "migration:\n%s", migration)
 			rest, err := catalog.BuildSDLMigrationPlan(render(t, migrated, catalog.DefinitionOptions{SDLFormat: true}), tc.target, catalog.SDLMigrationOptions{})
@@ -393,5 +409,16 @@ func TestSDLMigrationFidelity(t *testing.T) {
 			execScript(t, db, dropScript(migrated))
 			execScript(t, db, dropScript(target))
 		})
+	}
+}
+
+func requireNoRows(t *testing.T, db *sql.DB, queries []string) {
+	t.Helper()
+	for _, query := range queries {
+		rows, err := db.QueryContext(context.Background(), query)
+		require.NoError(t, err)
+		found := rows.Next()
+		require.NoError(t, rows.Close())
+		require.False(t, found, query)
 	}
 }

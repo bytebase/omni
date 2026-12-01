@@ -170,6 +170,7 @@ const (
 	phaseAlterTables
 	phaseCreateObjects
 	phaseLateColumns
+	phaseRefreshViews
 	phaseLateDropTypes
 	phaseDropSchemas
 	phaseCreateIndexes
@@ -193,6 +194,9 @@ type differ struct {
 	// recreated holds the routines, by object ID, that are dropped and
 	// created again rather than replaced in place.
 	recreated map[string]bool
+	// backfilled holds the tables, by object ID, whose new columns an UPDATE
+	// fills after the column is added.
+	backfilled map[string]bool
 	// r renders the target's objects; its types are both sides'.
 	r renderer
 	// drops holds the views, routines and tables the migration drops, by
@@ -982,8 +986,23 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				keyPhase = phaseLateColumns
 			}
 			alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET DEFAULT "+defaultExpression(column.Default))
+			// Assigning a column to itself keeps its ON UPDATE from firing,
+			// row-level TTL's expiration column included.
+			assignments := []string{fmt.Sprintf("%s = %s", quoteIdent(column.Name), defaultExpression(column.Default))}
+			for _, other := range newColumns {
+				if other.OnUpdate != "" && other.Name != column.Name {
+					assignments = append(assignments, fmt.Sprintf("%s = %s", quoteIdent(other.Name), quoteIdent(other.Name)))
+				}
+			}
+			if params, _ := storageParams(new.CreateOptions); slices.ContainsFunc(params, func(param tree.StorageParam) bool { return param.Key == "ttl_expire_after" }) {
+				assignments = append(assignments, "crdb_internal_expiration = crdb_internal_expiration")
+			}
 			d.add(phaseLateColumns, MigrationOp{Type: OpAlterTable, SchemaName: schema, ObjectName: column.Name, ParentObject: new.Name,
-				SQL: fmt.Sprintf("UPDATE %s SET %s = %s WHERE %s IS NULL", name, quoteIdent(column.Name), defaultExpression(column.Default), quoteIdent(column.Name))})
+				SQL: fmt.Sprintf("UPDATE %s SET %s WHERE %s IS NULL", name, strings.Join(assignments, ", "), quoteIdent(column.Name))})
+			if d.backfilled == nil {
+				d.backfilled = make(map[string]bool)
+			}
+			d.backfilled[getObjectID(schema, new.Name)] = true
 			if !column.Nullable {
 				alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET NOT NULL")
 			}
@@ -1953,6 +1972,7 @@ func (d *differ) createObjects() {
 		schemas = append(schemas, subset)
 	}
 	r.awaitRoutines(schemas)
+	stale := d.readsBackfilled()
 	for _, object := range orderObjects(schemas) {
 		var buf strings.Builder
 		switch {
@@ -1977,11 +1997,40 @@ func (d *differ) createObjects() {
 		case object.materializedView != nil:
 			r.writeMaterializedView(&buf, object.schema, object.materializedView)
 			d.addScript(phaseCreateObjects, OpCreateView, object.schema, object.materializedView.Name, buf.String())
+			// It was populated before the backfill of a column it reads.
+			if stale[getObjectID(object.schema, object.materializedView.Name)] {
+				d.add(phaseRefreshViews, MigrationOp{Type: OpCreateView, SchemaName: object.schema, ObjectName: object.materializedView.Name,
+					SQL: fmt.Sprintf("REFRESH MATERIALIZED VIEW %s.%s", quoteIdent(object.schema), quoteIdent(object.materializedView.Name))})
+			}
 		}
 	}
 	for _, deferred := range r.flushDefaults() {
 		d.add(phaseCreateObjects, MigrationOp{Type: OpAlterColumn, SchemaName: deferred.schema, ObjectName: deferred.column, ParentObject: deferred.table, SQL: deferred.sql})
 	}
+}
+
+// readsBackfilled returns the target's views and materialized views, by
+// object ID, that read a backfilled table, directly or through another view.
+func (d *differ) readsBackfilled() map[string]bool {
+	stale := maps.Clone(d.backfilled)
+	for changed := len(stale) > 0; changed; {
+		changed = false
+		for _, schema := range d.to.schemas {
+			mark := func(name, definition string, dependencies []*metadatapb.DependencyColumn) {
+				id := getObjectID(schema.Name, name)
+				if !stale[id] && slices.ContainsFunc(viewReads(definition, dependencies), func(read string) bool { return stale[read] }) {
+					stale[id], changed = true, true
+				}
+			}
+			for _, view := range schema.Views {
+				mark(view.Name, view.Definition, view.DependencyColumns)
+			}
+			for _, view := range schema.MaterializedViews {
+				mark(view.Name, view.Definition, view.DependencyColumns)
+			}
+		}
+	}
+	return stale
 }
 
 func (r renderer) routine(function *metadatapb.FunctionMetadata) string {

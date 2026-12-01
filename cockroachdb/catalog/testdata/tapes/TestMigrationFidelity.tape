@@ -21995,6 +21995,18 @@
 > exec
 | CREATE TABLE fid_s.empty (id INT8 PRIMARY KEY, n INT8 NOT NULL DEFAULT nextval('fid_s.n_seq'));
 < ok 0 -
+> exec
+| CREATE TABLE fid_s.touched (id INT8 PRIMARY KEY, u INT8 ON UPDATE 0, n INT8 DEFAULT nextval('fid_s.n_seq')) WITH (ttl_expire_after = '3 days');
+< ok 0 -
+> exec
+| CREATE MATERIALIZED VIEW fid_s.filled_n AS SELECT id, n FROM fid_s.filled;
+< ok 0 -
+> exec
+| CREATE VIEW fid_s.filled_v AS SELECT id, m FROM fid_s.filled;
+< ok 0 -
+> exec
+| CREATE MATERIALIZED VIEW fid_s.filled_m AS SELECT id, m FROM fid_s.filled_v;
+< ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
 < result
@@ -22292,6 +22304,370 @@
 |
 : string
 |
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| m
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| m
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| u
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| nextval('fid_s.n_seq'::REGCLASS)
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| crdb_internal_expiration
+: string
+| timestamp with time zone
+: null
+: null
+: null
+: int64 4
+: string
+| current_timestamp() + '3 days'
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| timestamptz
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
 > query
 |
 | SELECT schema_name, descriptor_name, create_nofks
@@ -22302,6 +22678,19 @@
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| CREATE TABLE fid_s.touched (
+| 	id INT8 NOT NULL,
+| 	u INT8 NULL ON UPDATE 0:::INT8,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -22364,6 +22753,48 @@
 | CREATE UNIQUE INDEX filled_pkey ON omni_testmigrationfidelity.fid_s.filled USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX filled_pkey ON fid_s.filled (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| filled_m_pkey
+: string
+| CREATE UNIQUE INDEX filled_m_pkey ON omni_testmigrationfidelity.fid_s.filled_m USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX filled_m_pkey ON fid_s.filled_m (rowid ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| filled_n_pkey
+: string
+| CREATE UNIQUE INDEX filled_n_pkey ON omni_testmigrationfidelity.fid_s.filled_n USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX filled_n_pkey ON fid_s.filled_n (rowid ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| touched_pkey
+: string
+| CREATE UNIQUE INDEX touched_pkey ON omni_testmigrationfidelity.fid_s.touched USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX touched_pkey ON fid_s.touched (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -22463,6 +22894,15 @@
 : int64 0
 : null
 : null
+< row
+: string
+| fid_s
+: string
+| touched
+: int64 0
+: null
+: string
+| ttl='on', ttl_expire_after='3 days':::INTERVAL
 > query
 |
 | SELECT
@@ -22506,6 +22946,57 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| SELECT id, m FROM omni_testmigrationfidelity.fid_s.filled
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 	  		source_table.relname as source_table,
+| 	  		pg_attribute.attname as column_name
+| 	  	FROM pg_depend 
+| 	  		JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid 
+| 	  		JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid 
+| 	  		JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid 
+| 	  		JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid 
+| 	  		    AND pg_depend.refobjsubid = pg_attribute.attnum 
+| 	  		JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	  		JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 	  	WHERE 
+| 	  		dependency_ns.nspname = $1
+| 	  		AND dependency_view.relname = $2
+| 	  		AND pg_attribute.attnum > 0
+| 	  		-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	  		AND pg_rewrite.ev_type = '1'
+| 	  	ORDER BY 1,2,3;
+| 	
+: string
+| fid_s
+: string
+| filled_v
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| id
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| m
 > query
 |
 | SELECT m.schemaname, m.matviewname, m.definition, obj_description(c.oid, 'pg_class')
@@ -22519,6 +23010,88 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| SELECT id, m FROM omni_testmigrationfidelity.fid_s.filled_v
+: null
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| SELECT id, n FROM omni_testmigrationfidelity.fid_s.filled
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 	  		source_table.relname as source_table,
+| 	  		pg_attribute.attname as column_name
+| 	  	FROM pg_depend 
+| 	  		JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid 
+| 	  		JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid 
+| 	  		JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid 
+| 	  		JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid 
+| 	  		    AND pg_depend.refobjsubid = pg_attribute.attnum 
+| 	  		JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	  		JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 	  	WHERE 
+| 	  		dependency_ns.nspname = $1
+| 	  		AND dependency_view.relname = $2
+| 	  		AND pg_attribute.attnum > 0
+| 	  		-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	  		AND pg_rewrite.ev_type = '1'
+| 	  	ORDER BY 1,2,3;
+| 	
+: string
+| fid_s
+: string
+| filled_m
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| id
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| m
+> query ^
+: string
+| fid_s
+: string
+| filled_n
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| id
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| n
 > query
 |
 | select n.nspname as function_schema,
@@ -22668,6 +23241,12 @@
 > exec
 | CREATE TABLE fid_s.empty (id INT8 PRIMARY KEY);
 < ok 0 -
+> exec
+| CREATE TABLE fid_s.touched (id INT8 PRIMARY KEY, u INT8 ON UPDATE 0) WITH (ttl_expire_after = '3 days');
+< ok 0 -
+> exec
+| INSERT INTO fid_s.touched (id, u, crdb_internal_expiration) VALUES (1, 1, '2999-01-01'), (2, 2, '2999-01-01');
+< ok 2 -
 > query
 | SHOW CLUSTER SETTING version;
 < result
@@ -22841,6 +23420,97 @@
 |
 : string
 |
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| u
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| crdb_internal_expiration
+: string
+| timestamp with time zone
+: null
+: null
+: null
+: int64 3
+: string
+| current_timestamp() + '3 days'
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| timestamptz
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
 > query
 |
 | SELECT schema_name, descriptor_name, create_nofks
@@ -22851,6 +23521,18 @@
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| CREATE TABLE fid_s.touched (
+| 	id INT8 NOT NULL,
+| 	u INT8 NULL ON UPDATE 0:::INT8,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -22900,6 +23582,20 @@
 | CREATE UNIQUE INDEX filled_pkey ON omni_testmigrationfidelity.fid_s.filled USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX filled_pkey ON fid_s.filled (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| touched_pkey
+: string
+| CREATE UNIQUE INDEX touched_pkey ON omni_testmigrationfidelity.fid_s.touched USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX touched_pkey ON fid_s.touched (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -22999,6 +23695,15 @@
 : int64 0
 : null
 : null
+< row
+: string
+| fid_s
+: string
+| touched
+: int64 0
+: null
+: string
+| ttl='on', ttl_expire_after='3 days':::INTERVAL
 > query
 |
 | SELECT
@@ -23187,6 +23892,21 @@
 | ALTER TABLE "fid_s"."filled" ADD COLUMN "k" bigint;
 < ok 0 -
 > exec
+| ALTER TABLE "fid_s"."touched" ADD COLUMN "n" bigint;
+< ok 0 -
+> exec
+| CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 
+| SELECT id, n FROM fid_s.filled;
+< ok 0 -
+> exec
+| CREATE VIEW "fid_s"."filled_v" ("id", "m") AS 
+| SELECT id, m FROM fid_s.filled;
+< ok 0 -
+> exec
+| CREATE MATERIALIZED VIEW "fid_s"."filled_m" ("id", "m") AS 
+| SELECT id, m FROM fid_s.filled_v;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_s"."empty" ALTER COLUMN "n" SET DEFAULT nextval('fid_s.n_seq'::REGCLASS);
 < ok 0 -
 > exec
@@ -23220,8 +23940,32 @@
 | ALTER TABLE "fid_s"."filled" ALTER COLUMN "k" SET NOT NULL;
 < ok 0 -
 > exec
+| ALTER TABLE "fid_s"."touched" ALTER COLUMN "n" SET DEFAULT nextval('fid_s.n_seq'::REGCLASS);
+< ok 0 -
+> exec
+| UPDATE "fid_s"."touched" SET "n" = nextval('fid_s.n_seq'::REGCLASS), "u" = "u", crdb_internal_expiration = crdb_internal_expiration WHERE "n" IS NULL;
+< ok 2 -
+> exec
+| REFRESH MATERIALIZED VIEW "fid_s"."filled_n";
+< ok 0 -
+> exec
+| REFRESH MATERIALIZED VIEW "fid_s"."filled_m";
+< ok 0 -
+> exec
 | CREATE UNIQUE INDEX filled_k_key ON fid_s.filled (k ASC);
 < ok 0 -
+> query
+| SELECT id FROM fid_s.filled_n WHERE n IS NULL
+< result
+< column "id" "INT8"
+> query
+| SELECT id FROM fid_s.filled_m WHERE m IS NULL
+< result
+< column "id" "INT8"
+> query
+| SELECT id FROM fid_s.touched WHERE u IS DISTINCT FROM id OR crdb_internal_expiration <> '2999-01-01' OR n IS NULL
+< result
+< column "id" "INT8"
 > query
 | SHOW CLUSTER SETTING version;
 < result
@@ -23519,6 +24263,370 @@
 |
 : string
 |
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| m
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| m
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| u
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| crdb_internal_expiration
+: string
+| timestamp with time zone
+: null
+: null
+: null
+: int64 3
+: string
+| current_timestamp() + '3 days'
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| timestamptz
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 4
+: string
+| nextval('fid_s.n_seq'::REGCLASS)
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
 > query
 |
 | SELECT schema_name, descriptor_name, create_nofks
@@ -23529,6 +24637,19 @@
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| CREATE TABLE fid_s.touched (
+| 	id INT8 NOT NULL,
+| 	u INT8 NULL ON UPDATE 0:::INT8,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -23591,6 +24712,48 @@
 | CREATE UNIQUE INDEX filled_pkey ON omni_testmigrationfidelity.fid_s.filled USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX filled_pkey ON fid_s.filled (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| filled_m_pkey
+: string
+| CREATE UNIQUE INDEX filled_m_pkey ON omni_testmigrationfidelity.fid_s.filled_m USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX filled_m_pkey ON fid_s.filled_m (rowid ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| filled_n_pkey
+: string
+| CREATE UNIQUE INDEX filled_n_pkey ON omni_testmigrationfidelity.fid_s.filled_n USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX filled_n_pkey ON fid_s.filled_n (rowid ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| touched_pkey
+: string
+| CREATE UNIQUE INDEX touched_pkey ON omni_testmigrationfidelity.fid_s.touched USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX touched_pkey ON fid_s.touched (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -23690,6 +24853,15 @@
 : int64 0
 : null
 : null
+< row
+: string
+| fid_s
+: string
+| touched
+: int64 0
+: null
+: string
+| ttl='on', ttl_expire_after='3 days':::INTERVAL
 > query
 |
 | SELECT
@@ -23733,6 +24905,57 @@
 < column "viewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| SELECT id, m FROM omni_testmigrationfidelity.fid_s.filled
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 	  		source_table.relname as source_table,
+| 	  		pg_attribute.attname as column_name
+| 	  	FROM pg_depend 
+| 	  		JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid 
+| 	  		JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid 
+| 	  		JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid 
+| 	  		JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid 
+| 	  		    AND pg_depend.refobjsubid = pg_attribute.attnum 
+| 	  		JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	  		JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 	  	WHERE 
+| 	  		dependency_ns.nspname = $1
+| 	  		AND dependency_view.relname = $2
+| 	  		AND pg_attribute.attnum > 0
+| 	  		-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	  		AND pg_rewrite.ev_type = '1'
+| 	  	ORDER BY 1,2,3;
+| 	
+: string
+| fid_s
+: string
+| filled_v
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| id
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| m
 > query
 |
 | SELECT m.schemaname, m.matviewname, m.definition, obj_description(c.oid, 'pg_class')
@@ -23746,6 +24969,88 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< row
+: string
+| fid_s
+: string
+| filled_m
+: string
+| SELECT id, m FROM omni_testmigrationfidelity.fid_s.filled_v
+: null
+< row
+: string
+| fid_s
+: string
+| filled_n
+: string
+| SELECT id, n FROM omni_testmigrationfidelity.fid_s.filled
+: null
+> query
+|
+| 		SELECT source_ns.nspname as source_schema,
+| 	  		source_table.relname as source_table,
+| 	  		pg_attribute.attname as column_name
+| 	  	FROM pg_depend 
+| 	  		JOIN pg_rewrite ON pg_depend.objid = pg_rewrite.oid 
+| 	  		JOIN pg_class as dependency_view ON pg_rewrite.ev_class = dependency_view.oid 
+| 	  		JOIN pg_class as source_table ON pg_depend.refobjid = source_table.oid 
+| 	  		JOIN pg_attribute ON pg_depend.refobjid = pg_attribute.attrelid 
+| 	  		    AND pg_depend.refobjsubid = pg_attribute.attnum 
+| 	  		JOIN pg_namespace dependency_ns ON dependency_ns.oid = dependency_view.relnamespace
+| 	  		JOIN pg_namespace source_ns ON source_ns.oid = source_table.relnamespace
+| 	  	WHERE 
+| 	  		dependency_ns.nspname = $1
+| 	  		AND dependency_view.relname = $2
+| 	  		AND pg_attribute.attnum > 0
+| 	  		-- Only consider SELECT rules (view definitions), not INSERT/UPDATE/DELETE rules
+| 	  		AND pg_rewrite.ev_type = '1'
+| 	  	ORDER BY 1,2,3;
+| 	
+: string
+| fid_s
+: string
+| filled_m
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| id
+< row
+: string
+| fid_s
+: string
+| filled_v
+: string
+| m
+> query ^
+: string
+| fid_s
+: string
+| filled_n
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| id
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| n
 > query
 |
 | select n.nspname as function_schema,
