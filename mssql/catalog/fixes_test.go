@@ -2415,7 +2415,8 @@ CREATE INDEX [IX_heap] ON [dbo].[heap] ([id]) WITH (DATA_COMPRESSION = PAGE);`)
 ALTER TABLE [dbo].[t] ALTER COLUMN [s] DROP HIDDEN;
 ALTER TABLE [dbo].[t] ALTER COLUMN [n] DROP SPARSE;
 ALTER INDEX [PK_t] ON [dbo].[t] REBUILD WITH (DATA_COMPRESSION = NONE);
-ALTER TABLE [dbo].[heap] REBUILD WITH (DATA_COMPRESSION = ROW);`, nil)
+ALTER TABLE [dbo].[heap] REBUILD WITH (DATA_COMPRESSION = ROW);
+ALTER INDEX [IX_heap] ON [dbo].[heap] REBUILD PARTITION = ALL WITH (DATA_COMPRESSION = ROW);`, nil)
 	require.NoError(t, err)
 	for _, result := range results {
 		require.NoError(t, result.Error, result.SQL)
@@ -2426,6 +2427,7 @@ ALTER TABLE [dbo].[heap] REBUILD WITH (DATA_COMPRESSION = ROW);`, nil)
 	require.False(t, table.Columns[3].IsSparse)
 	require.Empty(t, table.Indexes[0].DataCompression)
 	require.Equal(t, "ROW", c.GetTable("dbo", "heap").DataCompression)
+	require.Equal(t, "ROW", c.GetTable("dbo", "heap").Indexes[0].DataCompression)
 }
 
 func TestClusteredIndexTakesHeapCompression(t *testing.T) {

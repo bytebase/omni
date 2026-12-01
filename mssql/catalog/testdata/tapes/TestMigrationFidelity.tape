@@ -25482,6 +25482,9 @@
 | CREATE INDEX [IX_prices_amount] ON [fid_tmp].[prices] ([amount]) WITH (DATA_COMPRESSION = PAGE);
 < ok 0 -
 > exec
+| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+< ok 0 -
+> exec
 | CREATE TABLE [fid_tmp].[slots] (
 |     [id] INT NOT NULL CONSTRAINT [PK_slots] PRIMARY KEY,
 |     [s] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
@@ -26779,7 +26782,7 @@
 : string
 | fid_tmp
 : string
-| slots
+| prices_all
 : int64 1845581613
 : int64 1
 : string
@@ -26804,8 +26807,58 @@
 : string
 | fid_tmp
 : string
-| slots
+| prices_all
 : int64 1845581613
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 1861581670
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 1861581670
 : int64 2
 : string
 | s
@@ -26830,7 +26883,7 @@
 | fid_tmp
 : string
 | slots
-: int64 1845581613
+: int64 1861581670
 : int64 3
 : string
 | e
@@ -26855,7 +26908,7 @@
 | fid_tmp
 : string
 | events
-: int64 1877581727
+: int64 1893581784
 : int64 1
 : string
 | id
@@ -26880,7 +26933,7 @@
 | fid_tmp
 : string
 | events
-: int64 1877581727
+: int64 1893581784
 : int64 2
 : string
 | note
@@ -26906,7 +26959,7 @@
 | fid_tmp
 : string
 | events
-: int64 1877581727
+: int64 1893581784
 : int64 3
 : string
 | code
@@ -26931,7 +26984,7 @@
 | fid_tmp
 : string
 | archive
-: int64 1893581784
+: int64 1909581841
 : int64 1
 : string
 | id
@@ -26956,7 +27009,7 @@
 | fid_tmp
 : string
 | archive
-: int64 1893581784
+: int64 1909581841
 : int64 2
 : string
 | note
@@ -26982,7 +27035,7 @@
 | fid_tmp
 : string
 | facts
-: int64 1909581841
+: int64 1925581898
 : int64 1
 : string
 | id
@@ -27007,7 +27060,7 @@
 | fid_tmp
 : string
 | facts
-: int64 1909581841
+: int64 1925581898
 : int64 2
 : string
 | v
@@ -27814,7 +27867,7 @@
 | fid_tmp
 : string
 | facts
-: int64 1909581841
+: int64 1925581898
 : int64 1
 : string
 | CCI_facts
@@ -27834,7 +27887,7 @@
 | fid_tmp
 : string
 | facts
-: int64 1909581841
+: int64 1925581898
 : int64 1
 : string
 | CCI_facts
@@ -28577,25 +28630,25 @@
 : string
 | prices
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 1877581727
+: int64 1893581784
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 1893581784
+: int64 1909581841
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | fid_tmp
 : string
@@ -28788,25 +28841,25 @@
 : string
 | prices
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 1877581727
+: int64 1893581784
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 1893581784
+: int64 1909581841
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | fid_tmp
 : string
@@ -28882,16 +28935,16 @@
 : int64 1829581556
 : int64 0
 < row
-: int64 1845581613
-: int64 0
-< row
-: int64 1877581727
+: int64 1861581670
 : int64 0
 < row
 : int64 1893581784
 : int64 0
 < row
 : int64 1909581841
+: int64 0
+< row
+: int64 1925581898
 : int64 0
 > query
 |
@@ -28929,7 +28982,7 @@
 : string
 | MONTH
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | s
 : string
@@ -29036,19 +29089,19 @@
 : string
 | lookup
 < row
-: int64 1893581784
+: int64 1909581841
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 1877581727
+: int64 1893581784
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | fid_tmp
 : string
@@ -29060,7 +29113,7 @@
 : string
 | prices
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | fid_tmp
 : string
@@ -29132,6 +29185,14 @@
 : string
 | CREATE VIEW [fid_routines].[v_items] AS
 | SELECT [id], [name] FROM [fid_routines].[items];
+< row
+: string
+| fid_tmp
+: string
+| prices_all
+: int64 1845581613
+: string
+| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
 > query
 |
 | 	SELECT
@@ -29826,7 +29887,7 @@
 | fid_added_temporal_sparse_compression
 : string
 | added
-: int64 1925581898
+: int64 1941581955
 : int64 1
 : string
 | id
@@ -29851,7 +29912,7 @@
 | fid_added_temporal_sparse_compression
 : string
 | added
-: int64 1925581898
+: int64 1941581955
 : int64 2
 : string
 | note
@@ -30735,7 +30796,7 @@
 : string
 | fid_tmp
 : string
-| slots
+| prices_all
 : int64 1845581613
 : int64 1
 : string
@@ -30760,8 +30821,58 @@
 : string
 | fid_tmp
 : string
-| slots
+| prices_all
 : int64 1845581613
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 1861581670
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 1861581670
 : int64 2
 : string
 | s
@@ -30786,7 +30897,7 @@
 | fid_tmp
 : string
 | slots
-: int64 1845581613
+: int64 1861581670
 : int64 3
 : string
 | e
@@ -30811,7 +30922,7 @@
 | fid_tmp
 : string
 | events
-: int64 1877581727
+: int64 1893581784
 : int64 1
 : string
 | id
@@ -30836,7 +30947,7 @@
 | fid_tmp
 : string
 | events
-: int64 1877581727
+: int64 1893581784
 : int64 2
 : string
 | note
@@ -30862,7 +30973,7 @@
 | fid_tmp
 : string
 | events
-: int64 1877581727
+: int64 1893581784
 : int64 3
 : string
 | code
@@ -30887,7 +30998,7 @@
 | fid_tmp
 : string
 | archive
-: int64 1893581784
+: int64 1909581841
 : int64 1
 : string
 | id
@@ -30912,7 +31023,7 @@
 | fid_tmp
 : string
 | archive
-: int64 1893581784
+: int64 1909581841
 : int64 2
 : string
 | note
@@ -30938,7 +31049,7 @@
 | fid_tmp
 : string
 | facts
-: int64 1909581841
+: int64 1925581898
 : int64 1
 : string
 | id
@@ -30963,7 +31074,7 @@
 | fid_tmp
 : string
 | facts
-: int64 1909581841
+: int64 1925581898
 : int64 2
 : string
 | v
@@ -31605,7 +31716,7 @@
 | fid_added_temporal_sparse_compression
 : string
 | added
-: int64 1925581898
+: int64 1941581955
 : int64 2
 : string
 | IX_added_note
@@ -31805,7 +31916,7 @@
 | fid_tmp
 : string
 | facts
-: int64 1909581841
+: int64 1925581898
 : int64 1
 : string
 | CCI_facts
@@ -31825,7 +31936,7 @@
 | fid_tmp
 : string
 | facts
-: int64 1909581841
+: int64 1925581898
 : int64 1
 : string
 | CCI_facts
@@ -32590,31 +32701,31 @@
 : string
 | prices
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 1877581727
+: int64 1893581784
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 1893581784
+: int64 1909581841
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 1925581898
+: int64 1941581955
 : string
 | fid_added_temporal_sparse_compression
 : string
@@ -32683,10 +32794,10 @@
 : string
 | ([note] IS NULL OR [note]<>'')
 < row
-: int64 1925581898
+: int64 1941581955
 : string
 | CK_added_note
-: int64 1957582012
+: int64 1973582069
 : string
 | ([note] IS NULL OR [note]<>'')
 > query
@@ -32814,31 +32925,31 @@
 : string
 | prices
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 1877581727
+: int64 1893581784
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 1893581784
+: int64 1909581841
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 1925581898
+: int64 1941581955
 : string
 | fid_added_temporal_sparse_compression
 : string
@@ -32914,10 +33025,7 @@
 : int64 1829581556
 : int64 0
 < row
-: int64 1845581613
-: int64 0
-< row
-: int64 1877581727
+: int64 1861581670
 : int64 0
 < row
 : int64 1893581784
@@ -32927,6 +33035,9 @@
 : int64 0
 < row
 : int64 1925581898
+: int64 0
+< row
+: int64 1941581955
 : int64 0
 > query
 |
@@ -32964,7 +33075,7 @@
 : string
 | MONTH
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | s
 : string
@@ -33017,7 +33128,7 @@
 : string
 | added
 < row
-: int64 1925581898
+: int64 1941581955
 : string
 | fid_added_temporal_sparse_compression
 : string
@@ -33077,19 +33188,19 @@
 : string
 | lookup
 < row
-: int64 1893581784
+: int64 1909581841
 : string
 | fid_tmp
 : string
 | archive
 < row
-: int64 1877581727
+: int64 1893581784
 : string
 | fid_tmp
 : string
 | events
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | fid_tmp
 : string
@@ -33101,7 +33212,7 @@
 : string
 | prices
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | fid_tmp
 : string
@@ -33173,6 +33284,14 @@
 : string
 | CREATE VIEW [fid_routines].[v_items] AS
 | SELECT [id], [name] FROM [fid_routines].[items];
+< row
+: string
+| fid_tmp
+: string
+| prices_all
+: int64 1845581613
+: string
+| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
 > query
 |
 | 	SELECT

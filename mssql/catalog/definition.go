@@ -62,6 +62,12 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 		}
 	}
 
+	// A view or function may read a table FOR SYSTEM_TIME. Like a function,
+	// the statements end their batch.
+	if writeSystemVersioning(&buf, to.Schemas) {
+		lastWasFunction = true
+	}
+
 	viewFunctions := functionsReferencedByViews(to.Schemas)
 	for name := range tableFunctions {
 		delete(viewFunctions, name)
@@ -98,14 +104,15 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 	for _, schema := range to.Schemas {
 		writeFunctionsAndProcedures(&buf, schema, remaining)
 	}
-	writeSystemVersioning(&buf, to.Schemas)
 
 	return buf.String(), nil
 }
 
 // writeSystemVersioning turns versioning on once every table, its history
-// table among them, exists.
-func writeSystemVersioning(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
+// table among them, exists, and reports whether it wrote anything; it ends
+// its batch.
+func writeSystemVersioning(out *strings.Builder, schemas []*metadata.SchemaMetadata) bool {
+	wrote := false
 	for _, schema := range schemas {
 		for _, table := range schema.Tables {
 			if table.GetSkipDump() || !table.GetSystemTime().GetSystemVersioning() {
@@ -115,8 +122,10 @@ func writeSystemVersioning(out *strings.Builder, schemas []*metadata.SchemaMetad
 				out.WriteString("GO\n\n")
 			}
 			fmt.Fprintf(out, "%s;\nGO\n\n", systemVersioningOn(schema.Name, table))
+			wrote = true
 		}
 	}
+	return wrote
 }
 
 // systemVersioningOn is the ALTER TABLE that turns the table's versioning on.

@@ -211,6 +211,8 @@ CREATE TABLE [fid_tmp].[prices] (
 GO
 CREATE INDEX [IX_prices_amount] ON [fid_tmp].[prices] ([amount]) WITH (DATA_COMPRESSION = PAGE);
 GO
+CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+GO
 CREATE TABLE [fid_tmp].[slots] (
     [id] INT NOT NULL CONSTRAINT [PK_slots] PRIMARY KEY,
     [s] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
