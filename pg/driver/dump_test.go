@@ -203,6 +203,91 @@ func TestDumpRestoresForeignDataWrapper(t *testing.T) {
 	}
 }
 
+// TestDefinitionsRestoreQuotedNames restores, from its dump, a schema whose
+// every name holds a double quote, so each name the dump writes must be
+// quoted with the quote doubled. TestSyncedQuotedNamesMigrate holds the SDL
+// and the migrations to the same names.
+func TestDefinitionsRestoreQuotedNames(t *testing.T) {
+	source, restored := restoreDump(t, testcontainer.Default, "omni_quoted_names", quotedNamesSchema+quotedNamesDumpOnly)
+	if diff := restoreDiff(source, restored); diff != "" {
+		t.Errorf("the restored database differs from the source (-source +restored):\n%s", diff)
+	}
+}
+
+// quotedNamesDumpOnly holds the objects of quoted names that the dump writes
+// and SDL does not.
+const quotedNamesDumpOnly = `
+CREATE TYPE "q""s"."ra""nge" AS RANGE (subtype = int4);
+COMMENT ON TYPE "q""s"."ra""nge" IS 'r"ange';
+CREATE COLLATION "q""s"."co""ll" FROM "C";
+COMMENT ON COLLATION "q""s"."co""ll" IS 'c"oll';
+CREATE TABLE "q""s"."ex""tra" (
+    "c""ol" text COLLATE "q""s"."co""ll",
+    "r""ng" "q""s"."ra""nge",
+    CONSTRAINT "e""x" EXCLUDE USING gist ("r""ng" WITH &&)
+);
+COMMENT ON COLUMN "q""s"."v""iew"."c""ol" IS 'v"col';
+COMMENT ON CONSTRAINT "c""hk" ON "q""s"."ta""ble" IS 'c"hk';
+COMMENT ON CONSTRAINT "pk""ey" ON "q""s"."ta""ble" IS 'p"k';
+COMMENT ON CONSTRAINT "f""k" ON "q""s"."ch""ild" IS 'f"k';
+CREATE FOREIGN DATA WRAPPER "f""dw";
+CREATE SERVER "s""rv" FOREIGN DATA WRAPPER "f""dw";
+CREATE FOREIGN TABLE "q""s"."f""t" ("c""1" int CONSTRAINT "f""t_chk" CHECK ("c""1" > 0)) SERVER "s""rv";
+`
+
+const quotedNamesSchema = `
+CREATE SCHEMA "q""s";
+COMMENT ON SCHEMA "q""s" IS 'it''s "odd"';
+CREATE TYPE "q""s"."mo""od" AS ENUM ('ha"ppy', 'sa''d');
+COMMENT ON TYPE "q""s"."mo""od" IS 'e"n''um';
+CREATE TYPE "q""s"."pa""ir" AS ("a""x" int, "b""y" text);
+COMMENT ON TYPE "q""s"."pa""ir" IS 'c"omp';
+COMMENT ON COLUMN "q""s"."pa""ir"."a""x" IS 'a"ttr';
+CREATE DOMAIN "q""s"."po""s" AS int CONSTRAINT "po""s_chk" CHECK (VALUE > 0);
+COMMENT ON DOMAIN "q""s"."po""s" IS 'd"om';
+COMMENT ON CONSTRAINT "po""s_chk" ON DOMAIN "q""s"."po""s" IS 'd"chk';
+CREATE SEQUENCE "q""s"."se""q";
+COMMENT ON SEQUENCE "q""s"."se""q" IS 's"eq';
+CREATE TABLE "q""s"."ta""ble" (
+    "i""d" serial CONSTRAINT "pk""ey" PRIMARY KEY,
+    "c""ol" text CONSTRAINT "c""hk" CHECK ("c""ol" <> ''),
+    "m""ood" "q""s"."mo""od" DEFAULT 'ha"ppy',
+    "p""os" "q""s"."po""s",
+    "n""ext" bigint DEFAULT nextval('"q""s"."se""q"'),
+    "g""en" int GENERATED ALWAYS AS ("i""d" * 2) STORED,
+    CONSTRAINT "u""q" UNIQUE ("c""ol")
+);
+COMMENT ON TABLE "q""s"."ta""ble" IS 't"able';
+COMMENT ON COLUMN "q""s"."ta""ble"."c""ol" IS 'c"ol';
+CREATE TABLE "q""s"."ch""ild" (
+    "i""d" int CONSTRAINT "f""k" REFERENCES "q""s"."ta""ble" ("i""d"),
+    "p""air" "q""s"."pa""ir"
+);
+CREATE INDEX "i""dx" ON "q""s"."ta""ble" ("m""ood");
+COMMENT ON INDEX "q""s"."i""dx" IS 'i"dx';
+CREATE VIEW "q""s"."v""iew" AS SELECT "i""d", "c""ol" FROM "q""s"."ta""ble";
+COMMENT ON VIEW "q""s"."v""iew" IS 'v"iew';
+CREATE MATERIALIZED VIEW "q""s"."m""v" AS SELECT "i""d" FROM "q""s"."ta""ble";
+CREATE INDEX "m""v_idx" ON "q""s"."m""v" ("i""d");
+COMMENT ON MATERIALIZED VIEW "q""s"."m""v" IS 'm"v';
+CREATE FUNCTION "q""s"."f""n"("a""rg" int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 1';
+COMMENT ON FUNCTION "q""s"."f""n"(int) IS 'f"n';
+CREATE PROCEDURE "q""s"."p""roc"() LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION "q""s"."t""rg"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
+CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"();
+COMMENT ON TRIGGER "t""rigger" ON "q""s"."ta""ble" IS 't"rg';
+ALTER TABLE "q""s"."ta""ble" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "p""ol" ON "q""s"."ta""ble" USING (true);
+COMMENT ON POLICY "p""ol" ON "q""s"."ta""ble" IS 'p"ol';
+CREATE TABLE "q""s"."pa""rted" ("k""ey" int) PARTITION BY RANGE ("k""ey");
+CREATE TABLE "q""s"."pa""rt1" PARTITION OF "q""s"."pa""rted" FOR VALUES FROM (0) TO (10);
+CREATE INDEX "pa""rted_idx" ON "q""s"."pa""rted" ("k""ey");
+CREATE FUNCTION "q""s"."e""vt"() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN END $$;
+CREATE EVENT TRIGGER "e""vt" ON ddl_command_end EXECUTE FUNCTION "q""s"."e""vt"();
+ALTER EVENT TRIGGER "e""vt" DISABLE;
+COMMENT ON EVENT TRIGGER "e""vt" IS 'e"vt';
+`
+
 // restoreDiff compares a source database and its dump's restore, ignoring
 // what a restore cannot carry: the database name, a table's physical sizes
 // and row estimate, and the column positions the source's dropped columns

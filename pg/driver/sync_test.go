@@ -1139,6 +1139,34 @@ func TestSyncedSerialNamesMigrate(t *testing.T) {
 	}
 }
 
+// TestSyncedQuotedNamesMigrate migrates to and from a schema whose every
+// name holds a double quote, through the metadata migration, the synced SDL
+// and the DDL.
+func TestSyncedQuotedNamesMigrate(t *testing.T) {
+	for _, role := range []string{"pg16", testcontainer.Default} {
+		t.Run(role, func(t *testing.T) {
+			checkSyncedMigrations(t, role, "omni_quoted", quotedNamesSchema, quotedNamesSchema+quotedNamesChange)
+		})
+	}
+}
+
+// quotedNamesChange alters quotedNamesSchema's objects, and adds others of
+// quoted names, for TestSyncedQuotedNamesMigrate.
+const quotedNamesChange = `
+ALTER TABLE "q""s"."ta""ble" ADD COLUMN "e""xtra" int DEFAULT 0;
+CREATE INDEX "i""dx2" ON "q""s"."ta""ble" ("c""ol", "m""ood");
+CREATE OR REPLACE VIEW "q""s"."v""iew" AS SELECT "i""d", "c""ol", "m""ood" FROM "q""s"."ta""ble";
+COMMENT ON TABLE "q""s"."ta""ble" IS 't"able 2';
+ALTER TABLE "q""s"."ch""ild" ADD CONSTRAINT "c""hk2" CHECK ("i""d" > 0);
+ALTER TABLE "q""s"."ch""ild" ADD CONSTRAINT "f""k2" FOREIGN KEY ("i""d") REFERENCES "q""s"."ta""ble" ("i""d") ON DELETE CASCADE;
+CREATE OR REPLACE FUNCTION "q""s"."f""n"("a""rg" int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 2';
+ALTER POLICY "p""ol" ON "q""s"."ta""ble" USING (false);
+ALTER TYPE "q""s"."pa""ir" ADD ATTRIBUTE "c""z" int;
+ALTER DOMAIN "q""s"."po""s" ADD CONSTRAINT "po""s_max" CHECK (VALUE < 100);
+CREATE SEQUENCE "q""s"."se""q2" OWNED BY "q""s"."ta""ble"."e""xtra";
+CREATE TABLE "q""s"."pa""rt2" PARTITION OF "q""s"."pa""rted" FOR VALUES FROM (10) TO (20);
+`
+
 // TestSyncedRebuildsKeepDependents migrates across a table rebuilt by DROP
 // TABLE ... CASCADE and across routines dropped and created again. What
 // depends on them (defaults, checks, generated columns, indexes, domain
