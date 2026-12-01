@@ -45,8 +45,9 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 
 	tableFunctions := functionsReferencedByTables(to.Schemas)
 	lastWasFunction := false
+	versioned := make(map[*metadata.TableMetadata]bool)
 	if len(tableFunctions) > 0 && tableFunctionsDependOnTables(to.Schemas, tableFunctions) {
-		lastWasFunction = writeTablesAndFunctionsInOrder(&buf, to.Schemas, tableFunctions, hasPreamble)
+		lastWasFunction = writeTablesAndFunctionsInOrder(&buf, to.Schemas, tableFunctions, hasPreamble, versioned)
 	} else {
 		if len(tableFunctions) > 0 {
 			if hasPreamble {
@@ -64,7 +65,7 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 
 	// A view or function may read a table FOR SYSTEM_TIME. Like a function,
 	// the statements end their batch.
-	if writeSystemVersioning(&buf, to.Schemas) {
+	if writeSystemVersioning(&buf, to.Schemas, versioned, nil) {
 		lastWasFunction = true
 	}
 
@@ -108,16 +109,22 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 	return buf.String(), nil
 }
 
-// writeSystemVersioning turns versioning on once every table, its history
-// table among them, exists, and reports whether it wrote anything; it ends
-// its batch.
-func writeSystemVersioning(out *strings.Builder, schemas []*metadata.SchemaMetadata) bool {
+// writeSystemVersioning turns versioning on for the tables not yet in
+// versioned, once each and its history table exist (all of them when written
+// is nil), records them in versioned, and reports whether it wrote anything.
+// Its statements end their batch.
+func writeSystemVersioning(out *strings.Builder, schemas []*metadata.SchemaMetadata, versioned map[*metadata.TableMetadata]bool, written func(schema, table string) bool) bool {
 	wrote := false
 	for _, schema := range schemas {
 		for _, table := range schema.Tables {
-			if table.GetSkipDump() || !table.GetSystemTime().GetSystemVersioning() {
+			period := table.GetSystemTime()
+			if table.GetSkipDump() || !period.GetSystemVersioning() || versioned[table] {
 				continue
 			}
+			if written != nil && (!written(schema.Name, table.Name) || (period.HistoryTable != "" && !written(period.HistorySchema, period.HistoryTable))) {
+				continue
+			}
+			versioned[table] = true
 			if out.Len() > 0 && !strings.HasSuffix(out.String(), "GO\n\n") {
 				out.WriteString("GO\n\n")
 			}
@@ -432,7 +439,7 @@ func tableFunctionsDependOnTables(schemas []*metadata.SchemaMetadata, tableFunct
 // reads while still preceding any table default/check/computed column that
 // calls it. Returns true if the last statement emitted was a function (already
 // terminated by GO).
-func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetadata, tableFunctions map[string]bool, hasPreamble bool) bool {
+func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetadata, tableFunctions map[string]bool, hasPreamble bool, versioned map[*metadata.TableMetadata]bool) bool {
 	var allTables []tableWithSchema
 	for _, schema := range schemas {
 		for _, table := range schema.Tables {
@@ -528,6 +535,8 @@ func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.Sc
 
 	needGoBeforeFn := hasPreamble
 	lastWasFunction := false
+	written := make(map[string]bool)
+	isWritten := func(schema, table string) bool { return written[strings.ToLower(schema+"."+table)] }
 	if err == nil {
 		for _, node := range order {
 			if tws, ok := tableMap[node]; ok {
@@ -536,9 +545,14 @@ func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.Sc
 				} else {
 					writeTable(out, tws.schema, tws.table)
 				}
+				written[strings.ToLower(tws.schema+"."+tws.table.Name)] = true
 				needGoBeforeFn = true
 				lastWasFunction = false
 			} else if fws, ok := funcMap[node]; ok {
+				// A function may read a table FOR SYSTEM_TIME.
+				if strings.Contains(strings.ToUpper(fws.function.Definition), "FOR SYSTEM_TIME") && writeSystemVersioning(out, schemas, versioned, isWritten) {
+					needGoBeforeFn = false
+				}
 				if needGoBeforeFn {
 					out.WriteString("GO\n\n")
 				}
