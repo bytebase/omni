@@ -910,14 +910,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -937,14 +942,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -952,13 +958,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -966,7 +972,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -2676,14 +2684,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -2703,14 +2716,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -2718,13 +2732,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -2732,7 +2746,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -4473,14 +4489,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -4500,14 +4521,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -4515,13 +4537,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -4529,7 +4551,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -6248,14 +6272,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -6275,14 +6304,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -6290,13 +6320,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -6304,7 +6334,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -8053,14 +8085,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -8080,14 +8117,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -8095,13 +8133,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -8109,7 +8147,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -9837,14 +9877,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -9864,14 +9909,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -9879,13 +9925,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -9893,7 +9939,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -11678,14 +11726,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -11705,14 +11758,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -11720,13 +11774,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -11734,7 +11788,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -13463,14 +13519,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -13490,14 +13551,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -13505,13 +13567,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -13519,7 +13581,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -15313,14 +15377,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -15340,14 +15409,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -15355,13 +15425,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -15369,7 +15439,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -17107,14 +17179,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -17134,14 +17211,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -17149,13 +17227,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -17163,7 +17241,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -18912,14 +18992,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -18939,14 +19024,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -18954,13 +19040,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -18968,7 +19054,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -20678,14 +20766,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -20705,14 +20798,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -20720,13 +20814,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -20734,7 +20828,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -22475,14 +22571,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -22502,14 +22603,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -22517,13 +22619,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -22531,7 +22633,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -24250,14 +24354,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -24277,14 +24386,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -24292,13 +24402,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -24306,7 +24416,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -26055,14 +26167,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -26082,14 +26199,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -26097,13 +26215,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -26111,7 +26229,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -27839,14 +27959,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -27866,14 +27991,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -27881,13 +28007,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -27895,7 +28021,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -29680,14 +29808,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -29707,14 +29840,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -29722,13 +29856,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -29736,7 +29870,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -31465,14 +31601,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -31492,14 +31633,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -31507,13 +31649,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -31521,7 +31663,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -33315,14 +33459,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -33342,14 +33491,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -33357,13 +33507,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -33371,7 +33521,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false
@@ -35109,14 +35261,19 @@
 |
 | SELECT
 | 	n.nspname AS fk_schema,
-| 	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+| 	fk_cls.relname AS fk_table,
 | 	conname AS fk_name,
 | 	ref_nsp.nspname AS fk_ref_schema,
-| 	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+| 	ref_cls.relname AS fk_ref_table,
 | 	confdeltype AS delete_option,
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
-| 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+| 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
 | 	c.condeferred
@@ -35136,14 +35293,15 @@
 | ORDER BY fk_schema, fk_table, fk_name;
 < result
 < column "fk_schema" "NAME"
-< column "fk_table" "TEXT"
+< column "fk_table" "NAME"
 < column "fk_name" "NAME"
 < column "fk_ref_schema" "NAME"
-< column "fk_ref_table" "TEXT"
+< column "fk_ref_table" "NAME"
 < column "delete_option" "CHAR"
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
-< column "fk_def" "TEXT"
+< column "fk_columns" "TEXT"
+< column "fk_ref_columns" "TEXT"
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
@@ -35151,13 +35309,13 @@
 : string
 | rls
 : string
-| rls.lookup_ref
+| lookup_ref
 : string
 | lookup_ref_k_fkey
 : string
 | rls
 : string
-| rls.lookup
+| lookup
 : string
 | a
 : string
@@ -35165,7 +35323,9 @@
 : string
 | s
 : string
-| FOREIGN KEY (k) REFERENCES rls.lookup(k)
+| ["k"]
+: string
+| ["k"]
 : null
 : bool false
 : bool false

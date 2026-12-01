@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -389,14 +388,19 @@ func getExcludeConstraints(txn *sql.Tx) (map[tableKey][]*metadatapb.ExcludeConst
 var listForeignKeyQuery = `
 SELECT
 	n.nspname AS fk_schema,
-	quote_ident(fk_nsp.nspname) || '.' || quote_ident(fk_cls.relname) AS fk_table,
+	fk_cls.relname AS fk_table,
 	conname AS fk_name,
 	ref_nsp.nspname AS fk_ref_schema,
-	quote_ident(ref_nsp.nspname) || '.' || quote_ident(ref_cls.relname) AS fk_ref_table,
+	ref_cls.relname AS fk_ref_table,
 	confdeltype AS delete_option,
 	confupdtype AS update_option,
 	confmatchtype AS match_option,
-	pg_get_constraintdef(c.oid) AS fk_def,
+	pg_catalog.array_to_json(ARRAY(
+		SELECT a.attname FROM pg_catalog.unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)
+		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_columns,
+	pg_catalog.array_to_json(ARRAY(
+		SELECT a.attname FROM pg_catalog.unnest(c.confkey) WITH ORDINALITY AS k(attnum, ord)
+		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 	c.condeferrable,
 	c.condeferred
@@ -425,7 +429,7 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 
 	for rows.Next() {
 		var fkMetadata metadatapb.ForeignKeyMetadata
-		var fkSchema, fkTable, fkDefinition string
+		var fkSchema, fkTable, columns, referencedColumns string
 		var fkRefSchema, fkComment sql.NullString
 		if err := rows.Scan(
 			&fkSchema,
@@ -436,7 +440,8 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 			&fkMetadata.OnDelete,
 			&fkMetadata.OnUpdate,
 			&fkMetadata.MatchType,
-			&fkDefinition,
+			&columns,
+			&referencedColumns,
 			&fkComment,
 			&fkMetadata.Deferrable,
 			&fkMetadata.InitiallyDeferred,
@@ -454,13 +459,13 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 			fkMetadata.Comment = fkComment.String
 		}
 
-		fkTable = formatTableNameFromRegclass(fkTable)
-		fkMetadata.ReferencedTable = formatTableNameFromRegclass(fkMetadata.ReferencedTable)
 		fkMetadata.OnDelete = convertForeignKeyActionCode(fkMetadata.OnDelete)
 		fkMetadata.OnUpdate = convertForeignKeyActionCode(fkMetadata.OnUpdate)
 		fkMetadata.MatchType = convertForeignKeyMatchType(fkMetadata.MatchType)
-
-		if fkMetadata.Columns, fkMetadata.ReferencedColumns, err = getForeignKeyColumnsAndReferencedColumns(fkDefinition); err != nil {
+		if err := json.Unmarshal([]byte(columns), &fkMetadata.Columns); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(referencedColumns), &fkMetadata.ReferencedColumns); err != nil {
 			return nil, err
 		}
 		key := tableKey{Schema: fkSchema, Table: fkTable}
@@ -500,45 +505,6 @@ func convertForeignKeyActionCode(in string) string {
 	default:
 		return in
 	}
-}
-
-func getForeignKeyColumnsAndReferencedColumns(definition string) ([]string, []string, error) {
-	columnsRegexp := regexp.MustCompile(`FOREIGN KEY \((.*)\) REFERENCES (.*)\((.*)\)`)
-	matches := columnsRegexp.FindStringSubmatch(definition)
-	if len(matches) != 4 {
-		return nil, nil, fmt.Errorf("invalid foreign key definition: %q", definition)
-	}
-	columnList, err := getColumnList(matches[1])
-	if err != nil {
-		return nil, nil, fmt.Errorf("invalid foreign key definition: %q: %w", definition, err)
-	}
-	referencedColumnList, err := getColumnList(matches[3])
-	if err != nil {
-		return nil, nil, fmt.Errorf("invalid foreign key definition: %q: %w", definition, err)
-	}
-
-	return columnList, referencedColumnList, nil
-}
-
-func getColumnList(definition string) ([]string, error) {
-	list := strings.Split(definition, ",")
-	if len(list) == 0 {
-		return nil, fmt.Errorf("invalid column list definition: %q", definition)
-	}
-	var result []string
-	for _, name := range list {
-		name = strings.TrimSpace(name)
-		name = strings.Trim(name, `"`)
-		result = append(result, name)
-	}
-	return result, nil
-}
-
-func formatTableNameFromRegclass(name string) string {
-	if strings.Contains(name, ".") {
-		name = name[1+strings.Index(name, "."):]
-	}
-	return strings.Trim(name, `"`)
 }
 
 var listSchemaQuery = fmt.Sprintf(`
@@ -2306,7 +2272,7 @@ func getEventTriggers(txn *sql.Tx, extensionDepend map[int]bool) ([]*metadatapb.
 func buildEventTriggerDefinition(et *metadatapb.EventTriggerMetadata) string {
 	var buf strings.Builder
 	buf.WriteString("CREATE EVENT TRIGGER ")
-	fmt.Fprintf(&buf, "%q", et.Name)
+	buf.WriteString(quoteIdent(et.Name))
 	buf.WriteString(" ON ")
 	buf.WriteString(et.Event)
 
@@ -2325,10 +2291,10 @@ func buildEventTriggerDefinition(et *metadatapb.EventTriggerMetadata) string {
 
 	buf.WriteString("\n  EXECUTE FUNCTION ")
 	if et.FunctionSchema != "" {
-		fmt.Fprintf(&buf, "%q", et.FunctionSchema)
+		buf.WriteString(quoteIdent(et.FunctionSchema))
 		buf.WriteString(".")
 	}
-	fmt.Fprintf(&buf, "%q", et.FunctionName)
+	buf.WriteString(quoteIdent(et.FunctionName))
 	buf.WriteString("()")
 
 	return buf.String()

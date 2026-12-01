@@ -21,7 +21,7 @@ func writePrimaryKeyConstraintSDL(out io.Writer, index *metadatapb.IndexMetadata
 	if _, err := io.WriteString(out, `CONSTRAINT "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, index.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" PRIMARY KEY (`); err != nil {
@@ -50,7 +50,7 @@ func writeUniqueKeyConstraintSDL(out io.Writer, index *metadatapb.IndexMetadata)
 	if _, err := io.WriteString(out, `CONSTRAINT "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, index.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" `+uniqueKeyword(index)+` (`); err != nil {
@@ -528,7 +528,7 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 		return err
 	}
 
-	if _, err := io.WriteString(out, column.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(column.Name)); err != nil {
 		return err
 	}
 
@@ -618,13 +618,11 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 	}
 
 	if column.Collation != "" {
-		if _, err := io.WriteString(out, ` COLLATE "`); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, column.Collation); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, `"`); err != nil {
+		if column.CollationSchema != "" {
+			if _, err := fmt.Fprintf(out, ` COLLATE "%s"."%s"`, escapeIdentifier(column.CollationSchema), escapeIdentifier(column.Collation)); err != nil {
+				return err
+			}
+		} else if _, err := fmt.Fprintf(out, ` COLLATE "%s"`, escapeIdentifier(column.Collation)); err != nil {
 			return err
 		}
 	}
@@ -642,7 +640,7 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 		return err
 	}
 
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 
@@ -650,7 +648,7 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 		return err
 	}
 
-	if _, err := io.WriteString(out, table.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table.Name)); err != nil {
 		return err
 	}
 
@@ -1082,7 +1080,7 @@ func writeViewSDL(out io.Writer, schemaName string, view *metadatapb.ViewMetadat
 		return err
 	}
 
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 
@@ -1090,7 +1088,7 @@ func writeViewSDL(out io.Writer, schemaName string, view *metadatapb.ViewMetadat
 		return err
 	}
 
-	if _, err := io.WriteString(out, view.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
 
@@ -1115,7 +1113,7 @@ func writeMaterializedViewSDL(out io.Writer, schemaName string, view *metadatapb
 		return err
 	}
 
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 
@@ -1123,7 +1121,7 @@ func writeMaterializedViewSDL(out io.Writer, schemaName string, view *metadatapb
 		return err
 	}
 
-	if _, err := io.WriteString(out, view.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
 
@@ -1155,7 +1153,7 @@ func writeSequenceSDL(out io.Writer, schemaName string, sequence *metadatapb.Seq
 	if sequence.Unlogged {
 		create = "CREATE UNLOGGED SEQUENCE"
 	}
-	if _, err := fmt.Fprintf(out, "%s \"%s\".\"%s\"", create, schemaName, sequence.Name); err != nil {
+	if _, err := fmt.Fprintf(out, "%s \"%s\".\"%s\"", create, escapeIdentifier(schemaName), escapeIdentifier(sequence.Name)); err != nil {
 		return err
 	}
 
@@ -1220,7 +1218,7 @@ func writeCheckConstraintSDL(out io.Writer, check *metadatapb.CheckConstraintMet
 	if _, err := io.WriteString(out, `CONSTRAINT "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, check.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(check.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" CHECK `); err != nil {
@@ -1236,7 +1234,7 @@ func writeExcludeConstraintSDL(out io.Writer, exclude *metadatapb.ExcludeConstra
 	if _, err := io.WriteString(out, `CONSTRAINT "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, exclude.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(exclude.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" `); err != nil {
@@ -1254,7 +1252,7 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 	if _, err := io.WriteString(out, `CONSTRAINT "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, fk.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(fk.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" FOREIGN KEY (`); err != nil {
@@ -1269,7 +1267,7 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 		if _, err := io.WriteString(out, `"`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, column); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(column)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {
@@ -1285,7 +1283,7 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 		if _, err := io.WriteString(out, `"`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, fk.ReferencedSchema); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(fk.ReferencedSchema)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `".`); err != nil {
@@ -1296,7 +1294,7 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 	if _, err := io.WriteString(out, `"`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, fk.ReferencedTable); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(fk.ReferencedTable)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\" ("); err != nil {
@@ -1311,7 +1309,7 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 		if _, err := io.WriteString(out, `"`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, column); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(column)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {
@@ -1349,13 +1347,13 @@ func writeMaterializedViewCommentSDL(out io.Writer, schemaName string, view *met
 	if _, err := io.WriteString(out, `COMMENT ON MATERIALIZED VIEW "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, view.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -1375,7 +1373,7 @@ func writeSchemaCommentSDL(out io.Writer, schema *metadatapb.SchemaMetadata) err
 	if _, err := io.WriteString(out, `COMMENT ON SCHEMA "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -1429,19 +1427,19 @@ func writeColumnCommentSDL(out io.Writer, schemaName, tableName string, column *
 	if _, err := io.WriteString(out, `COMMENT ON COLUMN "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, tableName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(tableName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, column.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(column.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -1461,13 +1459,13 @@ func writeViewCommentSDL(out io.Writer, schemaName string, view *metadatapb.View
 	if _, err := io.WriteString(out, `COMMENT ON VIEW "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, view.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -1493,13 +1491,13 @@ func writeFunctionCommentSDL(out io.Writer, schemaName string, function *metadat
 	if _, err := io.WriteString(out, "COMMENT ON "+objectType+" \""); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `".`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, signatureTypesOnly(function.Signature)); err != nil {
+	if _, err := io.WriteString(out, functionCommentTarget(function)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, ` IS '`); err != nil {
@@ -1519,13 +1517,13 @@ func writeSequenceCommentSDL(out io.Writer, schemaName string, sequence *metadat
 	if _, err := io.WriteString(out, `COMMENT ON SEQUENCE "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, sequence.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -1545,13 +1543,13 @@ func writeIndexCommentSDL(out io.Writer, schemaName string, index *metadatapb.In
 	if _, err := io.WriteString(out, `COMMENT ON INDEX "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, index.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -1603,19 +1601,19 @@ func writeTriggerCommentSDL(out io.Writer, schemaName, tableName string, trigger
 	if _, err := io.WriteString(out, `COMMENT ON TRIGGER "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, trigger.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(trigger.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" ON "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schemaName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schemaName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, tableName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(tableName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {

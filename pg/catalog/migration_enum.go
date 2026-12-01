@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -64,6 +65,34 @@ func generateEnumDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	})
 
 	return ops
+}
+
+// refuseEnumValueRemoval refuses a diff that removes or reorders an enum
+// type's values. ALTER TYPE only adds and renames values; removing one means
+// moving every column of the type to a new type and deciding what becomes of
+// the rows that hold the value, a migration the user writes.
+func refuseEnumValueRemoval(diff *SchemaDiff, skipSchemas map[string]bool) error {
+	for _, entry := range diff.Enums {
+		if entry.Action != DiffModify || skipSchemas[entry.SchemaName] {
+			continue
+		}
+		qn := migrationQualifiedName(entry.SchemaName, entry.Name)
+		var kept []string
+		for _, v := range entry.ToValues {
+			if slices.Contains(entry.FromValues, v) {
+				kept = append(kept, v)
+			}
+		}
+		for _, v := range entry.FromValues {
+			if !slices.Contains(kept, v) {
+				return fmt.Errorf("cannot generate a migration: PostgreSQL cannot remove value %s from enum type %s; write this change as a migration that creates the new type, converts each column of %s with USING and drops the old type", singleQuote(v), qn, qn)
+			}
+		}
+		if !slices.Equal(kept, entry.FromValues) {
+			return fmt.Errorf("cannot generate a migration: PostgreSQL cannot reorder the values of enum type %s", qn)
+		}
+	}
+	return nil
 }
 
 // enumOpOrder returns a sort key for enum operation ordering.

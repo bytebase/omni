@@ -213,13 +213,13 @@ func TestDropTypeEnumCascade(t *testing.T) {
 	err := c.RemoveObjects(makeDropTypeStmt("", "mood", false, false))
 	assertCode(t, err, CodeDependentObjects)
 
-	// Should succeed with cascade and drop the dependent table.
+	// Should succeed with cascade and drop the dependent column.
 	err = c.RemoveObjects(makeDropTypeStmt("", "mood", false, true))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.GetRelation("", "t") != nil {
-		t.Error("dependent table should be dropped after CASCADE")
+	if rel := c.GetRelation("", "t"); rel == nil || len(rel.Columns) != 0 {
+		t.Error("CASCADE should drop the dependent column and keep its table")
 	}
 }
 

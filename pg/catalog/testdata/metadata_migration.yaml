@@ -1250,7 +1250,7 @@
       ]
     }
   expected: ALTER TYPE "public"."status" ADD VALUE 'pending' AFTER 'active'
-- description: TestCockroachMetadataDiffEnumObjectChanges/removed enum value emits warning
+- description: TestCockroachMetadataDiffEnumObjectChanges/removed enum value is refused
   oldMetadata: |-
     {
       "schemas": [
@@ -1284,7 +1284,7 @@
         }
       ]
     }
-  expected: -- cannot remove enum value 'archived' from "public"."status"
+  error: 'cannot generate a migration: PostgreSQL cannot remove value ''archived'' from enum type "public"."status"; write this change as a migration that creates the new type, converts each column of "public"."status" with USING and drops the old type'
 - description: TestCockroachMetadataDiffSequenceObjectChanges/create sequence
   oldMetadata: |-
     {

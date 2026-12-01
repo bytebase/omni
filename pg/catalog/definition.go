@@ -854,7 +854,7 @@ func writeTriggerComment(out io.Writer, schema string, table string, trigger *me
 		return err
 	}
 
-	if _, err := io.WriteString(out, trigger.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(trigger.Name)); err != nil {
 		return err
 	}
 
@@ -862,7 +862,7 @@ func writeTriggerComment(out io.Writer, schema string, table string, trigger *me
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -870,7 +870,7 @@ func writeTriggerComment(out io.Writer, schema string, table string, trigger *me
 		return err
 	}
 
-	if _, err := io.WriteString(out, table); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table)); err != nil {
 		return err
 	}
 
@@ -904,7 +904,7 @@ func writeEventTrigger(out io.Writer, eventTrigger *metadatapb.EventTriggerMetad
 		if _, err := io.WriteString(out, `CREATE EVENT TRIGGER "`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, eventTrigger.Name); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(eventTrigger.Name)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `" ON `); err != nil {
@@ -948,7 +948,7 @@ func writeEventTrigger(out io.Writer, eventTrigger *metadatapb.EventTriggerMetad
 			if _, err := io.WriteString(out, `"`); err != nil {
 				return err
 			}
-			if _, err := io.WriteString(out, eventTrigger.FunctionSchema); err != nil {
+			if _, err := io.WriteString(out, escapeIdentifier(eventTrigger.FunctionSchema)); err != nil {
 				return err
 			}
 			if _, err := io.WriteString(out, `".`); err != nil {
@@ -958,7 +958,7 @@ func writeEventTrigger(out io.Writer, eventTrigger *metadatapb.EventTriggerMetad
 		if _, err := io.WriteString(out, `"`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, eventTrigger.FunctionName); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(eventTrigger.FunctionName)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `"();\n\n`); err != nil {
@@ -968,7 +968,7 @@ func writeEventTrigger(out io.Writer, eventTrigger *metadatapb.EventTriggerMetad
 
 	// A disabled event trigger is created enabled; restore its disabled state.
 	if !eventTrigger.Enabled {
-		if _, err := fmt.Fprintf(out, "ALTER EVENT TRIGGER \"%s\" DISABLE;\n\n", eventTrigger.Name); err != nil {
+		if _, err := fmt.Fprintf(out, "ALTER EVENT TRIGGER \"%s\" DISABLE;\n\n", escapeIdentifier(eventTrigger.Name)); err != nil {
 			return err
 		}
 	}
@@ -988,7 +988,7 @@ func writeEventTriggerComment(out io.Writer, eventTrigger *metadatapb.EventTrigg
 		return err
 	}
 
-	if _, err := io.WriteString(out, eventTrigger.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(eventTrigger.Name)); err != nil {
 		return err
 	}
 
@@ -1012,13 +1012,13 @@ func writeEnum(out io.Writer, schema string, enum *metadatapb.EnumTypeMetadata) 
 	if _, err := io.WriteString(out, `CREATE TYPE "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, enum.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(enum.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\" AS ENUM (\n"); err != nil {
@@ -1062,13 +1062,13 @@ func writeCompositeType(out io.Writer, schema string, composite *metadatapb.Comp
 	if _, err := io.WriteString(out, `CREATE TYPE "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, composite.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(composite.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\" AS (\n"); err != nil {
@@ -1083,7 +1083,7 @@ func writeCompositeType(out io.Writer, schema string, composite *metadatapb.Comp
 		if _, err := io.WriteString(out, `    "`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, attribute.Name); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(attribute.Name)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `" `); err != nil {
@@ -1125,7 +1125,7 @@ func compositeTypeHasComments(composite *metadatapb.CompositeTypeMetadata) bool 
 
 func writeCompositeTypeComments(out io.Writer, schema string, composite *metadatapb.CompositeTypeMetadata) error {
 	if composite.Comment != "" {
-		if _, err := fmt.Fprintf(out, "COMMENT ON TYPE \"%s\".\"%s\" IS '%s';\n\n", schema, composite.Name, escapeSingleQuote(composite.Comment)); err != nil {
+		if _, err := fmt.Fprintf(out, "COMMENT ON TYPE \"%s\".\"%s\" IS '%s';\n\n", escapeIdentifier(schema), escapeIdentifier(composite.Name), escapeSingleQuote(composite.Comment)); err != nil {
 			return err
 		}
 	}
@@ -1133,7 +1133,7 @@ func writeCompositeTypeComments(out io.Writer, schema string, composite *metadat
 		if attribute.Comment == "" {
 			continue
 		}
-		if _, err := fmt.Fprintf(out, "COMMENT ON COLUMN \"%s\".\"%s\".\"%s\" IS '%s';\n\n", schema, composite.Name, attribute.Name, escapeSingleQuote(attribute.Comment)); err != nil {
+		if _, err := fmt.Fprintf(out, "COMMENT ON COLUMN \"%s\".\"%s\".\"%s\" IS '%s';\n\n", escapeIdentifier(schema), escapeIdentifier(composite.Name), escapeIdentifier(attribute.Name), escapeSingleQuote(attribute.Comment)); err != nil {
 			return err
 		}
 	}
@@ -1835,6 +1835,16 @@ func sortCompositeTypesTopologically(types []qualifiedCompositeType) []qualified
 	return ordered
 }
 
+// functionCommentTarget returns a synced routine's quoted name and argument
+// types. Its signature holds the name as it is, unquoted.
+func functionCommentTarget(function *metadatapb.FunctionMetadata) string {
+	args, ok := strings.CutPrefix(function.Signature, function.Name)
+	if !ok {
+		return signatureTypesOnly(function.Signature)
+	}
+	return `"` + escapeIdentifier(function.Name) + `"` + strings.TrimPrefix(signatureTypesOnly("f"+args), "f")
+}
+
 // signatureTypesOnly strips parameter names from a function/procedure signature,
 // keeping only types. PostgreSQL's COMMENT ON FUNCTION/PROCEDURE requires
 // type-only signatures: "func(integer, text)" not "func(id integer, name text)".
@@ -2143,7 +2153,7 @@ func writeEnumComment(out io.Writer, schema string, enum *metadatapb.EnumTypeMet
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -2151,7 +2161,7 @@ func writeEnumComment(out io.Writer, schema string, enum *metadatapb.EnumTypeMet
 		return err
 	}
 
-	if _, err := io.WriteString(out, enum.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(enum.Name)); err != nil {
 		return err
 	}
 
@@ -2175,13 +2185,13 @@ func writeMaterializedView(out io.Writer, schema string, view *metadatapb.Materi
 	if _, err := io.WriteString(out, `CREATE MATERIALIZED VIEW "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, view.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\""+formatWithClause(view.StorageParameters)+" AS \n"); err != nil {
@@ -2221,7 +2231,7 @@ func writeMaterializedViewComment(out io.Writer, schema string, view *metadatapb
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -2229,7 +2239,7 @@ func writeMaterializedViewComment(out io.Writer, schema string, view *metadatapb
 		return err
 	}
 
-	if _, err := io.WriteString(out, view.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
 
@@ -2253,13 +2263,13 @@ func writeView(out io.Writer, schema string, view *metadatapb.ViewMetadata) erro
 	if _, err := io.WriteString(out, `CREATE VIEW "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, view.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\" AS \n"); err != nil {
@@ -2297,7 +2307,7 @@ func writeViewComment(out io.Writer, schema string, view *metadatapb.ViewMetadat
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -2305,7 +2315,7 @@ func writeViewComment(out io.Writer, schema string, view *metadatapb.ViewMetadat
 		return err
 	}
 
-	if _, err := io.WriteString(out, view.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
 
@@ -2354,19 +2364,19 @@ func writeColumnIdentityGeneration(out io.Writer, schema string, generationTypes
 	if _, err := io.WriteString(out, `ALTER TABLE "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, sequence.OwnerTable); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.OwnerTable)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" ALTER COLUMN "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, sequence.OwnerColumn); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.OwnerColumn)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" ADD GENERATED `); err != nil {
@@ -2387,13 +2397,13 @@ func writeColumnIdentityGeneration(out io.Writer, schema string, generationTypes
 	if _, err := io.WriteString(out, "    SEQUENCE NAME \""); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, sequence.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\"\n"); err != nil {
@@ -2446,13 +2456,13 @@ func writeCreateSequence(out io.Writer, schema string, sequence *metadatapb.Sequ
 	if _, err := io.WriteString(out, create); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, sequence.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\"\n    "); err != nil {
@@ -2523,7 +2533,7 @@ func writeSequenceComment(out io.Writer, schema string, sequence *metadatapb.Seq
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -2531,7 +2541,7 @@ func writeSequenceComment(out io.Writer, schema string, sequence *metadatapb.Seq
 		return err
 	}
 
-	if _, err := io.WriteString(out, sequence.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.Name)); err != nil {
 		return err
 	}
 
@@ -2555,31 +2565,31 @@ func writeAlterSequenceOwnedBy(out io.Writer, schema string, sequence *metadatap
 	if _, err := io.WriteString(out, `ALTER SEQUENCE "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, sequence.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\" OWNED BY \""); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, sequence.OwnerTable); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.OwnerTable)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, sequence.OwnerColumn); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(sequence.OwnerColumn)); err != nil {
 		return err
 	}
 	_, err := io.WriteString(out, "\";\n\n")
@@ -3297,7 +3307,7 @@ func writeCreateTable(out io.Writer, schema string, tableName string, unlogged b
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -3305,7 +3315,7 @@ func writeCreateTable(out io.Writer, schema string, tableName string, unlogged b
 		return err
 	}
 
-	if _, err := io.WriteString(out, tableName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(tableName)); err != nil {
 		return err
 	}
 
@@ -3344,7 +3354,7 @@ func writeCreateTable(out io.Writer, schema string, tableName string, unlogged b
 			return err
 		}
 		_, _ = io.WriteString(out, `CONSTRAINT "`)
-		_, _ = io.WriteString(out, check.Name)
+		_, _ = io.WriteString(out, escapeIdentifier(check.Name))
 		_, _ = io.WriteString(out, `" CHECK `)
 		_, _ = io.WriteString(out, check.Expression)
 	}
@@ -3354,7 +3364,7 @@ func writeCreateTable(out io.Writer, schema string, tableName string, unlogged b
 			return err
 		}
 		_, _ = io.WriteString(out, `CONSTRAINT "`)
-		_, _ = io.WriteString(out, exclude.Name)
+		_, _ = io.WriteString(out, escapeIdentifier(exclude.Name))
 		_, _ = io.WriteString(out, `" `)
 		_, _ = io.WriteString(out, exclude.Expression) // Already includes "EXCLUDE USING ..."
 	}
@@ -4096,19 +4106,19 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 	if _, err := io.WriteString(out, `ALTER TABLE "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, table); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\"\n    ADD CONSTRAINT \""); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, fk.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(fk.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\" FOREIGN KEY ("); err != nil {
@@ -4123,7 +4133,7 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 		if _, err := io.WriteString(out, `"`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, column); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(column)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {
@@ -4133,13 +4143,13 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 	if _, err := io.WriteString(out, ")\n    REFERENCES \""); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, fk.ReferencedSchema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(fk.ReferencedSchema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, fk.ReferencedTable); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(fk.ReferencedTable)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\" ("); err != nil {
@@ -4154,7 +4164,7 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 		if _, err := io.WriteString(out, `"`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, column); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(column)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {
@@ -4270,25 +4280,25 @@ func writeAttachIndex(out io.Writer, schema string, index *metadatapb.IndexMetad
 	if _, err := io.WriteString(out, `ALTER INDEX "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, index.ParentIndexSchema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.ParentIndexSchema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, index.ParentIndexName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.ParentIndexName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" ATTACH PARTITION "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, index.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.Name)); err != nil {
 		return err
 	}
 	_, err := io.WriteString(out, "\";\n\n")
@@ -4440,7 +4450,7 @@ func writeIndexComment(out io.Writer, schema string, index *metadatapb.IndexMeta
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -4448,7 +4458,7 @@ func writeIndexComment(out io.Writer, schema string, index *metadatapb.IndexMeta
 		return err
 	}
 
-	if _, err := io.WriteString(out, index.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.Name)); err != nil {
 		return err
 	}
 
@@ -4486,19 +4496,19 @@ func writeUniqueKey(out io.Writer, schema string, table string, index *metadatap
 	if _, err := io.WriteString(out, `ALTER TABLE ONLY "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, table); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" ADD CONSTRAINT "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, index.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" `+uniqueKeyword(index)+` (`); err != nil {
@@ -4549,19 +4559,19 @@ func writePrimaryKey(out io.Writer, schema string, table string, index *metadata
 	if _, err := io.WriteString(out, `ALTER TABLE ONLY "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, table); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" ADD CONSTRAINT "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, index.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" PRIMARY KEY (`); err != nil {
@@ -4598,7 +4608,7 @@ func writeConstraintComment(out io.Writer, schema string, table string, name str
 		return err
 	}
 
-	if _, err := io.WriteString(out, name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(name)); err != nil {
 		return err
 	}
 
@@ -4606,7 +4616,7 @@ func writeConstraintComment(out io.Writer, schema string, table string, name str
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -4614,7 +4624,7 @@ func writeConstraintComment(out io.Writer, schema string, table string, name str
 		return err
 	}
 
-	if _, err := io.WriteString(out, table); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table)); err != nil {
 		return err
 	}
 
@@ -4638,19 +4648,19 @@ func writeColumnComment(out io.Writer, schema string, table string, column *meta
 	if _, err := io.WriteString(out, `COMMENT ON COLUMN "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, table); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, column.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(column.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -4712,13 +4722,13 @@ func writeForeignPartitionComment(out io.Writer, schema string, partition *metad
 	if _, err := io.WriteString(out, `COMMENT ON FOREIGN TABLE "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, partition.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(partition.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -4739,13 +4749,13 @@ func writeRelationComment(out io.Writer, schema string, table string, text strin
 	if _, err := io.WriteString(out, `COMMENT ON TABLE "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, table); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" IS '`); err != nil {
@@ -4770,25 +4780,25 @@ func writeAttachPartition(out io.Writer, parentSchema string, tableName string, 
 	if _, err := io.WriteString(out, `ALTER TABLE ONLY "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, parentSchema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(parentSchema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, tableName); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(tableName)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `" ATTACH PARTITION "`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, partitionSchemaName(parentSchema, partition)); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(partitionSchemaName(parentSchema, partition))); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, partition.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(partition.Name)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, "\" "); err != nil {
@@ -4917,7 +4927,7 @@ func writeFunctionComment(out io.Writer, schema string, function *metadatapb.Fun
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 
@@ -4925,7 +4935,7 @@ func writeFunctionComment(out io.Writer, schema string, function *metadatapb.Fun
 		return err
 	}
 
-	if _, err := io.WriteString(out, signatureTypesOnly(function.Signature)); err != nil {
+	if _, err := io.WriteString(out, functionCommentTarget(function)); err != nil {
 		return err
 	}
 
@@ -4946,7 +4956,7 @@ func writeExtension(out io.Writer, extension *metadatapb.ExtensionMetadata) erro
 		return err
 	}
 
-	if _, err := io.WriteString(out, extension.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(extension.Name)); err != nil {
 		return err
 	}
 
@@ -4959,7 +4969,7 @@ func writeExtension(out io.Writer, extension *metadatapb.ExtensionMetadata) erro
 		if _, err := io.WriteString(out, ` WITH SCHEMA "`); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, extension.Schema); err != nil {
+		if _, err := io.WriteString(out, escapeIdentifier(extension.Schema)); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, `"`); err != nil {
@@ -5011,7 +5021,7 @@ func writeExtensionComment(out io.Writer, extension *metadatapb.ExtensionMetadat
 		return err
 	}
 
-	if _, err := io.WriteString(out, extension.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(extension.Name)); err != nil {
 		return err
 	}
 
@@ -5042,7 +5052,7 @@ func writeIndexInternal(out io.Writer, schema string, table string, index *metad
 			return err
 		}
 	}
-	if _, err := io.WriteString(out, index.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(index.Name)); err != nil {
 		return err
 	}
 
@@ -5059,13 +5069,13 @@ func writeIndexInternal(out io.Writer, schema string, table string, index *metad
 		}
 	}
 
-	if _, err := io.WriteString(out, schema); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"."`); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, table); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(table)); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, `"`); err != nil {
@@ -5136,7 +5146,7 @@ func writeSchema(out io.Writer, schema *metadatapb.SchemaMetadata) error {
 		return err
 	}
 
-	if _, err := io.WriteString(out, schema.Name); err != nil {
+	if _, err := io.WriteString(out, escapeIdentifier(schema.Name)); err != nil {
 		return err
 	}
 
@@ -5158,7 +5168,7 @@ func writeSchemaOwnerAndComment(out io.Writer, schema *metadatapb.SchemaMetadata
 		}
 	}
 	if schema.Comment != "" {
-		if _, err := fmt.Fprintf(out, "COMMENT ON SCHEMA \"%s\" IS '%s';\n\n", schema.Name, escapeSingleQuote(schema.Comment)); err != nil {
+		if _, err := fmt.Fprintf(out, "COMMENT ON SCHEMA \"%s\" IS '%s';\n\n", escapeIdentifier(schema.Name), escapeSingleQuote(schema.Comment)); err != nil {
 			return err
 		}
 	}

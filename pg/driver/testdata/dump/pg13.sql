@@ -217,7 +217,7 @@ CREATE OR REPLACE FUNCTION app.add(a integer, b integer DEFAULT 1)
 AS $function$ SELECT a + b $function$
 ;
 
-COMMENT ON FUNCTION "app".add(integer, integer) IS 'adds integers';
+COMMENT ON FUNCTION "app"."add"(integer, integer) IS 'adds integers';
 
 CREATE OR REPLACE FUNCTION app.add(a numeric, b numeric)
  RETURNS numeric

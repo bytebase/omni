@@ -82,6 +82,9 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 		return "", err
 	}
 	diff := Diff(from, to)
+	if err := refuseEnumValueRemoval(diff, skipSchemas); err != nil {
+		return "", err
+	}
 	extraRoutineOps := routineDefaultAlterOps(oldMeta, newMeta, nil, from, to, skipSchemas)
 	extraComments := unloadedCommentOps(oldMeta, newMeta, skipSchemas)
 	extraDatabaseOps := databaseOwnerAlterOps(oldMeta, newMeta)
