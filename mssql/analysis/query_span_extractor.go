@@ -602,14 +602,23 @@ func (q *querySpanExtractor) isTableNameEqual(name string, ts tableSource) bool 
 	return q.isIdentifierEqual(name, ts.GetTableName())
 }
 
-// isColumnNameEqual compares a column reference to column. A temp table's
-// column goes by the name it was declared with; an alias of one is the
-// database's.
+// isColumnNameEqual compares a column reference to column. A column that
+// goes by its declared name compares by the collation of the database that
+// holds it, tempdb's (the server's) for a temp table; an alias compares by the
+// statement's database.
 func (q *querySpanExtractor) isColumnNameEqual(name string, column QuerySpanResult) bool {
 	if column.IsPlainField {
 		for source := range column.SourceColumns {
-			if isTempName(source.Table) && source.Column == column.Name {
+			if source.Column != column.Name {
+				continue
+			}
+			if isTempName(source.Table) {
 				return q.isServerNameEqual(name, column.Name)
+			}
+			if source.Server == "" && source.Database != "" && !q.isServerNameEqual(source.Database, q.defaultDatabase) && q.catalog.GetDatabase != nil {
+				if database, err := q.catalog.GetDatabase(source.Database); err == nil && database != nil {
+					return identifierEqual(name, column.Name, q.ignoresCase(database))
+				}
 			}
 		}
 	}

@@ -337,7 +337,7 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 			{Name: "dbo", Tables: []*metadata.TableMetadata{table("T", "pub"), table("t", "secret")}},
 		}},
 		"cidb": {Name: "cidb", Schemas: []*metadata.SchemaMetadata{
-			{Name: "dbo", Tables: []*metadata.TableMetadata{table("t", "secret")}},
+			{Name: "dbo", Tables: []*metadata.TableMetadata{table("t", "secret"), table("u", "C")}},
 		}},
 	}
 	catalog := analysis.Catalog{
@@ -365,6 +365,8 @@ func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
 		{"csdb", "SELECT * FROM cidb.DBO.T", "cidb.dbo.t.secret"},
 		{"cidb", "SELECT * FROM csdb.dbo.t", "csdb.dbo.t.secret"},
 		{"cidb", "SELECT * FROM csdb.DBO.t", "not found"},
+		{"csdb", "SELECT c FROM cidb.dbo.u", "cidb.dbo.u.C"},
+		{"csdb", "SELECT x.c FROM cidb.dbo.u AS x", "cidb.dbo.u.C"},
 	} {
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: tc.database, IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: tc.statement}})
 		if err != nil {
