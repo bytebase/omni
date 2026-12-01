@@ -56,7 +56,9 @@ func generateDomainDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	}
 
 	// Deterministic ordering: drops first, then creates, then alters; within each group by schema+name.
-	sort.Slice(ops, func(i, j int) bool {
+	// One domain's alterations keep the order they were made in: a replaced
+	// constraint is dropped before it is added again.
+	sort.SliceStable(ops, func(i, j int) bool {
 		oi, oj := domainOpOrder(ops[i].Type), domainOpOrder(ops[j].Type)
 		if oi != oj {
 			return oi < oj
@@ -64,10 +66,7 @@ func generateDomainDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 		if ops[i].SchemaName != ops[j].SchemaName {
 			return ops[i].SchemaName < ops[j].SchemaName
 		}
-		if ops[i].ObjectName != ops[j].ObjectName {
-			return ops[i].ObjectName < ops[j].ObjectName
-		}
-		return ops[i].SQL < ops[j].SQL
+		return ops[i].ObjectName < ops[j].ObjectName
 	})
 
 	return ops
@@ -174,11 +173,27 @@ func formatCreateDomain(cat *Catalog, schemaName, name string, d *DomainType) st
 	})
 
 	for _, c := range constraints {
-		buf.WriteString(fmt.Sprintf(" CONSTRAINT %s CHECK (%s)",
-			quoteIdentAlways(c.Name), c.CheckExpr))
+		if c.ConValidated {
+			buf.WriteString(fmt.Sprintf(" CONSTRAINT %s CHECK (%s)",
+				quoteIdentAlways(c.Name), c.CheckExpr))
+		}
+	}
+	// CREATE DOMAIN cannot declare a NOT VALID check.
+	for _, c := range constraints {
+		if !c.ConValidated {
+			buf.WriteString(";\n" + addDomainConstraintSQL(qn, c))
+		}
 	}
 
 	return buf.String()
+}
+
+func addDomainConstraintSQL(qn string, c *DomainConstraint) string {
+	sql := fmt.Sprintf("ALTER DOMAIN %s ADD CONSTRAINT %s CHECK (%s)", qn, quoteIdentAlways(c.Name), c.CheckExpr)
+	if !c.ConValidated {
+		sql += " NOT VALID"
+	}
+	return sql
 }
 
 // generateDomainAlterOps produces ALTER DOMAIN statements for a modified domain.
@@ -313,12 +328,11 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 	}
 	sort.Strings(addedNames)
 	for _, name := range addedNames {
-		c := toCons[name]
 		ops = append(ops, MigrationOp{
 			Type:          OpAlterType,
 			SchemaName:    entry.SchemaName,
 			ObjectName:    entry.Name,
-			SQL:           fmt.Sprintf("ALTER DOMAIN %s ADD CONSTRAINT %s CHECK (%s)", qn, quoteIdentAlways(name), c.CheckExpr),
+			SQL:           addDomainConstraintSQL(qn, toCons[name]),
 			Transactional: true,
 		})
 	}
@@ -330,13 +344,23 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 		if !ok {
 			continue
 		}
-		if fc.CheckExpr != tc.CheckExpr {
+		if fc.CheckExpr != tc.CheckExpr || fc.ConValidated != tc.ConValidated {
 			modifiedNames = append(modifiedNames, name)
 		}
 	}
 	sort.Strings(modifiedNames)
 	for _, name := range modifiedNames {
 		tc := toCons[name]
+		if fc := fromCons[name]; fc.CheckExpr == tc.CheckExpr && !fc.ConValidated && tc.ConValidated {
+			ops = append(ops, MigrationOp{
+				Type:          OpAlterType,
+				SchemaName:    entry.SchemaName,
+				ObjectName:    entry.Name,
+				SQL:           fmt.Sprintf("ALTER DOMAIN %s VALIDATE CONSTRAINT %s", qn, quoteIdentAlways(name)),
+				Transactional: true,
+			})
+			continue
+		}
 		ops = append(ops, MigrationOp{
 			Type:          OpAlterType,
 			SchemaName:    entry.SchemaName,
@@ -348,7 +372,7 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 			Type:          OpAlterType,
 			SchemaName:    entry.SchemaName,
 			ObjectName:    entry.Name,
-			SQL:           fmt.Sprintf("ALTER DOMAIN %s ADD CONSTRAINT %s CHECK (%s)", qn, quoteIdentAlways(name), tc.CheckExpr),
+			SQL:           addDomainConstraintSQL(qn, tc),
 			Transactional: true,
 		})
 	}

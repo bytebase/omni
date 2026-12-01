@@ -629,6 +629,33 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 		if err := c.checkNotNullConstraintNameFree(rel.OID, name); err != nil {
 			return err
 		}
+		// A CHECK of a name the table holds merges with it when either is
+		// inherited: an inherited copy counts one more parent, and a local
+		// declaration makes an inherited constraint the table's own too.
+		// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint
+		for _, existing := range c.consByRel[rel.OID] {
+			if existing.Type != ConstraintCheck || existing.Name != name || (!def.Inherited && existing.ConIsLocal) {
+				continue
+			}
+			expr := def.CheckExpr
+			if analyzed != nil {
+				expr = c.DeparseExpr(analyzed, []*RangeTableEntry{c.buildRelationRTE(rel)}, false)
+			}
+			// pg: src/backend/catalog/heap.c — MergeWithExistingConstraint
+			// refuses a valid parent CHECK onto a NOT VALID child one.
+			// A local NO INHERIT declaration cannot take over an inherited one.
+			conflict := expr != existing.CheckExpr || def.Inherited && (existing.ConNoInherit || !def.SkipValidation && !existing.Validated) ||
+				!def.Inherited && def.NoInherit && existing.ConInhCount > 0
+			if conflict && !c.installingSnapshot {
+				return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for relation %q already exists", name, rel.Name)}
+			}
+			if def.Inherited {
+				existing.ConInhCount++
+			} else {
+				existing.ConIsLocal = true
+			}
+			return nil
+		}
 	} else {
 		baseName := rel.Name + "_check"
 		if len(cols) == 1 {
@@ -665,9 +692,12 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 		CheckExpr:  def.CheckExpr,
 		Columns:    cols,
 		Validated:  !def.SkipValidation,
-		ConIsLocal: true,
+		ConIsLocal: !def.Inherited,
 		// pg: src/backend/catalog/heap.c — StoreRelCheck (is_no_inherit)
 		ConNoInherit: def.NoInherit,
+	}
+	if def.Inherited {
+		con.ConInhCount = 1
 	}
 
 	if analyzed != nil {

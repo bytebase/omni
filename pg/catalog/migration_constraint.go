@@ -38,6 +38,24 @@ func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						}
 					}
 				}
+				// A new table that validated a CHECK its parent holds NOT
+				// VALID takes it NOT VALID from the parent's ALTER TABLE, so it
+				// is validated once that has run.
+				for _, con := range to.ConstraintsOf(rel.To.OID) {
+					if con.Type == ConstraintCheck && con.Validated && inheritedOnlyConstraint(con) && parentHoldsNotValid(to, rel.To, con.Name) {
+						ops = append(ops, MigrationOp{
+							Type:         OpAlterTable,
+							SchemaName:   rel.SchemaName,
+							ObjectName:   con.Name,
+							ParentObject: rel.Name,
+							SQL:          fmt.Sprintf("ALTER TABLE %s.%s VALIDATE CONSTRAINT %s", quoteIdentifier(rel.SchemaName), quoteIdentifier(rel.Name), quoteIdentifier(con.Name)),
+							Phase:        PhasePost,
+							ObjType:      'c',
+							ObjOID:       con.OID,
+							Priority:     PriorityConstraint,
+						})
+					}
+				}
 				// CREATE TABLE declares neither an exclusion constraint nor a
 				// CHECK that is NOT VALID.
 				for _, con := range to.ConstraintsOf(rel.To.OID) {
@@ -71,6 +89,9 @@ func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry, droppedK
 	var ops []MigrationOp
 
 	for _, ce := range rel.Constraints {
+		if constraintChangeFromParent(from, to, rel, ce) {
+			continue
+		}
 		// Skip constraint-trigger constraints — they are handled by trigger DDL.
 		if (ce.To != nil && ce.To.Type == ConstraintTrigger) ||
 			(ce.From != nil && ce.From.Type == ConstraintTrigger) {

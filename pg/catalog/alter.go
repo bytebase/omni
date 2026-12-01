@@ -428,27 +428,181 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 				}
 				continue
 			}
-			for _, childOID := range c.findChildRelations(rel.OID) {
-				childRel := c.relationByOID[childOID]
-				if childRel == nil {
+			// Each child runs the command and passes it on to its own
+			// children, as PostgreSQL's recursion reaches every descendant.
+			// SET and DROP NOT NULL change a table the same way however often
+			// they reach it, so each table runs them once.
+			visited := make(map[uint32]bool)
+			var recurseFrom func(parent *Relation, parentBeforeCons int) error
+			recurseFrom = func(parent *Relation, parentBeforeCons int) error {
+				for _, childOID := range c.findChildRelations(parent.OID) {
+					childRel := c.relationByOID[childOID]
+					if childRel == nil {
+						continue
+					}
+					if subtype == nodes.AT_SetNotNull || subtype == nodes.AT_DropNotNull {
+						if visited[childOID] {
+							continue
+						}
+						visited[childOID] = true
+					}
+					childBeforeCons := len(c.consByRel[childRel.OID])
+					hadIt := c.relationHasCommandTarget(childRel, p.cmd)
+					if err := c.execAlterTableCmd(childRel.Schema, childRel, childRel.Name, p.cmd, p.identityOptions, p.using, recurse, true); err != nil {
+						return err
+					}
+					if subtype == nodes.AT_AddConstraint && parent.RelKind == 'p' && childRel.PartitionOf == parent.OID &&
+						len(c.consByRel[parent.OID]) > parentBeforeCons && len(c.consByRel[childRel.OID]) > childBeforeCons {
+						parentCon := c.consByRel[parent.OID][len(c.consByRel[parent.OID])-1]
+						childCon := c.consByRel[childRel.OID][len(c.consByRel[childRel.OID])-1]
+						childCon.ConParentID = parentCon.OID
+					}
+					// A child that merged an added column or CHECK with its own,
+					// or kept or never had a dropped CHECK, does not pass the
+					// command on.
+					hasIt := c.relationHasCommandTarget(childRel, p.cmd)
+					if (subtype == nodes.AT_AddColumn || subtype == nodes.AT_AddConstraint) && hadIt || subtype == nodes.AT_DropConstraint && (hasIt || !hadIt) {
+						continue
+					}
+					if err := recurseFrom(childRel, childBeforeCons); err != nil {
+						return err
+					}
+				}
+				return nil
+			}
+			// A NO INHERIT CHECK reaches no child; an unnamed one reaches each
+			// under the name the parent's took, so shared descendants merge it.
+			if con, ok := p.cmd.Def.(*nodes.Constraint); ok && subtype == nodes.AT_AddConstraint && con.Contype == nodes.CONSTR_CHECK {
+				if con.IsNoInherit {
 					continue
 				}
-				childBeforeCons := len(c.consByRel[childRel.OID])
-				if err := c.execAlterTableCmd(childRel.Schema, childRel, childRel.Name, p.cmd, p.identityOptions, p.using, recurse, true); err != nil {
-					restore()
-					return err
+				if con.Conname == "" && len(c.consByRel[rel.OID]) > beforeCons {
+					named := *con
+					named.Conname = c.consByRel[rel.OID][len(c.consByRel[rel.OID])-1].Name
+					cmd := *p.cmd
+					cmd.Def = &named
+					p.cmd = &cmd
 				}
-				if subtype == nodes.AT_AddConstraint && rel.RelKind == 'p' && childRel.PartitionOf == rel.OID &&
-					len(c.consByRel[rel.OID]) > beforeCons && len(c.consByRel[childRel.OID]) > childBeforeCons {
-					parentCon := c.consByRel[rel.OID][len(c.consByRel[rel.OID])-1]
-					childCon := c.consByRel[childRel.OID][len(c.consByRel[childRel.OID])-1]
-					childCon.ConParentID = parentCon.OID
-				}
+			}
+			if subtype == nodes.AT_AddColumn {
+				p.cmd = c.nameInlineChecks(rel, beforeCons, p.cmd)
+			}
+			if err := recurseFrom(rel, beforeCons); err != nil {
+				restore()
+				return err
 			}
 		}
 	}
 
 	return nil
+}
+
+// nameInlineChecks gives an ADD COLUMN's unnamed CHECKs the names the
+// parent's took, in order, so a child reached twice merges them.
+func (c *Catalog) nameInlineChecks(rel *Relation, beforeCons int, atc *nodes.AlterTableCmd) *nodes.AlterTableCmd {
+	cd, ok := atc.Def.(*nodes.ColumnDef)
+	if !ok || cd.Constraints == nil {
+		return atc
+	}
+	var added []string
+	for _, con := range c.consByRel[rel.OID][min(beforeCons, len(c.consByRel[rel.OID])):] {
+		if con.Type == ConstraintCheck {
+			added = append(added, con.Name)
+		}
+	}
+	named := *cd
+	named.Constraints = &nodes.List{}
+	for _, item := range cd.Constraints.Items {
+		if con, ok := item.(*nodes.Constraint); ok && con.Contype == nodes.CONSTR_CHECK && len(added) > 0 {
+			copied := *con
+			if copied.Conname == "" {
+				copied.Conname = added[0]
+			}
+			added = added[1:]
+			item = &copied
+		}
+		named.Constraints.Items = append(named.Constraints.Items, item)
+	}
+	cmd := *atc
+	cmd.Def = &named
+	return &cmd
+}
+
+// setNotNullDown makes the column NOT NULL on rel and its descendants.
+func (c *Catalog) setNotNullDown(rel *Relation, name string) error {
+	if c.Version() >= PG18 {
+		return c.setNotNullTree(rel, name, true, true)
+	}
+	visited := make(map[uint32]bool)
+	var walk func(r *Relation) error
+	walk = func(r *Relation) error {
+		if _, ok := r.colByName[name]; visited[r.OID] || !ok {
+			return nil
+		}
+		visited[r.OID] = true
+		if err := c.atSetNotNull(r, name); err != nil {
+			return err
+		}
+		for _, oid := range c.findChildRelations(r.OID) {
+			if child := c.relationByOID[oid]; child != nil {
+				if err := walk(child); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	return walk(rel)
+}
+
+// addCheckToInheritanceTree adds an inherited CHECK to rel and passes it on
+// to rel's children, stopping at a table that already has it.
+func (c *Catalog) addCheckToInheritanceTree(rel *Relation, con ConstraintDef) error {
+	had := con.Name != "" && c.checkConstraintNamed(rel, con.Name) != nil
+	if err := c.addConstraint(rel.Schema, rel, con); err != nil {
+		return err
+	}
+	if had {
+		return nil
+	}
+	for _, childOID := range c.findChildRelations(rel.OID) {
+		if child := c.relationByOID[childOID]; child != nil {
+			if err := c.addCheckToInheritanceTree(child, con); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// checkConstraintNamed returns rel's CHECK of the name, or nil.
+func (c *Catalog) checkConstraintNamed(rel *Relation, name string) *Constraint {
+	for _, con := range c.consByRel[rel.OID] {
+		if con.Type == ConstraintCheck && con.Name == name {
+			return con
+		}
+	}
+	return nil
+}
+
+// relationHasCommandTarget reports whether rel has the column an ADD COLUMN
+// adds, or the CHECK an ADD or DROP CONSTRAINT names.
+func (c *Catalog) relationHasCommandTarget(rel *Relation, atc *nodes.AlterTableCmd) bool {
+	switch nodes.AlterTableType(atc.Subtype) {
+	case nodes.AT_AddColumn:
+		if cd, ok := atc.Def.(*nodes.ColumnDef); ok {
+			_, exists := rel.colByName[cd.Colname]
+			return exists
+		}
+	case nodes.AT_AddConstraint:
+		if con, ok := atc.Def.(*nodes.Constraint); ok && con.Contype == nodes.CONSTR_CHECK && con.Conname != "" {
+			return c.checkConstraintNamed(rel, con.Conname) != nil
+		}
+	case nodes.AT_DropConstraint:
+		return c.checkConstraintNamed(rel, atc.Name) != nil
+	default:
+	}
+	return false
 }
 
 // checkAlterTableCmdRelKind enforces PostgreSQL's ATSimplePermissions relkind
@@ -859,6 +1013,45 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			return &Error{Code: CodeInvalidTableDefinition,
 				Message: "cannot recursively add identity column to table that has child tables"}
 		}
+		// A child that has a column of the name already takes the parent's
+		// as one more parent's.
+		// pg: src/backend/commands/tablecmds.c — ATExecAddColumn
+		if idx, exists := rel.colByName[colDef.Name]; recursing && exists {
+			existing := rel.Columns[idx]
+			typeOID, typmod, err := c.ResolveType(colDef.Type)
+			if err != nil {
+				return err
+			}
+			if existing.TypeOID != typeOID || existing.TypeMod != typmod {
+				return errDatatypeMismatch(fmt.Sprintf("child table %q has different type for column %q", rel.Name, colDef.Name))
+			}
+			var userCollOID uint32
+			if colDef.CollClause != nil {
+				if _, userCollOID, err = c.resolveColumnCollation(colDef.CollClause.Collname, typeOID); err != nil {
+					return err
+				}
+			}
+			if existing.Collation != c.effectiveColumnCollation(typeOID, colDef.CollationName, userCollOID) {
+				return &Error{Code: CodeCollationMismatch, Message: fmt.Sprintf("child table %q has different collation for column %q", rel.Name, colDef.Name)}
+			}
+			existing.InhCount++
+			// The column's NOT NULL and CHECKs still reach the child and its
+			// descendants.
+			if colDef.NotNull {
+				if err := c.setNotNullDown(rel, colDef.Name); err != nil {
+					return err
+				}
+			}
+			for _, con := range inlineCons {
+				if con.Type == ConstraintCheck && !con.NoInherit {
+					con.Inherited = true
+					if err := c.addCheckToInheritanceTree(rel, con); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
 		if err := c.atAddColumn(schema, rel, relName, colDef, recursing); err != nil {
 			return err
 		}
@@ -946,6 +1139,12 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		beforeCons := len(c.consByRel[rel.OID])
 		c.deferImplicitNotNull = true
 		for _, con := range inlineCons {
+			if recursing && con.Type == ConstraintCheck {
+				if con.NoInherit {
+					continue
+				}
+				con.Inherited = true
+			}
 			if err := c.addConstraint(schema, rel, con); err != nil {
 				c.deferImplicitNotNull = false
 				addedCons = append(addedCons, c.consByRel[rel.OID][beforeCons:]...)
@@ -1075,9 +1274,45 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if !valid {
 			return nil // Unsupported constraint type; skip.
 		}
+		if recursing && cdef.Type == ConstraintCheck {
+			// pg: src/backend/commands/tablecmds.c — ATAddCheckNNConstraint
+			// does not recurse with a NO INHERIT constraint.
+			if cdef.NoInherit {
+				return nil
+			}
+			cdef.Inherited = true
+		}
 		return c.addConstraint(schema, rel, cdef)
 
 	case nodes.AT_DropConstraint:
+		if recursing {
+			// A child keeps a CHECK it has of its own or from another parent,
+			// with one parent fewer.
+			// pg: src/backend/commands/tablecmds.c — ATExecDropConstraint
+			con := c.checkConstraintNamed(rel, atc.Name)
+			if con == nil {
+				return nil
+			}
+			if con.ConIsLocal || con.ConInhCount > 1 {
+				con.ConInhCount--
+				return nil
+			}
+		}
+		if !recurse {
+			// Children keep a CHECK dropped from ONLY their parent, as their
+			// own.
+			// pg: src/backend/commands/tablecmds.c — ATExecDropConstraint
+			if con := c.checkConstraintNamed(rel, atc.Name); con != nil && !con.ConNoInherit {
+				for _, childOID := range c.findChildRelations(rel.OID) {
+					if child := c.relationByOID[childOID]; child != nil {
+						if childCon := c.checkConstraintNamed(child, atc.Name); childCon != nil && childCon.ConInhCount > 0 {
+							childCon.ConInhCount--
+							childCon.ConIsLocal = true
+						}
+					}
+				}
+			}
+		}
 		return c.atDropConstraint(schema, rel, atc.Name, cascade, atc.Missing_ok, recurse)
 
 	case nodes.AT_AlterColumnType:
@@ -2445,6 +2680,10 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 		CollationName:    colDef.CollationName,
 		UserCollationOID: userCollOID,
 		ForeignOptions:   slices.Clone(colDef.ForeignOptions),
+		IsLocal:          !recursing,
+	}
+	if recursing {
+		col.InhCount = 1
 	}
 	if colDef.Default != "" || colDef.RawDefault != nil {
 		col.HasDefault = true
@@ -4834,6 +5073,20 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 		}
 	}
 
+	// The child's CHECKs of the parent's names now come from the parent too.
+	// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting
+	for _, pcon := range c.consByRel[parent.OID] {
+		if pcon.Type != ConstraintCheck || pcon.ConNoInherit {
+			continue
+		}
+		for _, con := range c.consByRel[rel.OID] {
+			if con.Type == ConstraintCheck && con.Name == pcon.Name {
+				con.ConInhCount++
+				break
+			}
+		}
+	}
+
 	// Record inheritance entry.
 	seqNo := int32(len(rel.InhParents) + 1)
 	rel.InhParents = append(rel.InhParents, parent.OID)
@@ -4878,6 +5131,23 @@ func (c *Catalog) atDropInherit(rel *Relation, rv *nodes.RangeVar) error {
 		}
 	}
 	rel.InhCount--
+
+	// A CHECK the child no longer inherits from any parent becomes its own.
+	// pg: src/backend/commands/tablecmds.c — RemoveInheritance
+	for _, pcon := range c.consByRel[parent.OID] {
+		if pcon.Type != ConstraintCheck || pcon.ConNoInherit {
+			continue
+		}
+		for _, con := range c.consByRel[rel.OID] {
+			if con.Type == ConstraintCheck && con.Name == pcon.Name && con.ConInhCount > 0 {
+				con.ConInhCount--
+				if con.ConInhCount == 0 {
+					con.ConIsLocal = true
+				}
+				break
+			}
+		}
+	}
 
 	// Decrement InhCount on inherited columns; if InhCount→0, set IsLocal=true.
 	// Also update PG 18 cataloged NOT NULL constraint inheritance metadata.

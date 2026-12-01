@@ -27,6 +27,11 @@ CREATE TYPE app.addresses AS (home app.address, others app.address[]);
 CREATE TYPE app.empty_type AS ();
 CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 CREATE DOMAIN app.email AS citext CHECK (VALUE ~ '@');
+CREATE DOMAIN app.code AS varchar(10) COLLATE "C" DEFAULT 'x' CHECK (VALUE <> '');
+ALTER DOMAIN app.code ADD CONSTRAINT code_short CHECK (length(VALUE) < 8) NOT VALID;
+COMMENT ON DOMAIN app.code IS 'short code';
+COMMENT ON CONSTRAINT code_short ON DOMAIN app.code IS 'not yet checked';
+CREATE DOMAIN app.small_positive AS app.positive_int CHECK (VALUE < 100);
 CREATE TYPE app.float_range AS RANGE (subtype = float8);
 CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 
@@ -160,6 +165,29 @@ CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 -- Inheritance.
 CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
 CREATE TABLE app.dog (breed text) INHERITS (app.animal);
+CREATE TABLE app.pet (owner text NOT NULL DEFAULT 'nobody', code app.code);
+CREATE TABLE app.cub (age app.small_positive, owner text) INHERITS (app.dog, app.pet);
+ALTER TABLE app.cub ALTER COLUMN breed SET DEFAULT 'mixed';
+ALTER TABLE app.cub ALTER COLUMN breed SET NOT NULL;
+ALTER TABLE ONLY app.cub ALTER COLUMN owner DROP DEFAULT;
+ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK (name <> '') NOT VALID;
+COMMENT ON CONSTRAINT animal_named ON app.animal IS 'named';
+ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+CREATE DOMAIN app.dog_row AS app.dog;
+CREATE TABLE app.adopted (d app.dog_row);
+CREATE TYPE app.adoption AS (pet app.dog_row);
+CREATE TABLE app.gen_parent (x int, y int GENERATED ALWAYS AS (x * 2) STORED);
+CREATE TABLE app.gen_child () INHERITS (app.gen_parent);
+ALTER TABLE ONLY app.gen_child ALTER COLUMN y SET NOT NULL;
+
+-- A domain whose default and check name a sequence and a function.
+CREATE FUNCTION app.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+CREATE SEQUENCE app.raffle_seq INCREMENT BY 2;
+CREATE DOMAIN app.raffle AS bigint DEFAULT nextval('app.raffle_seq') CONSTRAINT raffle_even CHECK (app.is_even(VALUE));
+COMMENT ON CONSTRAINT raffle_even ON DOMAIN app.raffle IS 'even';
+CREATE TABLE app.raffled (t app.raffle);
+CREATE DOMAIN app."Mixed Domain" AS text;
+CREATE TABLE app.mixed_typed (v app."Mixed Domain", m app.mood);
 
 -- Partitions: range with a list subpartition, hash, list with a default,
 -- indexes on the parent that each partition inherits.
@@ -237,6 +265,7 @@ COMMENT ON MATERIALIZED VIEW app.order_totals IS 'per customer';
 CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
 CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
     SERVER loopback OPTIONS (schema_name 'public', table_name 'orders');
+CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 
 -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
 -- column after a dropped one, a view of a relation it reads no column of, a

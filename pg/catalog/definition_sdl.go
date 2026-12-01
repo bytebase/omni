@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"google.golang.org/protobuf/proto"
 )
 
 // writePrimaryKeyConstraintSDL writes a single primary key constraint SDL
@@ -175,6 +176,8 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	if err := writeCompositeTypesSection(&buf, collectCompositeTypes(metadata.Schemas)); err != nil {
 		return "", err
 	}
+	writeDomainsSDL(&buf, collectTypes(metadata.Schemas))
+	tables := collectTableMap(metadata.Schemas)
 
 	// Write all sequences before tables to ensure they exist before any table references them.
 	// Skip sequences that belong to serial or identity columns as they will be implicitly created.
@@ -249,7 +252,7 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 			tableSequences := tableSequencesMap[tableKey]
 
 			// Write CREATE TABLE statement
-			if err := writeCreateTableSDL(&buf, schema.Name, table, tableSequences, tablesMissingColumns); err != nil {
+			if err := writeCreateTableSDL(&buf, schema.Name, table, tableSequences, tablesMissingColumns, tables); err != nil {
 				return "", err
 			}
 
@@ -709,7 +712,8 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 	return nil
 }
 
-func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata, tablesMissingColumns map[string]bool) error {
+// tables, keyed by getObjectID, holds the parents a table inherits from.
+func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata, tablesMissingColumns map[string]bool, tables map[string]*metadatapb.TableMetadata) error {
 	create := `CREATE TABLE "`
 	if table.Unlogged {
 		create = `CREATE UNLOGGED TABLE "`
@@ -748,7 +752,7 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 	}
 
 	// Write columns
-	for _, column := range table.Columns {
+	for _, column := range sdlColumns(table, tables) {
 		if err := writeItemSep(); err != nil {
 			return err
 		}
@@ -765,6 +769,9 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 	if _, err := io.WriteString(out, "\n)"); err != nil {
 		return err
 	}
+	if err := writeInheritsClause(out, table.Inherits); err != nil {
+		return err
+	}
 
 	if !tableMissingColumnMetadata(table) && partitionKeyReported(table.Partitions) {
 		if _, err := io.WriteString(out, " PARTITION BY "); err != nil {
@@ -776,6 +783,61 @@ func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.Tab
 	}
 	_, err := io.WriteString(out, formatWithClause(table.StorageParameters))
 	return err
+}
+
+// sdlColumns is the columns a table's SDL declares: its own, and each it only
+// inherits but whose default or NOT NULL it changed, which SDL, having no ALTER
+// TABLE for them, declares as its own. A dropped inherited default is declared
+// DEFAULT NULL, which overrides the parents' as no default would not.
+func sdlColumns(table *metadatapb.TableMetadata, tables map[string]*metadatapb.TableMetadata) []*metadatapb.ColumnMetadata {
+	var columns []*metadatapb.ColumnMetadata
+	for _, column := range table.Columns {
+		if !column.Inherited {
+			columns = append(columns, withoutInheritedDefault(table, column, tables))
+			continue
+		}
+		parentDefault, parentNotNull, known := inheritedColumnProperties(table.Inherits, column.Name, tables)
+		if !known {
+			if column.Default != "" || !column.Nullable {
+				columns = append(columns, column)
+			}
+			continue
+		}
+		if column.Default == parentDefault && (column.Nullable || parentNotNull) && !parentDefaultsConflict(table.Inherits, column.Name, tables) {
+			continue
+		}
+		if column.Default == "" && parentDefault != "" {
+			column = proto.CloneOf(column)
+			column.Default = "NULL"
+		}
+		columns = append(columns, column)
+	}
+	return columns
+}
+
+// writeDomainsSDL writes the domains among types, each after the types it is
+// declared over.
+func writeDomainsSDL(b *strings.Builder, types []qualifiedType) {
+	for _, t := range orderTypes(types) {
+		if t.Domain == nil {
+			continue
+		}
+		name := fmt.Sprintf(`"%s"."%s"`, escapeIdentifier(t.Schema), escapeIdentifier(t.Domain.Name))
+		writeCreateDomain(b, name, t.Domain, true)
+		b.WriteString(";\n\n")
+		writeDomainComments(b, name, t.Domain)
+	}
+}
+
+// collectTableMap maps every table of schemas by getObjectID.
+func collectTableMap(schemas []*metadatapb.SchemaMetadata) map[string]*metadatapb.TableMetadata {
+	tables := make(map[string]*metadatapb.TableMetadata)
+	for _, schema := range schemas {
+		for _, table := range schema.Tables {
+			tables[getObjectID(schema.Name, table.Name)] = table
+		}
+	}
+	return tables
 }
 
 func writeTableConstraintsSDL(out io.Writer, table *metadatapb.TableMetadata, writeSep func() error, tablesMissingColumns map[string]bool) error {
@@ -809,7 +871,7 @@ func writeTableConstraintsSDL(out io.Writer, table *metadatapb.TableMetadata, wr
 	}
 
 	// Write check constraints
-	for _, check := range table.CheckConstraints {
+	for _, check := range localChecks(table.CheckConstraints) {
 		if err := writeSep(); err != nil {
 			return err
 		}
@@ -953,7 +1015,7 @@ func writePartitionSDL(out io.Writer, schemaName string, parent sdltable, partit
 			CheckConstraints:   partition.CheckConstraints,
 			ExcludeConstraints: partition.ExcludeConstraints,
 			StorageParameters:  partition.StorageParameters,
-		}, nil, nil); err != nil {
+		}, nil, nil, nil); err != nil {
 			return err
 		}
 		_, err := io.WriteString(out, ";\n\n")

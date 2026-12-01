@@ -81,6 +81,8 @@ func (c *Catalog) LoadMetadata(ctx context.Context, meta *metadata.DatabaseSchem
 	}
 	if opts.Full {
 		c.linkForeignWrapperFuncDeps()
+		c.validateInheritedChecks(meta)
+		c.restoreDomainExpressions(meta)
 		c.installMetadataPolicies(meta, report)
 		c.installMetadataComments(meta)
 	}
@@ -167,6 +169,7 @@ const (
 	metadataExtension
 	metadataEnum
 	metadataComposite
+	metadataDomain
 	metadataSequence
 	metadataFunction
 	metadataTable
@@ -190,6 +193,7 @@ type metadataObject struct {
 	extension  *metadata.ExtensionMetadata
 	enum       *metadata.EnumTypeMetadata
 	composite  *metadata.CompositeTypeMetadata
+	domain     *metadata.DomainMetadata
 	sequence   *metadata.SequenceMetadata
 	table      *metadata.TableMetadata
 	external   *metadata.ExternalTableMetadata
@@ -209,6 +213,8 @@ type metadataObject struct {
 	// createStmt is a function's parsed definition, or nil when the snapshot
 	// has none that parses.
 	createStmt *nodes.CreateFunctionStmt
+	// domainStmt is a domain's CREATE DOMAIN, or nil with bodyErr saying why.
+	domainStmt *nodes.CreateDomainStmt
 	// triggerStmt is a trigger's parsed CREATE TRIGGER AST, or nil when bodyErr explains why.
 	triggerStmt    *nodes.CreateTrigStmt
 	triggerBodyErr error
@@ -239,7 +245,7 @@ func (o *metadataObject) key() string {
 		return "schema:" + o.schema
 	case metadataExtension:
 		return "ext:" + o.name
-	case metadataEnum, metadataComposite:
+	case metadataEnum, metadataComposite, metadataDomain:
 		return metadataTypeKey(o.schema, o.name)
 	case metadataSequence:
 		return metadataSequenceKey(o.schema, o.name)
@@ -309,6 +315,10 @@ func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata, full bool) []
 		for _, ct := range s.GetCompositeTypes() {
 			out = append(out, &metadataObject{kind: metadataComposite, schema: schema, name: ct.GetName(), composite: ct, skipDump: ct.GetSkipDump()})
 		}
+		for _, d := range s.GetDomains() {
+			stmt, err := metadataDomainStmt(schema, d)
+			out = append(out, &metadataObject{kind: metadataDomain, schema: schema, name: d.GetName(), domain: d, domainStmt: stmt, bodyErr: err, skipDump: d.GetSkipDump()})
+		}
 		for _, t := range s.GetTables() {
 			o := &metadataObject{kind: metadataTable, schema: schema, name: t.GetName(), table: t, skipDump: t.GetSkipDump()}
 			if full {
@@ -371,7 +381,8 @@ func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata, full bool) []
 			out = append(out, o)
 		}
 		for _, t := range s.GetTables() {
-			out = appendConstraintObjects(out, schema, t.GetName(), t.GetIndexes(), t.GetCheckConstraints(), t.GetExcludeConstraints())
+			// A table takes the checks it inherits with INHERITS.
+			out = appendConstraintObjects(out, schema, t.GetName(), t.GetIndexes(), localChecks(t.GetCheckConstraints()), t.GetExcludeConstraints())
 			for _, fk := range t.GetForeignKeys() {
 				out = append(out, &metadataObject{kind: metadataConstraint, schema: schema, name: fk.GetName(), parent: t.GetName(), fk: fk})
 			}
@@ -711,9 +722,36 @@ func (o *metadataObject) dependencies(byKey map[string]*metadataObject, function
 		for _, a := range o.composite.GetAttributes() {
 			addType(a.GetType())
 		}
+	case metadataDomain:
+		if o.domainStmt == nil {
+			break
+		}
+		addTypeName(o.domainStmt.Typname)
+		// The NOT VALID checks the statement leaves out install with it too.
+		depStmt := o.domainStmt
+		var b strings.Builder
+		writeCreateDomain(&b, quoteIdent(o.schema)+"."+quoteIdent(o.name), o.domain, true)
+		if stmt, err := parseStatement[*nodes.CreateDomainStmt](b.String()); err == nil {
+			depStmt = stmt
+		}
+		funcRefs, relRefs, typeRefs := collectExprDepsFromDomainStmt(depStmt)
+		for _, ref := range relRefs {
+			add("rel:" + ref)
+		}
+		for _, ref := range typeRefs {
+			add("type:" + ref)
+		}
+		for _, ref := range funcRefs {
+			for _, key := range functionKeys[ref] {
+				add(key)
+			}
+		}
 	case metadataTable:
 		for _, col := range o.table.GetColumns() {
 			addType(col.GetType())
+		}
+		for _, parent := range o.table.GetInherits() {
+			add(metadataRelationKey(parent.GetSchema(), parent.GetTable()))
 		}
 		if o.partitionOf != "" {
 			add(metadataRelationKey(o.partitionParentSchema, o.partitionOf))
@@ -938,10 +976,18 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 			return err
 		}
 		return c.DefineCompositeType(stmt)
+	case metadataDomain:
+		if o.domainStmt == nil {
+			return fmt.Errorf("domain %q: %w", o.name, o.bodyErr)
+		}
+		if err := c.DefineDomain(o.domainStmt); err != nil {
+			return err
+		}
+		return c.addNotValidDomainChecks(o)
 	case metadataSequence:
 		return c.DefineSequence(metadataSequenceStmt(o.schema, o.sequence))
 	case metadataTable:
-		stmt, err := metadataTableStmt(o, full)
+		stmt, err := metadataTableStmt(o, full, c.conflictingInheritedColumns(o))
 		if err != nil {
 			return err
 		}
@@ -951,6 +997,12 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 		}
 		if err := c.DefineRelation(stmt, relKind); err != nil {
 			return err
+		}
+		c.keepSnapshotColumnOrder(o)
+		if full {
+			if err := c.setInheritedColumnChanges(o); err != nil {
+				return err
+			}
 		}
 		c.hideColumns(o)
 		if rel := c.GetRelation(o.schema, o.name); rel != nil {
@@ -1190,6 +1242,243 @@ func metadataCompositeTypeStmt(schema string, ct *metadata.CompositeTypeMetadata
 	}, nil
 }
 
+// metadataDomainStmt parses the CREATE DOMAIN a dump writes for d, which
+// leaves out its NOT VALID checks.
+func metadataDomainStmt(schema string, d *metadata.DomainMetadata) (*nodes.CreateDomainStmt, error) {
+	var b strings.Builder
+	writeCreateDomain(&b, quoteIdent(schema)+"."+quoteIdent(d.GetName()), d, false)
+	return parseStatement[*nodes.CreateDomainStmt](b.String())
+}
+
+// addNotValidDomainChecks adds the domain's NOT VALID checks, which CREATE
+// DOMAIN cannot declare.
+func (c *Catalog) addNotValidDomainChecks(o *metadataObject) error {
+	for _, check := range o.domain.GetCheckConstraints() {
+		if !isNotValidCheck(check) {
+			continue
+		}
+		stmt, err := parseStatement[*nodes.AlterDomainStmt](fmt.Sprintf("ALTER DOMAIN %s.%s ADD CONSTRAINT %s CHECK %s",
+			quoteIdent(o.schema), quoteIdent(o.name), quoteIdent(check.GetName()), check.GetExpression()))
+		if err != nil {
+			return err
+		}
+		if err := c.AlterDomainStmt(stmt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// conflictingInheritedColumns names the columns o's table inherits from
+// parents that have come to give them different defaults.
+func (c *Catalog) conflictingInheritedColumns(o *metadataObject) map[string]bool {
+	if o.table == nil || len(o.table.GetInherits()) < 2 {
+		return nil
+	}
+	defaults := make(map[string]string)
+	conflicting := make(map[string]bool)
+	for _, parent := range o.table.GetInherits() {
+		rel := c.GetRelation(parent.GetSchema(), parent.GetTable())
+		if rel == nil {
+			continue
+		}
+		for _, col := range rel.Columns {
+			if d, seen := defaults[col.Name]; seen && d != col.Default {
+				conflicting[col.Name] = true
+			}
+			defaults[col.Name] = col.Default
+		}
+	}
+	return conflicting
+}
+
+// keepSnapshotColumnOrder puts a new inheritance child's columns in the order
+// the snapshot holds them. INHERITS puts inherited columns first, but a column
+// a parent added later follows the child's own.
+func (c *Catalog) keepSnapshotColumnOrder(o *metadataObject) {
+	rel := c.GetRelation(o.schema, o.name)
+	if rel == nil || len(o.table.GetInherits()) == 0 {
+		return
+	}
+	var ordered []*Column
+	for _, col := range o.table.GetColumns() {
+		if idx, ok := rel.colByName[col.GetName()]; ok {
+			ordered = append(ordered, rel.Columns[idx])
+		}
+	}
+	if len(ordered) != len(rel.Columns) {
+		return
+	}
+	moved := make(map[int32]int32)
+	for i, col := range ordered {
+		if int(col.AttNum) != i+1 {
+			moved[int32(col.AttNum)] = int32(i + 1)
+		}
+	}
+	if len(moved) == 0 {
+		return
+	}
+	remap := func(n int32) int32 {
+		if to, ok := moved[n]; ok {
+			return to
+		}
+		return n
+	}
+	for i := range c.deps {
+		if c.deps[i].ObjType == 'r' && c.deps[i].ObjOID == rel.OID {
+			c.deps[i].ObjSubID = remap(c.deps[i].ObjSubID)
+		}
+		if c.deps[i].RefType == 'r' && c.deps[i].RefOID == rel.OID {
+			c.deps[i].RefSubID = remap(c.deps[i].RefSubID)
+		}
+	}
+	remapVars := func(expr AnalyzedExpr) {
+		WalkAnalyzedExpr(expr, func(e AnalyzedExpr) bool {
+			if v, ok := e.(*VarExpr); ok && v.LevelsUp == 0 {
+				v.AttNum = int16(remap(int32(v.AttNum)))
+			}
+			return true
+		})
+	}
+	for _, col := range rel.Columns {
+		remapVars(col.DefaultAnalyzed)
+	}
+	for _, con := range c.consByRel[rel.OID] {
+		for i, attnum := range con.Columns {
+			con.Columns[i] = int16(remap(int32(attnum)))
+		}
+		remapVars(con.CheckAnalyzed)
+	}
+	for _, seq := range c.sequenceByOID {
+		if seq.OwnerRelOID == rel.OID {
+			seq.OwnerAttNum = int16(remap(int32(seq.OwnerAttNum)))
+		}
+	}
+	rel.Columns = ordered
+	for i, col := range ordered {
+		col.AttNum = int16(i + 1)
+		rel.colByName[col.Name] = i
+	}
+}
+
+// restoreDomainExpressions sets the snapshot's default and CHECKs on a domain
+// that installed without them: an expression calling a function whose
+// signature names the domain cannot be analyzed before that function exists.
+func (c *Catalog) restoreDomainExpressions(meta *metadata.DatabaseSchemaMetadata) {
+	for _, s := range meta.GetSchemas() {
+		schema := c.GetSchema(s.GetName())
+		if schema == nil {
+			continue
+		}
+		for _, d := range s.GetDomains() {
+			bt := c.typeByName[typeKey{ns: schema.OID, name: d.GetName()}]
+			if bt == nil || c.domainTypes[bt.OID] == nil {
+				continue
+			}
+			dt := c.domainTypes[bt.OID]
+			name := quoteIdent(s.GetName()) + "." + quoteIdent(d.GetName())
+			var cmds []string
+			if d.GetDefault() != "" && dt.Default == "" {
+				cmds = append(cmds, "SET DEFAULT "+d.GetDefault())
+			}
+			for _, check := range d.GetCheckConstraints() {
+				i := slices.IndexFunc(dt.Constraints, func(dc *DomainConstraint) bool { return dc.Name == check.GetName() })
+				if i >= 0 && dt.Constraints[i].CheckExpr != "" {
+					continue
+				}
+				if i >= 0 {
+					dt.Constraints = slices.Delete(dt.Constraints, i, i+1)
+				}
+				cmds = append(cmds, fmt.Sprintf("ADD CONSTRAINT %s CHECK %s", quoteIdent(check.GetName()), check.GetExpression()))
+			}
+			for _, cmd := range cmds {
+				if stmt, err := parseStatement[*nodes.AlterDomainStmt]("ALTER DOMAIN " + name + " " + cmd); err == nil {
+					_ = c.AlterDomainStmt(stmt)
+				}
+			}
+		}
+	}
+}
+
+// validateInheritedChecks marks valid the inherited CHECKs the snapshot holds
+// valid: a table can validate a CHECK its parent holds NOT VALID, which the
+// parent's ALTER TABLE gave it NOT VALID.
+func (c *Catalog) validateInheritedChecks(meta *metadata.DatabaseSchemaMetadata) {
+	for _, s := range meta.GetSchemas() {
+		for _, t := range s.GetTables() {
+			rel := c.GetRelation(s.GetName(), t.GetName())
+			if rel == nil {
+				continue
+			}
+			for _, check := range t.GetCheckConstraints() {
+				if !check.GetInherited() || isNotValidCheck(check) {
+					continue
+				}
+				if con := c.checkConstraintNamed(rel, check.GetName()); con != nil {
+					con.Validated = true
+				}
+			}
+		}
+	}
+}
+
+// bareExpression is an expression without the enclosing parentheses sync
+// adds and the catalog's deparser leaves out.
+func bareExpression(expr string) string {
+	expr = strings.TrimSpace(expr)
+	for strings.HasPrefix(expr, "(") && strings.HasSuffix(expr, ")") {
+		expr = strings.TrimSpace(expr[1 : len(expr)-1])
+	}
+	return expr
+}
+
+// setInheritedColumnChanges gives each column the table only inherits the
+// default and NOT NULL the snapshot holds, where INHERITS gave it its
+// parents'.
+func (c *Catalog) setInheritedColumnChanges(o *metadataObject) error {
+	rel := c.GetRelation(o.schema, o.name)
+	if rel == nil || len(o.table.GetInherits()) == 0 {
+		return nil
+	}
+	for _, col := range o.table.GetColumns() {
+		if col.GetIsIdentity() {
+			continue
+		}
+		idx, ok := rel.colByName[col.GetName()]
+		if !ok || rel.Columns[idx].InhCount == 0 {
+			continue
+		}
+		installed := rel.Columns[idx]
+		alter := fmt.Sprintf("ALTER TABLE ONLY %s.%s ALTER COLUMN %s ", quoteIdent(o.schema), quoteIdent(o.name), quoteIdent(col.GetName()))
+		var cmds []string
+		switch {
+		case col.GetGeneration() != nil:
+			// PostgreSQL 17's SET EXPRESSION gives the table its own.
+			if expr := col.GetGeneration().GetExpression(); installed.Generated == 's' && bareExpression(expr) != bareExpression(installed.GenerationExpr) {
+				cmds = append(cmds, "SET EXPRESSION AS ("+expr+")")
+			}
+		case col.GetDefault() != "":
+			cmds = append(cmds, "SET DEFAULT "+col.GetDefault())
+		case installed.HasDefault:
+			cmds = append(cmds, "DROP DEFAULT")
+		default:
+		}
+		if !col.GetNullable() && !installed.NotNull {
+			cmds = append(cmds, "SET NOT NULL")
+		}
+		for _, cmd := range cmds {
+			stmt, err := parseStatement[*nodes.AlterTableStmt](alter + cmd)
+			if err != nil {
+				return err
+			}
+			if err := c.AlterTableStmt(stmt); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func metadataSequenceStmt(schema string, seq *metadata.SequenceMetadata) *nodes.CreateSeqStmt {
 	var opts []nodes.Node
 	if tn, err := parseTypeName(seq.GetDataType()); err == nil {
@@ -1234,14 +1523,17 @@ func sequenceOptions(seq *metadata.SequenceMetadata) []nodes.Node {
 // metadataTableStmt fails on any column whose type does not parse, so the
 // table gets a stand-in rather than a partial definition. With full, a default
 // or generation expression that does not parse is dropped instead.
-func metadataTableStmt(o *metadataObject, full bool) (*nodes.CreateStmt, error) {
+// declare names the inherited columns the statement declares, as INHERITS
+// cannot merge them itself.
+func metadataTableStmt(o *metadataObject, full bool, declare map[string]bool) (*nodes.CreateStmt, error) {
 	schema, t := o.schema, o.table
 	if o.partitionOf != "" {
 		return metadataPartitionStmt(o)
 	}
 	items := make([]nodes.Node, 0, len(t.GetColumns()))
 	for _, col := range hiddenLast(t.GetColumns()) {
-		if col.GetName() == "" {
+		// A table installs the columns it inherits with INHERITS.
+		if col.GetName() == "" || col.GetInherited() && len(t.GetInherits()) > 0 && !declare[col.GetName()] {
 			continue
 		}
 		if col.GetType() == "" {
@@ -1278,6 +1570,12 @@ func metadataTableStmt(o *metadataObject, full bool) (*nodes.CreateStmt, error) 
 	stmt := &nodes.CreateStmt{
 		Relation:  &nodes.RangeVar{Schemaname: schema, Relname: t.GetName(), Relpersistence: persistence},
 		TableElts: &nodes.List{Items: items},
+	}
+	if parents := t.GetInherits(); len(parents) > 0 {
+		stmt.InhRelations = &nodes.List{}
+		for _, parent := range parents {
+			stmt.InhRelations.Items = append(stmt.InhRelations.Items, &nodes.RangeVar{Schemaname: parent.GetSchema(), Relname: parent.GetTable(), Inh: true})
+		}
 	}
 	if o.partitionKey != "" {
 		keyed, err := parseStatement[*nodes.CreateStmt]("CREATE TABLE t () PARTITION BY " + o.partitionKey)
@@ -1553,6 +1851,12 @@ func (c *Catalog) installMetadataComments(meta *metadata.DatabaseSchemaMetadata)
 				comment("COLUMN "+qualified(ct.GetName())+"."+quoteIdent(a.GetName()), a.GetComment())
 			}
 		}
+		for _, d := range s.GetDomains() {
+			comment("DOMAIN "+qualified(d.GetName()), d.GetComment())
+			for _, chk := range d.GetCheckConstraints() {
+				comment("CONSTRAINT "+quoteIdent(chk.GetName())+" ON DOMAIN "+qualified(d.GetName()), chk.GetComment())
+			}
+		}
 		for _, seq := range s.GetSequences() {
 			comment("SEQUENCE "+qualified(seq.GetName()), seq.GetComment())
 		}
@@ -1682,6 +1986,8 @@ func (c *Catalog) installStandIn(o *metadataObject) error {
 		return c.DefineEnum(&nodes.CreateEnumStmt{TypeName: metadataNameList(o.schema, o.name), Vals: &nodes.List{}})
 	case metadataComposite:
 		return c.DefineCompositeType(standInCompositeTypeStmt(o.schema, o.name, o.composite))
+	case metadataDomain:
+		return c.DefineDomain(&nodes.CreateDomainStmt{Domainname: metadataNameList(o.schema, o.name), Typname: textTypeName()})
 	case metadataFunction:
 		stmt, err := standInFunctionStmt(o.schema, o.function, o.procedure)
 		if err != nil {

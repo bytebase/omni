@@ -195,6 +195,11 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		return nil, fmt.Errorf("failed to get range types from database %q: %w", d.databaseName, err)
 	}
 
+	domains, err := getDomains(txn, extensionDepend)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get domains from database %q: %w", d.databaseName, err)
+	}
+
 	eventTriggers, err := getEventTriggers(txn, extensionDepend)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get event triggers from database %q: %w", d.databaseName, err)
@@ -244,6 +249,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			CompositeTypes:    compositeTypes[schemaName],
 			Collations:        collations[schemaName],
 			RangeTypes:        rangeTypes[schemaName],
+			Domains:           domains[schemaName],
 			SkipDump:          skipDumps[i],
 		})
 	}
@@ -304,7 +310,8 @@ func getExtensionDepend(txn *sql.Tx) (map[int]bool, error) {
 
 var listCheckQuery = `
 SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-    pg_catalog.obj_description(con.oid, 'pg_constraint')
+    pg_catalog.obj_description(con.oid, 'pg_constraint'),
+    NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
     FROM pg_catalog.pg_constraint con
         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -325,7 +332,7 @@ func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata,
 		var checkMetadata metadatapb.CheckConstraintMetadata
 		var schemaName, tableName, checkDefinition string
 		var comment sql.NullString
-		if err := rows.Scan(&schemaName, &tableName, &checkMetadata.Name, &checkDefinition, &comment); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &checkMetadata.Name, &checkDefinition, &comment, &checkMetadata.Inherited); err != nil {
 			return nil, err
 		}
 		checkMetadata.Expression = strings.TrimPrefix(checkDefinition, "CHECK ")
@@ -798,6 +805,10 @@ func getTables(
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to get policies: %w", err)
 	}
+	inheritsMap, err := getTableInherits(txn)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("failed to get table inheritance: %w", err)
+	}
 
 	tableMap := make(map[string][]*metadatapb.TableMetadata)
 	tableOidMap := make(map[int]*tableKeyWithColumns)
@@ -846,6 +857,7 @@ func getTables(
 		table.CheckConstraints = checksMap[key]
 		table.ExcludeConstraints = excludesMap[key]
 		table.Policies = policiesMap[key]
+		table.Inherits = inheritsMap[key]
 
 		tableMap[schemaName] = append(tableMap[schemaName], table)
 		tableOidMap[oid] = &tableKeyWithColumns{Schema: schemaName, Table: table.Name, Columns: table.Columns}
@@ -855,6 +867,44 @@ func getTables(
 	}
 
 	return tableMap, foreignTablesMap, tableOidMap, nil
+}
+
+// listTableInheritsQuery reads each table's INHERITS parents in the order the
+// table names them. A partition's parent is read with the partitions.
+var listTableInheritsQuery = `
+SELECT cn.nspname, c.relname, pn.nspname, p.relname
+FROM pg_catalog.pg_inherits i
+	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace` + fmt.Sprintf(`
+WHERE c.relkind = 'r' AND NOT c.relispartition
+	AND cn.nspname NOT IN (%s)
+	AND cn.nspname NOT LIKE 'pg_temp%%'
+	AND cn.nspname NOT LIKE 'pg_toast%%'
+ORDER BY cn.nspname, c.relname, i.inhseqno;`, pganalysis.SystemSchemaWhereClause)
+
+func getTableInherits(txn *sql.Tx) (map[tableKey][]*metadatapb.DependencyTable, error) {
+	rows, err := txn.Query(listTableInheritsQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	inherits := make(map[tableKey][]*metadatapb.DependencyTable)
+	for rows.Next() {
+		var schemaName, tableName string
+		parent := &metadatapb.DependencyTable{}
+		if err := rows.Scan(&schemaName, &tableName, &parent.Schema, &parent.Table); err != nil {
+			return nil, err
+		}
+		key := tableKey{Schema: schemaName, Table: tableName}
+		inherits[key] = append(inherits[key], parent)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return inherits, nil
 }
 
 var listPolicyQuery = `
@@ -1097,7 +1147,10 @@ func setTxSearchPath(txn *sql.Tx, searchPath string) error {
 // user lacking table privileges would thus get table metadata with constraints but zero
 // columns. Querying pg_catalog directly keeps column metadata complete regardless of
 // privileges. The expressions are copied verbatim from the information_schema.columns
-// view definition (minus the privilege predicate) so all produced values stay identical.
+// view definition (minus the privilege predicate) so all produced values stay identical,
+// except for a column typed by a domain: it names the domain rather than the base type,
+// its nullability and collation are its own rather than folded in from the domain, and
+// the dump writes them on top of the domain.
 func getListColumnQuery(isAtLeastPG12 bool) string {
 	// pg_attribute.attgenerated only exists on PostgreSQL >= 12. On older versions
 	// information_schema.columns.column_default has no generated-column exclusion either,
@@ -1119,18 +1172,10 @@ SELECT
 	c.relname AS table_name,
 	a.attname AS column_name,
 	CASE
-		WHEN t.typtype = 'd' THEN
-			CASE
-				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-				ELSE 'USER-DEFINED'
-			END
-		ELSE
-			CASE
-				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-				ELSE 'USER-DEFINED'
-			END
+		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+		ELSE 'USER-DEFINED'
 	END AS data_type,
 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -1142,24 +1187,25 @@ SELECT
 	%s AS column_default,
 	%s AS generation_kind,
 	%s AS generation_expression,
-	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 	co.collname AS collation_name,
 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-	COALESCE(bt.typname, t.typname) AS udt_name,
+	quote_ident(nt.nspname) AS udt_schema,
+	quote_ident(t.typname) AS udt_name,
 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 FROM pg_catalog.pg_attribute a
 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+		ON a.attcollation = co.oid
+		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 WHERE a.attnum > 0
 	AND NOT a.attisdropped
 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -1182,7 +1228,7 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 		var schemaName, tableName, nullable, generationKind string
 		var characterMaxLength, numericPrecision, numericScale, datetimeType, defaultStr, generationExpression, collation, collationSchema, udtSchema, udtName, identityGeneration, comment sql.NullString
 		var columnOptions string
-		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &datetimeType, &column.Position, &defaultStr, &generationKind, &generationExpression, &nullable, &collation, &collationSchema, &udtSchema, &udtName, &identityGeneration, &comment, &columnOptions); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &datetimeType, &column.Position, &defaultStr, &generationKind, &generationExpression, &nullable, &collation, &collationSchema, &udtSchema, &udtName, &identityGeneration, &comment, &columnOptions, &column.Inherited); err != nil {
 			return nil, err
 		}
 		options, err := decodeOptionList(columnOptions)
@@ -1866,6 +1912,91 @@ func getRangeTypes(txn *sql.Tx, isAtLeastPG14 bool, extensionDepend map[int]bool
 	}
 
 	return rangeTypes, nil
+}
+
+// listDomainQuery reads each domain with its base type as format_type names it,
+// schema-qualified outside pg_catalog, and its collation when that is not the
+// base type's.
+var listDomainQuery = `
+SELECT
+	t.oid,
+	n.nspname,
+	t.typname,
+	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+	t.typnotnull,
+	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+FROM pg_catalog.pg_type t
+	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+		ON co.oid = t.typcollation` + fmt.Sprintf(`
+WHERE t.typtype = 'd'
+	AND n.nspname NOT IN (%s)
+	AND n.nspname NOT LIKE 'pg_temp%%'
+	AND n.nspname NOT LIKE 'pg_toast%%'
+ORDER BY n.nspname, t.typname;`, pganalysis.SystemSchemaWhereClause)
+
+// listDomainCheckQuery reads the domains' check constraints. A NOT NULL is the
+// domain's typnotnull, which PostgreSQL 17 also keeps as a constraint row.
+var listDomainCheckQuery = `
+SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+FROM pg_catalog.pg_constraint con
+	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace` + fmt.Sprintf(`
+WHERE con.contype = 'c'
+	AND n.nspname NOT IN (%s)
+	AND n.nspname NOT LIKE 'pg_temp%%'
+	AND n.nspname NOT LIKE 'pg_toast%%'
+ORDER BY n.nspname, t.typname, con.conname;`, pganalysis.SystemSchemaWhereClause)
+
+func getDomains(txn *sql.Tx, extensionDepend map[int]bool) (map[string][]*metadatapb.DomainMetadata, error) {
+	checks := make(map[tableKey][]*metadatapb.CheckConstraintMetadata)
+	checkRows, err := txn.Query(listDomainCheckQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer checkRows.Close()
+	for checkRows.Next() {
+		var schemaName, domainName, definition string
+		check := &metadatapb.CheckConstraintMetadata{}
+		if err := checkRows.Scan(&schemaName, &domainName, &check.Name, &definition, &check.Comment); err != nil {
+			return nil, err
+		}
+		check.Expression = strings.TrimPrefix(definition, "CHECK ")
+		key := tableKey{Schema: schemaName, Table: domainName}
+		checks[key] = append(checks[key], check)
+	}
+	if err := checkRows.Err(); err != nil {
+		return nil, err
+	}
+
+	rows, err := txn.Query(listDomainQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	domains := make(map[string][]*metadatapb.DomainMetadata)
+	for rows.Next() {
+		var oid int
+		var schemaName string
+		var collation sql.NullString
+		domain := &metadatapb.DomainMetadata{}
+		if err := rows.Scan(&oid, &schemaName, &domain.Name, &domain.BaseType, &collation, &domain.Default, &domain.NotNull, &domain.Comment); err != nil {
+			return nil, err
+		}
+		domain.Collation = collation.String
+		domain.CheckConstraints = checks[tableKey{Schema: schemaName, Table: domain.Name}]
+		domain.SkipDump = extensionDepend[oid]
+		domains[schemaName] = append(domains[schemaName], domain)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return domains, nil
 }
 
 func getCompositeTypes(txn *sql.Tx, extensionDepend map[int]bool) (map[string][]*metadatapb.CompositeTypeMetadata, error) {

@@ -18,7 +18,7 @@ import (
 // clone of the original metadata proto, producing the post-DDL metadata.
 // The original proto is NOT modified.
 func ApplyDiffToMetadata(original *metadatapb.DatabaseSchemaMetadata, catBefore, catAfter *Catalog, diff *SchemaDiff) *metadatapb.DatabaseSchemaMetadata {
-	if (diff == nil || diff.IsEmpty()) && !hasRelationOwnerChange(catBefore, catAfter) && !hasSchemaOwnerChange(catBefore, catAfter) && !hasDatabaseOwnerChange(catBefore, catAfter) && !hasExtensionMemberChange(catBefore, catAfter) && !hasColumnManagedSequenceChange(catBefore, catAfter) {
+	if (diff == nil || diff.IsEmpty()) && !hasRelationOwnerChange(catBefore, catAfter) && !inheritedCheckLocalityChanged(catBefore, catAfter) && !hasSchemaOwnerChange(catBefore, catAfter) && !hasDatabaseOwnerChange(catBefore, catAfter) && !hasExtensionMemberChange(catBefore, catAfter) && !hasColumnManagedSequenceChange(catBefore, catAfter) {
 		return proto.CloneOf(original)
 	}
 	if diff == nil {
@@ -139,6 +139,7 @@ func ApplyDiffToMetadata(original *metadatapb.DatabaseSchemaMetadata, catBefore,
 	}
 
 	applyRangeDiffs(result, catAfter, diff.Ranges, canonicalSchema)
+	applyDomainDiffs(result, catAfter, diff.Domains, renamedSchemas, canonicalSchema)
 
 	applyCollationDiffs(result, catAfter, diff.Collations, renamedSchemas, canonicalSchema)
 
@@ -152,6 +153,7 @@ func ApplyDiffToMetadata(original *metadatapb.DatabaseSchemaMetadata, catBefore,
 	applyForeignTableDiffs(result, catBefore, catAfter, diff.ForeignTables, canonicalSchema)
 	applyCommentDiffs(result, catBefore, catAfter, diff.Comments)
 	applyRelationOwnerChanges(result, catBefore, catAfter)
+	applyInheritedCheckLocality(result, catBefore, catAfter)
 	applySchemaOwnerChanges(result, catBefore, catAfter)
 	if hasDatabaseOwnerChange(catBefore, catAfter) {
 		result.Owner = effectiveDatabaseOwner(catAfter)
@@ -861,6 +863,8 @@ func removeExtensionMembers(result *metadatapb.DatabaseSchemaMetadata, catBefore
 						sm.CompositeTypes = removeCompositeTypeByName(sm.CompositeTypes, bt.TypeName)
 					case 'r':
 						_, sm.RangeTypes = popRangeTypeByName(sm.RangeTypes, bt.TypeName)
+					case 'd':
+						sm.Domains = slices.DeleteFunc(sm.Domains, func(d *metadatapb.DomainMetadata) bool { return d.Name == bt.TypeName })
 					}
 				}
 			}
@@ -1577,6 +1581,7 @@ func modifyRelation(result *metadatapb.DatabaseSchemaMetadata, sm *metadatapb.Sc
 		applyTriggerDiffs(&tbl.Triggers, cat, rel)
 		applyRuleDiffs(&tbl.Rules, cat, rel)
 		applyPolicyDiffs(tbl, cat, rel)
+		setInheritance(tbl, cat, rel.To)
 		tbl.Unlogged = rel.To.Persistence == 'u'
 		tbl.RowLevelSecurity = rel.To.RowSecurity
 		tbl.ForceRowLevelSecurity = rel.To.ForceRowSecurity
@@ -1973,6 +1978,7 @@ func renamePartitions(result *metadatapb.DatabaseSchemaMetadata, catBefore, catA
 			tbl.ExcludeConstraints = rebuilt.ExcludeConstraints
 			tbl.Triggers = rebuilt.Triggers
 			tbl.StorageParameters = rebuilt.StorageParameters
+			tbl.Inherits = rebuilt.Inherits
 			if len(rebuilt.Rules) > 0 || (rel.From != nil && len(rel.From.Rules) > 0) {
 				tbl.Rules = rebuilt.Rules
 			}
@@ -3168,8 +3174,134 @@ func relationToTableProto(c *Catalog, rel *Relation) *metadatapb.TableMetadata {
 	for _, p := range c.policiesByRel[rel.OID] {
 		table.Policies = append(table.Policies, policyToProto(c, p))
 	}
+	setInheritance(table, c, rel)
 
 	return table
+}
+
+// inheritedCheckLocalityChanged reports whether a table that inherits now
+// holds a CHECK as its own where it only inherited it, or the reverse, which
+// Diff does not compare.
+func inheritedCheckLocalityChanged(catBefore, catAfter *Catalog) bool {
+	return len(inheritedCheckLocalityTables(catBefore, catAfter)) > 0
+}
+
+func inheritedCheckLocalityTables(catBefore, catAfter *Catalog) []*Relation {
+	if catBefore == nil || catAfter == nil {
+		return nil
+	}
+	var changed []*Relation
+	for _, rel := range catAfter.relationByOID {
+		if rel.Schema == nil || len(inheritsFrom(catAfter, rel)) == 0 {
+			continue
+		}
+		before := catBefore.GetRelation(rel.Schema.Name, rel.Name)
+		if before == nil {
+			continue
+		}
+		for _, con := range catAfter.ConstraintsOf(rel.OID) {
+			if con.Type != ConstraintCheck {
+				continue
+			}
+			if was := catBefore.checkConstraintNamed(before, con.Name); was != nil && inheritedOnlyConstraint(was) != inheritedOnlyConstraint(con) {
+				changed = append(changed, rel)
+				break
+			}
+		}
+	}
+	return changed
+}
+
+// applyInheritedCheckLocality restates the inherited flags of the tables
+// inheritedCheckLocalityChanged finds.
+func applyInheritedCheckLocality(result *metadatapb.DatabaseSchemaMetadata, catBefore, catAfter *Catalog) {
+	for _, rel := range inheritedCheckLocalityTables(catBefore, catAfter) {
+		if sm := findSchema(result, rel.Schema.Name); sm != nil {
+			if tbl := findTable(sm, rel.Name); tbl != nil {
+				setInheritance(tbl, catAfter, rel)
+			}
+		}
+	}
+}
+
+// setInheritance records the tables rel inherits from with INHERITS, and
+// marks the columns and CHECKs it has only from them, as sync reads them.
+func setInheritance(table *metadatapb.TableMetadata, c *Catalog, rel *Relation) {
+	table.Inherits = nil
+	for _, parent := range inheritsFrom(c, rel) {
+		table.Inherits = append(table.Inherits, &metadatapb.DependencyTable{Schema: parent.Schema.Name, Table: parent.Name})
+	}
+	inherits := len(table.Inherits) > 0
+	for _, col := range table.Columns {
+		idx, ok := rel.colByName[col.Name]
+		col.Inherited = inherits && ok && inheritedOnlyColumn(rel.Columns[idx])
+	}
+	inheritedChecks := make(map[string]bool)
+	for _, con := range c.ConstraintsOf(rel.OID) {
+		if con.Type == ConstraintCheck && inheritedOnlyConstraint(con) {
+			inheritedChecks[con.Name] = true
+		}
+	}
+	for _, check := range table.CheckConstraints {
+		check.Inherited = inherits && inheritedChecks[check.Name]
+	}
+}
+
+// applyDomainDiffs adds, replaces and drops the domains the diff names. A
+// replaced domain keeps the comments the diff does not state.
+func applyDomainDiffs(result *metadatapb.DatabaseSchemaMetadata, catAfter *Catalog, domains []DomainDiffEntry, renamedSchemas map[string]string, canonicalSchema func(string) string) {
+	for _, entry := range domains {
+		schemaName := canonicalSchema(entry.SchemaName)
+		if entry.Action == DiffDrop {
+			// A renamed schema's domain is the addition under the new name.
+			if newSchema := renamedSchemas[entry.SchemaName]; newSchema != "" && slices.ContainsFunc(domains, func(e DomainDiffEntry) bool {
+				return e.Action == DiffAdd && e.SchemaName == newSchema && e.Name == entry.Name
+			}) {
+				continue
+			}
+			if sm := findSchema(result, schemaName); sm != nil {
+				sm.Domains = slices.DeleteFunc(sm.Domains, func(d *metadatapb.DomainMetadata) bool { return d.Name == entry.Name })
+			}
+			continue
+		}
+		if entry.To == nil {
+			continue
+		}
+		sm := findOrCreateSchema(result, schemaName)
+		updated := domainToProto(catAfter, entry.Name, entry.To)
+		idx := slices.IndexFunc(sm.Domains, func(d *metadatapb.DomainMetadata) bool { return d.Name == entry.Name })
+		if idx < 0 {
+			sm.Domains = append(sm.Domains, updated)
+			continue
+		}
+		updated.Comment = sm.Domains[idx].Comment
+		preserveCheckConstraintComments(updated.CheckConstraints, sm.Domains[idx].CheckConstraints)
+		sm.Domains[idx] = updated
+	}
+}
+
+// domainToProto states a domain as sync reads it: its check expressions
+// parenthesized, and its collation qualified when it is not the base type's.
+func domainToProto(cat *Catalog, name string, d *DomainType) *metadatapb.DomainMetadata {
+	domain := &metadatapb.DomainMetadata{
+		Name:     name,
+		BaseType: qualifyWalkThroughAttributeType(cat, d.BaseTypeOID, cat.FormatType(d.BaseTypeOID, d.BaseTypMod)),
+		Default:  d.Default,
+		NotNull:  d.NotNull,
+	}
+	if ns := domainCollationResolvedNamespace(cat, d); ns != "" {
+		domain.Collation = quoteWalkThroughIdent(ns) + "." + quoteWalkThroughIdent(d.CollationName)
+	}
+	constraints := slices.Clone(d.Constraints)
+	slices.SortFunc(constraints, func(a, b *DomainConstraint) int { return strings.Compare(a.Name, b.Name) })
+	for _, con := range constraints {
+		expression := "(" + con.CheckExpr + ")"
+		if !con.ConValidated {
+			expression += " NOT VALID"
+		}
+		domain.CheckConstraints = append(domain.CheckConstraints, &metadatapb.CheckConstraintMetadata{Name: con.Name, Expression: expression})
+	}
+	return domain
 }
 
 func columnRenamed(from, to *Relation) bool {
@@ -3491,6 +3623,23 @@ func applyCommentDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 					}
 				}
 			}
+		case 'd':
+			schemaName, domainName, conName, ok := commentParts3(c)
+			if !ok {
+				continue
+			}
+			if sm := findSchema(result, schemaName); sm != nil {
+				for _, d := range sm.Domains {
+					if d.Name != domainName {
+						continue
+					}
+					for _, check := range d.CheckConstraints {
+						if check.Name == conName {
+							check.Comment = c.To
+						}
+					}
+				}
+			}
 		case 'i':
 			schemaName, idxName, ok := commentParts2(c)
 			if !ok {
@@ -3527,6 +3676,12 @@ func applyCommentDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 			for _, ct := range sm.CompositeTypes {
 				if ct.Name == typeName {
 					ct.Comment = c.To
+					break
+				}
+			}
+			for _, d := range sm.Domains {
+				if d.Name == typeName {
+					d.Comment = c.To
 					break
 				}
 			}

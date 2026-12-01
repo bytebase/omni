@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -353,6 +354,15 @@ type DomainType struct {
 	Constraints      []*DomainConstraint
 }
 
+// removeDomainDefaultDependencies forgets what a domain's default named: every
+// dependency of the domain but its base type and its own collation.
+func (c *Catalog) removeDomainDefaultDependencies(typeOID uint32, dt *DomainType) {
+	c.deps = slices.DeleteFunc(c.deps, func(d DepEntry) bool {
+		own := d.RefType == 't' && d.RefOID == dt.BaseTypeOID || d.RefType == 'L' && d.RefOID == dt.UserCollationOID
+		return d.ObjType == 't' && d.ObjOID == typeOID && !own
+	})
+}
+
 // DefineDomain creates a new domain type from a parsed CREATE DOMAIN statement.
 //
 // pg: src/backend/commands/typecmds.c — DefineDomain
@@ -371,8 +381,9 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		return errDuplicateObject("type", name)
 	}
 
-	// Resolve base type.
-	baseOID, baseMod, err := c.ResolveType(baseType)
+	// Resolve base type, with its modifiers encoded as the type's typmodin
+	// would encode them.
+	baseOID, baseMod, err := c.resolveTypeName(stmt.Typname)
 	if err != nil {
 		return err
 	}
@@ -562,6 +573,9 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 	if defaultRawExpr != nil {
 		if analyzed, err := c.AnalyzeDomainExpr(defaultRawExpr, baseOID, baseMod); err == nil && analyzed != nil {
 			defaultExpr = c.DeparseExpr(analyzed, nil, false)
+			// pg: src/backend/catalog/heap.c — StoreAttrDefault's counterpart
+			// for a domain, GenerateTypeDependencies, records what the default names.
+			c.recordDependencyOnExpr('t', typeOID, analyzed, DepNormal)
 		}
 	}
 
@@ -655,19 +669,25 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 	case 'T': // SET DEFAULT or DROP DEFAULT
 		if stmt.Def != nil {
 			var setDefault string
+			var analyzed AnalyzedExpr
 			if con, ok := stmt.Def.(*nodes.Constraint); ok && con.CookedExpr != "" {
 				setDefault = con.CookedExpr
 			} else {
-				analyzed, err := c.AnalyzeDomainDefaultExpr(stmt.Def)
-				if err != nil {
+				var err error
+				if analyzed, err = c.AnalyzeDomainDefaultExpr(stmt.Def); err != nil {
 					return err
 				}
 				if analyzed != nil {
 					setDefault = c.DeparseExpr(analyzed, nil, false)
 				}
 			}
+			c.removeDomainDefaultDependencies(bt.OID, dt)
+			if analyzed != nil {
+				c.recordDependencyOnExpr('t', bt.OID, analyzed, DepNormal)
+			}
 			dt.Default = setDefault
 		} else {
+			c.removeDomainDefaultDependencies(bt.OID, dt)
 			dt.Default = ""
 		}
 	case 'N': // DROP NOT NULL (pg: AlterDomainNotNull(..., false))

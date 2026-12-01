@@ -102,6 +102,19 @@ func TestDumpRestoresRangeOverRange(t *testing.T) {
 	}
 }
 
+// TestDumpRestoresChildGenerationExpression checks that a table's own
+// expression for a generated column it inherits, which PostgreSQL 17's SET
+// EXPRESSION gives it, restores instead of its parent's.
+func TestDumpRestoresChildGenerationExpression(t *testing.T) {
+	setup := "CREATE TABLE public.p (x integer, y integer GENERATED ALWAYS AS (x * 2) STORED);\n" +
+		"CREATE TABLE public.c () INHERITS (public.p);\n" +
+		"ALTER TABLE ONLY public.c ALTER COLUMN y SET EXPRESSION AS (x * 3);"
+	source, restored := restoreDump(t, testcontainer.Default, "omni_child_generation", setup)
+	if diff := restoreDiff(source, restored); diff != "" {
+		t.Errorf("the restored database differs from the source (-source +restored):\n%s", diff)
+	}
+}
+
 // TestDumpRestoresGeneratedColumnFunction checks that a STORED generated
 // column whose expression calls a user function restores: the dump must
 // create the function before the table, though the table's name sorts first.

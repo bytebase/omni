@@ -1574,3 +1574,131 @@ CREATE POLICY "p write" ON "rls"."secrets" AS RESTRICTIVE FOR INSERT TO "app", "
 	require.NoError(t, err)
 	require.Contains(t, table, policies)
 }
+
+func TestDatabaseDefinitionDeclaresConflictingInheritedColumns(t *testing.T) {
+	column := func(name, def string, inherited bool) *metadatapb.ColumnMetadata {
+		return &metadatapb.ColumnMetadata{Name: name, Type: "integer", Nullable: true, Default: def, Inherited: inherited}
+	}
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "c", Inherits: []*metadatapb.DependencyTable{{Schema: "public", Table: "p"}, {Schema: "public", Table: "q"}},
+				Columns: []*metadatapb.ColumnMetadata{column("x", "1", true), column("y", "", true)}},
+			{Name: "p", Columns: []*metadatapb.ColumnMetadata{column("x", "1", false), column("y", "", false)}},
+			{Name: "q", Columns: []*metadatapb.ColumnMetadata{column("x", "2", false)}},
+		},
+	}}}, DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, got, "CREATE TABLE \"public\".\"c\" (\n    \"x\" integer DEFAULT 1\n) INHERITS (\"public\".\"p\", \"public\".\"q\")")
+}
+
+func TestDatabaseDefinitionInheritedGenerationAndDomainTypeDefaults(t *testing.T) {
+	gen := func(expr string) *metadatapb.GenerationMetadata {
+		return &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_STORED, Expression: expr}
+	}
+	meta := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name:           "public",
+		CompositeTypes: []*metadatapb.CompositeTypeMetadata{{Name: "holder", Attributes: []*metadatapb.CompositeTypeAttribute{{Name: "x", Type: "public.z"}}}},
+		RangeTypes:     []*metadatapb.RangeTypeMetadata{{Name: "r", Subtype: "public.z", MultirangeName: "public.rm"}},
+		Domains: []*metadatapb.DomainMetadata{
+			{Name: "a", BaseType: "integer", Default: "(1)::public.z"},
+			{Name: "f", BaseType: "text", Default: "('(1)'::public.holder)::text"},
+			{Name: "g", BaseType: "text", Default: "('{}'::public.rm)::text"},
+			{Name: "h", BaseType: "regclass", Default: "'public.s'::regclass"},
+			{Name: "b", BaseType: "text", Default: "((ROW(1))::public.p)::text"},
+			{Name: "z", BaseType: "integer"},
+		},
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "c", Inherits: []*metadatapb.DependencyTable{{Schema: "public", Table: "p"}}, Columns: []*metadatapb.ColumnMetadata{
+				{Name: "x", Type: "integer", Nullable: true, Inherited: true},
+				{Name: "y", Type: "integer", Nullable: true, Inherited: true, Generation: gen("(x * 3)")},
+			}},
+			{Name: "p", Columns: []*metadatapb.ColumnMetadata{
+				{Name: "x", Type: "integer", Nullable: true},
+				{Name: "y", Type: "integer", Nullable: true, Generation: gen("(x * 2)")},
+			}},
+		},
+	}}}
+	got, err := DatabaseDefinition(meta, DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, got, `ALTER TABLE ONLY "public"."c" ALTER COLUMN "y" SET EXPRESSION AS ((x * 3));`)
+	require.Contains(t, got, `CREATE DOMAIN "public"."a" AS integer;`)
+	require.Contains(t, got, `ALTER DOMAIN "public"."a" SET DEFAULT (1)::public.z;`)
+	require.Contains(t, got, `ALTER DOMAIN "public"."f" SET DEFAULT ('(1)'::public.holder)::text;`)
+	require.Contains(t, got, `ALTER DOMAIN "public"."g" SET DEFAULT ('{}'::public.rm)::text;`)
+	require.Contains(t, got, `ALTER DOMAIN "public"."h" SET DEFAULT 'public.s'::regclass;`)
+	require.Contains(t, got, `ALTER DOMAIN "public"."b" SET DEFAULT ((ROW(1))::public.p)::text;`)
+}
+
+func TestDatabaseDefinitionDefersCommentsOfValidatedInheritedChecks(t *testing.T) {
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "c", Inherits: []*metadatapb.DependencyTable{{Schema: "public", Table: "p"}},
+				Columns:          []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true, Inherited: true}},
+				CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "positive", Expression: "(x > 0)", Inherited: true, Comment: "mine"}}},
+			{Name: "p", Columns: []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true}},
+				CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "positive", Expression: "(x > 0) NOT VALID"}}},
+		},
+	}}}, DefinitionOptions{})
+	require.NoError(t, err)
+	add := strings.Index(got, `ALTER TABLE "public"."p" ADD CONSTRAINT "positive"`)
+	validate := strings.Index(got, `ALTER TABLE "public"."c" VALIDATE CONSTRAINT "positive"`)
+	comment := strings.Index(got, `COMMENT ON CONSTRAINT "positive" ON "public"."c"`)
+	require.True(t, add >= 0 && add < validate && validate < comment, got)
+}
+
+func TestDatabaseDefinitionRowTypeArrayDomainsAndConflictingGeneration(t *testing.T) {
+	gen := func(expr string) *metadatapb.GenerationMetadata {
+		return &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_STORED, Expression: expr}
+	}
+	parent := func(name, expr string) *metadatapb.TableMetadata {
+		return &metadatapb.TableMetadata{Name: name, Columns: []*metadatapb.ColumnMetadata{
+			{Name: "x", Type: "integer", Nullable: true}, {Name: "y", Type: "integer", Nullable: true, Generation: gen(expr)},
+		}}
+	}
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name:    "public",
+		Domains: []*metadatapb.DomainMetadata{{Name: "a", BaseType: "public.z[]", Default: "(ARRAY[ROW(1)])::public.z[]"}, {Name: "e", BaseType: "text", Default: "((ROW(1))::public.a)::text"}},
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "c", Inherits: []*metadatapb.DependencyTable{{Schema: "public", Table: "p"}, {Schema: "public", Table: "q"}}, Columns: []*metadatapb.ColumnMetadata{
+				{Name: "x", Type: "integer", Nullable: true, Inherited: true},
+				{Name: "y", Type: "integer", Nullable: true, Inherited: true, Generation: gen("(x * 2)")},
+			}},
+			parent("p", "(x * 2)"),
+			parent("q", "(x * 3)"),
+			{Name: "z", Columns: []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true}}},
+		},
+	}}}, DefinitionOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(got, `CREATE TABLE "public"."z"`), strings.Index(got, `CREATE DOMAIN "public"."a"`))
+	require.Contains(t, got, `ALTER DOMAIN "public"."e" SET DEFAULT ((ROW(1))::public.a)::text;`)
+	require.Contains(t, got, `ALTER DOMAIN "public"."a" SET DEFAULT (ARRAY[ROW(1)])::public.z[];`)
+	require.Contains(t, got, "CREATE TABLE \"public\".\"c\" (\n    \"y\" integer GENERATED ALWAYS AS ((x * 2)) STORED\n) INHERITS")
+}
+
+func TestSchemaDefinitionOrdersRowTypeDomains(t *testing.T) {
+	schema := &metadatapb.SchemaMetadata{
+		Name:    "public",
+		Domains: []*metadatapb.DomainMetadata{{Name: "a", BaseType: "public.z"}, {Name: "Q", BaseType: "public.z"}, {Name: "dotted", BaseType: `public."z.t"`}},
+		Functions: []*metadatapb.FunctionMetadata{{Name: "f", Signature: "f(v public.a)",
+			Definition: "CREATE FUNCTION public.f(v public.a) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$"}},
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "b", Columns: []*metadatapb.ColumnMetadata{{Name: "v", Type: "public.a", Nullable: true}, {Name: "w", Type: `public."Q"`, Nullable: true}}},
+			{Name: "z", Columns: []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true}}},
+			{Name: "z.t", Columns: []*metadatapb.ColumnMetadata{{Name: "x", Type: "integer", Nullable: true}}},
+		},
+	}
+	for _, got := range func() []string {
+		single, err := SchemaDefinition(schema)
+		require.NoError(t, err)
+		whole, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{schema}}, DefinitionOptions{})
+		require.NoError(t, err)
+		return []string{single, whole}
+	}() {
+		z, a, b := strings.Index(got, `CREATE TABLE "public"."z"`), strings.Index(got, `CREATE DOMAIN "public"."a"`), strings.Index(got, `CREATE TABLE "public"."b"`)
+		f, q := strings.Index(got, "FUNCTION public.f"), strings.Index(got, `CREATE DOMAIN "public"."Q"`)
+		require.True(t, z >= 0 && z < a && a < b && a < f && q < b, got)
+		require.Less(t, strings.Index(got, `CREATE TABLE "public"."z.t"`), strings.Index(got, `CREATE DOMAIN "public"."dotted"`), got)
+	}
+}

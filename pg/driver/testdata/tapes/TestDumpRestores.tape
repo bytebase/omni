@@ -37,6 +37,11 @@
 | CREATE TYPE app.empty_type AS ();
 | CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 | CREATE DOMAIN app.email AS citext CHECK (VALUE ~ '@');
+| CREATE DOMAIN app.code AS varchar(10) COLLATE "C" DEFAULT 'x' CHECK (VALUE <> '');
+| ALTER DOMAIN app.code ADD CONSTRAINT code_short CHECK (length(VALUE) < 8) NOT VALID;
+| COMMENT ON DOMAIN app.code IS 'short code';
+| COMMENT ON CONSTRAINT code_short ON DOMAIN app.code IS 'not yet checked';
+| CREATE DOMAIN app.small_positive AS app.positive_int CHECK (VALUE < 100);
 | CREATE TYPE app.float_range AS RANGE (subtype = float8);
 | CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 |
@@ -169,6 +174,29 @@
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
 | CREATE TABLE app.dog (breed text) INHERITS (app.animal);
+| CREATE TABLE app.pet (owner text NOT NULL DEFAULT 'nobody', code app.code);
+| CREATE TABLE app.cub (age app.small_positive, owner text) INHERITS (app.dog, app.pet);
+| ALTER TABLE app.cub ALTER COLUMN breed SET DEFAULT 'mixed';
+| ALTER TABLE app.cub ALTER COLUMN breed SET NOT NULL;
+| ALTER TABLE ONLY app.cub ALTER COLUMN owner DROP DEFAULT;
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK (name <> '') NOT VALID;
+| COMMENT ON CONSTRAINT animal_named ON app.animal IS 'named';
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+| CREATE DOMAIN app.dog_row AS app.dog;
+| CREATE TABLE app.adopted (d app.dog_row);
+| CREATE TYPE app.adoption AS (pet app.dog_row);
+| CREATE TABLE app.gen_parent (x int, y int GENERATED ALWAYS AS (x * 2) STORED);
+| CREATE TABLE app.gen_child () INHERITS (app.gen_parent);
+| ALTER TABLE ONLY app.gen_child ALTER COLUMN y SET NOT NULL;
+|
+| -- A domain whose default and check name a sequence and a function.
+| CREATE FUNCTION app.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+| CREATE SEQUENCE app.raffle_seq INCREMENT BY 2;
+| CREATE DOMAIN app.raffle AS bigint DEFAULT nextval('app.raffle_seq') CONSTRAINT raffle_even CHECK (app.is_even(VALUE));
+| COMMENT ON CONSTRAINT raffle_even ON DOMAIN app.raffle IS 'even';
+| CREATE TABLE app.raffled (t app.raffle);
+| CREATE DOMAIN app."Mixed Domain" AS text;
+| CREATE TABLE app.mixed_typed (v app."Mixed Domain", m app.mood);
 |
 | -- Partitions: range with a list subpartition, hash, list with a default,
 | -- indexes on the parent that each partition inherits.
@@ -246,6 +274,7 @@
 | CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
 | CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
 |     SERVER loopback OPTIONS (schema_name 'public', table_name 'orders');
+| CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
 | -- column after a dropped one, a view of a relation it reads no column of, a
@@ -1431,18 +1460,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -1454,24 +1475,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -1495,11 +1517,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -1530,6 +1553,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -1560,6 +1584,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1590,6 +1615,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1620,6 +1646,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1650,6 +1677,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1680,6 +1708,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -1710,6 +1770,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1740,6 +1801,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1770,6 +1832,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1800,6 +1863,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1830,6 +1894,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1860,6 +1925,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1890,6 +1956,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1920,6 +1987,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1950,6 +2018,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1980,6 +2049,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -2011,6 +2268,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2042,6 +2300,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2065,14 +2324,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2105,6 +2365,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2137,6 +2398,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2168,6 +2430,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2198,6 +2461,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2229,6 +2493,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2259,6 +2524,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2289,6 +2555,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2320,6 +2587,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2346,11 +2614,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2381,6 +2650,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2411,6 +2681,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2441,6 +2712,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2472,6 +2744,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2499,11 +2772,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2535,6 +2809,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2565,6 +2840,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2596,6 +2872,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2622,11 +2899,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2652,11 +2930,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2687,6 +2966,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2717,6 +2997,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2747,6 +3028,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2777,6 +3059,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2807,6 +3090,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2837,6 +3121,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2868,6 +3153,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2899,6 +3185,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2930,6 +3217,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2961,6 +3249,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2991,6 +3280,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3022,6 +3312,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3052,6 +3343,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3082,6 +3374,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3113,6 +3406,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3143,6 +3437,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -3173,6 +3468,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -3203,6 +3499,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -3233,6 +3656,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3265,6 +3689,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3290,11 +3715,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3325,6 +3751,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3355,6 +3782,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3385,6 +3813,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3415,6 +3844,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3445,6 +3875,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3475,6 +3906,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3505,6 +3937,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3535,6 +3968,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3565,6 +3999,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3595,6 +4030,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3625,6 +4061,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3655,6 +4092,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3685,6 +4123,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3715,6 +4154,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3745,6 +4185,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3775,6 +4216,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3805,6 +4247,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3835,6 +4278,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3865,6 +4309,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3895,6 +4340,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -3925,6 +4433,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3955,6 +4464,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3985,6 +4495,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4015,6 +4526,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4045,6 +4557,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4075,6 +4588,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4105,6 +4619,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4135,6 +4650,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4165,6 +4681,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4190,12 +4707,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4227,6 +4745,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4257,6 +4776,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4287,6 +4807,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4312,11 +4833,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4347,6 +4869,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -4377,6 +4994,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4407,6 +5025,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4437,6 +5056,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4467,6 +5087,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4498,6 +5119,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4528,6 +5150,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4558,6 +5181,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4588,6 +5212,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4618,6 +5243,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4648,6 +5274,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4678,6 +5305,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4708,6 +5336,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4739,6 +5368,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4765,11 +5395,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4800,6 +5431,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4831,6 +5463,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -4861,6 +5494,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -4891,6 +5525,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -4921,6 +5649,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -4946,11 +5675,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -4981,6 +5711,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -5012,6 +5743,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -5042,6 +5774,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -5073,6 +5806,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -5103,6 +5837,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -5133,6 +5868,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -6015,7 +6751,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -6029,6 +6766,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -6039,6 +6777,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -6049,6 +6800,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -6059,6 +6833,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -6070,6 +6845,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -6080,6 +6856,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -6091,6 +6879,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -6101,6 +6890,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -6111,6 +6901,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -6121,6 +6912,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -6132,6 +6924,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -6142,6 +6935,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -6274,6 +7090,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores
@@ -6296,10 +7121,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294967805
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967805
+: int64 4294967806
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -6383,6 +7216,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -6416,7 +7303,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967806
+: int64 4294967807
 : string
 | Mixed Case
 : string
@@ -6433,7 +7320,7 @@
 : string
 | []
 < row
-: int64 4294967807
+: int64 4294967808
 : string
 | app
 : string
@@ -6450,7 +7337,24 @@
 : string
 | []
 < row
-: int64 4294967808
+: int64 4294967809
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967810
 : string
 | app
 : string
@@ -6467,7 +7371,7 @@
 : string
 | []
 < row
-: int64 4294967809
+: int64 4294967811
 : string
 | app
 : string
@@ -6484,7 +7388,7 @@
 : string
 | []
 < row
-: int64 4294967810
+: int64 4294967812
 : string
 | app
 : string
@@ -6501,7 +7405,7 @@
 : string
 | []
 < row
-: int64 4294967811
+: int64 4294967813
 : string
 | app
 : string
@@ -6518,7 +7422,24 @@
 : string
 | []
 < row
-: int64 4294967812
+: int64 4294967814
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967815
 : string
 | app
 : string
@@ -6536,7 +7457,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967813
+: int64 4294967816
 : string
 | app
 : string
@@ -6553,62 +7474,11 @@
 : string
 | []
 < row
-: int64 4294967814
-: string
-| app
-: string
-| measurement
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967815
-: string
-| app
-: string
-| multi_bound
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967816
-: string
-| app
-: string
-| orders
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967817
 : string
 | app
 : string
-| ref_source
+| gen_child
 : int64 0
 : int64 0
 : int64 0
@@ -6625,6 +7495,142 @@
 : string
 | app
 : string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967819
+: string
+| app
+: string
+| measurement
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967820
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967821
+: string
+| app
+: string
+| multi_bound
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967822
+: string
+| app
+: string
+| orders
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967823
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967824
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967825
+: string
+| app
+: string
+| ref_source
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967826
+: string
+| app
+: string
 | ref_target
 : int64 0
 : int64 8192
@@ -6638,7 +7644,7 @@
 : string
 | []
 < row
-: int64 4294967819
+: int64 4294967827
 : string
 | app
 : string
@@ -6655,7 +7661,7 @@
 : string
 | []
 < row
-: int64 4294967820
+: int64 4294967828
 : string
 | app
 : string
@@ -6672,7 +7678,7 @@
 : string
 | []
 < row
-: int64 4294967821
+: int64 4294967829
 : string
 | app
 : string
@@ -6689,7 +7695,7 @@
 : string
 | []
 < row
-: int64 4294967822
+: int64 4294967830
 : string
 | audit
 : string
@@ -6706,7 +7712,7 @@
 : string
 | []
 < row
-: int64 4294967823
+: int64 4294967831
 : string
 | public
 : string
@@ -6723,7 +7729,7 @@
 : string
 | []
 < row
-: int64 4294967824
+: int64 4294967832
 : string
 | public
 : string
@@ -6998,7 +8004,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967825
+: int64 4294967833
 : string
 | app
 : string
@@ -7011,7 +8017,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967826
+: int64 4294967834
 : string
 | app
 : string
@@ -7027,7 +8033,7 @@
 | happy ones
 : null
 < row
-: int64 4294967827
+: int64 4294967835
 : string
 | app
 : string
@@ -7041,7 +8047,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967828
+: int64 4294967836
 : string
 | app
 : string
@@ -7052,7 +8058,7 @@
 : null
 : null
 < row
-: int64 4294967829
+: int64 4294967837
 : string
 | app
 : string
@@ -7063,7 +8069,7 @@
 : null
 : null
 < row
-: int64 4294967830
+: int64 4294967838
 : string
 | public
 : string
@@ -7334,7 +8340,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967831
+: int64 4294967839
 : string
 | app
 : string
@@ -7870,40 +8876,40 @@
 : int64 4294967742
 : int64 0
 < row
-: int64 4294967832
+: int64 4294967840
 : int64 0
 < row
-: int64 4294967832
+: int64 4294967840
 : int64 0
 < row
-: int64 4294967833
+: int64 4294967841
 : int64 0
 < row
-: int64 4294967833
+: int64 4294967841
 : int64 0
 < row
-: int64 4294967834
+: int64 4294967842
 : int64 0
 < row
-: int64 4294967834
+: int64 4294967842
 : int64 0
 < row
-: int64 4294967835
+: int64 4294967843
 : int64 0
 < row
-: int64 4294967835
+: int64 4294967843
 : int64 0
 < row
-: int64 4294967835
+: int64 4294967843
 : int64 0
 < row
-: int64 4294967836
+: int64 4294967844
 : int64 0
 < row
-: int64 4294967836
+: int64 4294967844
 : int64 0
 < row
-: int64 4294967836
+: int64 4294967844
 : int64 0
 < row
 : int64 4294967769
@@ -7954,7 +8960,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967837
+: int64 4294967845
 : string
 | app
 : string
@@ -7971,7 +8977,7 @@
 : string
 | adds integers
 < row
-: int64 4294967838
+: int64 4294967846
 : string
 | app
 : string
@@ -7987,7 +8993,7 @@
 |
 : null
 < row
-: int64 4294967839
+: int64 4294967847
 : string
 | app
 : string
@@ -8003,7 +9009,23 @@
 |
 : null
 < row
-: int64 4294967840
+: int64 4294967848
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294967849
 : string
 | app
 : string
@@ -8020,7 +9042,7 @@
 |
 : null
 < row
-: int64 4294967841
+: int64 4294967850
 : string
 | app
 : string
@@ -8039,7 +9061,7 @@
 |
 : null
 < row
-: int64 4294967842
+: int64 4294967851
 : string
 | app
 : string
@@ -8057,7 +9079,7 @@
 |
 : null
 < row
-: int64 4294967843
+: int64 4294967852
 : string
 | app
 : string
@@ -8077,7 +9099,7 @@
 |
 : null
 < row
-: int64 4294967844
+: int64 4294967853
 : string
 | audit
 : string
@@ -13331,36 +14353,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967845
-: int64 4294967812
+: int64 4294967854
+: int64 4294967815
 : int64 31
 < row
-: int64 4294967846
-: int64 4294967812
+: int64 4294967855
+: int64 4294967815
 : int64 1
 < row
-: int64 4294967847
-: int64 4294967812
+: int64 4294967856
+: int64 4294967815
 : int64 2
 < row
-: int64 4294967848
-: int64 4294967816
-: int64 1
-< row
-: int64 4294967849
-: int64 4294967823
-: int64 1
-< row
-: int64 4294967850
+: int64 4294967857
 : int64 4294967822
+: int64 1
+< row
+: int64 4294967858
+: int64 4294967831
+: int64 1
+< row
+: int64 4294967859
+: int64 4294967830
 : int64 2
 < row
-: int64 4294967851
-: int64 4294967819
+: int64 4294967860
+: int64 4294967827
 : int64 2
 < row
-: int64 4294967852
-: int64 4294967821
+: int64 4294967861
+: int64 4294967829
 : int64 1
 > query
 |
@@ -13400,7 +14422,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967853
+: int64 4294967862
 : string
 | app
 : string
@@ -13418,7 +14440,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967847
+: int64 4294967856
 : string
 | app
 : string
@@ -13435,7 +14457,7 @@
 : null
 : bool false
 < row
-: int64 4294967846
+: int64 4294967855
 : string
 | app
 : string
@@ -13452,7 +14474,7 @@
 : null
 : bool false
 < row
-: int64 4294967848
+: int64 4294967857
 : string
 | app
 : string
@@ -13469,7 +14491,7 @@
 : null
 : bool false
 < row
-: int64 4294967845
+: int64 4294967854
 : string
 | app
 : string
@@ -13486,7 +14508,24 @@
 : null
 : bool false
 < row
-: int64 4294967851
+: int64 4294967863
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967860
 : string
 | app
 : string
@@ -13503,7 +14542,7 @@
 : null
 : bool false
 < row
-: int64 4294967852
+: int64 4294967861
 : string
 | app
 : string
@@ -13520,7 +14559,7 @@
 : null
 : bool false
 < row
-: int64 4294967854
+: int64 4294967864
 : string
 | audit
 : string
@@ -13537,7 +14576,7 @@
 : null
 : bool false
 < row
-: int64 4294967850
+: int64 4294967859
 : string
 | audit
 : string
@@ -13554,7 +14593,7 @@
 : null
 : bool true
 < row
-: int64 4294967849
+: int64 4294967858
 : string
 | public
 : string
@@ -13651,7 +14690,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967855
+: int64 4294967865
 : string
 | app
 : string
@@ -13661,7 +14700,7 @@
 : string
 | how it feels
 < row
-: int64 4294967855
+: int64 4294967865
 : string
 | app
 : string
@@ -13671,7 +14710,7 @@
 : string
 | how it feels
 < row
-: int64 4294967855
+: int64 4294967865
 : string
 | app
 : string
@@ -13681,7 +14720,7 @@
 : string
 | how it feels
 < row
-: int64 4294967856
+: int64 4294967866
 : string
 | public
 : string
@@ -13733,8 +14772,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967857
-: int64 4294967858
+: int64 4294967867
+: int64 4294967868
 : string
 | app
 : string
@@ -13750,8 +14789,8 @@
 : string
 | street line
 < row
-: int64 4294967857
-: int64 4294967858
+: int64 4294967867
+: int64 4294967868
 : string
 | app
 : string
@@ -13765,8 +14804,8 @@
 : null
 : null
 < row
-: int64 4294967857
-: int64 4294967858
+: int64 4294967867
+: int64 4294967868
 : string
 | app
 : string
@@ -13780,8 +14819,8 @@
 : null
 : null
 < row
-: int64 4294967859
-: int64 4294967860
+: int64 4294967869
+: int64 4294967870
 : string
 | app
 : string
@@ -13794,8 +14833,8 @@
 : null
 : null
 < row
-: int64 4294967859
-: int64 4294967860
+: int64 4294967869
+: int64 4294967870
 : string
 | app
 : string
@@ -13808,8 +14847,22 @@
 : null
 : null
 < row
-: int64 4294967861
-: int64 4294967862
+: int64 4294967871
+: int64 4294967872
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294967873
+: int64 4294967874
 : string
 | app
 : string
@@ -13852,7 +14905,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967863
+: int64 4294967875
 : string
 | app
 : string
@@ -13904,7 +14957,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967864
+: int64 4294967876
 : string
 | app
 : string
@@ -13918,6 +14971,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294967877
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967878
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294967879
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967880
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967881
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294967882
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294967883
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -13943,7 +15210,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967865
+: int64 4294967884
 : string
 | corpus_ddl
 : string
@@ -13959,7 +15226,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967866
+: int64 4294967885
 : string
 | corpus_drop
 : string
@@ -14111,6 +15378,22 @@
 |     multirange_type_name = app.float_multirange
 | );
 |
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+|
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE pg_catalog."C" DEFAULT 'x'::character varying
+|     CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+|
+| CREATE DOMAIN "app"."email" AS public.citext
+|     CONSTRAINT "email_check" CHECK (VALUE OPERATOR(public.~) '@'::public.citext);
+|
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL
+|     CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+|
+| CREATE DOMAIN "app"."raffle" AS bigint;
+|
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int
+|     CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+|
 | CREATE SEQUENCE "app"."counter"
 |     AS integer
 | 	START WITH 10
@@ -14135,6 +15418,15 @@
 |     AS bigint
 | 	START WITH 1
 | 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "app"."raffle_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 2
 | 	MINVALUE 1
 | 	MAXVALUE 9223372036854775807
 | 	CACHE 1
@@ -14277,7 +15569,7 @@
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
 |     "alt_id" integer NOT NULL,
-|     "email" public.citext NOT NULL,
+|     "email" app.email NOT NULL,
 |     "name" text COLLATE "C" DEFAULT 'anon'::text NOT NULL,
 |     "nick" text COLLATE "app"."ci",
 |     "mood" app.mood DEFAULT 'happy'::app.mood,
@@ -14367,14 +15659,19 @@
 | AS $function$SELECT count(*) FROM app.customer$function$
 | ;
 |
-| CREATE TABLE "app"."dog" (
-|     "name" text,
-|     "legs" integer,
-|     "breed" text,
-|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0)
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
 | );
 |
-| ALTER TABLE "app"."dog" OWNER TO "postgres";
+| ALTER TABLE "app"."gen_parent" OWNER TO "postgres";
+|
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+| ;
 |
 | CREATE OR REPLACE FUNCTION app.items_named(p text)
 |  RETURNS SETOF text
@@ -14476,6 +15773,13 @@
 |
 | ALTER INDEX "app"."measurement_key" ATTACH PARTITION "app"."measurement_2026_city_id_logdate_region_idx";
 |
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+|
+| ALTER TABLE "app"."mixed_typed" OWNER TO "postgres";
+|
 | CREATE TABLE "app"."multi_bound" (
 |     "a" integer NOT NULL,
 |     "b" integer NOT NULL
@@ -14521,6 +15825,19 @@
 | ALTER TABLE "app"."orders" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "app"."orders" ADD CONSTRAINT "orders_pkey" PRIMARY KEY (id, placed_on);
+|
+| CREATE TABLE "app"."pet" (
+|     "owner" text DEFAULT 'nobody'::text NOT NULL,
+|     "code" app.code
+| );
+|
+| ALTER TABLE "app"."pet" OWNER TO "postgres";
+|
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+|
+| ALTER TABLE "app"."raffled" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."ref_source" (
 |     "x" integer,
@@ -14642,10 +15959,24 @@
 |
 | ALTER TABLE "public"."z_source" OWNER TO "postgres";
 |
+| CREATE FOREIGN TABLE "audit"."remote_animal" (
+|     "name" text,
+|     "legs" integer,
+|     "tag" text,
+|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0),
+|     CONSTRAINT "animal_named" CHECK (name <> ''::text)
+| ) SERVER "loopback";
+|
 | CREATE FOREIGN TABLE "audit"."remote_orders" (
 |     "id" integer NOT NULL,
 |     "note" character varying(30)
 | ) SERVER "loopback" OPTIONS (schema_name 'public', table_name 'orders');
+|
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+|
+| ALTER TABLE "app"."dog" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."customer_names" AS 
 |  SELECT id,
@@ -14656,6 +15987,13 @@
 | CREATE VIEW "app"."owner's view" AS 
 |  SELECT id
 |    FROM app.customer;
+|
+| CREATE TABLE "app"."gen_child" (
+| ) INHERITS ("app"."gen_parent");
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
+|
+| ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."happy_customer" AS 
 |  SELECT c.id,
@@ -14693,9 +16031,50 @@
 |  SELECT count(*) AS n
 |    FROM public.z_source;
 |
+| CREATE TABLE "app"."cub" (
+|     "owner" text DEFAULT NULL NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
+|
+| ALTER TABLE "app"."cub" OWNER TO "postgres";
+|
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+|
 | CREATE VIEW "app"."view_on_view" AS 
 |  SELECT name
 |    FROM app.happy_customer;
+|
+| CREATE TYPE "app"."adoption" AS (
+|     "pet" app.dog_row
+| );
+|
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+|
+| ALTER TABLE "app"."adopted" OWNER TO "postgres";
+|
+| ALTER TABLE "app"."animal" ADD CONSTRAINT "animal_named" CHECK (name <> ''::text) NOT VALID;
+|
+| ALTER TABLE "app"."dog" VALIDATE CONSTRAINT "animal_named";
+|
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+|
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+|
+| COMMENT ON DOMAIN "app"."code" IS 'short code';
+|
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+|
+| ALTER DOMAIN "app"."raffle" SET DEFAULT nextval('app.raffle_seq'::regclass);
+|
+| ALTER DOMAIN "app"."raffle" ADD CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+|
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
 |
 | CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch();
 |
@@ -14848,44 +16227,6 @@
 < row
 : int64 13671
 < row
-: int64 4294967867
-< row
-: int64 4294967868
-< row
-: int64 4294967869
-< row
-: int64 4294967870
-< row
-: int64 4294967871
-< row
-: int64 4294967872
-< row
-: int64 4294967873
-< row
-: int64 4294967874
-< row
-: int64 4294967875
-< row
-: int64 4294967876
-< row
-: int64 4294967877
-< row
-: int64 4294967878
-< row
-: int64 4294967879
-< row
-: int64 4294967880
-< row
-: int64 4294967881
-< row
-: int64 4294967882
-< row
-: int64 4294967883
-< row
-: int64 4294967884
-< row
-: int64 4294967885
-< row
 : int64 4294967886
 < row
 : int64 4294967887
@@ -15849,6 +17190,44 @@
 : int64 4294968366
 < row
 : int64 4294968367
+< row
+: int64 4294968368
+< row
+: int64 4294968369
+< row
+: int64 4294968370
+< row
+: int64 4294968371
+< row
+: int64 4294968372
+< row
+: int64 4294968373
+< row
+: int64 4294968374
+< row
+: int64 4294968375
+< row
+: int64 4294968376
+< row
+: int64 4294968377
+< row
+: int64 4294968378
+< row
+: int64 4294968379
+< row
+: int64 4294968380
+< row
+: int64 4294968381
+< row
+: int64 4294968382
+< row
+: int64 4294968383
+< row
+: int64 4294968384
+< row
+: int64 4294968385
+< row
+: int64 4294968386
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -15865,14 +17244,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968368
+: int64 4294968387
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294968369
+: int64 4294968388
 : string
 | app
 : string
@@ -15880,7 +17259,7 @@
 : string
 | the application
 < row
-: int64 4294968370
+: int64 4294968389
 : string
 | audit
 : string
@@ -15895,7 +17274,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968371
+: int64 4294968390
 : string
 | trgm
 : string
@@ -15908,18 +17287,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -15931,24 +17302,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -15972,11 +17344,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -16007,6 +17380,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -16037,6 +17411,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16067,6 +17442,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16097,6 +17473,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16127,6 +17504,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16157,6 +17535,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -16187,6 +17597,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16217,6 +17628,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16247,6 +17659,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16277,6 +17690,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16307,6 +17721,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16337,6 +17752,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16367,6 +17783,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16397,6 +17814,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16427,6 +17845,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16457,6 +17876,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -16488,6 +18095,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16519,6 +18127,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16542,14 +18151,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16582,6 +18192,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16614,6 +18225,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16645,6 +18257,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16675,6 +18288,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16706,6 +18320,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16736,6 +18351,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16766,6 +18382,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16797,6 +18414,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16823,11 +18441,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16858,6 +18477,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16888,6 +18508,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16918,6 +18539,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16949,6 +18571,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -16976,11 +18599,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17012,6 +18636,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17042,6 +18667,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17073,6 +18699,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17099,11 +18726,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17129,11 +18757,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17164,6 +18793,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17194,6 +18824,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17224,6 +18855,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17254,6 +18886,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17284,6 +18917,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17314,6 +18948,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17345,6 +18980,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17376,6 +19012,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17407,6 +19044,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17438,6 +19076,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17468,6 +19107,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17499,6 +19139,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17529,6 +19170,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17559,6 +19201,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17590,6 +19233,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17620,6 +19264,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -17650,6 +19295,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -17680,6 +19326,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -17710,6 +19483,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17742,6 +19516,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17767,11 +19542,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17802,6 +19578,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17832,6 +19609,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17862,6 +19640,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17892,6 +19671,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17922,6 +19702,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17952,6 +19733,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -17982,6 +19764,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18012,6 +19795,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18042,6 +19826,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18072,6 +19857,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18102,6 +19888,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18132,6 +19919,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18162,6 +19950,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18192,6 +19981,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18222,6 +20012,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18252,6 +20043,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18282,6 +20074,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18312,6 +20105,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18342,6 +20136,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18372,6 +20167,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -18402,6 +20260,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18432,6 +20291,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18462,6 +20322,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18492,6 +20353,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18522,6 +20384,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18552,6 +20415,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18582,6 +20446,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18612,6 +20477,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18642,6 +20508,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18667,12 +20534,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18704,6 +20572,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18734,6 +20603,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18764,6 +20634,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18789,11 +20660,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18824,6 +20696,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -18854,6 +20821,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18884,6 +20852,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18914,6 +20883,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18944,6 +20914,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -18975,6 +20946,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19005,6 +20977,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19035,6 +21008,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19065,6 +21039,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19095,6 +21070,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19125,6 +21101,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19155,6 +21132,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19185,6 +21163,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19216,6 +21195,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19242,11 +21222,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19277,6 +21258,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -19308,6 +21290,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -19338,6 +21321,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -19368,6 +21352,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -19398,6 +21476,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -19423,11 +21502,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -19458,6 +21538,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -19489,6 +21570,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -19519,6 +21601,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -19550,6 +21633,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -19580,6 +21664,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -19610,6 +21695,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -20456,7 +22542,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968372
+: int64 4294968391
 : string
 | app
 : string
@@ -20468,7 +22554,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294968373
+: int64 4294968392
 : string
 | app
 : string
@@ -20479,7 +22565,7 @@
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
 : null
 < row
-: int64 4294968374
+: int64 4294968393
 : string
 | app
 : string
@@ -20492,7 +22578,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -20506,6 +22593,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -20516,6 +22604,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -20526,6 +22627,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -20536,6 +22660,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -20547,6 +22672,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -20557,6 +22683,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -20568,6 +22706,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -20578,6 +22717,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -20588,6 +22728,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -20598,6 +22739,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -20609,6 +22751,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -20619,6 +22762,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -20751,6 +22917,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores_restored
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores_restored
@@ -20773,10 +22948,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294968394
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294968375
+: int64 4294968395
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -20860,6 +23043,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -20893,7 +23130,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968376
+: int64 4294968396
 : string
 | Mixed Case
 : string
@@ -20910,7 +23147,7 @@
 : string
 | []
 < row
-: int64 4294968377
+: int64 4294968397
 : string
 | app
 : string
@@ -20927,7 +23164,24 @@
 : string
 | []
 < row
-: int64 4294968378
+: int64 4294968398
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968399
 : string
 | app
 : string
@@ -20944,7 +23198,7 @@
 : string
 | []
 < row
-: int64 4294968379
+: int64 4294968400
 : string
 | app
 : string
@@ -20961,7 +23215,7 @@
 : string
 | []
 < row
-: int64 4294968380
+: int64 4294968401
 : string
 | app
 : string
@@ -20978,7 +23232,7 @@
 : string
 | []
 < row
-: int64 4294968381
+: int64 4294968402
 : string
 | app
 : string
@@ -20995,7 +23249,24 @@
 : string
 | []
 < row
-: int64 4294968382
+: int64 4294968403
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968404
 : string
 | app
 : string
@@ -21013,7 +23284,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294968383
+: int64 4294968405
 : string
 | app
 : string
@@ -21030,7 +23301,41 @@
 : string
 | []
 < row
-: int64 4294968384
+: int64 4294968406
+: string
+| app
+: string
+| gen_child
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968407
+: string
+| app
+: string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968408
 : string
 | app
 : string
@@ -21047,7 +23352,24 @@
 : string
 | []
 < row
-: int64 4294968385
+: int64 4294968409
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968410
 : string
 | app
 : string
@@ -21064,7 +23386,7 @@
 : string
 | []
 < row
-: int64 4294968386
+: int64 4294968411
 : string
 | app
 : string
@@ -21081,7 +23403,41 @@
 : string
 | []
 < row
-: int64 4294968387
+: int64 4294968412
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968413
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968414
 : string
 | app
 : string
@@ -21098,7 +23454,7 @@
 : string
 | []
 < row
-: int64 4294968388
+: int64 4294968415
 : string
 | app
 : string
@@ -21115,7 +23471,7 @@
 : string
 | []
 < row
-: int64 4294968389
+: int64 4294968416
 : string
 | app
 : string
@@ -21132,7 +23488,7 @@
 : string
 | []
 < row
-: int64 4294968390
+: int64 4294968417
 : string
 | app
 : string
@@ -21149,7 +23505,7 @@
 : string
 | []
 < row
-: int64 4294968391
+: int64 4294968418
 : string
 | app
 : string
@@ -21166,7 +23522,7 @@
 : string
 | []
 < row
-: int64 4294968392
+: int64 4294968419
 : string
 | audit
 : string
@@ -21183,7 +23539,7 @@
 : string
 | []
 < row
-: int64 4294968393
+: int64 4294968420
 : string
 | public
 : string
@@ -21200,7 +23556,7 @@
 : string
 | []
 < row
-: int64 4294968394
+: int64 4294968421
 : string
 | public
 : string
@@ -21475,7 +23831,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294968395
+: int64 4294968422
 : string
 | app
 : string
@@ -21488,7 +23844,7 @@
 : string
 | CASCADED
 < row
-: int64 4294968396
+: int64 4294968423
 : string
 | app
 : string
@@ -21504,7 +23860,7 @@
 | happy ones
 : null
 < row
-: int64 4294968397
+: int64 4294968424
 : string
 | app
 : string
@@ -21518,7 +23874,7 @@
 : string
 | LOCAL
 < row
-: int64 4294968398
+: int64 4294968425
 : string
 | app
 : string
@@ -21529,7 +23885,7 @@
 : null
 : null
 < row
-: int64 4294968399
+: int64 4294968426
 : string
 | app
 : string
@@ -21540,7 +23896,7 @@
 : null
 : null
 < row
-: int64 4294968400
+: int64 4294968427
 : string
 | public
 : string
@@ -21811,7 +24167,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294968401
+: int64 4294968428
 : string
 | app
 : string
@@ -21888,100 +24244,88 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967868
+: int64 4294967887
 : int64 0
 < row
-: int64 4294967869
+: int64 4294967888
 : int64 0
 < row
-: int64 4294967872
+: int64 4294967891
 : int64 0
 < row
-: int64 4294967873
+: int64 4294967892
 : int64 0
 < row
-: int64 4294967876
+: int64 4294967895
 : int64 0
 < row
-: int64 4294967877
+: int64 4294967896
 : int64 0
 < row
-: int64 4294967880
+: int64 4294967899
 : int64 0
 < row
-: int64 4294967881
+: int64 4294967900
 : int64 0
 < row
-: int64 4294967884
+: int64 4294967903
 : int64 0
 < row
-: int64 4294967885
+: int64 4294967904
 : int64 0
 < row
-: int64 4294967920
-: int64 0
-< row
-: int64 4294967921
-: int64 0
-< row
-: int64 4294967930
-: int64 0
-< row
-: int64 4294967931
+: int64 4294967939
 : int64 0
 < row
 : int64 4294967940
 : int64 0
 < row
-: int64 4294967941
+: int64 4294967949
 : int64 0
 < row
 : int64 4294967950
 : int64 0
 < row
-: int64 4294967951
+: int64 4294967959
 : int64 0
 < row
 : int64 4294967960
 : int64 0
 < row
-: int64 4294967961
+: int64 4294967969
 : int64 0
 < row
 : int64 4294967970
 : int64 0
 < row
-: int64 4294967971
+: int64 4294967979
 : int64 0
 < row
-: int64 4294967983
+: int64 4294967980
 : int64 0
 < row
-: int64 4294967984
+: int64 4294967989
 : int64 0
 < row
-: int64 4294967997
+: int64 4294967990
 : int64 0
 < row
-: int64 4294967998
+: int64 4294968002
 : int64 0
 < row
-: int64 4294968009
+: int64 4294968003
 : int64 0
 < row
-: int64 4294968010
+: int64 4294968016
 : int64 0
 < row
-: int64 4294968020
+: int64 4294968017
 : int64 0
 < row
-: int64 4294968021
+: int64 4294968028
 : int64 0
 < row
-: int64 4294968030
-: int64 0
-< row
-: int64 4294968031
+: int64 4294968029
 : int64 0
 < row
 : int64 4294968039
@@ -21996,61 +24340,52 @@
 : int64 4294968050
 : int64 0
 < row
+: int64 4294968058
+: int64 0
+< row
 : int64 4294968059
-: int64 0
-< row
-: int64 4294968060
-: int64 0
-< row
-: int64 4294968067
 : int64 0
 < row
 : int64 4294968068
 : int64 0
 < row
-: int64 4294968075
+: int64 4294968069
 : int64 0
 < row
-: int64 4294968076
+: int64 4294968078
 : int64 0
 < row
-: int64 4294968085
+: int64 4294968079
 : int64 0
 < row
 : int64 4294968086
 : int64 0
 < row
-: int64 4294968096
+: int64 4294968087
 : int64 0
 < row
-: int64 4294968097
+: int64 4294968094
+: int64 0
+< row
+: int64 4294968095
+: int64 0
+< row
+: int64 4294968104
 : int64 0
 < row
 : int64 4294968105
 : int64 0
 < row
-: int64 4294968106
-: int64 0
-< row
-: int64 4294968114
-: int64 0
-< row
 : int64 4294968115
 : int64 0
 < row
-: int64 4294968119
+: int64 4294968116
 : int64 0
 < row
-: int64 4294968120
+: int64 4294968124
 : int64 0
 < row
-: int64 4294968127
-: int64 0
-< row
-: int64 4294968128
-: int64 0
-< row
-: int64 4294968132
+: int64 4294968125
 : int64 0
 < row
 : int64 4294968133
@@ -22059,25 +24394,16 @@
 : int64 4294968134
 : int64 0
 < row
-: int64 4294968135
-: int64 0
-< row
-: int64 4294968137
-: int64 0
-< row
 : int64 4294968138
 : int64 0
 < row
 : int64 4294968139
 : int64 0
 < row
-: int64 4294968148
+: int64 4294968146
 : int64 0
 < row
-: int64 4294968149
-: int64 0
-< row
-: int64 4294968150
+: int64 4294968147
 : int64 0
 < row
 : int64 4294968151
@@ -22089,16 +24415,25 @@
 : int64 4294968153
 : int64 0
 < row
-: int64 4294968160
+: int64 4294968154
 : int64 0
 < row
-: int64 4294968161
+: int64 4294968156
 : int64 0
 < row
-: int64 4294968166
+: int64 4294968157
+: int64 0
+< row
+: int64 4294968158
 : int64 0
 < row
 : int64 4294968167
+: int64 0
+< row
+: int64 4294968168
+: int64 0
+< row
+: int64 4294968169
 : int64 0
 < row
 : int64 4294968170
@@ -22110,40 +24445,28 @@
 : int64 4294968172
 : int64 0
 < row
-: int64 4294968173
+: int64 4294968179
 : int64 0
 < row
-: int64 4294968182
-: int64 0
-< row
-: int64 4294968183
-: int64 0
-< row
-: int64 4294968184
+: int64 4294968180
 : int64 0
 < row
 : int64 4294968185
 : int64 0
 < row
-: int64 4294968194
+: int64 4294968186
 : int64 0
 < row
-: int64 4294968195
+: int64 4294968189
 : int64 0
 < row
-: int64 4294968196
+: int64 4294968190
 : int64 0
 < row
-: int64 4294968197
+: int64 4294968191
 : int64 0
 < row
-: int64 4294968198
-: int64 0
-< row
-: int64 4294968199
-: int64 0
-< row
-: int64 4294968200
+: int64 4294968192
 : int64 0
 < row
 : int64 4294968201
@@ -22158,31 +24481,28 @@
 : int64 4294968204
 : int64 0
 < row
-: int64 4294968205
+: int64 4294968213
 : int64 0
 < row
-: int64 4294968206
+: int64 4294968214
 : int64 0
 < row
-: int64 4294968207
-: int64 0
-< row
-: int64 4294968208
-: int64 0
-< row
-: int64 4294968209
-: int64 0
-< row
-: int64 4294968210
-: int64 0
-< row
-: int64 4294968211
+: int64 4294968215
 : int64 0
 < row
 : int64 4294968216
 : int64 0
 < row
+: int64 4294968217
+: int64 0
+< row
+: int64 4294968218
+: int64 0
+< row
 : int64 4294968219
+: int64 0
+< row
+: int64 4294968220
 : int64 0
 < row
 : int64 4294968221
@@ -22197,31 +24517,28 @@
 : int64 4294968224
 : int64 0
 < row
+: int64 4294968225
+: int64 0
+< row
 : int64 4294968226
 : int64 0
 < row
 : int64 4294968227
 : int64 0
 < row
+: int64 4294968228
+: int64 0
+< row
 : int64 4294968229
 : int64 0
 < row
-: int64 4294968231
-: int64 0
-< row
-: int64 4294968232
-: int64 0
-< row
-: int64 4294968233
+: int64 4294968230
 : int64 0
 < row
 : int64 4294968235
 : int64 0
 < row
-: int64 4294968237
-: int64 0
-< row
-: int64 4294968239
+: int64 4294968238
 : int64 0
 < row
 : int64 4294968240
@@ -22236,22 +24553,25 @@
 : int64 4294968243
 : int64 0
 < row
-: int64 4294968247
+: int64 4294968245
 : int64 0
 < row
-: int64 4294968249
+: int64 4294968246
+: int64 0
+< row
+: int64 4294968248
 : int64 0
 < row
 : int64 4294968250
 : int64 0
 < row
-: int64 4294968253
+: int64 4294968251
+: int64 0
+< row
+: int64 4294968252
 : int64 0
 < row
 : int64 4294968254
-: int64 0
-< row
-: int64 4294968255
 : int64 0
 < row
 : int64 4294968256
@@ -22260,31 +24580,25 @@
 : int64 4294968258
 : int64 0
 < row
+: int64 4294968259
+: int64 0
+< row
 : int64 4294968260
 : int64 0
 < row
 : int64 4294968261
 : int64 0
 < row
-: int64 4294968263
+: int64 4294968262
 : int64 0
 < row
-: int64 4294968264
+: int64 4294968266
 : int64 0
 < row
-: int64 4294968265
-: int64 0
-< row
-: int64 4294968267
+: int64 4294968268
 : int64 0
 < row
 : int64 4294968269
-: int64 0
-< row
-: int64 4294968270
-: int64 0
-< row
-: int64 4294968271
 : int64 0
 < row
 : int64 4294968272
@@ -22296,13 +24610,10 @@
 : int64 4294968274
 : int64 0
 < row
-: int64 4294968276
+: int64 4294968275
 : int64 0
 < row
 : int64 4294968277
-: int64 0
-< row
-: int64 4294968278
 : int64 0
 < row
 : int64 4294968279
@@ -22311,13 +24622,34 @@
 : int64 4294968280
 : int64 0
 < row
-: int64 4294968281
-: int64 0
-< row
 : int64 4294968282
 : int64 0
 < row
+: int64 4294968283
+: int64 0
+< row
+: int64 4294968284
+: int64 0
+< row
+: int64 4294968286
+: int64 0
+< row
+: int64 4294968288
+: int64 0
+< row
+: int64 4294968289
+: int64 0
+< row
+: int64 4294968290
+: int64 0
+< row
 : int64 4294968291
+: int64 0
+< row
+: int64 4294968292
+: int64 0
+< row
+: int64 4294968293
 : int64 0
 < row
 : int64 4294968295
@@ -22326,73 +24658,97 @@
 : int64 4294968296
 : int64 0
 < row
-: int64 4294968302
+: int64 4294968297
 : int64 0
 < row
-: int64 4294968303
+: int64 4294968298
 : int64 0
 < row
-: int64 4294968304
+: int64 4294968299
 : int64 0
 < row
-: int64 4294968307
+: int64 4294968300
 : int64 0
 < row
-: int64 4294968308
+: int64 4294968301
 : int64 0
 < row
-: int64 4294968309
+: int64 4294968310
 : int64 0
 < row
-: int64 4294968312
+: int64 4294968314
 : int64 0
 < row
-: int64 4294968333
+: int64 4294968315
 : int64 0
 < row
-: int64 4294968334
+: int64 4294968321
 : int64 0
 < row
-: int64 4294968342
+: int64 4294968322
 : int64 0
 < row
-: int64 4294968343
+: int64 4294968323
 : int64 0
 < row
-: int64 4294968402
+: int64 4294968326
 : int64 0
 < row
-: int64 4294968402
+: int64 4294968327
 : int64 0
 < row
-: int64 4294968403
+: int64 4294968328
 : int64 0
 < row
-: int64 4294968403
+: int64 4294968331
 : int64 0
 < row
-: int64 4294968404
+: int64 4294968352
 : int64 0
 < row
-: int64 4294968404
+: int64 4294968353
 : int64 0
 < row
-: int64 4294968405
+: int64 4294968361
 : int64 0
 < row
-: int64 4294968405
+: int64 4294968362
 : int64 0
 < row
-: int64 4294968405
+: int64 4294968429
 : int64 0
 < row
-: int64 4294968406
+: int64 4294968429
 : int64 0
 < row
-: int64 4294968406
+: int64 4294968430
 : int64 0
 < row
-: int64 4294968406
+: int64 4294968430
+: int64 0
+< row
+: int64 4294968431
+: int64 0
+< row
+: int64 4294968431
+: int64 0
+< row
+: int64 4294968432
+: int64 0
+< row
+: int64 4294968432
+: int64 0
+< row
+: int64 4294968432
+: int64 0
+< row
+: int64 4294968433
+: int64 0
+< row
+: int64 4294968433
+: int64 0
+< row
+: int64 4294968433
 : int64 0
 > query
 |
@@ -22431,7 +24787,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968407
+: int64 4294968434
 : string
 | app
 : string
@@ -22448,7 +24804,7 @@
 : string
 | adds integers
 < row
-: int64 4294968408
+: int64 4294968435
 : string
 | app
 : string
@@ -22464,7 +24820,7 @@
 |
 : null
 < row
-: int64 4294968409
+: int64 4294968436
 : string
 | app
 : string
@@ -22480,7 +24836,23 @@
 |
 : null
 < row
-: int64 4294968410
+: int64 4294968437
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294968438
 : string
 | app
 : string
@@ -22497,7 +24869,7 @@
 |
 : null
 < row
-: int64 4294968411
+: int64 4294968439
 : string
 | app
 : string
@@ -22516,7 +24888,7 @@
 |
 : null
 < row
-: int64 4294968412
+: int64 4294968440
 : string
 | app
 : string
@@ -22534,7 +24906,7 @@
 |
 : null
 < row
-: int64 4294968413
+: int64 4294968441
 : string
 | app
 : string
@@ -22554,7 +24926,7 @@
 |
 : null
 < row
-: int64 4294968414
+: int64 4294968442
 : string
 | audit
 : string
@@ -22573,7 +24945,7 @@
 |
 : null
 < row
-: int64 4294968269
+: int64 4294968288
 : string
 | public
 : string
@@ -22589,7 +24961,7 @@
 |
 : null
 < row
-: int64 4294968270
+: int64 4294968289
 : string
 | public
 : string
@@ -22605,7 +24977,7 @@
 |
 : null
 < row
-: int64 4294967887
+: int64 4294967906
 : string
 | public
 : string
@@ -22621,7 +24993,7 @@
 |
 : null
 < row
-: int64 4294968138
+: int64 4294968157
 : string
 | public
 : string
@@ -22632,7 +25004,7 @@
 | booltext
 : null
 < row
-: int64 4294968137
+: int64 4294968156
 : string
 | public
 : string
@@ -22643,7 +25015,7 @@
 | rtrim1
 : null
 < row
-: int64 4294968139
+: int64 4294968158
 : string
 | public
 : string
@@ -22654,7 +25026,7 @@
 | network_show
 : null
 < row
-: int64 4294968160
+: int64 4294968179
 : string
 | public
 : string
@@ -22670,7 +25042,7 @@
 |
 : null
 < row
-: int64 4294968148
+: int64 4294968167
 : string
 | public
 : string
@@ -22686,7 +25058,7 @@
 |
 : null
 < row
-: int64 4294968153
+: int64 4294968172
 : string
 | public
 : string
@@ -22702,7 +25074,7 @@
 |
 : null
 < row
-: int64 4294968152
+: int64 4294968171
 : string
 | public
 : string
@@ -22718,7 +25090,7 @@
 |
 : null
 < row
-: int64 4294968161
+: int64 4294968180
 : string
 | public
 : string
@@ -22734,7 +25106,7 @@
 |
 : null
 < row
-: int64 4294968219
+: int64 4294968238
 : string
 | public
 : string
@@ -22750,7 +25122,7 @@
 |
 : null
 < row
-: int64 4294968167
+: int64 4294968186
 : string
 | public
 : string
@@ -22766,7 +25138,7 @@
 |
 : null
 < row
-: int64 4294968151
+: int64 4294968170
 : string
 | public
 : string
@@ -22782,7 +25154,7 @@
 |
 : null
 < row
-: int64 4294968150
+: int64 4294968169
 : string
 | public
 : string
@@ -22798,7 +25170,7 @@
 |
 : null
 < row
-: int64 4294968149
+: int64 4294968168
 : string
 | public
 : string
@@ -22814,7 +25186,7 @@
 |
 : null
 < row
-: int64 4294968216
+: int64 4294968235
 : string
 | public
 : string
@@ -22830,7 +25202,7 @@
 |
 : null
 < row
-: int64 4294968211
+: int64 4294968230
 : string
 | public
 : string
@@ -22846,7 +25218,7 @@
 |
 : null
 < row
-: int64 4294968210
+: int64 4294968229
 : string
 | public
 : string
@@ -22862,7 +25234,7 @@
 |
 : null
 < row
-: int64 4294968209
+: int64 4294968228
 : string
 | public
 : string
@@ -22878,7 +25250,7 @@
 |
 : null
 < row
-: int64 4294968208
+: int64 4294968227
 : string
 | public
 : string
@@ -22894,7 +25266,7 @@
 |
 : null
 < row
-: int64 4294968166
+: int64 4294968185
 : string
 | public
 : string
@@ -22910,7 +25282,7 @@
 |
 : null
 < row
-: int64 4294968132
+: int64 4294968151
 : string
 | public
 : string
@@ -22921,7 +25293,7 @@
 | textin
 : null
 < row
-: int64 4294968133
+: int64 4294968152
 : string
 | public
 : string
@@ -22932,7 +25304,7 @@
 | textout
 : null
 < row
-: int64 4294968134
+: int64 4294968153
 : string
 | public
 : string
@@ -22943,7 +25315,7 @@
 | textrecv
 : null
 < row
-: int64 4294968135
+: int64 4294968154
 : string
 | public
 : string
@@ -22954,7 +25326,7 @@
 | textsend
 : null
 < row
-: int64 4294967889
+: int64 4294967908
 : string
 | public
 : string
@@ -22970,7 +25342,7 @@
 |
 : null
 < row
-: int64 4294968240
+: int64 4294968259
 : string
 | public
 : string
@@ -22986,7 +25358,7 @@
 |
 : null
 < row
-: int64 4294968243
+: int64 4294968262
 : string
 | public
 : string
@@ -23002,7 +25374,7 @@
 |
 : null
 < row
-: int64 4294968241
+: int64 4294968260
 : string
 | public
 : string
@@ -23018,7 +25390,7 @@
 |
 : null
 < row
-: int64 4294968242
+: int64 4294968261
 : string
 | public
 : string
@@ -23034,7 +25406,7 @@
 |
 : null
 < row
-: int64 4294968273
+: int64 4294968292
 : string
 | public
 : string
@@ -23050,7 +25422,7 @@
 |
 : null
 < row
-: int64 4294968233
+: int64 4294968252
 : string
 | public
 : string
@@ -23066,7 +25438,7 @@
 |
 : null
 < row
-: int64 4294968237
+: int64 4294968256
 : string
 | public
 : string
@@ -23082,7 +25454,7 @@
 |
 : null
 < row
-: int64 4294968235
+: int64 4294968254
 : string
 | public
 : string
@@ -23098,7 +25470,7 @@
 |
 : null
 < row
-: int64 4294968227
+: int64 4294968246
 : string
 | public
 : string
@@ -23114,7 +25486,7 @@
 |
 : null
 < row
-: int64 4294967891
+: int64 4294967910
 : string
 | public
 : string
@@ -23130,7 +25502,7 @@
 |
 : null
 < row
-: int64 4294967893
+: int64 4294967912
 : string
 | public
 : string
@@ -23146,7 +25518,7 @@
 |
 : null
 < row
-: int64 4294968072
+: int64 4294968091
 : string
 | public
 : string
@@ -23162,7 +25534,7 @@
 |
 : null
 < row
-: int64 4294968071
+: int64 4294968090
 : string
 | public
 : string
@@ -23178,7 +25550,7 @@
 |
 : null
 < row
-: int64 4294968073
+: int64 4294968092
 : string
 | public
 : string
@@ -23194,7 +25566,7 @@
 |
 : null
 < row
-: int64 4294968074
+: int64 4294968093
 : string
 | public
 : string
@@ -23210,7 +25582,7 @@
 |
 : null
 < row
-: int64 4294968076
+: int64 4294968095
 : string
 | public
 : string
@@ -23226,7 +25598,7 @@
 |
 : null
 < row
-: int64 4294968075
+: int64 4294968094
 : string
 | public
 : string
@@ -23242,7 +25614,7 @@
 |
 : null
 < row
-: int64 4294968123
+: int64 4294968142
 : string
 | public
 : string
@@ -23258,7 +25630,7 @@
 |
 : null
 < row
-: int64 4294968122
+: int64 4294968141
 : string
 | public
 : string
@@ -23274,7 +25646,7 @@
 |
 : null
 < row
-: int64 4294968124
+: int64 4294968143
 : string
 | public
 : string
@@ -23290,7 +25662,7 @@
 |
 : null
 < row
-: int64 4294968125
+: int64 4294968144
 : string
 | public
 : string
@@ -23306,7 +25678,7 @@
 |
 : null
 < row
-: int64 4294968126
+: int64 4294968145
 : string
 | public
 : string
@@ -23322,7 +25694,7 @@
 |
 : null
 < row
-: int64 4294968128
+: int64 4294968147
 : string
 | public
 : string
@@ -23338,7 +25710,7 @@
 |
 : null
 < row
-: int64 4294968127
+: int64 4294968146
 : string
 | public
 : string
@@ -23354,7 +25726,7 @@
 |
 : null
 < row
-: int64 4294968046
+: int64 4294968065
 : string
 | public
 : string
@@ -23370,7 +25742,7 @@
 |
 : null
 < row
-: int64 4294968044
+: int64 4294968063
 : string
 | public
 : string
@@ -23386,7 +25758,7 @@
 |
 : null
 < row
-: int64 4294968056
+: int64 4294968075
 : string
 | public
 : string
@@ -23402,7 +25774,7 @@
 |
 : null
 < row
-: int64 4294968055
+: int64 4294968074
 : string
 | public
 : string
@@ -23418,7 +25790,7 @@
 |
 : null
 < row
-: int64 4294968057
+: int64 4294968076
 : string
 | public
 : string
@@ -23434,7 +25806,7 @@
 |
 : null
 < row
-: int64 4294968058
+: int64 4294968077
 : string
 | public
 : string
@@ -23450,7 +25822,7 @@
 |
 : null
 < row
-: int64 4294968060
+: int64 4294968079
 : string
 | public
 : string
@@ -23466,7 +25838,7 @@
 |
 : null
 < row
-: int64 4294968059
+: int64 4294968078
 : string
 | public
 : string
@@ -23482,7 +25854,7 @@
 |
 : null
 < row
-: int64 4294968026
+: int64 4294968045
 : string
 | public
 : string
@@ -23498,7 +25870,7 @@
 |
 : null
 < row
-: int64 4294968024
+: int64 4294968043
 : string
 | public
 : string
@@ -23514,7 +25886,7 @@
 |
 : null
 < row
-: int64 4294968025
+: int64 4294968044
 : string
 | public
 : string
@@ -23530,7 +25902,7 @@
 |
 : null
 < row
-: int64 4294968027
+: int64 4294968046
 : string
 | public
 : string
@@ -23546,7 +25918,7 @@
 |
 : null
 < row
-: int64 4294968028
+: int64 4294968047
 : string
 | public
 : string
@@ -23562,7 +25934,7 @@
 |
 : null
 < row
-: int64 4294968029
+: int64 4294968048
 : string
 | public
 : string
@@ -23578,7 +25950,7 @@
 |
 : null
 < row
-: int64 4294968031
+: int64 4294968050
 : string
 | public
 : string
@@ -23594,7 +25966,7 @@
 |
 : null
 < row
-: int64 4294968030
+: int64 4294968049
 : string
 | public
 : string
@@ -23610,7 +25982,7 @@
 |
 : null
 < row
-: int64 4294968005
+: int64 4294968024
 : string
 | public
 : string
@@ -23626,7 +25998,7 @@
 |
 : null
 < row
-: int64 4294968003
+: int64 4294968022
 : string
 | public
 : string
@@ -23642,7 +26014,7 @@
 |
 : null
 < row
-: int64 4294968004
+: int64 4294968023
 : string
 | public
 : string
@@ -23658,7 +26030,7 @@
 |
 : null
 < row
-: int64 4294968006
+: int64 4294968025
 : string
 | public
 : string
@@ -23674,7 +26046,7 @@
 |
 : null
 < row
-: int64 4294968007
+: int64 4294968026
 : string
 | public
 : string
@@ -23690,7 +26062,7 @@
 |
 : null
 < row
-: int64 4294968008
+: int64 4294968027
 : string
 | public
 : string
@@ -23706,7 +26078,7 @@
 |
 : null
 < row
-: int64 4294968010
+: int64 4294968029
 : string
 | public
 : string
@@ -23722,7 +26094,7 @@
 |
 : null
 < row
-: int64 4294968009
+: int64 4294968028
 : string
 | public
 : string
@@ -23738,7 +26110,7 @@
 |
 : null
 < row
-: int64 4294967915
+: int64 4294967934
 : string
 | public
 : string
@@ -23754,7 +26126,7 @@
 |
 : null
 < row
-: int64 4294968110
+: int64 4294968129
 : string
 | public
 : string
@@ -23770,7 +26142,7 @@
 |
 : null
 < row
-: int64 4294968109
+: int64 4294968128
 : string
 | public
 : string
@@ -23786,7 +26158,7 @@
 |
 : null
 < row
-: int64 4294968111
+: int64 4294968130
 : string
 | public
 : string
@@ -23802,7 +26174,7 @@
 |
 : null
 < row
-: int64 4294968112
+: int64 4294968131
 : string
 | public
 : string
@@ -23818,7 +26190,7 @@
 |
 : null
 < row
-: int64 4294968113
+: int64 4294968132
 : string
 | public
 : string
@@ -23834,7 +26206,7 @@
 |
 : null
 < row
-: int64 4294968115
+: int64 4294968134
 : string
 | public
 : string
@@ -23850,7 +26222,7 @@
 |
 : null
 < row
-: int64 4294968114
+: int64 4294968133
 : string
 | public
 : string
@@ -23866,7 +26238,7 @@
 |
 : null
 < row
-: int64 4294967956
+: int64 4294967975
 : string
 | public
 : string
@@ -23882,7 +26254,7 @@
 |
 : null
 < row
-: int64 4294967954
+: int64 4294967973
 : string
 | public
 : string
@@ -23898,7 +26270,7 @@
 |
 : null
 < row
-: int64 4294967955
+: int64 4294967974
 : string
 | public
 : string
@@ -23914,7 +26286,7 @@
 |
 : null
 < row
-: int64 4294967957
+: int64 4294967976
 : string
 | public
 : string
@@ -23930,7 +26302,7 @@
 |
 : null
 < row
-: int64 4294967958
+: int64 4294967977
 : string
 | public
 : string
@@ -23946,7 +26318,7 @@
 |
 : null
 < row
-: int64 4294967959
+: int64 4294967978
 : string
 | public
 : string
@@ -23962,7 +26334,7 @@
 |
 : null
 < row
-: int64 4294967961
+: int64 4294967980
 : string
 | public
 : string
@@ -23978,7 +26350,7 @@
 |
 : null
 < row
-: int64 4294967960
+: int64 4294967979
 : string
 | public
 : string
@@ -23994,7 +26366,7 @@
 |
 : null
 < row
-: int64 4294967966
+: int64 4294967985
 : string
 | public
 : string
@@ -24010,7 +26382,7 @@
 |
 : null
 < row
-: int64 4294967964
+: int64 4294967983
 : string
 | public
 : string
@@ -24026,7 +26398,7 @@
 |
 : null
 < row
-: int64 4294967965
+: int64 4294967984
 : string
 | public
 : string
@@ -24042,7 +26414,7 @@
 |
 : null
 < row
-: int64 4294967967
+: int64 4294967986
 : string
 | public
 : string
@@ -24058,7 +26430,7 @@
 |
 : null
 < row
-: int64 4294967968
+: int64 4294967987
 : string
 | public
 : string
@@ -24074,7 +26446,7 @@
 |
 : null
 < row
-: int64 4294967969
+: int64 4294967988
 : string
 | public
 : string
@@ -24090,7 +26462,7 @@
 |
 : null
 < row
-: int64 4294967971
+: int64 4294967990
 : string
 | public
 : string
@@ -24106,7 +26478,7 @@
 |
 : null
 < row
-: int64 4294967970
+: int64 4294967989
 : string
 | public
 : string
@@ -24122,7 +26494,7 @@
 |
 : null
 < row
-: int64 4294968082
+: int64 4294968101
 : string
 | public
 : string
@@ -24138,7 +26510,7 @@
 |
 : null
 < row
-: int64 4294968081
+: int64 4294968100
 : string
 | public
 : string
@@ -24154,7 +26526,7 @@
 |
 : null
 < row
-: int64 4294968083
+: int64 4294968102
 : string
 | public
 : string
@@ -24170,7 +26542,7 @@
 |
 : null
 < row
-: int64 4294968084
+: int64 4294968103
 : string
 | public
 : string
@@ -24186,7 +26558,7 @@
 |
 : null
 < row
-: int64 4294968086
+: int64 4294968105
 : string
 | public
 : string
@@ -24202,7 +26574,7 @@
 |
 : null
 < row
-: int64 4294968085
+: int64 4294968104
 : string
 | public
 : string
@@ -24218,7 +26590,7 @@
 |
 : null
 < row
-: int64 4294967926
+: int64 4294967945
 : string
 | public
 : string
@@ -24234,7 +26606,7 @@
 |
 : null
 < row
-: int64 4294967924
+: int64 4294967943
 : string
 | public
 : string
@@ -24250,7 +26622,7 @@
 |
 : null
 < row
-: int64 4294967925
+: int64 4294967944
 : string
 | public
 : string
@@ -24266,7 +26638,7 @@
 |
 : null
 < row
-: int64 4294967927
+: int64 4294967946
 : string
 | public
 : string
@@ -24282,7 +26654,7 @@
 |
 : null
 < row
-: int64 4294967928
+: int64 4294967947
 : string
 | public
 : string
@@ -24298,7 +26670,7 @@
 |
 : null
 < row
-: int64 4294967929
+: int64 4294967948
 : string
 | public
 : string
@@ -24314,7 +26686,7 @@
 |
 : null
 < row
-: int64 4294967931
+: int64 4294967950
 : string
 | public
 : string
@@ -24330,7 +26702,7 @@
 |
 : null
 < row
-: int64 4294967930
+: int64 4294967949
 : string
 | public
 : string
@@ -24346,7 +26718,7 @@
 |
 : null
 < row
-: int64 4294967936
+: int64 4294967955
 : string
 | public
 : string
@@ -24362,7 +26734,7 @@
 |
 : null
 < row
-: int64 4294967934
+: int64 4294967953
 : string
 | public
 : string
@@ -24378,7 +26750,7 @@
 |
 : null
 < row
-: int64 4294967935
+: int64 4294967954
 : string
 | public
 : string
@@ -24394,7 +26766,7 @@
 |
 : null
 < row
-: int64 4294967937
+: int64 4294967956
 : string
 | public
 : string
@@ -24410,7 +26782,7 @@
 |
 : null
 < row
-: int64 4294967938
+: int64 4294967957
 : string
 | public
 : string
@@ -24426,7 +26798,7 @@
 |
 : null
 < row
-: int64 4294967939
+: int64 4294967958
 : string
 | public
 : string
@@ -24442,7 +26814,7 @@
 |
 : null
 < row
-: int64 4294967941
+: int64 4294967960
 : string
 | public
 : string
@@ -24458,7 +26830,7 @@
 |
 : null
 < row
-: int64 4294967940
+: int64 4294967959
 : string
 | public
 : string
@@ -24474,7 +26846,7 @@
 |
 : null
 < row
-: int64 4294967946
+: int64 4294967965
 : string
 | public
 : string
@@ -24490,7 +26862,7 @@
 |
 : null
 < row
-: int64 4294967944
+: int64 4294967963
 : string
 | public
 : string
@@ -24506,7 +26878,7 @@
 |
 : null
 < row
-: int64 4294967945
+: int64 4294967964
 : string
 | public
 : string
@@ -24522,7 +26894,7 @@
 |
 : null
 < row
-: int64 4294967947
+: int64 4294967966
 : string
 | public
 : string
@@ -24538,7 +26910,7 @@
 |
 : null
 < row
-: int64 4294967948
+: int64 4294967967
 : string
 | public
 : string
@@ -24554,7 +26926,7 @@
 |
 : null
 < row
-: int64 4294967949
+: int64 4294967968
 : string
 | public
 : string
@@ -24570,7 +26942,7 @@
 |
 : null
 < row
-: int64 4294967951
+: int64 4294967970
 : string
 | public
 : string
@@ -24586,7 +26958,7 @@
 |
 : null
 < row
-: int64 4294967950
+: int64 4294967969
 : string
 | public
 : string
@@ -24602,7 +26974,7 @@
 |
 : null
 < row
-: int64 4294968015
+: int64 4294968034
 : string
 | public
 : string
@@ -24618,7 +26990,7 @@
 |
 : null
 < row
-: int64 4294968013
+: int64 4294968032
 : string
 | public
 : string
@@ -24634,7 +27006,7 @@
 |
 : null
 < row
-: int64 4294968016
+: int64 4294968035
 : string
 | public
 : string
@@ -24650,7 +27022,7 @@
 |
 : null
 < row
-: int64 4294968014
+: int64 4294968033
 : string
 | public
 : string
@@ -24666,7 +27038,7 @@
 |
 : null
 < row
-: int64 4294968017
+: int64 4294968036
 : string
 | public
 : string
@@ -24682,7 +27054,7 @@
 |
 : null
 < row
-: int64 4294968018
+: int64 4294968037
 : string
 | public
 : string
@@ -24698,7 +27070,7 @@
 |
 : null
 < row
-: int64 4294968019
+: int64 4294968038
 : string
 | public
 : string
@@ -24714,7 +27086,7 @@
 |
 : null
 < row
-: int64 4294968021
+: int64 4294968040
 : string
 | public
 : string
@@ -24730,7 +27102,7 @@
 |
 : null
 < row
-: int64 4294968020
+: int64 4294968039
 : string
 | public
 : string
@@ -24746,7 +27118,7 @@
 |
 : null
 < row
-: int64 4294968101
+: int64 4294968120
 : string
 | public
 : string
@@ -24762,7 +27134,7 @@
 |
 : null
 < row
-: int64 4294968100
+: int64 4294968119
 : string
 | public
 : string
@@ -24778,7 +27150,7 @@
 |
 : null
 < row
-: int64 4294968102
+: int64 4294968121
 : string
 | public
 : string
@@ -24794,7 +27166,7 @@
 |
 : null
 < row
-: int64 4294968103
+: int64 4294968122
 : string
 | public
 : string
@@ -24810,7 +27182,7 @@
 |
 : null
 < row
-: int64 4294968104
+: int64 4294968123
 : string
 | public
 : string
@@ -24826,7 +27198,7 @@
 |
 : null
 < row
-: int64 4294968106
+: int64 4294968125
 : string
 | public
 : string
@@ -24842,7 +27214,7 @@
 |
 : null
 < row
-: int64 4294968105
+: int64 4294968124
 : string
 | public
 : string
@@ -24858,7 +27230,7 @@
 |
 : null
 < row
-: int64 4294968035
+: int64 4294968054
 : string
 | public
 : string
@@ -24874,7 +27246,7 @@
 |
 : null
 < row
-: int64 4294968034
+: int64 4294968053
 : string
 | public
 : string
@@ -24890,7 +27262,7 @@
 |
 : null
 < row
-: int64 4294968036
+: int64 4294968055
 : string
 | public
 : string
@@ -24906,7 +27278,7 @@
 |
 : null
 < row
-: int64 4294968037
+: int64 4294968056
 : string
 | public
 : string
@@ -24922,7 +27294,7 @@
 |
 : null
 < row
-: int64 4294968038
+: int64 4294968057
 : string
 | public
 : string
@@ -24938,7 +27310,7 @@
 |
 : null
 < row
-: int64 4294968040
+: int64 4294968059
 : string
 | public
 : string
@@ -24954,7 +27326,7 @@
 |
 : null
 < row
-: int64 4294968039
+: int64 4294968058
 : string
 | public
 : string
@@ -24970,7 +27342,7 @@
 |
 : null
 < row
-: int64 4294968064
+: int64 4294968083
 : string
 | public
 : string
@@ -24986,7 +27358,7 @@
 |
 : null
 < row
-: int64 4294968063
+: int64 4294968082
 : string
 | public
 : string
@@ -25002,7 +27374,7 @@
 |
 : null
 < row
-: int64 4294968065
+: int64 4294968084
 : string
 | public
 : string
@@ -25018,7 +27390,7 @@
 |
 : null
 < row
-: int64 4294968066
+: int64 4294968085
 : string
 | public
 : string
@@ -25034,7 +27406,7 @@
 |
 : null
 < row
-: int64 4294968068
+: int64 4294968087
 : string
 | public
 : string
@@ -25050,7 +27422,7 @@
 |
 : null
 < row
-: int64 4294968067
+: int64 4294968086
 : string
 | public
 : string
@@ -25066,7 +27438,7 @@
 |
 : null
 < row
-: int64 4294967914
+: int64 4294967933
 : string
 | public
 : string
@@ -25082,7 +27454,7 @@
 |
 : null
 < row
-: int64 4294967911
+: int64 4294967930
 : string
 | public
 : string
@@ -25098,7 +27470,7 @@
 |
 : null
 < row
-: int64 4294967912
+: int64 4294967931
 : string
 | public
 : string
@@ -25114,7 +27486,7 @@
 |
 : null
 < row
-: int64 4294967913
+: int64 4294967932
 : string
 | public
 : string
@@ -25130,7 +27502,7 @@
 |
 : null
 < row
-: int64 4294967918
+: int64 4294967937
 : string
 | public
 : string
@@ -25146,7 +27518,7 @@
 |
 : null
 < row
-: int64 4294967919
+: int64 4294967938
 : string
 | public
 : string
@@ -25162,7 +27534,7 @@
 |
 : null
 < row
-: int64 4294967921
+: int64 4294967940
 : string
 | public
 : string
@@ -25178,7 +27550,7 @@
 |
 : null
 < row
-: int64 4294967920
+: int64 4294967939
 : string
 | public
 : string
@@ -25194,7 +27566,7 @@
 |
 : null
 < row
-: int64 4294968045
+: int64 4294968064
 : string
 | public
 : string
@@ -25210,7 +27582,7 @@
 |
 : null
 < row
-: int64 4294968043
+: int64 4294968062
 : string
 | public
 : string
@@ -25226,7 +27598,7 @@
 |
 : null
 < row
-: int64 4294968047
+: int64 4294968066
 : string
 | public
 : string
@@ -25242,7 +27614,7 @@
 |
 : null
 < row
-: int64 4294968048
+: int64 4294968067
 : string
 | public
 : string
@@ -25258,7 +27630,7 @@
 |
 : null
 < row
-: int64 4294968050
+: int64 4294968069
 : string
 | public
 : string
@@ -25274,7 +27646,7 @@
 |
 : null
 < row
-: int64 4294968049
+: int64 4294968068
 : string
 | public
 : string
@@ -25290,7 +27662,7 @@
 |
 : null
 < row
-: int64 4294967992
+: int64 4294968011
 : string
 | public
 : string
@@ -25306,7 +27678,7 @@
 |
 : null
 < row
-: int64 4294967989
+: int64 4294968008
 : string
 | public
 : string
@@ -25322,7 +27694,7 @@
 |
 : null
 < row
-: int64 4294967990
+: int64 4294968009
 : string
 | public
 : string
@@ -25338,7 +27710,7 @@
 |
 : null
 < row
-: int64 4294967994
+: int64 4294968013
 : string
 | public
 : string
@@ -25354,7 +27726,7 @@
 |
 : null
 < row
-: int64 4294967995
+: int64 4294968014
 : string
 | public
 : string
@@ -25370,7 +27742,7 @@
 |
 : null
 < row
-: int64 4294967996
+: int64 4294968015
 : string
 | public
 : string
@@ -25386,7 +27758,7 @@
 |
 : null
 < row
-: int64 4294967998
+: int64 4294968017
 : string
 | public
 : string
@@ -25402,7 +27774,7 @@
 |
 : null
 < row
-: int64 4294967997
+: int64 4294968016
 : string
 | public
 : string
@@ -25418,7 +27790,7 @@
 |
 : null
 < row
-: int64 4294967993
+: int64 4294968012
 : string
 | public
 : string
@@ -25434,7 +27806,7 @@
 |
 : null
 < row
-: int64 4294967991
+: int64 4294968010
 : string
 | public
 : string
@@ -25450,7 +27822,7 @@
 |
 : null
 < row
-: int64 4294967978
+: int64 4294967997
 : string
 | public
 : string
@@ -25466,7 +27838,7 @@
 |
 : null
 < row
-: int64 4294967974
+: int64 4294967993
 : string
 | public
 : string
@@ -25482,7 +27854,7 @@
 |
 : null
 < row
-: int64 4294967975
+: int64 4294967994
 : string
 | public
 : string
@@ -25498,7 +27870,7 @@
 |
 : null
 < row
-: int64 4294967980
+: int64 4294967999
 : string
 | public
 : string
@@ -25514,7 +27886,7 @@
 |
 : null
 < row
-: int64 4294967981
+: int64 4294968000
 : string
 | public
 : string
@@ -25530,7 +27902,7 @@
 |
 : null
 < row
-: int64 4294967982
+: int64 4294968001
 : string
 | public
 : string
@@ -25546,7 +27918,7 @@
 |
 : null
 < row
-: int64 4294967984
+: int64 4294968003
 : string
 | public
 : string
@@ -25562,7 +27934,7 @@
 |
 : null
 < row
-: int64 4294967983
+: int64 4294968002
 : string
 | public
 : string
@@ -25578,7 +27950,7 @@
 |
 : null
 < row
-: int64 4294967979
+: int64 4294967998
 : string
 | public
 : string
@@ -25594,7 +27966,7 @@
 |
 : null
 < row
-: int64 4294967976
+: int64 4294967995
 : string
 | public
 : string
@@ -25610,7 +27982,7 @@
 |
 : null
 < row
-: int64 4294967977
+: int64 4294967996
 : string
 | public
 : string
@@ -25626,7 +27998,7 @@
 |
 : null
 < row
-: int64 4294968093
+: int64 4294968112
 : string
 | public
 : string
@@ -25642,7 +28014,7 @@
 |
 : null
 < row
-: int64 4294968091
+: int64 4294968110
 : string
 | public
 : string
@@ -25658,7 +28030,7 @@
 |
 : null
 < row
-: int64 4294968092
+: int64 4294968111
 : string
 | public
 : string
@@ -25674,7 +28046,7 @@
 |
 : null
 < row
-: int64 4294968094
+: int64 4294968113
 : string
 | public
 : string
@@ -25690,7 +28062,7 @@
 |
 : null
 < row
-: int64 4294968095
+: int64 4294968114
 : string
 | public
 : string
@@ -25706,7 +28078,7 @@
 |
 : null
 < row
-: int64 4294968097
+: int64 4294968116
 : string
 | public
 : string
@@ -25722,7 +28094,7 @@
 |
 : null
 < row
-: int64 4294968096
+: int64 4294968115
 : string
 | public
 : string
@@ -25738,7 +28110,7 @@
 |
 : null
 < row
-: int64 4294967916
+: int64 4294967935
 : string
 | public
 : string
@@ -25754,7 +28126,7 @@
 |
 : null
 < row
-: int64 4294967917
+: int64 4294967936
 : string
 | public
 : string
@@ -25770,7 +28142,7 @@
 |
 : null
 < row
-: int64 4294967876
+: int64 4294967895
 : string
 | public
 : string
@@ -25786,7 +28158,7 @@
 |
 : null
 < row
-: int64 4294967877
+: int64 4294967896
 : string
 | public
 : string
@@ -25802,7 +28174,7 @@
 |
 : null
 < row
-: int64 4294968119
+: int64 4294968138
 : string
 | public
 : string
@@ -25818,7 +28190,7 @@
 |
 : null
 < row
-: int64 4294968120
+: int64 4294968139
 : string
 | public
 : string
@@ -25834,7 +28206,7 @@
 |
 : null
 < row
-: int64 4294967880
+: int64 4294967899
 : string
 | public
 : string
@@ -25850,7 +28222,7 @@
 |
 : null
 < row
-: int64 4294967881
+: int64 4294967900
 : string
 | public
 : string
@@ -25866,7 +28238,7 @@
 |
 : null
 < row
-: int64 4294967868
+: int64 4294967887
 : string
 | public
 : string
@@ -25882,7 +28254,7 @@
 |
 : null
 < row
-: int64 4294967869
+: int64 4294967888
 : string
 | public
 : string
@@ -25898,7 +28270,7 @@
 |
 : null
 < row
-: int64 4294967872
+: int64 4294967891
 : string
 | public
 : string
@@ -25914,7 +28286,7 @@
 |
 : null
 < row
-: int64 4294967873
+: int64 4294967892
 : string
 | public
 : string
@@ -25930,7 +28302,7 @@
 |
 : null
 < row
-: int64 4294967884
+: int64 4294967903
 : string
 | public
 : string
@@ -25946,7 +28318,7 @@
 |
 : null
 < row
-: int64 4294967885
+: int64 4294967904
 : string
 | public
 : string
@@ -25962,7 +28334,7 @@
 |
 : null
 < row
-: int64 4294968298
+: int64 4294968317
 : string
 | public
 : string
@@ -25978,7 +28350,7 @@
 |
 : null
 < row
-: int64 4294968304
+: int64 4294968323
 : string
 | public
 : string
@@ -25994,7 +28366,7 @@
 |
 : null
 < row
-: int64 4294968299
+: int64 4294968318
 : string
 | public
 : string
@@ -26010,7 +28382,7 @@
 |
 : null
 < row
-: int64 4294968295
+: int64 4294968314
 : string
 | public
 : string
@@ -26026,7 +28398,7 @@
 |
 : null
 < row
-: int64 4294968313
+: int64 4294968332
 : string
 | public
 : string
@@ -26042,7 +28414,7 @@
 |
 : null
 < row
-: int64 4294968296
+: int64 4294968315
 : string
 | public
 : string
@@ -26058,7 +28430,7 @@
 |
 : null
 < row
-: int64 4294968300
+: int64 4294968319
 : string
 | public
 : string
@@ -26074,7 +28446,7 @@
 |
 : null
 < row
-: int64 4294968301
+: int64 4294968320
 : string
 | public
 : string
@@ -26090,7 +28462,7 @@
 |
 : null
 < row
-: int64 4294968303
+: int64 4294968322
 : string
 | public
 : string
@@ -26106,7 +28478,7 @@
 |
 : null
 < row
-: int64 4294968302
+: int64 4294968321
 : string
 | public
 : string
@@ -26122,7 +28494,7 @@
 |
 : null
 < row
-: int64 4294968309
+: int64 4294968328
 : string
 | public
 : string
@@ -26138,7 +28510,7 @@
 |
 : null
 < row
-: int64 4294968307
+: int64 4294968326
 : string
 | public
 : string
@@ -26154,7 +28526,7 @@
 |
 : null
 < row
-: int64 4294968308
+: int64 4294968327
 : string
 | public
 : string
@@ -26170,7 +28542,7 @@
 |
 : null
 < row
-: int64 4294968247
+: int64 4294968266
 : string
 | public
 : string
@@ -26186,7 +28558,7 @@
 |
 : null
 < row
-: int64 4294968250
+: int64 4294968269
 : string
 | public
 : string
@@ -26202,7 +28574,7 @@
 |
 : null
 < row
-: int64 4294968249
+: int64 4294968268
 : string
 | public
 : string
@@ -26218,7 +28590,7 @@
 |
 : null
 < row
-: int64 4294968264
+: int64 4294968283
 : string
 | public
 : string
@@ -26234,7 +28606,7 @@
 |
 : null
 < row
-: int64 4294968254
+: int64 4294968273
 : string
 | public
 : string
@@ -26250,7 +28622,7 @@
 |
 : null
 < row
-: int64 4294968256
+: int64 4294968275
 : string
 | public
 : string
@@ -26266,7 +28638,7 @@
 |
 : null
 < row
-: int64 4294968255
+: int64 4294968274
 : string
 | public
 : string
@@ -26282,7 +28654,7 @@
 |
 : null
 < row
-: int64 4294968282
+: int64 4294968301
 : string
 | public
 : string
@@ -26298,7 +28670,7 @@
 |
 : null
 < row
-: int64 4294968276
+: int64 4294968295
 : string
 | public
 : string
@@ -26314,7 +28686,7 @@
 |
 : null
 < row
-: int64 4294968279
+: int64 4294968298
 : string
 | public
 : string
@@ -26330,7 +28702,7 @@
 |
 : null
 < row
-: int64 4294968278
+: int64 4294968297
 : string
 | public
 : string
@@ -26346,7 +28718,7 @@
 |
 : null
 < row
-: int64 4294968291
+: int64 4294968310
 : string
 | public
 : string
@@ -26362,7 +28734,7 @@
 |
 : null
 < row
-: int64 4294968312
+: int64 4294968331
 : string
 | public
 : string
@@ -26378,7 +28750,7 @@
 |
 : null
 < row
-: int64 4294968221
+: int64 4294968240
 : string
 | public
 : string
@@ -26394,7 +28766,7 @@
 |
 : null
 < row
-: int64 4294968281
+: int64 4294968300
 : string
 | public
 : string
@@ -26410,7 +28782,7 @@
 |
 : null
 < row
-: int64 4294968280
+: int64 4294968299
 : string
 | public
 : string
@@ -26426,7 +28798,7 @@
 |
 : null
 < row
-: int64 4294968277
+: int64 4294968296
 : string
 | public
 : string
@@ -26442,7 +28814,7 @@
 |
 : null
 < row
-: int64 4294968222
+: int64 4294968241
 : string
 | public
 : string
@@ -26458,7 +28830,7 @@
 |
 : null
 < row
-: int64 4294968223
+: int64 4294968242
 : string
 | public
 : string
@@ -26474,7 +28846,7 @@
 |
 : null
 < row
-: int64 4294968224
+: int64 4294968243
 : string
 | public
 : string
@@ -26490,7 +28862,7 @@
 |
 : null
 < row
-: int64 4294968314
+: int64 4294968333
 : string
 | public
 : string
@@ -26506,7 +28878,7 @@
 |
 : null
 < row
-: int64 4294968265
+: int64 4294968284
 : string
 | public
 : string
@@ -26522,7 +28894,7 @@
 |
 : null
 < row
-: int64 4294968258
+: int64 4294968277
 : string
 | public
 : string
@@ -26538,7 +28910,7 @@
 |
 : null
 < row
-: int64 4294968260
+: int64 4294968279
 : string
 | public
 : string
@@ -26554,7 +28926,7 @@
 |
 : null
 < row
-: int64 4294968261
+: int64 4294968280
 : string
 | public
 : string
@@ -26570,7 +28942,7 @@
 |
 : null
 < row
-: int64 4294968263
+: int64 4294968282
 : string
 | public
 : string
@@ -26586,7 +28958,7 @@
 |
 : null
 < row
-: int64 4294968267
+: int64 4294968286
 : string
 | public
 : string
@@ -26602,7 +28974,7 @@
 |
 : null
 < row
-: int64 4294968226
+: int64 4294968245
 : string
 | public
 : string
@@ -26618,7 +28990,7 @@
 |
 : null
 < row
-: int64 4294967895
+: int64 4294967914
 : string
 | public
 : string
@@ -26634,7 +29006,7 @@
 |
 : null
 < row
-: int64 4294967897
+: int64 4294967916
 : string
 | public
 : string
@@ -26650,7 +29022,7 @@
 |
 : null
 < row
-: int64 4294967899
+: int64 4294967918
 : string
 | public
 : string
@@ -26666,7 +29038,7 @@
 |
 : null
 < row
-: int64 4294967901
+: int64 4294967920
 : string
 | public
 : string
@@ -26682,7 +29054,7 @@
 |
 : null
 < row
-: int64 4294968239
+: int64 4294968258
 : string
 | public
 : string
@@ -26698,7 +29070,7 @@
 |
 : null
 < row
-: int64 4294968232
+: int64 4294968251
 : string
 | public
 : string
@@ -26714,7 +29086,7 @@
 |
 : null
 < row
-: int64 4294967903
+: int64 4294967922
 : string
 | public
 : string
@@ -26730,7 +29102,7 @@
 |
 : null
 < row
-: int64 4294968274
+: int64 4294968293
 : string
 | public
 : string
@@ -26746,7 +29118,7 @@
 |
 : null
 < row
-: int64 4294968366
+: int64 4294968385
 : string
 | public
 : string
@@ -26762,7 +29134,7 @@
 |
 : null
 < row
-: int64 4294968367
+: int64 4294968386
 : string
 | public
 : string
@@ -26778,7 +29150,7 @@
 |
 : null
 < row
-: int64 4294968365
+: int64 4294968384
 : string
 | public
 : string
@@ -26794,7 +29166,7 @@
 |
 : null
 < row
-: int64 4294968362
+: int64 4294968381
 : string
 | public
 : string
@@ -26810,7 +29182,7 @@
 |
 : null
 < row
-: int64 4294968363
+: int64 4294968382
 : string
 | public
 : string
@@ -26826,7 +29198,7 @@
 |
 : null
 < row
-: int64 4294968194
+: int64 4294968213
 : string
 | public
 : string
@@ -26844,7 +29216,7 @@
 |
 : null
 < row
-: int64 4294968195
+: int64 4294968214
 : string
 | public
 : string
@@ -26862,7 +29234,7 @@
 |
 : null
 < row
-: int64 4294968196
+: int64 4294968215
 : string
 | public
 : string
@@ -26880,7 +29252,7 @@
 |
 : null
 < row
-: int64 4294968197
+: int64 4294968216
 : string
 | public
 : string
@@ -26898,7 +29270,7 @@
 |
 : null
 < row
-: int64 4294968198
+: int64 4294968217
 : string
 | public
 : string
@@ -26916,7 +29288,7 @@
 |
 : null
 < row
-: int64 4294968199
+: int64 4294968218
 : string
 | public
 : string
@@ -26934,7 +29306,7 @@
 |
 : null
 < row
-: int64 4294968200
+: int64 4294968219
 : string
 | public
 : string
@@ -26952,7 +29324,7 @@
 |
 : null
 < row
-: int64 4294968201
+: int64 4294968220
 : string
 | public
 : string
@@ -26970,7 +29342,7 @@
 |
 : null
 < row
-: int64 4294968202
+: int64 4294968221
 : string
 | public
 : string
@@ -26988,7 +29360,7 @@
 |
 : null
 < row
-: int64 4294968203
+: int64 4294968222
 : string
 | public
 : string
@@ -27006,7 +29378,7 @@
 |
 : null
 < row
-: int64 4294968205
+: int64 4294968224
 : string
 | public
 : string
@@ -27024,7 +29396,7 @@
 |
 : null
 < row
-: int64 4294968271
+: int64 4294968290
 : string
 | public
 : string
@@ -27040,7 +29412,7 @@
 |
 : null
 < row
-: int64 4294968231
+: int64 4294968250
 : string
 | public
 : string
@@ -27056,7 +29428,7 @@
 |
 : null
 < row
-: int64 4294968229
+: int64 4294968248
 : string
 | public
 : string
@@ -27072,7 +29444,7 @@
 |
 : null
 < row
-: int64 4294968206
+: int64 4294968225
 : string
 | public
 : string
@@ -27090,7 +29462,7 @@
 |
 : null
 < row
-: int64 4294968204
+: int64 4294968223
 : string
 | public
 : string
@@ -27108,7 +29480,7 @@
 |
 : null
 < row
-: int64 4294968272
+: int64 4294968291
 : string
 | public
 : string
@@ -27124,7 +29496,7 @@
 |
 : null
 < row
-: int64 4294968253
+: int64 4294968272
 : string
 | public
 : string
@@ -27140,7 +29512,7 @@
 |
 : null
 < row
-: int64 4294968170
+: int64 4294968189
 : string
 | public
 : string
@@ -27151,7 +29523,7 @@
 | texticlike
 : null
 < row
-: int64 4294968182
+: int64 4294968201
 : string
 | public
 : string
@@ -27162,7 +29534,7 @@
 | texticlike
 : null
 < row
-: int64 4294968171
+: int64 4294968190
 : string
 | public
 : string
@@ -27173,7 +29545,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968183
+: int64 4294968202
 : string
 | public
 : string
@@ -27184,7 +29556,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968172
+: int64 4294968191
 : string
 | public
 : string
@@ -27195,7 +29567,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968184
+: int64 4294968203
 : string
 | public
 : string
@@ -27206,7 +29578,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968173
+: int64 4294968192
 : string
 | public
 : string
@@ -27217,7 +29589,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968185
+: int64 4294968204
 : string
 | public
 : string
@@ -27228,7 +29600,7 @@
 | texticregexne
 : null
 < row
-: int64 4294967905
+: int64 4294967924
 : string
 | public
 : string
@@ -27244,7 +29616,7 @@
 |
 : null
 < row
-: int64 4294968207
+: int64 4294968226
 : string
 | public
 : string
@@ -27262,7 +29634,7 @@
 |
 : null
 < row
-: int64 4294967907
+: int64 4294967926
 : string
 | public
 : string
@@ -27278,7 +29650,7 @@
 |
 : null
 < row
-: int64 4294967909
+: int64 4294967928
 : string
 | public
 : string
@@ -27294,7 +29666,7 @@
 |
 : null
 < row
-: int64 4294968347
+: int64 4294968366
 : string
 | trgm
 : string
@@ -27310,7 +29682,7 @@
 |
 : null
 < row
-: int64 4294968346
+: int64 4294968365
 : string
 | trgm
 : string
@@ -27326,7 +29698,7 @@
 |
 : null
 < row
-: int64 4294968348
+: int64 4294968367
 : string
 | trgm
 : string
@@ -27342,7 +29714,7 @@
 |
 : null
 < row
-: int64 4294968351
+: int64 4294968370
 : string
 | trgm
 : string
@@ -27358,7 +29730,7 @@
 |
 : null
 < row
-: int64 4294968338
+: int64 4294968357
 : string
 | trgm
 : string
@@ -27374,7 +29746,7 @@
 |
 : null
 < row
-: int64 4294968336
+: int64 4294968355
 : string
 | trgm
 : string
@@ -27390,7 +29762,7 @@
 |
 : null
 < row
-: int64 4294968339
+: int64 4294968358
 : string
 | trgm
 : string
@@ -27406,7 +29778,7 @@
 |
 : null
 < row
-: int64 4294968337
+: int64 4294968356
 : string
 | trgm
 : string
@@ -27422,7 +29794,7 @@
 |
 : null
 < row
-: int64 4294968333
+: int64 4294968352
 : string
 | trgm
 : string
@@ -27438,7 +29810,7 @@
 |
 : null
 < row
-: int64 4294968361
+: int64 4294968380
 : string
 | trgm
 : string
@@ -27454,7 +29826,7 @@
 |
 : null
 < row
-: int64 4294968334
+: int64 4294968353
 : string
 | trgm
 : string
@@ -27470,7 +29842,7 @@
 |
 : null
 < row
-: int64 4294968340
+: int64 4294968359
 : string
 | trgm
 : string
@@ -27486,7 +29858,7 @@
 |
 : null
 < row
-: int64 4294968341
+: int64 4294968360
 : string
 | trgm
 : string
@@ -27502,7 +29874,7 @@
 |
 : null
 < row
-: int64 4294968343
+: int64 4294968362
 : string
 | trgm
 : string
@@ -27518,7 +29890,7 @@
 |
 : null
 < row
-: int64 4294968342
+: int64 4294968361
 : string
 | trgm
 : string
@@ -27534,7 +29906,7 @@
 |
 : null
 < row
-: int64 4294968315
+: int64 4294968334
 : string
 | trgm
 : string
@@ -27550,7 +29922,7 @@
 |
 : null
 < row
-: int64 4294968316
+: int64 4294968335
 : string
 | trgm
 : string
@@ -27566,7 +29938,7 @@
 |
 : null
 < row
-: int64 4294968317
+: int64 4294968336
 : string
 | trgm
 : string
@@ -27582,7 +29954,7 @@
 |
 : null
 < row
-: int64 4294968318
+: int64 4294968337
 : string
 | trgm
 : string
@@ -27598,7 +29970,7 @@
 |
 : null
 < row
-: int64 4294968326
+: int64 4294968345
 : string
 | trgm
 : string
@@ -27614,7 +29986,7 @@
 |
 : null
 < row
-: int64 4294968319
+: int64 4294968338
 : string
 | trgm
 : string
@@ -27630,7 +30002,7 @@
 |
 : null
 < row
-: int64 4294968352
+: int64 4294968371
 : string
 | trgm
 : string
@@ -27646,7 +30018,7 @@
 |
 : null
 < row
-: int64 4294968354
+: int64 4294968373
 : string
 | trgm
 : string
@@ -27662,7 +30034,7 @@
 |
 : null
 < row
-: int64 4294968358
+: int64 4294968377
 : string
 | trgm
 : string
@@ -27678,7 +30050,7 @@
 |
 : null
 < row
-: int64 4294968357
+: int64 4294968376
 : string
 | trgm
 : string
@@ -27694,7 +30066,7 @@
 |
 : null
 < row
-: int64 4294968353
+: int64 4294968372
 : string
 | trgm
 : string
@@ -27710,7 +30082,7 @@
 |
 : null
 < row
-: int64 4294968321
+: int64 4294968340
 : string
 | trgm
 : string
@@ -27726,7 +30098,7 @@
 |
 : null
 < row
-: int64 4294968323
+: int64 4294968342
 : string
 | trgm
 : string
@@ -27742,7 +30114,7 @@
 |
 : null
 < row
-: int64 4294968329
+: int64 4294968348
 : string
 | trgm
 : string
@@ -27758,7 +30130,7 @@
 |
 : null
 < row
-: int64 4294968328
+: int64 4294968347
 : string
 | trgm
 : string
@@ -27774,7 +30146,7 @@
 |
 : null
 < row
-: int64 4294968322
+: int64 4294968341
 : string
 | trgm
 : string
@@ -27808,36 +30180,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968415
-: int64 4294968386
+: int64 4294968443
+: int64 4294968411
 : int64 1
 < row
-: int64 4294968416
-: int64 4294968382
+: int64 4294968444
+: int64 4294968404
 : int64 31
 < row
-: int64 4294968417
-: int64 4294968389
+: int64 4294968445
+: int64 4294968416
 : int64 1
 < row
-: int64 4294968418
-: int64 4294968392
-: int64 2
-< row
+: int64 4294968446
 : int64 4294968419
-: int64 4294968393
-: int64 1
-< row
-: int64 4294968420
-: int64 4294968382
 : int64 2
 < row
-: int64 4294968421
-: int64 4294968382
+: int64 4294968447
+: int64 4294968420
 : int64 1
 < row
-: int64 4294968422
-: int64 4294968391
+: int64 4294968448
+: int64 4294968404
+: int64 2
+< row
+: int64 4294968449
+: int64 4294968404
+: int64 1
+< row
+: int64 4294968450
+: int64 4294968418
 : int64 1
 > query
 |
@@ -27877,7 +30249,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968423
+: int64 4294968451
 : string
 | app
 : string
@@ -27895,7 +30267,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294968420
+: int64 4294968448
 : string
 | app
 : string
@@ -27912,7 +30284,7 @@
 : null
 : bool false
 < row
-: int64 4294968421
+: int64 4294968449
 : string
 | app
 : string
@@ -27929,7 +30301,7 @@
 : null
 : bool false
 < row
-: int64 4294968415
+: int64 4294968443
 : string
 | app
 : string
@@ -27946,7 +30318,7 @@
 : null
 : bool false
 < row
-: int64 4294968416
+: int64 4294968444
 : string
 | app
 : string
@@ -27963,7 +30335,24 @@
 : null
 : bool false
 < row
-: int64 4294968417
+: int64 4294968452
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294968445
 : string
 | app
 : string
@@ -27980,7 +30369,7 @@
 : null
 : bool false
 < row
-: int64 4294968422
+: int64 4294968450
 : string
 | app
 : string
@@ -27997,7 +30386,7 @@
 : null
 : bool false
 < row
-: int64 4294968424
+: int64 4294968453
 : string
 | audit
 : string
@@ -28014,7 +30403,7 @@
 : null
 : bool false
 < row
-: int64 4294968418
+: int64 4294968446
 : string
 | audit
 : string
@@ -28031,7 +30420,7 @@
 : null
 : bool true
 < row
-: int64 4294968419
+: int64 4294968447
 : string
 | public
 : string
@@ -28128,7 +30517,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968425
+: int64 4294968454
 : string
 | app
 : string
@@ -28138,7 +30527,7 @@
 : string
 | how it feels
 < row
-: int64 4294968425
+: int64 4294968454
 : string
 | app
 : string
@@ -28148,7 +30537,7 @@
 : string
 | how it feels
 < row
-: int64 4294968425
+: int64 4294968454
 : string
 | app
 : string
@@ -28158,7 +30547,7 @@
 : string
 | how it feels
 < row
-: int64 4294968426
+: int64 4294968455
 : string
 | public
 : string
@@ -28210,8 +30599,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294968427
-: int64 4294968428
+: int64 4294968456
+: int64 4294968457
 : string
 | app
 : string
@@ -28227,8 +30616,8 @@
 : string
 | street line
 < row
-: int64 4294968427
-: int64 4294968428
+: int64 4294968456
+: int64 4294968457
 : string
 | app
 : string
@@ -28242,8 +30631,8 @@
 : null
 : null
 < row
-: int64 4294968427
-: int64 4294968428
+: int64 4294968456
+: int64 4294968457
 : string
 | app
 : string
@@ -28257,8 +30646,8 @@
 : null
 : null
 < row
-: int64 4294968429
-: int64 4294968430
+: int64 4294968458
+: int64 4294968459
 : string
 | app
 : string
@@ -28271,8 +30660,8 @@
 : null
 : null
 < row
-: int64 4294968429
-: int64 4294968430
+: int64 4294968458
+: int64 4294968459
 : string
 | app
 : string
@@ -28285,8 +30674,22 @@
 : null
 : null
 < row
-: int64 4294968431
-: int64 4294968432
+: int64 4294968460
+: int64 4294968461
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294968462
+: int64 4294968463
 : string
 | app
 : string
@@ -28329,7 +30732,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968433
+: int64 4294968464
 : string
 | app
 : string
@@ -28381,7 +30784,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968434
+: int64 4294968465
 : string
 | app
 : string
@@ -28395,6 +30798,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294968466
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968467
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294968468
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968469
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968470
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294968471
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294968472
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -28420,7 +31037,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294968435
+: int64 4294968473
 : string
 | corpus_ddl
 : string
@@ -28436,7 +31053,7 @@
 : string
 | logs DDL
 < row
-: int64 4294968436
+: int64 4294968474
 : string
 | corpus_drop
 : string
@@ -28527,6 +31144,11 @@
 | CREATE TYPE app.empty_type AS ();
 | CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 | CREATE DOMAIN app.email AS citext CHECK (VALUE ~ '@');
+| CREATE DOMAIN app.code AS varchar(10) COLLATE "C" DEFAULT 'x' CHECK (VALUE <> '');
+| ALTER DOMAIN app.code ADD CONSTRAINT code_short CHECK (length(VALUE) < 8) NOT VALID;
+| COMMENT ON DOMAIN app.code IS 'short code';
+| COMMENT ON CONSTRAINT code_short ON DOMAIN app.code IS 'not yet checked';
+| CREATE DOMAIN app.small_positive AS app.positive_int CHECK (VALUE < 100);
 | CREATE TYPE app.float_range AS RANGE (subtype = float8);
 | CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 |
@@ -28659,6 +31281,29 @@
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
 | CREATE TABLE app.dog (breed text) INHERITS (app.animal);
+| CREATE TABLE app.pet (owner text NOT NULL DEFAULT 'nobody', code app.code);
+| CREATE TABLE app.cub (age app.small_positive, owner text) INHERITS (app.dog, app.pet);
+| ALTER TABLE app.cub ALTER COLUMN breed SET DEFAULT 'mixed';
+| ALTER TABLE app.cub ALTER COLUMN breed SET NOT NULL;
+| ALTER TABLE ONLY app.cub ALTER COLUMN owner DROP DEFAULT;
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK (name <> '') NOT VALID;
+| COMMENT ON CONSTRAINT animal_named ON app.animal IS 'named';
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+| CREATE DOMAIN app.dog_row AS app.dog;
+| CREATE TABLE app.adopted (d app.dog_row);
+| CREATE TYPE app.adoption AS (pet app.dog_row);
+| CREATE TABLE app.gen_parent (x int, y int GENERATED ALWAYS AS (x * 2) STORED);
+| CREATE TABLE app.gen_child () INHERITS (app.gen_parent);
+| ALTER TABLE ONLY app.gen_child ALTER COLUMN y SET NOT NULL;
+|
+| -- A domain whose default and check name a sequence and a function.
+| CREATE FUNCTION app.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+| CREATE SEQUENCE app.raffle_seq INCREMENT BY 2;
+| CREATE DOMAIN app.raffle AS bigint DEFAULT nextval('app.raffle_seq') CONSTRAINT raffle_even CHECK (app.is_even(VALUE));
+| COMMENT ON CONSTRAINT raffle_even ON DOMAIN app.raffle IS 'even';
+| CREATE TABLE app.raffled (t app.raffle);
+| CREATE DOMAIN app."Mixed Domain" AS text;
+| CREATE TABLE app.mixed_typed (v app."Mixed Domain", m app.mood);
 |
 | -- Partitions: range with a list subpartition, hash, list with a default,
 | -- indexes on the parent that each partition inherits.
@@ -28736,6 +31381,7 @@
 | CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
 | CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
 |     SERVER loopback OPTIONS (schema_name 'public', table_name 'orders');
+| CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
 | -- column after a dropped one, a view of a relation it reads no column of, a
@@ -29869,18 +32515,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -29892,24 +32530,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -29933,11 +32572,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -29968,6 +32608,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -29998,6 +32639,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30028,6 +32670,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30058,6 +32701,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30088,6 +32732,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30118,6 +32763,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -30148,6 +32825,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30178,6 +32856,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30208,6 +32887,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30238,6 +32918,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30268,6 +32949,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30298,6 +32980,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30328,6 +33011,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30358,6 +33042,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30388,6 +33073,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30418,6 +33104,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -30449,6 +33323,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30480,6 +33355,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30503,14 +33379,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30543,6 +33420,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30575,6 +33453,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30606,6 +33485,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30636,6 +33516,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30667,6 +33548,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30697,6 +33579,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30727,6 +33610,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30758,6 +33642,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30784,11 +33669,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30819,6 +33705,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30849,6 +33736,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30879,6 +33767,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30910,6 +33799,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30937,11 +33827,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -30973,6 +33864,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31003,6 +33895,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31034,6 +33927,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31060,11 +33954,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31090,11 +33985,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31125,6 +34021,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31155,6 +34052,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31185,6 +34083,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31215,6 +34114,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31245,6 +34145,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31275,6 +34176,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31306,6 +34208,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31337,6 +34240,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31368,6 +34272,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31399,6 +34304,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31429,6 +34335,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31460,6 +34367,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31490,6 +34398,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31520,6 +34429,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31551,6 +34461,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31581,6 +34492,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -31611,6 +34523,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -31641,6 +34554,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -31671,6 +34711,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31703,6 +34744,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31728,11 +34770,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31763,6 +34806,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31793,6 +34837,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31823,6 +34868,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31853,6 +34899,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31883,6 +34930,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31913,6 +34961,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31943,6 +34992,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -31973,6 +35023,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32003,6 +35054,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32033,6 +35085,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32063,6 +35116,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32093,6 +35147,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32123,6 +35178,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32153,6 +35209,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32183,6 +35240,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32213,6 +35271,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32243,6 +35302,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32273,6 +35333,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32303,6 +35364,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32333,6 +35395,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -32363,6 +35488,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32393,6 +35519,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32423,6 +35550,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32453,6 +35581,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32483,6 +35612,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32513,6 +35643,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32543,6 +35674,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32573,6 +35705,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32603,6 +35736,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32628,12 +35762,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32665,6 +35800,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32695,6 +35831,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32725,6 +35862,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32750,11 +35888,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32785,6 +35924,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -32815,6 +36049,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32845,6 +36080,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32875,6 +36111,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32905,6 +36142,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32936,6 +36174,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32966,6 +36205,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -32996,6 +36236,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33026,6 +36267,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33056,6 +36298,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33086,6 +36329,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33116,6 +36360,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33146,6 +36391,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33177,6 +36423,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33203,11 +36450,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33238,6 +36486,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -33269,6 +36518,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -33299,6 +36549,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -33329,6 +36580,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -33359,6 +36704,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -33384,11 +36730,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -33419,6 +36766,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -33450,6 +36798,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -33480,6 +36829,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -33511,6 +36861,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -33541,6 +36892,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -33571,6 +36923,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -34453,7 +37806,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -34467,6 +37821,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -34477,6 +37832,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -34487,6 +37855,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -34497,6 +37888,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -34508,6 +37900,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -34518,6 +37911,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -34529,6 +37934,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -34539,6 +37945,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -34549,6 +37956,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -34559,6 +37967,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -34570,6 +37979,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -34580,6 +37990,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -34712,6 +38145,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores
@@ -34734,10 +38176,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294967779
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967779
+: int64 4294967780
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -34821,6 +38271,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -34854,7 +38358,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967780
+: int64 4294967781
 : string
 | Mixed Case
 : string
@@ -34871,7 +38375,7 @@
 : string
 | []
 < row
-: int64 4294967781
+: int64 4294967782
 : string
 | app
 : string
@@ -34888,7 +38392,24 @@
 : string
 | []
 < row
-: int64 4294967782
+: int64 4294967783
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967784
 : string
 | app
 : string
@@ -34905,7 +38426,7 @@
 : string
 | []
 < row
-: int64 4294967783
+: int64 4294967785
 : string
 | app
 : string
@@ -34922,7 +38443,7 @@
 : string
 | []
 < row
-: int64 4294967784
+: int64 4294967786
 : string
 | app
 : string
@@ -34939,7 +38460,7 @@
 : string
 | []
 < row
-: int64 4294967785
+: int64 4294967787
 : string
 | app
 : string
@@ -34956,7 +38477,24 @@
 : string
 | []
 < row
-: int64 4294967786
+: int64 4294967788
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967789
 : string
 | app
 : string
@@ -34974,7 +38512,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967787
+: int64 4294967790
 : string
 | app
 : string
@@ -34991,62 +38529,11 @@
 : string
 | []
 < row
-: int64 4294967788
-: string
-| app
-: string
-| measurement
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967789
-: string
-| app
-: string
-| multi_bound
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967790
-: string
-| app
-: string
-| orders
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967791
 : string
 | app
 : string
-| ref_source
+| gen_child
 : int64 0
 : int64 0
 : int64 0
@@ -35063,6 +38550,142 @@
 : string
 | app
 : string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967793
+: string
+| app
+: string
+| measurement
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967794
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967795
+: string
+| app
+: string
+| multi_bound
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967796
+: string
+| app
+: string
+| orders
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967797
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967798
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967799
+: string
+| app
+: string
+| ref_source
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967800
+: string
+| app
+: string
 | ref_target
 : int64 0
 : int64 8192
@@ -35076,7 +38699,7 @@
 : string
 | []
 < row
-: int64 4294967793
+: int64 4294967801
 : string
 | app
 : string
@@ -35093,7 +38716,7 @@
 : string
 | []
 < row
-: int64 4294967794
+: int64 4294967802
 : string
 | app
 : string
@@ -35110,7 +38733,7 @@
 : string
 | []
 < row
-: int64 4294967795
+: int64 4294967803
 : string
 | app
 : string
@@ -35127,7 +38750,7 @@
 : string
 | []
 < row
-: int64 4294967796
+: int64 4294967804
 : string
 | audit
 : string
@@ -35144,7 +38767,7 @@
 : string
 | []
 < row
-: int64 4294967797
+: int64 4294967805
 : string
 | public
 : string
@@ -35161,7 +38784,7 @@
 : string
 | []
 < row
-: int64 4294967798
+: int64 4294967806
 : string
 | public
 : string
@@ -35436,7 +39059,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967799
+: int64 4294967807
 : string
 | app
 : string
@@ -35449,7 +39072,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967800
+: int64 4294967808
 : string
 | app
 : string
@@ -35465,7 +39088,7 @@
 | happy ones
 : null
 < row
-: int64 4294967801
+: int64 4294967809
 : string
 | app
 : string
@@ -35479,7 +39102,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967802
+: int64 4294967810
 : string
 | app
 : string
@@ -35490,7 +39113,7 @@
 : null
 : null
 < row
-: int64 4294967803
+: int64 4294967811
 : string
 | app
 : string
@@ -35501,7 +39124,7 @@
 : null
 : null
 < row
-: int64 4294967804
+: int64 4294967812
 : string
 | public
 : string
@@ -35772,7 +39395,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967805
+: int64 4294967813
 : string
 | app
 : string
@@ -36512,16 +40135,16 @@
 : int64 4294967721
 : int64 0
 < row
-: int64 4294967806
+: int64 4294967814
 : int64 0
 < row
-: int64 4294967806
+: int64 4294967814
 : int64 0
 < row
-: int64 4294967807
+: int64 4294967815
 : int64 0
 < row
-: int64 4294967807
+: int64 4294967815
 : int64 0
 < row
 : int64 4294967745
@@ -36574,7 +40197,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967808
+: int64 4294967816
 : string
 | app
 : string
@@ -36591,7 +40214,7 @@
 : string
 | adds integers
 < row
-: int64 4294967809
+: int64 4294967817
 : string
 | app
 : string
@@ -36607,7 +40230,7 @@
 |
 : null
 < row
-: int64 4294967810
+: int64 4294967818
 : string
 | app
 : string
@@ -36623,7 +40246,23 @@
 |
 : null
 < row
-: int64 4294967811
+: int64 4294967819
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294967820
 : string
 | app
 : string
@@ -36640,7 +40279,7 @@
 |
 : null
 < row
-: int64 4294967812
+: int64 4294967821
 : string
 | app
 : string
@@ -36659,7 +40298,7 @@
 |
 : null
 < row
-: int64 4294967813
+: int64 4294967822
 : string
 | app
 : string
@@ -36677,7 +40316,7 @@
 |
 : null
 < row
-: int64 4294967814
+: int64 4294967823
 : string
 | app
 : string
@@ -36697,7 +40336,7 @@
 |
 : null
 < row
-: int64 4294967815
+: int64 4294967824
 : string
 | audit
 : string
@@ -41711,36 +45350,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967816
-: int64 4294967786
+: int64 4294967825
+: int64 4294967789
 : int64 31
 < row
-: int64 4294967817
-: int64 4294967786
+: int64 4294967826
+: int64 4294967789
 : int64 1
 < row
-: int64 4294967818
-: int64 4294967786
+: int64 4294967827
+: int64 4294967789
 : int64 2
 < row
-: int64 4294967819
-: int64 4294967790
-: int64 1
-< row
-: int64 4294967820
-: int64 4294967797
-: int64 1
-< row
-: int64 4294967821
+: int64 4294967828
 : int64 4294967796
+: int64 1
+< row
+: int64 4294967829
+: int64 4294967805
+: int64 1
+< row
+: int64 4294967830
+: int64 4294967804
 : int64 2
 < row
-: int64 4294967822
-: int64 4294967793
+: int64 4294967831
+: int64 4294967801
 : int64 2
 < row
-: int64 4294967823
-: int64 4294967795
+: int64 4294967832
+: int64 4294967803
 : int64 1
 > query
 |
@@ -41780,7 +45419,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967824
+: int64 4294967833
 : string
 | app
 : string
@@ -41798,7 +45437,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967818
+: int64 4294967827
 : string
 | app
 : string
@@ -41815,7 +45454,7 @@
 : null
 : bool false
 < row
-: int64 4294967817
+: int64 4294967826
 : string
 | app
 : string
@@ -41832,7 +45471,7 @@
 : null
 : bool false
 < row
-: int64 4294967819
+: int64 4294967828
 : string
 | app
 : string
@@ -41849,7 +45488,7 @@
 : null
 : bool false
 < row
-: int64 4294967816
+: int64 4294967825
 : string
 | app
 : string
@@ -41866,7 +45505,24 @@
 : null
 : bool false
 < row
-: int64 4294967822
+: int64 4294967834
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967831
 : string
 | app
 : string
@@ -41883,7 +45539,7 @@
 : null
 : bool false
 < row
-: int64 4294967823
+: int64 4294967832
 : string
 | app
 : string
@@ -41900,7 +45556,7 @@
 : null
 : bool false
 < row
-: int64 4294967825
+: int64 4294967835
 : string
 | audit
 : string
@@ -41917,7 +45573,7 @@
 : null
 : bool false
 < row
-: int64 4294967821
+: int64 4294967830
 : string
 | audit
 : string
@@ -41934,7 +45590,7 @@
 : null
 : bool false
 < row
-: int64 4294967820
+: int64 4294967829
 : string
 | public
 : string
@@ -42031,7 +45687,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967826
+: int64 4294967836
 : string
 | app
 : string
@@ -42041,7 +45697,7 @@
 : string
 | how it feels
 < row
-: int64 4294967826
+: int64 4294967836
 : string
 | app
 : string
@@ -42051,7 +45707,7 @@
 : string
 | how it feels
 < row
-: int64 4294967826
+: int64 4294967836
 : string
 | app
 : string
@@ -42061,7 +45717,7 @@
 : string
 | how it feels
 < row
-: int64 4294967827
+: int64 4294967837
 : string
 | public
 : string
@@ -42113,8 +45769,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967828
-: int64 4294967829
+: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -42130,8 +45786,8 @@
 : string
 | street line
 < row
-: int64 4294967828
-: int64 4294967829
+: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -42145,8 +45801,8 @@
 : null
 : null
 < row
-: int64 4294967828
-: int64 4294967829
+: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -42160,8 +45816,8 @@
 : null
 : null
 < row
-: int64 4294967830
-: int64 4294967831
+: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -42174,8 +45830,8 @@
 : null
 : null
 < row
-: int64 4294967830
-: int64 4294967831
+: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -42188,8 +45844,22 @@
 : null
 : null
 < row
-: int64 4294967832
-: int64 4294967833
+: int64 4294967842
+: int64 4294967843
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -42232,7 +45902,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967834
+: int64 4294967846
 : string
 | app
 : string
@@ -42286,7 +45956,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967835
+: int64 4294967847
 : string
 | app
 : string
@@ -42299,6 +45969,220 @@
 : null
 : null
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294967848
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967849
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294967850
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967851
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967852
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294967853
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294967854
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -42324,7 +46208,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967836
+: int64 4294967855
 : string
 | corpus_ddl
 : string
@@ -42340,7 +46224,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967837
+: int64 4294967856
 : string
 | corpus_drop
 : string
@@ -42491,6 +46375,22 @@
 |     subtype = double precision
 | );
 |
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+|
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE pg_catalog."C" DEFAULT 'x'::character varying
+|     CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+|
+| CREATE DOMAIN "app"."email" AS public.citext
+|     CONSTRAINT "email_check" CHECK (VALUE OPERATOR(public.~) '@'::public.citext);
+|
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL
+|     CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+|
+| CREATE DOMAIN "app"."raffle" AS bigint;
+|
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int
+|     CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+|
 | CREATE SEQUENCE "app"."counter"
 |     AS integer
 | 	START WITH 10
@@ -42515,6 +46415,15 @@
 |     AS bigint
 | 	START WITH 1
 | 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "app"."raffle_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 2
 | 	MINVALUE 1
 | 	MAXVALUE 9223372036854775807
 | 	CACHE 1
@@ -42657,7 +46566,7 @@
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
 |     "alt_id" integer NOT NULL,
-|     "email" public.citext NOT NULL,
+|     "email" app.email NOT NULL,
 |     "name" text COLLATE "C" DEFAULT 'anon'::text NOT NULL,
 |     "nick" text COLLATE "app"."ci",
 |     "mood" app.mood DEFAULT 'happy'::app.mood,
@@ -42747,14 +46656,19 @@
 | AS $function$SELECT count(*) FROM app.customer$function$
 | ;
 |
-| CREATE TABLE "app"."dog" (
-|     "name" text,
-|     "legs" integer,
-|     "breed" text,
-|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0)
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
 | );
 |
-| ALTER TABLE "app"."dog" OWNER TO "postgres";
+| ALTER TABLE "app"."gen_parent" OWNER TO "postgres";
+|
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+| ;
 |
 | CREATE OR REPLACE FUNCTION app.items_named(p text)
 |  RETURNS SETOF text
@@ -42856,6 +46770,13 @@
 |
 | ALTER INDEX "app"."measurement_key" ATTACH PARTITION "app"."measurement_2026_city_id_logdate_region_idx";
 |
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+|
+| ALTER TABLE "app"."mixed_typed" OWNER TO "postgres";
+|
 | CREATE TABLE "app"."multi_bound" (
 |     "a" integer NOT NULL,
 |     "b" integer NOT NULL
@@ -42901,6 +46822,19 @@
 | ALTER TABLE "app"."orders" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "app"."orders" ADD CONSTRAINT "orders_pkey" PRIMARY KEY (id, placed_on);
+|
+| CREATE TABLE "app"."pet" (
+|     "owner" text DEFAULT 'nobody'::text NOT NULL,
+|     "code" app.code
+| );
+|
+| ALTER TABLE "app"."pet" OWNER TO "postgres";
+|
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+|
+| ALTER TABLE "app"."raffled" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."ref_source" (
 |     "x" integer,
@@ -43022,10 +46956,24 @@
 |
 | ALTER TABLE "public"."z_source" OWNER TO "postgres";
 |
+| CREATE FOREIGN TABLE "audit"."remote_animal" (
+|     "name" text,
+|     "legs" integer,
+|     "tag" text,
+|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0),
+|     CONSTRAINT "animal_named" CHECK (name <> ''::text)
+| ) SERVER "loopback";
+|
 | CREATE FOREIGN TABLE "audit"."remote_orders" (
 |     "id" integer NOT NULL,
 |     "note" character varying(30)
 | ) SERVER "loopback" OPTIONS (schema_name 'public', table_name 'orders');
+|
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+|
+| ALTER TABLE "app"."dog" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."customer_names" AS 
 |  SELECT customer.id,
@@ -43036,6 +46984,13 @@
 | CREATE VIEW "app"."owner's view" AS 
 |  SELECT customer.id
 |    FROM app.customer;
+|
+| CREATE TABLE "app"."gen_child" (
+| ) INHERITS ("app"."gen_parent");
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
+|
+| ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."happy_customer" AS 
 |  SELECT c.id,
@@ -43073,9 +47028,50 @@
 |  SELECT count(*) AS n
 |    FROM public.z_source;
 |
+| CREATE TABLE "app"."cub" (
+|     "owner" text DEFAULT NULL NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
+|
+| ALTER TABLE "app"."cub" OWNER TO "postgres";
+|
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+|
 | CREATE VIEW "app"."view_on_view" AS 
 |  SELECT happy_customer.name
 |    FROM app.happy_customer;
+|
+| CREATE TYPE "app"."adoption" AS (
+|     "pet" app.dog_row
+| );
+|
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+|
+| ALTER TABLE "app"."adopted" OWNER TO "postgres";
+|
+| ALTER TABLE "app"."animal" ADD CONSTRAINT "animal_named" CHECK (name <> ''::text) NOT VALID;
+|
+| ALTER TABLE "app"."dog" VALIDATE CONSTRAINT "animal_named";
+|
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+|
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+|
+| COMMENT ON DOMAIN "app"."code" IS 'short code';
+|
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+|
+| ALTER DOMAIN "app"."raffle" SET DEFAULT nextval('app.raffle_seq'::regclass);
+|
+| ALTER DOMAIN "app"."raffle" ADD CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+|
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
 |
 | CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch();
 |
@@ -43228,44 +47224,6 @@
 < row
 : int64 13514
 < row
-: int64 4294967838
-< row
-: int64 4294967839
-< row
-: int64 4294967840
-< row
-: int64 4294967841
-< row
-: int64 4294967842
-< row
-: int64 4294967843
-< row
-: int64 4294967844
-< row
-: int64 4294967845
-< row
-: int64 4294967846
-< row
-: int64 4294967847
-< row
-: int64 4294967848
-< row
-: int64 4294967849
-< row
-: int64 4294967850
-< row
-: int64 4294967851
-< row
-: int64 4294967852
-< row
-: int64 4294967853
-< row
-: int64 4294967854
-< row
-: int64 4294967855
-< row
-: int64 4294967856
-< row
 : int64 4294967857
 < row
 : int64 4294967858
@@ -44177,6 +48135,44 @@
 : int64 4294968311
 < row
 : int64 4294968312
+< row
+: int64 4294968313
+< row
+: int64 4294968314
+< row
+: int64 4294968315
+< row
+: int64 4294968316
+< row
+: int64 4294968317
+< row
+: int64 4294968318
+< row
+: int64 4294968319
+< row
+: int64 4294968320
+< row
+: int64 4294968321
+< row
+: int64 4294968322
+< row
+: int64 4294968323
+< row
+: int64 4294968324
+< row
+: int64 4294968325
+< row
+: int64 4294968326
+< row
+: int64 4294968327
+< row
+: int64 4294968328
+< row
+: int64 4294968329
+< row
+: int64 4294968330
+< row
+: int64 4294968331
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -44193,14 +48189,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968313
+: int64 4294968332
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294968314
+: int64 4294968333
 : string
 | app
 : string
@@ -44208,7 +48204,7 @@
 : string
 | the application
 < row
-: int64 4294968315
+: int64 4294968334
 : string
 | audit
 : string
@@ -44223,7 +48219,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968316
+: int64 4294968335
 : string
 | trgm
 : string
@@ -44236,18 +48232,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -44259,24 +48247,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -44300,11 +48289,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -44335,6 +48325,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -44365,6 +48356,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44395,6 +48387,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44425,6 +48418,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44455,6 +48449,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44485,6 +48480,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -44515,6 +48542,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44545,6 +48573,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44575,6 +48604,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44605,6 +48635,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44635,6 +48666,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44665,6 +48697,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44695,6 +48728,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44725,6 +48759,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44755,6 +48790,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44785,6 +48821,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -44816,6 +49040,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44847,6 +49072,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44870,14 +49096,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44910,6 +49137,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44942,6 +49170,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -44973,6 +49202,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45003,6 +49233,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45034,6 +49265,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45064,6 +49296,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45094,6 +49327,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45125,6 +49359,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45151,11 +49386,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45186,6 +49422,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45216,6 +49453,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45246,6 +49484,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45277,6 +49516,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45304,11 +49544,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45340,6 +49581,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45370,6 +49612,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45401,6 +49644,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45427,11 +49671,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45457,11 +49702,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45492,6 +49738,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45522,6 +49769,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45552,6 +49800,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45582,6 +49831,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45612,6 +49862,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45642,6 +49893,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45673,6 +49925,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45704,6 +49957,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45735,6 +49989,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45766,6 +50021,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45796,6 +50052,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45827,6 +50084,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45857,6 +50115,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45887,6 +50146,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45918,6 +50178,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -45948,6 +50209,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -45978,6 +50240,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -46008,6 +50271,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -46038,6 +50428,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46070,6 +50461,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46095,11 +50487,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46130,6 +50523,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46160,6 +50554,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46190,6 +50585,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46220,6 +50616,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46250,6 +50647,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46280,6 +50678,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46310,6 +50709,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46340,6 +50740,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46370,6 +50771,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46400,6 +50802,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46430,6 +50833,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46460,6 +50864,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46490,6 +50895,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46520,6 +50926,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46550,6 +50957,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46580,6 +50988,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46610,6 +51019,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46640,6 +51050,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46670,6 +51081,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46700,6 +51112,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -46730,6 +51205,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46760,6 +51236,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46790,6 +51267,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46820,6 +51298,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46850,6 +51329,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46880,6 +51360,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46910,6 +51391,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46940,6 +51422,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46970,6 +51453,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -46995,12 +51479,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47032,6 +51517,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47062,6 +51548,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47092,6 +51579,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47117,11 +51605,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47152,6 +51641,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -47182,6 +51766,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47212,6 +51797,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47242,6 +51828,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47272,6 +51859,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47303,6 +51891,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47333,6 +51922,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47363,6 +51953,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47393,6 +51984,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47423,6 +52015,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47453,6 +52046,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47483,6 +52077,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47513,6 +52108,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47544,6 +52140,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47570,11 +52167,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47605,6 +52203,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -47636,6 +52235,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -47666,6 +52266,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -47696,6 +52297,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -47726,6 +52421,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -47751,11 +52447,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -47786,6 +52483,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -47817,6 +52515,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -47847,6 +52546,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -47878,6 +52578,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -47908,6 +52609,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -47938,6 +52640,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -48784,7 +53487,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968317
+: int64 4294968336
 : string
 | app
 : string
@@ -48796,7 +53499,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294968318
+: int64 4294968337
 : string
 | app
 : string
@@ -48807,7 +53510,7 @@
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
 : null
 < row
-: int64 4294968319
+: int64 4294968338
 : string
 | app
 : string
@@ -48820,7 +53523,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -48834,6 +53538,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -48844,6 +53549,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -48854,6 +53572,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -48864,6 +53605,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -48875,6 +53617,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -48885,6 +53628,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -48896,6 +53651,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -48906,6 +53662,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -48916,6 +53673,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -48926,6 +53684,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -48937,6 +53696,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -48947,6 +53707,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -49079,6 +53862,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores_restored
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores_restored
@@ -49101,10 +53893,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294968339
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294968320
+: int64 4294968340
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -49188,6 +53988,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -49221,7 +54075,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968321
+: int64 4294968341
 : string
 | Mixed Case
 : string
@@ -49238,7 +54092,7 @@
 : string
 | []
 < row
-: int64 4294968322
+: int64 4294968342
 : string
 | app
 : string
@@ -49255,7 +54109,24 @@
 : string
 | []
 < row
-: int64 4294968323
+: int64 4294968343
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968344
 : string
 | app
 : string
@@ -49272,7 +54143,7 @@
 : string
 | []
 < row
-: int64 4294968324
+: int64 4294968345
 : string
 | app
 : string
@@ -49289,7 +54160,7 @@
 : string
 | []
 < row
-: int64 4294968325
+: int64 4294968346
 : string
 | app
 : string
@@ -49306,7 +54177,7 @@
 : string
 | []
 < row
-: int64 4294968326
+: int64 4294968347
 : string
 | app
 : string
@@ -49323,7 +54194,24 @@
 : string
 | []
 < row
-: int64 4294968327
+: int64 4294968348
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968349
 : string
 | app
 : string
@@ -49341,7 +54229,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294968328
+: int64 4294968350
 : string
 | app
 : string
@@ -49358,7 +54246,41 @@
 : string
 | []
 < row
-: int64 4294968329
+: int64 4294968351
+: string
+| app
+: string
+| gen_child
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968352
+: string
+| app
+: string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968353
 : string
 | app
 : string
@@ -49375,7 +54297,24 @@
 : string
 | []
 < row
-: int64 4294968330
+: int64 4294968354
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968355
 : string
 | app
 : string
@@ -49392,7 +54331,7 @@
 : string
 | []
 < row
-: int64 4294968331
+: int64 4294968356
 : string
 | app
 : string
@@ -49409,7 +54348,41 @@
 : string
 | []
 < row
-: int64 4294968332
+: int64 4294968357
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968358
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968359
 : string
 | app
 : string
@@ -49426,7 +54399,7 @@
 : string
 | []
 < row
-: int64 4294968333
+: int64 4294968360
 : string
 | app
 : string
@@ -49443,7 +54416,7 @@
 : string
 | []
 < row
-: int64 4294968334
+: int64 4294968361
 : string
 | app
 : string
@@ -49460,7 +54433,7 @@
 : string
 | []
 < row
-: int64 4294968335
+: int64 4294968362
 : string
 | app
 : string
@@ -49477,7 +54450,7 @@
 : string
 | []
 < row
-: int64 4294968336
+: int64 4294968363
 : string
 | app
 : string
@@ -49494,7 +54467,7 @@
 : string
 | []
 < row
-: int64 4294968337
+: int64 4294968364
 : string
 | audit
 : string
@@ -49511,7 +54484,7 @@
 : string
 | []
 < row
-: int64 4294968338
+: int64 4294968365
 : string
 | public
 : string
@@ -49528,7 +54501,7 @@
 : string
 | []
 < row
-: int64 4294968339
+: int64 4294968366
 : string
 | public
 : string
@@ -49803,7 +54776,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294968340
+: int64 4294968367
 : string
 | app
 : string
@@ -49816,7 +54789,7 @@
 : string
 | CASCADED
 < row
-: int64 4294968341
+: int64 4294968368
 : string
 | app
 : string
@@ -49832,7 +54805,7 @@
 | happy ones
 : null
 < row
-: int64 4294968342
+: int64 4294968369
 : string
 | app
 : string
@@ -49846,7 +54819,7 @@
 : string
 | LOCAL
 < row
-: int64 4294968343
+: int64 4294968370
 : string
 | app
 : string
@@ -49857,7 +54830,7 @@
 : null
 : null
 < row
-: int64 4294968344
+: int64 4294968371
 : string
 | app
 : string
@@ -49868,7 +54841,7 @@
 : null
 : null
 < row
-: int64 4294968345
+: int64 4294968372
 : string
 | public
 : string
@@ -50139,7 +55112,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294968346
+: int64 4294968373
 : string
 | app
 : string
@@ -50216,133 +55189,115 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967839
+: int64 4294967858
 : int64 0
 < row
-: int64 4294967840
+: int64 4294967859
 : int64 0
 < row
-: int64 4294967842
+: int64 4294967861
 : int64 0
 < row
-: int64 4294967843
+: int64 4294967862
 : int64 0
 < row
-: int64 4294967845
+: int64 4294967864
 : int64 0
 < row
-: int64 4294967846
+: int64 4294967865
 : int64 0
 < row
-: int64 4294967848
+: int64 4294967867
 : int64 0
 < row
-: int64 4294967849
+: int64 4294967868
 : int64 0
 < row
-: int64 4294967851
+: int64 4294967870
 : int64 0
 < row
-: int64 4294967852
+: int64 4294967871
 : int64 0
 < row
-: int64 4294967886
-: int64 0
-< row
-: int64 4294967887
-: int64 0
-< row
-: int64 4294967887
-: int64 0
-< row
-: int64 4294967896
-: int64 0
-< row
-: int64 4294967897
-: int64 0
-< row
-: int64 4294967897
+: int64 4294967905
 : int64 0
 < row
 : int64 4294967906
 : int64 0
 < row
-: int64 4294967907
+: int64 4294967906
 : int64 0
 < row
-: int64 4294967907
+: int64 4294967915
 : int64 0
 < row
 : int64 4294967916
 : int64 0
 < row
-: int64 4294967917
+: int64 4294967916
 : int64 0
 < row
-: int64 4294967917
+: int64 4294967925
 : int64 0
 < row
 : int64 4294967926
 : int64 0
 < row
-: int64 4294967927
+: int64 4294967926
 : int64 0
 < row
-: int64 4294967927
+: int64 4294967935
 : int64 0
 < row
 : int64 4294967936
 : int64 0
 < row
-: int64 4294967937
+: int64 4294967936
 : int64 0
 < row
-: int64 4294967937
+: int64 4294967945
 : int64 0
 < row
-: int64 4294967949
+: int64 4294967946
 : int64 0
 < row
-: int64 4294967950
+: int64 4294967946
 : int64 0
 < row
-: int64 4294967950
+: int64 4294967955
 : int64 0
 < row
-: int64 4294967963
+: int64 4294967956
 : int64 0
 < row
-: int64 4294967964
+: int64 4294967956
 : int64 0
 < row
-: int64 4294967964
+: int64 4294967968
 : int64 0
 < row
-: int64 4294967975
+: int64 4294967969
 : int64 0
 < row
-: int64 4294967976
+: int64 4294967969
 : int64 0
 < row
-: int64 4294967976
+: int64 4294967982
 : int64 0
 < row
-: int64 4294967986
+: int64 4294967983
 : int64 0
 < row
-: int64 4294967987
+: int64 4294967983
 : int64 0
 < row
-: int64 4294967987
+: int64 4294967994
 : int64 0
 < row
-: int64 4294967996
+: int64 4294967995
 : int64 0
 < row
-: int64 4294967997
-: int64 0
-< row
-: int64 4294967997
+: int64 4294967995
 : int64 0
 < row
 : int64 4294968005
@@ -50363,82 +55318,67 @@
 : int64 4294968016
 : int64 0
 < row
+: int64 4294968024
+: int64 0
+< row
 : int64 4294968025
 : int64 0
 < row
-: int64 4294968026
-: int64 0
-< row
-: int64 4294968026
-: int64 0
-< row
-: int64 4294968033
+: int64 4294968025
 : int64 0
 < row
 : int64 4294968034
 : int64 0
 < row
-: int64 4294968034
+: int64 4294968035
 : int64 0
 < row
-: int64 4294968041
+: int64 4294968035
 : int64 0
 < row
-: int64 4294968042
+: int64 4294968044
 : int64 0
 < row
-: int64 4294968042
+: int64 4294968045
 : int64 0
 < row
-: int64 4294968051
-: int64 0
-< row
-: int64 4294968052
+: int64 4294968045
 : int64 0
 < row
 : int64 4294968052
 : int64 0
 < row
-: int64 4294968062
+: int64 4294968053
 : int64 0
 < row
-: int64 4294968063
+: int64 4294968053
 : int64 0
 < row
-: int64 4294968063
+: int64 4294968060
+: int64 0
+< row
+: int64 4294968061
+: int64 0
+< row
+: int64 4294968061
+: int64 0
+< row
+: int64 4294968070
 : int64 0
 < row
 : int64 4294968071
 : int64 0
 < row
-: int64 4294968072
-: int64 0
-< row
-: int64 4294968072
-: int64 0
-< row
-: int64 4294968080
+: int64 4294968071
 : int64 0
 < row
 : int64 4294968081
 : int64 0
 < row
-: int64 4294968081
+: int64 4294968082
 : int64 0
 < row
-: int64 4294968085
-: int64 0
-< row
-: int64 4294968086
-: int64 0
-< row
-: int64 4294968087
-: int64 0
-< row
-: int64 4294968088
-: int64 0
-< row
-: int64 4294968089
+: int64 4294968082
 : int64 0
 < row
 : int64 4294968090
@@ -50447,31 +55387,16 @@
 : int64 4294968091
 : int64 0
 < row
-: int64 4294968100
+: int64 4294968091
+: int64 0
+< row
+: int64 4294968099
 : int64 0
 < row
 : int64 4294968100
 : int64 0
 < row
-: int64 4294968101
-: int64 0
-< row
-: int64 4294968101
-: int64 0
-< row
-: int64 4294968102
-: int64 0
-< row
-: int64 4294968102
-: int64 0
-< row
-: int64 4294968103
-: int64 0
-< row
-: int64 4294968103
-: int64 0
-< row
-: int64 4294968104
+: int64 4294968100
 : int64 0
 < row
 : int64 4294968104
@@ -50480,25 +55405,19 @@
 : int64 4294968105
 : int64 0
 < row
-: int64 4294968105
+: int64 4294968106
 : int64 0
 < row
-: int64 4294968112
+: int64 4294968107
 : int64 0
 < row
-: int64 4294968112
+: int64 4294968108
 : int64 0
 < row
-: int64 4294968113
+: int64 4294968109
 : int64 0
 < row
-: int64 4294968118
-: int64 0
-< row
-: int64 4294968118
-: int64 0
-< row
-: int64 4294968118
+: int64 4294968110
 : int64 0
 < row
 : int64 4294968119
@@ -50507,7 +55426,16 @@
 : int64 4294968119
 : int64 0
 < row
-: int64 4294968119
+: int64 4294968120
+: int64 0
+< row
+: int64 4294968120
+: int64 0
+< row
+: int64 4294968121
+: int64 0
+< row
+: int64 4294968121
 : int64 0
 < row
 : int64 4294968122
@@ -50528,67 +55456,55 @@
 : int64 4294968124
 : int64 0
 < row
-: int64 4294968125
+: int64 4294968131
 : int64 0
 < row
-: int64 4294968125
+: int64 4294968131
 : int64 0
 < row
-: int64 4294968134
-: int64 0
-< row
-: int64 4294968135
-: int64 0
-< row
-: int64 4294968136
+: int64 4294968132
 : int64 0
 < row
 : int64 4294968137
 : int64 0
 < row
-: int64 4294968146
+: int64 4294968137
 : int64 0
 < row
-: int64 4294968146
+: int64 4294968137
 : int64 0
 < row
-: int64 4294968147
+: int64 4294968138
 : int64 0
 < row
-: int64 4294968147
+: int64 4294968138
 : int64 0
 < row
-: int64 4294968148
+: int64 4294968138
 : int64 0
 < row
-: int64 4294968148
+: int64 4294968141
 : int64 0
 < row
-: int64 4294968149
+: int64 4294968141
 : int64 0
 < row
-: int64 4294968149
+: int64 4294968142
 : int64 0
 < row
-: int64 4294968150
+: int64 4294968142
 : int64 0
 < row
-: int64 4294968150
+: int64 4294968143
 : int64 0
 < row
-: int64 4294968151
+: int64 4294968143
 : int64 0
 < row
-: int64 4294968151
+: int64 4294968144
 : int64 0
 < row
-: int64 4294968152
-: int64 0
-< row
-: int64 4294968152
-: int64 0
-< row
-: int64 4294968153
+: int64 4294968144
 : int64 0
 < row
 : int64 4294968153
@@ -50597,73 +55513,61 @@
 : int64 4294968154
 : int64 0
 < row
-: int64 4294968154
-: int64 0
-< row
-: int64 4294968155
-: int64 0
-< row
 : int64 4294968155
 : int64 0
 < row
 : int64 4294968156
 : int64 0
 < row
-: int64 4294968156
+: int64 4294968165
 : int64 0
 < row
-: int64 4294968157
+: int64 4294968165
 : int64 0
 < row
-: int64 4294968157
+: int64 4294968166
 : int64 0
 < row
-: int64 4294968157
+: int64 4294968166
 : int64 0
 < row
-: int64 4294968158
+: int64 4294968167
 : int64 0
 < row
-: int64 4294968158
-: int64 0
-< row
-: int64 4294968159
-: int64 0
-< row
-: int64 4294968159
-: int64 0
-< row
-: int64 4294968160
-: int64 0
-< row
-: int64 4294968160
-: int64 0
-< row
-: int64 4294968161
-: int64 0
-< row
-: int64 4294968161
-: int64 0
-< row
-: int64 4294968162
-: int64 0
-< row
-: int64 4294968162
-: int64 0
-< row
-: int64 4294968163
-: int64 0
-< row
-: int64 4294968163
+: int64 4294968167
 : int64 0
 < row
 : int64 4294968168
 : int64 0
 < row
 : int64 4294968168
+: int64 0
+< row
+: int64 4294968169
+: int64 0
+< row
+: int64 4294968169
+: int64 0
+< row
+: int64 4294968170
+: int64 0
+< row
+: int64 4294968170
 : int64 0
 < row
 : int64 4294968171
+: int64 0
+< row
+: int64 4294968171
+: int64 0
+< row
+: int64 4294968172
+: int64 0
+< row
+: int64 4294968172
+: int64 0
+< row
+: int64 4294968173
 : int64 0
 < row
 : int64 4294968173
@@ -50672,7 +55576,19 @@
 : int64 4294968174
 : int64 0
 < row
+: int64 4294968174
+: int64 0
+< row
 : int64 4294968175
+: int64 0
+< row
+: int64 4294968175
+: int64 0
+< row
+: int64 4294968176
+: int64 0
+< row
+: int64 4294968176
 : int64 0
 < row
 : int64 4294968176
@@ -50681,70 +55597,67 @@
 : int64 4294968177
 : int64 0
 < row
+: int64 4294968177
+: int64 0
+< row
 : int64 4294968178
+: int64 0
+< row
+: int64 4294968178
+: int64 0
+< row
+: int64 4294968179
+: int64 0
+< row
+: int64 4294968179
 : int64 0
 < row
 : int64 4294968180
 : int64 0
 < row
-: int64 4294968182
+: int64 4294968180
+: int64 0
+< row
+: int64 4294968181
+: int64 0
+< row
+: int64 4294968181
 : int64 0
 < row
 : int64 4294968182
 : int64 0
 < row
-: int64 4294968183
+: int64 4294968182
 : int64 0
 < row
-: int64 4294968184
+: int64 4294968187
 : int64 0
 < row
-: int64 4294968186
-: int64 0
-< row
-: int64 4294968188
+: int64 4294968187
 : int64 0
 < row
 : int64 4294968190
 : int64 0
 < row
-: int64 4294968191
-: int64 0
-< row
-: int64 4294968192
-: int64 0
-< row
 : int64 4294968192
 : int64 0
 < row
 : int64 4294968193
 : int64 0
 < row
-: int64 4294968193
-: int64 0
-< row
 : int64 4294968194
 : int64 0
 < row
-: int64 4294968194
+: int64 4294968195
 : int64 0
 < row
-: int64 4294968194
+: int64 4294968196
 : int64 0
 < row
-: int64 4294968198
+: int64 4294968197
 : int64 0
 < row
-: int64 4294968198
-: int64 0
-< row
-: int64 4294968198
-: int64 0
-< row
-: int64 4294968200
-: int64 0
-< row
-: int64 4294968200
+: int64 4294968199
 : int64 0
 < row
 : int64 4294968201
@@ -50753,46 +55666,64 @@
 : int64 4294968201
 : int64 0
 < row
-: int64 4294968206
+: int64 4294968202
+: int64 0
+< row
+: int64 4294968203
+: int64 0
+< row
+: int64 4294968205
 : int64 0
 < row
 : int64 4294968207
 : int64 0
 < row
-: int64 4294968208
+: int64 4294968209
 : int64 0
 < row
-: int64 4294968209
+: int64 4294968210
 : int64 0
 < row
 : int64 4294968211
 : int64 0
 < row
+: int64 4294968211
+: int64 0
+< row
+: int64 4294968212
+: int64 0
+< row
+: int64 4294968212
+: int64 0
+< row
 : int64 4294968213
 : int64 0
 < row
-: int64 4294968214
+: int64 4294968213
 : int64 0
 < row
-: int64 4294968216
+: int64 4294968213
 : int64 0
 < row
 : int64 4294968217
 : int64 0
 < row
-: int64 4294968218
+: int64 4294968217
+: int64 0
+< row
+: int64 4294968217
+: int64 0
+< row
+: int64 4294968219
+: int64 0
+< row
+: int64 4294968219
 : int64 0
 < row
 : int64 4294968220
 : int64 0
 < row
-: int64 4294968222
-: int64 0
-< row
-: int64 4294968223
-: int64 0
-< row
-: int64 4294968224
+: int64 4294968220
 : int64 0
 < row
 : int64 4294968225
@@ -50804,25 +55735,10 @@
 : int64 4294968227
 : int64 0
 < row
-: int64 4294968229
-: int64 0
-< row
-: int64 4294968229
+: int64 4294968228
 : int64 0
 < row
 : int64 4294968230
-: int64 0
-< row
-: int64 4294968230
-: int64 0
-< row
-: int64 4294968231
-: int64 0
-< row
-: int64 4294968231
-: int64 0
-< row
-: int64 4294968232
 : int64 0
 < row
 : int64 4294968232
@@ -50831,22 +55747,37 @@
 : int64 4294968233
 : int64 0
 < row
-: int64 4294968233
-: int64 0
-< row
-: int64 4294968234
-: int64 0
-< row
-: int64 4294968234
-: int64 0
-< row
 : int64 4294968235
 : int64 0
 < row
-: int64 4294968235
+: int64 4294968236
+: int64 0
+< row
+: int64 4294968237
+: int64 0
+< row
+: int64 4294968239
+: int64 0
+< row
+: int64 4294968241
+: int64 0
+< row
+: int64 4294968242
+: int64 0
+< row
+: int64 4294968243
 : int64 0
 < row
 : int64 4294968244
+: int64 0
+< row
+: int64 4294968245
+: int64 0
+< row
+: int64 4294968246
+: int64 0
+< row
+: int64 4294968248
 : int64 0
 < row
 : int64 4294968248
@@ -50855,55 +55786,97 @@
 : int64 4294968249
 : int64 0
 < row
+: int64 4294968249
+: int64 0
+< row
+: int64 4294968250
+: int64 0
+< row
+: int64 4294968250
+: int64 0
+< row
+: int64 4294968251
+: int64 0
+< row
+: int64 4294968251
+: int64 0
+< row
+: int64 4294968252
+: int64 0
+< row
+: int64 4294968252
+: int64 0
+< row
+: int64 4294968253
+: int64 0
+< row
+: int64 4294968253
+: int64 0
+< row
 : int64 4294968254
 : int64 0
 < row
-: int64 4294968255
+: int64 4294968254
 : int64 0
 < row
-: int64 4294968255
+: int64 4294968263
 : int64 0
 < row
-: int64 4294968256
+: int64 4294968267
 : int64 0
 < row
-: int64 4294968259
+: int64 4294968268
 : int64 0
 < row
-: int64 4294968260
+: int64 4294968273
 : int64 0
 < row
-: int64 4294968261
+: int64 4294968274
 : int64 0
 < row
-: int64 4294968264
+: int64 4294968274
+: int64 0
+< row
+: int64 4294968275
+: int64 0
+< row
+: int64 4294968278
+: int64 0
+< row
+: int64 4294968279
+: int64 0
+< row
+: int64 4294968280
 : int64 0
 < row
 : int64 4294968283
 : int64 0
 < row
-: int64 4294968284
+: int64 4294968302
 : int64 0
 < row
-: int64 4294968291
+: int64 4294968303
 : int64 0
 < row
-: int64 4294968292
+: int64 4294968310
 : int64 0
 < row
-: int64 4294968292
+: int64 4294968311
 : int64 0
 < row
-: int64 4294968347
+: int64 4294968311
 : int64 0
 < row
-: int64 4294968347
+: int64 4294968374
 : int64 0
 < row
-: int64 4294968348
+: int64 4294968374
 : int64 0
 < row
-: int64 4294968348
+: int64 4294968375
+: int64 0
+< row
+: int64 4294968375
 : int64 0
 > query
 |
@@ -50941,7 +55914,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968349
+: int64 4294968376
 : string
 | app
 : string
@@ -50958,7 +55931,7 @@
 : string
 | adds integers
 < row
-: int64 4294968350
+: int64 4294968377
 : string
 | app
 : string
@@ -50974,7 +55947,7 @@
 |
 : null
 < row
-: int64 4294968351
+: int64 4294968378
 : string
 | app
 : string
@@ -50990,7 +55963,23 @@
 |
 : null
 < row
-: int64 4294968352
+: int64 4294968379
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294968380
 : string
 | app
 : string
@@ -51007,7 +55996,7 @@
 |
 : null
 < row
-: int64 4294968353
+: int64 4294968381
 : string
 | app
 : string
@@ -51026,7 +56015,7 @@
 |
 : null
 < row
-: int64 4294968354
+: int64 4294968382
 : string
 | app
 : string
@@ -51044,7 +56033,7 @@
 |
 : null
 < row
-: int64 4294968355
+: int64 4294968383
 : string
 | app
 : string
@@ -51064,7 +56053,7 @@
 |
 : null
 < row
-: int64 4294968356
+: int64 4294968384
 : string
 | audit
 : string
@@ -51083,7 +56072,7 @@
 |
 : null
 < row
-: int64 4294968222
+: int64 4294968241
 : string
 | public
 : string
@@ -51099,7 +56088,7 @@
 |
 : null
 < row
-: int64 4294968223
+: int64 4294968242
 : string
 | public
 : string
@@ -51115,7 +56104,7 @@
 |
 : null
 < row
-: int64 4294967853
+: int64 4294967872
 : string
 | public
 : string
@@ -51131,7 +56120,7 @@
 |
 : null
 < row
-: int64 4294968090
+: int64 4294968109
 : string
 | public
 : string
@@ -51142,7 +56131,7 @@
 | booltext
 : null
 < row
-: int64 4294968089
+: int64 4294968108
 : string
 | public
 : string
@@ -51153,7 +56142,7 @@
 | rtrim1
 : null
 < row
-: int64 4294968091
+: int64 4294968110
 : string
 | public
 : string
@@ -51164,7 +56153,7 @@
 | network_show
 : null
 < row
-: int64 4294968112
+: int64 4294968131
 : string
 | public
 : string
@@ -51180,7 +56169,7 @@
 |
 : null
 < row
-: int64 4294968100
+: int64 4294968119
 : string
 | public
 : string
@@ -51196,7 +56185,7 @@
 |
 : null
 < row
-: int64 4294968105
+: int64 4294968124
 : string
 | public
 : string
@@ -51212,7 +56201,7 @@
 |
 : null
 < row
-: int64 4294968104
+: int64 4294968123
 : string
 | public
 : string
@@ -51228,7 +56217,7 @@
 |
 : null
 < row
-: int64 4294968113
+: int64 4294968132
 : string
 | public
 : string
@@ -51244,7 +56233,7 @@
 |
 : null
 < row
-: int64 4294968171
+: int64 4294968190
 : string
 | public
 : string
@@ -51260,7 +56249,7 @@
 |
 : null
 < row
-: int64 4294968119
+: int64 4294968138
 : string
 | public
 : string
@@ -51276,7 +56265,7 @@
 |
 : null
 < row
-: int64 4294968103
+: int64 4294968122
 : string
 | public
 : string
@@ -51292,7 +56281,7 @@
 |
 : null
 < row
-: int64 4294968102
+: int64 4294968121
 : string
 | public
 : string
@@ -51308,7 +56297,7 @@
 |
 : null
 < row
-: int64 4294968101
+: int64 4294968120
 : string
 | public
 : string
@@ -51324,7 +56313,7 @@
 |
 : null
 < row
-: int64 4294968168
+: int64 4294968187
 : string
 | public
 : string
@@ -51340,7 +56329,7 @@
 |
 : null
 < row
-: int64 4294968163
+: int64 4294968182
 : string
 | public
 : string
@@ -51356,7 +56345,7 @@
 |
 : null
 < row
-: int64 4294968162
+: int64 4294968181
 : string
 | public
 : string
@@ -51372,7 +56361,7 @@
 |
 : null
 < row
-: int64 4294968161
+: int64 4294968180
 : string
 | public
 : string
@@ -51388,7 +56377,7 @@
 |
 : null
 < row
-: int64 4294968160
+: int64 4294968179
 : string
 | public
 : string
@@ -51404,7 +56393,7 @@
 |
 : null
 < row
-: int64 4294968118
+: int64 4294968137
 : string
 | public
 : string
@@ -51420,7 +56409,7 @@
 |
 : null
 < row
-: int64 4294968085
+: int64 4294968104
 : string
 | public
 : string
@@ -51431,7 +56420,7 @@
 | textin
 : null
 < row
-: int64 4294968086
+: int64 4294968105
 : string
 | public
 : string
@@ -51442,7 +56431,7 @@
 | textout
 : null
 < row
-: int64 4294968087
+: int64 4294968106
 : string
 | public
 : string
@@ -51453,7 +56442,7 @@
 | textrecv
 : null
 < row
-: int64 4294968088
+: int64 4294968107
 : string
 | public
 : string
@@ -51464,7 +56453,7 @@
 | textsend
 : null
 < row
-: int64 4294967855
+: int64 4294967874
 : string
 | public
 : string
@@ -51480,7 +56469,7 @@
 |
 : null
 < row
-: int64 4294968191
+: int64 4294968210
 : string
 | public
 : string
@@ -51496,7 +56485,7 @@
 |
 : null
 < row
-: int64 4294968194
+: int64 4294968213
 : string
 | public
 : string
@@ -51512,7 +56501,7 @@
 |
 : null
 < row
-: int64 4294968192
+: int64 4294968211
 : string
 | public
 : string
@@ -51528,7 +56517,7 @@
 |
 : null
 < row
-: int64 4294968193
+: int64 4294968212
 : string
 | public
 : string
@@ -51544,7 +56533,7 @@
 |
 : null
 < row
-: int64 4294968226
+: int64 4294968245
 : string
 | public
 : string
@@ -51560,7 +56549,7 @@
 |
 : null
 < row
-: int64 4294968184
+: int64 4294968203
 : string
 | public
 : string
@@ -51576,7 +56565,7 @@
 |
 : null
 < row
-: int64 4294968188
+: int64 4294968207
 : string
 | public
 : string
@@ -51592,7 +56581,7 @@
 |
 : null
 < row
-: int64 4294968186
+: int64 4294968205
 : string
 | public
 : string
@@ -51608,7 +56597,7 @@
 |
 : null
 < row
-: int64 4294968178
+: int64 4294968197
 : string
 | public
 : string
@@ -51624,7 +56613,7 @@
 |
 : null
 < row
-: int64 4294967857
+: int64 4294967876
 : string
 | public
 : string
@@ -51640,7 +56629,7 @@
 |
 : null
 < row
-: int64 4294967859
+: int64 4294967878
 : string
 | public
 : string
@@ -51656,7 +56645,7 @@
 |
 : null
 < row
-: int64 4294968038
+: int64 4294968057
 : string
 | public
 : string
@@ -51672,7 +56661,7 @@
 |
 : null
 < row
-: int64 4294968037
+: int64 4294968056
 : string
 | public
 : string
@@ -51688,7 +56677,7 @@
 |
 : null
 < row
-: int64 4294968039
+: int64 4294968058
 : string
 | public
 : string
@@ -51704,7 +56693,7 @@
 |
 : null
 < row
-: int64 4294968040
+: int64 4294968059
 : string
 | public
 : string
@@ -51720,7 +56709,7 @@
 |
 : null
 < row
-: int64 4294968042
+: int64 4294968061
 : string
 | public
 : string
@@ -51736,7 +56725,7 @@
 |
 : null
 < row
-: int64 4294968041
+: int64 4294968060
 : string
 | public
 : string
@@ -51752,7 +56741,7 @@
 |
 : null
 < row
-: int64 4294968012
+: int64 4294968031
 : string
 | public
 : string
@@ -51768,7 +56757,7 @@
 |
 : null
 < row
-: int64 4294968010
+: int64 4294968029
 : string
 | public
 : string
@@ -51784,7 +56773,7 @@
 |
 : null
 < row
-: int64 4294968022
+: int64 4294968041
 : string
 | public
 : string
@@ -51800,7 +56789,7 @@
 |
 : null
 < row
-: int64 4294968021
+: int64 4294968040
 : string
 | public
 : string
@@ -51816,7 +56805,7 @@
 |
 : null
 < row
-: int64 4294968023
+: int64 4294968042
 : string
 | public
 : string
@@ -51832,7 +56821,7 @@
 |
 : null
 < row
-: int64 4294968024
+: int64 4294968043
 : string
 | public
 : string
@@ -51848,7 +56837,7 @@
 |
 : null
 < row
-: int64 4294968026
+: int64 4294968045
 : string
 | public
 : string
@@ -51864,7 +56853,7 @@
 |
 : null
 < row
-: int64 4294968025
+: int64 4294968044
 : string
 | public
 : string
@@ -51880,7 +56869,7 @@
 |
 : null
 < row
-: int64 4294967992
+: int64 4294968011
 : string
 | public
 : string
@@ -51896,7 +56885,7 @@
 |
 : null
 < row
-: int64 4294967990
+: int64 4294968009
 : string
 | public
 : string
@@ -51912,7 +56901,7 @@
 |
 : null
 < row
-: int64 4294967991
+: int64 4294968010
 : string
 | public
 : string
@@ -51928,7 +56917,7 @@
 |
 : null
 < row
-: int64 4294967993
+: int64 4294968012
 : string
 | public
 : string
@@ -51944,7 +56933,7 @@
 |
 : null
 < row
-: int64 4294967994
+: int64 4294968013
 : string
 | public
 : string
@@ -51960,7 +56949,7 @@
 |
 : null
 < row
-: int64 4294967995
+: int64 4294968014
 : string
 | public
 : string
@@ -51976,7 +56965,7 @@
 |
 : null
 < row
-: int64 4294967997
+: int64 4294968016
 : string
 | public
 : string
@@ -51992,7 +56981,7 @@
 |
 : null
 < row
-: int64 4294967996
+: int64 4294968015
 : string
 | public
 : string
@@ -52008,7 +56997,7 @@
 |
 : null
 < row
-: int64 4294967971
+: int64 4294967990
 : string
 | public
 : string
@@ -52024,7 +57013,7 @@
 |
 : null
 < row
-: int64 4294967969
+: int64 4294967988
 : string
 | public
 : string
@@ -52040,7 +57029,7 @@
 |
 : null
 < row
-: int64 4294967970
+: int64 4294967989
 : string
 | public
 : string
@@ -52056,7 +57045,7 @@
 |
 : null
 < row
-: int64 4294967972
+: int64 4294967991
 : string
 | public
 : string
@@ -52072,7 +57061,7 @@
 |
 : null
 < row
-: int64 4294967973
+: int64 4294967992
 : string
 | public
 : string
@@ -52088,7 +57077,7 @@
 |
 : null
 < row
-: int64 4294967974
+: int64 4294967993
 : string
 | public
 : string
@@ -52104,7 +57093,7 @@
 |
 : null
 < row
-: int64 4294967976
+: int64 4294967995
 : string
 | public
 : string
@@ -52120,7 +57109,7 @@
 |
 : null
 < row
-: int64 4294967975
+: int64 4294967994
 : string
 | public
 : string
@@ -52136,7 +57125,7 @@
 |
 : null
 < row
-: int64 4294967881
+: int64 4294967900
 : string
 | public
 : string
@@ -52152,7 +57141,7 @@
 |
 : null
 < row
-: int64 4294968076
+: int64 4294968095
 : string
 | public
 : string
@@ -52168,7 +57157,7 @@
 |
 : null
 < row
-: int64 4294968075
+: int64 4294968094
 : string
 | public
 : string
@@ -52184,7 +57173,7 @@
 |
 : null
 < row
-: int64 4294968077
+: int64 4294968096
 : string
 | public
 : string
@@ -52200,7 +57189,7 @@
 |
 : null
 < row
-: int64 4294968078
+: int64 4294968097
 : string
 | public
 : string
@@ -52216,7 +57205,7 @@
 |
 : null
 < row
-: int64 4294968079
+: int64 4294968098
 : string
 | public
 : string
@@ -52232,7 +57221,7 @@
 |
 : null
 < row
-: int64 4294968081
+: int64 4294968100
 : string
 | public
 : string
@@ -52248,7 +57237,7 @@
 |
 : null
 < row
-: int64 4294968080
+: int64 4294968099
 : string
 | public
 : string
@@ -52264,7 +57253,7 @@
 |
 : null
 < row
-: int64 4294967922
+: int64 4294967941
 : string
 | public
 : string
@@ -52280,7 +57269,7 @@
 |
 : null
 < row
-: int64 4294967920
+: int64 4294967939
 : string
 | public
 : string
@@ -52296,7 +57285,7 @@
 |
 : null
 < row
-: int64 4294967921
+: int64 4294967940
 : string
 | public
 : string
@@ -52312,7 +57301,7 @@
 |
 : null
 < row
-: int64 4294967923
+: int64 4294967942
 : string
 | public
 : string
@@ -52328,7 +57317,7 @@
 |
 : null
 < row
-: int64 4294967924
+: int64 4294967943
 : string
 | public
 : string
@@ -52344,7 +57333,7 @@
 |
 : null
 < row
-: int64 4294967925
+: int64 4294967944
 : string
 | public
 : string
@@ -52360,7 +57349,7 @@
 |
 : null
 < row
-: int64 4294967927
+: int64 4294967946
 : string
 | public
 : string
@@ -52376,7 +57365,7 @@
 |
 : null
 < row
-: int64 4294967926
+: int64 4294967945
 : string
 | public
 : string
@@ -52392,7 +57381,7 @@
 |
 : null
 < row
-: int64 4294967932
+: int64 4294967951
 : string
 | public
 : string
@@ -52408,7 +57397,7 @@
 |
 : null
 < row
-: int64 4294967930
+: int64 4294967949
 : string
 | public
 : string
@@ -52424,7 +57413,7 @@
 |
 : null
 < row
-: int64 4294967931
+: int64 4294967950
 : string
 | public
 : string
@@ -52440,7 +57429,7 @@
 |
 : null
 < row
-: int64 4294967933
+: int64 4294967952
 : string
 | public
 : string
@@ -52456,7 +57445,7 @@
 |
 : null
 < row
-: int64 4294967934
+: int64 4294967953
 : string
 | public
 : string
@@ -52472,7 +57461,7 @@
 |
 : null
 < row
-: int64 4294967935
+: int64 4294967954
 : string
 | public
 : string
@@ -52488,7 +57477,7 @@
 |
 : null
 < row
-: int64 4294967937
+: int64 4294967956
 : string
 | public
 : string
@@ -52504,7 +57493,7 @@
 |
 : null
 < row
-: int64 4294967936
+: int64 4294967955
 : string
 | public
 : string
@@ -52520,7 +57509,7 @@
 |
 : null
 < row
-: int64 4294968048
+: int64 4294968067
 : string
 | public
 : string
@@ -52536,7 +57525,7 @@
 |
 : null
 < row
-: int64 4294968047
+: int64 4294968066
 : string
 | public
 : string
@@ -52552,7 +57541,7 @@
 |
 : null
 < row
-: int64 4294968049
+: int64 4294968068
 : string
 | public
 : string
@@ -52568,7 +57557,7 @@
 |
 : null
 < row
-: int64 4294968050
+: int64 4294968069
 : string
 | public
 : string
@@ -52584,7 +57573,7 @@
 |
 : null
 < row
-: int64 4294968052
+: int64 4294968071
 : string
 | public
 : string
@@ -52600,7 +57589,7 @@
 |
 : null
 < row
-: int64 4294968051
+: int64 4294968070
 : string
 | public
 : string
@@ -52616,7 +57605,7 @@
 |
 : null
 < row
-: int64 4294967892
+: int64 4294967911
 : string
 | public
 : string
@@ -52632,7 +57621,7 @@
 |
 : null
 < row
-: int64 4294967890
+: int64 4294967909
 : string
 | public
 : string
@@ -52648,7 +57637,7 @@
 |
 : null
 < row
-: int64 4294967891
+: int64 4294967910
 : string
 | public
 : string
@@ -52664,7 +57653,7 @@
 |
 : null
 < row
-: int64 4294967893
+: int64 4294967912
 : string
 | public
 : string
@@ -52680,7 +57669,7 @@
 |
 : null
 < row
-: int64 4294967894
+: int64 4294967913
 : string
 | public
 : string
@@ -52696,7 +57685,7 @@
 |
 : null
 < row
-: int64 4294967895
+: int64 4294967914
 : string
 | public
 : string
@@ -52712,7 +57701,7 @@
 |
 : null
 < row
-: int64 4294967897
+: int64 4294967916
 : string
 | public
 : string
@@ -52728,7 +57717,7 @@
 |
 : null
 < row
-: int64 4294967896
+: int64 4294967915
 : string
 | public
 : string
@@ -52744,7 +57733,7 @@
 |
 : null
 < row
-: int64 4294967902
+: int64 4294967921
 : string
 | public
 : string
@@ -52760,7 +57749,7 @@
 |
 : null
 < row
-: int64 4294967900
+: int64 4294967919
 : string
 | public
 : string
@@ -52776,7 +57765,7 @@
 |
 : null
 < row
-: int64 4294967901
+: int64 4294967920
 : string
 | public
 : string
@@ -52792,7 +57781,7 @@
 |
 : null
 < row
-: int64 4294967903
+: int64 4294967922
 : string
 | public
 : string
@@ -52808,7 +57797,7 @@
 |
 : null
 < row
-: int64 4294967904
+: int64 4294967923
 : string
 | public
 : string
@@ -52824,7 +57813,7 @@
 |
 : null
 < row
-: int64 4294967905
+: int64 4294967924
 : string
 | public
 : string
@@ -52840,7 +57829,7 @@
 |
 : null
 < row
-: int64 4294967907
+: int64 4294967926
 : string
 | public
 : string
@@ -52856,7 +57845,7 @@
 |
 : null
 < row
-: int64 4294967906
+: int64 4294967925
 : string
 | public
 : string
@@ -52872,7 +57861,7 @@
 |
 : null
 < row
-: int64 4294967912
+: int64 4294967931
 : string
 | public
 : string
@@ -52888,7 +57877,7 @@
 |
 : null
 < row
-: int64 4294967910
+: int64 4294967929
 : string
 | public
 : string
@@ -52904,7 +57893,7 @@
 |
 : null
 < row
-: int64 4294967911
+: int64 4294967930
 : string
 | public
 : string
@@ -52920,7 +57909,7 @@
 |
 : null
 < row
-: int64 4294967913
+: int64 4294967932
 : string
 | public
 : string
@@ -52936,7 +57925,7 @@
 |
 : null
 < row
-: int64 4294967914
+: int64 4294967933
 : string
 | public
 : string
@@ -52952,7 +57941,7 @@
 |
 : null
 < row
-: int64 4294967915
+: int64 4294967934
 : string
 | public
 : string
@@ -52968,7 +57957,7 @@
 |
 : null
 < row
-: int64 4294967917
+: int64 4294967936
 : string
 | public
 : string
@@ -52984,7 +57973,7 @@
 |
 : null
 < row
-: int64 4294967916
+: int64 4294967935
 : string
 | public
 : string
@@ -53000,7 +57989,7 @@
 |
 : null
 < row
-: int64 4294967981
+: int64 4294968000
 : string
 | public
 : string
@@ -53016,7 +58005,7 @@
 |
 : null
 < row
-: int64 4294967979
+: int64 4294967998
 : string
 | public
 : string
@@ -53032,7 +58021,7 @@
 |
 : null
 < row
-: int64 4294967982
+: int64 4294968001
 : string
 | public
 : string
@@ -53048,7 +58037,7 @@
 |
 : null
 < row
-: int64 4294967980
+: int64 4294967999
 : string
 | public
 : string
@@ -53064,7 +58053,7 @@
 |
 : null
 < row
-: int64 4294967983
+: int64 4294968002
 : string
 | public
 : string
@@ -53080,7 +58069,7 @@
 |
 : null
 < row
-: int64 4294967984
+: int64 4294968003
 : string
 | public
 : string
@@ -53096,7 +58085,7 @@
 |
 : null
 < row
-: int64 4294967985
+: int64 4294968004
 : string
 | public
 : string
@@ -53112,7 +58101,7 @@
 |
 : null
 < row
-: int64 4294967987
+: int64 4294968006
 : string
 | public
 : string
@@ -53128,7 +58117,7 @@
 |
 : null
 < row
-: int64 4294967986
+: int64 4294968005
 : string
 | public
 : string
@@ -53144,7 +58133,7 @@
 |
 : null
 < row
-: int64 4294968067
+: int64 4294968086
 : string
 | public
 : string
@@ -53160,7 +58149,7 @@
 |
 : null
 < row
-: int64 4294968066
+: int64 4294968085
 : string
 | public
 : string
@@ -53176,7 +58165,7 @@
 |
 : null
 < row
-: int64 4294968068
+: int64 4294968087
 : string
 | public
 : string
@@ -53192,7 +58181,7 @@
 |
 : null
 < row
-: int64 4294968069
+: int64 4294968088
 : string
 | public
 : string
@@ -53208,7 +58197,7 @@
 |
 : null
 < row
-: int64 4294968070
+: int64 4294968089
 : string
 | public
 : string
@@ -53224,7 +58213,7 @@
 |
 : null
 < row
-: int64 4294968072
+: int64 4294968091
 : string
 | public
 : string
@@ -53240,7 +58229,7 @@
 |
 : null
 < row
-: int64 4294968071
+: int64 4294968090
 : string
 | public
 : string
@@ -53256,7 +58245,7 @@
 |
 : null
 < row
-: int64 4294968001
+: int64 4294968020
 : string
 | public
 : string
@@ -53272,7 +58261,7 @@
 |
 : null
 < row
-: int64 4294968000
+: int64 4294968019
 : string
 | public
 : string
@@ -53288,7 +58277,7 @@
 |
 : null
 < row
-: int64 4294968002
+: int64 4294968021
 : string
 | public
 : string
@@ -53304,7 +58293,7 @@
 |
 : null
 < row
-: int64 4294968003
+: int64 4294968022
 : string
 | public
 : string
@@ -53320,7 +58309,7 @@
 |
 : null
 < row
-: int64 4294968004
+: int64 4294968023
 : string
 | public
 : string
@@ -53336,7 +58325,7 @@
 |
 : null
 < row
-: int64 4294968006
+: int64 4294968025
 : string
 | public
 : string
@@ -53352,7 +58341,7 @@
 |
 : null
 < row
-: int64 4294968005
+: int64 4294968024
 : string
 | public
 : string
@@ -53368,7 +58357,7 @@
 |
 : null
 < row
-: int64 4294968030
+: int64 4294968049
 : string
 | public
 : string
@@ -53384,7 +58373,7 @@
 |
 : null
 < row
-: int64 4294968029
+: int64 4294968048
 : string
 | public
 : string
@@ -53400,7 +58389,7 @@
 |
 : null
 < row
-: int64 4294968031
+: int64 4294968050
 : string
 | public
 : string
@@ -53416,7 +58405,7 @@
 |
 : null
 < row
-: int64 4294968032
+: int64 4294968051
 : string
 | public
 : string
@@ -53432,7 +58421,7 @@
 |
 : null
 < row
-: int64 4294968034
+: int64 4294968053
 : string
 | public
 : string
@@ -53448,7 +58437,7 @@
 |
 : null
 < row
-: int64 4294968033
+: int64 4294968052
 : string
 | public
 : string
@@ -53464,7 +58453,7 @@
 |
 : null
 < row
-: int64 4294967880
+: int64 4294967899
 : string
 | public
 : string
@@ -53480,7 +58469,7 @@
 |
 : null
 < row
-: int64 4294967877
+: int64 4294967896
 : string
 | public
 : string
@@ -53496,7 +58485,7 @@
 |
 : null
 < row
-: int64 4294967878
+: int64 4294967897
 : string
 | public
 : string
@@ -53512,7 +58501,7 @@
 |
 : null
 < row
-: int64 4294967879
+: int64 4294967898
 : string
 | public
 : string
@@ -53528,7 +58517,7 @@
 |
 : null
 < row
-: int64 4294967884
+: int64 4294967903
 : string
 | public
 : string
@@ -53544,7 +58533,7 @@
 |
 : null
 < row
-: int64 4294967885
+: int64 4294967904
 : string
 | public
 : string
@@ -53560,7 +58549,7 @@
 |
 : null
 < row
-: int64 4294967887
+: int64 4294967906
 : string
 | public
 : string
@@ -53576,7 +58565,7 @@
 |
 : null
 < row
-: int64 4294967886
+: int64 4294967905
 : string
 | public
 : string
@@ -53592,7 +58581,7 @@
 |
 : null
 < row
-: int64 4294968011
+: int64 4294968030
 : string
 | public
 : string
@@ -53608,7 +58597,7 @@
 |
 : null
 < row
-: int64 4294968009
+: int64 4294968028
 : string
 | public
 : string
@@ -53624,7 +58613,7 @@
 |
 : null
 < row
-: int64 4294968013
+: int64 4294968032
 : string
 | public
 : string
@@ -53640,7 +58629,7 @@
 |
 : null
 < row
-: int64 4294968014
+: int64 4294968033
 : string
 | public
 : string
@@ -53656,7 +58645,7 @@
 |
 : null
 < row
-: int64 4294968016
+: int64 4294968035
 : string
 | public
 : string
@@ -53672,7 +58661,7 @@
 |
 : null
 < row
-: int64 4294968015
+: int64 4294968034
 : string
 | public
 : string
@@ -53688,7 +58677,7 @@
 |
 : null
 < row
-: int64 4294967958
+: int64 4294967977
 : string
 | public
 : string
@@ -53704,7 +58693,7 @@
 |
 : null
 < row
-: int64 4294967955
+: int64 4294967974
 : string
 | public
 : string
@@ -53720,7 +58709,7 @@
 |
 : null
 < row
-: int64 4294967956
+: int64 4294967975
 : string
 | public
 : string
@@ -53736,7 +58725,7 @@
 |
 : null
 < row
-: int64 4294967960
+: int64 4294967979
 : string
 | public
 : string
@@ -53752,7 +58741,7 @@
 |
 : null
 < row
-: int64 4294967961
+: int64 4294967980
 : string
 | public
 : string
@@ -53768,7 +58757,7 @@
 |
 : null
 < row
-: int64 4294967962
+: int64 4294967981
 : string
 | public
 : string
@@ -53784,7 +58773,7 @@
 |
 : null
 < row
-: int64 4294967964
+: int64 4294967983
 : string
 | public
 : string
@@ -53800,7 +58789,7 @@
 |
 : null
 < row
-: int64 4294967963
+: int64 4294967982
 : string
 | public
 : string
@@ -53816,7 +58805,7 @@
 |
 : null
 < row
-: int64 4294967959
+: int64 4294967978
 : string
 | public
 : string
@@ -53832,7 +58821,7 @@
 |
 : null
 < row
-: int64 4294967957
+: int64 4294967976
 : string
 | public
 : string
@@ -53848,7 +58837,7 @@
 |
 : null
 < row
-: int64 4294967944
+: int64 4294967963
 : string
 | public
 : string
@@ -53864,7 +58853,7 @@
 |
 : null
 < row
-: int64 4294967940
+: int64 4294967959
 : string
 | public
 : string
@@ -53880,7 +58869,7 @@
 |
 : null
 < row
-: int64 4294967941
+: int64 4294967960
 : string
 | public
 : string
@@ -53896,7 +58885,7 @@
 |
 : null
 < row
-: int64 4294967946
+: int64 4294967965
 : string
 | public
 : string
@@ -53912,7 +58901,7 @@
 |
 : null
 < row
-: int64 4294967947
+: int64 4294967966
 : string
 | public
 : string
@@ -53928,7 +58917,7 @@
 |
 : null
 < row
-: int64 4294967948
+: int64 4294967967
 : string
 | public
 : string
@@ -53944,7 +58933,7 @@
 |
 : null
 < row
-: int64 4294967950
+: int64 4294967969
 : string
 | public
 : string
@@ -53960,7 +58949,7 @@
 |
 : null
 < row
-: int64 4294967949
+: int64 4294967968
 : string
 | public
 : string
@@ -53976,7 +58965,7 @@
 |
 : null
 < row
-: int64 4294967945
+: int64 4294967964
 : string
 | public
 : string
@@ -53992,7 +58981,7 @@
 |
 : null
 < row
-: int64 4294967942
+: int64 4294967961
 : string
 | public
 : string
@@ -54008,7 +58997,7 @@
 |
 : null
 < row
-: int64 4294967943
+: int64 4294967962
 : string
 | public
 : string
@@ -54024,7 +59013,7 @@
 |
 : null
 < row
-: int64 4294968059
+: int64 4294968078
 : string
 | public
 : string
@@ -54040,7 +59029,7 @@
 |
 : null
 < row
-: int64 4294968057
+: int64 4294968076
 : string
 | public
 : string
@@ -54056,7 +59045,7 @@
 |
 : null
 < row
-: int64 4294968058
+: int64 4294968077
 : string
 | public
 : string
@@ -54072,7 +59061,7 @@
 |
 : null
 < row
-: int64 4294968060
+: int64 4294968079
 : string
 | public
 : string
@@ -54088,7 +59077,7 @@
 |
 : null
 < row
-: int64 4294968061
+: int64 4294968080
 : string
 | public
 : string
@@ -54104,7 +59093,7 @@
 |
 : null
 < row
-: int64 4294968063
+: int64 4294968082
 : string
 | public
 : string
@@ -54120,7 +59109,7 @@
 |
 : null
 < row
-: int64 4294968062
+: int64 4294968081
 : string
 | public
 : string
@@ -54136,7 +59125,7 @@
 |
 : null
 < row
-: int64 4294967882
+: int64 4294967901
 : string
 | public
 : string
@@ -54152,7 +59141,7 @@
 |
 : null
 < row
-: int64 4294967883
+: int64 4294967902
 : string
 | public
 : string
@@ -54168,7 +59157,7 @@
 |
 : null
 < row
-: int64 4294967845
+: int64 4294967864
 : string
 | public
 : string
@@ -54184,7 +59173,7 @@
 |
 : null
 < row
-: int64 4294967846
+: int64 4294967865
 : string
 | public
 : string
@@ -54200,7 +59189,7 @@
 |
 : null
 < row
-: int64 4294967848
+: int64 4294967867
 : string
 | public
 : string
@@ -54216,7 +59205,7 @@
 |
 : null
 < row
-: int64 4294967849
+: int64 4294967868
 : string
 | public
 : string
@@ -54232,7 +59221,7 @@
 |
 : null
 < row
-: int64 4294967839
+: int64 4294967858
 : string
 | public
 : string
@@ -54248,7 +59237,7 @@
 |
 : null
 < row
-: int64 4294967840
+: int64 4294967859
 : string
 | public
 : string
@@ -54264,7 +59253,7 @@
 |
 : null
 < row
-: int64 4294967842
+: int64 4294967861
 : string
 | public
 : string
@@ -54280,7 +59269,7 @@
 |
 : null
 < row
-: int64 4294967843
+: int64 4294967862
 : string
 | public
 : string
@@ -54296,7 +59285,7 @@
 |
 : null
 < row
-: int64 4294967851
+: int64 4294967870
 : string
 | public
 : string
@@ -54312,7 +59301,7 @@
 |
 : null
 < row
-: int64 4294967852
+: int64 4294967871
 : string
 | public
 : string
@@ -54328,7 +59317,7 @@
 |
 : null
 < row
-: int64 4294968250
+: int64 4294968269
 : string
 | public
 : string
@@ -54344,7 +59333,7 @@
 |
 : null
 < row
-: int64 4294968256
+: int64 4294968275
 : string
 | public
 : string
@@ -54360,7 +59349,7 @@
 |
 : null
 < row
-: int64 4294968251
+: int64 4294968270
 : string
 | public
 : string
@@ -54376,7 +59365,7 @@
 |
 : null
 < row
-: int64 4294968248
+: int64 4294968267
 : string
 | public
 : string
@@ -54392,7 +59381,7 @@
 |
 : null
 < row
-: int64 4294968249
+: int64 4294968268
 : string
 | public
 : string
@@ -54408,7 +59397,7 @@
 |
 : null
 < row
-: int64 4294968252
+: int64 4294968271
 : string
 | public
 : string
@@ -54424,7 +59413,7 @@
 |
 : null
 < row
-: int64 4294968253
+: int64 4294968272
 : string
 | public
 : string
@@ -54440,7 +59429,7 @@
 |
 : null
 < row
-: int64 4294968255
+: int64 4294968274
 : string
 | public
 : string
@@ -54456,7 +59445,7 @@
 |
 : null
 < row
-: int64 4294968254
+: int64 4294968273
 : string
 | public
 : string
@@ -54472,7 +59461,7 @@
 |
 : null
 < row
-: int64 4294968261
+: int64 4294968280
 : string
 | public
 : string
@@ -54488,7 +59477,7 @@
 |
 : null
 < row
-: int64 4294968259
+: int64 4294968278
 : string
 | public
 : string
@@ -54504,7 +59493,7 @@
 |
 : null
 < row
-: int64 4294968260
+: int64 4294968279
 : string
 | public
 : string
@@ -54520,7 +59509,7 @@
 |
 : null
 < row
-: int64 4294968198
+: int64 4294968217
 : string
 | public
 : string
@@ -54536,7 +59525,7 @@
 |
 : null
 < row
-: int64 4294968201
+: int64 4294968220
 : string
 | public
 : string
@@ -54552,7 +59541,7 @@
 |
 : null
 < row
-: int64 4294968200
+: int64 4294968219
 : string
 | public
 : string
@@ -54568,7 +59557,7 @@
 |
 : null
 < row
-: int64 4294968217
+: int64 4294968236
 : string
 | public
 : string
@@ -54584,7 +59573,7 @@
 |
 : null
 < row
-: int64 4294968207
+: int64 4294968226
 : string
 | public
 : string
@@ -54600,7 +59589,7 @@
 |
 : null
 < row
-: int64 4294968209
+: int64 4294968228
 : string
 | public
 : string
@@ -54616,7 +59605,7 @@
 |
 : null
 < row
-: int64 4294968208
+: int64 4294968227
 : string
 | public
 : string
@@ -54632,7 +59621,7 @@
 |
 : null
 < row
-: int64 4294968235
+: int64 4294968254
 : string
 | public
 : string
@@ -54648,7 +59637,7 @@
 |
 : null
 < row
-: int64 4294968229
+: int64 4294968248
 : string
 | public
 : string
@@ -54664,7 +59653,7 @@
 |
 : null
 < row
-: int64 4294968232
+: int64 4294968251
 : string
 | public
 : string
@@ -54680,7 +59669,7 @@
 |
 : null
 < row
-: int64 4294968231
+: int64 4294968250
 : string
 | public
 : string
@@ -54696,7 +59685,7 @@
 |
 : null
 < row
-: int64 4294968244
+: int64 4294968263
 : string
 | public
 : string
@@ -54712,7 +59701,7 @@
 |
 : null
 < row
-: int64 4294968264
+: int64 4294968283
 : string
 | public
 : string
@@ -54728,7 +59717,7 @@
 |
 : null
 < row
-: int64 4294968173
+: int64 4294968192
 : string
 | public
 : string
@@ -54744,7 +59733,7 @@
 |
 : null
 < row
-: int64 4294968234
+: int64 4294968253
 : string
 | public
 : string
@@ -54760,7 +59749,7 @@
 |
 : null
 < row
-: int64 4294968233
+: int64 4294968252
 : string
 | public
 : string
@@ -54776,7 +59765,7 @@
 |
 : null
 < row
-: int64 4294968230
+: int64 4294968249
 : string
 | public
 : string
@@ -54792,7 +59781,7 @@
 |
 : null
 < row
-: int64 4294968174
+: int64 4294968193
 : string
 | public
 : string
@@ -54808,7 +59797,7 @@
 |
 : null
 < row
-: int64 4294968175
+: int64 4294968194
 : string
 | public
 : string
@@ -54824,7 +59813,7 @@
 |
 : null
 < row
-: int64 4294968176
+: int64 4294968195
 : string
 | public
 : string
@@ -54840,7 +59829,7 @@
 |
 : null
 < row
-: int64 4294968218
+: int64 4294968237
 : string
 | public
 : string
@@ -54856,7 +59845,7 @@
 |
 : null
 < row
-: int64 4294968211
+: int64 4294968230
 : string
 | public
 : string
@@ -54872,7 +59861,7 @@
 |
 : null
 < row
-: int64 4294968213
+: int64 4294968232
 : string
 | public
 : string
@@ -54888,7 +59877,7 @@
 |
 : null
 < row
-: int64 4294968214
+: int64 4294968233
 : string
 | public
 : string
@@ -54904,7 +59893,7 @@
 |
 : null
 < row
-: int64 4294968216
+: int64 4294968235
 : string
 | public
 : string
@@ -54920,7 +59909,7 @@
 |
 : null
 < row
-: int64 4294968220
+: int64 4294968239
 : string
 | public
 : string
@@ -54936,7 +59925,7 @@
 |
 : null
 < row
-: int64 4294968177
+: int64 4294968196
 : string
 | public
 : string
@@ -54952,7 +59941,7 @@
 |
 : null
 < row
-: int64 4294967861
+: int64 4294967880
 : string
 | public
 : string
@@ -54968,7 +59957,7 @@
 |
 : null
 < row
-: int64 4294967863
+: int64 4294967882
 : string
 | public
 : string
@@ -54984,7 +59973,7 @@
 |
 : null
 < row
-: int64 4294967865
+: int64 4294967884
 : string
 | public
 : string
@@ -55000,7 +59989,7 @@
 |
 : null
 < row
-: int64 4294967867
+: int64 4294967886
 : string
 | public
 : string
@@ -55016,7 +60005,7 @@
 |
 : null
 < row
-: int64 4294968190
+: int64 4294968209
 : string
 | public
 : string
@@ -55032,7 +60021,7 @@
 |
 : null
 < row
-: int64 4294968183
+: int64 4294968202
 : string
 | public
 : string
@@ -55048,7 +60037,7 @@
 |
 : null
 < row
-: int64 4294967869
+: int64 4294967888
 : string
 | public
 : string
@@ -55064,7 +60053,7 @@
 |
 : null
 < row
-: int64 4294968227
+: int64 4294968246
 : string
 | public
 : string
@@ -55080,7 +60069,7 @@
 |
 : null
 < row
-: int64 4294968310
+: int64 4294968329
 : string
 | public
 : string
@@ -55096,7 +60085,7 @@
 |
 : null
 < row
-: int64 4294968311
+: int64 4294968330
 : string
 | public
 : string
@@ -55112,7 +60101,7 @@
 |
 : null
 < row
-: int64 4294968146
+: int64 4294968165
 : string
 | public
 : string
@@ -55130,7 +60119,7 @@
 |
 : null
 < row
-: int64 4294968147
+: int64 4294968166
 : string
 | public
 : string
@@ -55148,7 +60137,7 @@
 |
 : null
 < row
-: int64 4294968148
+: int64 4294968167
 : string
 | public
 : string
@@ -55166,7 +60155,7 @@
 |
 : null
 < row
-: int64 4294968149
+: int64 4294968168
 : string
 | public
 : string
@@ -55184,7 +60173,7 @@
 |
 : null
 < row
-: int64 4294968150
+: int64 4294968169
 : string
 | public
 : string
@@ -55202,7 +60191,7 @@
 |
 : null
 < row
-: int64 4294968151
+: int64 4294968170
 : string
 | public
 : string
@@ -55220,7 +60209,7 @@
 |
 : null
 < row
-: int64 4294968152
+: int64 4294968171
 : string
 | public
 : string
@@ -55238,7 +60227,7 @@
 |
 : null
 < row
-: int64 4294968153
+: int64 4294968172
 : string
 | public
 : string
@@ -55256,7 +60245,7 @@
 |
 : null
 < row
-: int64 4294968154
+: int64 4294968173
 : string
 | public
 : string
@@ -55274,7 +60263,7 @@
 |
 : null
 < row
-: int64 4294968155
+: int64 4294968174
 : string
 | public
 : string
@@ -55292,7 +60281,7 @@
 |
 : null
 < row
-: int64 4294968157
+: int64 4294968176
 : string
 | public
 : string
@@ -55310,7 +60299,7 @@
 |
 : null
 < row
-: int64 4294968224
+: int64 4294968243
 : string
 | public
 : string
@@ -55326,7 +60315,7 @@
 |
 : null
 < row
-: int64 4294968182
+: int64 4294968201
 : string
 | public
 : string
@@ -55342,7 +60331,7 @@
 |
 : null
 < row
-: int64 4294968180
+: int64 4294968199
 : string
 | public
 : string
@@ -55358,7 +60347,7 @@
 |
 : null
 < row
-: int64 4294968158
+: int64 4294968177
 : string
 | public
 : string
@@ -55376,7 +60365,7 @@
 |
 : null
 < row
-: int64 4294968156
+: int64 4294968175
 : string
 | public
 : string
@@ -55394,7 +60383,7 @@
 |
 : null
 < row
-: int64 4294968225
+: int64 4294968244
 : string
 | public
 : string
@@ -55410,7 +60399,7 @@
 |
 : null
 < row
-: int64 4294968206
+: int64 4294968225
 : string
 | public
 : string
@@ -55426,7 +60415,7 @@
 |
 : null
 < row
-: int64 4294968122
+: int64 4294968141
 : string
 | public
 : string
@@ -55437,7 +60426,7 @@
 | texticlike
 : null
 < row
-: int64 4294968134
+: int64 4294968153
 : string
 | public
 : string
@@ -55448,7 +60437,7 @@
 | texticlike
 : null
 < row
-: int64 4294968123
+: int64 4294968142
 : string
 | public
 : string
@@ -55459,7 +60448,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968135
+: int64 4294968154
 : string
 | public
 : string
@@ -55470,7 +60459,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968124
+: int64 4294968143
 : string
 | public
 : string
@@ -55481,7 +60470,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968136
+: int64 4294968155
 : string
 | public
 : string
@@ -55492,7 +60481,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968125
+: int64 4294968144
 : string
 | public
 : string
@@ -55503,7 +60492,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968137
+: int64 4294968156
 : string
 | public
 : string
@@ -55514,7 +60503,7 @@
 | texticregexne
 : null
 < row
-: int64 4294967871
+: int64 4294967890
 : string
 | public
 : string
@@ -55530,7 +60519,7 @@
 |
 : null
 < row
-: int64 4294968159
+: int64 4294968178
 : string
 | public
 : string
@@ -55548,7 +60537,7 @@
 |
 : null
 < row
-: int64 4294967873
+: int64 4294967892
 : string
 | public
 : string
@@ -55564,7 +60553,7 @@
 |
 : null
 < row
-: int64 4294967875
+: int64 4294967894
 : string
 | public
 : string
@@ -55580,7 +60569,7 @@
 |
 : null
 < row
-: int64 4294968296
+: int64 4294968315
 : string
 | trgm
 : string
@@ -55596,7 +60585,7 @@
 |
 : null
 < row
-: int64 4294968295
+: int64 4294968314
 : string
 | trgm
 : string
@@ -55612,7 +60601,7 @@
 |
 : null
 < row
-: int64 4294968297
+: int64 4294968316
 : string
 | trgm
 : string
@@ -55628,7 +60617,7 @@
 |
 : null
 < row
-: int64 4294968300
+: int64 4294968319
 : string
 | trgm
 : string
@@ -55644,7 +60633,7 @@
 |
 : null
 < row
-: int64 4294968287
+: int64 4294968306
 : string
 | trgm
 : string
@@ -55660,7 +60649,7 @@
 |
 : null
 < row
-: int64 4294968285
+: int64 4294968304
 : string
 | trgm
 : string
@@ -55676,7 +60665,7 @@
 |
 : null
 < row
-: int64 4294968288
+: int64 4294968307
 : string
 | trgm
 : string
@@ -55692,7 +60681,7 @@
 |
 : null
 < row
-: int64 4294968286
+: int64 4294968305
 : string
 | trgm
 : string
@@ -55708,7 +60697,7 @@
 |
 : null
 < row
-: int64 4294968283
+: int64 4294968302
 : string
 | trgm
 : string
@@ -55724,7 +60713,7 @@
 |
 : null
 < row
-: int64 4294968284
+: int64 4294968303
 : string
 | trgm
 : string
@@ -55740,7 +60729,7 @@
 |
 : null
 < row
-: int64 4294968289
+: int64 4294968308
 : string
 | trgm
 : string
@@ -55756,7 +60745,7 @@
 |
 : null
 < row
-: int64 4294968290
+: int64 4294968309
 : string
 | trgm
 : string
@@ -55772,7 +60761,7 @@
 |
 : null
 < row
-: int64 4294968292
+: int64 4294968311
 : string
 | trgm
 : string
@@ -55788,7 +60777,7 @@
 |
 : null
 < row
-: int64 4294968291
+: int64 4294968310
 : string
 | trgm
 : string
@@ -55804,7 +60793,7 @@
 |
 : null
 < row
-: int64 4294968265
+: int64 4294968284
 : string
 | trgm
 : string
@@ -55820,7 +60809,7 @@
 |
 : null
 < row
-: int64 4294968266
+: int64 4294968285
 : string
 | trgm
 : string
@@ -55836,7 +60825,7 @@
 |
 : null
 < row
-: int64 4294968267
+: int64 4294968286
 : string
 | trgm
 : string
@@ -55852,7 +60841,7 @@
 |
 : null
 < row
-: int64 4294968268
+: int64 4294968287
 : string
 | trgm
 : string
@@ -55868,7 +60857,7 @@
 |
 : null
 < row
-: int64 4294968276
+: int64 4294968295
 : string
 | trgm
 : string
@@ -55884,7 +60873,7 @@
 |
 : null
 < row
-: int64 4294968269
+: int64 4294968288
 : string
 | trgm
 : string
@@ -55900,7 +60889,7 @@
 |
 : null
 < row
-: int64 4294968301
+: int64 4294968320
 : string
 | trgm
 : string
@@ -55916,7 +60905,7 @@
 |
 : null
 < row
-: int64 4294968303
+: int64 4294968322
 : string
 | trgm
 : string
@@ -55932,7 +60921,7 @@
 |
 : null
 < row
-: int64 4294968307
+: int64 4294968326
 : string
 | trgm
 : string
@@ -55948,7 +60937,7 @@
 |
 : null
 < row
-: int64 4294968306
+: int64 4294968325
 : string
 | trgm
 : string
@@ -55964,7 +60953,7 @@
 |
 : null
 < row
-: int64 4294968302
+: int64 4294968321
 : string
 | trgm
 : string
@@ -55980,7 +60969,7 @@
 |
 : null
 < row
-: int64 4294968271
+: int64 4294968290
 : string
 | trgm
 : string
@@ -55996,7 +60985,7 @@
 |
 : null
 < row
-: int64 4294968273
+: int64 4294968292
 : string
 | trgm
 : string
@@ -56012,7 +61001,7 @@
 |
 : null
 < row
-: int64 4294968279
+: int64 4294968298
 : string
 | trgm
 : string
@@ -56028,7 +61017,7 @@
 |
 : null
 < row
-: int64 4294968278
+: int64 4294968297
 : string
 | trgm
 : string
@@ -56044,7 +61033,7 @@
 |
 : null
 < row
-: int64 4294968272
+: int64 4294968291
 : string
 | trgm
 : string
@@ -56078,36 +61067,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968357
-: int64 4294968331
+: int64 4294968385
+: int64 4294968356
 : int64 1
 < row
-: int64 4294968358
-: int64 4294968327
+: int64 4294968386
+: int64 4294968349
 : int64 31
 < row
-: int64 4294968359
-: int64 4294968334
-: int64 1
-< row
-: int64 4294968360
-: int64 4294968337
-: int64 2
-< row
+: int64 4294968387
 : int64 4294968361
-: int64 4294968338
 : int64 1
 < row
-: int64 4294968362
-: int64 4294968327
+: int64 4294968388
+: int64 4294968364
 : int64 2
 < row
-: int64 4294968363
-: int64 4294968327
+: int64 4294968389
+: int64 4294968365
 : int64 1
 < row
-: int64 4294968364
-: int64 4294968336
+: int64 4294968390
+: int64 4294968349
+: int64 2
+< row
+: int64 4294968391
+: int64 4294968349
+: int64 1
+< row
+: int64 4294968392
+: int64 4294968363
 : int64 1
 > query
 |
@@ -56147,7 +61136,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968365
+: int64 4294968393
 : string
 | app
 : string
@@ -56165,7 +61154,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294968362
+: int64 4294968390
 : string
 | app
 : string
@@ -56182,7 +61171,7 @@
 : null
 : bool false
 < row
-: int64 4294968363
+: int64 4294968391
 : string
 | app
 : string
@@ -56199,7 +61188,7 @@
 : null
 : bool false
 < row
-: int64 4294968357
+: int64 4294968385
 : string
 | app
 : string
@@ -56216,7 +61205,7 @@
 : null
 : bool false
 < row
-: int64 4294968358
+: int64 4294968386
 : string
 | app
 : string
@@ -56233,7 +61222,24 @@
 : null
 : bool false
 < row
-: int64 4294968359
+: int64 4294968394
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294968387
 : string
 | app
 : string
@@ -56250,7 +61256,7 @@
 : null
 : bool false
 < row
-: int64 4294968364
+: int64 4294968392
 : string
 | app
 : string
@@ -56267,7 +61273,7 @@
 : null
 : bool false
 < row
-: int64 4294968366
+: int64 4294968395
 : string
 | audit
 : string
@@ -56284,7 +61290,7 @@
 : null
 : bool false
 < row
-: int64 4294968360
+: int64 4294968388
 : string
 | audit
 : string
@@ -56301,7 +61307,7 @@
 : null
 : bool false
 < row
-: int64 4294968361
+: int64 4294968389
 : string
 | public
 : string
@@ -56398,7 +61404,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968367
+: int64 4294968396
 : string
 | app
 : string
@@ -56408,7 +61414,7 @@
 : string
 | how it feels
 < row
-: int64 4294968367
+: int64 4294968396
 : string
 | app
 : string
@@ -56418,7 +61424,7 @@
 : string
 | how it feels
 < row
-: int64 4294968367
+: int64 4294968396
 : string
 | app
 : string
@@ -56428,7 +61434,7 @@
 : string
 | how it feels
 < row
-: int64 4294968368
+: int64 4294968397
 : string
 | public
 : string
@@ -56480,8 +61486,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294968369
-: int64 4294968370
+: int64 4294968398
+: int64 4294968399
 : string
 | app
 : string
@@ -56497,8 +61503,8 @@
 : string
 | street line
 < row
-: int64 4294968369
-: int64 4294968370
+: int64 4294968398
+: int64 4294968399
 : string
 | app
 : string
@@ -56512,8 +61518,8 @@
 : null
 : null
 < row
-: int64 4294968369
-: int64 4294968370
+: int64 4294968398
+: int64 4294968399
 : string
 | app
 : string
@@ -56527,8 +61533,8 @@
 : null
 : null
 < row
-: int64 4294968371
-: int64 4294968372
+: int64 4294968400
+: int64 4294968401
 : string
 | app
 : string
@@ -56541,8 +61547,8 @@
 : null
 : null
 < row
-: int64 4294968371
-: int64 4294968372
+: int64 4294968400
+: int64 4294968401
 : string
 | app
 : string
@@ -56555,8 +61561,22 @@
 : null
 : null
 < row
-: int64 4294968373
-: int64 4294968374
+: int64 4294968402
+: int64 4294968403
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294968404
+: int64 4294968405
 : string
 | app
 : string
@@ -56599,7 +61619,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968375
+: int64 4294968406
 : string
 | app
 : string
@@ -56653,7 +61673,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968376
+: int64 4294968407
 : string
 | app
 : string
@@ -56666,6 +61686,220 @@
 : null
 : null
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294968408
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968409
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294968410
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968411
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968412
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294968413
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294968414
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -56691,7 +61925,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294968377
+: int64 4294968415
 : string
 | corpus_ddl
 : string
@@ -56707,7 +61941,7 @@
 : string
 | logs DDL
 < row
-: int64 4294968378
+: int64 4294968416
 : string
 | corpus_drop
 : string
@@ -56798,6 +62032,11 @@
 | CREATE TYPE app.empty_type AS ();
 | CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 | CREATE DOMAIN app.email AS citext CHECK (VALUE ~ '@');
+| CREATE DOMAIN app.code AS varchar(10) COLLATE "C" DEFAULT 'x' CHECK (VALUE <> '');
+| ALTER DOMAIN app.code ADD CONSTRAINT code_short CHECK (length(VALUE) < 8) NOT VALID;
+| COMMENT ON DOMAIN app.code IS 'short code';
+| COMMENT ON CONSTRAINT code_short ON DOMAIN app.code IS 'not yet checked';
+| CREATE DOMAIN app.small_positive AS app.positive_int CHECK (VALUE < 100);
 | CREATE TYPE app.float_range AS RANGE (subtype = float8);
 | CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 |
@@ -56930,6 +62169,29 @@
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
 | CREATE TABLE app.dog (breed text) INHERITS (app.animal);
+| CREATE TABLE app.pet (owner text NOT NULL DEFAULT 'nobody', code app.code);
+| CREATE TABLE app.cub (age app.small_positive, owner text) INHERITS (app.dog, app.pet);
+| ALTER TABLE app.cub ALTER COLUMN breed SET DEFAULT 'mixed';
+| ALTER TABLE app.cub ALTER COLUMN breed SET NOT NULL;
+| ALTER TABLE ONLY app.cub ALTER COLUMN owner DROP DEFAULT;
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK (name <> '') NOT VALID;
+| COMMENT ON CONSTRAINT animal_named ON app.animal IS 'named';
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+| CREATE DOMAIN app.dog_row AS app.dog;
+| CREATE TABLE app.adopted (d app.dog_row);
+| CREATE TYPE app.adoption AS (pet app.dog_row);
+| CREATE TABLE app.gen_parent (x int, y int GENERATED ALWAYS AS (x * 2) STORED);
+| CREATE TABLE app.gen_child () INHERITS (app.gen_parent);
+| ALTER TABLE ONLY app.gen_child ALTER COLUMN y SET NOT NULL;
+|
+| -- A domain whose default and check name a sequence and a function.
+| CREATE FUNCTION app.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+| CREATE SEQUENCE app.raffle_seq INCREMENT BY 2;
+| CREATE DOMAIN app.raffle AS bigint DEFAULT nextval('app.raffle_seq') CONSTRAINT raffle_even CHECK (app.is_even(VALUE));
+| COMMENT ON CONSTRAINT raffle_even ON DOMAIN app.raffle IS 'even';
+| CREATE TABLE app.raffled (t app.raffle);
+| CREATE DOMAIN app."Mixed Domain" AS text;
+| CREATE TABLE app.mixed_typed (v app."Mixed Domain", m app.mood);
 |
 | -- Partitions: range with a list subpartition, hash, list with a default,
 | -- indexes on the parent that each partition inherits.
@@ -57007,6 +62269,7 @@
 | CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
 | CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
 |     SERVER loopback OPTIONS (schema_name 'public', table_name 'orders');
+| CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
 | -- column after a dropped one, a view of a relation it reads no column of, a
@@ -58144,18 +63407,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -58167,24 +63422,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -58208,11 +63464,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -58243,6 +63500,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -58273,6 +63531,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58303,6 +63562,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58333,6 +63593,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58363,6 +63624,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58393,6 +63655,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -58423,6 +63717,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58453,6 +63748,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58483,6 +63779,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58513,6 +63810,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58543,6 +63841,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58573,6 +63872,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58603,6 +63903,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58633,6 +63934,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58663,6 +63965,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58693,6 +63996,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -58724,6 +64215,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58755,6 +64247,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58778,14 +64271,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58818,6 +64312,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58850,6 +64345,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58881,6 +64377,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58911,6 +64408,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58942,6 +64440,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -58972,6 +64471,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59002,6 +64502,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59033,6 +64534,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59059,11 +64561,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59094,6 +64597,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59124,6 +64628,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59154,6 +64659,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59185,6 +64691,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59212,11 +64719,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59248,6 +64756,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59278,6 +64787,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59309,6 +64819,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59335,11 +64846,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59365,11 +64877,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59400,6 +64913,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59430,6 +64944,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59460,6 +64975,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59490,6 +65006,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59520,6 +65037,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59550,6 +65068,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59581,6 +65100,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59612,6 +65132,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59643,6 +65164,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59674,6 +65196,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59704,6 +65227,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59735,6 +65259,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59765,6 +65290,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59795,6 +65321,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59826,6 +65353,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59856,6 +65384,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -59886,6 +65415,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -59916,6 +65446,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -59946,6 +65603,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -59978,6 +65636,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60003,11 +65662,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60038,6 +65698,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60068,6 +65729,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60098,6 +65760,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60128,6 +65791,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60158,6 +65822,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60188,6 +65853,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60218,6 +65884,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60248,6 +65915,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60278,6 +65946,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60308,6 +65977,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60338,6 +66008,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60368,6 +66039,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60398,6 +66070,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60428,6 +66101,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60458,6 +66132,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60488,6 +66163,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60518,6 +66194,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60548,6 +66225,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60578,6 +66256,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60608,6 +66287,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -60638,6 +66380,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60668,6 +66411,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60698,6 +66442,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60728,6 +66473,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60758,6 +66504,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60788,6 +66535,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60818,6 +66566,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60848,6 +66597,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60878,6 +66628,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60903,12 +66654,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60940,6 +66692,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -60970,6 +66723,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61000,6 +66754,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61025,11 +66780,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61060,6 +66816,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -61090,6 +66941,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61120,6 +66972,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61150,6 +67003,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61180,6 +67034,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61211,6 +67066,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61241,6 +67097,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61271,6 +67128,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61301,6 +67159,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61331,6 +67190,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61361,6 +67221,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61391,6 +67252,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61421,6 +67283,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61452,6 +67315,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61478,11 +67342,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61513,6 +67378,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -61544,6 +67410,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -61574,6 +67441,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -61604,6 +67472,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -61634,6 +67596,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -61659,11 +67622,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -61694,6 +67658,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -61725,6 +67690,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -61755,6 +67721,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -61786,6 +67753,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -61816,6 +67784,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -61846,6 +67815,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -62728,7 +68698,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -62742,6 +68713,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -62752,6 +68724,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -62762,6 +68747,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -62772,6 +68780,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -62783,6 +68792,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -62793,6 +68803,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -62804,6 +68826,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -62814,6 +68837,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -62824,6 +68848,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -62834,6 +68859,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -62845,6 +68871,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -62855,6 +68882,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -62987,6 +69037,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores
@@ -63009,10 +69068,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294967781
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967781
+: int64 4294967782
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -63096,6 +69163,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -63129,7 +69250,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967782
+: int64 4294967783
 : string
 | Mixed Case
 : string
@@ -63146,7 +69267,7 @@
 : string
 | []
 < row
-: int64 4294967783
+: int64 4294967784
 : string
 | app
 : string
@@ -63163,7 +69284,24 @@
 : string
 | []
 < row
-: int64 4294967784
+: int64 4294967785
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967786
 : string
 | app
 : string
@@ -63180,7 +69318,7 @@
 : string
 | []
 < row
-: int64 4294967785
+: int64 4294967787
 : string
 | app
 : string
@@ -63197,7 +69335,7 @@
 : string
 | []
 < row
-: int64 4294967786
+: int64 4294967788
 : string
 | app
 : string
@@ -63214,7 +69352,7 @@
 : string
 | []
 < row
-: int64 4294967787
+: int64 4294967789
 : string
 | app
 : string
@@ -63231,7 +69369,24 @@
 : string
 | []
 < row
-: int64 4294967788
+: int64 4294967790
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967791
 : string
 | app
 : string
@@ -63249,7 +69404,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967789
+: int64 4294967792
 : string
 | app
 : string
@@ -63266,62 +69421,11 @@
 : string
 | []
 < row
-: int64 4294967790
-: string
-| app
-: string
-| measurement
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967791
-: string
-| app
-: string
-| multi_bound
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967792
-: string
-| app
-: string
-| orders
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967793
 : string
 | app
 : string
-| ref_source
+| gen_child
 : int64 0
 : int64 0
 : int64 0
@@ -63338,6 +69442,142 @@
 : string
 | app
 : string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967795
+: string
+| app
+: string
+| measurement
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967796
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967797
+: string
+| app
+: string
+| multi_bound
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967798
+: string
+| app
+: string
+| orders
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967799
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967800
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967801
+: string
+| app
+: string
+| ref_source
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967802
+: string
+| app
+: string
 | ref_target
 : int64 0
 : int64 8192
@@ -63351,7 +69591,7 @@
 : string
 | []
 < row
-: int64 4294967795
+: int64 4294967803
 : string
 | app
 : string
@@ -63368,7 +69608,7 @@
 : string
 | []
 < row
-: int64 4294967796
+: int64 4294967804
 : string
 | app
 : string
@@ -63385,7 +69625,7 @@
 : string
 | []
 < row
-: int64 4294967797
+: int64 4294967805
 : string
 | app
 : string
@@ -63402,7 +69642,7 @@
 : string
 | []
 < row
-: int64 4294967798
+: int64 4294967806
 : string
 | audit
 : string
@@ -63419,7 +69659,7 @@
 : string
 | []
 < row
-: int64 4294967799
+: int64 4294967807
 : string
 | public
 : string
@@ -63436,7 +69676,7 @@
 : string
 | []
 < row
-: int64 4294967800
+: int64 4294967808
 : string
 | public
 : string
@@ -63711,7 +69951,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967801
+: int64 4294967809
 : string
 | app
 : string
@@ -63724,7 +69964,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967802
+: int64 4294967810
 : string
 | app
 : string
@@ -63740,7 +69980,7 @@
 | happy ones
 : null
 < row
-: int64 4294967803
+: int64 4294967811
 : string
 | app
 : string
@@ -63754,7 +69994,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967804
+: int64 4294967812
 : string
 | app
 : string
@@ -63765,7 +70005,7 @@
 : null
 : null
 < row
-: int64 4294967805
+: int64 4294967813
 : string
 | app
 : string
@@ -63776,7 +70016,7 @@
 : null
 : null
 < row
-: int64 4294967806
+: int64 4294967814
 : string
 | public
 : string
@@ -64047,7 +70287,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967807
+: int64 4294967815
 : string
 | app
 : string
@@ -64787,16 +71027,16 @@
 : int64 4294967722
 : int64 0
 < row
-: int64 4294967808
+: int64 4294967816
 : int64 0
 < row
-: int64 4294967808
+: int64 4294967816
 : int64 0
 < row
-: int64 4294967809
+: int64 4294967817
 : int64 0
 < row
-: int64 4294967809
+: int64 4294967817
 : int64 0
 < row
 : int64 4294967746
@@ -64849,7 +71089,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967810
+: int64 4294967818
 : string
 | app
 : string
@@ -64866,7 +71106,7 @@
 : string
 | adds integers
 < row
-: int64 4294967811
+: int64 4294967819
 : string
 | app
 : string
@@ -64882,7 +71122,7 @@
 |
 : null
 < row
-: int64 4294967812
+: int64 4294967820
 : string
 | app
 : string
@@ -64898,7 +71138,23 @@
 |
 : null
 < row
-: int64 4294967813
+: int64 4294967821
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294967822
 : string
 | app
 : string
@@ -64915,7 +71171,7 @@
 |
 : null
 < row
-: int64 4294967814
+: int64 4294967823
 : string
 | app
 : string
@@ -64934,7 +71190,7 @@
 |
 : null
 < row
-: int64 4294967815
+: int64 4294967824
 : string
 | app
 : string
@@ -64952,7 +71208,7 @@
 |
 : null
 < row
-: int64 4294967816
+: int64 4294967825
 : string
 | app
 : string
@@ -64972,7 +71228,7 @@
 |
 : null
 < row
-: int64 4294967817
+: int64 4294967826
 : string
 | audit
 : string
@@ -70018,36 +76274,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967818
-: int64 4294967788
+: int64 4294967827
+: int64 4294967791
 : int64 31
 < row
-: int64 4294967819
-: int64 4294967788
+: int64 4294967828
+: int64 4294967791
 : int64 1
 < row
-: int64 4294967820
-: int64 4294967788
+: int64 4294967829
+: int64 4294967791
 : int64 2
 < row
-: int64 4294967821
-: int64 4294967792
-: int64 1
-< row
-: int64 4294967822
-: int64 4294967799
-: int64 1
-< row
-: int64 4294967823
+: int64 4294967830
 : int64 4294967798
+: int64 1
+< row
+: int64 4294967831
+: int64 4294967807
+: int64 1
+< row
+: int64 4294967832
+: int64 4294967806
 : int64 2
 < row
-: int64 4294967824
-: int64 4294967795
+: int64 4294967833
+: int64 4294967803
 : int64 2
 < row
-: int64 4294967825
-: int64 4294967797
+: int64 4294967834
+: int64 4294967805
 : int64 1
 > query
 |
@@ -70087,7 +76343,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967826
+: int64 4294967835
 : string
 | app
 : string
@@ -70105,7 +76361,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967820
+: int64 4294967829
 : string
 | app
 : string
@@ -70122,7 +76378,7 @@
 : null
 : bool false
 < row
-: int64 4294967819
+: int64 4294967828
 : string
 | app
 : string
@@ -70139,7 +76395,7 @@
 : null
 : bool false
 < row
-: int64 4294967821
+: int64 4294967830
 : string
 | app
 : string
@@ -70156,7 +76412,7 @@
 : null
 : bool false
 < row
-: int64 4294967818
+: int64 4294967827
 : string
 | app
 : string
@@ -70173,7 +76429,24 @@
 : null
 : bool false
 < row
-: int64 4294967824
+: int64 4294967836
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967833
 : string
 | app
 : string
@@ -70190,7 +76463,7 @@
 : null
 : bool false
 < row
-: int64 4294967825
+: int64 4294967834
 : string
 | app
 : string
@@ -70207,7 +76480,7 @@
 : null
 : bool false
 < row
-: int64 4294967827
+: int64 4294967837
 : string
 | audit
 : string
@@ -70224,7 +76497,7 @@
 : null
 : bool false
 < row
-: int64 4294967823
+: int64 4294967832
 : string
 | audit
 : string
@@ -70241,7 +76514,7 @@
 : null
 : bool false
 < row
-: int64 4294967822
+: int64 4294967831
 : string
 | public
 : string
@@ -70338,7 +76611,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967828
+: int64 4294967838
 : string
 | app
 : string
@@ -70348,7 +76621,7 @@
 : string
 | how it feels
 < row
-: int64 4294967828
+: int64 4294967838
 : string
 | app
 : string
@@ -70358,7 +76631,7 @@
 : string
 | how it feels
 < row
-: int64 4294967828
+: int64 4294967838
 : string
 | app
 : string
@@ -70368,7 +76641,7 @@
 : string
 | how it feels
 < row
-: int64 4294967829
+: int64 4294967839
 : string
 | public
 : string
@@ -70420,8 +76693,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967830
-: int64 4294967831
+: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -70437,8 +76710,8 @@
 : string
 | street line
 < row
-: int64 4294967830
-: int64 4294967831
+: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -70452,8 +76725,8 @@
 : null
 : null
 < row
-: int64 4294967830
-: int64 4294967831
+: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -70467,8 +76740,8 @@
 : null
 : null
 < row
-: int64 4294967832
-: int64 4294967833
+: int64 4294967842
+: int64 4294967843
 : string
 | app
 : string
@@ -70481,8 +76754,8 @@
 : null
 : null
 < row
-: int64 4294967832
-: int64 4294967833
+: int64 4294967842
+: int64 4294967843
 : string
 | app
 : string
@@ -70495,8 +76768,22 @@
 : null
 : null
 < row
-: int64 4294967834
-: int64 4294967835
+: int64 4294967844
+: int64 4294967845
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -70539,7 +76826,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967836
+: int64 4294967848
 : string
 | app
 : string
@@ -70593,7 +76880,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967837
+: int64 4294967849
 : string
 | app
 : string
@@ -70606,6 +76893,220 @@
 : null
 : null
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294967850
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967851
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294967852
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967853
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967854
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294967855
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294967856
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -70631,7 +77132,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967838
+: int64 4294967857
 : string
 | corpus_ddl
 : string
@@ -70647,7 +77148,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967839
+: int64 4294967858
 : string
 | corpus_drop
 : string
@@ -70798,6 +77299,22 @@
 |     subtype = double precision
 | );
 |
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+|
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE pg_catalog."C" DEFAULT 'x'::character varying
+|     CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+|
+| CREATE DOMAIN "app"."email" AS public.citext
+|     CONSTRAINT "email_check" CHECK (VALUE OPERATOR(public.~) '@'::public.citext);
+|
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL
+|     CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+|
+| CREATE DOMAIN "app"."raffle" AS bigint;
+|
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int
+|     CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+|
 | CREATE SEQUENCE "app"."counter"
 |     AS integer
 | 	START WITH 10
@@ -70822,6 +77339,15 @@
 |     AS bigint
 | 	START WITH 1
 | 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "app"."raffle_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 2
 | 	MINVALUE 1
 | 	MAXVALUE 9223372036854775807
 | 	CACHE 1
@@ -70964,7 +77490,7 @@
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
 |     "alt_id" integer NOT NULL,
-|     "email" public.citext NOT NULL,
+|     "email" app.email NOT NULL,
 |     "name" text COLLATE "C" DEFAULT 'anon'::text NOT NULL,
 |     "nick" text COLLATE "app"."ci",
 |     "mood" app.mood DEFAULT 'happy'::app.mood,
@@ -71054,14 +77580,19 @@
 | AS $function$SELECT count(*) FROM app.customer$function$
 | ;
 |
-| CREATE TABLE "app"."dog" (
-|     "name" text,
-|     "legs" integer,
-|     "breed" text,
-|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0)
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
 | );
 |
-| ALTER TABLE "app"."dog" OWNER TO "postgres";
+| ALTER TABLE "app"."gen_parent" OWNER TO "postgres";
+|
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+| ;
 |
 | CREATE OR REPLACE FUNCTION app.items_named(p text)
 |  RETURNS SETOF text
@@ -71163,6 +77694,13 @@
 |
 | ALTER INDEX "app"."measurement_key" ATTACH PARTITION "app"."measurement_2026_city_id_logdate_region_idx";
 |
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+|
+| ALTER TABLE "app"."mixed_typed" OWNER TO "postgres";
+|
 | CREATE TABLE "app"."multi_bound" (
 |     "a" integer NOT NULL,
 |     "b" integer NOT NULL
@@ -71208,6 +77746,19 @@
 | ALTER TABLE "app"."orders" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "app"."orders" ADD CONSTRAINT "orders_pkey" PRIMARY KEY (id, placed_on);
+|
+| CREATE TABLE "app"."pet" (
+|     "owner" text DEFAULT 'nobody'::text NOT NULL,
+|     "code" app.code
+| );
+|
+| ALTER TABLE "app"."pet" OWNER TO "postgres";
+|
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+|
+| ALTER TABLE "app"."raffled" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."ref_source" (
 |     "x" integer,
@@ -71329,10 +77880,24 @@
 |
 | ALTER TABLE "public"."z_source" OWNER TO "postgres";
 |
+| CREATE FOREIGN TABLE "audit"."remote_animal" (
+|     "name" text,
+|     "legs" integer,
+|     "tag" text,
+|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0),
+|     CONSTRAINT "animal_named" CHECK (name <> ''::text)
+| ) SERVER "loopback";
+|
 | CREATE FOREIGN TABLE "audit"."remote_orders" (
 |     "id" integer NOT NULL,
 |     "note" character varying(30)
 | ) SERVER "loopback" OPTIONS (schema_name 'public', table_name 'orders');
+|
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+|
+| ALTER TABLE "app"."dog" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."customer_names" AS 
 |  SELECT customer.id,
@@ -71343,6 +77908,13 @@
 | CREATE VIEW "app"."owner's view" AS 
 |  SELECT customer.id
 |    FROM app.customer;
+|
+| CREATE TABLE "app"."gen_child" (
+| ) INHERITS ("app"."gen_parent");
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
+|
+| ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."happy_customer" AS 
 |  SELECT c.id,
@@ -71380,9 +77952,50 @@
 |  SELECT count(*) AS n
 |    FROM public.z_source;
 |
+| CREATE TABLE "app"."cub" (
+|     "owner" text DEFAULT NULL NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
+|
+| ALTER TABLE "app"."cub" OWNER TO "postgres";
+|
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+|
 | CREATE VIEW "app"."view_on_view" AS 
 |  SELECT happy_customer.name
 |    FROM app.happy_customer;
+|
+| CREATE TYPE "app"."adoption" AS (
+|     "pet" app.dog_row
+| );
+|
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+|
+| ALTER TABLE "app"."adopted" OWNER TO "postgres";
+|
+| ALTER TABLE "app"."animal" ADD CONSTRAINT "animal_named" CHECK (name <> ''::text) NOT VALID;
+|
+| ALTER TABLE "app"."dog" VALIDATE CONSTRAINT "animal_named";
+|
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+|
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+|
+| COMMENT ON DOMAIN "app"."code" IS 'short code';
+|
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+|
+| ALTER DOMAIN "app"."raffle" SET DEFAULT nextval('app.raffle_seq'::regclass);
+|
+| ALTER DOMAIN "app"."raffle" ADD CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+|
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
 |
 | CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch();
 |
@@ -71535,44 +78148,6 @@
 < row
 : int64 13519
 < row
-: int64 4294967840
-< row
-: int64 4294967841
-< row
-: int64 4294967842
-< row
-: int64 4294967843
-< row
-: int64 4294967844
-< row
-: int64 4294967845
-< row
-: int64 4294967846
-< row
-: int64 4294967847
-< row
-: int64 4294967848
-< row
-: int64 4294967849
-< row
-: int64 4294967850
-< row
-: int64 4294967851
-< row
-: int64 4294967852
-< row
-: int64 4294967853
-< row
-: int64 4294967854
-< row
-: int64 4294967855
-< row
-: int64 4294967856
-< row
-: int64 4294967857
-< row
-: int64 4294967858
-< row
 : int64 4294967859
 < row
 : int64 4294967860
@@ -72488,6 +79063,44 @@
 : int64 4294968315
 < row
 : int64 4294968316
+< row
+: int64 4294968317
+< row
+: int64 4294968318
+< row
+: int64 4294968319
+< row
+: int64 4294968320
+< row
+: int64 4294968321
+< row
+: int64 4294968322
+< row
+: int64 4294968323
+< row
+: int64 4294968324
+< row
+: int64 4294968325
+< row
+: int64 4294968326
+< row
+: int64 4294968327
+< row
+: int64 4294968328
+< row
+: int64 4294968329
+< row
+: int64 4294968330
+< row
+: int64 4294968331
+< row
+: int64 4294968332
+< row
+: int64 4294968333
+< row
+: int64 4294968334
+< row
+: int64 4294968335
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -72504,14 +79117,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968317
+: int64 4294968336
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294968318
+: int64 4294968337
 : string
 | app
 : string
@@ -72519,7 +79132,7 @@
 : string
 | the application
 < row
-: int64 4294968319
+: int64 4294968338
 : string
 | audit
 : string
@@ -72534,7 +79147,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968320
+: int64 4294968339
 : string
 | trgm
 : string
@@ -72547,18 +79160,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -72570,24 +79175,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -72611,11 +79217,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -72646,6 +79253,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -72676,6 +79284,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72706,6 +79315,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72736,6 +79346,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72766,6 +79377,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72796,6 +79408,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -72826,6 +79470,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72856,6 +79501,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72886,6 +79532,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72916,6 +79563,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72946,6 +79594,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -72976,6 +79625,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73006,6 +79656,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73036,6 +79687,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73066,6 +79718,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73096,6 +79749,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -73127,6 +79968,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73158,6 +80000,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73181,14 +80024,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73221,6 +80065,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73253,6 +80098,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73284,6 +80130,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73314,6 +80161,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73345,6 +80193,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73375,6 +80224,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73405,6 +80255,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73436,6 +80287,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73462,11 +80314,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73497,6 +80350,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73527,6 +80381,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73557,6 +80412,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73588,6 +80444,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73615,11 +80472,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73651,6 +80509,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73681,6 +80540,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73712,6 +80572,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73738,11 +80599,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73768,11 +80630,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73803,6 +80666,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73833,6 +80697,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73863,6 +80728,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73893,6 +80759,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73923,6 +80790,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73953,6 +80821,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -73984,6 +80853,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74015,6 +80885,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74046,6 +80917,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74077,6 +80949,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74107,6 +80980,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74138,6 +81012,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74168,6 +81043,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74198,6 +81074,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74229,6 +81106,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74259,6 +81137,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -74289,6 +81168,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -74319,6 +81199,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -74349,6 +81356,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74381,6 +81389,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74406,11 +81415,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74441,6 +81451,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74471,6 +81482,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74501,6 +81513,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74531,6 +81544,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74561,6 +81575,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74591,6 +81606,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74621,6 +81637,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74651,6 +81668,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74681,6 +81699,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74711,6 +81730,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74741,6 +81761,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74771,6 +81792,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74801,6 +81823,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74831,6 +81854,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74861,6 +81885,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74891,6 +81916,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74921,6 +81947,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74951,6 +81978,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -74981,6 +82009,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75011,6 +82040,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -75041,6 +82133,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75071,6 +82164,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75101,6 +82195,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75131,6 +82226,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75161,6 +82257,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75191,6 +82288,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75221,6 +82319,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75251,6 +82350,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75281,6 +82381,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75306,12 +82407,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75343,6 +82445,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75373,6 +82476,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75403,6 +82507,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75428,11 +82533,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75463,6 +82569,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -75493,6 +82694,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75523,6 +82725,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75553,6 +82756,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75583,6 +82787,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75614,6 +82819,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75644,6 +82850,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75674,6 +82881,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75704,6 +82912,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75734,6 +82943,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75764,6 +82974,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75794,6 +83005,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75824,6 +83036,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75855,6 +83068,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75881,11 +83095,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75916,6 +83131,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -75947,6 +83163,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -75977,6 +83194,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -76007,6 +83225,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -76037,6 +83349,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -76062,11 +83375,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -76097,6 +83411,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -76128,6 +83443,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -76158,6 +83474,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -76189,6 +83506,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -76219,6 +83537,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -76249,6 +83568,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -77095,7 +84415,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968321
+: int64 4294968340
 : string
 | app
 : string
@@ -77107,7 +84427,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294968322
+: int64 4294968341
 : string
 | app
 : string
@@ -77118,7 +84438,7 @@
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
 : null
 < row
-: int64 4294968323
+: int64 4294968342
 : string
 | app
 : string
@@ -77131,7 +84451,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -77145,6 +84466,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -77155,6 +84477,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -77165,6 +84500,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -77175,6 +84533,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -77186,6 +84545,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -77196,6 +84556,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -77207,6 +84579,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -77217,6 +84590,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -77227,6 +84601,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -77237,6 +84612,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -77248,6 +84624,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -77258,6 +84635,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -77390,6 +84790,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores_restored
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores_restored
@@ -77412,10 +84821,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294968343
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294968324
+: int64 4294968344
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -77499,6 +84916,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -77532,7 +85003,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968325
+: int64 4294968345
 : string
 | Mixed Case
 : string
@@ -77549,7 +85020,7 @@
 : string
 | []
 < row
-: int64 4294968326
+: int64 4294968346
 : string
 | app
 : string
@@ -77566,7 +85037,24 @@
 : string
 | []
 < row
-: int64 4294968327
+: int64 4294968347
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968348
 : string
 | app
 : string
@@ -77583,7 +85071,7 @@
 : string
 | []
 < row
-: int64 4294968328
+: int64 4294968349
 : string
 | app
 : string
@@ -77600,7 +85088,7 @@
 : string
 | []
 < row
-: int64 4294968329
+: int64 4294968350
 : string
 | app
 : string
@@ -77617,7 +85105,7 @@
 : string
 | []
 < row
-: int64 4294968330
+: int64 4294968351
 : string
 | app
 : string
@@ -77634,7 +85122,24 @@
 : string
 | []
 < row
-: int64 4294968331
+: int64 4294968352
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968353
 : string
 | app
 : string
@@ -77652,7 +85157,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294968332
+: int64 4294968354
 : string
 | app
 : string
@@ -77669,7 +85174,41 @@
 : string
 | []
 < row
-: int64 4294968333
+: int64 4294968355
+: string
+| app
+: string
+| gen_child
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968356
+: string
+| app
+: string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968357
 : string
 | app
 : string
@@ -77686,7 +85225,24 @@
 : string
 | []
 < row
-: int64 4294968334
+: int64 4294968358
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968359
 : string
 | app
 : string
@@ -77703,7 +85259,7 @@
 : string
 | []
 < row
-: int64 4294968335
+: int64 4294968360
 : string
 | app
 : string
@@ -77720,7 +85276,41 @@
 : string
 | []
 < row
-: int64 4294968336
+: int64 4294968361
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968362
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968363
 : string
 | app
 : string
@@ -77737,7 +85327,7 @@
 : string
 | []
 < row
-: int64 4294968337
+: int64 4294968364
 : string
 | app
 : string
@@ -77754,7 +85344,7 @@
 : string
 | []
 < row
-: int64 4294968338
+: int64 4294968365
 : string
 | app
 : string
@@ -77771,7 +85361,7 @@
 : string
 | []
 < row
-: int64 4294968339
+: int64 4294968366
 : string
 | app
 : string
@@ -77788,7 +85378,7 @@
 : string
 | []
 < row
-: int64 4294968340
+: int64 4294968367
 : string
 | app
 : string
@@ -77805,7 +85395,7 @@
 : string
 | []
 < row
-: int64 4294968341
+: int64 4294968368
 : string
 | audit
 : string
@@ -77822,7 +85412,7 @@
 : string
 | []
 < row
-: int64 4294968342
+: int64 4294968369
 : string
 | public
 : string
@@ -77839,7 +85429,7 @@
 : string
 | []
 < row
-: int64 4294968343
+: int64 4294968370
 : string
 | public
 : string
@@ -78114,7 +85704,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294968344
+: int64 4294968371
 : string
 | app
 : string
@@ -78127,7 +85717,7 @@
 : string
 | CASCADED
 < row
-: int64 4294968345
+: int64 4294968372
 : string
 | app
 : string
@@ -78143,7 +85733,7 @@
 | happy ones
 : null
 < row
-: int64 4294968346
+: int64 4294968373
 : string
 | app
 : string
@@ -78157,7 +85747,7 @@
 : string
 | LOCAL
 < row
-: int64 4294968347
+: int64 4294968374
 : string
 | app
 : string
@@ -78168,7 +85758,7 @@
 : null
 : null
 < row
-: int64 4294968348
+: int64 4294968375
 : string
 | app
 : string
@@ -78179,7 +85769,7 @@
 : null
 : null
 < row
-: int64 4294968349
+: int64 4294968376
 : string
 | public
 : string
@@ -78450,7 +86040,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294968350
+: int64 4294968377
 : string
 | app
 : string
@@ -78527,133 +86117,115 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967841
+: int64 4294967860
 : int64 0
 < row
-: int64 4294967842
+: int64 4294967861
 : int64 0
 < row
-: int64 4294967844
+: int64 4294967863
 : int64 0
 < row
-: int64 4294967845
+: int64 4294967864
 : int64 0
 < row
-: int64 4294967847
+: int64 4294967866
 : int64 0
 < row
-: int64 4294967848
+: int64 4294967867
 : int64 0
 < row
-: int64 4294967850
+: int64 4294967869
 : int64 0
 < row
-: int64 4294967851
+: int64 4294967870
 : int64 0
 < row
-: int64 4294967853
+: int64 4294967872
 : int64 0
 < row
-: int64 4294967854
+: int64 4294967873
 : int64 0
 < row
-: int64 4294967888
-: int64 0
-< row
-: int64 4294967889
-: int64 0
-< row
-: int64 4294967889
-: int64 0
-< row
-: int64 4294967898
-: int64 0
-< row
-: int64 4294967899
-: int64 0
-< row
-: int64 4294967899
+: int64 4294967907
 : int64 0
 < row
 : int64 4294967908
 : int64 0
 < row
-: int64 4294967909
+: int64 4294967908
 : int64 0
 < row
-: int64 4294967909
+: int64 4294967917
 : int64 0
 < row
 : int64 4294967918
 : int64 0
 < row
-: int64 4294967919
+: int64 4294967918
 : int64 0
 < row
-: int64 4294967919
+: int64 4294967927
 : int64 0
 < row
 : int64 4294967928
 : int64 0
 < row
-: int64 4294967929
+: int64 4294967928
 : int64 0
 < row
-: int64 4294967929
+: int64 4294967937
 : int64 0
 < row
 : int64 4294967938
 : int64 0
 < row
-: int64 4294967939
+: int64 4294967938
 : int64 0
 < row
-: int64 4294967939
+: int64 4294967947
 : int64 0
 < row
-: int64 4294967951
+: int64 4294967948
 : int64 0
 < row
-: int64 4294967952
+: int64 4294967948
 : int64 0
 < row
-: int64 4294967952
+: int64 4294967957
 : int64 0
 < row
-: int64 4294967965
+: int64 4294967958
 : int64 0
 < row
-: int64 4294967966
+: int64 4294967958
 : int64 0
 < row
-: int64 4294967966
+: int64 4294967970
 : int64 0
 < row
-: int64 4294967977
+: int64 4294967971
 : int64 0
 < row
-: int64 4294967978
+: int64 4294967971
 : int64 0
 < row
-: int64 4294967978
+: int64 4294967984
 : int64 0
 < row
-: int64 4294967988
+: int64 4294967985
 : int64 0
 < row
-: int64 4294967989
+: int64 4294967985
 : int64 0
 < row
-: int64 4294967989
+: int64 4294967996
 : int64 0
 < row
-: int64 4294967998
+: int64 4294967997
 : int64 0
 < row
-: int64 4294967999
-: int64 0
-< row
-: int64 4294967999
+: int64 4294967997
 : int64 0
 < row
 : int64 4294968007
@@ -78674,82 +86246,67 @@
 : int64 4294968018
 : int64 0
 < row
+: int64 4294968026
+: int64 0
+< row
 : int64 4294968027
 : int64 0
 < row
-: int64 4294968028
-: int64 0
-< row
-: int64 4294968028
-: int64 0
-< row
-: int64 4294968035
+: int64 4294968027
 : int64 0
 < row
 : int64 4294968036
 : int64 0
 < row
-: int64 4294968036
+: int64 4294968037
 : int64 0
 < row
-: int64 4294968043
+: int64 4294968037
 : int64 0
 < row
-: int64 4294968044
+: int64 4294968046
 : int64 0
 < row
-: int64 4294968044
+: int64 4294968047
 : int64 0
 < row
-: int64 4294968053
-: int64 0
-< row
-: int64 4294968054
+: int64 4294968047
 : int64 0
 < row
 : int64 4294968054
 : int64 0
 < row
-: int64 4294968064
+: int64 4294968055
 : int64 0
 < row
-: int64 4294968065
+: int64 4294968055
 : int64 0
 < row
-: int64 4294968065
+: int64 4294968062
+: int64 0
+< row
+: int64 4294968063
+: int64 0
+< row
+: int64 4294968063
+: int64 0
+< row
+: int64 4294968072
 : int64 0
 < row
 : int64 4294968073
 : int64 0
 < row
-: int64 4294968074
-: int64 0
-< row
-: int64 4294968074
-: int64 0
-< row
-: int64 4294968082
+: int64 4294968073
 : int64 0
 < row
 : int64 4294968083
 : int64 0
 < row
-: int64 4294968083
+: int64 4294968084
 : int64 0
 < row
-: int64 4294968087
-: int64 0
-< row
-: int64 4294968088
-: int64 0
-< row
-: int64 4294968089
-: int64 0
-< row
-: int64 4294968090
-: int64 0
-< row
-: int64 4294968091
+: int64 4294968084
 : int64 0
 < row
 : int64 4294968092
@@ -78758,31 +86315,16 @@
 : int64 4294968093
 : int64 0
 < row
-: int64 4294968102
+: int64 4294968093
+: int64 0
+< row
+: int64 4294968101
 : int64 0
 < row
 : int64 4294968102
 : int64 0
 < row
-: int64 4294968103
-: int64 0
-< row
-: int64 4294968103
-: int64 0
-< row
-: int64 4294968104
-: int64 0
-< row
-: int64 4294968104
-: int64 0
-< row
-: int64 4294968105
-: int64 0
-< row
-: int64 4294968105
-: int64 0
-< row
-: int64 4294968106
+: int64 4294968102
 : int64 0
 < row
 : int64 4294968106
@@ -78791,25 +86333,19 @@
 : int64 4294968107
 : int64 0
 < row
-: int64 4294968107
+: int64 4294968108
 : int64 0
 < row
-: int64 4294968114
+: int64 4294968109
 : int64 0
 < row
-: int64 4294968114
+: int64 4294968110
 : int64 0
 < row
-: int64 4294968115
+: int64 4294968111
 : int64 0
 < row
-: int64 4294968120
-: int64 0
-< row
-: int64 4294968120
-: int64 0
-< row
-: int64 4294968120
+: int64 4294968112
 : int64 0
 < row
 : int64 4294968121
@@ -78818,7 +86354,16 @@
 : int64 4294968121
 : int64 0
 < row
-: int64 4294968121
+: int64 4294968122
+: int64 0
+< row
+: int64 4294968122
+: int64 0
+< row
+: int64 4294968123
+: int64 0
+< row
+: int64 4294968123
 : int64 0
 < row
 : int64 4294968124
@@ -78839,67 +86384,55 @@
 : int64 4294968126
 : int64 0
 < row
-: int64 4294968127
+: int64 4294968133
 : int64 0
 < row
-: int64 4294968127
+: int64 4294968133
 : int64 0
 < row
-: int64 4294968136
-: int64 0
-< row
-: int64 4294968137
-: int64 0
-< row
-: int64 4294968138
+: int64 4294968134
 : int64 0
 < row
 : int64 4294968139
 : int64 0
 < row
-: int64 4294968148
+: int64 4294968139
 : int64 0
 < row
-: int64 4294968148
+: int64 4294968139
 : int64 0
 < row
-: int64 4294968149
+: int64 4294968140
 : int64 0
 < row
-: int64 4294968149
+: int64 4294968140
 : int64 0
 < row
-: int64 4294968150
+: int64 4294968140
 : int64 0
 < row
-: int64 4294968150
+: int64 4294968143
 : int64 0
 < row
-: int64 4294968151
+: int64 4294968143
 : int64 0
 < row
-: int64 4294968151
+: int64 4294968144
 : int64 0
 < row
-: int64 4294968152
+: int64 4294968144
 : int64 0
 < row
-: int64 4294968152
+: int64 4294968145
 : int64 0
 < row
-: int64 4294968153
+: int64 4294968145
 : int64 0
 < row
-: int64 4294968153
+: int64 4294968146
 : int64 0
 < row
-: int64 4294968154
-: int64 0
-< row
-: int64 4294968154
-: int64 0
-< row
-: int64 4294968155
+: int64 4294968146
 : int64 0
 < row
 : int64 4294968155
@@ -78908,73 +86441,61 @@
 : int64 4294968156
 : int64 0
 < row
-: int64 4294968156
-: int64 0
-< row
-: int64 4294968157
-: int64 0
-< row
 : int64 4294968157
 : int64 0
 < row
 : int64 4294968158
 : int64 0
 < row
-: int64 4294968158
+: int64 4294968167
 : int64 0
 < row
-: int64 4294968159
+: int64 4294968167
 : int64 0
 < row
-: int64 4294968159
+: int64 4294968168
 : int64 0
 < row
-: int64 4294968159
+: int64 4294968168
 : int64 0
 < row
-: int64 4294968160
+: int64 4294968169
 : int64 0
 < row
-: int64 4294968160
-: int64 0
-< row
-: int64 4294968161
-: int64 0
-< row
-: int64 4294968161
-: int64 0
-< row
-: int64 4294968162
-: int64 0
-< row
-: int64 4294968162
-: int64 0
-< row
-: int64 4294968163
-: int64 0
-< row
-: int64 4294968163
-: int64 0
-< row
-: int64 4294968164
-: int64 0
-< row
-: int64 4294968164
-: int64 0
-< row
-: int64 4294968165
-: int64 0
-< row
-: int64 4294968165
+: int64 4294968169
 : int64 0
 < row
 : int64 4294968170
 : int64 0
 < row
 : int64 4294968170
+: int64 0
+< row
+: int64 4294968171
+: int64 0
+< row
+: int64 4294968171
+: int64 0
+< row
+: int64 4294968172
+: int64 0
+< row
+: int64 4294968172
 : int64 0
 < row
 : int64 4294968173
+: int64 0
+< row
+: int64 4294968173
+: int64 0
+< row
+: int64 4294968174
+: int64 0
+< row
+: int64 4294968174
+: int64 0
+< row
+: int64 4294968175
 : int64 0
 < row
 : int64 4294968175
@@ -78983,7 +86504,19 @@
 : int64 4294968176
 : int64 0
 < row
+: int64 4294968176
+: int64 0
+< row
 : int64 4294968177
+: int64 0
+< row
+: int64 4294968177
+: int64 0
+< row
+: int64 4294968178
+: int64 0
+< row
+: int64 4294968178
 : int64 0
 < row
 : int64 4294968178
@@ -78992,70 +86525,67 @@
 : int64 4294968179
 : int64 0
 < row
+: int64 4294968179
+: int64 0
+< row
 : int64 4294968180
+: int64 0
+< row
+: int64 4294968180
+: int64 0
+< row
+: int64 4294968181
+: int64 0
+< row
+: int64 4294968181
 : int64 0
 < row
 : int64 4294968182
 : int64 0
 < row
-: int64 4294968184
+: int64 4294968182
+: int64 0
+< row
+: int64 4294968183
+: int64 0
+< row
+: int64 4294968183
 : int64 0
 < row
 : int64 4294968184
 : int64 0
 < row
-: int64 4294968185
+: int64 4294968184
 : int64 0
 < row
-: int64 4294968186
+: int64 4294968189
 : int64 0
 < row
-: int64 4294968188
-: int64 0
-< row
-: int64 4294968190
+: int64 4294968189
 : int64 0
 < row
 : int64 4294968192
 : int64 0
 < row
-: int64 4294968193
-: int64 0
-< row
-: int64 4294968194
-: int64 0
-< row
 : int64 4294968194
 : int64 0
 < row
 : int64 4294968195
 : int64 0
 < row
-: int64 4294968195
-: int64 0
-< row
 : int64 4294968196
 : int64 0
 < row
-: int64 4294968196
+: int64 4294968197
 : int64 0
 < row
-: int64 4294968196
+: int64 4294968198
 : int64 0
 < row
-: int64 4294968200
+: int64 4294968199
 : int64 0
 < row
-: int64 4294968200
-: int64 0
-< row
-: int64 4294968200
-: int64 0
-< row
-: int64 4294968202
-: int64 0
-< row
-: int64 4294968202
+: int64 4294968201
 : int64 0
 < row
 : int64 4294968203
@@ -79064,46 +86594,64 @@
 : int64 4294968203
 : int64 0
 < row
-: int64 4294968208
+: int64 4294968204
+: int64 0
+< row
+: int64 4294968205
+: int64 0
+< row
+: int64 4294968207
 : int64 0
 < row
 : int64 4294968209
 : int64 0
 < row
-: int64 4294968210
+: int64 4294968211
 : int64 0
 < row
-: int64 4294968211
+: int64 4294968212
 : int64 0
 < row
 : int64 4294968213
 : int64 0
 < row
+: int64 4294968213
+: int64 0
+< row
+: int64 4294968214
+: int64 0
+< row
+: int64 4294968214
+: int64 0
+< row
 : int64 4294968215
 : int64 0
 < row
-: int64 4294968216
+: int64 4294968215
 : int64 0
 < row
-: int64 4294968218
+: int64 4294968215
 : int64 0
 < row
 : int64 4294968219
 : int64 0
 < row
-: int64 4294968220
+: int64 4294968219
+: int64 0
+< row
+: int64 4294968219
+: int64 0
+< row
+: int64 4294968221
+: int64 0
+< row
+: int64 4294968221
 : int64 0
 < row
 : int64 4294968222
 : int64 0
 < row
-: int64 4294968224
-: int64 0
-< row
-: int64 4294968225
-: int64 0
-< row
-: int64 4294968226
+: int64 4294968222
 : int64 0
 < row
 : int64 4294968227
@@ -79115,25 +86663,10 @@
 : int64 4294968229
 : int64 0
 < row
-: int64 4294968231
-: int64 0
-< row
-: int64 4294968231
+: int64 4294968230
 : int64 0
 < row
 : int64 4294968232
-: int64 0
-< row
-: int64 4294968232
-: int64 0
-< row
-: int64 4294968233
-: int64 0
-< row
-: int64 4294968233
-: int64 0
-< row
-: int64 4294968234
 : int64 0
 < row
 : int64 4294968234
@@ -79142,22 +86675,37 @@
 : int64 4294968235
 : int64 0
 < row
-: int64 4294968235
-: int64 0
-< row
-: int64 4294968236
-: int64 0
-< row
-: int64 4294968236
-: int64 0
-< row
 : int64 4294968237
 : int64 0
 < row
-: int64 4294968237
+: int64 4294968238
+: int64 0
+< row
+: int64 4294968239
+: int64 0
+< row
+: int64 4294968241
+: int64 0
+< row
+: int64 4294968243
+: int64 0
+< row
+: int64 4294968244
+: int64 0
+< row
+: int64 4294968245
 : int64 0
 < row
 : int64 4294968246
+: int64 0
+< row
+: int64 4294968247
+: int64 0
+< row
+: int64 4294968248
+: int64 0
+< row
+: int64 4294968250
 : int64 0
 < row
 : int64 4294968250
@@ -79166,55 +86714,97 @@
 : int64 4294968251
 : int64 0
 < row
+: int64 4294968251
+: int64 0
+< row
+: int64 4294968252
+: int64 0
+< row
+: int64 4294968252
+: int64 0
+< row
+: int64 4294968253
+: int64 0
+< row
+: int64 4294968253
+: int64 0
+< row
+: int64 4294968254
+: int64 0
+< row
+: int64 4294968254
+: int64 0
+< row
+: int64 4294968255
+: int64 0
+< row
+: int64 4294968255
+: int64 0
+< row
 : int64 4294968256
 : int64 0
 < row
-: int64 4294968257
+: int64 4294968256
 : int64 0
 < row
-: int64 4294968257
+: int64 4294968265
 : int64 0
 < row
-: int64 4294968258
+: int64 4294968269
 : int64 0
 < row
-: int64 4294968261
+: int64 4294968270
 : int64 0
 < row
-: int64 4294968262
+: int64 4294968275
 : int64 0
 < row
-: int64 4294968263
+: int64 4294968276
 : int64 0
 < row
-: int64 4294968266
+: int64 4294968276
 : int64 0
 < row
-: int64 4294968286
+: int64 4294968277
 : int64 0
 < row
-: int64 4294968287
+: int64 4294968280
 : int64 0
 < row
-: int64 4294968294
+: int64 4294968281
 : int64 0
 < row
-: int64 4294968295
+: int64 4294968282
 : int64 0
 < row
-: int64 4294968295
+: int64 4294968285
 : int64 0
 < row
-: int64 4294968351
+: int64 4294968305
 : int64 0
 < row
-: int64 4294968351
+: int64 4294968306
 : int64 0
 < row
-: int64 4294968352
+: int64 4294968313
 : int64 0
 < row
-: int64 4294968352
+: int64 4294968314
+: int64 0
+< row
+: int64 4294968314
+: int64 0
+< row
+: int64 4294968378
+: int64 0
+< row
+: int64 4294968378
+: int64 0
+< row
+: int64 4294968379
+: int64 0
+< row
+: int64 4294968379
 : int64 0
 > query
 |
@@ -79252,7 +86842,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968353
+: int64 4294968380
 : string
 | app
 : string
@@ -79269,7 +86859,7 @@
 : string
 | adds integers
 < row
-: int64 4294968354
+: int64 4294968381
 : string
 | app
 : string
@@ -79285,7 +86875,7 @@
 |
 : null
 < row
-: int64 4294968355
+: int64 4294968382
 : string
 | app
 : string
@@ -79301,7 +86891,23 @@
 |
 : null
 < row
-: int64 4294968356
+: int64 4294968383
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294968384
 : string
 | app
 : string
@@ -79318,7 +86924,7 @@
 |
 : null
 < row
-: int64 4294968357
+: int64 4294968385
 : string
 | app
 : string
@@ -79337,7 +86943,7 @@
 |
 : null
 < row
-: int64 4294968358
+: int64 4294968386
 : string
 | app
 : string
@@ -79355,7 +86961,7 @@
 |
 : null
 < row
-: int64 4294968359
+: int64 4294968387
 : string
 | app
 : string
@@ -79375,7 +86981,7 @@
 |
 : null
 < row
-: int64 4294968360
+: int64 4294968388
 : string
 | audit
 : string
@@ -79394,7 +87000,7 @@
 |
 : null
 < row
-: int64 4294968224
+: int64 4294968243
 : string
 | public
 : string
@@ -79410,7 +87016,7 @@
 |
 : null
 < row
-: int64 4294968225
+: int64 4294968244
 : string
 | public
 : string
@@ -79426,7 +87032,7 @@
 |
 : null
 < row
-: int64 4294967855
+: int64 4294967874
 : string
 | public
 : string
@@ -79442,7 +87048,7 @@
 |
 : null
 < row
-: int64 4294968092
+: int64 4294968111
 : string
 | public
 : string
@@ -79453,7 +87059,7 @@
 | booltext
 : null
 < row
-: int64 4294968091
+: int64 4294968110
 : string
 | public
 : string
@@ -79464,7 +87070,7 @@
 | rtrim1
 : null
 < row
-: int64 4294968093
+: int64 4294968112
 : string
 | public
 : string
@@ -79475,7 +87081,7 @@
 | network_show
 : null
 < row
-: int64 4294968114
+: int64 4294968133
 : string
 | public
 : string
@@ -79491,7 +87097,7 @@
 |
 : null
 < row
-: int64 4294968102
+: int64 4294968121
 : string
 | public
 : string
@@ -79507,7 +87113,7 @@
 |
 : null
 < row
-: int64 4294968107
+: int64 4294968126
 : string
 | public
 : string
@@ -79523,7 +87129,7 @@
 |
 : null
 < row
-: int64 4294968106
+: int64 4294968125
 : string
 | public
 : string
@@ -79539,7 +87145,7 @@
 |
 : null
 < row
-: int64 4294968115
+: int64 4294968134
 : string
 | public
 : string
@@ -79555,7 +87161,7 @@
 |
 : null
 < row
-: int64 4294968173
+: int64 4294968192
 : string
 | public
 : string
@@ -79571,7 +87177,7 @@
 |
 : null
 < row
-: int64 4294968121
+: int64 4294968140
 : string
 | public
 : string
@@ -79587,7 +87193,7 @@
 |
 : null
 < row
-: int64 4294968105
+: int64 4294968124
 : string
 | public
 : string
@@ -79603,7 +87209,7 @@
 |
 : null
 < row
-: int64 4294968104
+: int64 4294968123
 : string
 | public
 : string
@@ -79619,7 +87225,7 @@
 |
 : null
 < row
-: int64 4294968103
+: int64 4294968122
 : string
 | public
 : string
@@ -79635,7 +87241,7 @@
 |
 : null
 < row
-: int64 4294968170
+: int64 4294968189
 : string
 | public
 : string
@@ -79651,7 +87257,7 @@
 |
 : null
 < row
-: int64 4294968165
+: int64 4294968184
 : string
 | public
 : string
@@ -79667,7 +87273,7 @@
 |
 : null
 < row
-: int64 4294968164
+: int64 4294968183
 : string
 | public
 : string
@@ -79683,7 +87289,7 @@
 |
 : null
 < row
-: int64 4294968163
+: int64 4294968182
 : string
 | public
 : string
@@ -79699,7 +87305,7 @@
 |
 : null
 < row
-: int64 4294968162
+: int64 4294968181
 : string
 | public
 : string
@@ -79715,7 +87321,7 @@
 |
 : null
 < row
-: int64 4294968120
+: int64 4294968139
 : string
 | public
 : string
@@ -79731,7 +87337,7 @@
 |
 : null
 < row
-: int64 4294968087
+: int64 4294968106
 : string
 | public
 : string
@@ -79742,7 +87348,7 @@
 | textin
 : null
 < row
-: int64 4294968088
+: int64 4294968107
 : string
 | public
 : string
@@ -79753,7 +87359,7 @@
 | textout
 : null
 < row
-: int64 4294968089
+: int64 4294968108
 : string
 | public
 : string
@@ -79764,7 +87370,7 @@
 | textrecv
 : null
 < row
-: int64 4294968090
+: int64 4294968109
 : string
 | public
 : string
@@ -79775,7 +87381,7 @@
 | textsend
 : null
 < row
-: int64 4294967857
+: int64 4294967876
 : string
 | public
 : string
@@ -79791,7 +87397,7 @@
 |
 : null
 < row
-: int64 4294968193
+: int64 4294968212
 : string
 | public
 : string
@@ -79807,7 +87413,7 @@
 |
 : null
 < row
-: int64 4294968196
+: int64 4294968215
 : string
 | public
 : string
@@ -79823,7 +87429,7 @@
 |
 : null
 < row
-: int64 4294968194
+: int64 4294968213
 : string
 | public
 : string
@@ -79839,7 +87445,7 @@
 |
 : null
 < row
-: int64 4294968195
+: int64 4294968214
 : string
 | public
 : string
@@ -79855,7 +87461,7 @@
 |
 : null
 < row
-: int64 4294968228
+: int64 4294968247
 : string
 | public
 : string
@@ -79871,7 +87477,7 @@
 |
 : null
 < row
-: int64 4294968186
+: int64 4294968205
 : string
 | public
 : string
@@ -79887,7 +87493,7 @@
 |
 : null
 < row
-: int64 4294968190
+: int64 4294968209
 : string
 | public
 : string
@@ -79903,7 +87509,7 @@
 |
 : null
 < row
-: int64 4294968188
+: int64 4294968207
 : string
 | public
 : string
@@ -79919,7 +87525,7 @@
 |
 : null
 < row
-: int64 4294968180
+: int64 4294968199
 : string
 | public
 : string
@@ -79935,7 +87541,7 @@
 |
 : null
 < row
-: int64 4294967859
+: int64 4294967878
 : string
 | public
 : string
@@ -79951,7 +87557,7 @@
 |
 : null
 < row
-: int64 4294967861
+: int64 4294967880
 : string
 | public
 : string
@@ -79967,7 +87573,7 @@
 |
 : null
 < row
-: int64 4294968040
+: int64 4294968059
 : string
 | public
 : string
@@ -79983,7 +87589,7 @@
 |
 : null
 < row
-: int64 4294968039
+: int64 4294968058
 : string
 | public
 : string
@@ -79999,7 +87605,7 @@
 |
 : null
 < row
-: int64 4294968041
+: int64 4294968060
 : string
 | public
 : string
@@ -80015,7 +87621,7 @@
 |
 : null
 < row
-: int64 4294968042
+: int64 4294968061
 : string
 | public
 : string
@@ -80031,7 +87637,7 @@
 |
 : null
 < row
-: int64 4294968044
+: int64 4294968063
 : string
 | public
 : string
@@ -80047,7 +87653,7 @@
 |
 : null
 < row
-: int64 4294968043
+: int64 4294968062
 : string
 | public
 : string
@@ -80063,7 +87669,7 @@
 |
 : null
 < row
-: int64 4294968014
+: int64 4294968033
 : string
 | public
 : string
@@ -80079,7 +87685,7 @@
 |
 : null
 < row
-: int64 4294968012
+: int64 4294968031
 : string
 | public
 : string
@@ -80095,7 +87701,7 @@
 |
 : null
 < row
-: int64 4294968024
+: int64 4294968043
 : string
 | public
 : string
@@ -80111,7 +87717,7 @@
 |
 : null
 < row
-: int64 4294968023
+: int64 4294968042
 : string
 | public
 : string
@@ -80127,7 +87733,7 @@
 |
 : null
 < row
-: int64 4294968025
+: int64 4294968044
 : string
 | public
 : string
@@ -80143,7 +87749,7 @@
 |
 : null
 < row
-: int64 4294968026
+: int64 4294968045
 : string
 | public
 : string
@@ -80159,7 +87765,7 @@
 |
 : null
 < row
-: int64 4294968028
+: int64 4294968047
 : string
 | public
 : string
@@ -80175,7 +87781,7 @@
 |
 : null
 < row
-: int64 4294968027
+: int64 4294968046
 : string
 | public
 : string
@@ -80191,7 +87797,7 @@
 |
 : null
 < row
-: int64 4294967994
+: int64 4294968013
 : string
 | public
 : string
@@ -80207,7 +87813,7 @@
 |
 : null
 < row
-: int64 4294967992
+: int64 4294968011
 : string
 | public
 : string
@@ -80223,7 +87829,7 @@
 |
 : null
 < row
-: int64 4294967993
+: int64 4294968012
 : string
 | public
 : string
@@ -80239,7 +87845,7 @@
 |
 : null
 < row
-: int64 4294967995
+: int64 4294968014
 : string
 | public
 : string
@@ -80255,7 +87861,7 @@
 |
 : null
 < row
-: int64 4294967996
+: int64 4294968015
 : string
 | public
 : string
@@ -80271,7 +87877,7 @@
 |
 : null
 < row
-: int64 4294967997
+: int64 4294968016
 : string
 | public
 : string
@@ -80287,7 +87893,7 @@
 |
 : null
 < row
-: int64 4294967999
+: int64 4294968018
 : string
 | public
 : string
@@ -80303,7 +87909,7 @@
 |
 : null
 < row
-: int64 4294967998
+: int64 4294968017
 : string
 | public
 : string
@@ -80319,7 +87925,7 @@
 |
 : null
 < row
-: int64 4294967973
+: int64 4294967992
 : string
 | public
 : string
@@ -80335,7 +87941,7 @@
 |
 : null
 < row
-: int64 4294967971
+: int64 4294967990
 : string
 | public
 : string
@@ -80351,7 +87957,7 @@
 |
 : null
 < row
-: int64 4294967972
+: int64 4294967991
 : string
 | public
 : string
@@ -80367,7 +87973,7 @@
 |
 : null
 < row
-: int64 4294967974
+: int64 4294967993
 : string
 | public
 : string
@@ -80383,7 +87989,7 @@
 |
 : null
 < row
-: int64 4294967975
+: int64 4294967994
 : string
 | public
 : string
@@ -80399,7 +88005,7 @@
 |
 : null
 < row
-: int64 4294967976
+: int64 4294967995
 : string
 | public
 : string
@@ -80415,7 +88021,7 @@
 |
 : null
 < row
-: int64 4294967978
+: int64 4294967997
 : string
 | public
 : string
@@ -80431,7 +88037,7 @@
 |
 : null
 < row
-: int64 4294967977
+: int64 4294967996
 : string
 | public
 : string
@@ -80447,7 +88053,7 @@
 |
 : null
 < row
-: int64 4294967883
+: int64 4294967902
 : string
 | public
 : string
@@ -80463,7 +88069,7 @@
 |
 : null
 < row
-: int64 4294968078
+: int64 4294968097
 : string
 | public
 : string
@@ -80479,7 +88085,7 @@
 |
 : null
 < row
-: int64 4294968077
+: int64 4294968096
 : string
 | public
 : string
@@ -80495,7 +88101,7 @@
 |
 : null
 < row
-: int64 4294968079
+: int64 4294968098
 : string
 | public
 : string
@@ -80511,7 +88117,7 @@
 |
 : null
 < row
-: int64 4294968080
+: int64 4294968099
 : string
 | public
 : string
@@ -80527,7 +88133,7 @@
 |
 : null
 < row
-: int64 4294968081
+: int64 4294968100
 : string
 | public
 : string
@@ -80543,7 +88149,7 @@
 |
 : null
 < row
-: int64 4294968083
+: int64 4294968102
 : string
 | public
 : string
@@ -80559,7 +88165,7 @@
 |
 : null
 < row
-: int64 4294968082
+: int64 4294968101
 : string
 | public
 : string
@@ -80575,7 +88181,7 @@
 |
 : null
 < row
-: int64 4294967924
+: int64 4294967943
 : string
 | public
 : string
@@ -80591,7 +88197,7 @@
 |
 : null
 < row
-: int64 4294967922
+: int64 4294967941
 : string
 | public
 : string
@@ -80607,7 +88213,7 @@
 |
 : null
 < row
-: int64 4294967923
+: int64 4294967942
 : string
 | public
 : string
@@ -80623,7 +88229,7 @@
 |
 : null
 < row
-: int64 4294967925
+: int64 4294967944
 : string
 | public
 : string
@@ -80639,7 +88245,7 @@
 |
 : null
 < row
-: int64 4294967926
+: int64 4294967945
 : string
 | public
 : string
@@ -80655,7 +88261,7 @@
 |
 : null
 < row
-: int64 4294967927
+: int64 4294967946
 : string
 | public
 : string
@@ -80671,7 +88277,7 @@
 |
 : null
 < row
-: int64 4294967929
+: int64 4294967948
 : string
 | public
 : string
@@ -80687,7 +88293,7 @@
 |
 : null
 < row
-: int64 4294967928
+: int64 4294967947
 : string
 | public
 : string
@@ -80703,7 +88309,7 @@
 |
 : null
 < row
-: int64 4294967934
+: int64 4294967953
 : string
 | public
 : string
@@ -80719,7 +88325,7 @@
 |
 : null
 < row
-: int64 4294967932
+: int64 4294967951
 : string
 | public
 : string
@@ -80735,7 +88341,7 @@
 |
 : null
 < row
-: int64 4294967933
+: int64 4294967952
 : string
 | public
 : string
@@ -80751,7 +88357,7 @@
 |
 : null
 < row
-: int64 4294967935
+: int64 4294967954
 : string
 | public
 : string
@@ -80767,7 +88373,7 @@
 |
 : null
 < row
-: int64 4294967936
+: int64 4294967955
 : string
 | public
 : string
@@ -80783,7 +88389,7 @@
 |
 : null
 < row
-: int64 4294967937
+: int64 4294967956
 : string
 | public
 : string
@@ -80799,7 +88405,7 @@
 |
 : null
 < row
-: int64 4294967939
+: int64 4294967958
 : string
 | public
 : string
@@ -80815,7 +88421,7 @@
 |
 : null
 < row
-: int64 4294967938
+: int64 4294967957
 : string
 | public
 : string
@@ -80831,7 +88437,7 @@
 |
 : null
 < row
-: int64 4294968050
+: int64 4294968069
 : string
 | public
 : string
@@ -80847,7 +88453,7 @@
 |
 : null
 < row
-: int64 4294968049
+: int64 4294968068
 : string
 | public
 : string
@@ -80863,7 +88469,7 @@
 |
 : null
 < row
-: int64 4294968051
+: int64 4294968070
 : string
 | public
 : string
@@ -80879,7 +88485,7 @@
 |
 : null
 < row
-: int64 4294968052
+: int64 4294968071
 : string
 | public
 : string
@@ -80895,7 +88501,7 @@
 |
 : null
 < row
-: int64 4294968054
+: int64 4294968073
 : string
 | public
 : string
@@ -80911,7 +88517,7 @@
 |
 : null
 < row
-: int64 4294968053
+: int64 4294968072
 : string
 | public
 : string
@@ -80927,7 +88533,7 @@
 |
 : null
 < row
-: int64 4294967894
+: int64 4294967913
 : string
 | public
 : string
@@ -80943,7 +88549,7 @@
 |
 : null
 < row
-: int64 4294967892
+: int64 4294967911
 : string
 | public
 : string
@@ -80959,7 +88565,7 @@
 |
 : null
 < row
-: int64 4294967893
+: int64 4294967912
 : string
 | public
 : string
@@ -80975,7 +88581,7 @@
 |
 : null
 < row
-: int64 4294967895
+: int64 4294967914
 : string
 | public
 : string
@@ -80991,7 +88597,7 @@
 |
 : null
 < row
-: int64 4294967896
+: int64 4294967915
 : string
 | public
 : string
@@ -81007,7 +88613,7 @@
 |
 : null
 < row
-: int64 4294967897
+: int64 4294967916
 : string
 | public
 : string
@@ -81023,7 +88629,7 @@
 |
 : null
 < row
-: int64 4294967899
+: int64 4294967918
 : string
 | public
 : string
@@ -81039,7 +88645,7 @@
 |
 : null
 < row
-: int64 4294967898
+: int64 4294967917
 : string
 | public
 : string
@@ -81055,7 +88661,7 @@
 |
 : null
 < row
-: int64 4294967904
+: int64 4294967923
 : string
 | public
 : string
@@ -81071,7 +88677,7 @@
 |
 : null
 < row
-: int64 4294967902
+: int64 4294967921
 : string
 | public
 : string
@@ -81087,7 +88693,7 @@
 |
 : null
 < row
-: int64 4294967903
+: int64 4294967922
 : string
 | public
 : string
@@ -81103,7 +88709,7 @@
 |
 : null
 < row
-: int64 4294967905
+: int64 4294967924
 : string
 | public
 : string
@@ -81119,7 +88725,7 @@
 |
 : null
 < row
-: int64 4294967906
+: int64 4294967925
 : string
 | public
 : string
@@ -81135,7 +88741,7 @@
 |
 : null
 < row
-: int64 4294967907
+: int64 4294967926
 : string
 | public
 : string
@@ -81151,7 +88757,7 @@
 |
 : null
 < row
-: int64 4294967909
+: int64 4294967928
 : string
 | public
 : string
@@ -81167,7 +88773,7 @@
 |
 : null
 < row
-: int64 4294967908
+: int64 4294967927
 : string
 | public
 : string
@@ -81183,7 +88789,7 @@
 |
 : null
 < row
-: int64 4294967914
+: int64 4294967933
 : string
 | public
 : string
@@ -81199,7 +88805,7 @@
 |
 : null
 < row
-: int64 4294967912
+: int64 4294967931
 : string
 | public
 : string
@@ -81215,7 +88821,7 @@
 |
 : null
 < row
-: int64 4294967913
+: int64 4294967932
 : string
 | public
 : string
@@ -81231,7 +88837,7 @@
 |
 : null
 < row
-: int64 4294967915
+: int64 4294967934
 : string
 | public
 : string
@@ -81247,7 +88853,7 @@
 |
 : null
 < row
-: int64 4294967916
+: int64 4294967935
 : string
 | public
 : string
@@ -81263,7 +88869,7 @@
 |
 : null
 < row
-: int64 4294967917
+: int64 4294967936
 : string
 | public
 : string
@@ -81279,7 +88885,7 @@
 |
 : null
 < row
-: int64 4294967919
+: int64 4294967938
 : string
 | public
 : string
@@ -81295,7 +88901,7 @@
 |
 : null
 < row
-: int64 4294967918
+: int64 4294967937
 : string
 | public
 : string
@@ -81311,7 +88917,7 @@
 |
 : null
 < row
-: int64 4294967983
+: int64 4294968002
 : string
 | public
 : string
@@ -81327,7 +88933,7 @@
 |
 : null
 < row
-: int64 4294967981
+: int64 4294968000
 : string
 | public
 : string
@@ -81343,7 +88949,7 @@
 |
 : null
 < row
-: int64 4294967984
+: int64 4294968003
 : string
 | public
 : string
@@ -81359,7 +88965,7 @@
 |
 : null
 < row
-: int64 4294967982
+: int64 4294968001
 : string
 | public
 : string
@@ -81375,7 +88981,7 @@
 |
 : null
 < row
-: int64 4294967985
+: int64 4294968004
 : string
 | public
 : string
@@ -81391,7 +88997,7 @@
 |
 : null
 < row
-: int64 4294967986
+: int64 4294968005
 : string
 | public
 : string
@@ -81407,7 +89013,7 @@
 |
 : null
 < row
-: int64 4294967987
+: int64 4294968006
 : string
 | public
 : string
@@ -81423,7 +89029,7 @@
 |
 : null
 < row
-: int64 4294967989
+: int64 4294968008
 : string
 | public
 : string
@@ -81439,7 +89045,7 @@
 |
 : null
 < row
-: int64 4294967988
+: int64 4294968007
 : string
 | public
 : string
@@ -81455,7 +89061,7 @@
 |
 : null
 < row
-: int64 4294968069
+: int64 4294968088
 : string
 | public
 : string
@@ -81471,7 +89077,7 @@
 |
 : null
 < row
-: int64 4294968068
+: int64 4294968087
 : string
 | public
 : string
@@ -81487,7 +89093,7 @@
 |
 : null
 < row
-: int64 4294968070
+: int64 4294968089
 : string
 | public
 : string
@@ -81503,7 +89109,7 @@
 |
 : null
 < row
-: int64 4294968071
+: int64 4294968090
 : string
 | public
 : string
@@ -81519,7 +89125,7 @@
 |
 : null
 < row
-: int64 4294968072
+: int64 4294968091
 : string
 | public
 : string
@@ -81535,7 +89141,7 @@
 |
 : null
 < row
-: int64 4294968074
+: int64 4294968093
 : string
 | public
 : string
@@ -81551,7 +89157,7 @@
 |
 : null
 < row
-: int64 4294968073
+: int64 4294968092
 : string
 | public
 : string
@@ -81567,7 +89173,7 @@
 |
 : null
 < row
-: int64 4294968003
+: int64 4294968022
 : string
 | public
 : string
@@ -81583,7 +89189,7 @@
 |
 : null
 < row
-: int64 4294968002
+: int64 4294968021
 : string
 | public
 : string
@@ -81599,7 +89205,7 @@
 |
 : null
 < row
-: int64 4294968004
+: int64 4294968023
 : string
 | public
 : string
@@ -81615,7 +89221,7 @@
 |
 : null
 < row
-: int64 4294968005
+: int64 4294968024
 : string
 | public
 : string
@@ -81631,7 +89237,7 @@
 |
 : null
 < row
-: int64 4294968006
+: int64 4294968025
 : string
 | public
 : string
@@ -81647,7 +89253,7 @@
 |
 : null
 < row
-: int64 4294968008
+: int64 4294968027
 : string
 | public
 : string
@@ -81663,7 +89269,7 @@
 |
 : null
 < row
-: int64 4294968007
+: int64 4294968026
 : string
 | public
 : string
@@ -81679,7 +89285,7 @@
 |
 : null
 < row
-: int64 4294968032
+: int64 4294968051
 : string
 | public
 : string
@@ -81695,7 +89301,7 @@
 |
 : null
 < row
-: int64 4294968031
+: int64 4294968050
 : string
 | public
 : string
@@ -81711,7 +89317,7 @@
 |
 : null
 < row
-: int64 4294968033
+: int64 4294968052
 : string
 | public
 : string
@@ -81727,7 +89333,7 @@
 |
 : null
 < row
-: int64 4294968034
+: int64 4294968053
 : string
 | public
 : string
@@ -81743,7 +89349,7 @@
 |
 : null
 < row
-: int64 4294968036
+: int64 4294968055
 : string
 | public
 : string
@@ -81759,7 +89365,7 @@
 |
 : null
 < row
-: int64 4294968035
+: int64 4294968054
 : string
 | public
 : string
@@ -81775,7 +89381,7 @@
 |
 : null
 < row
-: int64 4294967882
+: int64 4294967901
 : string
 | public
 : string
@@ -81791,7 +89397,7 @@
 |
 : null
 < row
-: int64 4294967879
+: int64 4294967898
 : string
 | public
 : string
@@ -81807,7 +89413,7 @@
 |
 : null
 < row
-: int64 4294967880
+: int64 4294967899
 : string
 | public
 : string
@@ -81823,7 +89429,7 @@
 |
 : null
 < row
-: int64 4294967881
+: int64 4294967900
 : string
 | public
 : string
@@ -81839,7 +89445,7 @@
 |
 : null
 < row
-: int64 4294967886
+: int64 4294967905
 : string
 | public
 : string
@@ -81855,7 +89461,7 @@
 |
 : null
 < row
-: int64 4294967887
+: int64 4294967906
 : string
 | public
 : string
@@ -81871,7 +89477,7 @@
 |
 : null
 < row
-: int64 4294967889
+: int64 4294967908
 : string
 | public
 : string
@@ -81887,7 +89493,7 @@
 |
 : null
 < row
-: int64 4294967888
+: int64 4294967907
 : string
 | public
 : string
@@ -81903,7 +89509,7 @@
 |
 : null
 < row
-: int64 4294968013
+: int64 4294968032
 : string
 | public
 : string
@@ -81919,7 +89525,7 @@
 |
 : null
 < row
-: int64 4294968011
+: int64 4294968030
 : string
 | public
 : string
@@ -81935,7 +89541,7 @@
 |
 : null
 < row
-: int64 4294968015
+: int64 4294968034
 : string
 | public
 : string
@@ -81951,7 +89557,7 @@
 |
 : null
 < row
-: int64 4294968016
+: int64 4294968035
 : string
 | public
 : string
@@ -81967,7 +89573,7 @@
 |
 : null
 < row
-: int64 4294968018
+: int64 4294968037
 : string
 | public
 : string
@@ -81983,7 +89589,7 @@
 |
 : null
 < row
-: int64 4294968017
+: int64 4294968036
 : string
 | public
 : string
@@ -81999,7 +89605,7 @@
 |
 : null
 < row
-: int64 4294967960
+: int64 4294967979
 : string
 | public
 : string
@@ -82015,7 +89621,7 @@
 |
 : null
 < row
-: int64 4294967957
+: int64 4294967976
 : string
 | public
 : string
@@ -82031,7 +89637,7 @@
 |
 : null
 < row
-: int64 4294967958
+: int64 4294967977
 : string
 | public
 : string
@@ -82047,7 +89653,7 @@
 |
 : null
 < row
-: int64 4294967962
+: int64 4294967981
 : string
 | public
 : string
@@ -82063,7 +89669,7 @@
 |
 : null
 < row
-: int64 4294967963
+: int64 4294967982
 : string
 | public
 : string
@@ -82079,7 +89685,7 @@
 |
 : null
 < row
-: int64 4294967964
+: int64 4294967983
 : string
 | public
 : string
@@ -82095,7 +89701,7 @@
 |
 : null
 < row
-: int64 4294967966
+: int64 4294967985
 : string
 | public
 : string
@@ -82111,7 +89717,7 @@
 |
 : null
 < row
-: int64 4294967965
+: int64 4294967984
 : string
 | public
 : string
@@ -82127,7 +89733,7 @@
 |
 : null
 < row
-: int64 4294967961
+: int64 4294967980
 : string
 | public
 : string
@@ -82143,7 +89749,7 @@
 |
 : null
 < row
-: int64 4294967959
+: int64 4294967978
 : string
 | public
 : string
@@ -82159,7 +89765,7 @@
 |
 : null
 < row
-: int64 4294967946
+: int64 4294967965
 : string
 | public
 : string
@@ -82175,7 +89781,7 @@
 |
 : null
 < row
-: int64 4294967942
+: int64 4294967961
 : string
 | public
 : string
@@ -82191,7 +89797,7 @@
 |
 : null
 < row
-: int64 4294967943
+: int64 4294967962
 : string
 | public
 : string
@@ -82207,7 +89813,7 @@
 |
 : null
 < row
-: int64 4294967948
+: int64 4294967967
 : string
 | public
 : string
@@ -82223,7 +89829,7 @@
 |
 : null
 < row
-: int64 4294967949
+: int64 4294967968
 : string
 | public
 : string
@@ -82239,7 +89845,7 @@
 |
 : null
 < row
-: int64 4294967950
+: int64 4294967969
 : string
 | public
 : string
@@ -82255,7 +89861,7 @@
 |
 : null
 < row
-: int64 4294967952
+: int64 4294967971
 : string
 | public
 : string
@@ -82271,7 +89877,7 @@
 |
 : null
 < row
-: int64 4294967951
+: int64 4294967970
 : string
 | public
 : string
@@ -82287,7 +89893,7 @@
 |
 : null
 < row
-: int64 4294967947
+: int64 4294967966
 : string
 | public
 : string
@@ -82303,7 +89909,7 @@
 |
 : null
 < row
-: int64 4294967944
+: int64 4294967963
 : string
 | public
 : string
@@ -82319,7 +89925,7 @@
 |
 : null
 < row
-: int64 4294967945
+: int64 4294967964
 : string
 | public
 : string
@@ -82335,7 +89941,7 @@
 |
 : null
 < row
-: int64 4294968061
+: int64 4294968080
 : string
 | public
 : string
@@ -82351,7 +89957,7 @@
 |
 : null
 < row
-: int64 4294968059
+: int64 4294968078
 : string
 | public
 : string
@@ -82367,7 +89973,7 @@
 |
 : null
 < row
-: int64 4294968060
+: int64 4294968079
 : string
 | public
 : string
@@ -82383,7 +89989,7 @@
 |
 : null
 < row
-: int64 4294968062
+: int64 4294968081
 : string
 | public
 : string
@@ -82399,7 +90005,7 @@
 |
 : null
 < row
-: int64 4294968063
+: int64 4294968082
 : string
 | public
 : string
@@ -82415,7 +90021,7 @@
 |
 : null
 < row
-: int64 4294968065
+: int64 4294968084
 : string
 | public
 : string
@@ -82431,7 +90037,7 @@
 |
 : null
 < row
-: int64 4294968064
+: int64 4294968083
 : string
 | public
 : string
@@ -82447,7 +90053,7 @@
 |
 : null
 < row
-: int64 4294967884
+: int64 4294967903
 : string
 | public
 : string
@@ -82463,7 +90069,7 @@
 |
 : null
 < row
-: int64 4294967885
+: int64 4294967904
 : string
 | public
 : string
@@ -82479,7 +90085,7 @@
 |
 : null
 < row
-: int64 4294967847
+: int64 4294967866
 : string
 | public
 : string
@@ -82495,7 +90101,7 @@
 |
 : null
 < row
-: int64 4294967848
+: int64 4294967867
 : string
 | public
 : string
@@ -82511,7 +90117,7 @@
 |
 : null
 < row
-: int64 4294967850
+: int64 4294967869
 : string
 | public
 : string
@@ -82527,7 +90133,7 @@
 |
 : null
 < row
-: int64 4294967851
+: int64 4294967870
 : string
 | public
 : string
@@ -82543,7 +90149,7 @@
 |
 : null
 < row
-: int64 4294967841
+: int64 4294967860
 : string
 | public
 : string
@@ -82559,7 +90165,7 @@
 |
 : null
 < row
-: int64 4294967842
+: int64 4294967861
 : string
 | public
 : string
@@ -82575,7 +90181,7 @@
 |
 : null
 < row
-: int64 4294967844
+: int64 4294967863
 : string
 | public
 : string
@@ -82591,7 +90197,7 @@
 |
 : null
 < row
-: int64 4294967845
+: int64 4294967864
 : string
 | public
 : string
@@ -82607,7 +90213,7 @@
 |
 : null
 < row
-: int64 4294967853
+: int64 4294967872
 : string
 | public
 : string
@@ -82623,7 +90229,7 @@
 |
 : null
 < row
-: int64 4294967854
+: int64 4294967873
 : string
 | public
 : string
@@ -82639,7 +90245,7 @@
 |
 : null
 < row
-: int64 4294968252
+: int64 4294968271
 : string
 | public
 : string
@@ -82655,7 +90261,7 @@
 |
 : null
 < row
-: int64 4294968258
+: int64 4294968277
 : string
 | public
 : string
@@ -82671,7 +90277,7 @@
 |
 : null
 < row
-: int64 4294968253
+: int64 4294968272
 : string
 | public
 : string
@@ -82687,7 +90293,7 @@
 |
 : null
 < row
-: int64 4294968250
+: int64 4294968269
 : string
 | public
 : string
@@ -82703,7 +90309,7 @@
 |
 : null
 < row
-: int64 4294968267
+: int64 4294968286
 : string
 | public
 : string
@@ -82719,7 +90325,7 @@
 |
 : null
 < row
-: int64 4294968251
+: int64 4294968270
 : string
 | public
 : string
@@ -82735,7 +90341,7 @@
 |
 : null
 < row
-: int64 4294968254
+: int64 4294968273
 : string
 | public
 : string
@@ -82751,7 +90357,7 @@
 |
 : null
 < row
-: int64 4294968255
+: int64 4294968274
 : string
 | public
 : string
@@ -82767,7 +90373,7 @@
 |
 : null
 < row
-: int64 4294968257
+: int64 4294968276
 : string
 | public
 : string
@@ -82783,7 +90389,7 @@
 |
 : null
 < row
-: int64 4294968256
+: int64 4294968275
 : string
 | public
 : string
@@ -82799,7 +90405,7 @@
 |
 : null
 < row
-: int64 4294968263
+: int64 4294968282
 : string
 | public
 : string
@@ -82815,7 +90421,7 @@
 |
 : null
 < row
-: int64 4294968261
+: int64 4294968280
 : string
 | public
 : string
@@ -82831,7 +90437,7 @@
 |
 : null
 < row
-: int64 4294968262
+: int64 4294968281
 : string
 | public
 : string
@@ -82847,7 +90453,7 @@
 |
 : null
 < row
-: int64 4294968200
+: int64 4294968219
 : string
 | public
 : string
@@ -82863,7 +90469,7 @@
 |
 : null
 < row
-: int64 4294968203
+: int64 4294968222
 : string
 | public
 : string
@@ -82879,7 +90485,7 @@
 |
 : null
 < row
-: int64 4294968202
+: int64 4294968221
 : string
 | public
 : string
@@ -82895,7 +90501,7 @@
 |
 : null
 < row
-: int64 4294968219
+: int64 4294968238
 : string
 | public
 : string
@@ -82911,7 +90517,7 @@
 |
 : null
 < row
-: int64 4294968209
+: int64 4294968228
 : string
 | public
 : string
@@ -82927,7 +90533,7 @@
 |
 : null
 < row
-: int64 4294968211
+: int64 4294968230
 : string
 | public
 : string
@@ -82943,7 +90549,7 @@
 |
 : null
 < row
-: int64 4294968210
+: int64 4294968229
 : string
 | public
 : string
@@ -82959,7 +90565,7 @@
 |
 : null
 < row
-: int64 4294968237
+: int64 4294968256
 : string
 | public
 : string
@@ -82975,7 +90581,7 @@
 |
 : null
 < row
-: int64 4294968231
+: int64 4294968250
 : string
 | public
 : string
@@ -82991,7 +90597,7 @@
 |
 : null
 < row
-: int64 4294968234
+: int64 4294968253
 : string
 | public
 : string
@@ -83007,7 +90613,7 @@
 |
 : null
 < row
-: int64 4294968233
+: int64 4294968252
 : string
 | public
 : string
@@ -83023,7 +90629,7 @@
 |
 : null
 < row
-: int64 4294968246
+: int64 4294968265
 : string
 | public
 : string
@@ -83039,7 +90645,7 @@
 |
 : null
 < row
-: int64 4294968266
+: int64 4294968285
 : string
 | public
 : string
@@ -83055,7 +90661,7 @@
 |
 : null
 < row
-: int64 4294968175
+: int64 4294968194
 : string
 | public
 : string
@@ -83071,7 +90677,7 @@
 |
 : null
 < row
-: int64 4294968236
+: int64 4294968255
 : string
 | public
 : string
@@ -83087,7 +90693,7 @@
 |
 : null
 < row
-: int64 4294968235
+: int64 4294968254
 : string
 | public
 : string
@@ -83103,7 +90709,7 @@
 |
 : null
 < row
-: int64 4294968232
+: int64 4294968251
 : string
 | public
 : string
@@ -83119,7 +90725,7 @@
 |
 : null
 < row
-: int64 4294968176
+: int64 4294968195
 : string
 | public
 : string
@@ -83135,7 +90741,7 @@
 |
 : null
 < row
-: int64 4294968177
+: int64 4294968196
 : string
 | public
 : string
@@ -83151,7 +90757,7 @@
 |
 : null
 < row
-: int64 4294968178
+: int64 4294968197
 : string
 | public
 : string
@@ -83167,7 +90773,7 @@
 |
 : null
 < row
-: int64 4294968220
+: int64 4294968239
 : string
 | public
 : string
@@ -83183,7 +90789,7 @@
 |
 : null
 < row
-: int64 4294968213
+: int64 4294968232
 : string
 | public
 : string
@@ -83199,7 +90805,7 @@
 |
 : null
 < row
-: int64 4294968215
+: int64 4294968234
 : string
 | public
 : string
@@ -83215,7 +90821,7 @@
 |
 : null
 < row
-: int64 4294968216
+: int64 4294968235
 : string
 | public
 : string
@@ -83231,7 +90837,7 @@
 |
 : null
 < row
-: int64 4294968218
+: int64 4294968237
 : string
 | public
 : string
@@ -83247,7 +90853,7 @@
 |
 : null
 < row
-: int64 4294968222
+: int64 4294968241
 : string
 | public
 : string
@@ -83263,7 +90869,7 @@
 |
 : null
 < row
-: int64 4294968179
+: int64 4294968198
 : string
 | public
 : string
@@ -83279,7 +90885,7 @@
 |
 : null
 < row
-: int64 4294967863
+: int64 4294967882
 : string
 | public
 : string
@@ -83295,7 +90901,7 @@
 |
 : null
 < row
-: int64 4294967865
+: int64 4294967884
 : string
 | public
 : string
@@ -83311,7 +90917,7 @@
 |
 : null
 < row
-: int64 4294967867
+: int64 4294967886
 : string
 | public
 : string
@@ -83327,7 +90933,7 @@
 |
 : null
 < row
-: int64 4294967869
+: int64 4294967888
 : string
 | public
 : string
@@ -83343,7 +90949,7 @@
 |
 : null
 < row
-: int64 4294968192
+: int64 4294968211
 : string
 | public
 : string
@@ -83359,7 +90965,7 @@
 |
 : null
 < row
-: int64 4294968185
+: int64 4294968204
 : string
 | public
 : string
@@ -83375,7 +90981,7 @@
 |
 : null
 < row
-: int64 4294967871
+: int64 4294967890
 : string
 | public
 : string
@@ -83391,7 +90997,7 @@
 |
 : null
 < row
-: int64 4294968229
+: int64 4294968248
 : string
 | public
 : string
@@ -83407,7 +91013,7 @@
 |
 : null
 < row
-: int64 4294968314
+: int64 4294968333
 : string
 | public
 : string
@@ -83423,7 +91029,7 @@
 |
 : null
 < row
-: int64 4294968315
+: int64 4294968334
 : string
 | public
 : string
@@ -83439,7 +91045,7 @@
 |
 : null
 < row
-: int64 4294968148
+: int64 4294968167
 : string
 | public
 : string
@@ -83457,7 +91063,7 @@
 |
 : null
 < row
-: int64 4294968149
+: int64 4294968168
 : string
 | public
 : string
@@ -83475,7 +91081,7 @@
 |
 : null
 < row
-: int64 4294968150
+: int64 4294968169
 : string
 | public
 : string
@@ -83493,7 +91099,7 @@
 |
 : null
 < row
-: int64 4294968151
+: int64 4294968170
 : string
 | public
 : string
@@ -83511,7 +91117,7 @@
 |
 : null
 < row
-: int64 4294968152
+: int64 4294968171
 : string
 | public
 : string
@@ -83529,7 +91135,7 @@
 |
 : null
 < row
-: int64 4294968153
+: int64 4294968172
 : string
 | public
 : string
@@ -83547,7 +91153,7 @@
 |
 : null
 < row
-: int64 4294968154
+: int64 4294968173
 : string
 | public
 : string
@@ -83565,7 +91171,7 @@
 |
 : null
 < row
-: int64 4294968155
+: int64 4294968174
 : string
 | public
 : string
@@ -83583,7 +91189,7 @@
 |
 : null
 < row
-: int64 4294968156
+: int64 4294968175
 : string
 | public
 : string
@@ -83601,7 +91207,7 @@
 |
 : null
 < row
-: int64 4294968157
+: int64 4294968176
 : string
 | public
 : string
@@ -83619,7 +91225,7 @@
 |
 : null
 < row
-: int64 4294968159
+: int64 4294968178
 : string
 | public
 : string
@@ -83637,7 +91243,7 @@
 |
 : null
 < row
-: int64 4294968226
+: int64 4294968245
 : string
 | public
 : string
@@ -83653,7 +91259,7 @@
 |
 : null
 < row
-: int64 4294968184
+: int64 4294968203
 : string
 | public
 : string
@@ -83669,7 +91275,7 @@
 |
 : null
 < row
-: int64 4294968182
+: int64 4294968201
 : string
 | public
 : string
@@ -83685,7 +91291,7 @@
 |
 : null
 < row
-: int64 4294968160
+: int64 4294968179
 : string
 | public
 : string
@@ -83703,7 +91309,7 @@
 |
 : null
 < row
-: int64 4294968158
+: int64 4294968177
 : string
 | public
 : string
@@ -83721,7 +91327,7 @@
 |
 : null
 < row
-: int64 4294968227
+: int64 4294968246
 : string
 | public
 : string
@@ -83737,7 +91343,7 @@
 |
 : null
 < row
-: int64 4294968208
+: int64 4294968227
 : string
 | public
 : string
@@ -83753,7 +91359,7 @@
 |
 : null
 < row
-: int64 4294968124
+: int64 4294968143
 : string
 | public
 : string
@@ -83764,7 +91370,7 @@
 | texticlike
 : null
 < row
-: int64 4294968136
+: int64 4294968155
 : string
 | public
 : string
@@ -83775,7 +91381,7 @@
 | texticlike
 : null
 < row
-: int64 4294968125
+: int64 4294968144
 : string
 | public
 : string
@@ -83786,7 +91392,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968137
+: int64 4294968156
 : string
 | public
 : string
@@ -83797,7 +91403,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968126
+: int64 4294968145
 : string
 | public
 : string
@@ -83808,7 +91414,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968138
+: int64 4294968157
 : string
 | public
 : string
@@ -83819,7 +91425,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968127
+: int64 4294968146
 : string
 | public
 : string
@@ -83830,7 +91436,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968139
+: int64 4294968158
 : string
 | public
 : string
@@ -83841,7 +91447,7 @@
 | texticregexne
 : null
 < row
-: int64 4294967873
+: int64 4294967892
 : string
 | public
 : string
@@ -83857,7 +91463,7 @@
 |
 : null
 < row
-: int64 4294968161
+: int64 4294968180
 : string
 | public
 : string
@@ -83875,7 +91481,7 @@
 |
 : null
 < row
-: int64 4294967875
+: int64 4294967894
 : string
 | public
 : string
@@ -83891,7 +91497,7 @@
 |
 : null
 < row
-: int64 4294967877
+: int64 4294967896
 : string
 | public
 : string
@@ -83907,7 +91513,7 @@
 |
 : null
 < row
-: int64 4294968299
+: int64 4294968318
 : string
 | trgm
 : string
@@ -83923,7 +91529,7 @@
 |
 : null
 < row
-: int64 4294968298
+: int64 4294968317
 : string
 | trgm
 : string
@@ -83939,7 +91545,7 @@
 |
 : null
 < row
-: int64 4294968300
+: int64 4294968319
 : string
 | trgm
 : string
@@ -83955,7 +91561,7 @@
 |
 : null
 < row
-: int64 4294968303
+: int64 4294968322
 : string
 | trgm
 : string
@@ -83971,7 +91577,7 @@
 |
 : null
 < row
-: int64 4294968290
+: int64 4294968309
 : string
 | trgm
 : string
@@ -83987,7 +91593,7 @@
 |
 : null
 < row
-: int64 4294968288
+: int64 4294968307
 : string
 | trgm
 : string
@@ -84003,7 +91609,7 @@
 |
 : null
 < row
-: int64 4294968291
+: int64 4294968310
 : string
 | trgm
 : string
@@ -84019,7 +91625,7 @@
 |
 : null
 < row
-: int64 4294968289
+: int64 4294968308
 : string
 | trgm
 : string
@@ -84035,7 +91641,7 @@
 |
 : null
 < row
-: int64 4294968286
+: int64 4294968305
 : string
 | trgm
 : string
@@ -84051,7 +91657,7 @@
 |
 : null
 < row
-: int64 4294968313
+: int64 4294968332
 : string
 | trgm
 : string
@@ -84067,7 +91673,7 @@
 |
 : null
 < row
-: int64 4294968287
+: int64 4294968306
 : string
 | trgm
 : string
@@ -84083,7 +91689,7 @@
 |
 : null
 < row
-: int64 4294968292
+: int64 4294968311
 : string
 | trgm
 : string
@@ -84099,7 +91705,7 @@
 |
 : null
 < row
-: int64 4294968293
+: int64 4294968312
 : string
 | trgm
 : string
@@ -84115,7 +91721,7 @@
 |
 : null
 < row
-: int64 4294968295
+: int64 4294968314
 : string
 | trgm
 : string
@@ -84131,7 +91737,7 @@
 |
 : null
 < row
-: int64 4294968294
+: int64 4294968313
 : string
 | trgm
 : string
@@ -84147,7 +91753,7 @@
 |
 : null
 < row
-: int64 4294968268
+: int64 4294968287
 : string
 | trgm
 : string
@@ -84163,7 +91769,7 @@
 |
 : null
 < row
-: int64 4294968269
+: int64 4294968288
 : string
 | trgm
 : string
@@ -84179,7 +91785,7 @@
 |
 : null
 < row
-: int64 4294968270
+: int64 4294968289
 : string
 | trgm
 : string
@@ -84195,7 +91801,7 @@
 |
 : null
 < row
-: int64 4294968271
+: int64 4294968290
 : string
 | trgm
 : string
@@ -84211,7 +91817,7 @@
 |
 : null
 < row
-: int64 4294968279
+: int64 4294968298
 : string
 | trgm
 : string
@@ -84227,7 +91833,7 @@
 |
 : null
 < row
-: int64 4294968272
+: int64 4294968291
 : string
 | trgm
 : string
@@ -84243,7 +91849,7 @@
 |
 : null
 < row
-: int64 4294968304
+: int64 4294968323
 : string
 | trgm
 : string
@@ -84259,7 +91865,7 @@
 |
 : null
 < row
-: int64 4294968306
+: int64 4294968325
 : string
 | trgm
 : string
@@ -84275,7 +91881,7 @@
 |
 : null
 < row
-: int64 4294968310
+: int64 4294968329
 : string
 | trgm
 : string
@@ -84291,7 +91897,7 @@
 |
 : null
 < row
-: int64 4294968309
+: int64 4294968328
 : string
 | trgm
 : string
@@ -84307,7 +91913,7 @@
 |
 : null
 < row
-: int64 4294968305
+: int64 4294968324
 : string
 | trgm
 : string
@@ -84323,7 +91929,7 @@
 |
 : null
 < row
-: int64 4294968274
+: int64 4294968293
 : string
 | trgm
 : string
@@ -84339,7 +91945,7 @@
 |
 : null
 < row
-: int64 4294968276
+: int64 4294968295
 : string
 | trgm
 : string
@@ -84355,7 +91961,7 @@
 |
 : null
 < row
-: int64 4294968282
+: int64 4294968301
 : string
 | trgm
 : string
@@ -84371,7 +91977,7 @@
 |
 : null
 < row
-: int64 4294968281
+: int64 4294968300
 : string
 | trgm
 : string
@@ -84387,7 +91993,7 @@
 |
 : null
 < row
-: int64 4294968275
+: int64 4294968294
 : string
 | trgm
 : string
@@ -84421,36 +92027,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968361
-: int64 4294968335
+: int64 4294968389
+: int64 4294968360
 : int64 1
 < row
-: int64 4294968362
-: int64 4294968331
+: int64 4294968390
+: int64 4294968353
 : int64 31
 < row
-: int64 4294968363
-: int64 4294968338
-: int64 1
-< row
-: int64 4294968364
-: int64 4294968341
-: int64 2
-< row
+: int64 4294968391
 : int64 4294968365
-: int64 4294968342
 : int64 1
 < row
-: int64 4294968366
-: int64 4294968331
+: int64 4294968392
+: int64 4294968368
 : int64 2
 < row
-: int64 4294968367
-: int64 4294968331
+: int64 4294968393
+: int64 4294968369
 : int64 1
 < row
-: int64 4294968368
-: int64 4294968340
+: int64 4294968394
+: int64 4294968353
+: int64 2
+< row
+: int64 4294968395
+: int64 4294968353
+: int64 1
+< row
+: int64 4294968396
+: int64 4294968367
 : int64 1
 > query
 |
@@ -84490,7 +92096,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968369
+: int64 4294968397
 : string
 | app
 : string
@@ -84508,7 +92114,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294968366
+: int64 4294968394
 : string
 | app
 : string
@@ -84525,7 +92131,7 @@
 : null
 : bool false
 < row
-: int64 4294968367
+: int64 4294968395
 : string
 | app
 : string
@@ -84542,7 +92148,7 @@
 : null
 : bool false
 < row
-: int64 4294968361
+: int64 4294968389
 : string
 | app
 : string
@@ -84559,7 +92165,7 @@
 : null
 : bool false
 < row
-: int64 4294968362
+: int64 4294968390
 : string
 | app
 : string
@@ -84576,7 +92182,24 @@
 : null
 : bool false
 < row
-: int64 4294968363
+: int64 4294968398
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294968391
 : string
 | app
 : string
@@ -84593,7 +92216,7 @@
 : null
 : bool false
 < row
-: int64 4294968368
+: int64 4294968396
 : string
 | app
 : string
@@ -84610,7 +92233,7 @@
 : null
 : bool false
 < row
-: int64 4294968370
+: int64 4294968399
 : string
 | audit
 : string
@@ -84627,7 +92250,7 @@
 : null
 : bool false
 < row
-: int64 4294968364
+: int64 4294968392
 : string
 | audit
 : string
@@ -84644,7 +92267,7 @@
 : null
 : bool false
 < row
-: int64 4294968365
+: int64 4294968393
 : string
 | public
 : string
@@ -84741,7 +92364,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968371
+: int64 4294968400
 : string
 | app
 : string
@@ -84751,7 +92374,7 @@
 : string
 | how it feels
 < row
-: int64 4294968371
+: int64 4294968400
 : string
 | app
 : string
@@ -84761,7 +92384,7 @@
 : string
 | how it feels
 < row
-: int64 4294968371
+: int64 4294968400
 : string
 | app
 : string
@@ -84771,7 +92394,7 @@
 : string
 | how it feels
 < row
-: int64 4294968372
+: int64 4294968401
 : string
 | public
 : string
@@ -84823,8 +92446,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294968373
-: int64 4294968374
+: int64 4294968402
+: int64 4294968403
 : string
 | app
 : string
@@ -84840,8 +92463,8 @@
 : string
 | street line
 < row
-: int64 4294968373
-: int64 4294968374
+: int64 4294968402
+: int64 4294968403
 : string
 | app
 : string
@@ -84855,8 +92478,8 @@
 : null
 : null
 < row
-: int64 4294968373
-: int64 4294968374
+: int64 4294968402
+: int64 4294968403
 : string
 | app
 : string
@@ -84870,8 +92493,8 @@
 : null
 : null
 < row
-: int64 4294968375
-: int64 4294968376
+: int64 4294968404
+: int64 4294968405
 : string
 | app
 : string
@@ -84884,8 +92507,8 @@
 : null
 : null
 < row
-: int64 4294968375
-: int64 4294968376
+: int64 4294968404
+: int64 4294968405
 : string
 | app
 : string
@@ -84898,8 +92521,22 @@
 : null
 : null
 < row
-: int64 4294968377
-: int64 4294968378
+: int64 4294968406
+: int64 4294968407
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294968408
+: int64 4294968409
 : string
 | app
 : string
@@ -84942,7 +92579,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968379
+: int64 4294968410
 : string
 | app
 : string
@@ -84996,7 +92633,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968380
+: int64 4294968411
 : string
 | app
 : string
@@ -85009,6 +92646,220 @@
 : null
 : null
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294968412
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968413
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294968414
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968415
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968416
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294968417
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294968418
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -85034,7 +92885,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294968381
+: int64 4294968419
 : string
 | corpus_ddl
 : string
@@ -85050,7 +92901,7 @@
 : string
 | logs DDL
 < row
-: int64 4294968382
+: int64 4294968420
 : string
 | corpus_drop
 : string
@@ -85141,6 +92992,11 @@
 | CREATE TYPE app.empty_type AS ();
 | CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 | CREATE DOMAIN app.email AS citext CHECK (VALUE ~ '@');
+| CREATE DOMAIN app.code AS varchar(10) COLLATE "C" DEFAULT 'x' CHECK (VALUE <> '');
+| ALTER DOMAIN app.code ADD CONSTRAINT code_short CHECK (length(VALUE) < 8) NOT VALID;
+| COMMENT ON DOMAIN app.code IS 'short code';
+| COMMENT ON CONSTRAINT code_short ON DOMAIN app.code IS 'not yet checked';
+| CREATE DOMAIN app.small_positive AS app.positive_int CHECK (VALUE < 100);
 | CREATE TYPE app.float_range AS RANGE (subtype = float8);
 | CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 |
@@ -85273,6 +93129,29 @@
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
 | CREATE TABLE app.dog (breed text) INHERITS (app.animal);
+| CREATE TABLE app.pet (owner text NOT NULL DEFAULT 'nobody', code app.code);
+| CREATE TABLE app.cub (age app.small_positive, owner text) INHERITS (app.dog, app.pet);
+| ALTER TABLE app.cub ALTER COLUMN breed SET DEFAULT 'mixed';
+| ALTER TABLE app.cub ALTER COLUMN breed SET NOT NULL;
+| ALTER TABLE ONLY app.cub ALTER COLUMN owner DROP DEFAULT;
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK (name <> '') NOT VALID;
+| COMMENT ON CONSTRAINT animal_named ON app.animal IS 'named';
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+| CREATE DOMAIN app.dog_row AS app.dog;
+| CREATE TABLE app.adopted (d app.dog_row);
+| CREATE TYPE app.adoption AS (pet app.dog_row);
+| CREATE TABLE app.gen_parent (x int, y int GENERATED ALWAYS AS (x * 2) STORED);
+| CREATE TABLE app.gen_child () INHERITS (app.gen_parent);
+| ALTER TABLE ONLY app.gen_child ALTER COLUMN y SET NOT NULL;
+|
+| -- A domain whose default and check name a sequence and a function.
+| CREATE FUNCTION app.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+| CREATE SEQUENCE app.raffle_seq INCREMENT BY 2;
+| CREATE DOMAIN app.raffle AS bigint DEFAULT nextval('app.raffle_seq') CONSTRAINT raffle_even CHECK (app.is_even(VALUE));
+| COMMENT ON CONSTRAINT raffle_even ON DOMAIN app.raffle IS 'even';
+| CREATE TABLE app.raffled (t app.raffle);
+| CREATE DOMAIN app."Mixed Domain" AS text;
+| CREATE TABLE app.mixed_typed (v app."Mixed Domain", m app.mood);
 |
 | -- Partitions: range with a list subpartition, hash, list with a default,
 | -- indexes on the parent that each partition inherits.
@@ -85350,6 +93229,7 @@
 | CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
 | CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
 |     SERVER loopback OPTIONS (schema_name 'public', table_name 'orders');
+| CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
 | -- column after a dropped one, a view of a relation it reads no column of, a
@@ -86491,18 +94371,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -86514,24 +94386,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -86555,11 +94428,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -86590,6 +94464,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -86620,6 +94495,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86650,6 +94526,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86680,6 +94557,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86710,6 +94588,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86740,6 +94619,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -86770,6 +94681,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86800,6 +94712,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86830,6 +94743,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86860,6 +94774,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86890,6 +94805,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86920,6 +94836,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86950,6 +94867,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -86980,6 +94898,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87010,6 +94929,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87040,6 +94960,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -87071,6 +95179,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87102,6 +95211,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87125,14 +95235,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87165,6 +95276,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87197,6 +95309,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87228,6 +95341,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87258,6 +95372,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87289,6 +95404,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87319,6 +95435,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87349,6 +95466,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87380,6 +95498,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87406,11 +95525,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87441,6 +95561,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87471,6 +95592,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87501,6 +95623,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87532,6 +95655,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87559,11 +95683,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87595,6 +95720,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87625,6 +95751,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87656,6 +95783,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87682,11 +95810,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87712,11 +95841,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87747,6 +95877,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87777,6 +95908,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87807,6 +95939,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87837,6 +95970,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87867,6 +96001,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87897,6 +96032,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87928,6 +96064,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87959,6 +96096,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -87990,6 +96128,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88021,6 +96160,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88051,6 +96191,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88082,6 +96223,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88112,6 +96254,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88142,6 +96285,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88173,6 +96317,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88203,6 +96348,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -88233,6 +96379,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -88263,6 +96410,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -88293,6 +96567,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88325,6 +96600,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88350,11 +96626,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88385,6 +96662,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88415,6 +96693,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88445,6 +96724,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88475,6 +96755,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88505,6 +96786,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88535,6 +96817,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88565,6 +96848,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88595,6 +96879,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88625,6 +96910,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88655,6 +96941,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88685,6 +96972,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88715,6 +97003,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88745,6 +97034,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88775,6 +97065,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88805,6 +97096,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88835,6 +97127,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88865,6 +97158,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88895,6 +97189,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88925,6 +97220,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -88955,6 +97251,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -88985,6 +97344,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89015,6 +97375,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89045,6 +97406,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89075,6 +97437,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89105,6 +97468,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89135,6 +97499,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89165,6 +97530,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89195,6 +97561,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89225,6 +97592,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89250,12 +97618,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89287,6 +97656,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89317,6 +97687,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89347,6 +97718,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89372,11 +97744,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89407,6 +97780,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -89437,6 +97905,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89467,6 +97936,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89497,6 +97967,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89527,6 +97998,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89558,6 +98030,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89588,6 +98061,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89618,6 +98092,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89648,6 +98123,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89678,6 +98154,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89708,6 +98185,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89738,6 +98216,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89768,6 +98247,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89799,6 +98279,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89825,11 +98306,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89860,6 +98342,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -89891,6 +98374,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -89921,6 +98405,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -89951,6 +98436,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -89981,6 +98560,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -90006,11 +98586,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -90041,6 +98622,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -90072,6 +98654,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -90102,6 +98685,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -90133,6 +98717,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -90163,6 +98748,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -90193,6 +98779,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -91075,7 +99662,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -91089,6 +99677,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -91099,6 +99688,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -91109,6 +99711,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -91119,6 +99744,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -91130,6 +99756,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -91140,6 +99767,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -91151,6 +99790,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -91161,6 +99801,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -91171,6 +99812,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -91181,6 +99823,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -91192,6 +99835,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -91202,6 +99846,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -91334,6 +100001,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores
@@ -91356,10 +100032,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294967783
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967783
+: int64 4294967784
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -91443,6 +100127,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -91476,7 +100214,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967784
+: int64 4294967785
 : string
 | Mixed Case
 : string
@@ -91493,7 +100231,7 @@
 : string
 | []
 < row
-: int64 4294967785
+: int64 4294967786
 : string
 | app
 : string
@@ -91510,7 +100248,24 @@
 : string
 | []
 < row
-: int64 4294967786
+: int64 4294967787
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967788
 : string
 | app
 : string
@@ -91527,7 +100282,7 @@
 : string
 | []
 < row
-: int64 4294967787
+: int64 4294967789
 : string
 | app
 : string
@@ -91544,7 +100299,7 @@
 : string
 | []
 < row
-: int64 4294967788
+: int64 4294967790
 : string
 | app
 : string
@@ -91561,7 +100316,7 @@
 : string
 | []
 < row
-: int64 4294967789
+: int64 4294967791
 : string
 | app
 : string
@@ -91578,7 +100333,24 @@
 : string
 | []
 < row
-: int64 4294967790
+: int64 4294967792
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967793
 : string
 | app
 : string
@@ -91596,7 +100368,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967791
+: int64 4294967794
 : string
 | app
 : string
@@ -91613,62 +100385,11 @@
 : string
 | []
 < row
-: int64 4294967792
-: string
-| app
-: string
-| measurement
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967793
-: string
-| app
-: string
-| multi_bound
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967794
-: string
-| app
-: string
-| orders
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967795
 : string
 | app
 : string
-| ref_source
+| gen_child
 : int64 0
 : int64 0
 : int64 0
@@ -91685,6 +100406,142 @@
 : string
 | app
 : string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967797
+: string
+| app
+: string
+| measurement
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967798
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967799
+: string
+| app
+: string
+| multi_bound
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967800
+: string
+| app
+: string
+| orders
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967801
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967802
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967803
+: string
+| app
+: string
+| ref_source
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967804
+: string
+| app
+: string
 | ref_target
 : int64 0
 : int64 8192
@@ -91698,7 +100555,7 @@
 : string
 | []
 < row
-: int64 4294967797
+: int64 4294967805
 : string
 | app
 : string
@@ -91715,7 +100572,7 @@
 : string
 | []
 < row
-: int64 4294967798
+: int64 4294967806
 : string
 | app
 : string
@@ -91732,7 +100589,7 @@
 : string
 | []
 < row
-: int64 4294967799
+: int64 4294967807
 : string
 | app
 : string
@@ -91749,7 +100606,7 @@
 : string
 | []
 < row
-: int64 4294967800
+: int64 4294967808
 : string
 | audit
 : string
@@ -91766,7 +100623,7 @@
 : string
 | []
 < row
-: int64 4294967801
+: int64 4294967809
 : string
 | public
 : string
@@ -91783,7 +100640,7 @@
 : string
 | []
 < row
-: int64 4294967802
+: int64 4294967810
 : string
 | public
 : string
@@ -92058,7 +100915,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967803
+: int64 4294967811
 : string
 | app
 : string
@@ -92071,7 +100928,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967804
+: int64 4294967812
 : string
 | app
 : string
@@ -92087,7 +100944,7 @@
 | happy ones
 : null
 < row
-: int64 4294967805
+: int64 4294967813
 : string
 | app
 : string
@@ -92101,7 +100958,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967806
+: int64 4294967814
 : string
 | app
 : string
@@ -92112,7 +100969,7 @@
 : null
 : null
 < row
-: int64 4294967807
+: int64 4294967815
 : string
 | app
 : string
@@ -92123,7 +100980,7 @@
 : null
 : null
 < row
-: int64 4294967808
+: int64 4294967816
 : string
 | public
 : string
@@ -92394,7 +101251,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967809
+: int64 4294967817
 : string
 | app
 : string
@@ -92918,40 +101775,40 @@
 : int64 4294967721
 : int64 0
 < row
-: int64 4294967810
+: int64 4294967818
 : int64 0
 < row
-: int64 4294967810
+: int64 4294967818
 : int64 0
 < row
-: int64 4294967811
+: int64 4294967819
 : int64 0
 < row
-: int64 4294967811
+: int64 4294967819
 : int64 0
 < row
-: int64 4294967812
+: int64 4294967820
 : int64 0
 < row
-: int64 4294967812
+: int64 4294967820
 : int64 0
 < row
-: int64 4294967813
+: int64 4294967821
 : int64 0
 < row
-: int64 4294967813
+: int64 4294967821
 : int64 0
 < row
-: int64 4294967813
+: int64 4294967821
 : int64 0
 < row
-: int64 4294967814
+: int64 4294967822
 : int64 0
 < row
-: int64 4294967814
+: int64 4294967822
 : int64 0
 < row
-: int64 4294967814
+: int64 4294967822
 : int64 0
 < row
 : int64 4294967748
@@ -93002,7 +101859,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967815
+: int64 4294967823
 : string
 | app
 : string
@@ -93019,7 +101876,7 @@
 : string
 | adds integers
 < row
-: int64 4294967816
+: int64 4294967824
 : string
 | app
 : string
@@ -93035,7 +101892,7 @@
 |
 : null
 < row
-: int64 4294967817
+: int64 4294967825
 : string
 | app
 : string
@@ -93051,7 +101908,23 @@
 |
 : null
 < row
-: int64 4294967818
+: int64 4294967826
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294967827
 : string
 | app
 : string
@@ -93068,7 +101941,7 @@
 |
 : null
 < row
-: int64 4294967819
+: int64 4294967828
 : string
 | app
 : string
@@ -93087,7 +101960,7 @@
 |
 : null
 < row
-: int64 4294967820
+: int64 4294967829
 : string
 | app
 : string
@@ -93105,7 +101978,7 @@
 |
 : null
 < row
-: int64 4294967821
+: int64 4294967830
 : string
 | app
 : string
@@ -93125,7 +101998,7 @@
 |
 : null
 < row
-: int64 4294967822
+: int64 4294967831
 : string
 | audit
 : string
@@ -98235,36 +107108,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967823
-: int64 4294967790
+: int64 4294967832
+: int64 4294967793
 : int64 31
 < row
-: int64 4294967824
-: int64 4294967790
+: int64 4294967833
+: int64 4294967793
 : int64 1
 < row
-: int64 4294967825
-: int64 4294967790
+: int64 4294967834
+: int64 4294967793
 : int64 2
 < row
-: int64 4294967826
-: int64 4294967794
-: int64 1
-< row
-: int64 4294967827
-: int64 4294967801
-: int64 1
-< row
-: int64 4294967828
+: int64 4294967835
 : int64 4294967800
+: int64 1
+< row
+: int64 4294967836
+: int64 4294967809
+: int64 1
+< row
+: int64 4294967837
+: int64 4294967808
 : int64 2
 < row
-: int64 4294967829
-: int64 4294967797
+: int64 4294967838
+: int64 4294967805
 : int64 2
 < row
-: int64 4294967830
-: int64 4294967799
+: int64 4294967839
+: int64 4294967807
 : int64 1
 > query
 |
@@ -98304,7 +107177,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967831
+: int64 4294967840
 : string
 | app
 : string
@@ -98322,7 +107195,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967825
+: int64 4294967834
 : string
 | app
 : string
@@ -98339,7 +107212,7 @@
 : null
 : bool false
 < row
-: int64 4294967824
+: int64 4294967833
 : string
 | app
 : string
@@ -98356,7 +107229,7 @@
 : null
 : bool false
 < row
-: int64 4294967826
+: int64 4294967835
 : string
 | app
 : string
@@ -98373,7 +107246,7 @@
 : null
 : bool false
 < row
-: int64 4294967823
+: int64 4294967832
 : string
 | app
 : string
@@ -98390,7 +107263,24 @@
 : null
 : bool false
 < row
-: int64 4294967829
+: int64 4294967841
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967838
 : string
 | app
 : string
@@ -98407,7 +107297,7 @@
 : null
 : bool false
 < row
-: int64 4294967830
+: int64 4294967839
 : string
 | app
 : string
@@ -98424,7 +107314,7 @@
 : null
 : bool false
 < row
-: int64 4294967832
+: int64 4294967842
 : string
 | audit
 : string
@@ -98441,7 +107331,7 @@
 : null
 : bool false
 < row
-: int64 4294967828
+: int64 4294967837
 : string
 | audit
 : string
@@ -98458,7 +107348,7 @@
 : null
 : bool false
 < row
-: int64 4294967827
+: int64 4294967836
 : string
 | public
 : string
@@ -98555,7 +107445,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967833
+: int64 4294967843
 : string
 | app
 : string
@@ -98565,7 +107455,7 @@
 : string
 | how it feels
 < row
-: int64 4294967833
+: int64 4294967843
 : string
 | app
 : string
@@ -98575,7 +107465,7 @@
 : string
 | how it feels
 < row
-: int64 4294967833
+: int64 4294967843
 : string
 | app
 : string
@@ -98585,7 +107475,7 @@
 : string
 | how it feels
 < row
-: int64 4294967834
+: int64 4294967844
 : string
 | public
 : string
@@ -98637,8 +107527,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967835
-: int64 4294967836
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -98654,8 +107544,8 @@
 : string
 | street line
 < row
-: int64 4294967835
-: int64 4294967836
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -98669,8 +107559,8 @@
 : null
 : null
 < row
-: int64 4294967835
-: int64 4294967836
+: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -98684,8 +107574,8 @@
 : null
 : null
 < row
-: int64 4294967837
-: int64 4294967838
+: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -98698,8 +107588,8 @@
 : null
 : null
 < row
-: int64 4294967837
-: int64 4294967838
+: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -98712,8 +107602,22 @@
 : null
 : null
 < row
-: int64 4294967839
-: int64 4294967840
+: int64 4294967849
+: int64 4294967850
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -98756,7 +107660,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967841
+: int64 4294967853
 : string
 | app
 : string
@@ -98810,7 +107714,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967842
+: int64 4294967854
 : string
 | app
 : string
@@ -98824,6 +107728,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294967855
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967856
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294967857
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967858
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967859
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294967860
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294967861
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -98849,7 +107967,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967843
+: int64 4294967862
 : string
 | corpus_ddl
 : string
@@ -98865,7 +107983,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967844
+: int64 4294967863
 : string
 | corpus_drop
 : string
@@ -99017,6 +108135,22 @@
 |     multirange_type_name = app.float_multirange
 | );
 |
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+|
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE pg_catalog."C" DEFAULT 'x'::character varying
+|     CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+|
+| CREATE DOMAIN "app"."email" AS public.citext
+|     CONSTRAINT "email_check" CHECK (VALUE OPERATOR(public.~) '@'::public.citext);
+|
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL
+|     CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+|
+| CREATE DOMAIN "app"."raffle" AS bigint;
+|
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int
+|     CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+|
 | CREATE SEQUENCE "app"."counter"
 |     AS integer
 | 	START WITH 10
@@ -99041,6 +108175,15 @@
 |     AS bigint
 | 	START WITH 1
 | 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "app"."raffle_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 2
 | 	MINVALUE 1
 | 	MAXVALUE 9223372036854775807
 | 	CACHE 1
@@ -99183,7 +108326,7 @@
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
 |     "alt_id" integer NOT NULL,
-|     "email" public.citext NOT NULL,
+|     "email" app.email NOT NULL,
 |     "name" text COLLATE "C" DEFAULT 'anon'::text NOT NULL,
 |     "nick" text COLLATE "app"."ci",
 |     "mood" app.mood DEFAULT 'happy'::app.mood,
@@ -99273,14 +108416,19 @@
 | AS $function$SELECT count(*) FROM app.customer$function$
 | ;
 |
-| CREATE TABLE "app"."dog" (
-|     "name" text,
-|     "legs" integer,
-|     "breed" text,
-|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0)
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
 | );
 |
-| ALTER TABLE "app"."dog" OWNER TO "postgres";
+| ALTER TABLE "app"."gen_parent" OWNER TO "postgres";
+|
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+| ;
 |
 | CREATE OR REPLACE FUNCTION app.items_named(p text)
 |  RETURNS SETOF text
@@ -99382,6 +108530,13 @@
 |
 | ALTER INDEX "app"."measurement_key" ATTACH PARTITION "app"."measurement_2026_city_id_logdate_region_idx";
 |
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+|
+| ALTER TABLE "app"."mixed_typed" OWNER TO "postgres";
+|
 | CREATE TABLE "app"."multi_bound" (
 |     "a" integer NOT NULL,
 |     "b" integer NOT NULL
@@ -99427,6 +108582,19 @@
 | ALTER TABLE "app"."orders" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "app"."orders" ADD CONSTRAINT "orders_pkey" PRIMARY KEY (id, placed_on);
+|
+| CREATE TABLE "app"."pet" (
+|     "owner" text DEFAULT 'nobody'::text NOT NULL,
+|     "code" app.code
+| );
+|
+| ALTER TABLE "app"."pet" OWNER TO "postgres";
+|
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+|
+| ALTER TABLE "app"."raffled" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."ref_source" (
 |     "x" integer,
@@ -99548,10 +108716,24 @@
 |
 | ALTER TABLE "public"."z_source" OWNER TO "postgres";
 |
+| CREATE FOREIGN TABLE "audit"."remote_animal" (
+|     "name" text,
+|     "legs" integer,
+|     "tag" text,
+|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0),
+|     CONSTRAINT "animal_named" CHECK (name <> ''::text)
+| ) SERVER "loopback";
+|
 | CREATE FOREIGN TABLE "audit"."remote_orders" (
 |     "id" integer NOT NULL,
 |     "note" character varying(30)
 | ) SERVER "loopback" OPTIONS (schema_name 'public', table_name 'orders');
+|
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+|
+| ALTER TABLE "app"."dog" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."customer_names" AS 
 |  SELECT customer.id,
@@ -99562,6 +108744,13 @@
 | CREATE VIEW "app"."owner's view" AS 
 |  SELECT customer.id
 |    FROM app.customer;
+|
+| CREATE TABLE "app"."gen_child" (
+| ) INHERITS ("app"."gen_parent");
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
+|
+| ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."happy_customer" AS 
 |  SELECT c.id,
@@ -99599,9 +108788,50 @@
 |  SELECT count(*) AS n
 |    FROM public.z_source;
 |
+| CREATE TABLE "app"."cub" (
+|     "owner" text DEFAULT NULL NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
+|
+| ALTER TABLE "app"."cub" OWNER TO "postgres";
+|
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+|
 | CREATE VIEW "app"."view_on_view" AS 
 |  SELECT happy_customer.name
 |    FROM app.happy_customer;
+|
+| CREATE TYPE "app"."adoption" AS (
+|     "pet" app.dog_row
+| );
+|
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+|
+| ALTER TABLE "app"."adopted" OWNER TO "postgres";
+|
+| ALTER TABLE "app"."animal" ADD CONSTRAINT "animal_named" CHECK (name <> ''::text) NOT VALID;
+|
+| ALTER TABLE "app"."dog" VALIDATE CONSTRAINT "animal_named";
+|
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+|
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+|
+| COMMENT ON DOMAIN "app"."code" IS 'short code';
+|
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+|
+| ALTER DOMAIN "app"."raffle" SET DEFAULT nextval('app.raffle_seq'::regclass);
+|
+| ALTER DOMAIN "app"."raffle" ADD CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+|
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
 |
 | CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch();
 |
@@ -99754,44 +108984,6 @@
 < row
 : int64 13868
 < row
-: int64 4294967845
-< row
-: int64 4294967846
-< row
-: int64 4294967847
-< row
-: int64 4294967848
-< row
-: int64 4294967849
-< row
-: int64 4294967850
-< row
-: int64 4294967851
-< row
-: int64 4294967852
-< row
-: int64 4294967853
-< row
-: int64 4294967854
-< row
-: int64 4294967855
-< row
-: int64 4294967856
-< row
-: int64 4294967857
-< row
-: int64 4294967858
-< row
-: int64 4294967859
-< row
-: int64 4294967860
-< row
-: int64 4294967861
-< row
-: int64 4294967862
-< row
-: int64 4294967863
-< row
 : int64 4294967864
 < row
 : int64 4294967865
@@ -100711,6 +109903,44 @@
 : int64 4294968322
 < row
 : int64 4294968323
+< row
+: int64 4294968324
+< row
+: int64 4294968325
+< row
+: int64 4294968326
+< row
+: int64 4294968327
+< row
+: int64 4294968328
+< row
+: int64 4294968329
+< row
+: int64 4294968330
+< row
+: int64 4294968331
+< row
+: int64 4294968332
+< row
+: int64 4294968333
+< row
+: int64 4294968334
+< row
+: int64 4294968335
+< row
+: int64 4294968336
+< row
+: int64 4294968337
+< row
+: int64 4294968338
+< row
+: int64 4294968339
+< row
+: int64 4294968340
+< row
+: int64 4294968341
+< row
+: int64 4294968342
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -100727,14 +109957,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968324
+: int64 4294968343
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294968325
+: int64 4294968344
 : string
 | app
 : string
@@ -100742,7 +109972,7 @@
 : string
 | the application
 < row
-: int64 4294968326
+: int64 4294968345
 : string
 | audit
 : string
@@ -100757,7 +109987,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968327
+: int64 4294968346
 : string
 | trgm
 : string
@@ -100770,18 +110000,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -100793,24 +110015,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -100834,11 +110057,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -100869,6 +110093,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -100899,6 +110124,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -100929,6 +110155,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -100959,6 +110186,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -100989,6 +110217,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101019,6 +110248,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -101049,6 +110310,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101079,6 +110341,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101109,6 +110372,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101139,6 +110403,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101169,6 +110434,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101199,6 +110465,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101229,6 +110496,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101259,6 +110527,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101289,6 +110558,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101319,6 +110589,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -101350,6 +110808,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101381,6 +110840,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101404,14 +110864,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101444,6 +110905,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101476,6 +110938,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101507,6 +110970,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101537,6 +111001,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101568,6 +111033,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101598,6 +111064,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101628,6 +111095,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101659,6 +111127,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101685,11 +111154,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101720,6 +111190,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101750,6 +111221,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101780,6 +111252,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101811,6 +111284,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101838,11 +111312,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101874,6 +111349,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101904,6 +111380,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101935,6 +111412,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101961,11 +111439,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -101991,11 +111470,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102026,6 +111506,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102056,6 +111537,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102086,6 +111568,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102116,6 +111599,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102146,6 +111630,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102176,6 +111661,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102207,6 +111693,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102238,6 +111725,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102269,6 +111757,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102300,6 +111789,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102330,6 +111820,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102361,6 +111852,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102391,6 +111883,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102421,6 +111914,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102452,6 +111946,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102482,6 +111977,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -102512,6 +112008,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -102542,6 +112039,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -102572,6 +112196,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102604,6 +112229,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102629,11 +112255,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102664,6 +112291,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102694,6 +112322,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102724,6 +112353,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102754,6 +112384,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102784,6 +112415,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102814,6 +112446,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102844,6 +112477,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102874,6 +112508,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102904,6 +112539,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102934,6 +112570,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102964,6 +112601,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -102994,6 +112632,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103024,6 +112663,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103054,6 +112694,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103084,6 +112725,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103114,6 +112756,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103144,6 +112787,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103174,6 +112818,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103204,6 +112849,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103234,6 +112880,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -103264,6 +112973,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103294,6 +113004,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103324,6 +113035,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103354,6 +113066,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103384,6 +113097,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103414,6 +113128,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103444,6 +113159,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103474,6 +113190,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103504,6 +113221,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103529,12 +113247,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103566,6 +113285,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103596,6 +113316,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103626,6 +113347,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103651,11 +113373,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103686,6 +113409,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -103716,6 +113534,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103746,6 +113565,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103776,6 +113596,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103806,6 +113627,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103837,6 +113659,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103867,6 +113690,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103897,6 +113721,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103927,6 +113752,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103957,6 +113783,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -103987,6 +113814,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -104017,6 +113845,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -104047,6 +113876,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -104078,6 +113908,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -104104,11 +113935,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -104139,6 +113971,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -104170,6 +114003,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -104200,6 +114034,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -104230,6 +114065,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -104260,6 +114189,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -104285,11 +114215,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -104320,6 +114251,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -104351,6 +114283,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -104381,6 +114314,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -104412,6 +114346,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -104442,6 +114377,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -104472,6 +114408,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -105318,7 +115255,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968328
+: int64 4294968347
 : string
 | app
 : string
@@ -105330,7 +115267,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294968329
+: int64 4294968348
 : string
 | app
 : string
@@ -105341,7 +115278,7 @@
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
 : null
 < row
-: int64 4294968330
+: int64 4294968349
 : string
 | app
 : string
@@ -105354,7 +115291,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -105368,6 +115306,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -105378,6 +115317,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -105388,6 +115340,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -105398,6 +115373,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -105409,6 +115385,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -105419,6 +115396,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -105430,6 +115419,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -105440,6 +115430,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -105450,6 +115441,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -105460,6 +115452,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -105471,6 +115464,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -105481,6 +115475,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -105613,6 +115630,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores_restored
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores_restored
@@ -105635,10 +115661,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294968350
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294968331
+: int64 4294968351
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -105722,6 +115756,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -105755,7 +115843,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968332
+: int64 4294968352
 : string
 | Mixed Case
 : string
@@ -105772,7 +115860,7 @@
 : string
 | []
 < row
-: int64 4294968333
+: int64 4294968353
 : string
 | app
 : string
@@ -105789,7 +115877,24 @@
 : string
 | []
 < row
-: int64 4294968334
+: int64 4294968354
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968355
 : string
 | app
 : string
@@ -105806,7 +115911,7 @@
 : string
 | []
 < row
-: int64 4294968335
+: int64 4294968356
 : string
 | app
 : string
@@ -105823,7 +115928,7 @@
 : string
 | []
 < row
-: int64 4294968336
+: int64 4294968357
 : string
 | app
 : string
@@ -105840,7 +115945,7 @@
 : string
 | []
 < row
-: int64 4294968337
+: int64 4294968358
 : string
 | app
 : string
@@ -105857,7 +115962,24 @@
 : string
 | []
 < row
-: int64 4294968338
+: int64 4294968359
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968360
 : string
 | app
 : string
@@ -105875,7 +115997,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294968339
+: int64 4294968361
 : string
 | app
 : string
@@ -105892,7 +116014,41 @@
 : string
 | []
 < row
-: int64 4294968340
+: int64 4294968362
+: string
+| app
+: string
+| gen_child
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968363
+: string
+| app
+: string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968364
 : string
 | app
 : string
@@ -105909,7 +116065,24 @@
 : string
 | []
 < row
-: int64 4294968341
+: int64 4294968365
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968366
 : string
 | app
 : string
@@ -105926,7 +116099,7 @@
 : string
 | []
 < row
-: int64 4294968342
+: int64 4294968367
 : string
 | app
 : string
@@ -105943,7 +116116,41 @@
 : string
 | []
 < row
-: int64 4294968343
+: int64 4294968368
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968369
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968370
 : string
 | app
 : string
@@ -105960,7 +116167,7 @@
 : string
 | []
 < row
-: int64 4294968344
+: int64 4294968371
 : string
 | app
 : string
@@ -105977,7 +116184,7 @@
 : string
 | []
 < row
-: int64 4294968345
+: int64 4294968372
 : string
 | app
 : string
@@ -105994,7 +116201,7 @@
 : string
 | []
 < row
-: int64 4294968346
+: int64 4294968373
 : string
 | app
 : string
@@ -106011,7 +116218,7 @@
 : string
 | []
 < row
-: int64 4294968347
+: int64 4294968374
 : string
 | app
 : string
@@ -106028,7 +116235,7 @@
 : string
 | []
 < row
-: int64 4294968348
+: int64 4294968375
 : string
 | audit
 : string
@@ -106045,7 +116252,7 @@
 : string
 | []
 < row
-: int64 4294968349
+: int64 4294968376
 : string
 | public
 : string
@@ -106062,7 +116269,7 @@
 : string
 | []
 < row
-: int64 4294968350
+: int64 4294968377
 : string
 | public
 : string
@@ -106337,7 +116544,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294968351
+: int64 4294968378
 : string
 | app
 : string
@@ -106350,7 +116557,7 @@
 : string
 | CASCADED
 < row
-: int64 4294968352
+: int64 4294968379
 : string
 | app
 : string
@@ -106366,7 +116573,7 @@
 | happy ones
 : null
 < row
-: int64 4294968353
+: int64 4294968380
 : string
 | app
 : string
@@ -106380,7 +116587,7 @@
 : string
 | LOCAL
 < row
-: int64 4294968354
+: int64 4294968381
 : string
 | app
 : string
@@ -106391,7 +116598,7 @@
 : null
 : null
 < row
-: int64 4294968355
+: int64 4294968382
 : string
 | app
 : string
@@ -106402,7 +116609,7 @@
 : null
 : null
 < row
-: int64 4294968356
+: int64 4294968383
 : string
 | public
 : string
@@ -106673,7 +116880,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294968357
+: int64 4294968384
 : string
 | app
 : string
@@ -106750,100 +116957,88 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967846
+: int64 4294967865
 : int64 0
 < row
-: int64 4294967847
+: int64 4294967866
 : int64 0
 < row
-: int64 4294967849
+: int64 4294967868
 : int64 0
 < row
-: int64 4294967850
+: int64 4294967869
 : int64 0
 < row
-: int64 4294967852
+: int64 4294967871
 : int64 0
 < row
-: int64 4294967853
+: int64 4294967872
 : int64 0
 < row
-: int64 4294967855
+: int64 4294967874
 : int64 0
 < row
-: int64 4294967856
+: int64 4294967875
 : int64 0
 < row
-: int64 4294967858
+: int64 4294967877
 : int64 0
 < row
-: int64 4294967859
+: int64 4294967878
 : int64 0
 < row
-: int64 4294967893
-: int64 0
-< row
-: int64 4294967894
-: int64 0
-< row
-: int64 4294967903
-: int64 0
-< row
-: int64 4294967904
+: int64 4294967912
 : int64 0
 < row
 : int64 4294967913
 : int64 0
 < row
-: int64 4294967914
+: int64 4294967922
 : int64 0
 < row
 : int64 4294967923
 : int64 0
 < row
-: int64 4294967924
+: int64 4294967932
 : int64 0
 < row
 : int64 4294967933
 : int64 0
 < row
-: int64 4294967934
+: int64 4294967942
 : int64 0
 < row
 : int64 4294967943
 : int64 0
 < row
-: int64 4294967944
+: int64 4294967952
 : int64 0
 < row
-: int64 4294967956
+: int64 4294967953
 : int64 0
 < row
-: int64 4294967957
+: int64 4294967962
 : int64 0
 < row
-: int64 4294967970
+: int64 4294967963
 : int64 0
 < row
-: int64 4294967971
+: int64 4294967975
 : int64 0
 < row
-: int64 4294967982
+: int64 4294967976
 : int64 0
 < row
-: int64 4294967983
+: int64 4294967989
 : int64 0
 < row
-: int64 4294967993
+: int64 4294967990
 : int64 0
 < row
-: int64 4294967994
+: int64 4294968001
 : int64 0
 < row
-: int64 4294968003
-: int64 0
-< row
-: int64 4294968004
+: int64 4294968002
 : int64 0
 < row
 : int64 4294968012
@@ -106858,61 +117053,46 @@
 : int64 4294968023
 : int64 0
 < row
+: int64 4294968031
+: int64 0
+< row
 : int64 4294968032
-: int64 0
-< row
-: int64 4294968033
-: int64 0
-< row
-: int64 4294968040
 : int64 0
 < row
 : int64 4294968041
 : int64 0
 < row
-: int64 4294968048
+: int64 4294968042
 : int64 0
 < row
-: int64 4294968049
+: int64 4294968051
 : int64 0
 < row
-: int64 4294968058
+: int64 4294968052
 : int64 0
 < row
 : int64 4294968059
 : int64 0
 < row
-: int64 4294968069
+: int64 4294968060
 : int64 0
 < row
-: int64 4294968070
+: int64 4294968067
+: int64 0
+< row
+: int64 4294968068
+: int64 0
+< row
+: int64 4294968077
 : int64 0
 < row
 : int64 4294968078
 : int64 0
 < row
-: int64 4294968079
-: int64 0
-< row
-: int64 4294968087
-: int64 0
-< row
 : int64 4294968088
 : int64 0
 < row
-: int64 4294968092
-: int64 0
-< row
-: int64 4294968093
-: int64 0
-< row
-: int64 4294968094
-: int64 0
-< row
-: int64 4294968095
-: int64 0
-< row
-: int64 4294968096
+: int64 4294968089
 : int64 0
 < row
 : int64 4294968097
@@ -106921,16 +117101,10 @@
 : int64 4294968098
 : int64 0
 < row
+: int64 4294968106
+: int64 0
+< row
 : int64 4294968107
-: int64 0
-< row
-: int64 4294968108
-: int64 0
-< row
-: int64 4294968109
-: int64 0
-< row
-: int64 4294968110
 : int64 0
 < row
 : int64 4294968111
@@ -106939,16 +117113,28 @@
 : int64 4294968112
 : int64 0
 < row
-: int64 4294968119
+: int64 4294968113
 : int64 0
 < row
-: int64 4294968120
+: int64 4294968114
 : int64 0
 < row
-: int64 4294968125
+: int64 4294968115
+: int64 0
+< row
+: int64 4294968116
+: int64 0
+< row
+: int64 4294968117
 : int64 0
 < row
 : int64 4294968126
+: int64 0
+< row
+: int64 4294968127
+: int64 0
+< row
+: int64 4294968128
 : int64 0
 < row
 : int64 4294968129
@@ -106960,40 +117146,28 @@
 : int64 4294968131
 : int64 0
 < row
-: int64 4294968132
+: int64 4294968138
 : int64 0
 < row
-: int64 4294968141
-: int64 0
-< row
-: int64 4294968142
-: int64 0
-< row
-: int64 4294968143
+: int64 4294968139
 : int64 0
 < row
 : int64 4294968144
 : int64 0
 < row
-: int64 4294968153
+: int64 4294968145
 : int64 0
 < row
-: int64 4294968154
+: int64 4294968148
 : int64 0
 < row
-: int64 4294968155
+: int64 4294968149
 : int64 0
 < row
-: int64 4294968156
+: int64 4294968150
 : int64 0
 < row
-: int64 4294968157
-: int64 0
-< row
-: int64 4294968158
-: int64 0
-< row
-: int64 4294968159
+: int64 4294968151
 : int64 0
 < row
 : int64 4294968160
@@ -107008,31 +117182,28 @@
 : int64 4294968163
 : int64 0
 < row
-: int64 4294968164
+: int64 4294968172
 : int64 0
 < row
-: int64 4294968165
+: int64 4294968173
 : int64 0
 < row
-: int64 4294968166
-: int64 0
-< row
-: int64 4294968167
-: int64 0
-< row
-: int64 4294968168
-: int64 0
-< row
-: int64 4294968169
-: int64 0
-< row
-: int64 4294968170
+: int64 4294968174
 : int64 0
 < row
 : int64 4294968175
 : int64 0
 < row
+: int64 4294968176
+: int64 0
+< row
+: int64 4294968177
+: int64 0
+< row
 : int64 4294968178
+: int64 0
+< row
+: int64 4294968179
 : int64 0
 < row
 : int64 4294968180
@@ -107053,28 +117224,22 @@
 : int64 4294968185
 : int64 0
 < row
+: int64 4294968186
+: int64 0
+< row
 : int64 4294968187
+: int64 0
+< row
+: int64 4294968188
 : int64 0
 < row
 : int64 4294968189
 : int64 0
 < row
-: int64 4294968190
-: int64 0
-< row
-: int64 4294968191
-: int64 0
-< row
-: int64 4294968193
-: int64 0
-< row
-: int64 4294968195
+: int64 4294968194
 : int64 0
 < row
 : int64 4294968197
-: int64 0
-< row
-: int64 4294968198
 : int64 0
 < row
 : int64 4294968199
@@ -107086,22 +117251,28 @@
 : int64 4294968201
 : int64 0
 < row
-: int64 4294968205
+: int64 4294968202
 : int64 0
 < row
-: int64 4294968207
+: int64 4294968203
+: int64 0
+< row
+: int64 4294968204
+: int64 0
+< row
+: int64 4294968206
 : int64 0
 < row
 : int64 4294968208
 : int64 0
 < row
-: int64 4294968211
+: int64 4294968209
+: int64 0
+< row
+: int64 4294968210
 : int64 0
 < row
 : int64 4294968212
-: int64 0
-< row
-: int64 4294968213
 : int64 0
 < row
 : int64 4294968214
@@ -107110,31 +117281,25 @@
 : int64 4294968216
 : int64 0
 < row
+: int64 4294968217
+: int64 0
+< row
 : int64 4294968218
 : int64 0
 < row
 : int64 4294968219
 : int64 0
 < row
-: int64 4294968221
+: int64 4294968220
 : int64 0
 < row
-: int64 4294968222
+: int64 4294968224
 : int64 0
 < row
-: int64 4294968223
-: int64 0
-< row
-: int64 4294968225
+: int64 4294968226
 : int64 0
 < row
 : int64 4294968227
-: int64 0
-< row
-: int64 4294968228
-: int64 0
-< row
-: int64 4294968229
 : int64 0
 < row
 : int64 4294968230
@@ -107146,13 +117311,10 @@
 : int64 4294968232
 : int64 0
 < row
-: int64 4294968234
+: int64 4294968233
 : int64 0
 < row
 : int64 4294968235
-: int64 0
-< row
-: int64 4294968236
 : int64 0
 < row
 : int64 4294968237
@@ -107161,13 +117323,34 @@
 : int64 4294968238
 : int64 0
 < row
-: int64 4294968239
-: int64 0
-< row
 : int64 4294968240
 : int64 0
 < row
+: int64 4294968241
+: int64 0
+< row
+: int64 4294968242
+: int64 0
+< row
+: int64 4294968244
+: int64 0
+< row
+: int64 4294968246
+: int64 0
+< row
+: int64 4294968247
+: int64 0
+< row
+: int64 4294968248
+: int64 0
+< row
 : int64 4294968249
+: int64 0
+< row
+: int64 4294968250
+: int64 0
+< row
+: int64 4294968251
 : int64 0
 < row
 : int64 4294968253
@@ -107176,73 +117359,97 @@
 : int64 4294968254
 : int64 0
 < row
+: int64 4294968255
+: int64 0
+< row
+: int64 4294968256
+: int64 0
+< row
+: int64 4294968257
+: int64 0
+< row
+: int64 4294968258
+: int64 0
+< row
 : int64 4294968259
 : int64 0
 < row
-: int64 4294968260
+: int64 4294968268
 : int64 0
 < row
-: int64 4294968261
+: int64 4294968272
 : int64 0
 < row
-: int64 4294968264
+: int64 4294968273
 : int64 0
 < row
-: int64 4294968265
+: int64 4294968278
 : int64 0
 < row
-: int64 4294968266
+: int64 4294968279
 : int64 0
 < row
-: int64 4294968269
+: int64 4294968280
 : int64 0
 < row
-: int64 4294968290
+: int64 4294968283
 : int64 0
 < row
-: int64 4294968291
+: int64 4294968284
 : int64 0
 < row
-: int64 4294968298
+: int64 4294968285
 : int64 0
 < row
-: int64 4294968299
+: int64 4294968288
 : int64 0
 < row
-: int64 4294968358
+: int64 4294968309
 : int64 0
 < row
-: int64 4294968358
+: int64 4294968310
 : int64 0
 < row
-: int64 4294968359
+: int64 4294968317
 : int64 0
 < row
-: int64 4294968359
+: int64 4294968318
 : int64 0
 < row
-: int64 4294968360
+: int64 4294968385
 : int64 0
 < row
-: int64 4294968360
+: int64 4294968385
 : int64 0
 < row
-: int64 4294968361
+: int64 4294968386
 : int64 0
 < row
-: int64 4294968361
+: int64 4294968386
 : int64 0
 < row
-: int64 4294968361
+: int64 4294968387
 : int64 0
 < row
-: int64 4294968362
+: int64 4294968387
 : int64 0
 < row
-: int64 4294968362
+: int64 4294968388
 : int64 0
 < row
-: int64 4294968362
+: int64 4294968388
+: int64 0
+< row
+: int64 4294968388
+: int64 0
+< row
+: int64 4294968389
+: int64 0
+< row
+: int64 4294968389
+: int64 0
+< row
+: int64 4294968389
 : int64 0
 > query
 |
@@ -107281,7 +117488,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968363
+: int64 4294968390
 : string
 | app
 : string
@@ -107298,7 +117505,7 @@
 : string
 | adds integers
 < row
-: int64 4294968364
+: int64 4294968391
 : string
 | app
 : string
@@ -107314,7 +117521,7 @@
 |
 : null
 < row
-: int64 4294968365
+: int64 4294968392
 : string
 | app
 : string
@@ -107330,7 +117537,23 @@
 |
 : null
 < row
-: int64 4294968366
+: int64 4294968393
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294968394
 : string
 | app
 : string
@@ -107347,7 +117570,7 @@
 |
 : null
 < row
-: int64 4294968367
+: int64 4294968395
 : string
 | app
 : string
@@ -107366,7 +117589,7 @@
 |
 : null
 < row
-: int64 4294968368
+: int64 4294968396
 : string
 | app
 : string
@@ -107384,7 +117607,7 @@
 |
 : null
 < row
-: int64 4294968369
+: int64 4294968397
 : string
 | app
 : string
@@ -107404,7 +117627,7 @@
 |
 : null
 < row
-: int64 4294968370
+: int64 4294968398
 : string
 | audit
 : string
@@ -107423,7 +117646,7 @@
 |
 : null
 < row
-: int64 4294968227
+: int64 4294968246
 : string
 | public
 : string
@@ -107439,7 +117662,7 @@
 |
 : null
 < row
-: int64 4294968228
+: int64 4294968247
 : string
 | public
 : string
@@ -107455,7 +117678,7 @@
 |
 : null
 < row
-: int64 4294967860
+: int64 4294967879
 : string
 | public
 : string
@@ -107471,7 +117694,7 @@
 |
 : null
 < row
-: int64 4294968097
+: int64 4294968116
 : string
 | public
 : string
@@ -107482,7 +117705,7 @@
 | booltext
 : null
 < row
-: int64 4294968096
+: int64 4294968115
 : string
 | public
 : string
@@ -107493,7 +117716,7 @@
 | rtrim1
 : null
 < row
-: int64 4294968098
+: int64 4294968117
 : string
 | public
 : string
@@ -107504,7 +117727,7 @@
 | network_show
 : null
 < row
-: int64 4294968119
+: int64 4294968138
 : string
 | public
 : string
@@ -107520,7 +117743,7 @@
 |
 : null
 < row
-: int64 4294968107
+: int64 4294968126
 : string
 | public
 : string
@@ -107536,7 +117759,7 @@
 |
 : null
 < row
-: int64 4294968112
+: int64 4294968131
 : string
 | public
 : string
@@ -107552,7 +117775,7 @@
 |
 : null
 < row
-: int64 4294968111
+: int64 4294968130
 : string
 | public
 : string
@@ -107568,7 +117791,7 @@
 |
 : null
 < row
-: int64 4294968120
+: int64 4294968139
 : string
 | public
 : string
@@ -107584,7 +117807,7 @@
 |
 : null
 < row
-: int64 4294968178
+: int64 4294968197
 : string
 | public
 : string
@@ -107600,7 +117823,7 @@
 |
 : null
 < row
-: int64 4294968126
+: int64 4294968145
 : string
 | public
 : string
@@ -107616,7 +117839,7 @@
 |
 : null
 < row
-: int64 4294968110
+: int64 4294968129
 : string
 | public
 : string
@@ -107632,7 +117855,7 @@
 |
 : null
 < row
-: int64 4294968109
+: int64 4294968128
 : string
 | public
 : string
@@ -107648,7 +117871,7 @@
 |
 : null
 < row
-: int64 4294968108
+: int64 4294968127
 : string
 | public
 : string
@@ -107664,7 +117887,7 @@
 |
 : null
 < row
-: int64 4294968175
+: int64 4294968194
 : string
 | public
 : string
@@ -107680,7 +117903,7 @@
 |
 : null
 < row
-: int64 4294968170
+: int64 4294968189
 : string
 | public
 : string
@@ -107696,7 +117919,7 @@
 |
 : null
 < row
-: int64 4294968169
+: int64 4294968188
 : string
 | public
 : string
@@ -107712,7 +117935,7 @@
 |
 : null
 < row
-: int64 4294968168
+: int64 4294968187
 : string
 | public
 : string
@@ -107728,7 +117951,7 @@
 |
 : null
 < row
-: int64 4294968167
+: int64 4294968186
 : string
 | public
 : string
@@ -107744,7 +117967,7 @@
 |
 : null
 < row
-: int64 4294968125
+: int64 4294968144
 : string
 | public
 : string
@@ -107760,7 +117983,7 @@
 |
 : null
 < row
-: int64 4294968092
+: int64 4294968111
 : string
 | public
 : string
@@ -107771,7 +117994,7 @@
 | textin
 : null
 < row
-: int64 4294968093
+: int64 4294968112
 : string
 | public
 : string
@@ -107782,7 +118005,7 @@
 | textout
 : null
 < row
-: int64 4294968094
+: int64 4294968113
 : string
 | public
 : string
@@ -107793,7 +118016,7 @@
 | textrecv
 : null
 < row
-: int64 4294968095
+: int64 4294968114
 : string
 | public
 : string
@@ -107804,7 +118027,7 @@
 | textsend
 : null
 < row
-: int64 4294967862
+: int64 4294967881
 : string
 | public
 : string
@@ -107820,7 +118043,7 @@
 |
 : null
 < row
-: int64 4294968198
+: int64 4294968217
 : string
 | public
 : string
@@ -107836,7 +118059,7 @@
 |
 : null
 < row
-: int64 4294968201
+: int64 4294968220
 : string
 | public
 : string
@@ -107852,7 +118075,7 @@
 |
 : null
 < row
-: int64 4294968199
+: int64 4294968218
 : string
 | public
 : string
@@ -107868,7 +118091,7 @@
 |
 : null
 < row
-: int64 4294968200
+: int64 4294968219
 : string
 | public
 : string
@@ -107884,7 +118107,7 @@
 |
 : null
 < row
-: int64 4294968231
+: int64 4294968250
 : string
 | public
 : string
@@ -107900,7 +118123,7 @@
 |
 : null
 < row
-: int64 4294968191
+: int64 4294968210
 : string
 | public
 : string
@@ -107916,7 +118139,7 @@
 |
 : null
 < row
-: int64 4294968195
+: int64 4294968214
 : string
 | public
 : string
@@ -107932,7 +118155,7 @@
 |
 : null
 < row
-: int64 4294968193
+: int64 4294968212
 : string
 | public
 : string
@@ -107948,7 +118171,7 @@
 |
 : null
 < row
-: int64 4294968185
+: int64 4294968204
 : string
 | public
 : string
@@ -107964,7 +118187,7 @@
 |
 : null
 < row
-: int64 4294967864
+: int64 4294967883
 : string
 | public
 : string
@@ -107980,7 +118203,7 @@
 |
 : null
 < row
-: int64 4294967866
+: int64 4294967885
 : string
 | public
 : string
@@ -107996,7 +118219,7 @@
 |
 : null
 < row
-: int64 4294968045
+: int64 4294968064
 : string
 | public
 : string
@@ -108012,7 +118235,7 @@
 |
 : null
 < row
-: int64 4294968044
+: int64 4294968063
 : string
 | public
 : string
@@ -108028,7 +118251,7 @@
 |
 : null
 < row
-: int64 4294968046
+: int64 4294968065
 : string
 | public
 : string
@@ -108044,7 +118267,7 @@
 |
 : null
 < row
-: int64 4294968047
+: int64 4294968066
 : string
 | public
 : string
@@ -108060,7 +118283,7 @@
 |
 : null
 < row
-: int64 4294968049
+: int64 4294968068
 : string
 | public
 : string
@@ -108076,7 +118299,7 @@
 |
 : null
 < row
-: int64 4294968048
+: int64 4294968067
 : string
 | public
 : string
@@ -108092,7 +118315,7 @@
 |
 : null
 < row
-: int64 4294968019
+: int64 4294968038
 : string
 | public
 : string
@@ -108108,7 +118331,7 @@
 |
 : null
 < row
-: int64 4294968017
+: int64 4294968036
 : string
 | public
 : string
@@ -108124,7 +118347,7 @@
 |
 : null
 < row
-: int64 4294968029
+: int64 4294968048
 : string
 | public
 : string
@@ -108140,7 +118363,7 @@
 |
 : null
 < row
-: int64 4294968028
+: int64 4294968047
 : string
 | public
 : string
@@ -108156,7 +118379,7 @@
 |
 : null
 < row
-: int64 4294968030
+: int64 4294968049
 : string
 | public
 : string
@@ -108172,7 +118395,7 @@
 |
 : null
 < row
-: int64 4294968031
+: int64 4294968050
 : string
 | public
 : string
@@ -108188,7 +118411,7 @@
 |
 : null
 < row
-: int64 4294968033
+: int64 4294968052
 : string
 | public
 : string
@@ -108204,7 +118427,7 @@
 |
 : null
 < row
-: int64 4294968032
+: int64 4294968051
 : string
 | public
 : string
@@ -108220,7 +118443,7 @@
 |
 : null
 < row
-: int64 4294967999
+: int64 4294968018
 : string
 | public
 : string
@@ -108236,7 +118459,7 @@
 |
 : null
 < row
-: int64 4294967997
+: int64 4294968016
 : string
 | public
 : string
@@ -108252,7 +118475,7 @@
 |
 : null
 < row
-: int64 4294967998
+: int64 4294968017
 : string
 | public
 : string
@@ -108268,7 +118491,7 @@
 |
 : null
 < row
-: int64 4294968000
+: int64 4294968019
 : string
 | public
 : string
@@ -108284,7 +118507,7 @@
 |
 : null
 < row
-: int64 4294968001
+: int64 4294968020
 : string
 | public
 : string
@@ -108300,7 +118523,7 @@
 |
 : null
 < row
-: int64 4294968002
+: int64 4294968021
 : string
 | public
 : string
@@ -108316,7 +118539,7 @@
 |
 : null
 < row
-: int64 4294968004
+: int64 4294968023
 : string
 | public
 : string
@@ -108332,7 +118555,7 @@
 |
 : null
 < row
-: int64 4294968003
+: int64 4294968022
 : string
 | public
 : string
@@ -108348,7 +118571,7 @@
 |
 : null
 < row
-: int64 4294967978
+: int64 4294967997
 : string
 | public
 : string
@@ -108364,7 +118587,7 @@
 |
 : null
 < row
-: int64 4294967976
+: int64 4294967995
 : string
 | public
 : string
@@ -108380,7 +118603,7 @@
 |
 : null
 < row
-: int64 4294967977
+: int64 4294967996
 : string
 | public
 : string
@@ -108396,7 +118619,7 @@
 |
 : null
 < row
-: int64 4294967979
+: int64 4294967998
 : string
 | public
 : string
@@ -108412,7 +118635,7 @@
 |
 : null
 < row
-: int64 4294967980
+: int64 4294967999
 : string
 | public
 : string
@@ -108428,7 +118651,7 @@
 |
 : null
 < row
-: int64 4294967981
+: int64 4294968000
 : string
 | public
 : string
@@ -108444,7 +118667,7 @@
 |
 : null
 < row
-: int64 4294967983
+: int64 4294968002
 : string
 | public
 : string
@@ -108460,7 +118683,7 @@
 |
 : null
 < row
-: int64 4294967982
+: int64 4294968001
 : string
 | public
 : string
@@ -108476,7 +118699,7 @@
 |
 : null
 < row
-: int64 4294967888
+: int64 4294967907
 : string
 | public
 : string
@@ -108492,7 +118715,7 @@
 |
 : null
 < row
-: int64 4294968083
+: int64 4294968102
 : string
 | public
 : string
@@ -108508,7 +118731,7 @@
 |
 : null
 < row
-: int64 4294968082
+: int64 4294968101
 : string
 | public
 : string
@@ -108524,7 +118747,7 @@
 |
 : null
 < row
-: int64 4294968084
+: int64 4294968103
 : string
 | public
 : string
@@ -108540,7 +118763,7 @@
 |
 : null
 < row
-: int64 4294968085
+: int64 4294968104
 : string
 | public
 : string
@@ -108556,7 +118779,7 @@
 |
 : null
 < row
-: int64 4294968086
+: int64 4294968105
 : string
 | public
 : string
@@ -108572,7 +118795,7 @@
 |
 : null
 < row
-: int64 4294968088
+: int64 4294968107
 : string
 | public
 : string
@@ -108588,7 +118811,7 @@
 |
 : null
 < row
-: int64 4294968087
+: int64 4294968106
 : string
 | public
 : string
@@ -108604,7 +118827,7 @@
 |
 : null
 < row
-: int64 4294967929
+: int64 4294967948
 : string
 | public
 : string
@@ -108620,7 +118843,7 @@
 |
 : null
 < row
-: int64 4294967927
+: int64 4294967946
 : string
 | public
 : string
@@ -108636,7 +118859,7 @@
 |
 : null
 < row
-: int64 4294967928
+: int64 4294967947
 : string
 | public
 : string
@@ -108652,7 +118875,7 @@
 |
 : null
 < row
-: int64 4294967930
+: int64 4294967949
 : string
 | public
 : string
@@ -108668,7 +118891,7 @@
 |
 : null
 < row
-: int64 4294967931
+: int64 4294967950
 : string
 | public
 : string
@@ -108684,7 +118907,7 @@
 |
 : null
 < row
-: int64 4294967932
+: int64 4294967951
 : string
 | public
 : string
@@ -108700,7 +118923,7 @@
 |
 : null
 < row
-: int64 4294967934
+: int64 4294967953
 : string
 | public
 : string
@@ -108716,7 +118939,7 @@
 |
 : null
 < row
-: int64 4294967933
+: int64 4294967952
 : string
 | public
 : string
@@ -108732,7 +118955,7 @@
 |
 : null
 < row
-: int64 4294967939
+: int64 4294967958
 : string
 | public
 : string
@@ -108748,7 +118971,7 @@
 |
 : null
 < row
-: int64 4294967937
+: int64 4294967956
 : string
 | public
 : string
@@ -108764,7 +118987,7 @@
 |
 : null
 < row
-: int64 4294967938
+: int64 4294967957
 : string
 | public
 : string
@@ -108780,7 +119003,7 @@
 |
 : null
 < row
-: int64 4294967940
+: int64 4294967959
 : string
 | public
 : string
@@ -108796,7 +119019,7 @@
 |
 : null
 < row
-: int64 4294967941
+: int64 4294967960
 : string
 | public
 : string
@@ -108812,7 +119035,7 @@
 |
 : null
 < row
-: int64 4294967942
+: int64 4294967961
 : string
 | public
 : string
@@ -108828,7 +119051,7 @@
 |
 : null
 < row
-: int64 4294967944
+: int64 4294967963
 : string
 | public
 : string
@@ -108844,7 +119067,7 @@
 |
 : null
 < row
-: int64 4294967943
+: int64 4294967962
 : string
 | public
 : string
@@ -108860,7 +119083,7 @@
 |
 : null
 < row
-: int64 4294968055
+: int64 4294968074
 : string
 | public
 : string
@@ -108876,7 +119099,7 @@
 |
 : null
 < row
-: int64 4294968054
+: int64 4294968073
 : string
 | public
 : string
@@ -108892,7 +119115,7 @@
 |
 : null
 < row
-: int64 4294968056
+: int64 4294968075
 : string
 | public
 : string
@@ -108908,7 +119131,7 @@
 |
 : null
 < row
-: int64 4294968057
+: int64 4294968076
 : string
 | public
 : string
@@ -108924,7 +119147,7 @@
 |
 : null
 < row
-: int64 4294968059
+: int64 4294968078
 : string
 | public
 : string
@@ -108940,7 +119163,7 @@
 |
 : null
 < row
-: int64 4294968058
+: int64 4294968077
 : string
 | public
 : string
@@ -108956,7 +119179,7 @@
 |
 : null
 < row
-: int64 4294967899
+: int64 4294967918
 : string
 | public
 : string
@@ -108972,7 +119195,7 @@
 |
 : null
 < row
-: int64 4294967897
+: int64 4294967916
 : string
 | public
 : string
@@ -108988,7 +119211,7 @@
 |
 : null
 < row
-: int64 4294967898
+: int64 4294967917
 : string
 | public
 : string
@@ -109004,7 +119227,7 @@
 |
 : null
 < row
-: int64 4294967900
+: int64 4294967919
 : string
 | public
 : string
@@ -109020,7 +119243,7 @@
 |
 : null
 < row
-: int64 4294967901
+: int64 4294967920
 : string
 | public
 : string
@@ -109036,7 +119259,7 @@
 |
 : null
 < row
-: int64 4294967902
+: int64 4294967921
 : string
 | public
 : string
@@ -109052,7 +119275,7 @@
 |
 : null
 < row
-: int64 4294967904
+: int64 4294967923
 : string
 | public
 : string
@@ -109068,7 +119291,7 @@
 |
 : null
 < row
-: int64 4294967903
+: int64 4294967922
 : string
 | public
 : string
@@ -109084,7 +119307,7 @@
 |
 : null
 < row
-: int64 4294967909
+: int64 4294967928
 : string
 | public
 : string
@@ -109100,7 +119323,7 @@
 |
 : null
 < row
-: int64 4294967907
+: int64 4294967926
 : string
 | public
 : string
@@ -109116,7 +119339,7 @@
 |
 : null
 < row
-: int64 4294967908
+: int64 4294967927
 : string
 | public
 : string
@@ -109132,7 +119355,7 @@
 |
 : null
 < row
-: int64 4294967910
+: int64 4294967929
 : string
 | public
 : string
@@ -109148,7 +119371,7 @@
 |
 : null
 < row
-: int64 4294967911
+: int64 4294967930
 : string
 | public
 : string
@@ -109164,7 +119387,7 @@
 |
 : null
 < row
-: int64 4294967912
+: int64 4294967931
 : string
 | public
 : string
@@ -109180,7 +119403,7 @@
 |
 : null
 < row
-: int64 4294967914
+: int64 4294967933
 : string
 | public
 : string
@@ -109196,7 +119419,7 @@
 |
 : null
 < row
-: int64 4294967913
+: int64 4294967932
 : string
 | public
 : string
@@ -109212,7 +119435,7 @@
 |
 : null
 < row
-: int64 4294967919
+: int64 4294967938
 : string
 | public
 : string
@@ -109228,7 +119451,7 @@
 |
 : null
 < row
-: int64 4294967917
+: int64 4294967936
 : string
 | public
 : string
@@ -109244,7 +119467,7 @@
 |
 : null
 < row
-: int64 4294967918
+: int64 4294967937
 : string
 | public
 : string
@@ -109260,7 +119483,7 @@
 |
 : null
 < row
-: int64 4294967920
+: int64 4294967939
 : string
 | public
 : string
@@ -109276,7 +119499,7 @@
 |
 : null
 < row
-: int64 4294967921
+: int64 4294967940
 : string
 | public
 : string
@@ -109292,7 +119515,7 @@
 |
 : null
 < row
-: int64 4294967922
+: int64 4294967941
 : string
 | public
 : string
@@ -109308,7 +119531,7 @@
 |
 : null
 < row
-: int64 4294967924
+: int64 4294967943
 : string
 | public
 : string
@@ -109324,7 +119547,7 @@
 |
 : null
 < row
-: int64 4294967923
+: int64 4294967942
 : string
 | public
 : string
@@ -109340,7 +119563,7 @@
 |
 : null
 < row
-: int64 4294967988
+: int64 4294968007
 : string
 | public
 : string
@@ -109356,7 +119579,7 @@
 |
 : null
 < row
-: int64 4294967986
+: int64 4294968005
 : string
 | public
 : string
@@ -109372,7 +119595,7 @@
 |
 : null
 < row
-: int64 4294967989
+: int64 4294968008
 : string
 | public
 : string
@@ -109388,7 +119611,7 @@
 |
 : null
 < row
-: int64 4294967987
+: int64 4294968006
 : string
 | public
 : string
@@ -109404,7 +119627,7 @@
 |
 : null
 < row
-: int64 4294967990
+: int64 4294968009
 : string
 | public
 : string
@@ -109420,7 +119643,7 @@
 |
 : null
 < row
-: int64 4294967991
+: int64 4294968010
 : string
 | public
 : string
@@ -109436,7 +119659,7 @@
 |
 : null
 < row
-: int64 4294967992
+: int64 4294968011
 : string
 | public
 : string
@@ -109452,7 +119675,7 @@
 |
 : null
 < row
-: int64 4294967994
+: int64 4294968013
 : string
 | public
 : string
@@ -109468,7 +119691,7 @@
 |
 : null
 < row
-: int64 4294967993
+: int64 4294968012
 : string
 | public
 : string
@@ -109484,7 +119707,7 @@
 |
 : null
 < row
-: int64 4294968074
+: int64 4294968093
 : string
 | public
 : string
@@ -109500,7 +119723,7 @@
 |
 : null
 < row
-: int64 4294968073
+: int64 4294968092
 : string
 | public
 : string
@@ -109516,7 +119739,7 @@
 |
 : null
 < row
-: int64 4294968075
+: int64 4294968094
 : string
 | public
 : string
@@ -109532,7 +119755,7 @@
 |
 : null
 < row
-: int64 4294968076
+: int64 4294968095
 : string
 | public
 : string
@@ -109548,7 +119771,7 @@
 |
 : null
 < row
-: int64 4294968077
+: int64 4294968096
 : string
 | public
 : string
@@ -109564,7 +119787,7 @@
 |
 : null
 < row
-: int64 4294968079
+: int64 4294968098
 : string
 | public
 : string
@@ -109580,7 +119803,7 @@
 |
 : null
 < row
-: int64 4294968078
+: int64 4294968097
 : string
 | public
 : string
@@ -109596,7 +119819,7 @@
 |
 : null
 < row
-: int64 4294968008
+: int64 4294968027
 : string
 | public
 : string
@@ -109612,7 +119835,7 @@
 |
 : null
 < row
-: int64 4294968007
+: int64 4294968026
 : string
 | public
 : string
@@ -109628,7 +119851,7 @@
 |
 : null
 < row
-: int64 4294968009
+: int64 4294968028
 : string
 | public
 : string
@@ -109644,7 +119867,7 @@
 |
 : null
 < row
-: int64 4294968010
+: int64 4294968029
 : string
 | public
 : string
@@ -109660,7 +119883,7 @@
 |
 : null
 < row
-: int64 4294968011
+: int64 4294968030
 : string
 | public
 : string
@@ -109676,7 +119899,7 @@
 |
 : null
 < row
-: int64 4294968013
+: int64 4294968032
 : string
 | public
 : string
@@ -109692,7 +119915,7 @@
 |
 : null
 < row
-: int64 4294968012
+: int64 4294968031
 : string
 | public
 : string
@@ -109708,7 +119931,7 @@
 |
 : null
 < row
-: int64 4294968037
+: int64 4294968056
 : string
 | public
 : string
@@ -109724,7 +119947,7 @@
 |
 : null
 < row
-: int64 4294968036
+: int64 4294968055
 : string
 | public
 : string
@@ -109740,7 +119963,7 @@
 |
 : null
 < row
-: int64 4294968038
+: int64 4294968057
 : string
 | public
 : string
@@ -109756,7 +119979,7 @@
 |
 : null
 < row
-: int64 4294968039
+: int64 4294968058
 : string
 | public
 : string
@@ -109772,7 +119995,7 @@
 |
 : null
 < row
-: int64 4294968041
+: int64 4294968060
 : string
 | public
 : string
@@ -109788,7 +120011,7 @@
 |
 : null
 < row
-: int64 4294968040
+: int64 4294968059
 : string
 | public
 : string
@@ -109804,7 +120027,7 @@
 |
 : null
 < row
-: int64 4294967887
+: int64 4294967906
 : string
 | public
 : string
@@ -109820,7 +120043,7 @@
 |
 : null
 < row
-: int64 4294967884
+: int64 4294967903
 : string
 | public
 : string
@@ -109836,7 +120059,7 @@
 |
 : null
 < row
-: int64 4294967885
+: int64 4294967904
 : string
 | public
 : string
@@ -109852,7 +120075,7 @@
 |
 : null
 < row
-: int64 4294967886
+: int64 4294967905
 : string
 | public
 : string
@@ -109868,7 +120091,7 @@
 |
 : null
 < row
-: int64 4294967891
+: int64 4294967910
 : string
 | public
 : string
@@ -109884,7 +120107,7 @@
 |
 : null
 < row
-: int64 4294967892
+: int64 4294967911
 : string
 | public
 : string
@@ -109900,7 +120123,7 @@
 |
 : null
 < row
-: int64 4294967894
+: int64 4294967913
 : string
 | public
 : string
@@ -109916,7 +120139,7 @@
 |
 : null
 < row
-: int64 4294967893
+: int64 4294967912
 : string
 | public
 : string
@@ -109932,7 +120155,7 @@
 |
 : null
 < row
-: int64 4294968018
+: int64 4294968037
 : string
 | public
 : string
@@ -109948,7 +120171,7 @@
 |
 : null
 < row
-: int64 4294968016
+: int64 4294968035
 : string
 | public
 : string
@@ -109964,7 +120187,7 @@
 |
 : null
 < row
-: int64 4294968020
+: int64 4294968039
 : string
 | public
 : string
@@ -109980,7 +120203,7 @@
 |
 : null
 < row
-: int64 4294968021
+: int64 4294968040
 : string
 | public
 : string
@@ -109996,7 +120219,7 @@
 |
 : null
 < row
-: int64 4294968023
+: int64 4294968042
 : string
 | public
 : string
@@ -110012,7 +120235,7 @@
 |
 : null
 < row
-: int64 4294968022
+: int64 4294968041
 : string
 | public
 : string
@@ -110028,7 +120251,7 @@
 |
 : null
 < row
-: int64 4294967965
+: int64 4294967984
 : string
 | public
 : string
@@ -110044,7 +120267,7 @@
 |
 : null
 < row
-: int64 4294967962
+: int64 4294967981
 : string
 | public
 : string
@@ -110060,7 +120283,7 @@
 |
 : null
 < row
-: int64 4294967963
+: int64 4294967982
 : string
 | public
 : string
@@ -110076,7 +120299,7 @@
 |
 : null
 < row
-: int64 4294967967
+: int64 4294967986
 : string
 | public
 : string
@@ -110092,7 +120315,7 @@
 |
 : null
 < row
-: int64 4294967968
+: int64 4294967987
 : string
 | public
 : string
@@ -110108,7 +120331,7 @@
 |
 : null
 < row
-: int64 4294967969
+: int64 4294967988
 : string
 | public
 : string
@@ -110124,7 +120347,7 @@
 |
 : null
 < row
-: int64 4294967971
+: int64 4294967990
 : string
 | public
 : string
@@ -110140,7 +120363,7 @@
 |
 : null
 < row
-: int64 4294967970
+: int64 4294967989
 : string
 | public
 : string
@@ -110156,7 +120379,7 @@
 |
 : null
 < row
-: int64 4294967966
+: int64 4294967985
 : string
 | public
 : string
@@ -110172,7 +120395,7 @@
 |
 : null
 < row
-: int64 4294967964
+: int64 4294967983
 : string
 | public
 : string
@@ -110188,7 +120411,7 @@
 |
 : null
 < row
-: int64 4294967951
+: int64 4294967970
 : string
 | public
 : string
@@ -110204,7 +120427,7 @@
 |
 : null
 < row
-: int64 4294967947
+: int64 4294967966
 : string
 | public
 : string
@@ -110220,7 +120443,7 @@
 |
 : null
 < row
-: int64 4294967948
+: int64 4294967967
 : string
 | public
 : string
@@ -110236,7 +120459,7 @@
 |
 : null
 < row
-: int64 4294967953
+: int64 4294967972
 : string
 | public
 : string
@@ -110252,7 +120475,7 @@
 |
 : null
 < row
-: int64 4294967954
+: int64 4294967973
 : string
 | public
 : string
@@ -110268,7 +120491,7 @@
 |
 : null
 < row
-: int64 4294967955
+: int64 4294967974
 : string
 | public
 : string
@@ -110284,7 +120507,7 @@
 |
 : null
 < row
-: int64 4294967957
+: int64 4294967976
 : string
 | public
 : string
@@ -110300,7 +120523,7 @@
 |
 : null
 < row
-: int64 4294967956
+: int64 4294967975
 : string
 | public
 : string
@@ -110316,7 +120539,7 @@
 |
 : null
 < row
-: int64 4294967952
+: int64 4294967971
 : string
 | public
 : string
@@ -110332,7 +120555,7 @@
 |
 : null
 < row
-: int64 4294967949
+: int64 4294967968
 : string
 | public
 : string
@@ -110348,7 +120571,7 @@
 |
 : null
 < row
-: int64 4294967950
+: int64 4294967969
 : string
 | public
 : string
@@ -110364,7 +120587,7 @@
 |
 : null
 < row
-: int64 4294968066
+: int64 4294968085
 : string
 | public
 : string
@@ -110380,7 +120603,7 @@
 |
 : null
 < row
-: int64 4294968064
+: int64 4294968083
 : string
 | public
 : string
@@ -110396,7 +120619,7 @@
 |
 : null
 < row
-: int64 4294968065
+: int64 4294968084
 : string
 | public
 : string
@@ -110412,7 +120635,7 @@
 |
 : null
 < row
-: int64 4294968067
+: int64 4294968086
 : string
 | public
 : string
@@ -110428,7 +120651,7 @@
 |
 : null
 < row
-: int64 4294968068
+: int64 4294968087
 : string
 | public
 : string
@@ -110444,7 +120667,7 @@
 |
 : null
 < row
-: int64 4294968070
+: int64 4294968089
 : string
 | public
 : string
@@ -110460,7 +120683,7 @@
 |
 : null
 < row
-: int64 4294968069
+: int64 4294968088
 : string
 | public
 : string
@@ -110476,7 +120699,7 @@
 |
 : null
 < row
-: int64 4294967889
+: int64 4294967908
 : string
 | public
 : string
@@ -110492,7 +120715,7 @@
 |
 : null
 < row
-: int64 4294967890
+: int64 4294967909
 : string
 | public
 : string
@@ -110508,7 +120731,7 @@
 |
 : null
 < row
-: int64 4294967852
+: int64 4294967871
 : string
 | public
 : string
@@ -110524,7 +120747,7 @@
 |
 : null
 < row
-: int64 4294967853
+: int64 4294967872
 : string
 | public
 : string
@@ -110540,7 +120763,7 @@
 |
 : null
 < row
-: int64 4294967855
+: int64 4294967874
 : string
 | public
 : string
@@ -110556,7 +120779,7 @@
 |
 : null
 < row
-: int64 4294967856
+: int64 4294967875
 : string
 | public
 : string
@@ -110572,7 +120795,7 @@
 |
 : null
 < row
-: int64 4294967846
+: int64 4294967865
 : string
 | public
 : string
@@ -110588,7 +120811,7 @@
 |
 : null
 < row
-: int64 4294967847
+: int64 4294967866
 : string
 | public
 : string
@@ -110604,7 +120827,7 @@
 |
 : null
 < row
-: int64 4294967849
+: int64 4294967868
 : string
 | public
 : string
@@ -110620,7 +120843,7 @@
 |
 : null
 < row
-: int64 4294967850
+: int64 4294967869
 : string
 | public
 : string
@@ -110636,7 +120859,7 @@
 |
 : null
 < row
-: int64 4294967858
+: int64 4294967877
 : string
 | public
 : string
@@ -110652,7 +120875,7 @@
 |
 : null
 < row
-: int64 4294967859
+: int64 4294967878
 : string
 | public
 : string
@@ -110668,7 +120891,7 @@
 |
 : null
 < row
-: int64 4294968255
+: int64 4294968274
 : string
 | public
 : string
@@ -110684,7 +120907,7 @@
 |
 : null
 < row
-: int64 4294968261
+: int64 4294968280
 : string
 | public
 : string
@@ -110700,7 +120923,7 @@
 |
 : null
 < row
-: int64 4294968256
+: int64 4294968275
 : string
 | public
 : string
@@ -110716,7 +120939,7 @@
 |
 : null
 < row
-: int64 4294968253
+: int64 4294968272
 : string
 | public
 : string
@@ -110732,7 +120955,7 @@
 |
 : null
 < row
-: int64 4294968270
+: int64 4294968289
 : string
 | public
 : string
@@ -110748,7 +120971,7 @@
 |
 : null
 < row
-: int64 4294968254
+: int64 4294968273
 : string
 | public
 : string
@@ -110764,7 +120987,7 @@
 |
 : null
 < row
-: int64 4294968257
+: int64 4294968276
 : string
 | public
 : string
@@ -110780,7 +121003,7 @@
 |
 : null
 < row
-: int64 4294968258
+: int64 4294968277
 : string
 | public
 : string
@@ -110796,7 +121019,7 @@
 |
 : null
 < row
-: int64 4294968260
+: int64 4294968279
 : string
 | public
 : string
@@ -110812,7 +121035,7 @@
 |
 : null
 < row
-: int64 4294968259
+: int64 4294968278
 : string
 | public
 : string
@@ -110828,7 +121051,7 @@
 |
 : null
 < row
-: int64 4294968266
+: int64 4294968285
 : string
 | public
 : string
@@ -110844,7 +121067,7 @@
 |
 : null
 < row
-: int64 4294968264
+: int64 4294968283
 : string
 | public
 : string
@@ -110860,7 +121083,7 @@
 |
 : null
 < row
-: int64 4294968265
+: int64 4294968284
 : string
 | public
 : string
@@ -110876,7 +121099,7 @@
 |
 : null
 < row
-: int64 4294968205
+: int64 4294968224
 : string
 | public
 : string
@@ -110892,7 +121115,7 @@
 |
 : null
 < row
-: int64 4294968208
+: int64 4294968227
 : string
 | public
 : string
@@ -110908,7 +121131,7 @@
 |
 : null
 < row
-: int64 4294968207
+: int64 4294968226
 : string
 | public
 : string
@@ -110924,7 +121147,7 @@
 |
 : null
 < row
-: int64 4294968222
+: int64 4294968241
 : string
 | public
 : string
@@ -110940,7 +121163,7 @@
 |
 : null
 < row
-: int64 4294968212
+: int64 4294968231
 : string
 | public
 : string
@@ -110956,7 +121179,7 @@
 |
 : null
 < row
-: int64 4294968214
+: int64 4294968233
 : string
 | public
 : string
@@ -110972,7 +121195,7 @@
 |
 : null
 < row
-: int64 4294968213
+: int64 4294968232
 : string
 | public
 : string
@@ -110988,7 +121211,7 @@
 |
 : null
 < row
-: int64 4294968240
+: int64 4294968259
 : string
 | public
 : string
@@ -111004,7 +121227,7 @@
 |
 : null
 < row
-: int64 4294968234
+: int64 4294968253
 : string
 | public
 : string
@@ -111020,7 +121243,7 @@
 |
 : null
 < row
-: int64 4294968237
+: int64 4294968256
 : string
 | public
 : string
@@ -111036,7 +121259,7 @@
 |
 : null
 < row
-: int64 4294968236
+: int64 4294968255
 : string
 | public
 : string
@@ -111052,7 +121275,7 @@
 |
 : null
 < row
-: int64 4294968249
+: int64 4294968268
 : string
 | public
 : string
@@ -111068,7 +121291,7 @@
 |
 : null
 < row
-: int64 4294968269
+: int64 4294968288
 : string
 | public
 : string
@@ -111084,7 +121307,7 @@
 |
 : null
 < row
-: int64 4294968180
+: int64 4294968199
 : string
 | public
 : string
@@ -111100,7 +121323,7 @@
 |
 : null
 < row
-: int64 4294968239
+: int64 4294968258
 : string
 | public
 : string
@@ -111116,7 +121339,7 @@
 |
 : null
 < row
-: int64 4294968238
+: int64 4294968257
 : string
 | public
 : string
@@ -111132,7 +121355,7 @@
 |
 : null
 < row
-: int64 4294968235
+: int64 4294968254
 : string
 | public
 : string
@@ -111148,7 +121371,7 @@
 |
 : null
 < row
-: int64 4294968181
+: int64 4294968200
 : string
 | public
 : string
@@ -111164,7 +121387,7 @@
 |
 : null
 < row
-: int64 4294968182
+: int64 4294968201
 : string
 | public
 : string
@@ -111180,7 +121403,7 @@
 |
 : null
 < row
-: int64 4294968183
+: int64 4294968202
 : string
 | public
 : string
@@ -111196,7 +121419,7 @@
 |
 : null
 < row
-: int64 4294968271
+: int64 4294968290
 : string
 | public
 : string
@@ -111212,7 +121435,7 @@
 |
 : null
 < row
-: int64 4294968223
+: int64 4294968242
 : string
 | public
 : string
@@ -111228,7 +121451,7 @@
 |
 : null
 < row
-: int64 4294968216
+: int64 4294968235
 : string
 | public
 : string
@@ -111244,7 +121467,7 @@
 |
 : null
 < row
-: int64 4294968218
+: int64 4294968237
 : string
 | public
 : string
@@ -111260,7 +121483,7 @@
 |
 : null
 < row
-: int64 4294968219
+: int64 4294968238
 : string
 | public
 : string
@@ -111276,7 +121499,7 @@
 |
 : null
 < row
-: int64 4294968221
+: int64 4294968240
 : string
 | public
 : string
@@ -111292,7 +121515,7 @@
 |
 : null
 < row
-: int64 4294968225
+: int64 4294968244
 : string
 | public
 : string
@@ -111308,7 +121531,7 @@
 |
 : null
 < row
-: int64 4294968184
+: int64 4294968203
 : string
 | public
 : string
@@ -111324,7 +121547,7 @@
 |
 : null
 < row
-: int64 4294967868
+: int64 4294967887
 : string
 | public
 : string
@@ -111340,7 +121563,7 @@
 |
 : null
 < row
-: int64 4294967870
+: int64 4294967889
 : string
 | public
 : string
@@ -111356,7 +121579,7 @@
 |
 : null
 < row
-: int64 4294967872
+: int64 4294967891
 : string
 | public
 : string
@@ -111372,7 +121595,7 @@
 |
 : null
 < row
-: int64 4294967874
+: int64 4294967893
 : string
 | public
 : string
@@ -111388,7 +121611,7 @@
 |
 : null
 < row
-: int64 4294968197
+: int64 4294968216
 : string
 | public
 : string
@@ -111404,7 +121627,7 @@
 |
 : null
 < row
-: int64 4294968190
+: int64 4294968209
 : string
 | public
 : string
@@ -111420,7 +121643,7 @@
 |
 : null
 < row
-: int64 4294967876
+: int64 4294967895
 : string
 | public
 : string
@@ -111436,7 +121659,7 @@
 |
 : null
 < row
-: int64 4294968232
+: int64 4294968251
 : string
 | public
 : string
@@ -111452,7 +121675,7 @@
 |
 : null
 < row
-: int64 4294968322
+: int64 4294968341
 : string
 | public
 : string
@@ -111468,7 +121691,7 @@
 |
 : null
 < row
-: int64 4294968323
+: int64 4294968342
 : string
 | public
 : string
@@ -111484,7 +121707,7 @@
 |
 : null
 < row
-: int64 4294968321
+: int64 4294968340
 : string
 | public
 : string
@@ -111500,7 +121723,7 @@
 |
 : null
 < row
-: int64 4294968318
+: int64 4294968337
 : string
 | public
 : string
@@ -111516,7 +121739,7 @@
 |
 : null
 < row
-: int64 4294968319
+: int64 4294968338
 : string
 | public
 : string
@@ -111532,7 +121755,7 @@
 |
 : null
 < row
-: int64 4294968153
+: int64 4294968172
 : string
 | public
 : string
@@ -111550,7 +121773,7 @@
 |
 : null
 < row
-: int64 4294968154
+: int64 4294968173
 : string
 | public
 : string
@@ -111568,7 +121791,7 @@
 |
 : null
 < row
-: int64 4294968155
+: int64 4294968174
 : string
 | public
 : string
@@ -111586,7 +121809,7 @@
 |
 : null
 < row
-: int64 4294968156
+: int64 4294968175
 : string
 | public
 : string
@@ -111604,7 +121827,7 @@
 |
 : null
 < row
-: int64 4294968157
+: int64 4294968176
 : string
 | public
 : string
@@ -111622,7 +121845,7 @@
 |
 : null
 < row
-: int64 4294968158
+: int64 4294968177
 : string
 | public
 : string
@@ -111640,7 +121863,7 @@
 |
 : null
 < row
-: int64 4294968159
+: int64 4294968178
 : string
 | public
 : string
@@ -111658,7 +121881,7 @@
 |
 : null
 < row
-: int64 4294968160
+: int64 4294968179
 : string
 | public
 : string
@@ -111676,7 +121899,7 @@
 |
 : null
 < row
-: int64 4294968161
+: int64 4294968180
 : string
 | public
 : string
@@ -111694,7 +121917,7 @@
 |
 : null
 < row
-: int64 4294968162
+: int64 4294968181
 : string
 | public
 : string
@@ -111712,7 +121935,7 @@
 |
 : null
 < row
-: int64 4294968164
+: int64 4294968183
 : string
 | public
 : string
@@ -111730,7 +121953,7 @@
 |
 : null
 < row
-: int64 4294968229
+: int64 4294968248
 : string
 | public
 : string
@@ -111746,7 +121969,7 @@
 |
 : null
 < row
-: int64 4294968189
+: int64 4294968208
 : string
 | public
 : string
@@ -111762,7 +121985,7 @@
 |
 : null
 < row
-: int64 4294968187
+: int64 4294968206
 : string
 | public
 : string
@@ -111778,7 +122001,7 @@
 |
 : null
 < row
-: int64 4294968165
+: int64 4294968184
 : string
 | public
 : string
@@ -111796,7 +122019,7 @@
 |
 : null
 < row
-: int64 4294968163
+: int64 4294968182
 : string
 | public
 : string
@@ -111814,7 +122037,7 @@
 |
 : null
 < row
-: int64 4294968230
+: int64 4294968249
 : string
 | public
 : string
@@ -111830,7 +122053,7 @@
 |
 : null
 < row
-: int64 4294968211
+: int64 4294968230
 : string
 | public
 : string
@@ -111846,7 +122069,7 @@
 |
 : null
 < row
-: int64 4294968129
+: int64 4294968148
 : string
 | public
 : string
@@ -111857,7 +122080,7 @@
 | texticlike
 : null
 < row
-: int64 4294968141
+: int64 4294968160
 : string
 | public
 : string
@@ -111868,7 +122091,7 @@
 | texticlike
 : null
 < row
-: int64 4294968130
+: int64 4294968149
 : string
 | public
 : string
@@ -111879,7 +122102,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968142
+: int64 4294968161
 : string
 | public
 : string
@@ -111890,7 +122113,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968131
+: int64 4294968150
 : string
 | public
 : string
@@ -111901,7 +122124,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968143
+: int64 4294968162
 : string
 | public
 : string
@@ -111912,7 +122135,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968132
+: int64 4294968151
 : string
 | public
 : string
@@ -111923,7 +122146,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968144
+: int64 4294968163
 : string
 | public
 : string
@@ -111934,7 +122157,7 @@
 | texticregexne
 : null
 < row
-: int64 4294967878
+: int64 4294967897
 : string
 | public
 : string
@@ -111950,7 +122173,7 @@
 |
 : null
 < row
-: int64 4294968166
+: int64 4294968185
 : string
 | public
 : string
@@ -111968,7 +122191,7 @@
 |
 : null
 < row
-: int64 4294967880
+: int64 4294967899
 : string
 | public
 : string
@@ -111984,7 +122207,7 @@
 |
 : null
 < row
-: int64 4294967882
+: int64 4294967901
 : string
 | public
 : string
@@ -112000,7 +122223,7 @@
 |
 : null
 < row
-: int64 4294968303
+: int64 4294968322
 : string
 | trgm
 : string
@@ -112016,7 +122239,7 @@
 |
 : null
 < row
-: int64 4294968302
+: int64 4294968321
 : string
 | trgm
 : string
@@ -112032,7 +122255,7 @@
 |
 : null
 < row
-: int64 4294968304
+: int64 4294968323
 : string
 | trgm
 : string
@@ -112048,7 +122271,7 @@
 |
 : null
 < row
-: int64 4294968307
+: int64 4294968326
 : string
 | trgm
 : string
@@ -112064,7 +122287,7 @@
 |
 : null
 < row
-: int64 4294968294
+: int64 4294968313
 : string
 | trgm
 : string
@@ -112080,7 +122303,7 @@
 |
 : null
 < row
-: int64 4294968292
+: int64 4294968311
 : string
 | trgm
 : string
@@ -112096,7 +122319,7 @@
 |
 : null
 < row
-: int64 4294968295
+: int64 4294968314
 : string
 | trgm
 : string
@@ -112112,7 +122335,7 @@
 |
 : null
 < row
-: int64 4294968293
+: int64 4294968312
 : string
 | trgm
 : string
@@ -112128,7 +122351,7 @@
 |
 : null
 < row
-: int64 4294968290
+: int64 4294968309
 : string
 | trgm
 : string
@@ -112144,7 +122367,7 @@
 |
 : null
 < row
-: int64 4294968317
+: int64 4294968336
 : string
 | trgm
 : string
@@ -112160,7 +122383,7 @@
 |
 : null
 < row
-: int64 4294968291
+: int64 4294968310
 : string
 | trgm
 : string
@@ -112176,7 +122399,7 @@
 |
 : null
 < row
-: int64 4294968296
+: int64 4294968315
 : string
 | trgm
 : string
@@ -112192,7 +122415,7 @@
 |
 : null
 < row
-: int64 4294968297
+: int64 4294968316
 : string
 | trgm
 : string
@@ -112208,7 +122431,7 @@
 |
 : null
 < row
-: int64 4294968299
+: int64 4294968318
 : string
 | trgm
 : string
@@ -112224,7 +122447,7 @@
 |
 : null
 < row
-: int64 4294968298
+: int64 4294968317
 : string
 | trgm
 : string
@@ -112240,7 +122463,7 @@
 |
 : null
 < row
-: int64 4294968272
+: int64 4294968291
 : string
 | trgm
 : string
@@ -112256,7 +122479,7 @@
 |
 : null
 < row
-: int64 4294968273
+: int64 4294968292
 : string
 | trgm
 : string
@@ -112272,7 +122495,7 @@
 |
 : null
 < row
-: int64 4294968274
+: int64 4294968293
 : string
 | trgm
 : string
@@ -112288,7 +122511,7 @@
 |
 : null
 < row
-: int64 4294968275
+: int64 4294968294
 : string
 | trgm
 : string
@@ -112304,7 +122527,7 @@
 |
 : null
 < row
-: int64 4294968283
+: int64 4294968302
 : string
 | trgm
 : string
@@ -112320,7 +122543,7 @@
 |
 : null
 < row
-: int64 4294968276
+: int64 4294968295
 : string
 | trgm
 : string
@@ -112336,7 +122559,7 @@
 |
 : null
 < row
-: int64 4294968308
+: int64 4294968327
 : string
 | trgm
 : string
@@ -112352,7 +122575,7 @@
 |
 : null
 < row
-: int64 4294968310
+: int64 4294968329
 : string
 | trgm
 : string
@@ -112368,7 +122591,7 @@
 |
 : null
 < row
-: int64 4294968314
+: int64 4294968333
 : string
 | trgm
 : string
@@ -112384,7 +122607,7 @@
 |
 : null
 < row
-: int64 4294968313
+: int64 4294968332
 : string
 | trgm
 : string
@@ -112400,7 +122623,7 @@
 |
 : null
 < row
-: int64 4294968309
+: int64 4294968328
 : string
 | trgm
 : string
@@ -112416,7 +122639,7 @@
 |
 : null
 < row
-: int64 4294968278
+: int64 4294968297
 : string
 | trgm
 : string
@@ -112432,7 +122655,7 @@
 |
 : null
 < row
-: int64 4294968280
+: int64 4294968299
 : string
 | trgm
 : string
@@ -112448,7 +122671,7 @@
 |
 : null
 < row
-: int64 4294968286
+: int64 4294968305
 : string
 | trgm
 : string
@@ -112464,7 +122687,7 @@
 |
 : null
 < row
-: int64 4294968285
+: int64 4294968304
 : string
 | trgm
 : string
@@ -112480,7 +122703,7 @@
 |
 : null
 < row
-: int64 4294968279
+: int64 4294968298
 : string
 | trgm
 : string
@@ -112514,36 +122737,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968371
-: int64 4294968342
+: int64 4294968399
+: int64 4294968367
 : int64 1
 < row
-: int64 4294968372
-: int64 4294968338
+: int64 4294968400
+: int64 4294968360
 : int64 31
 < row
-: int64 4294968373
-: int64 4294968345
+: int64 4294968401
+: int64 4294968372
 : int64 1
 < row
-: int64 4294968374
-: int64 4294968348
-: int64 2
-< row
+: int64 4294968402
 : int64 4294968375
-: int64 4294968349
-: int64 1
-< row
-: int64 4294968376
-: int64 4294968338
 : int64 2
 < row
-: int64 4294968377
-: int64 4294968338
+: int64 4294968403
+: int64 4294968376
 : int64 1
 < row
-: int64 4294968378
-: int64 4294968347
+: int64 4294968404
+: int64 4294968360
+: int64 2
+< row
+: int64 4294968405
+: int64 4294968360
+: int64 1
+< row
+: int64 4294968406
+: int64 4294968374
 : int64 1
 > query
 |
@@ -112583,7 +122806,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968379
+: int64 4294968407
 : string
 | app
 : string
@@ -112601,7 +122824,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294968376
+: int64 4294968404
 : string
 | app
 : string
@@ -112618,7 +122841,7 @@
 : null
 : bool false
 < row
-: int64 4294968377
+: int64 4294968405
 : string
 | app
 : string
@@ -112635,7 +122858,7 @@
 : null
 : bool false
 < row
-: int64 4294968371
+: int64 4294968399
 : string
 | app
 : string
@@ -112652,7 +122875,7 @@
 : null
 : bool false
 < row
-: int64 4294968372
+: int64 4294968400
 : string
 | app
 : string
@@ -112669,7 +122892,24 @@
 : null
 : bool false
 < row
-: int64 4294968373
+: int64 4294968408
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294968401
 : string
 | app
 : string
@@ -112686,7 +122926,7 @@
 : null
 : bool false
 < row
-: int64 4294968378
+: int64 4294968406
 : string
 | app
 : string
@@ -112703,7 +122943,7 @@
 : null
 : bool false
 < row
-: int64 4294968380
+: int64 4294968409
 : string
 | audit
 : string
@@ -112720,7 +122960,7 @@
 : null
 : bool false
 < row
-: int64 4294968374
+: int64 4294968402
 : string
 | audit
 : string
@@ -112737,7 +122977,7 @@
 : null
 : bool false
 < row
-: int64 4294968375
+: int64 4294968403
 : string
 | public
 : string
@@ -112834,7 +123074,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968381
+: int64 4294968410
 : string
 | app
 : string
@@ -112844,7 +123084,7 @@
 : string
 | how it feels
 < row
-: int64 4294968381
+: int64 4294968410
 : string
 | app
 : string
@@ -112854,7 +123094,7 @@
 : string
 | how it feels
 < row
-: int64 4294968381
+: int64 4294968410
 : string
 | app
 : string
@@ -112864,7 +123104,7 @@
 : string
 | how it feels
 < row
-: int64 4294968382
+: int64 4294968411
 : string
 | public
 : string
@@ -112916,8 +123156,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294968383
-: int64 4294968384
+: int64 4294968412
+: int64 4294968413
 : string
 | app
 : string
@@ -112933,8 +123173,8 @@
 : string
 | street line
 < row
-: int64 4294968383
-: int64 4294968384
+: int64 4294968412
+: int64 4294968413
 : string
 | app
 : string
@@ -112948,8 +123188,8 @@
 : null
 : null
 < row
-: int64 4294968383
-: int64 4294968384
+: int64 4294968412
+: int64 4294968413
 : string
 | app
 : string
@@ -112963,8 +123203,8 @@
 : null
 : null
 < row
-: int64 4294968385
-: int64 4294968386
+: int64 4294968414
+: int64 4294968415
 : string
 | app
 : string
@@ -112977,8 +123217,8 @@
 : null
 : null
 < row
-: int64 4294968385
-: int64 4294968386
+: int64 4294968414
+: int64 4294968415
 : string
 | app
 : string
@@ -112991,8 +123231,22 @@
 : null
 : null
 < row
-: int64 4294968387
-: int64 4294968388
+: int64 4294968416
+: int64 4294968417
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294968418
+: int64 4294968419
 : string
 | app
 : string
@@ -113035,7 +123289,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968389
+: int64 4294968420
 : string
 | app
 : string
@@ -113089,7 +123343,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968390
+: int64 4294968421
 : string
 | app
 : string
@@ -113103,6 +123357,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294968422
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968423
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294968424
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968425
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968426
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294968427
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294968428
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -113128,7 +123596,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294968391
+: int64 4294968429
 : string
 | corpus_ddl
 : string
@@ -113144,7 +123612,7 @@
 : string
 | logs DDL
 < row
-: int64 4294968392
+: int64 4294968430
 : string
 | corpus_drop
 : string
@@ -113235,6 +123703,11 @@
 | CREATE TYPE app.empty_type AS ();
 | CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 | CREATE DOMAIN app.email AS citext CHECK (VALUE ~ '@');
+| CREATE DOMAIN app.code AS varchar(10) COLLATE "C" DEFAULT 'x' CHECK (VALUE <> '');
+| ALTER DOMAIN app.code ADD CONSTRAINT code_short CHECK (length(VALUE) < 8) NOT VALID;
+| COMMENT ON DOMAIN app.code IS 'short code';
+| COMMENT ON CONSTRAINT code_short ON DOMAIN app.code IS 'not yet checked';
+| CREATE DOMAIN app.small_positive AS app.positive_int CHECK (VALUE < 100);
 | CREATE TYPE app.float_range AS RANGE (subtype = float8);
 | CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 |
@@ -113367,6 +123840,29 @@
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
 | CREATE TABLE app.dog (breed text) INHERITS (app.animal);
+| CREATE TABLE app.pet (owner text NOT NULL DEFAULT 'nobody', code app.code);
+| CREATE TABLE app.cub (age app.small_positive, owner text) INHERITS (app.dog, app.pet);
+| ALTER TABLE app.cub ALTER COLUMN breed SET DEFAULT 'mixed';
+| ALTER TABLE app.cub ALTER COLUMN breed SET NOT NULL;
+| ALTER TABLE ONLY app.cub ALTER COLUMN owner DROP DEFAULT;
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK (name <> '') NOT VALID;
+| COMMENT ON CONSTRAINT animal_named ON app.animal IS 'named';
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+| CREATE DOMAIN app.dog_row AS app.dog;
+| CREATE TABLE app.adopted (d app.dog_row);
+| CREATE TYPE app.adoption AS (pet app.dog_row);
+| CREATE TABLE app.gen_parent (x int, y int GENERATED ALWAYS AS (x * 2) STORED);
+| CREATE TABLE app.gen_child () INHERITS (app.gen_parent);
+| ALTER TABLE ONLY app.gen_child ALTER COLUMN y SET NOT NULL;
+|
+| -- A domain whose default and check name a sequence and a function.
+| CREATE FUNCTION app.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+| CREATE SEQUENCE app.raffle_seq INCREMENT BY 2;
+| CREATE DOMAIN app.raffle AS bigint DEFAULT nextval('app.raffle_seq') CONSTRAINT raffle_even CHECK (app.is_even(VALUE));
+| COMMENT ON CONSTRAINT raffle_even ON DOMAIN app.raffle IS 'even';
+| CREATE TABLE app.raffled (t app.raffle);
+| CREATE DOMAIN app."Mixed Domain" AS text;
+| CREATE TABLE app.mixed_typed (v app."Mixed Domain", m app.mood);
 |
 | -- Partitions: range with a list subpartition, hash, list with a default,
 | -- indexes on the parent that each partition inherits.
@@ -113444,6 +123940,7 @@
 | CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
 | CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
 |     SERVER loopback OPTIONS (schema_name 'public', table_name 'orders');
+| CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
 | -- column after a dropped one, a view of a relation it reads no column of, a
@@ -114609,18 +125106,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -114632,24 +125121,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -114673,11 +125163,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -114708,6 +125199,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -114738,6 +125230,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -114768,6 +125261,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -114798,6 +125292,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -114828,6 +125323,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -114858,6 +125354,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -114888,6 +125416,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -114918,6 +125447,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -114948,6 +125478,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -114978,6 +125509,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115008,6 +125540,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115038,6 +125571,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115068,6 +125602,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115098,6 +125633,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115128,6 +125664,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115158,6 +125695,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -115189,6 +125914,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115220,6 +125946,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115243,14 +125970,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115283,6 +126011,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115315,6 +126044,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115346,6 +126076,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115376,6 +126107,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115407,6 +126139,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115437,6 +126170,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115467,6 +126201,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115498,6 +126233,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115524,11 +126260,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115559,6 +126296,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115589,6 +126327,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115619,6 +126358,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115650,6 +126390,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115677,11 +126418,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115713,6 +126455,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115743,6 +126486,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115774,6 +126518,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115800,11 +126545,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115830,11 +126576,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115865,6 +126612,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115895,6 +126643,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115925,6 +126674,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115955,6 +126705,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -115985,6 +126736,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116015,6 +126767,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116046,6 +126799,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116077,6 +126831,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116108,6 +126863,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116139,6 +126895,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116169,6 +126926,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116200,6 +126958,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116230,6 +126989,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116260,6 +127020,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116291,6 +127052,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116321,6 +127083,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -116351,6 +127114,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -116381,6 +127145,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -116411,6 +127302,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116443,6 +127335,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116468,11 +127361,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116503,6 +127397,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116533,6 +127428,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116563,6 +127459,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116593,6 +127490,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116623,6 +127521,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116653,6 +127552,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116683,6 +127583,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116713,6 +127614,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116743,6 +127645,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116773,6 +127676,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116803,6 +127707,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116833,6 +127738,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116863,6 +127769,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116893,6 +127800,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116923,6 +127831,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116953,6 +127862,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -116983,6 +127893,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117013,6 +127924,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117043,6 +127955,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117073,6 +127986,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -117103,6 +128079,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117133,6 +128110,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117163,6 +128141,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117193,6 +128172,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117223,6 +128203,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117253,6 +128234,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117283,6 +128265,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117313,6 +128296,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117343,6 +128327,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117368,12 +128353,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117405,6 +128391,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117435,6 +128422,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117465,6 +128453,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117490,11 +128479,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117525,6 +128515,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -117555,6 +128640,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117585,6 +128671,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117615,6 +128702,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117645,6 +128733,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117676,6 +128765,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117706,6 +128796,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117736,6 +128827,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117766,6 +128858,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117796,6 +128889,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117826,6 +128920,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117856,6 +128951,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117886,6 +128982,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117917,6 +129014,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117943,11 +129041,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -117978,6 +129077,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -118009,6 +129109,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -118039,6 +129140,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -118069,6 +129171,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -118099,6 +129295,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -118124,11 +129321,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -118159,6 +129357,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -118190,6 +129389,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -118220,6 +129420,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -118251,6 +129452,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -118281,6 +129483,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -118311,6 +129514,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -119193,7 +130397,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -119207,6 +130412,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -119217,6 +130423,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -119227,6 +130446,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -119237,6 +130479,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -119248,6 +130491,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -119258,6 +130502,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -119269,6 +130525,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -119279,6 +130536,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -119289,6 +130547,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -119299,6 +130558,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -119310,6 +130570,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -119320,6 +130581,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -119452,6 +130736,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores
@@ -119474,10 +130767,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294967795
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967795
+: int64 4294967796
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -119561,6 +130862,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -119594,7 +130949,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967796
+: int64 4294967797
 : string
 | Mixed Case
 : string
@@ -119611,7 +130966,7 @@
 : string
 | []
 < row
-: int64 4294967797
+: int64 4294967798
 : string
 | app
 : string
@@ -119628,7 +130983,24 @@
 : string
 | []
 < row
-: int64 4294967798
+: int64 4294967799
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967800
 : string
 | app
 : string
@@ -119645,7 +131017,7 @@
 : string
 | []
 < row
-: int64 4294967799
+: int64 4294967801
 : string
 | app
 : string
@@ -119662,7 +131034,7 @@
 : string
 | []
 < row
-: int64 4294967800
+: int64 4294967802
 : string
 | app
 : string
@@ -119679,7 +131051,7 @@
 : string
 | []
 < row
-: int64 4294967801
+: int64 4294967803
 : string
 | app
 : string
@@ -119696,7 +131068,24 @@
 : string
 | []
 < row
-: int64 4294967802
+: int64 4294967804
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967805
 : string
 | app
 : string
@@ -119714,7 +131103,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967803
+: int64 4294967806
 : string
 | app
 : string
@@ -119731,62 +131120,11 @@
 : string
 | []
 < row
-: int64 4294967804
-: string
-| app
-: string
-| measurement
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967805
-: string
-| app
-: string
-| multi_bound
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967806
-: string
-| app
-: string
-| orders
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967807
 : string
 | app
 : string
-| ref_source
+| gen_child
 : int64 0
 : int64 0
 : int64 0
@@ -119803,6 +131141,142 @@
 : string
 | app
 : string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967809
+: string
+| app
+: string
+| measurement
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967810
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967811
+: string
+| app
+: string
+| multi_bound
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967812
+: string
+| app
+: string
+| orders
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967813
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967814
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967815
+: string
+| app
+: string
+| ref_source
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967816
+: string
+| app
+: string
 | ref_target
 : int64 0
 : int64 8192
@@ -119816,7 +131290,7 @@
 : string
 | []
 < row
-: int64 4294967809
+: int64 4294967817
 : string
 | app
 : string
@@ -119833,7 +131307,7 @@
 : string
 | []
 < row
-: int64 4294967810
+: int64 4294967818
 : string
 | app
 : string
@@ -119850,7 +131324,7 @@
 : string
 | []
 < row
-: int64 4294967811
+: int64 4294967819
 : string
 | app
 : string
@@ -119867,7 +131341,7 @@
 : string
 | []
 < row
-: int64 4294967812
+: int64 4294967820
 : string
 | audit
 : string
@@ -119884,7 +131358,7 @@
 : string
 | []
 < row
-: int64 4294967813
+: int64 4294967821
 : string
 | public
 : string
@@ -119901,7 +131375,7 @@
 : string
 | []
 < row
-: int64 4294967814
+: int64 4294967822
 : string
 | public
 : string
@@ -120176,7 +131650,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967815
+: int64 4294967823
 : string
 | app
 : string
@@ -120189,7 +131663,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967816
+: int64 4294967824
 : string
 | app
 : string
@@ -120205,7 +131679,7 @@
 | happy ones
 : null
 < row
-: int64 4294967817
+: int64 4294967825
 : string
 | app
 : string
@@ -120219,7 +131693,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967818
+: int64 4294967826
 : string
 | app
 : string
@@ -120230,7 +131704,7 @@
 : null
 : null
 < row
-: int64 4294967819
+: int64 4294967827
 : string
 | app
 : string
@@ -120241,7 +131715,7 @@
 : null
 : null
 < row
-: int64 4294967820
+: int64 4294967828
 : string
 | public
 : string
@@ -120512,7 +131986,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967821
+: int64 4294967829
 : string
 | app
 : string
@@ -121048,40 +132522,40 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967822
+: int64 4294967830
 : int64 0
 < row
-: int64 4294967822
+: int64 4294967830
 : int64 0
 < row
-: int64 4294967823
+: int64 4294967831
 : int64 0
 < row
-: int64 4294967823
+: int64 4294967831
 : int64 0
 < row
-: int64 4294967824
+: int64 4294967832
 : int64 0
 < row
-: int64 4294967824
+: int64 4294967832
 : int64 0
 < row
-: int64 4294967825
+: int64 4294967833
 : int64 0
 < row
-: int64 4294967825
+: int64 4294967833
 : int64 0
 < row
-: int64 4294967825
+: int64 4294967833
 : int64 0
 < row
-: int64 4294967826
+: int64 4294967834
 : int64 0
 < row
-: int64 4294967826
+: int64 4294967834
 : int64 0
 < row
-: int64 4294967826
+: int64 4294967834
 : int64 0
 < row
 : int64 4294967760
@@ -121132,7 +132606,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967827
+: int64 4294967835
 : string
 | app
 : string
@@ -121149,7 +132623,7 @@
 : string
 | adds integers
 < row
-: int64 4294967828
+: int64 4294967836
 : string
 | app
 : string
@@ -121165,7 +132639,7 @@
 |
 : null
 < row
-: int64 4294967829
+: int64 4294967837
 : string
 | app
 : string
@@ -121181,7 +132655,23 @@
 |
 : null
 < row
-: int64 4294967830
+: int64 4294967838
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294967839
 : string
 | app
 : string
@@ -121198,7 +132688,7 @@
 |
 : null
 < row
-: int64 4294967831
+: int64 4294967840
 : string
 | app
 : string
@@ -121217,7 +132707,7 @@
 |
 : null
 < row
-: int64 4294967832
+: int64 4294967841
 : string
 | app
 : string
@@ -121235,7 +132725,7 @@
 |
 : null
 < row
-: int64 4294967833
+: int64 4294967842
 : string
 | app
 : string
@@ -121255,7 +132745,7 @@
 |
 : null
 < row
-: int64 4294967834
+: int64 4294967843
 : string
 | audit
 : string
@@ -126509,36 +137999,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967835
-: int64 4294967802
+: int64 4294967844
+: int64 4294967805
 : int64 31
 < row
-: int64 4294967836
-: int64 4294967802
+: int64 4294967845
+: int64 4294967805
 : int64 1
 < row
-: int64 4294967837
-: int64 4294967802
+: int64 4294967846
+: int64 4294967805
 : int64 2
 < row
-: int64 4294967838
-: int64 4294967806
-: int64 1
-< row
-: int64 4294967839
-: int64 4294967813
-: int64 1
-< row
-: int64 4294967840
+: int64 4294967847
 : int64 4294967812
+: int64 1
+< row
+: int64 4294967848
+: int64 4294967821
+: int64 1
+< row
+: int64 4294967849
+: int64 4294967820
 : int64 2
 < row
-: int64 4294967841
-: int64 4294967809
+: int64 4294967850
+: int64 4294967817
 : int64 2
 < row
-: int64 4294967842
-: int64 4294967811
+: int64 4294967851
+: int64 4294967819
 : int64 1
 > query
 |
@@ -126578,7 +138068,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967843
+: int64 4294967852
 : string
 | app
 : string
@@ -126596,7 +138086,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967837
+: int64 4294967846
 : string
 | app
 : string
@@ -126613,7 +138103,7 @@
 : null
 : bool false
 < row
-: int64 4294967836
+: int64 4294967845
 : string
 | app
 : string
@@ -126630,7 +138120,7 @@
 : null
 : bool false
 < row
-: int64 4294967838
+: int64 4294967847
 : string
 | app
 : string
@@ -126647,7 +138137,7 @@
 : null
 : bool false
 < row
-: int64 4294967835
+: int64 4294967844
 : string
 | app
 : string
@@ -126664,7 +138154,24 @@
 : null
 : bool false
 < row
-: int64 4294967841
+: int64 4294967853
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967850
 : string
 | app
 : string
@@ -126681,7 +138188,7 @@
 : null
 : bool false
 < row
-: int64 4294967842
+: int64 4294967851
 : string
 | app
 : string
@@ -126698,7 +138205,7 @@
 : null
 : bool false
 < row
-: int64 4294967844
+: int64 4294967854
 : string
 | audit
 : string
@@ -126715,7 +138222,7 @@
 : null
 : bool false
 < row
-: int64 4294967840
+: int64 4294967849
 : string
 | audit
 : string
@@ -126732,7 +138239,7 @@
 : null
 : bool true
 < row
-: int64 4294967839
+: int64 4294967848
 : string
 | public
 : string
@@ -126829,7 +138336,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967845
+: int64 4294967855
 : string
 | app
 : string
@@ -126839,7 +138346,7 @@
 : string
 | how it feels
 < row
-: int64 4294967845
+: int64 4294967855
 : string
 | app
 : string
@@ -126849,7 +138356,7 @@
 : string
 | how it feels
 < row
-: int64 4294967845
+: int64 4294967855
 : string
 | app
 : string
@@ -126859,7 +138366,7 @@
 : string
 | how it feels
 < row
-: int64 4294967846
+: int64 4294967856
 : string
 | public
 : string
@@ -126911,8 +138418,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967847
-: int64 4294967848
+: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -126928,8 +138435,8 @@
 : string
 | street line
 < row
-: int64 4294967847
-: int64 4294967848
+: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -126943,8 +138450,8 @@
 : null
 : null
 < row
-: int64 4294967847
-: int64 4294967848
+: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -126958,8 +138465,8 @@
 : null
 : null
 < row
-: int64 4294967849
-: int64 4294967850
+: int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -126972,8 +138479,8 @@
 : null
 : null
 < row
-: int64 4294967849
-: int64 4294967850
+: int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -126986,8 +138493,22 @@
 : null
 : null
 < row
-: int64 4294967851
-: int64 4294967852
+: int64 4294967861
+: int64 4294967862
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294967863
+: int64 4294967864
 : string
 | app
 : string
@@ -127030,7 +138551,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967853
+: int64 4294967865
 : string
 | app
 : string
@@ -127082,7 +138603,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967854
+: int64 4294967866
 : string
 | app
 : string
@@ -127096,6 +138617,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294967867
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967868
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294967869
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967870
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967871
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294967872
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294967873
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -127121,7 +138856,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967855
+: int64 4294967874
 : string
 | corpus_ddl
 : string
@@ -127137,7 +138872,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967856
+: int64 4294967875
 : string
 | corpus_drop
 : string
@@ -127289,6 +139024,22 @@
 |     multirange_type_name = app.float_multirange
 | );
 |
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+|
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE pg_catalog."C" DEFAULT 'x'::character varying
+|     CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+|
+| CREATE DOMAIN "app"."email" AS public.citext
+|     CONSTRAINT "email_check" CHECK (VALUE OPERATOR(public.~) '@'::public.citext);
+|
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL
+|     CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+|
+| CREATE DOMAIN "app"."raffle" AS bigint;
+|
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int
+|     CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+|
 | CREATE SEQUENCE "app"."counter"
 |     AS integer
 | 	START WITH 10
@@ -127313,6 +139064,15 @@
 |     AS bigint
 | 	START WITH 1
 | 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "app"."raffle_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 2
 | 	MINVALUE 1
 | 	MAXVALUE 9223372036854775807
 | 	CACHE 1
@@ -127455,7 +139215,7 @@
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
 |     "alt_id" integer NOT NULL,
-|     "email" public.citext NOT NULL,
+|     "email" app.email NOT NULL,
 |     "name" text COLLATE "C" DEFAULT 'anon'::text NOT NULL,
 |     "nick" text COLLATE "app"."ci",
 |     "mood" app.mood DEFAULT 'happy'::app.mood,
@@ -127545,14 +139305,19 @@
 | AS $function$SELECT count(*) FROM app.customer$function$
 | ;
 |
-| CREATE TABLE "app"."dog" (
-|     "name" text,
-|     "legs" integer,
-|     "breed" text,
-|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0)
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
 | );
 |
-| ALTER TABLE "app"."dog" OWNER TO "postgres";
+| ALTER TABLE "app"."gen_parent" OWNER TO "postgres";
+|
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+| ;
 |
 | CREATE OR REPLACE FUNCTION app.items_named(p text)
 |  RETURNS SETOF text
@@ -127654,6 +139419,13 @@
 |
 | ALTER INDEX "app"."measurement_key" ATTACH PARTITION "app"."measurement_2026_city_id_logdate_region_idx";
 |
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+|
+| ALTER TABLE "app"."mixed_typed" OWNER TO "postgres";
+|
 | CREATE TABLE "app"."multi_bound" (
 |     "a" integer NOT NULL,
 |     "b" integer NOT NULL
@@ -127699,6 +139471,19 @@
 | ALTER TABLE "app"."orders" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "app"."orders" ADD CONSTRAINT "orders_pkey" PRIMARY KEY (id, placed_on);
+|
+| CREATE TABLE "app"."pet" (
+|     "owner" text DEFAULT 'nobody'::text NOT NULL,
+|     "code" app.code
+| );
+|
+| ALTER TABLE "app"."pet" OWNER TO "postgres";
+|
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+|
+| ALTER TABLE "app"."raffled" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."ref_source" (
 |     "x" integer,
@@ -127820,10 +139605,24 @@
 |
 | ALTER TABLE "public"."z_source" OWNER TO "postgres";
 |
+| CREATE FOREIGN TABLE "audit"."remote_animal" (
+|     "name" text,
+|     "legs" integer,
+|     "tag" text,
+|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0),
+|     CONSTRAINT "animal_named" CHECK (name <> ''::text)
+| ) SERVER "loopback";
+|
 | CREATE FOREIGN TABLE "audit"."remote_orders" (
 |     "id" integer NOT NULL,
 |     "note" character varying(30)
 | ) SERVER "loopback" OPTIONS (schema_name 'public', table_name 'orders');
+|
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+|
+| ALTER TABLE "app"."dog" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."customer_names" AS 
 |  SELECT customer.id,
@@ -127834,6 +139633,13 @@
 | CREATE VIEW "app"."owner's view" AS 
 |  SELECT customer.id
 |    FROM app.customer;
+|
+| CREATE TABLE "app"."gen_child" (
+| ) INHERITS ("app"."gen_parent");
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
+|
+| ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."happy_customer" AS 
 |  SELECT c.id,
@@ -127871,9 +139677,50 @@
 |  SELECT count(*) AS n
 |    FROM public.z_source;
 |
+| CREATE TABLE "app"."cub" (
+|     "owner" text DEFAULT NULL NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
+|
+| ALTER TABLE "app"."cub" OWNER TO "postgres";
+|
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+|
 | CREATE VIEW "app"."view_on_view" AS 
 |  SELECT happy_customer.name
 |    FROM app.happy_customer;
+|
+| CREATE TYPE "app"."adoption" AS (
+|     "pet" app.dog_row
+| );
+|
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+|
+| ALTER TABLE "app"."adopted" OWNER TO "postgres";
+|
+| ALTER TABLE "app"."animal" ADD CONSTRAINT "animal_named" CHECK (name <> ''::text) NOT VALID;
+|
+| ALTER TABLE "app"."dog" VALIDATE CONSTRAINT "animal_named";
+|
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+|
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+|
+| COMMENT ON DOMAIN "app"."code" IS 'short code';
+|
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+|
+| ALTER DOMAIN "app"."raffle" SET DEFAULT nextval('app.raffle_seq'::regclass);
+|
+| ALTER DOMAIN "app"."raffle" ADD CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+|
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
 |
 | CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch();
 |
@@ -128026,44 +139873,6 @@
 < row
 : int64 13663
 < row
-: int64 4294967857
-< row
-: int64 4294967858
-< row
-: int64 4294967859
-< row
-: int64 4294967860
-< row
-: int64 4294967861
-< row
-: int64 4294967862
-< row
-: int64 4294967863
-< row
-: int64 4294967864
-< row
-: int64 4294967865
-< row
-: int64 4294967866
-< row
-: int64 4294967867
-< row
-: int64 4294967868
-< row
-: int64 4294967869
-< row
-: int64 4294967870
-< row
-: int64 4294967871
-< row
-: int64 4294967872
-< row
-: int64 4294967873
-< row
-: int64 4294967874
-< row
-: int64 4294967875
-< row
 : int64 4294967876
 < row
 : int64 4294967877
@@ -129007,6 +140816,44 @@
 : int64 4294968346
 < row
 : int64 4294968347
+< row
+: int64 4294968348
+< row
+: int64 4294968349
+< row
+: int64 4294968350
+< row
+: int64 4294968351
+< row
+: int64 4294968352
+< row
+: int64 4294968353
+< row
+: int64 4294968354
+< row
+: int64 4294968355
+< row
+: int64 4294968356
+< row
+: int64 4294968357
+< row
+: int64 4294968358
+< row
+: int64 4294968359
+< row
+: int64 4294968360
+< row
+: int64 4294968361
+< row
+: int64 4294968362
+< row
+: int64 4294968363
+< row
+: int64 4294968364
+< row
+: int64 4294968365
+< row
+: int64 4294968366
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -129023,14 +140870,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968348
+: int64 4294968367
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294968349
+: int64 4294968368
 : string
 | app
 : string
@@ -129038,7 +140885,7 @@
 : string
 | the application
 < row
-: int64 4294968350
+: int64 4294968369
 : string
 | audit
 : string
@@ -129053,7 +140900,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968351
+: int64 4294968370
 : string
 | trgm
 : string
@@ -129066,18 +140913,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -129089,24 +140928,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -129130,11 +140970,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -129165,6 +141006,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -129195,6 +141037,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129225,6 +141068,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129255,6 +141099,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129285,6 +141130,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129315,6 +141161,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -129345,6 +141223,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129375,6 +141254,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129405,6 +141285,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129435,6 +141316,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129465,6 +141347,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129495,6 +141378,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129525,6 +141409,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129555,6 +141440,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129585,6 +141471,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129615,6 +141502,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -129646,6 +141721,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129677,6 +141753,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129700,14 +141777,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129740,6 +141818,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129772,6 +141851,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129803,6 +141883,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129833,6 +141914,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129864,6 +141946,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129894,6 +141977,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129924,6 +142008,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129955,6 +142040,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -129981,11 +142067,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130016,6 +142103,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130046,6 +142134,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130076,6 +142165,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130107,6 +142197,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130134,11 +142225,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130170,6 +142262,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130200,6 +142293,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130231,6 +142325,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130257,11 +142352,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130287,11 +142383,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130322,6 +142419,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130352,6 +142450,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130382,6 +142481,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130412,6 +142512,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130442,6 +142543,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130472,6 +142574,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130503,6 +142606,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130534,6 +142638,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130565,6 +142670,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130596,6 +142702,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130626,6 +142733,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130657,6 +142765,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130687,6 +142796,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130717,6 +142827,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130748,6 +142859,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130778,6 +142890,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -130808,6 +142921,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -130838,6 +142952,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -130868,6 +143109,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130900,6 +143142,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130925,11 +143168,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130960,6 +143204,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -130990,6 +143235,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131020,6 +143266,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131050,6 +143297,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131080,6 +143328,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131110,6 +143359,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131140,6 +143390,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131170,6 +143421,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131200,6 +143452,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131230,6 +143483,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131260,6 +143514,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131290,6 +143545,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131320,6 +143576,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131350,6 +143607,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131380,6 +143638,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131410,6 +143669,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131440,6 +143700,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131470,6 +143731,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131500,6 +143762,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131530,6 +143793,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -131560,6 +143886,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131590,6 +143917,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131620,6 +143948,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131650,6 +143979,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131680,6 +144010,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131710,6 +144041,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131740,6 +144072,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131770,6 +144103,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131800,6 +144134,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131825,12 +144160,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131862,6 +144198,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131892,6 +144229,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131922,6 +144260,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131947,11 +144286,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -131982,6 +144322,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -132012,6 +144447,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132042,6 +144478,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132072,6 +144509,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132102,6 +144540,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132133,6 +144572,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132163,6 +144603,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132193,6 +144634,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132223,6 +144665,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132253,6 +144696,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132283,6 +144727,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132313,6 +144758,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132343,6 +144789,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132374,6 +144821,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132400,11 +144848,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132435,6 +144884,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -132466,6 +144916,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -132496,6 +144947,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -132526,6 +144978,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -132556,6 +145102,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -132581,11 +145128,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -132616,6 +145164,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -132647,6 +145196,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -132677,6 +145227,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -132708,6 +145259,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -132738,6 +145290,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -132768,6 +145321,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -133614,7 +146168,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968352
+: int64 4294968371
 : string
 | app
 : string
@@ -133626,7 +146180,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294968353
+: int64 4294968372
 : string
 | app
 : string
@@ -133637,7 +146191,7 @@
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
 : null
 < row
-: int64 4294968354
+: int64 4294968373
 : string
 | app
 : string
@@ -133650,7 +146204,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -133664,6 +146219,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -133674,6 +146230,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -133684,6 +146253,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -133694,6 +146286,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -133705,6 +146298,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -133715,6 +146309,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -133726,6 +146332,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -133736,6 +146343,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -133746,6 +146354,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -133756,6 +146365,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -133767,6 +146377,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -133777,6 +146388,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -133909,6 +146543,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores_restored
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores_restored
@@ -133931,10 +146574,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294968374
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294968355
+: int64 4294968375
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -134018,6 +146669,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -134051,7 +146756,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968356
+: int64 4294968376
 : string
 | Mixed Case
 : string
@@ -134068,7 +146773,7 @@
 : string
 | []
 < row
-: int64 4294968357
+: int64 4294968377
 : string
 | app
 : string
@@ -134085,7 +146790,24 @@
 : string
 | []
 < row
-: int64 4294968358
+: int64 4294968378
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968379
 : string
 | app
 : string
@@ -134102,7 +146824,7 @@
 : string
 | []
 < row
-: int64 4294968359
+: int64 4294968380
 : string
 | app
 : string
@@ -134119,7 +146841,7 @@
 : string
 | []
 < row
-: int64 4294968360
+: int64 4294968381
 : string
 | app
 : string
@@ -134136,7 +146858,7 @@
 : string
 | []
 < row
-: int64 4294968361
+: int64 4294968382
 : string
 | app
 : string
@@ -134153,7 +146875,24 @@
 : string
 | []
 < row
-: int64 4294968362
+: int64 4294968383
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968384
 : string
 | app
 : string
@@ -134171,7 +146910,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294968363
+: int64 4294968385
 : string
 | app
 : string
@@ -134188,7 +146927,41 @@
 : string
 | []
 < row
-: int64 4294968364
+: int64 4294968386
+: string
+| app
+: string
+| gen_child
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968387
+: string
+| app
+: string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968388
 : string
 | app
 : string
@@ -134205,7 +146978,24 @@
 : string
 | []
 < row
-: int64 4294968365
+: int64 4294968389
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968390
 : string
 | app
 : string
@@ -134222,7 +147012,7 @@
 : string
 | []
 < row
-: int64 4294968366
+: int64 4294968391
 : string
 | app
 : string
@@ -134239,7 +147029,41 @@
 : string
 | []
 < row
-: int64 4294968367
+: int64 4294968392
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968393
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968394
 : string
 | app
 : string
@@ -134256,7 +147080,7 @@
 : string
 | []
 < row
-: int64 4294968368
+: int64 4294968395
 : string
 | app
 : string
@@ -134273,7 +147097,7 @@
 : string
 | []
 < row
-: int64 4294968369
+: int64 4294968396
 : string
 | app
 : string
@@ -134290,7 +147114,7 @@
 : string
 | []
 < row
-: int64 4294968370
+: int64 4294968397
 : string
 | app
 : string
@@ -134307,7 +147131,7 @@
 : string
 | []
 < row
-: int64 4294968371
+: int64 4294968398
 : string
 | app
 : string
@@ -134324,7 +147148,7 @@
 : string
 | []
 < row
-: int64 4294968372
+: int64 4294968399
 : string
 | audit
 : string
@@ -134341,7 +147165,7 @@
 : string
 | []
 < row
-: int64 4294968373
+: int64 4294968400
 : string
 | public
 : string
@@ -134358,7 +147182,7 @@
 : string
 | []
 < row
-: int64 4294968374
+: int64 4294968401
 : string
 | public
 : string
@@ -134633,7 +147457,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294968375
+: int64 4294968402
 : string
 | app
 : string
@@ -134646,7 +147470,7 @@
 : string
 | CASCADED
 < row
-: int64 4294968376
+: int64 4294968403
 : string
 | app
 : string
@@ -134662,7 +147486,7 @@
 | happy ones
 : null
 < row
-: int64 4294968377
+: int64 4294968404
 : string
 | app
 : string
@@ -134676,7 +147500,7 @@
 : string
 | LOCAL
 < row
-: int64 4294968378
+: int64 4294968405
 : string
 | app
 : string
@@ -134687,7 +147511,7 @@
 : null
 : null
 < row
-: int64 4294968379
+: int64 4294968406
 : string
 | app
 : string
@@ -134698,7 +147522,7 @@
 : null
 : null
 < row
-: int64 4294968380
+: int64 4294968407
 : string
 | public
 : string
@@ -134969,7 +147793,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294968381
+: int64 4294968408
 : string
 | app
 : string
@@ -135046,100 +147870,88 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967858
+: int64 4294967877
 : int64 0
 < row
-: int64 4294967859
+: int64 4294967878
 : int64 0
 < row
-: int64 4294967861
+: int64 4294967880
 : int64 0
 < row
-: int64 4294967862
+: int64 4294967881
 : int64 0
 < row
-: int64 4294967864
+: int64 4294967883
 : int64 0
 < row
-: int64 4294967865
+: int64 4294967884
 : int64 0
 < row
-: int64 4294967867
+: int64 4294967886
 : int64 0
 < row
-: int64 4294967868
+: int64 4294967887
 : int64 0
 < row
-: int64 4294967870
+: int64 4294967889
 : int64 0
 < row
-: int64 4294967871
+: int64 4294967890
 : int64 0
 < row
-: int64 4294967905
-: int64 0
-< row
-: int64 4294967906
-: int64 0
-< row
-: int64 4294967915
-: int64 0
-< row
-: int64 4294967916
+: int64 4294967924
 : int64 0
 < row
 : int64 4294967925
 : int64 0
 < row
-: int64 4294967926
+: int64 4294967934
 : int64 0
 < row
 : int64 4294967935
 : int64 0
 < row
-: int64 4294967936
+: int64 4294967944
 : int64 0
 < row
 : int64 4294967945
 : int64 0
 < row
-: int64 4294967946
+: int64 4294967954
 : int64 0
 < row
 : int64 4294967955
 : int64 0
 < row
-: int64 4294967956
+: int64 4294967964
 : int64 0
 < row
-: int64 4294967968
+: int64 4294967965
 : int64 0
 < row
-: int64 4294967969
+: int64 4294967974
 : int64 0
 < row
-: int64 4294967982
+: int64 4294967975
 : int64 0
 < row
-: int64 4294967983
+: int64 4294967987
 : int64 0
 < row
-: int64 4294967994
+: int64 4294967988
 : int64 0
 < row
-: int64 4294967995
+: int64 4294968001
 : int64 0
 < row
-: int64 4294968005
+: int64 4294968002
 : int64 0
 < row
-: int64 4294968006
+: int64 4294968013
 : int64 0
 < row
-: int64 4294968015
-: int64 0
-< row
-: int64 4294968016
+: int64 4294968014
 : int64 0
 < row
 : int64 4294968024
@@ -135154,64 +147966,52 @@
 : int64 4294968035
 : int64 0
 < row
+: int64 4294968043
+: int64 0
+< row
 : int64 4294968044
-: int64 0
-< row
-: int64 4294968045
-: int64 0
-< row
-: int64 4294968052
 : int64 0
 < row
 : int64 4294968053
 : int64 0
 < row
-: int64 4294968060
+: int64 4294968054
 : int64 0
 < row
-: int64 4294968061
+: int64 4294968063
 : int64 0
 < row
-: int64 4294968070
+: int64 4294968064
 : int64 0
 < row
 : int64 4294968071
 : int64 0
 < row
-: int64 4294968081
+: int64 4294968072
 : int64 0
 < row
-: int64 4294968082
+: int64 4294968079
+: int64 0
+< row
+: int64 4294968080
+: int64 0
+< row
+: int64 4294968089
 : int64 0
 < row
 : int64 4294968090
 : int64 0
 < row
-: int64 4294968091
-: int64 0
-< row
-: int64 4294968099
-: int64 0
-< row
 : int64 4294968100
 : int64 0
 < row
-: int64 4294968104
+: int64 4294968101
 : int64 0
 < row
-: int64 4294968105
+: int64 4294968109
 : int64 0
 < row
-: int64 4294968111
-: int64 0
-< row
-: int64 4294968112
-: int64 0
-< row
-: int64 4294968116
-: int64 0
-< row
-: int64 4294968117
+: int64 4294968110
 : int64 0
 < row
 : int64 4294968118
@@ -135220,25 +148020,16 @@
 : int64 4294968119
 : int64 0
 < row
-: int64 4294968120
+: int64 4294968123
 : int64 0
 < row
-: int64 4294968121
+: int64 4294968124
 : int64 0
 < row
-: int64 4294968122
+: int64 4294968130
 : int64 0
 < row
 : int64 4294968131
-: int64 0
-< row
-: int64 4294968132
-: int64 0
-< row
-: int64 4294968133
-: int64 0
-< row
-: int64 4294968134
 : int64 0
 < row
 : int64 4294968135
@@ -135247,16 +148038,28 @@
 : int64 4294968136
 : int64 0
 < row
-: int64 4294968143
+: int64 4294968137
 : int64 0
 < row
-: int64 4294968144
+: int64 4294968138
 : int64 0
 < row
-: int64 4294968149
+: int64 4294968139
+: int64 0
+< row
+: int64 4294968140
+: int64 0
+< row
+: int64 4294968141
 : int64 0
 < row
 : int64 4294968150
+: int64 0
+< row
+: int64 4294968151
+: int64 0
+< row
+: int64 4294968152
 : int64 0
 < row
 : int64 4294968153
@@ -135268,40 +148071,28 @@
 : int64 4294968155
 : int64 0
 < row
-: int64 4294968156
+: int64 4294968162
 : int64 0
 < row
-: int64 4294968165
-: int64 0
-< row
-: int64 4294968166
-: int64 0
-< row
-: int64 4294968167
+: int64 4294968163
 : int64 0
 < row
 : int64 4294968168
 : int64 0
 < row
-: int64 4294968177
+: int64 4294968169
 : int64 0
 < row
-: int64 4294968178
+: int64 4294968172
 : int64 0
 < row
-: int64 4294968179
+: int64 4294968173
 : int64 0
 < row
-: int64 4294968180
+: int64 4294968174
 : int64 0
 < row
-: int64 4294968181
-: int64 0
-< row
-: int64 4294968182
-: int64 0
-< row
-: int64 4294968183
+: int64 4294968175
 : int64 0
 < row
 : int64 4294968184
@@ -135316,31 +148107,28 @@
 : int64 4294968187
 : int64 0
 < row
-: int64 4294968188
+: int64 4294968196
 : int64 0
 < row
-: int64 4294968189
+: int64 4294968197
 : int64 0
 < row
-: int64 4294968190
-: int64 0
-< row
-: int64 4294968191
-: int64 0
-< row
-: int64 4294968192
-: int64 0
-< row
-: int64 4294968193
-: int64 0
-< row
-: int64 4294968194
+: int64 4294968198
 : int64 0
 < row
 : int64 4294968199
 : int64 0
 < row
+: int64 4294968200
+: int64 0
+< row
+: int64 4294968201
+: int64 0
+< row
 : int64 4294968202
+: int64 0
+< row
+: int64 4294968203
 : int64 0
 < row
 : int64 4294968204
@@ -135361,28 +148149,22 @@
 : int64 4294968209
 : int64 0
 < row
+: int64 4294968210
+: int64 0
+< row
 : int64 4294968211
+: int64 0
+< row
+: int64 4294968212
 : int64 0
 < row
 : int64 4294968213
 : int64 0
 < row
-: int64 4294968214
-: int64 0
-< row
-: int64 4294968215
-: int64 0
-< row
-: int64 4294968217
-: int64 0
-< row
-: int64 4294968219
+: int64 4294968218
 : int64 0
 < row
 : int64 4294968221
-: int64 0
-< row
-: int64 4294968222
 : int64 0
 < row
 : int64 4294968223
@@ -135394,22 +148176,28 @@
 : int64 4294968225
 : int64 0
 < row
-: int64 4294968229
+: int64 4294968226
 : int64 0
 < row
-: int64 4294968231
+: int64 4294968227
+: int64 0
+< row
+: int64 4294968228
+: int64 0
+< row
+: int64 4294968230
 : int64 0
 < row
 : int64 4294968232
 : int64 0
 < row
-: int64 4294968235
+: int64 4294968233
+: int64 0
+< row
+: int64 4294968234
 : int64 0
 < row
 : int64 4294968236
-: int64 0
-< row
-: int64 4294968237
 : int64 0
 < row
 : int64 4294968238
@@ -135418,31 +148206,25 @@
 : int64 4294968240
 : int64 0
 < row
+: int64 4294968241
+: int64 0
+< row
 : int64 4294968242
 : int64 0
 < row
 : int64 4294968243
 : int64 0
 < row
-: int64 4294968245
+: int64 4294968244
 : int64 0
 < row
-: int64 4294968246
+: int64 4294968248
 : int64 0
 < row
-: int64 4294968247
-: int64 0
-< row
-: int64 4294968249
+: int64 4294968250
 : int64 0
 < row
 : int64 4294968251
-: int64 0
-< row
-: int64 4294968252
-: int64 0
-< row
-: int64 4294968253
 : int64 0
 < row
 : int64 4294968254
@@ -135454,13 +148236,10 @@
 : int64 4294968256
 : int64 0
 < row
-: int64 4294968258
+: int64 4294968257
 : int64 0
 < row
 : int64 4294968259
-: int64 0
-< row
-: int64 4294968260
 : int64 0
 < row
 : int64 4294968261
@@ -135469,13 +148248,34 @@
 : int64 4294968262
 : int64 0
 < row
-: int64 4294968263
-: int64 0
-< row
 : int64 4294968264
 : int64 0
 < row
+: int64 4294968265
+: int64 0
+< row
+: int64 4294968266
+: int64 0
+< row
+: int64 4294968268
+: int64 0
+< row
+: int64 4294968270
+: int64 0
+< row
+: int64 4294968271
+: int64 0
+< row
+: int64 4294968272
+: int64 0
+< row
 : int64 4294968273
+: int64 0
+< row
+: int64 4294968274
+: int64 0
+< row
+: int64 4294968275
 : int64 0
 < row
 : int64 4294968277
@@ -135484,73 +148284,97 @@
 : int64 4294968278
 : int64 0
 < row
+: int64 4294968279
+: int64 0
+< row
+: int64 4294968280
+: int64 0
+< row
+: int64 4294968281
+: int64 0
+< row
+: int64 4294968282
+: int64 0
+< row
 : int64 4294968283
 : int64 0
 < row
-: int64 4294968284
+: int64 4294968292
 : int64 0
 < row
-: int64 4294968285
+: int64 4294968296
 : int64 0
 < row
-: int64 4294968288
+: int64 4294968297
 : int64 0
 < row
-: int64 4294968289
+: int64 4294968302
 : int64 0
 < row
-: int64 4294968290
+: int64 4294968303
 : int64 0
 < row
-: int64 4294968293
+: int64 4294968304
 : int64 0
 < row
-: int64 4294968314
+: int64 4294968307
 : int64 0
 < row
-: int64 4294968315
+: int64 4294968308
 : int64 0
 < row
-: int64 4294968322
+: int64 4294968309
 : int64 0
 < row
-: int64 4294968323
+: int64 4294968312
 : int64 0
 < row
-: int64 4294968382
+: int64 4294968333
 : int64 0
 < row
-: int64 4294968382
+: int64 4294968334
 : int64 0
 < row
-: int64 4294968383
+: int64 4294968341
 : int64 0
 < row
-: int64 4294968383
+: int64 4294968342
 : int64 0
 < row
-: int64 4294968384
+: int64 4294968409
 : int64 0
 < row
-: int64 4294968384
+: int64 4294968409
 : int64 0
 < row
-: int64 4294968385
+: int64 4294968410
 : int64 0
 < row
-: int64 4294968385
+: int64 4294968410
 : int64 0
 < row
-: int64 4294968385
+: int64 4294968411
 : int64 0
 < row
-: int64 4294968386
+: int64 4294968411
 : int64 0
 < row
-: int64 4294968386
+: int64 4294968412
 : int64 0
 < row
-: int64 4294968386
+: int64 4294968412
+: int64 0
+< row
+: int64 4294968412
+: int64 0
+< row
+: int64 4294968413
+: int64 0
+< row
+: int64 4294968413
+: int64 0
+< row
+: int64 4294968413
 : int64 0
 > query
 |
@@ -135589,7 +148413,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968387
+: int64 4294968414
 : string
 | app
 : string
@@ -135606,7 +148430,7 @@
 : string
 | adds integers
 < row
-: int64 4294968388
+: int64 4294968415
 : string
 | app
 : string
@@ -135622,7 +148446,7 @@
 |
 : null
 < row
-: int64 4294968389
+: int64 4294968416
 : string
 | app
 : string
@@ -135638,7 +148462,23 @@
 |
 : null
 < row
-: int64 4294968390
+: int64 4294968417
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294968418
 : string
 | app
 : string
@@ -135655,7 +148495,7 @@
 |
 : null
 < row
-: int64 4294968391
+: int64 4294968419
 : string
 | app
 : string
@@ -135674,7 +148514,7 @@
 |
 : null
 < row
-: int64 4294968392
+: int64 4294968420
 : string
 | app
 : string
@@ -135692,7 +148532,7 @@
 |
 : null
 < row
-: int64 4294968393
+: int64 4294968421
 : string
 | app
 : string
@@ -135712,7 +148552,7 @@
 |
 : null
 < row
-: int64 4294968394
+: int64 4294968422
 : string
 | audit
 : string
@@ -135731,7 +148571,7 @@
 |
 : null
 < row
-: int64 4294968251
+: int64 4294968270
 : string
 | public
 : string
@@ -135747,7 +148587,7 @@
 |
 : null
 < row
-: int64 4294968252
+: int64 4294968271
 : string
 | public
 : string
@@ -135763,7 +148603,7 @@
 |
 : null
 < row
-: int64 4294967872
+: int64 4294967891
 : string
 | public
 : string
@@ -135779,7 +148619,7 @@
 |
 : null
 < row
-: int64 4294968121
+: int64 4294968140
 : string
 | public
 : string
@@ -135790,7 +148630,7 @@
 | booltext
 : null
 < row
-: int64 4294968120
+: int64 4294968139
 : string
 | public
 : string
@@ -135801,7 +148641,7 @@
 | rtrim1
 : null
 < row
-: int64 4294968122
+: int64 4294968141
 : string
 | public
 : string
@@ -135812,7 +148652,7 @@
 | network_show
 : null
 < row
-: int64 4294968143
+: int64 4294968162
 : string
 | public
 : string
@@ -135828,7 +148668,7 @@
 |
 : null
 < row
-: int64 4294968131
+: int64 4294968150
 : string
 | public
 : string
@@ -135844,7 +148684,7 @@
 |
 : null
 < row
-: int64 4294968136
+: int64 4294968155
 : string
 | public
 : string
@@ -135860,7 +148700,7 @@
 |
 : null
 < row
-: int64 4294968135
+: int64 4294968154
 : string
 | public
 : string
@@ -135876,7 +148716,7 @@
 |
 : null
 < row
-: int64 4294968144
+: int64 4294968163
 : string
 | public
 : string
@@ -135892,7 +148732,7 @@
 |
 : null
 < row
-: int64 4294968202
+: int64 4294968221
 : string
 | public
 : string
@@ -135908,7 +148748,7 @@
 |
 : null
 < row
-: int64 4294968150
+: int64 4294968169
 : string
 | public
 : string
@@ -135924,7 +148764,7 @@
 |
 : null
 < row
-: int64 4294968134
+: int64 4294968153
 : string
 | public
 : string
@@ -135940,7 +148780,7 @@
 |
 : null
 < row
-: int64 4294968133
+: int64 4294968152
 : string
 | public
 : string
@@ -135956,7 +148796,7 @@
 |
 : null
 < row
-: int64 4294968132
+: int64 4294968151
 : string
 | public
 : string
@@ -135972,7 +148812,7 @@
 |
 : null
 < row
-: int64 4294968199
+: int64 4294968218
 : string
 | public
 : string
@@ -135988,7 +148828,7 @@
 |
 : null
 < row
-: int64 4294968194
+: int64 4294968213
 : string
 | public
 : string
@@ -136004,7 +148844,7 @@
 |
 : null
 < row
-: int64 4294968193
+: int64 4294968212
 : string
 | public
 : string
@@ -136020,7 +148860,7 @@
 |
 : null
 < row
-: int64 4294968192
+: int64 4294968211
 : string
 | public
 : string
@@ -136036,7 +148876,7 @@
 |
 : null
 < row
-: int64 4294968191
+: int64 4294968210
 : string
 | public
 : string
@@ -136052,7 +148892,7 @@
 |
 : null
 < row
-: int64 4294968149
+: int64 4294968168
 : string
 | public
 : string
@@ -136068,7 +148908,7 @@
 |
 : null
 < row
-: int64 4294968116
+: int64 4294968135
 : string
 | public
 : string
@@ -136079,7 +148919,7 @@
 | textin
 : null
 < row
-: int64 4294968117
+: int64 4294968136
 : string
 | public
 : string
@@ -136090,7 +148930,7 @@
 | textout
 : null
 < row
-: int64 4294968118
+: int64 4294968137
 : string
 | public
 : string
@@ -136101,7 +148941,7 @@
 | textrecv
 : null
 < row
-: int64 4294968119
+: int64 4294968138
 : string
 | public
 : string
@@ -136112,7 +148952,7 @@
 | textsend
 : null
 < row
-: int64 4294967874
+: int64 4294967893
 : string
 | public
 : string
@@ -136128,7 +148968,7 @@
 |
 : null
 < row
-: int64 4294968222
+: int64 4294968241
 : string
 | public
 : string
@@ -136144,7 +148984,7 @@
 |
 : null
 < row
-: int64 4294968225
+: int64 4294968244
 : string
 | public
 : string
@@ -136160,7 +149000,7 @@
 |
 : null
 < row
-: int64 4294968223
+: int64 4294968242
 : string
 | public
 : string
@@ -136176,7 +149016,7 @@
 |
 : null
 < row
-: int64 4294968224
+: int64 4294968243
 : string
 | public
 : string
@@ -136192,7 +149032,7 @@
 |
 : null
 < row
-: int64 4294968255
+: int64 4294968274
 : string
 | public
 : string
@@ -136208,7 +149048,7 @@
 |
 : null
 < row
-: int64 4294968215
+: int64 4294968234
 : string
 | public
 : string
@@ -136224,7 +149064,7 @@
 |
 : null
 < row
-: int64 4294968219
+: int64 4294968238
 : string
 | public
 : string
@@ -136240,7 +149080,7 @@
 |
 : null
 < row
-: int64 4294968217
+: int64 4294968236
 : string
 | public
 : string
@@ -136256,7 +149096,7 @@
 |
 : null
 < row
-: int64 4294968209
+: int64 4294968228
 : string
 | public
 : string
@@ -136272,7 +149112,7 @@
 |
 : null
 < row
-: int64 4294967876
+: int64 4294967895
 : string
 | public
 : string
@@ -136288,7 +149128,7 @@
 |
 : null
 < row
-: int64 4294967878
+: int64 4294967897
 : string
 | public
 : string
@@ -136304,7 +149144,7 @@
 |
 : null
 < row
-: int64 4294968057
+: int64 4294968076
 : string
 | public
 : string
@@ -136320,7 +149160,7 @@
 |
 : null
 < row
-: int64 4294968056
+: int64 4294968075
 : string
 | public
 : string
@@ -136336,7 +149176,7 @@
 |
 : null
 < row
-: int64 4294968058
+: int64 4294968077
 : string
 | public
 : string
@@ -136352,7 +149192,7 @@
 |
 : null
 < row
-: int64 4294968059
+: int64 4294968078
 : string
 | public
 : string
@@ -136368,7 +149208,7 @@
 |
 : null
 < row
-: int64 4294968061
+: int64 4294968080
 : string
 | public
 : string
@@ -136384,7 +149224,7 @@
 |
 : null
 < row
-: int64 4294968060
+: int64 4294968079
 : string
 | public
 : string
@@ -136400,7 +149240,7 @@
 |
 : null
 < row
-: int64 4294968107
+: int64 4294968126
 : string
 | public
 : string
@@ -136416,7 +149256,7 @@
 |
 : null
 < row
-: int64 4294968106
+: int64 4294968125
 : string
 | public
 : string
@@ -136432,7 +149272,7 @@
 |
 : null
 < row
-: int64 4294968108
+: int64 4294968127
 : string
 | public
 : string
@@ -136448,7 +149288,7 @@
 |
 : null
 < row
-: int64 4294968109
+: int64 4294968128
 : string
 | public
 : string
@@ -136464,7 +149304,7 @@
 |
 : null
 < row
-: int64 4294968110
+: int64 4294968129
 : string
 | public
 : string
@@ -136480,7 +149320,7 @@
 |
 : null
 < row
-: int64 4294968112
+: int64 4294968131
 : string
 | public
 : string
@@ -136496,7 +149336,7 @@
 |
 : null
 < row
-: int64 4294968111
+: int64 4294968130
 : string
 | public
 : string
@@ -136512,7 +149352,7 @@
 |
 : null
 < row
-: int64 4294968031
+: int64 4294968050
 : string
 | public
 : string
@@ -136528,7 +149368,7 @@
 |
 : null
 < row
-: int64 4294968029
+: int64 4294968048
 : string
 | public
 : string
@@ -136544,7 +149384,7 @@
 |
 : null
 < row
-: int64 4294968041
+: int64 4294968060
 : string
 | public
 : string
@@ -136560,7 +149400,7 @@
 |
 : null
 < row
-: int64 4294968040
+: int64 4294968059
 : string
 | public
 : string
@@ -136576,7 +149416,7 @@
 |
 : null
 < row
-: int64 4294968042
+: int64 4294968061
 : string
 | public
 : string
@@ -136592,7 +149432,7 @@
 |
 : null
 < row
-: int64 4294968043
+: int64 4294968062
 : string
 | public
 : string
@@ -136608,7 +149448,7 @@
 |
 : null
 < row
-: int64 4294968045
+: int64 4294968064
 : string
 | public
 : string
@@ -136624,7 +149464,7 @@
 |
 : null
 < row
-: int64 4294968044
+: int64 4294968063
 : string
 | public
 : string
@@ -136640,7 +149480,7 @@
 |
 : null
 < row
-: int64 4294968011
+: int64 4294968030
 : string
 | public
 : string
@@ -136656,7 +149496,7 @@
 |
 : null
 < row
-: int64 4294968009
+: int64 4294968028
 : string
 | public
 : string
@@ -136672,7 +149512,7 @@
 |
 : null
 < row
-: int64 4294968010
+: int64 4294968029
 : string
 | public
 : string
@@ -136688,7 +149528,7 @@
 |
 : null
 < row
-: int64 4294968012
+: int64 4294968031
 : string
 | public
 : string
@@ -136704,7 +149544,7 @@
 |
 : null
 < row
-: int64 4294968013
+: int64 4294968032
 : string
 | public
 : string
@@ -136720,7 +149560,7 @@
 |
 : null
 < row
-: int64 4294968014
+: int64 4294968033
 : string
 | public
 : string
@@ -136736,7 +149576,7 @@
 |
 : null
 < row
-: int64 4294968016
+: int64 4294968035
 : string
 | public
 : string
@@ -136752,7 +149592,7 @@
 |
 : null
 < row
-: int64 4294968015
+: int64 4294968034
 : string
 | public
 : string
@@ -136768,7 +149608,7 @@
 |
 : null
 < row
-: int64 4294967990
+: int64 4294968009
 : string
 | public
 : string
@@ -136784,7 +149624,7 @@
 |
 : null
 < row
-: int64 4294967988
+: int64 4294968007
 : string
 | public
 : string
@@ -136800,7 +149640,7 @@
 |
 : null
 < row
-: int64 4294967989
+: int64 4294968008
 : string
 | public
 : string
@@ -136816,7 +149656,7 @@
 |
 : null
 < row
-: int64 4294967991
+: int64 4294968010
 : string
 | public
 : string
@@ -136832,7 +149672,7 @@
 |
 : null
 < row
-: int64 4294967992
+: int64 4294968011
 : string
 | public
 : string
@@ -136848,7 +149688,7 @@
 |
 : null
 < row
-: int64 4294967993
+: int64 4294968012
 : string
 | public
 : string
@@ -136864,7 +149704,7 @@
 |
 : null
 < row
-: int64 4294967995
+: int64 4294968014
 : string
 | public
 : string
@@ -136880,7 +149720,7 @@
 |
 : null
 < row
-: int64 4294967994
+: int64 4294968013
 : string
 | public
 : string
@@ -136896,7 +149736,7 @@
 |
 : null
 < row
-: int64 4294967900
+: int64 4294967919
 : string
 | public
 : string
@@ -136912,7 +149752,7 @@
 |
 : null
 < row
-: int64 4294968095
+: int64 4294968114
 : string
 | public
 : string
@@ -136928,7 +149768,7 @@
 |
 : null
 < row
-: int64 4294968094
+: int64 4294968113
 : string
 | public
 : string
@@ -136944,7 +149784,7 @@
 |
 : null
 < row
-: int64 4294968096
+: int64 4294968115
 : string
 | public
 : string
@@ -136960,7 +149800,7 @@
 |
 : null
 < row
-: int64 4294968097
+: int64 4294968116
 : string
 | public
 : string
@@ -136976,7 +149816,7 @@
 |
 : null
 < row
-: int64 4294968098
+: int64 4294968117
 : string
 | public
 : string
@@ -136992,7 +149832,7 @@
 |
 : null
 < row
-: int64 4294968100
+: int64 4294968119
 : string
 | public
 : string
@@ -137008,7 +149848,7 @@
 |
 : null
 < row
-: int64 4294968099
+: int64 4294968118
 : string
 | public
 : string
@@ -137024,7 +149864,7 @@
 |
 : null
 < row
-: int64 4294967941
+: int64 4294967960
 : string
 | public
 : string
@@ -137040,7 +149880,7 @@
 |
 : null
 < row
-: int64 4294967939
+: int64 4294967958
 : string
 | public
 : string
@@ -137056,7 +149896,7 @@
 |
 : null
 < row
-: int64 4294967940
+: int64 4294967959
 : string
 | public
 : string
@@ -137072,7 +149912,7 @@
 |
 : null
 < row
-: int64 4294967942
+: int64 4294967961
 : string
 | public
 : string
@@ -137088,7 +149928,7 @@
 |
 : null
 < row
-: int64 4294967943
+: int64 4294967962
 : string
 | public
 : string
@@ -137104,7 +149944,7 @@
 |
 : null
 < row
-: int64 4294967944
+: int64 4294967963
 : string
 | public
 : string
@@ -137120,7 +149960,7 @@
 |
 : null
 < row
-: int64 4294967946
+: int64 4294967965
 : string
 | public
 : string
@@ -137136,7 +149976,7 @@
 |
 : null
 < row
-: int64 4294967945
+: int64 4294967964
 : string
 | public
 : string
@@ -137152,7 +149992,7 @@
 |
 : null
 < row
-: int64 4294967951
+: int64 4294967970
 : string
 | public
 : string
@@ -137168,7 +150008,7 @@
 |
 : null
 < row
-: int64 4294967949
+: int64 4294967968
 : string
 | public
 : string
@@ -137184,7 +150024,7 @@
 |
 : null
 < row
-: int64 4294967950
+: int64 4294967969
 : string
 | public
 : string
@@ -137200,7 +150040,7 @@
 |
 : null
 < row
-: int64 4294967952
+: int64 4294967971
 : string
 | public
 : string
@@ -137216,7 +150056,7 @@
 |
 : null
 < row
-: int64 4294967953
+: int64 4294967972
 : string
 | public
 : string
@@ -137232,7 +150072,7 @@
 |
 : null
 < row
-: int64 4294967954
+: int64 4294967973
 : string
 | public
 : string
@@ -137248,7 +150088,7 @@
 |
 : null
 < row
-: int64 4294967956
+: int64 4294967975
 : string
 | public
 : string
@@ -137264,7 +150104,7 @@
 |
 : null
 < row
-: int64 4294967955
+: int64 4294967974
 : string
 | public
 : string
@@ -137280,7 +150120,7 @@
 |
 : null
 < row
-: int64 4294968067
+: int64 4294968086
 : string
 | public
 : string
@@ -137296,7 +150136,7 @@
 |
 : null
 < row
-: int64 4294968066
+: int64 4294968085
 : string
 | public
 : string
@@ -137312,7 +150152,7 @@
 |
 : null
 < row
-: int64 4294968068
+: int64 4294968087
 : string
 | public
 : string
@@ -137328,7 +150168,7 @@
 |
 : null
 < row
-: int64 4294968069
+: int64 4294968088
 : string
 | public
 : string
@@ -137344,7 +150184,7 @@
 |
 : null
 < row
-: int64 4294968071
+: int64 4294968090
 : string
 | public
 : string
@@ -137360,7 +150200,7 @@
 |
 : null
 < row
-: int64 4294968070
+: int64 4294968089
 : string
 | public
 : string
@@ -137376,7 +150216,7 @@
 |
 : null
 < row
-: int64 4294967911
+: int64 4294967930
 : string
 | public
 : string
@@ -137392,7 +150232,7 @@
 |
 : null
 < row
-: int64 4294967909
+: int64 4294967928
 : string
 | public
 : string
@@ -137408,7 +150248,7 @@
 |
 : null
 < row
-: int64 4294967910
+: int64 4294967929
 : string
 | public
 : string
@@ -137424,7 +150264,7 @@
 |
 : null
 < row
-: int64 4294967912
+: int64 4294967931
 : string
 | public
 : string
@@ -137440,7 +150280,7 @@
 |
 : null
 < row
-: int64 4294967913
+: int64 4294967932
 : string
 | public
 : string
@@ -137456,7 +150296,7 @@
 |
 : null
 < row
-: int64 4294967914
+: int64 4294967933
 : string
 | public
 : string
@@ -137472,7 +150312,7 @@
 |
 : null
 < row
-: int64 4294967916
+: int64 4294967935
 : string
 | public
 : string
@@ -137488,7 +150328,7 @@
 |
 : null
 < row
-: int64 4294967915
+: int64 4294967934
 : string
 | public
 : string
@@ -137504,7 +150344,7 @@
 |
 : null
 < row
-: int64 4294967921
+: int64 4294967940
 : string
 | public
 : string
@@ -137520,7 +150360,7 @@
 |
 : null
 < row
-: int64 4294967919
+: int64 4294967938
 : string
 | public
 : string
@@ -137536,7 +150376,7 @@
 |
 : null
 < row
-: int64 4294967920
+: int64 4294967939
 : string
 | public
 : string
@@ -137552,7 +150392,7 @@
 |
 : null
 < row
-: int64 4294967922
+: int64 4294967941
 : string
 | public
 : string
@@ -137568,7 +150408,7 @@
 |
 : null
 < row
-: int64 4294967923
+: int64 4294967942
 : string
 | public
 : string
@@ -137584,7 +150424,7 @@
 |
 : null
 < row
-: int64 4294967924
+: int64 4294967943
 : string
 | public
 : string
@@ -137600,7 +150440,7 @@
 |
 : null
 < row
-: int64 4294967926
+: int64 4294967945
 : string
 | public
 : string
@@ -137616,7 +150456,7 @@
 |
 : null
 < row
-: int64 4294967925
+: int64 4294967944
 : string
 | public
 : string
@@ -137632,7 +150472,7 @@
 |
 : null
 < row
-: int64 4294967931
+: int64 4294967950
 : string
 | public
 : string
@@ -137648,7 +150488,7 @@
 |
 : null
 < row
-: int64 4294967929
+: int64 4294967948
 : string
 | public
 : string
@@ -137664,7 +150504,7 @@
 |
 : null
 < row
-: int64 4294967930
+: int64 4294967949
 : string
 | public
 : string
@@ -137680,7 +150520,7 @@
 |
 : null
 < row
-: int64 4294967932
+: int64 4294967951
 : string
 | public
 : string
@@ -137696,7 +150536,7 @@
 |
 : null
 < row
-: int64 4294967933
+: int64 4294967952
 : string
 | public
 : string
@@ -137712,7 +150552,7 @@
 |
 : null
 < row
-: int64 4294967934
+: int64 4294967953
 : string
 | public
 : string
@@ -137728,7 +150568,7 @@
 |
 : null
 < row
-: int64 4294967936
+: int64 4294967955
 : string
 | public
 : string
@@ -137744,7 +150584,7 @@
 |
 : null
 < row
-: int64 4294967935
+: int64 4294967954
 : string
 | public
 : string
@@ -137760,7 +150600,7 @@
 |
 : null
 < row
-: int64 4294968000
+: int64 4294968019
 : string
 | public
 : string
@@ -137776,7 +150616,7 @@
 |
 : null
 < row
-: int64 4294967998
+: int64 4294968017
 : string
 | public
 : string
@@ -137792,7 +150632,7 @@
 |
 : null
 < row
-: int64 4294968001
+: int64 4294968020
 : string
 | public
 : string
@@ -137808,7 +150648,7 @@
 |
 : null
 < row
-: int64 4294967999
+: int64 4294968018
 : string
 | public
 : string
@@ -137824,7 +150664,7 @@
 |
 : null
 < row
-: int64 4294968002
+: int64 4294968021
 : string
 | public
 : string
@@ -137840,7 +150680,7 @@
 |
 : null
 < row
-: int64 4294968003
+: int64 4294968022
 : string
 | public
 : string
@@ -137856,7 +150696,7 @@
 |
 : null
 < row
-: int64 4294968004
+: int64 4294968023
 : string
 | public
 : string
@@ -137872,7 +150712,7 @@
 |
 : null
 < row
-: int64 4294968006
+: int64 4294968025
 : string
 | public
 : string
@@ -137888,7 +150728,7 @@
 |
 : null
 < row
-: int64 4294968005
+: int64 4294968024
 : string
 | public
 : string
@@ -137904,7 +150744,7 @@
 |
 : null
 < row
-: int64 4294968086
+: int64 4294968105
 : string
 | public
 : string
@@ -137920,7 +150760,7 @@
 |
 : null
 < row
-: int64 4294968085
+: int64 4294968104
 : string
 | public
 : string
@@ -137936,7 +150776,7 @@
 |
 : null
 < row
-: int64 4294968087
+: int64 4294968106
 : string
 | public
 : string
@@ -137952,7 +150792,7 @@
 |
 : null
 < row
-: int64 4294968088
+: int64 4294968107
 : string
 | public
 : string
@@ -137968,7 +150808,7 @@
 |
 : null
 < row
-: int64 4294968089
+: int64 4294968108
 : string
 | public
 : string
@@ -137984,7 +150824,7 @@
 |
 : null
 < row
-: int64 4294968091
+: int64 4294968110
 : string
 | public
 : string
@@ -138000,7 +150840,7 @@
 |
 : null
 < row
-: int64 4294968090
+: int64 4294968109
 : string
 | public
 : string
@@ -138016,7 +150856,7 @@
 |
 : null
 < row
-: int64 4294968020
+: int64 4294968039
 : string
 | public
 : string
@@ -138032,7 +150872,7 @@
 |
 : null
 < row
-: int64 4294968019
+: int64 4294968038
 : string
 | public
 : string
@@ -138048,7 +150888,7 @@
 |
 : null
 < row
-: int64 4294968021
+: int64 4294968040
 : string
 | public
 : string
@@ -138064,7 +150904,7 @@
 |
 : null
 < row
-: int64 4294968022
+: int64 4294968041
 : string
 | public
 : string
@@ -138080,7 +150920,7 @@
 |
 : null
 < row
-: int64 4294968023
+: int64 4294968042
 : string
 | public
 : string
@@ -138096,7 +150936,7 @@
 |
 : null
 < row
-: int64 4294968025
+: int64 4294968044
 : string
 | public
 : string
@@ -138112,7 +150952,7 @@
 |
 : null
 < row
-: int64 4294968024
+: int64 4294968043
 : string
 | public
 : string
@@ -138128,7 +150968,7 @@
 |
 : null
 < row
-: int64 4294968049
+: int64 4294968068
 : string
 | public
 : string
@@ -138144,7 +150984,7 @@
 |
 : null
 < row
-: int64 4294968048
+: int64 4294968067
 : string
 | public
 : string
@@ -138160,7 +151000,7 @@
 |
 : null
 < row
-: int64 4294968050
+: int64 4294968069
 : string
 | public
 : string
@@ -138176,7 +151016,7 @@
 |
 : null
 < row
-: int64 4294968051
+: int64 4294968070
 : string
 | public
 : string
@@ -138192,7 +151032,7 @@
 |
 : null
 < row
-: int64 4294968053
+: int64 4294968072
 : string
 | public
 : string
@@ -138208,7 +151048,7 @@
 |
 : null
 < row
-: int64 4294968052
+: int64 4294968071
 : string
 | public
 : string
@@ -138224,7 +151064,7 @@
 |
 : null
 < row
-: int64 4294967899
+: int64 4294967918
 : string
 | public
 : string
@@ -138240,7 +151080,7 @@
 |
 : null
 < row
-: int64 4294967896
+: int64 4294967915
 : string
 | public
 : string
@@ -138256,7 +151096,7 @@
 |
 : null
 < row
-: int64 4294967897
+: int64 4294967916
 : string
 | public
 : string
@@ -138272,7 +151112,7 @@
 |
 : null
 < row
-: int64 4294967898
+: int64 4294967917
 : string
 | public
 : string
@@ -138288,7 +151128,7 @@
 |
 : null
 < row
-: int64 4294967903
+: int64 4294967922
 : string
 | public
 : string
@@ -138304,7 +151144,7 @@
 |
 : null
 < row
-: int64 4294967904
+: int64 4294967923
 : string
 | public
 : string
@@ -138320,7 +151160,7 @@
 |
 : null
 < row
-: int64 4294967906
+: int64 4294967925
 : string
 | public
 : string
@@ -138336,7 +151176,7 @@
 |
 : null
 < row
-: int64 4294967905
+: int64 4294967924
 : string
 | public
 : string
@@ -138352,7 +151192,7 @@
 |
 : null
 < row
-: int64 4294968030
+: int64 4294968049
 : string
 | public
 : string
@@ -138368,7 +151208,7 @@
 |
 : null
 < row
-: int64 4294968028
+: int64 4294968047
 : string
 | public
 : string
@@ -138384,7 +151224,7 @@
 |
 : null
 < row
-: int64 4294968032
+: int64 4294968051
 : string
 | public
 : string
@@ -138400,7 +151240,7 @@
 |
 : null
 < row
-: int64 4294968033
+: int64 4294968052
 : string
 | public
 : string
@@ -138416,7 +151256,7 @@
 |
 : null
 < row
-: int64 4294968035
+: int64 4294968054
 : string
 | public
 : string
@@ -138432,7 +151272,7 @@
 |
 : null
 < row
-: int64 4294968034
+: int64 4294968053
 : string
 | public
 : string
@@ -138448,7 +151288,7 @@
 |
 : null
 < row
-: int64 4294967977
+: int64 4294967996
 : string
 | public
 : string
@@ -138464,7 +151304,7 @@
 |
 : null
 < row
-: int64 4294967974
+: int64 4294967993
 : string
 | public
 : string
@@ -138480,7 +151320,7 @@
 |
 : null
 < row
-: int64 4294967975
+: int64 4294967994
 : string
 | public
 : string
@@ -138496,7 +151336,7 @@
 |
 : null
 < row
-: int64 4294967979
+: int64 4294967998
 : string
 | public
 : string
@@ -138512,7 +151352,7 @@
 |
 : null
 < row
-: int64 4294967980
+: int64 4294967999
 : string
 | public
 : string
@@ -138528,7 +151368,7 @@
 |
 : null
 < row
-: int64 4294967981
+: int64 4294968000
 : string
 | public
 : string
@@ -138544,7 +151384,7 @@
 |
 : null
 < row
-: int64 4294967983
+: int64 4294968002
 : string
 | public
 : string
@@ -138560,7 +151400,7 @@
 |
 : null
 < row
-: int64 4294967982
+: int64 4294968001
 : string
 | public
 : string
@@ -138576,7 +151416,7 @@
 |
 : null
 < row
-: int64 4294967978
+: int64 4294967997
 : string
 | public
 : string
@@ -138592,7 +151432,7 @@
 |
 : null
 < row
-: int64 4294967976
+: int64 4294967995
 : string
 | public
 : string
@@ -138608,7 +151448,7 @@
 |
 : null
 < row
-: int64 4294967963
+: int64 4294967982
 : string
 | public
 : string
@@ -138624,7 +151464,7 @@
 |
 : null
 < row
-: int64 4294967959
+: int64 4294967978
 : string
 | public
 : string
@@ -138640,7 +151480,7 @@
 |
 : null
 < row
-: int64 4294967960
+: int64 4294967979
 : string
 | public
 : string
@@ -138656,7 +151496,7 @@
 |
 : null
 < row
-: int64 4294967965
+: int64 4294967984
 : string
 | public
 : string
@@ -138672,7 +151512,7 @@
 |
 : null
 < row
-: int64 4294967966
+: int64 4294967985
 : string
 | public
 : string
@@ -138688,7 +151528,7 @@
 |
 : null
 < row
-: int64 4294967967
+: int64 4294967986
 : string
 | public
 : string
@@ -138704,7 +151544,7 @@
 |
 : null
 < row
-: int64 4294967969
+: int64 4294967988
 : string
 | public
 : string
@@ -138720,7 +151560,7 @@
 |
 : null
 < row
-: int64 4294967968
+: int64 4294967987
 : string
 | public
 : string
@@ -138736,7 +151576,7 @@
 |
 : null
 < row
-: int64 4294967964
+: int64 4294967983
 : string
 | public
 : string
@@ -138752,7 +151592,7 @@
 |
 : null
 < row
-: int64 4294967961
+: int64 4294967980
 : string
 | public
 : string
@@ -138768,7 +151608,7 @@
 |
 : null
 < row
-: int64 4294967962
+: int64 4294967981
 : string
 | public
 : string
@@ -138784,7 +151624,7 @@
 |
 : null
 < row
-: int64 4294968078
+: int64 4294968097
 : string
 | public
 : string
@@ -138800,7 +151640,7 @@
 |
 : null
 < row
-: int64 4294968076
+: int64 4294968095
 : string
 | public
 : string
@@ -138816,7 +151656,7 @@
 |
 : null
 < row
-: int64 4294968077
+: int64 4294968096
 : string
 | public
 : string
@@ -138832,7 +151672,7 @@
 |
 : null
 < row
-: int64 4294968079
+: int64 4294968098
 : string
 | public
 : string
@@ -138848,7 +151688,7 @@
 |
 : null
 < row
-: int64 4294968080
+: int64 4294968099
 : string
 | public
 : string
@@ -138864,7 +151704,7 @@
 |
 : null
 < row
-: int64 4294968082
+: int64 4294968101
 : string
 | public
 : string
@@ -138880,7 +151720,7 @@
 |
 : null
 < row
-: int64 4294968081
+: int64 4294968100
 : string
 | public
 : string
@@ -138896,7 +151736,7 @@
 |
 : null
 < row
-: int64 4294967901
+: int64 4294967920
 : string
 | public
 : string
@@ -138912,7 +151752,7 @@
 |
 : null
 < row
-: int64 4294967902
+: int64 4294967921
 : string
 | public
 : string
@@ -138928,7 +151768,7 @@
 |
 : null
 < row
-: int64 4294967864
+: int64 4294967883
 : string
 | public
 : string
@@ -138944,7 +151784,7 @@
 |
 : null
 < row
-: int64 4294967865
+: int64 4294967884
 : string
 | public
 : string
@@ -138960,7 +151800,7 @@
 |
 : null
 < row
-: int64 4294968104
+: int64 4294968123
 : string
 | public
 : string
@@ -138976,7 +151816,7 @@
 |
 : null
 < row
-: int64 4294968105
+: int64 4294968124
 : string
 | public
 : string
@@ -138992,7 +151832,7 @@
 |
 : null
 < row
-: int64 4294967867
+: int64 4294967886
 : string
 | public
 : string
@@ -139008,7 +151848,7 @@
 |
 : null
 < row
-: int64 4294967868
+: int64 4294967887
 : string
 | public
 : string
@@ -139024,7 +151864,7 @@
 |
 : null
 < row
-: int64 4294967858
+: int64 4294967877
 : string
 | public
 : string
@@ -139040,7 +151880,7 @@
 |
 : null
 < row
-: int64 4294967859
+: int64 4294967878
 : string
 | public
 : string
@@ -139056,7 +151896,7 @@
 |
 : null
 < row
-: int64 4294967861
+: int64 4294967880
 : string
 | public
 : string
@@ -139072,7 +151912,7 @@
 |
 : null
 < row
-: int64 4294967862
+: int64 4294967881
 : string
 | public
 : string
@@ -139088,7 +151928,7 @@
 |
 : null
 < row
-: int64 4294967870
+: int64 4294967889
 : string
 | public
 : string
@@ -139104,7 +151944,7 @@
 |
 : null
 < row
-: int64 4294967871
+: int64 4294967890
 : string
 | public
 : string
@@ -139120,7 +151960,7 @@
 |
 : null
 < row
-: int64 4294968279
+: int64 4294968298
 : string
 | public
 : string
@@ -139136,7 +151976,7 @@
 |
 : null
 < row
-: int64 4294968285
+: int64 4294968304
 : string
 | public
 : string
@@ -139152,7 +151992,7 @@
 |
 : null
 < row
-: int64 4294968280
+: int64 4294968299
 : string
 | public
 : string
@@ -139168,7 +152008,7 @@
 |
 : null
 < row
-: int64 4294968277
+: int64 4294968296
 : string
 | public
 : string
@@ -139184,7 +152024,7 @@
 |
 : null
 < row
-: int64 4294968294
+: int64 4294968313
 : string
 | public
 : string
@@ -139200,7 +152040,7 @@
 |
 : null
 < row
-: int64 4294968278
+: int64 4294968297
 : string
 | public
 : string
@@ -139216,7 +152056,7 @@
 |
 : null
 < row
-: int64 4294968281
+: int64 4294968300
 : string
 | public
 : string
@@ -139232,7 +152072,7 @@
 |
 : null
 < row
-: int64 4294968282
+: int64 4294968301
 : string
 | public
 : string
@@ -139248,7 +152088,7 @@
 |
 : null
 < row
-: int64 4294968284
+: int64 4294968303
 : string
 | public
 : string
@@ -139264,7 +152104,7 @@
 |
 : null
 < row
-: int64 4294968283
+: int64 4294968302
 : string
 | public
 : string
@@ -139280,7 +152120,7 @@
 |
 : null
 < row
-: int64 4294968290
+: int64 4294968309
 : string
 | public
 : string
@@ -139296,7 +152136,7 @@
 |
 : null
 < row
-: int64 4294968288
+: int64 4294968307
 : string
 | public
 : string
@@ -139312,7 +152152,7 @@
 |
 : null
 < row
-: int64 4294968289
+: int64 4294968308
 : string
 | public
 : string
@@ -139328,7 +152168,7 @@
 |
 : null
 < row
-: int64 4294968229
+: int64 4294968248
 : string
 | public
 : string
@@ -139344,7 +152184,7 @@
 |
 : null
 < row
-: int64 4294968232
+: int64 4294968251
 : string
 | public
 : string
@@ -139360,7 +152200,7 @@
 |
 : null
 < row
-: int64 4294968231
+: int64 4294968250
 : string
 | public
 : string
@@ -139376,7 +152216,7 @@
 |
 : null
 < row
-: int64 4294968246
+: int64 4294968265
 : string
 | public
 : string
@@ -139392,7 +152232,7 @@
 |
 : null
 < row
-: int64 4294968236
+: int64 4294968255
 : string
 | public
 : string
@@ -139408,7 +152248,7 @@
 |
 : null
 < row
-: int64 4294968238
+: int64 4294968257
 : string
 | public
 : string
@@ -139424,7 +152264,7 @@
 |
 : null
 < row
-: int64 4294968237
+: int64 4294968256
 : string
 | public
 : string
@@ -139440,7 +152280,7 @@
 |
 : null
 < row
-: int64 4294968264
+: int64 4294968283
 : string
 | public
 : string
@@ -139456,7 +152296,7 @@
 |
 : null
 < row
-: int64 4294968258
+: int64 4294968277
 : string
 | public
 : string
@@ -139472,7 +152312,7 @@
 |
 : null
 < row
-: int64 4294968261
+: int64 4294968280
 : string
 | public
 : string
@@ -139488,7 +152328,7 @@
 |
 : null
 < row
-: int64 4294968260
+: int64 4294968279
 : string
 | public
 : string
@@ -139504,7 +152344,7 @@
 |
 : null
 < row
-: int64 4294968273
+: int64 4294968292
 : string
 | public
 : string
@@ -139520,7 +152360,7 @@
 |
 : null
 < row
-: int64 4294968293
+: int64 4294968312
 : string
 | public
 : string
@@ -139536,7 +152376,7 @@
 |
 : null
 < row
-: int64 4294968204
+: int64 4294968223
 : string
 | public
 : string
@@ -139552,7 +152392,7 @@
 |
 : null
 < row
-: int64 4294968263
+: int64 4294968282
 : string
 | public
 : string
@@ -139568,7 +152408,7 @@
 |
 : null
 < row
-: int64 4294968262
+: int64 4294968281
 : string
 | public
 : string
@@ -139584,7 +152424,7 @@
 |
 : null
 < row
-: int64 4294968259
+: int64 4294968278
 : string
 | public
 : string
@@ -139600,7 +152440,7 @@
 |
 : null
 < row
-: int64 4294968205
+: int64 4294968224
 : string
 | public
 : string
@@ -139616,7 +152456,7 @@
 |
 : null
 < row
-: int64 4294968206
+: int64 4294968225
 : string
 | public
 : string
@@ -139632,7 +152472,7 @@
 |
 : null
 < row
-: int64 4294968207
+: int64 4294968226
 : string
 | public
 : string
@@ -139648,7 +152488,7 @@
 |
 : null
 < row
-: int64 4294968295
+: int64 4294968314
 : string
 | public
 : string
@@ -139664,7 +152504,7 @@
 |
 : null
 < row
-: int64 4294968247
+: int64 4294968266
 : string
 | public
 : string
@@ -139680,7 +152520,7 @@
 |
 : null
 < row
-: int64 4294968240
+: int64 4294968259
 : string
 | public
 : string
@@ -139696,7 +152536,7 @@
 |
 : null
 < row
-: int64 4294968242
+: int64 4294968261
 : string
 | public
 : string
@@ -139712,7 +152552,7 @@
 |
 : null
 < row
-: int64 4294968243
+: int64 4294968262
 : string
 | public
 : string
@@ -139728,7 +152568,7 @@
 |
 : null
 < row
-: int64 4294968245
+: int64 4294968264
 : string
 | public
 : string
@@ -139744,7 +152584,7 @@
 |
 : null
 < row
-: int64 4294968249
+: int64 4294968268
 : string
 | public
 : string
@@ -139760,7 +152600,7 @@
 |
 : null
 < row
-: int64 4294968208
+: int64 4294968227
 : string
 | public
 : string
@@ -139776,7 +152616,7 @@
 |
 : null
 < row
-: int64 4294967880
+: int64 4294967899
 : string
 | public
 : string
@@ -139792,7 +152632,7 @@
 |
 : null
 < row
-: int64 4294967882
+: int64 4294967901
 : string
 | public
 : string
@@ -139808,7 +152648,7 @@
 |
 : null
 < row
-: int64 4294967884
+: int64 4294967903
 : string
 | public
 : string
@@ -139824,7 +152664,7 @@
 |
 : null
 < row
-: int64 4294967886
+: int64 4294967905
 : string
 | public
 : string
@@ -139840,7 +152680,7 @@
 |
 : null
 < row
-: int64 4294968221
+: int64 4294968240
 : string
 | public
 : string
@@ -139856,7 +152696,7 @@
 |
 : null
 < row
-: int64 4294968214
+: int64 4294968233
 : string
 | public
 : string
@@ -139872,7 +152712,7 @@
 |
 : null
 < row
-: int64 4294967888
+: int64 4294967907
 : string
 | public
 : string
@@ -139888,7 +152728,7 @@
 |
 : null
 < row
-: int64 4294968256
+: int64 4294968275
 : string
 | public
 : string
@@ -139904,7 +152744,7 @@
 |
 : null
 < row
-: int64 4294968346
+: int64 4294968365
 : string
 | public
 : string
@@ -139920,7 +152760,7 @@
 |
 : null
 < row
-: int64 4294968347
+: int64 4294968366
 : string
 | public
 : string
@@ -139936,7 +152776,7 @@
 |
 : null
 < row
-: int64 4294968345
+: int64 4294968364
 : string
 | public
 : string
@@ -139952,7 +152792,7 @@
 |
 : null
 < row
-: int64 4294968342
+: int64 4294968361
 : string
 | public
 : string
@@ -139968,7 +152808,7 @@
 |
 : null
 < row
-: int64 4294968343
+: int64 4294968362
 : string
 | public
 : string
@@ -139984,7 +152824,7 @@
 |
 : null
 < row
-: int64 4294968177
+: int64 4294968196
 : string
 | public
 : string
@@ -140002,7 +152842,7 @@
 |
 : null
 < row
-: int64 4294968178
+: int64 4294968197
 : string
 | public
 : string
@@ -140020,7 +152860,7 @@
 |
 : null
 < row
-: int64 4294968179
+: int64 4294968198
 : string
 | public
 : string
@@ -140038,7 +152878,7 @@
 |
 : null
 < row
-: int64 4294968180
+: int64 4294968199
 : string
 | public
 : string
@@ -140056,7 +152896,7 @@
 |
 : null
 < row
-: int64 4294968181
+: int64 4294968200
 : string
 | public
 : string
@@ -140074,7 +152914,7 @@
 |
 : null
 < row
-: int64 4294968182
+: int64 4294968201
 : string
 | public
 : string
@@ -140092,7 +152932,7 @@
 |
 : null
 < row
-: int64 4294968183
+: int64 4294968202
 : string
 | public
 : string
@@ -140110,7 +152950,7 @@
 |
 : null
 < row
-: int64 4294968184
+: int64 4294968203
 : string
 | public
 : string
@@ -140128,7 +152968,7 @@
 |
 : null
 < row
-: int64 4294968185
+: int64 4294968204
 : string
 | public
 : string
@@ -140146,7 +152986,7 @@
 |
 : null
 < row
-: int64 4294968186
+: int64 4294968205
 : string
 | public
 : string
@@ -140164,7 +153004,7 @@
 |
 : null
 < row
-: int64 4294968188
+: int64 4294968207
 : string
 | public
 : string
@@ -140182,7 +153022,7 @@
 |
 : null
 < row
-: int64 4294968253
+: int64 4294968272
 : string
 | public
 : string
@@ -140198,7 +153038,7 @@
 |
 : null
 < row
-: int64 4294968213
+: int64 4294968232
 : string
 | public
 : string
@@ -140214,7 +153054,7 @@
 |
 : null
 < row
-: int64 4294968211
+: int64 4294968230
 : string
 | public
 : string
@@ -140230,7 +153070,7 @@
 |
 : null
 < row
-: int64 4294968189
+: int64 4294968208
 : string
 | public
 : string
@@ -140248,7 +153088,7 @@
 |
 : null
 < row
-: int64 4294968187
+: int64 4294968206
 : string
 | public
 : string
@@ -140266,7 +153106,7 @@
 |
 : null
 < row
-: int64 4294968254
+: int64 4294968273
 : string
 | public
 : string
@@ -140282,7 +153122,7 @@
 |
 : null
 < row
-: int64 4294968235
+: int64 4294968254
 : string
 | public
 : string
@@ -140298,7 +153138,7 @@
 |
 : null
 < row
-: int64 4294968153
+: int64 4294968172
 : string
 | public
 : string
@@ -140309,7 +153149,7 @@
 | texticlike
 : null
 < row
-: int64 4294968165
+: int64 4294968184
 : string
 | public
 : string
@@ -140320,7 +153160,7 @@
 | texticlike
 : null
 < row
-: int64 4294968154
+: int64 4294968173
 : string
 | public
 : string
@@ -140331,7 +153171,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968166
+: int64 4294968185
 : string
 | public
 : string
@@ -140342,7 +153182,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968155
+: int64 4294968174
 : string
 | public
 : string
@@ -140353,7 +153193,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968167
+: int64 4294968186
 : string
 | public
 : string
@@ -140364,7 +153204,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968156
+: int64 4294968175
 : string
 | public
 : string
@@ -140375,7 +153215,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968168
+: int64 4294968187
 : string
 | public
 : string
@@ -140386,7 +153226,7 @@
 | texticregexne
 : null
 < row
-: int64 4294967890
+: int64 4294967909
 : string
 | public
 : string
@@ -140402,7 +153242,7 @@
 |
 : null
 < row
-: int64 4294968190
+: int64 4294968209
 : string
 | public
 : string
@@ -140420,7 +153260,7 @@
 |
 : null
 < row
-: int64 4294967892
+: int64 4294967911
 : string
 | public
 : string
@@ -140436,7 +153276,7 @@
 |
 : null
 < row
-: int64 4294967894
+: int64 4294967913
 : string
 | public
 : string
@@ -140452,7 +153292,7 @@
 |
 : null
 < row
-: int64 4294968327
+: int64 4294968346
 : string
 | trgm
 : string
@@ -140468,7 +153308,7 @@
 |
 : null
 < row
-: int64 4294968326
+: int64 4294968345
 : string
 | trgm
 : string
@@ -140484,7 +153324,7 @@
 |
 : null
 < row
-: int64 4294968328
+: int64 4294968347
 : string
 | trgm
 : string
@@ -140500,7 +153340,7 @@
 |
 : null
 < row
-: int64 4294968331
+: int64 4294968350
 : string
 | trgm
 : string
@@ -140516,7 +153356,7 @@
 |
 : null
 < row
-: int64 4294968318
+: int64 4294968337
 : string
 | trgm
 : string
@@ -140532,7 +153372,7 @@
 |
 : null
 < row
-: int64 4294968316
+: int64 4294968335
 : string
 | trgm
 : string
@@ -140548,7 +153388,7 @@
 |
 : null
 < row
-: int64 4294968319
+: int64 4294968338
 : string
 | trgm
 : string
@@ -140564,7 +153404,7 @@
 |
 : null
 < row
-: int64 4294968317
+: int64 4294968336
 : string
 | trgm
 : string
@@ -140580,7 +153420,7 @@
 |
 : null
 < row
-: int64 4294968314
+: int64 4294968333
 : string
 | trgm
 : string
@@ -140596,7 +153436,7 @@
 |
 : null
 < row
-: int64 4294968341
+: int64 4294968360
 : string
 | trgm
 : string
@@ -140612,7 +153452,7 @@
 |
 : null
 < row
-: int64 4294968315
+: int64 4294968334
 : string
 | trgm
 : string
@@ -140628,7 +153468,7 @@
 |
 : null
 < row
-: int64 4294968320
+: int64 4294968339
 : string
 | trgm
 : string
@@ -140644,7 +153484,7 @@
 |
 : null
 < row
-: int64 4294968321
+: int64 4294968340
 : string
 | trgm
 : string
@@ -140660,7 +153500,7 @@
 |
 : null
 < row
-: int64 4294968323
+: int64 4294968342
 : string
 | trgm
 : string
@@ -140676,7 +153516,7 @@
 |
 : null
 < row
-: int64 4294968322
+: int64 4294968341
 : string
 | trgm
 : string
@@ -140692,7 +153532,7 @@
 |
 : null
 < row
-: int64 4294968296
+: int64 4294968315
 : string
 | trgm
 : string
@@ -140708,7 +153548,7 @@
 |
 : null
 < row
-: int64 4294968297
+: int64 4294968316
 : string
 | trgm
 : string
@@ -140724,7 +153564,7 @@
 |
 : null
 < row
-: int64 4294968298
+: int64 4294968317
 : string
 | trgm
 : string
@@ -140740,7 +153580,7 @@
 |
 : null
 < row
-: int64 4294968299
+: int64 4294968318
 : string
 | trgm
 : string
@@ -140756,7 +153596,7 @@
 |
 : null
 < row
-: int64 4294968307
+: int64 4294968326
 : string
 | trgm
 : string
@@ -140772,7 +153612,7 @@
 |
 : null
 < row
-: int64 4294968300
+: int64 4294968319
 : string
 | trgm
 : string
@@ -140788,7 +153628,7 @@
 |
 : null
 < row
-: int64 4294968332
+: int64 4294968351
 : string
 | trgm
 : string
@@ -140804,7 +153644,7 @@
 |
 : null
 < row
-: int64 4294968334
+: int64 4294968353
 : string
 | trgm
 : string
@@ -140820,7 +153660,7 @@
 |
 : null
 < row
-: int64 4294968338
+: int64 4294968357
 : string
 | trgm
 : string
@@ -140836,7 +153676,7 @@
 |
 : null
 < row
-: int64 4294968337
+: int64 4294968356
 : string
 | trgm
 : string
@@ -140852,7 +153692,7 @@
 |
 : null
 < row
-: int64 4294968333
+: int64 4294968352
 : string
 | trgm
 : string
@@ -140868,7 +153708,7 @@
 |
 : null
 < row
-: int64 4294968302
+: int64 4294968321
 : string
 | trgm
 : string
@@ -140884,7 +153724,7 @@
 |
 : null
 < row
-: int64 4294968304
+: int64 4294968323
 : string
 | trgm
 : string
@@ -140900,7 +153740,7 @@
 |
 : null
 < row
-: int64 4294968310
+: int64 4294968329
 : string
 | trgm
 : string
@@ -140916,7 +153756,7 @@
 |
 : null
 < row
-: int64 4294968309
+: int64 4294968328
 : string
 | trgm
 : string
@@ -140932,7 +153772,7 @@
 |
 : null
 < row
-: int64 4294968303
+: int64 4294968322
 : string
 | trgm
 : string
@@ -140966,36 +153806,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968395
-: int64 4294968366
+: int64 4294968423
+: int64 4294968391
 : int64 1
 < row
-: int64 4294968396
-: int64 4294968362
+: int64 4294968424
+: int64 4294968384
 : int64 31
 < row
-: int64 4294968397
-: int64 4294968369
+: int64 4294968425
+: int64 4294968396
 : int64 1
 < row
-: int64 4294968398
-: int64 4294968372
-: int64 2
-< row
+: int64 4294968426
 : int64 4294968399
-: int64 4294968373
-: int64 1
-< row
-: int64 4294968400
-: int64 4294968362
 : int64 2
 < row
-: int64 4294968401
-: int64 4294968362
+: int64 4294968427
+: int64 4294968400
 : int64 1
 < row
-: int64 4294968402
-: int64 4294968371
+: int64 4294968428
+: int64 4294968384
+: int64 2
+< row
+: int64 4294968429
+: int64 4294968384
+: int64 1
+< row
+: int64 4294968430
+: int64 4294968398
 : int64 1
 > query
 |
@@ -141035,7 +153875,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968403
+: int64 4294968431
 : string
 | app
 : string
@@ -141053,7 +153893,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294968400
+: int64 4294968428
 : string
 | app
 : string
@@ -141070,7 +153910,7 @@
 : null
 : bool false
 < row
-: int64 4294968401
+: int64 4294968429
 : string
 | app
 : string
@@ -141087,7 +153927,7 @@
 : null
 : bool false
 < row
-: int64 4294968395
+: int64 4294968423
 : string
 | app
 : string
@@ -141104,7 +153944,7 @@
 : null
 : bool false
 < row
-: int64 4294968396
+: int64 4294968424
 : string
 | app
 : string
@@ -141121,7 +153961,24 @@
 : null
 : bool false
 < row
-: int64 4294968397
+: int64 4294968432
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294968425
 : string
 | app
 : string
@@ -141138,7 +153995,7 @@
 : null
 : bool false
 < row
-: int64 4294968402
+: int64 4294968430
 : string
 | app
 : string
@@ -141155,7 +154012,7 @@
 : null
 : bool false
 < row
-: int64 4294968404
+: int64 4294968433
 : string
 | audit
 : string
@@ -141172,7 +154029,7 @@
 : null
 : bool false
 < row
-: int64 4294968398
+: int64 4294968426
 : string
 | audit
 : string
@@ -141189,7 +154046,7 @@
 : null
 : bool true
 < row
-: int64 4294968399
+: int64 4294968427
 : string
 | public
 : string
@@ -141286,7 +154143,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968405
+: int64 4294968434
 : string
 | app
 : string
@@ -141296,7 +154153,7 @@
 : string
 | how it feels
 < row
-: int64 4294968405
+: int64 4294968434
 : string
 | app
 : string
@@ -141306,7 +154163,7 @@
 : string
 | how it feels
 < row
-: int64 4294968405
+: int64 4294968434
 : string
 | app
 : string
@@ -141316,7 +154173,7 @@
 : string
 | how it feels
 < row
-: int64 4294968406
+: int64 4294968435
 : string
 | public
 : string
@@ -141368,8 +154225,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294968407
-: int64 4294968408
+: int64 4294968436
+: int64 4294968437
 : string
 | app
 : string
@@ -141385,8 +154242,8 @@
 : string
 | street line
 < row
-: int64 4294968407
-: int64 4294968408
+: int64 4294968436
+: int64 4294968437
 : string
 | app
 : string
@@ -141400,8 +154257,8 @@
 : null
 : null
 < row
-: int64 4294968407
-: int64 4294968408
+: int64 4294968436
+: int64 4294968437
 : string
 | app
 : string
@@ -141415,8 +154272,8 @@
 : null
 : null
 < row
-: int64 4294968409
-: int64 4294968410
+: int64 4294968438
+: int64 4294968439
 : string
 | app
 : string
@@ -141429,8 +154286,8 @@
 : null
 : null
 < row
-: int64 4294968409
-: int64 4294968410
+: int64 4294968438
+: int64 4294968439
 : string
 | app
 : string
@@ -141443,8 +154300,22 @@
 : null
 : null
 < row
-: int64 4294968411
-: int64 4294968412
+: int64 4294968440
+: int64 4294968441
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294968442
+: int64 4294968443
 : string
 | app
 : string
@@ -141487,7 +154358,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968413
+: int64 4294968444
 : string
 | app
 : string
@@ -141539,7 +154410,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968414
+: int64 4294968445
 : string
 | app
 : string
@@ -141553,6 +154424,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294968446
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968447
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294968448
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968449
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968450
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294968451
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294968452
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -141578,7 +154663,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294968415
+: int64 4294968453
 : string
 | corpus_ddl
 : string
@@ -141594,7 +154679,7 @@
 : string
 | logs DDL
 < row
-: int64 4294968416
+: int64 4294968454
 : string
 | corpus_drop
 : string
@@ -141685,6 +154770,11 @@
 | CREATE TYPE app.empty_type AS ();
 | CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 | CREATE DOMAIN app.email AS citext CHECK (VALUE ~ '@');
+| CREATE DOMAIN app.code AS varchar(10) COLLATE "C" DEFAULT 'x' CHECK (VALUE <> '');
+| ALTER DOMAIN app.code ADD CONSTRAINT code_short CHECK (length(VALUE) < 8) NOT VALID;
+| COMMENT ON DOMAIN app.code IS 'short code';
+| COMMENT ON CONSTRAINT code_short ON DOMAIN app.code IS 'not yet checked';
+| CREATE DOMAIN app.small_positive AS app.positive_int CHECK (VALUE < 100);
 | CREATE TYPE app.float_range AS RANGE (subtype = float8);
 | CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 |
@@ -141817,6 +154907,29 @@
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
 | CREATE TABLE app.dog (breed text) INHERITS (app.animal);
+| CREATE TABLE app.pet (owner text NOT NULL DEFAULT 'nobody', code app.code);
+| CREATE TABLE app.cub (age app.small_positive, owner text) INHERITS (app.dog, app.pet);
+| ALTER TABLE app.cub ALTER COLUMN breed SET DEFAULT 'mixed';
+| ALTER TABLE app.cub ALTER COLUMN breed SET NOT NULL;
+| ALTER TABLE ONLY app.cub ALTER COLUMN owner DROP DEFAULT;
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK (name <> '') NOT VALID;
+| COMMENT ON CONSTRAINT animal_named ON app.animal IS 'named';
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+| CREATE DOMAIN app.dog_row AS app.dog;
+| CREATE TABLE app.adopted (d app.dog_row);
+| CREATE TYPE app.adoption AS (pet app.dog_row);
+| CREATE TABLE app.gen_parent (x int, y int GENERATED ALWAYS AS (x * 2) STORED);
+| CREATE TABLE app.gen_child () INHERITS (app.gen_parent);
+| ALTER TABLE ONLY app.gen_child ALTER COLUMN y SET NOT NULL;
+|
+| -- A domain whose default and check name a sequence and a function.
+| CREATE FUNCTION app.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+| CREATE SEQUENCE app.raffle_seq INCREMENT BY 2;
+| CREATE DOMAIN app.raffle AS bigint DEFAULT nextval('app.raffle_seq') CONSTRAINT raffle_even CHECK (app.is_even(VALUE));
+| COMMENT ON CONSTRAINT raffle_even ON DOMAIN app.raffle IS 'even';
+| CREATE TABLE app.raffled (t app.raffle);
+| CREATE DOMAIN app."Mixed Domain" AS text;
+| CREATE TABLE app.mixed_typed (v app."Mixed Domain", m app.mood);
 |
 | -- Partitions: range with a list subpartition, hash, list with a default,
 | -- indexes on the parent that each partition inherits.
@@ -141894,6 +155007,7 @@
 | CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
 | CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
 |     SERVER loopback OPTIONS (schema_name 'public', table_name 'orders');
+| CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
 | -- column after a dropped one, a view of a relation it reads no column of, a
@@ -143059,18 +156173,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -143082,24 +156188,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -143123,11 +156230,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -143158,6 +156266,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -143188,6 +156297,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143218,6 +156328,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143248,6 +156359,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143278,6 +156390,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143308,6 +156421,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -143338,6 +156483,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143368,6 +156514,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143398,6 +156545,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143428,6 +156576,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143458,6 +156607,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143488,6 +156638,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143518,6 +156669,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143548,6 +156700,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143578,6 +156731,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143608,6 +156762,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -143639,6 +156981,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143670,6 +157013,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143693,14 +157037,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143733,6 +157078,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143765,6 +157111,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143796,6 +157143,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143826,6 +157174,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143857,6 +157206,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143887,6 +157237,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143917,6 +157268,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143948,6 +157300,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -143974,11 +157327,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144009,6 +157363,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144039,6 +157394,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144069,6 +157425,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144100,6 +157457,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144127,11 +157485,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144163,6 +157522,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144193,6 +157553,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144224,6 +157585,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144250,11 +157612,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144280,11 +157643,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144315,6 +157679,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144345,6 +157710,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144375,6 +157741,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144405,6 +157772,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144435,6 +157803,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144465,6 +157834,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144496,6 +157866,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144527,6 +157898,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144558,6 +157930,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144589,6 +157962,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144619,6 +157993,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144650,6 +158025,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144680,6 +158056,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144710,6 +158087,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144741,6 +158119,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144771,6 +158150,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -144801,6 +158181,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -144831,6 +158212,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -144861,6 +158369,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144893,6 +158402,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144918,11 +158428,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144953,6 +158464,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -144983,6 +158495,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145013,6 +158526,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145043,6 +158557,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145073,6 +158588,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145103,6 +158619,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145133,6 +158650,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145163,6 +158681,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145193,6 +158712,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145223,6 +158743,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145253,6 +158774,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145283,6 +158805,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145313,6 +158836,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145343,6 +158867,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145373,6 +158898,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145403,6 +158929,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145433,6 +158960,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145463,6 +158991,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145493,6 +159022,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145523,6 +159053,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -145553,6 +159146,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145583,6 +159177,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145613,6 +159208,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145643,6 +159239,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145673,6 +159270,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145703,6 +159301,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145733,6 +159332,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145763,6 +159363,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145793,6 +159394,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145818,12 +159420,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145855,6 +159458,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145885,6 +159489,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145915,6 +159520,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145940,11 +159546,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -145975,6 +159582,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -146005,6 +159707,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146035,6 +159738,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146065,6 +159769,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146095,6 +159800,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146126,6 +159832,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146156,6 +159863,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146186,6 +159894,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146216,6 +159925,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146246,6 +159956,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146276,6 +159987,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146306,6 +160018,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146336,6 +160049,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146367,6 +160081,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146393,11 +160108,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146428,6 +160144,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -146459,6 +160176,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -146489,6 +160207,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -146519,6 +160238,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -146549,6 +160362,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -146574,11 +160388,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -146609,6 +160424,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -146640,6 +160456,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -146670,6 +160487,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -146701,6 +160519,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -146731,6 +160550,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -146761,6 +160581,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -147643,7 +161464,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -147657,6 +161479,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -147667,6 +161490,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -147677,6 +161513,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -147687,6 +161546,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -147698,6 +161558,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -147708,6 +161569,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -147719,6 +161592,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -147729,6 +161603,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -147739,6 +161614,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -147749,6 +161625,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -147760,6 +161637,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -147770,6 +161648,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -147902,6 +161803,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores
@@ -147924,10 +161834,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294967795
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967795
+: int64 4294967796
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -148011,6 +161929,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -148044,7 +162016,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967796
+: int64 4294967797
 : string
 | Mixed Case
 : string
@@ -148061,7 +162033,7 @@
 : string
 | []
 < row
-: int64 4294967797
+: int64 4294967798
 : string
 | app
 : string
@@ -148078,7 +162050,24 @@
 : string
 | []
 < row
-: int64 4294967798
+: int64 4294967799
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967800
 : string
 | app
 : string
@@ -148095,7 +162084,7 @@
 : string
 | []
 < row
-: int64 4294967799
+: int64 4294967801
 : string
 | app
 : string
@@ -148112,7 +162101,7 @@
 : string
 | []
 < row
-: int64 4294967800
+: int64 4294967802
 : string
 | app
 : string
@@ -148129,7 +162118,7 @@
 : string
 | []
 < row
-: int64 4294967801
+: int64 4294967803
 : string
 | app
 : string
@@ -148146,7 +162135,24 @@
 : string
 | []
 < row
-: int64 4294967802
+: int64 4294967804
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967805
 : string
 | app
 : string
@@ -148164,7 +162170,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967803
+: int64 4294967806
 : string
 | app
 : string
@@ -148181,62 +162187,11 @@
 : string
 | []
 < row
-: int64 4294967804
-: string
-| app
-: string
-| measurement
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967805
-: string
-| app
-: string
-| multi_bound
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967806
-: string
-| app
-: string
-| orders
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967807
 : string
 | app
 : string
-| ref_source
+| gen_child
 : int64 0
 : int64 0
 : int64 0
@@ -148253,6 +162208,142 @@
 : string
 | app
 : string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967809
+: string
+| app
+: string
+| measurement
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967810
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967811
+: string
+| app
+: string
+| multi_bound
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967812
+: string
+| app
+: string
+| orders
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967813
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967814
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967815
+: string
+| app
+: string
+| ref_source
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967816
+: string
+| app
+: string
 | ref_target
 : int64 0
 : int64 8192
@@ -148266,7 +162357,7 @@
 : string
 | []
 < row
-: int64 4294967809
+: int64 4294967817
 : string
 | app
 : string
@@ -148283,7 +162374,7 @@
 : string
 | []
 < row
-: int64 4294967810
+: int64 4294967818
 : string
 | app
 : string
@@ -148300,7 +162391,7 @@
 : string
 | []
 < row
-: int64 4294967811
+: int64 4294967819
 : string
 | app
 : string
@@ -148317,7 +162408,7 @@
 : string
 | []
 < row
-: int64 4294967812
+: int64 4294967820
 : string
 | audit
 : string
@@ -148334,7 +162425,7 @@
 : string
 | []
 < row
-: int64 4294967813
+: int64 4294967821
 : string
 | public
 : string
@@ -148351,7 +162442,7 @@
 : string
 | []
 < row
-: int64 4294967814
+: int64 4294967822
 : string
 | public
 : string
@@ -148626,7 +162717,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967815
+: int64 4294967823
 : string
 | app
 : string
@@ -148639,7 +162730,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967816
+: int64 4294967824
 : string
 | app
 : string
@@ -148655,7 +162746,7 @@
 | happy ones
 : null
 < row
-: int64 4294967817
+: int64 4294967825
 : string
 | app
 : string
@@ -148669,7 +162760,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967818
+: int64 4294967826
 : string
 | app
 : string
@@ -148680,7 +162771,7 @@
 : null
 : null
 < row
-: int64 4294967819
+: int64 4294967827
 : string
 | app
 : string
@@ -148691,7 +162782,7 @@
 : null
 : null
 < row
-: int64 4294967820
+: int64 4294967828
 : string
 | public
 : string
@@ -148962,7 +163053,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967821
+: int64 4294967829
 : string
 | app
 : string
@@ -149498,40 +163589,40 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967822
+: int64 4294967830
 : int64 0
 < row
-: int64 4294967822
+: int64 4294967830
 : int64 0
 < row
-: int64 4294967823
+: int64 4294967831
 : int64 0
 < row
-: int64 4294967823
+: int64 4294967831
 : int64 0
 < row
-: int64 4294967824
+: int64 4294967832
 : int64 0
 < row
-: int64 4294967824
+: int64 4294967832
 : int64 0
 < row
-: int64 4294967825
+: int64 4294967833
 : int64 0
 < row
-: int64 4294967825
+: int64 4294967833
 : int64 0
 < row
-: int64 4294967825
+: int64 4294967833
 : int64 0
 < row
-: int64 4294967826
+: int64 4294967834
 : int64 0
 < row
-: int64 4294967826
+: int64 4294967834
 : int64 0
 < row
-: int64 4294967826
+: int64 4294967834
 : int64 0
 < row
 : int64 4294967760
@@ -149582,7 +163673,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967827
+: int64 4294967835
 : string
 | app
 : string
@@ -149599,7 +163690,7 @@
 : string
 | adds integers
 < row
-: int64 4294967828
+: int64 4294967836
 : string
 | app
 : string
@@ -149615,7 +163706,7 @@
 |
 : null
 < row
-: int64 4294967829
+: int64 4294967837
 : string
 | app
 : string
@@ -149631,7 +163722,23 @@
 |
 : null
 < row
-: int64 4294967830
+: int64 4294967838
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294967839
 : string
 | app
 : string
@@ -149648,7 +163755,7 @@
 |
 : null
 < row
-: int64 4294967831
+: int64 4294967840
 : string
 | app
 : string
@@ -149667,7 +163774,7 @@
 |
 : null
 < row
-: int64 4294967832
+: int64 4294967841
 : string
 | app
 : string
@@ -149685,7 +163792,7 @@
 |
 : null
 < row
-: int64 4294967833
+: int64 4294967842
 : string
 | app
 : string
@@ -149705,7 +163812,7 @@
 |
 : null
 < row
-: int64 4294967834
+: int64 4294967843
 : string
 | audit
 : string
@@ -154959,36 +169066,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967835
-: int64 4294967802
+: int64 4294967844
+: int64 4294967805
 : int64 31
 < row
-: int64 4294967836
-: int64 4294967802
+: int64 4294967845
+: int64 4294967805
 : int64 1
 < row
-: int64 4294967837
-: int64 4294967802
+: int64 4294967846
+: int64 4294967805
 : int64 2
 < row
-: int64 4294967838
-: int64 4294967806
-: int64 1
-< row
-: int64 4294967839
-: int64 4294967813
-: int64 1
-< row
-: int64 4294967840
+: int64 4294967847
 : int64 4294967812
+: int64 1
+< row
+: int64 4294967848
+: int64 4294967821
+: int64 1
+< row
+: int64 4294967849
+: int64 4294967820
 : int64 2
 < row
-: int64 4294967841
-: int64 4294967809
+: int64 4294967850
+: int64 4294967817
 : int64 2
 < row
-: int64 4294967842
-: int64 4294967811
+: int64 4294967851
+: int64 4294967819
 : int64 1
 > query
 |
@@ -155028,7 +169135,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967843
+: int64 4294967852
 : string
 | app
 : string
@@ -155046,7 +169153,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967837
+: int64 4294967846
 : string
 | app
 : string
@@ -155063,7 +169170,7 @@
 : null
 : bool false
 < row
-: int64 4294967836
+: int64 4294967845
 : string
 | app
 : string
@@ -155080,7 +169187,7 @@
 : null
 : bool false
 < row
-: int64 4294967838
+: int64 4294967847
 : string
 | app
 : string
@@ -155097,7 +169204,7 @@
 : null
 : bool false
 < row
-: int64 4294967835
+: int64 4294967844
 : string
 | app
 : string
@@ -155114,7 +169221,24 @@
 : null
 : bool false
 < row
-: int64 4294967841
+: int64 4294967853
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967850
 : string
 | app
 : string
@@ -155131,7 +169255,7 @@
 : null
 : bool false
 < row
-: int64 4294967842
+: int64 4294967851
 : string
 | app
 : string
@@ -155148,7 +169272,7 @@
 : null
 : bool false
 < row
-: int64 4294967844
+: int64 4294967854
 : string
 | audit
 : string
@@ -155165,7 +169289,7 @@
 : null
 : bool false
 < row
-: int64 4294967840
+: int64 4294967849
 : string
 | audit
 : string
@@ -155182,7 +169306,7 @@
 : null
 : bool true
 < row
-: int64 4294967839
+: int64 4294967848
 : string
 | public
 : string
@@ -155279,7 +169403,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967845
+: int64 4294967855
 : string
 | app
 : string
@@ -155289,7 +169413,7 @@
 : string
 | how it feels
 < row
-: int64 4294967845
+: int64 4294967855
 : string
 | app
 : string
@@ -155299,7 +169423,7 @@
 : string
 | how it feels
 < row
-: int64 4294967845
+: int64 4294967855
 : string
 | app
 : string
@@ -155309,7 +169433,7 @@
 : string
 | how it feels
 < row
-: int64 4294967846
+: int64 4294967856
 : string
 | public
 : string
@@ -155361,8 +169485,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967847
-: int64 4294967848
+: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -155378,8 +169502,8 @@
 : string
 | street line
 < row
-: int64 4294967847
-: int64 4294967848
+: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -155393,8 +169517,8 @@
 : null
 : null
 < row
-: int64 4294967847
-: int64 4294967848
+: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -155408,8 +169532,8 @@
 : null
 : null
 < row
-: int64 4294967849
-: int64 4294967850
+: int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -155422,8 +169546,8 @@
 : null
 : null
 < row
-: int64 4294967849
-: int64 4294967850
+: int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -155436,8 +169560,22 @@
 : null
 : null
 < row
-: int64 4294967851
-: int64 4294967852
+: int64 4294967861
+: int64 4294967862
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294967863
+: int64 4294967864
 : string
 | app
 : string
@@ -155480,7 +169618,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967853
+: int64 4294967865
 : string
 | app
 : string
@@ -155532,7 +169670,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967854
+: int64 4294967866
 : string
 | app
 : string
@@ -155546,6 +169684,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294967867
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967868
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294967869
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967870
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967871
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294967872
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294967873
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -155571,7 +169923,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967855
+: int64 4294967874
 : string
 | corpus_ddl
 : string
@@ -155587,7 +169939,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967856
+: int64 4294967875
 : string
 | corpus_drop
 : string
@@ -155739,6 +170091,22 @@
 |     multirange_type_name = app.float_multirange
 | );
 |
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+|
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE pg_catalog."C" DEFAULT 'x'::character varying
+|     CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+|
+| CREATE DOMAIN "app"."email" AS public.citext
+|     CONSTRAINT "email_check" CHECK (VALUE OPERATOR(public.~) '@'::public.citext);
+|
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL
+|     CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+|
+| CREATE DOMAIN "app"."raffle" AS bigint;
+|
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int
+|     CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+|
 | CREATE SEQUENCE "app"."counter"
 |     AS integer
 | 	START WITH 10
@@ -155763,6 +170131,15 @@
 |     AS bigint
 | 	START WITH 1
 | 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "app"."raffle_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 2
 | 	MINVALUE 1
 | 	MAXVALUE 9223372036854775807
 | 	CACHE 1
@@ -155905,7 +170282,7 @@
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
 |     "alt_id" integer NOT NULL,
-|     "email" public.citext NOT NULL,
+|     "email" app.email NOT NULL,
 |     "name" text COLLATE "C" DEFAULT 'anon'::text NOT NULL,
 |     "nick" text COLLATE "app"."ci",
 |     "mood" app.mood DEFAULT 'happy'::app.mood,
@@ -155995,14 +170372,19 @@
 | AS $function$SELECT count(*) FROM app.customer$function$
 | ;
 |
-| CREATE TABLE "app"."dog" (
-|     "name" text,
-|     "legs" integer,
-|     "breed" text,
-|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0)
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
 | );
 |
-| ALTER TABLE "app"."dog" OWNER TO "postgres";
+| ALTER TABLE "app"."gen_parent" OWNER TO "postgres";
+|
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+| ;
 |
 | CREATE OR REPLACE FUNCTION app.items_named(p text)
 |  RETURNS SETOF text
@@ -156104,6 +170486,13 @@
 |
 | ALTER INDEX "app"."measurement_key" ATTACH PARTITION "app"."measurement_2026_city_id_logdate_region_idx";
 |
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+|
+| ALTER TABLE "app"."mixed_typed" OWNER TO "postgres";
+|
 | CREATE TABLE "app"."multi_bound" (
 |     "a" integer NOT NULL,
 |     "b" integer NOT NULL
@@ -156149,6 +170538,19 @@
 | ALTER TABLE "app"."orders" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "app"."orders" ADD CONSTRAINT "orders_pkey" PRIMARY KEY (id, placed_on);
+|
+| CREATE TABLE "app"."pet" (
+|     "owner" text DEFAULT 'nobody'::text NOT NULL,
+|     "code" app.code
+| );
+|
+| ALTER TABLE "app"."pet" OWNER TO "postgres";
+|
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+|
+| ALTER TABLE "app"."raffled" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."ref_source" (
 |     "x" integer,
@@ -156270,10 +170672,24 @@
 |
 | ALTER TABLE "public"."z_source" OWNER TO "postgres";
 |
+| CREATE FOREIGN TABLE "audit"."remote_animal" (
+|     "name" text,
+|     "legs" integer,
+|     "tag" text,
+|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0),
+|     CONSTRAINT "animal_named" CHECK (name <> ''::text)
+| ) SERVER "loopback";
+|
 | CREATE FOREIGN TABLE "audit"."remote_orders" (
 |     "id" integer NOT NULL,
 |     "note" character varying(30)
 | ) SERVER "loopback" OPTIONS (schema_name 'public', table_name 'orders');
+|
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+|
+| ALTER TABLE "app"."dog" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."customer_names" AS 
 |  SELECT id,
@@ -156284,6 +170700,13 @@
 | CREATE VIEW "app"."owner's view" AS 
 |  SELECT id
 |    FROM app.customer;
+|
+| CREATE TABLE "app"."gen_child" (
+| ) INHERITS ("app"."gen_parent");
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
+|
+| ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."happy_customer" AS 
 |  SELECT c.id,
@@ -156321,9 +170744,50 @@
 |  SELECT count(*) AS n
 |    FROM public.z_source;
 |
+| CREATE TABLE "app"."cub" (
+|     "owner" text DEFAULT NULL NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
+|
+| ALTER TABLE "app"."cub" OWNER TO "postgres";
+|
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+|
 | CREATE VIEW "app"."view_on_view" AS 
 |  SELECT name
 |    FROM app.happy_customer;
+|
+| CREATE TYPE "app"."adoption" AS (
+|     "pet" app.dog_row
+| );
+|
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+|
+| ALTER TABLE "app"."adopted" OWNER TO "postgres";
+|
+| ALTER TABLE "app"."animal" ADD CONSTRAINT "animal_named" CHECK (name <> ''::text) NOT VALID;
+|
+| ALTER TABLE "app"."dog" VALIDATE CONSTRAINT "animal_named";
+|
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+|
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+|
+| COMMENT ON DOMAIN "app"."code" IS 'short code';
+|
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+|
+| ALTER DOMAIN "app"."raffle" SET DEFAULT nextval('app.raffle_seq'::regclass);
+|
+| ALTER DOMAIN "app"."raffle" ADD CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+|
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
 |
 | CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch();
 |
@@ -156476,44 +170940,6 @@
 < row
 : int64 13666
 < row
-: int64 4294967857
-< row
-: int64 4294967858
-< row
-: int64 4294967859
-< row
-: int64 4294967860
-< row
-: int64 4294967861
-< row
-: int64 4294967862
-< row
-: int64 4294967863
-< row
-: int64 4294967864
-< row
-: int64 4294967865
-< row
-: int64 4294967866
-< row
-: int64 4294967867
-< row
-: int64 4294967868
-< row
-: int64 4294967869
-< row
-: int64 4294967870
-< row
-: int64 4294967871
-< row
-: int64 4294967872
-< row
-: int64 4294967873
-< row
-: int64 4294967874
-< row
-: int64 4294967875
-< row
 : int64 4294967876
 < row
 : int64 4294967877
@@ -157457,6 +171883,44 @@
 : int64 4294968346
 < row
 : int64 4294968347
+< row
+: int64 4294968348
+< row
+: int64 4294968349
+< row
+: int64 4294968350
+< row
+: int64 4294968351
+< row
+: int64 4294968352
+< row
+: int64 4294968353
+< row
+: int64 4294968354
+< row
+: int64 4294968355
+< row
+: int64 4294968356
+< row
+: int64 4294968357
+< row
+: int64 4294968358
+< row
+: int64 4294968359
+< row
+: int64 4294968360
+< row
+: int64 4294968361
+< row
+: int64 4294968362
+< row
+: int64 4294968363
+< row
+: int64 4294968364
+< row
+: int64 4294968365
+< row
+: int64 4294968366
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -157473,14 +171937,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968348
+: int64 4294968367
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294968349
+: int64 4294968368
 : string
 | app
 : string
@@ -157488,7 +171952,7 @@
 : string
 | the application
 < row
-: int64 4294968350
+: int64 4294968369
 : string
 | audit
 : string
@@ -157503,7 +171967,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968351
+: int64 4294968370
 : string
 | trgm
 : string
@@ -157516,18 +171980,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -157539,24 +171995,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -157580,11 +172037,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -157615,6 +172073,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -157645,6 +172104,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157675,6 +172135,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157705,6 +172166,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157735,6 +172197,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157765,6 +172228,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -157795,6 +172290,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157825,6 +172321,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157855,6 +172352,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157885,6 +172383,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157915,6 +172414,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157945,6 +172445,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -157975,6 +172476,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158005,6 +172507,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158035,6 +172538,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158065,6 +172569,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -158096,6 +172788,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158127,6 +172820,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158150,14 +172844,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158190,6 +172885,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158222,6 +172918,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158253,6 +172950,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158283,6 +172981,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158314,6 +173013,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158344,6 +173044,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158374,6 +173075,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158405,6 +173107,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158431,11 +173134,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158466,6 +173170,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158496,6 +173201,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158526,6 +173232,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158557,6 +173264,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158584,11 +173292,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158620,6 +173329,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158650,6 +173360,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158681,6 +173392,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158707,11 +173419,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158737,11 +173450,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158772,6 +173486,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158802,6 +173517,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158832,6 +173548,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158862,6 +173579,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158892,6 +173610,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158922,6 +173641,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158953,6 +173673,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -158984,6 +173705,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159015,6 +173737,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159046,6 +173769,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159076,6 +173800,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159107,6 +173832,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159137,6 +173863,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159167,6 +173894,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159198,6 +173926,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159228,6 +173957,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -159258,6 +173988,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -159288,6 +174019,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -159318,6 +174176,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159350,6 +174209,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159375,11 +174235,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159410,6 +174271,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159440,6 +174302,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159470,6 +174333,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159500,6 +174364,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159530,6 +174395,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159560,6 +174426,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159590,6 +174457,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159620,6 +174488,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159650,6 +174519,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159680,6 +174550,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159710,6 +174581,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159740,6 +174612,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159770,6 +174643,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159800,6 +174674,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159830,6 +174705,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159860,6 +174736,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159890,6 +174767,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159920,6 +174798,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159950,6 +174829,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -159980,6 +174860,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -160010,6 +174953,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160040,6 +174984,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160070,6 +175015,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160100,6 +175046,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160130,6 +175077,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160160,6 +175108,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160190,6 +175139,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160220,6 +175170,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160250,6 +175201,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160275,12 +175227,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160312,6 +175265,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160342,6 +175296,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160372,6 +175327,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160397,11 +175353,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160432,6 +175389,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -160462,6 +175514,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160492,6 +175545,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160522,6 +175576,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160552,6 +175607,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160583,6 +175639,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160613,6 +175670,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160643,6 +175701,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160673,6 +175732,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160703,6 +175763,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160733,6 +175794,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160763,6 +175825,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160793,6 +175856,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160824,6 +175888,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160850,11 +175915,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160885,6 +175951,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -160916,6 +175983,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -160946,6 +176014,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -160976,6 +176045,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -161006,6 +176169,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -161031,11 +176195,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -161066,6 +176231,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -161097,6 +176263,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -161127,6 +176294,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -161158,6 +176326,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -161188,6 +176357,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -161218,6 +176388,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -162064,7 +177235,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968352
+: int64 4294968371
 : string
 | app
 : string
@@ -162076,7 +177247,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294968353
+: int64 4294968372
 : string
 | app
 : string
@@ -162087,7 +177258,7 @@
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
 : null
 < row
-: int64 4294968354
+: int64 4294968373
 : string
 | app
 : string
@@ -162100,7 +177271,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -162114,6 +177286,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -162124,6 +177297,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -162134,6 +177320,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -162144,6 +177353,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -162155,6 +177365,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -162165,6 +177376,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -162176,6 +177399,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -162186,6 +177410,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -162196,6 +177421,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -162206,6 +177432,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -162217,6 +177444,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -162227,6 +177455,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -162359,6 +177610,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores_restored
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores_restored
@@ -162381,10 +177641,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294968374
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294968355
+: int64 4294968375
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -162468,6 +177736,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -162501,7 +177823,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968356
+: int64 4294968376
 : string
 | Mixed Case
 : string
@@ -162518,7 +177840,7 @@
 : string
 | []
 < row
-: int64 4294968357
+: int64 4294968377
 : string
 | app
 : string
@@ -162535,7 +177857,24 @@
 : string
 | []
 < row
-: int64 4294968358
+: int64 4294968378
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968379
 : string
 | app
 : string
@@ -162552,7 +177891,7 @@
 : string
 | []
 < row
-: int64 4294968359
+: int64 4294968380
 : string
 | app
 : string
@@ -162569,7 +177908,7 @@
 : string
 | []
 < row
-: int64 4294968360
+: int64 4294968381
 : string
 | app
 : string
@@ -162586,7 +177925,7 @@
 : string
 | []
 < row
-: int64 4294968361
+: int64 4294968382
 : string
 | app
 : string
@@ -162603,7 +177942,24 @@
 : string
 | []
 < row
-: int64 4294968362
+: int64 4294968383
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968384
 : string
 | app
 : string
@@ -162621,7 +177977,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294968363
+: int64 4294968385
 : string
 | app
 : string
@@ -162638,7 +177994,41 @@
 : string
 | []
 < row
-: int64 4294968364
+: int64 4294968386
+: string
+| app
+: string
+| gen_child
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968387
+: string
+| app
+: string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968388
 : string
 | app
 : string
@@ -162655,7 +178045,24 @@
 : string
 | []
 < row
-: int64 4294968365
+: int64 4294968389
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968390
 : string
 | app
 : string
@@ -162672,7 +178079,7 @@
 : string
 | []
 < row
-: int64 4294968366
+: int64 4294968391
 : string
 | app
 : string
@@ -162689,7 +178096,41 @@
 : string
 | []
 < row
-: int64 4294968367
+: int64 4294968392
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968393
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968394
 : string
 | app
 : string
@@ -162706,7 +178147,7 @@
 : string
 | []
 < row
-: int64 4294968368
+: int64 4294968395
 : string
 | app
 : string
@@ -162723,7 +178164,7 @@
 : string
 | []
 < row
-: int64 4294968369
+: int64 4294968396
 : string
 | app
 : string
@@ -162740,7 +178181,7 @@
 : string
 | []
 < row
-: int64 4294968370
+: int64 4294968397
 : string
 | app
 : string
@@ -162757,7 +178198,7 @@
 : string
 | []
 < row
-: int64 4294968371
+: int64 4294968398
 : string
 | app
 : string
@@ -162774,7 +178215,7 @@
 : string
 | []
 < row
-: int64 4294968372
+: int64 4294968399
 : string
 | audit
 : string
@@ -162791,7 +178232,7 @@
 : string
 | []
 < row
-: int64 4294968373
+: int64 4294968400
 : string
 | public
 : string
@@ -162808,7 +178249,7 @@
 : string
 | []
 < row
-: int64 4294968374
+: int64 4294968401
 : string
 | public
 : string
@@ -163083,7 +178524,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294968375
+: int64 4294968402
 : string
 | app
 : string
@@ -163096,7 +178537,7 @@
 : string
 | CASCADED
 < row
-: int64 4294968376
+: int64 4294968403
 : string
 | app
 : string
@@ -163112,7 +178553,7 @@
 | happy ones
 : null
 < row
-: int64 4294968377
+: int64 4294968404
 : string
 | app
 : string
@@ -163126,7 +178567,7 @@
 : string
 | LOCAL
 < row
-: int64 4294968378
+: int64 4294968405
 : string
 | app
 : string
@@ -163137,7 +178578,7 @@
 : null
 : null
 < row
-: int64 4294968379
+: int64 4294968406
 : string
 | app
 : string
@@ -163148,7 +178589,7 @@
 : null
 : null
 < row
-: int64 4294968380
+: int64 4294968407
 : string
 | public
 : string
@@ -163419,7 +178860,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294968381
+: int64 4294968408
 : string
 | app
 : string
@@ -163496,100 +178937,88 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967858
+: int64 4294967877
 : int64 0
 < row
-: int64 4294967859
+: int64 4294967878
 : int64 0
 < row
-: int64 4294967861
+: int64 4294967880
 : int64 0
 < row
-: int64 4294967862
+: int64 4294967881
 : int64 0
 < row
-: int64 4294967864
+: int64 4294967883
 : int64 0
 < row
-: int64 4294967865
+: int64 4294967884
 : int64 0
 < row
-: int64 4294967867
+: int64 4294967886
 : int64 0
 < row
-: int64 4294967868
+: int64 4294967887
 : int64 0
 < row
-: int64 4294967870
+: int64 4294967889
 : int64 0
 < row
-: int64 4294967871
+: int64 4294967890
 : int64 0
 < row
-: int64 4294967905
-: int64 0
-< row
-: int64 4294967906
-: int64 0
-< row
-: int64 4294967915
-: int64 0
-< row
-: int64 4294967916
+: int64 4294967924
 : int64 0
 < row
 : int64 4294967925
 : int64 0
 < row
-: int64 4294967926
+: int64 4294967934
 : int64 0
 < row
 : int64 4294967935
 : int64 0
 < row
-: int64 4294967936
+: int64 4294967944
 : int64 0
 < row
 : int64 4294967945
 : int64 0
 < row
-: int64 4294967946
+: int64 4294967954
 : int64 0
 < row
 : int64 4294967955
 : int64 0
 < row
-: int64 4294967956
+: int64 4294967964
 : int64 0
 < row
-: int64 4294967968
+: int64 4294967965
 : int64 0
 < row
-: int64 4294967969
+: int64 4294967974
 : int64 0
 < row
-: int64 4294967982
+: int64 4294967975
 : int64 0
 < row
-: int64 4294967983
+: int64 4294967987
 : int64 0
 < row
-: int64 4294967994
+: int64 4294967988
 : int64 0
 < row
-: int64 4294967995
+: int64 4294968001
 : int64 0
 < row
-: int64 4294968005
+: int64 4294968002
 : int64 0
 < row
-: int64 4294968006
+: int64 4294968013
 : int64 0
 < row
-: int64 4294968015
-: int64 0
-< row
-: int64 4294968016
+: int64 4294968014
 : int64 0
 < row
 : int64 4294968024
@@ -163604,64 +179033,52 @@
 : int64 4294968035
 : int64 0
 < row
+: int64 4294968043
+: int64 0
+< row
 : int64 4294968044
-: int64 0
-< row
-: int64 4294968045
-: int64 0
-< row
-: int64 4294968052
 : int64 0
 < row
 : int64 4294968053
 : int64 0
 < row
-: int64 4294968060
+: int64 4294968054
 : int64 0
 < row
-: int64 4294968061
+: int64 4294968063
 : int64 0
 < row
-: int64 4294968070
+: int64 4294968064
 : int64 0
 < row
 : int64 4294968071
 : int64 0
 < row
-: int64 4294968081
+: int64 4294968072
 : int64 0
 < row
-: int64 4294968082
+: int64 4294968079
+: int64 0
+< row
+: int64 4294968080
+: int64 0
+< row
+: int64 4294968089
 : int64 0
 < row
 : int64 4294968090
 : int64 0
 < row
-: int64 4294968091
-: int64 0
-< row
-: int64 4294968099
-: int64 0
-< row
 : int64 4294968100
 : int64 0
 < row
-: int64 4294968104
+: int64 4294968101
 : int64 0
 < row
-: int64 4294968105
+: int64 4294968109
 : int64 0
 < row
-: int64 4294968111
-: int64 0
-< row
-: int64 4294968112
-: int64 0
-< row
-: int64 4294968116
-: int64 0
-< row
-: int64 4294968117
+: int64 4294968110
 : int64 0
 < row
 : int64 4294968118
@@ -163670,25 +179087,16 @@
 : int64 4294968119
 : int64 0
 < row
-: int64 4294968120
+: int64 4294968123
 : int64 0
 < row
-: int64 4294968121
+: int64 4294968124
 : int64 0
 < row
-: int64 4294968122
+: int64 4294968130
 : int64 0
 < row
 : int64 4294968131
-: int64 0
-< row
-: int64 4294968132
-: int64 0
-< row
-: int64 4294968133
-: int64 0
-< row
-: int64 4294968134
 : int64 0
 < row
 : int64 4294968135
@@ -163697,16 +179105,28 @@
 : int64 4294968136
 : int64 0
 < row
-: int64 4294968143
+: int64 4294968137
 : int64 0
 < row
-: int64 4294968144
+: int64 4294968138
 : int64 0
 < row
-: int64 4294968149
+: int64 4294968139
+: int64 0
+< row
+: int64 4294968140
+: int64 0
+< row
+: int64 4294968141
 : int64 0
 < row
 : int64 4294968150
+: int64 0
+< row
+: int64 4294968151
+: int64 0
+< row
+: int64 4294968152
 : int64 0
 < row
 : int64 4294968153
@@ -163718,40 +179138,28 @@
 : int64 4294968155
 : int64 0
 < row
-: int64 4294968156
+: int64 4294968162
 : int64 0
 < row
-: int64 4294968165
-: int64 0
-< row
-: int64 4294968166
-: int64 0
-< row
-: int64 4294968167
+: int64 4294968163
 : int64 0
 < row
 : int64 4294968168
 : int64 0
 < row
-: int64 4294968177
+: int64 4294968169
 : int64 0
 < row
-: int64 4294968178
+: int64 4294968172
 : int64 0
 < row
-: int64 4294968179
+: int64 4294968173
 : int64 0
 < row
-: int64 4294968180
+: int64 4294968174
 : int64 0
 < row
-: int64 4294968181
-: int64 0
-< row
-: int64 4294968182
-: int64 0
-< row
-: int64 4294968183
+: int64 4294968175
 : int64 0
 < row
 : int64 4294968184
@@ -163766,31 +179174,28 @@
 : int64 4294968187
 : int64 0
 < row
-: int64 4294968188
+: int64 4294968196
 : int64 0
 < row
-: int64 4294968189
+: int64 4294968197
 : int64 0
 < row
-: int64 4294968190
-: int64 0
-< row
-: int64 4294968191
-: int64 0
-< row
-: int64 4294968192
-: int64 0
-< row
-: int64 4294968193
-: int64 0
-< row
-: int64 4294968194
+: int64 4294968198
 : int64 0
 < row
 : int64 4294968199
 : int64 0
 < row
+: int64 4294968200
+: int64 0
+< row
+: int64 4294968201
+: int64 0
+< row
 : int64 4294968202
+: int64 0
+< row
+: int64 4294968203
 : int64 0
 < row
 : int64 4294968204
@@ -163811,28 +179216,22 @@
 : int64 4294968209
 : int64 0
 < row
+: int64 4294968210
+: int64 0
+< row
 : int64 4294968211
+: int64 0
+< row
+: int64 4294968212
 : int64 0
 < row
 : int64 4294968213
 : int64 0
 < row
-: int64 4294968214
-: int64 0
-< row
-: int64 4294968215
-: int64 0
-< row
-: int64 4294968217
-: int64 0
-< row
-: int64 4294968219
+: int64 4294968218
 : int64 0
 < row
 : int64 4294968221
-: int64 0
-< row
-: int64 4294968222
 : int64 0
 < row
 : int64 4294968223
@@ -163844,22 +179243,28 @@
 : int64 4294968225
 : int64 0
 < row
-: int64 4294968229
+: int64 4294968226
 : int64 0
 < row
-: int64 4294968231
+: int64 4294968227
+: int64 0
+< row
+: int64 4294968228
+: int64 0
+< row
+: int64 4294968230
 : int64 0
 < row
 : int64 4294968232
 : int64 0
 < row
-: int64 4294968235
+: int64 4294968233
+: int64 0
+< row
+: int64 4294968234
 : int64 0
 < row
 : int64 4294968236
-: int64 0
-< row
-: int64 4294968237
 : int64 0
 < row
 : int64 4294968238
@@ -163868,31 +179273,25 @@
 : int64 4294968240
 : int64 0
 < row
+: int64 4294968241
+: int64 0
+< row
 : int64 4294968242
 : int64 0
 < row
 : int64 4294968243
 : int64 0
 < row
-: int64 4294968245
+: int64 4294968244
 : int64 0
 < row
-: int64 4294968246
+: int64 4294968248
 : int64 0
 < row
-: int64 4294968247
-: int64 0
-< row
-: int64 4294968249
+: int64 4294968250
 : int64 0
 < row
 : int64 4294968251
-: int64 0
-< row
-: int64 4294968252
-: int64 0
-< row
-: int64 4294968253
 : int64 0
 < row
 : int64 4294968254
@@ -163904,13 +179303,10 @@
 : int64 4294968256
 : int64 0
 < row
-: int64 4294968258
+: int64 4294968257
 : int64 0
 < row
 : int64 4294968259
-: int64 0
-< row
-: int64 4294968260
 : int64 0
 < row
 : int64 4294968261
@@ -163919,13 +179315,34 @@
 : int64 4294968262
 : int64 0
 < row
-: int64 4294968263
-: int64 0
-< row
 : int64 4294968264
 : int64 0
 < row
+: int64 4294968265
+: int64 0
+< row
+: int64 4294968266
+: int64 0
+< row
+: int64 4294968268
+: int64 0
+< row
+: int64 4294968270
+: int64 0
+< row
+: int64 4294968271
+: int64 0
+< row
+: int64 4294968272
+: int64 0
+< row
 : int64 4294968273
+: int64 0
+< row
+: int64 4294968274
+: int64 0
+< row
+: int64 4294968275
 : int64 0
 < row
 : int64 4294968277
@@ -163934,73 +179351,97 @@
 : int64 4294968278
 : int64 0
 < row
+: int64 4294968279
+: int64 0
+< row
+: int64 4294968280
+: int64 0
+< row
+: int64 4294968281
+: int64 0
+< row
+: int64 4294968282
+: int64 0
+< row
 : int64 4294968283
 : int64 0
 < row
-: int64 4294968284
+: int64 4294968292
 : int64 0
 < row
-: int64 4294968285
+: int64 4294968296
 : int64 0
 < row
-: int64 4294968288
+: int64 4294968297
 : int64 0
 < row
-: int64 4294968289
+: int64 4294968302
 : int64 0
 < row
-: int64 4294968290
+: int64 4294968303
 : int64 0
 < row
-: int64 4294968293
+: int64 4294968304
 : int64 0
 < row
-: int64 4294968314
+: int64 4294968307
 : int64 0
 < row
-: int64 4294968315
+: int64 4294968308
 : int64 0
 < row
-: int64 4294968322
+: int64 4294968309
 : int64 0
 < row
-: int64 4294968323
+: int64 4294968312
 : int64 0
 < row
-: int64 4294968382
+: int64 4294968333
 : int64 0
 < row
-: int64 4294968382
+: int64 4294968334
 : int64 0
 < row
-: int64 4294968383
+: int64 4294968341
 : int64 0
 < row
-: int64 4294968383
+: int64 4294968342
 : int64 0
 < row
-: int64 4294968384
+: int64 4294968409
 : int64 0
 < row
-: int64 4294968384
+: int64 4294968409
 : int64 0
 < row
-: int64 4294968385
+: int64 4294968410
 : int64 0
 < row
-: int64 4294968385
+: int64 4294968410
 : int64 0
 < row
-: int64 4294968385
+: int64 4294968411
 : int64 0
 < row
-: int64 4294968386
+: int64 4294968411
 : int64 0
 < row
-: int64 4294968386
+: int64 4294968412
 : int64 0
 < row
-: int64 4294968386
+: int64 4294968412
+: int64 0
+< row
+: int64 4294968412
+: int64 0
+< row
+: int64 4294968413
+: int64 0
+< row
+: int64 4294968413
+: int64 0
+< row
+: int64 4294968413
 : int64 0
 > query
 |
@@ -164039,7 +179480,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968387
+: int64 4294968414
 : string
 | app
 : string
@@ -164056,7 +179497,7 @@
 : string
 | adds integers
 < row
-: int64 4294968388
+: int64 4294968415
 : string
 | app
 : string
@@ -164072,7 +179513,7 @@
 |
 : null
 < row
-: int64 4294968389
+: int64 4294968416
 : string
 | app
 : string
@@ -164088,7 +179529,23 @@
 |
 : null
 < row
-: int64 4294968390
+: int64 4294968417
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294968418
 : string
 | app
 : string
@@ -164105,7 +179562,7 @@
 |
 : null
 < row
-: int64 4294968391
+: int64 4294968419
 : string
 | app
 : string
@@ -164124,7 +179581,7 @@
 |
 : null
 < row
-: int64 4294968392
+: int64 4294968420
 : string
 | app
 : string
@@ -164142,7 +179599,7 @@
 |
 : null
 < row
-: int64 4294968393
+: int64 4294968421
 : string
 | app
 : string
@@ -164162,7 +179619,7 @@
 |
 : null
 < row
-: int64 4294968394
+: int64 4294968422
 : string
 | audit
 : string
@@ -164181,7 +179638,7 @@
 |
 : null
 < row
-: int64 4294968251
+: int64 4294968270
 : string
 | public
 : string
@@ -164197,7 +179654,7 @@
 |
 : null
 < row
-: int64 4294968252
+: int64 4294968271
 : string
 | public
 : string
@@ -164213,7 +179670,7 @@
 |
 : null
 < row
-: int64 4294967872
+: int64 4294967891
 : string
 | public
 : string
@@ -164229,7 +179686,7 @@
 |
 : null
 < row
-: int64 4294968121
+: int64 4294968140
 : string
 | public
 : string
@@ -164240,7 +179697,7 @@
 | booltext
 : null
 < row
-: int64 4294968120
+: int64 4294968139
 : string
 | public
 : string
@@ -164251,7 +179708,7 @@
 | rtrim1
 : null
 < row
-: int64 4294968122
+: int64 4294968141
 : string
 | public
 : string
@@ -164262,7 +179719,7 @@
 | network_show
 : null
 < row
-: int64 4294968143
+: int64 4294968162
 : string
 | public
 : string
@@ -164278,7 +179735,7 @@
 |
 : null
 < row
-: int64 4294968131
+: int64 4294968150
 : string
 | public
 : string
@@ -164294,7 +179751,7 @@
 |
 : null
 < row
-: int64 4294968136
+: int64 4294968155
 : string
 | public
 : string
@@ -164310,7 +179767,7 @@
 |
 : null
 < row
-: int64 4294968135
+: int64 4294968154
 : string
 | public
 : string
@@ -164326,7 +179783,7 @@
 |
 : null
 < row
-: int64 4294968144
+: int64 4294968163
 : string
 | public
 : string
@@ -164342,7 +179799,7 @@
 |
 : null
 < row
-: int64 4294968202
+: int64 4294968221
 : string
 | public
 : string
@@ -164358,7 +179815,7 @@
 |
 : null
 < row
-: int64 4294968150
+: int64 4294968169
 : string
 | public
 : string
@@ -164374,7 +179831,7 @@
 |
 : null
 < row
-: int64 4294968134
+: int64 4294968153
 : string
 | public
 : string
@@ -164390,7 +179847,7 @@
 |
 : null
 < row
-: int64 4294968133
+: int64 4294968152
 : string
 | public
 : string
@@ -164406,7 +179863,7 @@
 |
 : null
 < row
-: int64 4294968132
+: int64 4294968151
 : string
 | public
 : string
@@ -164422,7 +179879,7 @@
 |
 : null
 < row
-: int64 4294968199
+: int64 4294968218
 : string
 | public
 : string
@@ -164438,7 +179895,7 @@
 |
 : null
 < row
-: int64 4294968194
+: int64 4294968213
 : string
 | public
 : string
@@ -164454,7 +179911,7 @@
 |
 : null
 < row
-: int64 4294968193
+: int64 4294968212
 : string
 | public
 : string
@@ -164470,7 +179927,7 @@
 |
 : null
 < row
-: int64 4294968192
+: int64 4294968211
 : string
 | public
 : string
@@ -164486,7 +179943,7 @@
 |
 : null
 < row
-: int64 4294968191
+: int64 4294968210
 : string
 | public
 : string
@@ -164502,7 +179959,7 @@
 |
 : null
 < row
-: int64 4294968149
+: int64 4294968168
 : string
 | public
 : string
@@ -164518,7 +179975,7 @@
 |
 : null
 < row
-: int64 4294968116
+: int64 4294968135
 : string
 | public
 : string
@@ -164529,7 +179986,7 @@
 | textin
 : null
 < row
-: int64 4294968117
+: int64 4294968136
 : string
 | public
 : string
@@ -164540,7 +179997,7 @@
 | textout
 : null
 < row
-: int64 4294968118
+: int64 4294968137
 : string
 | public
 : string
@@ -164551,7 +180008,7 @@
 | textrecv
 : null
 < row
-: int64 4294968119
+: int64 4294968138
 : string
 | public
 : string
@@ -164562,7 +180019,7 @@
 | textsend
 : null
 < row
-: int64 4294967874
+: int64 4294967893
 : string
 | public
 : string
@@ -164578,7 +180035,7 @@
 |
 : null
 < row
-: int64 4294968222
+: int64 4294968241
 : string
 | public
 : string
@@ -164594,7 +180051,7 @@
 |
 : null
 < row
-: int64 4294968225
+: int64 4294968244
 : string
 | public
 : string
@@ -164610,7 +180067,7 @@
 |
 : null
 < row
-: int64 4294968223
+: int64 4294968242
 : string
 | public
 : string
@@ -164626,7 +180083,7 @@
 |
 : null
 < row
-: int64 4294968224
+: int64 4294968243
 : string
 | public
 : string
@@ -164642,7 +180099,7 @@
 |
 : null
 < row
-: int64 4294968255
+: int64 4294968274
 : string
 | public
 : string
@@ -164658,7 +180115,7 @@
 |
 : null
 < row
-: int64 4294968215
+: int64 4294968234
 : string
 | public
 : string
@@ -164674,7 +180131,7 @@
 |
 : null
 < row
-: int64 4294968219
+: int64 4294968238
 : string
 | public
 : string
@@ -164690,7 +180147,7 @@
 |
 : null
 < row
-: int64 4294968217
+: int64 4294968236
 : string
 | public
 : string
@@ -164706,7 +180163,7 @@
 |
 : null
 < row
-: int64 4294968209
+: int64 4294968228
 : string
 | public
 : string
@@ -164722,7 +180179,7 @@
 |
 : null
 < row
-: int64 4294967876
+: int64 4294967895
 : string
 | public
 : string
@@ -164738,7 +180195,7 @@
 |
 : null
 < row
-: int64 4294967878
+: int64 4294967897
 : string
 | public
 : string
@@ -164754,7 +180211,7 @@
 |
 : null
 < row
-: int64 4294968057
+: int64 4294968076
 : string
 | public
 : string
@@ -164770,7 +180227,7 @@
 |
 : null
 < row
-: int64 4294968056
+: int64 4294968075
 : string
 | public
 : string
@@ -164786,7 +180243,7 @@
 |
 : null
 < row
-: int64 4294968058
+: int64 4294968077
 : string
 | public
 : string
@@ -164802,7 +180259,7 @@
 |
 : null
 < row
-: int64 4294968059
+: int64 4294968078
 : string
 | public
 : string
@@ -164818,7 +180275,7 @@
 |
 : null
 < row
-: int64 4294968061
+: int64 4294968080
 : string
 | public
 : string
@@ -164834,7 +180291,7 @@
 |
 : null
 < row
-: int64 4294968060
+: int64 4294968079
 : string
 | public
 : string
@@ -164850,7 +180307,7 @@
 |
 : null
 < row
-: int64 4294968107
+: int64 4294968126
 : string
 | public
 : string
@@ -164866,7 +180323,7 @@
 |
 : null
 < row
-: int64 4294968106
+: int64 4294968125
 : string
 | public
 : string
@@ -164882,7 +180339,7 @@
 |
 : null
 < row
-: int64 4294968108
+: int64 4294968127
 : string
 | public
 : string
@@ -164898,7 +180355,7 @@
 |
 : null
 < row
-: int64 4294968109
+: int64 4294968128
 : string
 | public
 : string
@@ -164914,7 +180371,7 @@
 |
 : null
 < row
-: int64 4294968110
+: int64 4294968129
 : string
 | public
 : string
@@ -164930,7 +180387,7 @@
 |
 : null
 < row
-: int64 4294968112
+: int64 4294968131
 : string
 | public
 : string
@@ -164946,7 +180403,7 @@
 |
 : null
 < row
-: int64 4294968111
+: int64 4294968130
 : string
 | public
 : string
@@ -164962,7 +180419,7 @@
 |
 : null
 < row
-: int64 4294968031
+: int64 4294968050
 : string
 | public
 : string
@@ -164978,7 +180435,7 @@
 |
 : null
 < row
-: int64 4294968029
+: int64 4294968048
 : string
 | public
 : string
@@ -164994,7 +180451,7 @@
 |
 : null
 < row
-: int64 4294968041
+: int64 4294968060
 : string
 | public
 : string
@@ -165010,7 +180467,7 @@
 |
 : null
 < row
-: int64 4294968040
+: int64 4294968059
 : string
 | public
 : string
@@ -165026,7 +180483,7 @@
 |
 : null
 < row
-: int64 4294968042
+: int64 4294968061
 : string
 | public
 : string
@@ -165042,7 +180499,7 @@
 |
 : null
 < row
-: int64 4294968043
+: int64 4294968062
 : string
 | public
 : string
@@ -165058,7 +180515,7 @@
 |
 : null
 < row
-: int64 4294968045
+: int64 4294968064
 : string
 | public
 : string
@@ -165074,7 +180531,7 @@
 |
 : null
 < row
-: int64 4294968044
+: int64 4294968063
 : string
 | public
 : string
@@ -165090,7 +180547,7 @@
 |
 : null
 < row
-: int64 4294968011
+: int64 4294968030
 : string
 | public
 : string
@@ -165106,7 +180563,7 @@
 |
 : null
 < row
-: int64 4294968009
+: int64 4294968028
 : string
 | public
 : string
@@ -165122,7 +180579,7 @@
 |
 : null
 < row
-: int64 4294968010
+: int64 4294968029
 : string
 | public
 : string
@@ -165138,7 +180595,7 @@
 |
 : null
 < row
-: int64 4294968012
+: int64 4294968031
 : string
 | public
 : string
@@ -165154,7 +180611,7 @@
 |
 : null
 < row
-: int64 4294968013
+: int64 4294968032
 : string
 | public
 : string
@@ -165170,7 +180627,7 @@
 |
 : null
 < row
-: int64 4294968014
+: int64 4294968033
 : string
 | public
 : string
@@ -165186,7 +180643,7 @@
 |
 : null
 < row
-: int64 4294968016
+: int64 4294968035
 : string
 | public
 : string
@@ -165202,7 +180659,7 @@
 |
 : null
 < row
-: int64 4294968015
+: int64 4294968034
 : string
 | public
 : string
@@ -165218,7 +180675,7 @@
 |
 : null
 < row
-: int64 4294967990
+: int64 4294968009
 : string
 | public
 : string
@@ -165234,7 +180691,7 @@
 |
 : null
 < row
-: int64 4294967988
+: int64 4294968007
 : string
 | public
 : string
@@ -165250,7 +180707,7 @@
 |
 : null
 < row
-: int64 4294967989
+: int64 4294968008
 : string
 | public
 : string
@@ -165266,7 +180723,7 @@
 |
 : null
 < row
-: int64 4294967991
+: int64 4294968010
 : string
 | public
 : string
@@ -165282,7 +180739,7 @@
 |
 : null
 < row
-: int64 4294967992
+: int64 4294968011
 : string
 | public
 : string
@@ -165298,7 +180755,7 @@
 |
 : null
 < row
-: int64 4294967993
+: int64 4294968012
 : string
 | public
 : string
@@ -165314,7 +180771,7 @@
 |
 : null
 < row
-: int64 4294967995
+: int64 4294968014
 : string
 | public
 : string
@@ -165330,7 +180787,7 @@
 |
 : null
 < row
-: int64 4294967994
+: int64 4294968013
 : string
 | public
 : string
@@ -165346,7 +180803,7 @@
 |
 : null
 < row
-: int64 4294967900
+: int64 4294967919
 : string
 | public
 : string
@@ -165362,7 +180819,7 @@
 |
 : null
 < row
-: int64 4294968095
+: int64 4294968114
 : string
 | public
 : string
@@ -165378,7 +180835,7 @@
 |
 : null
 < row
-: int64 4294968094
+: int64 4294968113
 : string
 | public
 : string
@@ -165394,7 +180851,7 @@
 |
 : null
 < row
-: int64 4294968096
+: int64 4294968115
 : string
 | public
 : string
@@ -165410,7 +180867,7 @@
 |
 : null
 < row
-: int64 4294968097
+: int64 4294968116
 : string
 | public
 : string
@@ -165426,7 +180883,7 @@
 |
 : null
 < row
-: int64 4294968098
+: int64 4294968117
 : string
 | public
 : string
@@ -165442,7 +180899,7 @@
 |
 : null
 < row
-: int64 4294968100
+: int64 4294968119
 : string
 | public
 : string
@@ -165458,7 +180915,7 @@
 |
 : null
 < row
-: int64 4294968099
+: int64 4294968118
 : string
 | public
 : string
@@ -165474,7 +180931,7 @@
 |
 : null
 < row
-: int64 4294967941
+: int64 4294967960
 : string
 | public
 : string
@@ -165490,7 +180947,7 @@
 |
 : null
 < row
-: int64 4294967939
+: int64 4294967958
 : string
 | public
 : string
@@ -165506,7 +180963,7 @@
 |
 : null
 < row
-: int64 4294967940
+: int64 4294967959
 : string
 | public
 : string
@@ -165522,7 +180979,7 @@
 |
 : null
 < row
-: int64 4294967942
+: int64 4294967961
 : string
 | public
 : string
@@ -165538,7 +180995,7 @@
 |
 : null
 < row
-: int64 4294967943
+: int64 4294967962
 : string
 | public
 : string
@@ -165554,7 +181011,7 @@
 |
 : null
 < row
-: int64 4294967944
+: int64 4294967963
 : string
 | public
 : string
@@ -165570,7 +181027,7 @@
 |
 : null
 < row
-: int64 4294967946
+: int64 4294967965
 : string
 | public
 : string
@@ -165586,7 +181043,7 @@
 |
 : null
 < row
-: int64 4294967945
+: int64 4294967964
 : string
 | public
 : string
@@ -165602,7 +181059,7 @@
 |
 : null
 < row
-: int64 4294967951
+: int64 4294967970
 : string
 | public
 : string
@@ -165618,7 +181075,7 @@
 |
 : null
 < row
-: int64 4294967949
+: int64 4294967968
 : string
 | public
 : string
@@ -165634,7 +181091,7 @@
 |
 : null
 < row
-: int64 4294967950
+: int64 4294967969
 : string
 | public
 : string
@@ -165650,7 +181107,7 @@
 |
 : null
 < row
-: int64 4294967952
+: int64 4294967971
 : string
 | public
 : string
@@ -165666,7 +181123,7 @@
 |
 : null
 < row
-: int64 4294967953
+: int64 4294967972
 : string
 | public
 : string
@@ -165682,7 +181139,7 @@
 |
 : null
 < row
-: int64 4294967954
+: int64 4294967973
 : string
 | public
 : string
@@ -165698,7 +181155,7 @@
 |
 : null
 < row
-: int64 4294967956
+: int64 4294967975
 : string
 | public
 : string
@@ -165714,7 +181171,7 @@
 |
 : null
 < row
-: int64 4294967955
+: int64 4294967974
 : string
 | public
 : string
@@ -165730,7 +181187,7 @@
 |
 : null
 < row
-: int64 4294968067
+: int64 4294968086
 : string
 | public
 : string
@@ -165746,7 +181203,7 @@
 |
 : null
 < row
-: int64 4294968066
+: int64 4294968085
 : string
 | public
 : string
@@ -165762,7 +181219,7 @@
 |
 : null
 < row
-: int64 4294968068
+: int64 4294968087
 : string
 | public
 : string
@@ -165778,7 +181235,7 @@
 |
 : null
 < row
-: int64 4294968069
+: int64 4294968088
 : string
 | public
 : string
@@ -165794,7 +181251,7 @@
 |
 : null
 < row
-: int64 4294968071
+: int64 4294968090
 : string
 | public
 : string
@@ -165810,7 +181267,7 @@
 |
 : null
 < row
-: int64 4294968070
+: int64 4294968089
 : string
 | public
 : string
@@ -165826,7 +181283,7 @@
 |
 : null
 < row
-: int64 4294967911
+: int64 4294967930
 : string
 | public
 : string
@@ -165842,7 +181299,7 @@
 |
 : null
 < row
-: int64 4294967909
+: int64 4294967928
 : string
 | public
 : string
@@ -165858,7 +181315,7 @@
 |
 : null
 < row
-: int64 4294967910
+: int64 4294967929
 : string
 | public
 : string
@@ -165874,7 +181331,7 @@
 |
 : null
 < row
-: int64 4294967912
+: int64 4294967931
 : string
 | public
 : string
@@ -165890,7 +181347,7 @@
 |
 : null
 < row
-: int64 4294967913
+: int64 4294967932
 : string
 | public
 : string
@@ -165906,7 +181363,7 @@
 |
 : null
 < row
-: int64 4294967914
+: int64 4294967933
 : string
 | public
 : string
@@ -165922,7 +181379,7 @@
 |
 : null
 < row
-: int64 4294967916
+: int64 4294967935
 : string
 | public
 : string
@@ -165938,7 +181395,7 @@
 |
 : null
 < row
-: int64 4294967915
+: int64 4294967934
 : string
 | public
 : string
@@ -165954,7 +181411,7 @@
 |
 : null
 < row
-: int64 4294967921
+: int64 4294967940
 : string
 | public
 : string
@@ -165970,7 +181427,7 @@
 |
 : null
 < row
-: int64 4294967919
+: int64 4294967938
 : string
 | public
 : string
@@ -165986,7 +181443,7 @@
 |
 : null
 < row
-: int64 4294967920
+: int64 4294967939
 : string
 | public
 : string
@@ -166002,7 +181459,7 @@
 |
 : null
 < row
-: int64 4294967922
+: int64 4294967941
 : string
 | public
 : string
@@ -166018,7 +181475,7 @@
 |
 : null
 < row
-: int64 4294967923
+: int64 4294967942
 : string
 | public
 : string
@@ -166034,7 +181491,7 @@
 |
 : null
 < row
-: int64 4294967924
+: int64 4294967943
 : string
 | public
 : string
@@ -166050,7 +181507,7 @@
 |
 : null
 < row
-: int64 4294967926
+: int64 4294967945
 : string
 | public
 : string
@@ -166066,7 +181523,7 @@
 |
 : null
 < row
-: int64 4294967925
+: int64 4294967944
 : string
 | public
 : string
@@ -166082,7 +181539,7 @@
 |
 : null
 < row
-: int64 4294967931
+: int64 4294967950
 : string
 | public
 : string
@@ -166098,7 +181555,7 @@
 |
 : null
 < row
-: int64 4294967929
+: int64 4294967948
 : string
 | public
 : string
@@ -166114,7 +181571,7 @@
 |
 : null
 < row
-: int64 4294967930
+: int64 4294967949
 : string
 | public
 : string
@@ -166130,7 +181587,7 @@
 |
 : null
 < row
-: int64 4294967932
+: int64 4294967951
 : string
 | public
 : string
@@ -166146,7 +181603,7 @@
 |
 : null
 < row
-: int64 4294967933
+: int64 4294967952
 : string
 | public
 : string
@@ -166162,7 +181619,7 @@
 |
 : null
 < row
-: int64 4294967934
+: int64 4294967953
 : string
 | public
 : string
@@ -166178,7 +181635,7 @@
 |
 : null
 < row
-: int64 4294967936
+: int64 4294967955
 : string
 | public
 : string
@@ -166194,7 +181651,7 @@
 |
 : null
 < row
-: int64 4294967935
+: int64 4294967954
 : string
 | public
 : string
@@ -166210,7 +181667,7 @@
 |
 : null
 < row
-: int64 4294968000
+: int64 4294968019
 : string
 | public
 : string
@@ -166226,7 +181683,7 @@
 |
 : null
 < row
-: int64 4294967998
+: int64 4294968017
 : string
 | public
 : string
@@ -166242,7 +181699,7 @@
 |
 : null
 < row
-: int64 4294968001
+: int64 4294968020
 : string
 | public
 : string
@@ -166258,7 +181715,7 @@
 |
 : null
 < row
-: int64 4294967999
+: int64 4294968018
 : string
 | public
 : string
@@ -166274,7 +181731,7 @@
 |
 : null
 < row
-: int64 4294968002
+: int64 4294968021
 : string
 | public
 : string
@@ -166290,7 +181747,7 @@
 |
 : null
 < row
-: int64 4294968003
+: int64 4294968022
 : string
 | public
 : string
@@ -166306,7 +181763,7 @@
 |
 : null
 < row
-: int64 4294968004
+: int64 4294968023
 : string
 | public
 : string
@@ -166322,7 +181779,7 @@
 |
 : null
 < row
-: int64 4294968006
+: int64 4294968025
 : string
 | public
 : string
@@ -166338,7 +181795,7 @@
 |
 : null
 < row
-: int64 4294968005
+: int64 4294968024
 : string
 | public
 : string
@@ -166354,7 +181811,7 @@
 |
 : null
 < row
-: int64 4294968086
+: int64 4294968105
 : string
 | public
 : string
@@ -166370,7 +181827,7 @@
 |
 : null
 < row
-: int64 4294968085
+: int64 4294968104
 : string
 | public
 : string
@@ -166386,7 +181843,7 @@
 |
 : null
 < row
-: int64 4294968087
+: int64 4294968106
 : string
 | public
 : string
@@ -166402,7 +181859,7 @@
 |
 : null
 < row
-: int64 4294968088
+: int64 4294968107
 : string
 | public
 : string
@@ -166418,7 +181875,7 @@
 |
 : null
 < row
-: int64 4294968089
+: int64 4294968108
 : string
 | public
 : string
@@ -166434,7 +181891,7 @@
 |
 : null
 < row
-: int64 4294968091
+: int64 4294968110
 : string
 | public
 : string
@@ -166450,7 +181907,7 @@
 |
 : null
 < row
-: int64 4294968090
+: int64 4294968109
 : string
 | public
 : string
@@ -166466,7 +181923,7 @@
 |
 : null
 < row
-: int64 4294968020
+: int64 4294968039
 : string
 | public
 : string
@@ -166482,7 +181939,7 @@
 |
 : null
 < row
-: int64 4294968019
+: int64 4294968038
 : string
 | public
 : string
@@ -166498,7 +181955,7 @@
 |
 : null
 < row
-: int64 4294968021
+: int64 4294968040
 : string
 | public
 : string
@@ -166514,7 +181971,7 @@
 |
 : null
 < row
-: int64 4294968022
+: int64 4294968041
 : string
 | public
 : string
@@ -166530,7 +181987,7 @@
 |
 : null
 < row
-: int64 4294968023
+: int64 4294968042
 : string
 | public
 : string
@@ -166546,7 +182003,7 @@
 |
 : null
 < row
-: int64 4294968025
+: int64 4294968044
 : string
 | public
 : string
@@ -166562,7 +182019,7 @@
 |
 : null
 < row
-: int64 4294968024
+: int64 4294968043
 : string
 | public
 : string
@@ -166578,7 +182035,7 @@
 |
 : null
 < row
-: int64 4294968049
+: int64 4294968068
 : string
 | public
 : string
@@ -166594,7 +182051,7 @@
 |
 : null
 < row
-: int64 4294968048
+: int64 4294968067
 : string
 | public
 : string
@@ -166610,7 +182067,7 @@
 |
 : null
 < row
-: int64 4294968050
+: int64 4294968069
 : string
 | public
 : string
@@ -166626,7 +182083,7 @@
 |
 : null
 < row
-: int64 4294968051
+: int64 4294968070
 : string
 | public
 : string
@@ -166642,7 +182099,7 @@
 |
 : null
 < row
-: int64 4294968053
+: int64 4294968072
 : string
 | public
 : string
@@ -166658,7 +182115,7 @@
 |
 : null
 < row
-: int64 4294968052
+: int64 4294968071
 : string
 | public
 : string
@@ -166674,7 +182131,7 @@
 |
 : null
 < row
-: int64 4294967899
+: int64 4294967918
 : string
 | public
 : string
@@ -166690,7 +182147,7 @@
 |
 : null
 < row
-: int64 4294967896
+: int64 4294967915
 : string
 | public
 : string
@@ -166706,7 +182163,7 @@
 |
 : null
 < row
-: int64 4294967897
+: int64 4294967916
 : string
 | public
 : string
@@ -166722,7 +182179,7 @@
 |
 : null
 < row
-: int64 4294967898
+: int64 4294967917
 : string
 | public
 : string
@@ -166738,7 +182195,7 @@
 |
 : null
 < row
-: int64 4294967903
+: int64 4294967922
 : string
 | public
 : string
@@ -166754,7 +182211,7 @@
 |
 : null
 < row
-: int64 4294967904
+: int64 4294967923
 : string
 | public
 : string
@@ -166770,7 +182227,7 @@
 |
 : null
 < row
-: int64 4294967906
+: int64 4294967925
 : string
 | public
 : string
@@ -166786,7 +182243,7 @@
 |
 : null
 < row
-: int64 4294967905
+: int64 4294967924
 : string
 | public
 : string
@@ -166802,7 +182259,7 @@
 |
 : null
 < row
-: int64 4294968030
+: int64 4294968049
 : string
 | public
 : string
@@ -166818,7 +182275,7 @@
 |
 : null
 < row
-: int64 4294968028
+: int64 4294968047
 : string
 | public
 : string
@@ -166834,7 +182291,7 @@
 |
 : null
 < row
-: int64 4294968032
+: int64 4294968051
 : string
 | public
 : string
@@ -166850,7 +182307,7 @@
 |
 : null
 < row
-: int64 4294968033
+: int64 4294968052
 : string
 | public
 : string
@@ -166866,7 +182323,7 @@
 |
 : null
 < row
-: int64 4294968035
+: int64 4294968054
 : string
 | public
 : string
@@ -166882,7 +182339,7 @@
 |
 : null
 < row
-: int64 4294968034
+: int64 4294968053
 : string
 | public
 : string
@@ -166898,7 +182355,7 @@
 |
 : null
 < row
-: int64 4294967977
+: int64 4294967996
 : string
 | public
 : string
@@ -166914,7 +182371,7 @@
 |
 : null
 < row
-: int64 4294967974
+: int64 4294967993
 : string
 | public
 : string
@@ -166930,7 +182387,7 @@
 |
 : null
 < row
-: int64 4294967975
+: int64 4294967994
 : string
 | public
 : string
@@ -166946,7 +182403,7 @@
 |
 : null
 < row
-: int64 4294967979
+: int64 4294967998
 : string
 | public
 : string
@@ -166962,7 +182419,7 @@
 |
 : null
 < row
-: int64 4294967980
+: int64 4294967999
 : string
 | public
 : string
@@ -166978,7 +182435,7 @@
 |
 : null
 < row
-: int64 4294967981
+: int64 4294968000
 : string
 | public
 : string
@@ -166994,7 +182451,7 @@
 |
 : null
 < row
-: int64 4294967983
+: int64 4294968002
 : string
 | public
 : string
@@ -167010,7 +182467,7 @@
 |
 : null
 < row
-: int64 4294967982
+: int64 4294968001
 : string
 | public
 : string
@@ -167026,7 +182483,7 @@
 |
 : null
 < row
-: int64 4294967978
+: int64 4294967997
 : string
 | public
 : string
@@ -167042,7 +182499,7 @@
 |
 : null
 < row
-: int64 4294967976
+: int64 4294967995
 : string
 | public
 : string
@@ -167058,7 +182515,7 @@
 |
 : null
 < row
-: int64 4294967963
+: int64 4294967982
 : string
 | public
 : string
@@ -167074,7 +182531,7 @@
 |
 : null
 < row
-: int64 4294967959
+: int64 4294967978
 : string
 | public
 : string
@@ -167090,7 +182547,7 @@
 |
 : null
 < row
-: int64 4294967960
+: int64 4294967979
 : string
 | public
 : string
@@ -167106,7 +182563,7 @@
 |
 : null
 < row
-: int64 4294967965
+: int64 4294967984
 : string
 | public
 : string
@@ -167122,7 +182579,7 @@
 |
 : null
 < row
-: int64 4294967966
+: int64 4294967985
 : string
 | public
 : string
@@ -167138,7 +182595,7 @@
 |
 : null
 < row
-: int64 4294967967
+: int64 4294967986
 : string
 | public
 : string
@@ -167154,7 +182611,7 @@
 |
 : null
 < row
-: int64 4294967969
+: int64 4294967988
 : string
 | public
 : string
@@ -167170,7 +182627,7 @@
 |
 : null
 < row
-: int64 4294967968
+: int64 4294967987
 : string
 | public
 : string
@@ -167186,7 +182643,7 @@
 |
 : null
 < row
-: int64 4294967964
+: int64 4294967983
 : string
 | public
 : string
@@ -167202,7 +182659,7 @@
 |
 : null
 < row
-: int64 4294967961
+: int64 4294967980
 : string
 | public
 : string
@@ -167218,7 +182675,7 @@
 |
 : null
 < row
-: int64 4294967962
+: int64 4294967981
 : string
 | public
 : string
@@ -167234,7 +182691,7 @@
 |
 : null
 < row
-: int64 4294968078
+: int64 4294968097
 : string
 | public
 : string
@@ -167250,7 +182707,7 @@
 |
 : null
 < row
-: int64 4294968076
+: int64 4294968095
 : string
 | public
 : string
@@ -167266,7 +182723,7 @@
 |
 : null
 < row
-: int64 4294968077
+: int64 4294968096
 : string
 | public
 : string
@@ -167282,7 +182739,7 @@
 |
 : null
 < row
-: int64 4294968079
+: int64 4294968098
 : string
 | public
 : string
@@ -167298,7 +182755,7 @@
 |
 : null
 < row
-: int64 4294968080
+: int64 4294968099
 : string
 | public
 : string
@@ -167314,7 +182771,7 @@
 |
 : null
 < row
-: int64 4294968082
+: int64 4294968101
 : string
 | public
 : string
@@ -167330,7 +182787,7 @@
 |
 : null
 < row
-: int64 4294968081
+: int64 4294968100
 : string
 | public
 : string
@@ -167346,7 +182803,7 @@
 |
 : null
 < row
-: int64 4294967901
+: int64 4294967920
 : string
 | public
 : string
@@ -167362,7 +182819,7 @@
 |
 : null
 < row
-: int64 4294967902
+: int64 4294967921
 : string
 | public
 : string
@@ -167378,7 +182835,7 @@
 |
 : null
 < row
-: int64 4294967864
+: int64 4294967883
 : string
 | public
 : string
@@ -167394,7 +182851,7 @@
 |
 : null
 < row
-: int64 4294967865
+: int64 4294967884
 : string
 | public
 : string
@@ -167410,7 +182867,7 @@
 |
 : null
 < row
-: int64 4294968104
+: int64 4294968123
 : string
 | public
 : string
@@ -167426,7 +182883,7 @@
 |
 : null
 < row
-: int64 4294968105
+: int64 4294968124
 : string
 | public
 : string
@@ -167442,7 +182899,7 @@
 |
 : null
 < row
-: int64 4294967867
+: int64 4294967886
 : string
 | public
 : string
@@ -167458,7 +182915,7 @@
 |
 : null
 < row
-: int64 4294967868
+: int64 4294967887
 : string
 | public
 : string
@@ -167474,7 +182931,7 @@
 |
 : null
 < row
-: int64 4294967858
+: int64 4294967877
 : string
 | public
 : string
@@ -167490,7 +182947,7 @@
 |
 : null
 < row
-: int64 4294967859
+: int64 4294967878
 : string
 | public
 : string
@@ -167506,7 +182963,7 @@
 |
 : null
 < row
-: int64 4294967861
+: int64 4294967880
 : string
 | public
 : string
@@ -167522,7 +182979,7 @@
 |
 : null
 < row
-: int64 4294967862
+: int64 4294967881
 : string
 | public
 : string
@@ -167538,7 +182995,7 @@
 |
 : null
 < row
-: int64 4294967870
+: int64 4294967889
 : string
 | public
 : string
@@ -167554,7 +183011,7 @@
 |
 : null
 < row
-: int64 4294967871
+: int64 4294967890
 : string
 | public
 : string
@@ -167570,7 +183027,7 @@
 |
 : null
 < row
-: int64 4294968279
+: int64 4294968298
 : string
 | public
 : string
@@ -167586,7 +183043,7 @@
 |
 : null
 < row
-: int64 4294968285
+: int64 4294968304
 : string
 | public
 : string
@@ -167602,7 +183059,7 @@
 |
 : null
 < row
-: int64 4294968280
+: int64 4294968299
 : string
 | public
 : string
@@ -167618,7 +183075,7 @@
 |
 : null
 < row
-: int64 4294968277
+: int64 4294968296
 : string
 | public
 : string
@@ -167634,7 +183091,7 @@
 |
 : null
 < row
-: int64 4294968294
+: int64 4294968313
 : string
 | public
 : string
@@ -167650,7 +183107,7 @@
 |
 : null
 < row
-: int64 4294968278
+: int64 4294968297
 : string
 | public
 : string
@@ -167666,7 +183123,7 @@
 |
 : null
 < row
-: int64 4294968281
+: int64 4294968300
 : string
 | public
 : string
@@ -167682,7 +183139,7 @@
 |
 : null
 < row
-: int64 4294968282
+: int64 4294968301
 : string
 | public
 : string
@@ -167698,7 +183155,7 @@
 |
 : null
 < row
-: int64 4294968284
+: int64 4294968303
 : string
 | public
 : string
@@ -167714,7 +183171,7 @@
 |
 : null
 < row
-: int64 4294968283
+: int64 4294968302
 : string
 | public
 : string
@@ -167730,7 +183187,7 @@
 |
 : null
 < row
-: int64 4294968290
+: int64 4294968309
 : string
 | public
 : string
@@ -167746,7 +183203,7 @@
 |
 : null
 < row
-: int64 4294968288
+: int64 4294968307
 : string
 | public
 : string
@@ -167762,7 +183219,7 @@
 |
 : null
 < row
-: int64 4294968289
+: int64 4294968308
 : string
 | public
 : string
@@ -167778,7 +183235,7 @@
 |
 : null
 < row
-: int64 4294968229
+: int64 4294968248
 : string
 | public
 : string
@@ -167794,7 +183251,7 @@
 |
 : null
 < row
-: int64 4294968232
+: int64 4294968251
 : string
 | public
 : string
@@ -167810,7 +183267,7 @@
 |
 : null
 < row
-: int64 4294968231
+: int64 4294968250
 : string
 | public
 : string
@@ -167826,7 +183283,7 @@
 |
 : null
 < row
-: int64 4294968246
+: int64 4294968265
 : string
 | public
 : string
@@ -167842,7 +183299,7 @@
 |
 : null
 < row
-: int64 4294968236
+: int64 4294968255
 : string
 | public
 : string
@@ -167858,7 +183315,7 @@
 |
 : null
 < row
-: int64 4294968238
+: int64 4294968257
 : string
 | public
 : string
@@ -167874,7 +183331,7 @@
 |
 : null
 < row
-: int64 4294968237
+: int64 4294968256
 : string
 | public
 : string
@@ -167890,7 +183347,7 @@
 |
 : null
 < row
-: int64 4294968264
+: int64 4294968283
 : string
 | public
 : string
@@ -167906,7 +183363,7 @@
 |
 : null
 < row
-: int64 4294968258
+: int64 4294968277
 : string
 | public
 : string
@@ -167922,7 +183379,7 @@
 |
 : null
 < row
-: int64 4294968261
+: int64 4294968280
 : string
 | public
 : string
@@ -167938,7 +183395,7 @@
 |
 : null
 < row
-: int64 4294968260
+: int64 4294968279
 : string
 | public
 : string
@@ -167954,7 +183411,7 @@
 |
 : null
 < row
-: int64 4294968273
+: int64 4294968292
 : string
 | public
 : string
@@ -167970,7 +183427,7 @@
 |
 : null
 < row
-: int64 4294968293
+: int64 4294968312
 : string
 | public
 : string
@@ -167986,7 +183443,7 @@
 |
 : null
 < row
-: int64 4294968204
+: int64 4294968223
 : string
 | public
 : string
@@ -168002,7 +183459,7 @@
 |
 : null
 < row
-: int64 4294968263
+: int64 4294968282
 : string
 | public
 : string
@@ -168018,7 +183475,7 @@
 |
 : null
 < row
-: int64 4294968262
+: int64 4294968281
 : string
 | public
 : string
@@ -168034,7 +183491,7 @@
 |
 : null
 < row
-: int64 4294968259
+: int64 4294968278
 : string
 | public
 : string
@@ -168050,7 +183507,7 @@
 |
 : null
 < row
-: int64 4294968205
+: int64 4294968224
 : string
 | public
 : string
@@ -168066,7 +183523,7 @@
 |
 : null
 < row
-: int64 4294968206
+: int64 4294968225
 : string
 | public
 : string
@@ -168082,7 +183539,7 @@
 |
 : null
 < row
-: int64 4294968207
+: int64 4294968226
 : string
 | public
 : string
@@ -168098,7 +183555,7 @@
 |
 : null
 < row
-: int64 4294968295
+: int64 4294968314
 : string
 | public
 : string
@@ -168114,7 +183571,7 @@
 |
 : null
 < row
-: int64 4294968247
+: int64 4294968266
 : string
 | public
 : string
@@ -168130,7 +183587,7 @@
 |
 : null
 < row
-: int64 4294968240
+: int64 4294968259
 : string
 | public
 : string
@@ -168146,7 +183603,7 @@
 |
 : null
 < row
-: int64 4294968242
+: int64 4294968261
 : string
 | public
 : string
@@ -168162,7 +183619,7 @@
 |
 : null
 < row
-: int64 4294968243
+: int64 4294968262
 : string
 | public
 : string
@@ -168178,7 +183635,7 @@
 |
 : null
 < row
-: int64 4294968245
+: int64 4294968264
 : string
 | public
 : string
@@ -168194,7 +183651,7 @@
 |
 : null
 < row
-: int64 4294968249
+: int64 4294968268
 : string
 | public
 : string
@@ -168210,7 +183667,7 @@
 |
 : null
 < row
-: int64 4294968208
+: int64 4294968227
 : string
 | public
 : string
@@ -168226,7 +183683,7 @@
 |
 : null
 < row
-: int64 4294967880
+: int64 4294967899
 : string
 | public
 : string
@@ -168242,7 +183699,7 @@
 |
 : null
 < row
-: int64 4294967882
+: int64 4294967901
 : string
 | public
 : string
@@ -168258,7 +183715,7 @@
 |
 : null
 < row
-: int64 4294967884
+: int64 4294967903
 : string
 | public
 : string
@@ -168274,7 +183731,7 @@
 |
 : null
 < row
-: int64 4294967886
+: int64 4294967905
 : string
 | public
 : string
@@ -168290,7 +183747,7 @@
 |
 : null
 < row
-: int64 4294968221
+: int64 4294968240
 : string
 | public
 : string
@@ -168306,7 +183763,7 @@
 |
 : null
 < row
-: int64 4294968214
+: int64 4294968233
 : string
 | public
 : string
@@ -168322,7 +183779,7 @@
 |
 : null
 < row
-: int64 4294967888
+: int64 4294967907
 : string
 | public
 : string
@@ -168338,7 +183795,7 @@
 |
 : null
 < row
-: int64 4294968256
+: int64 4294968275
 : string
 | public
 : string
@@ -168354,7 +183811,7 @@
 |
 : null
 < row
-: int64 4294968346
+: int64 4294968365
 : string
 | public
 : string
@@ -168370,7 +183827,7 @@
 |
 : null
 < row
-: int64 4294968347
+: int64 4294968366
 : string
 | public
 : string
@@ -168386,7 +183843,7 @@
 |
 : null
 < row
-: int64 4294968345
+: int64 4294968364
 : string
 | public
 : string
@@ -168402,7 +183859,7 @@
 |
 : null
 < row
-: int64 4294968342
+: int64 4294968361
 : string
 | public
 : string
@@ -168418,7 +183875,7 @@
 |
 : null
 < row
-: int64 4294968343
+: int64 4294968362
 : string
 | public
 : string
@@ -168434,7 +183891,7 @@
 |
 : null
 < row
-: int64 4294968177
+: int64 4294968196
 : string
 | public
 : string
@@ -168452,7 +183909,7 @@
 |
 : null
 < row
-: int64 4294968178
+: int64 4294968197
 : string
 | public
 : string
@@ -168470,7 +183927,7 @@
 |
 : null
 < row
-: int64 4294968179
+: int64 4294968198
 : string
 | public
 : string
@@ -168488,7 +183945,7 @@
 |
 : null
 < row
-: int64 4294968180
+: int64 4294968199
 : string
 | public
 : string
@@ -168506,7 +183963,7 @@
 |
 : null
 < row
-: int64 4294968181
+: int64 4294968200
 : string
 | public
 : string
@@ -168524,7 +183981,7 @@
 |
 : null
 < row
-: int64 4294968182
+: int64 4294968201
 : string
 | public
 : string
@@ -168542,7 +183999,7 @@
 |
 : null
 < row
-: int64 4294968183
+: int64 4294968202
 : string
 | public
 : string
@@ -168560,7 +184017,7 @@
 |
 : null
 < row
-: int64 4294968184
+: int64 4294968203
 : string
 | public
 : string
@@ -168578,7 +184035,7 @@
 |
 : null
 < row
-: int64 4294968185
+: int64 4294968204
 : string
 | public
 : string
@@ -168596,7 +184053,7 @@
 |
 : null
 < row
-: int64 4294968186
+: int64 4294968205
 : string
 | public
 : string
@@ -168614,7 +184071,7 @@
 |
 : null
 < row
-: int64 4294968188
+: int64 4294968207
 : string
 | public
 : string
@@ -168632,7 +184089,7 @@
 |
 : null
 < row
-: int64 4294968253
+: int64 4294968272
 : string
 | public
 : string
@@ -168648,7 +184105,7 @@
 |
 : null
 < row
-: int64 4294968213
+: int64 4294968232
 : string
 | public
 : string
@@ -168664,7 +184121,7 @@
 |
 : null
 < row
-: int64 4294968211
+: int64 4294968230
 : string
 | public
 : string
@@ -168680,7 +184137,7 @@
 |
 : null
 < row
-: int64 4294968189
+: int64 4294968208
 : string
 | public
 : string
@@ -168698,7 +184155,7 @@
 |
 : null
 < row
-: int64 4294968187
+: int64 4294968206
 : string
 | public
 : string
@@ -168716,7 +184173,7 @@
 |
 : null
 < row
-: int64 4294968254
+: int64 4294968273
 : string
 | public
 : string
@@ -168732,7 +184189,7 @@
 |
 : null
 < row
-: int64 4294968235
+: int64 4294968254
 : string
 | public
 : string
@@ -168748,7 +184205,7 @@
 |
 : null
 < row
-: int64 4294968153
+: int64 4294968172
 : string
 | public
 : string
@@ -168759,7 +184216,7 @@
 | texticlike
 : null
 < row
-: int64 4294968165
+: int64 4294968184
 : string
 | public
 : string
@@ -168770,7 +184227,7 @@
 | texticlike
 : null
 < row
-: int64 4294968154
+: int64 4294968173
 : string
 | public
 : string
@@ -168781,7 +184238,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968166
+: int64 4294968185
 : string
 | public
 : string
@@ -168792,7 +184249,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968155
+: int64 4294968174
 : string
 | public
 : string
@@ -168803,7 +184260,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968167
+: int64 4294968186
 : string
 | public
 : string
@@ -168814,7 +184271,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968156
+: int64 4294968175
 : string
 | public
 : string
@@ -168825,7 +184282,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968168
+: int64 4294968187
 : string
 | public
 : string
@@ -168836,7 +184293,7 @@
 | texticregexne
 : null
 < row
-: int64 4294967890
+: int64 4294967909
 : string
 | public
 : string
@@ -168852,7 +184309,7 @@
 |
 : null
 < row
-: int64 4294968190
+: int64 4294968209
 : string
 | public
 : string
@@ -168870,7 +184327,7 @@
 |
 : null
 < row
-: int64 4294967892
+: int64 4294967911
 : string
 | public
 : string
@@ -168886,7 +184343,7 @@
 |
 : null
 < row
-: int64 4294967894
+: int64 4294967913
 : string
 | public
 : string
@@ -168902,7 +184359,7 @@
 |
 : null
 < row
-: int64 4294968327
+: int64 4294968346
 : string
 | trgm
 : string
@@ -168918,7 +184375,7 @@
 |
 : null
 < row
-: int64 4294968326
+: int64 4294968345
 : string
 | trgm
 : string
@@ -168934,7 +184391,7 @@
 |
 : null
 < row
-: int64 4294968328
+: int64 4294968347
 : string
 | trgm
 : string
@@ -168950,7 +184407,7 @@
 |
 : null
 < row
-: int64 4294968331
+: int64 4294968350
 : string
 | trgm
 : string
@@ -168966,7 +184423,7 @@
 |
 : null
 < row
-: int64 4294968318
+: int64 4294968337
 : string
 | trgm
 : string
@@ -168982,7 +184439,7 @@
 |
 : null
 < row
-: int64 4294968316
+: int64 4294968335
 : string
 | trgm
 : string
@@ -168998,7 +184455,7 @@
 |
 : null
 < row
-: int64 4294968319
+: int64 4294968338
 : string
 | trgm
 : string
@@ -169014,7 +184471,7 @@
 |
 : null
 < row
-: int64 4294968317
+: int64 4294968336
 : string
 | trgm
 : string
@@ -169030,7 +184487,7 @@
 |
 : null
 < row
-: int64 4294968314
+: int64 4294968333
 : string
 | trgm
 : string
@@ -169046,7 +184503,7 @@
 |
 : null
 < row
-: int64 4294968341
+: int64 4294968360
 : string
 | trgm
 : string
@@ -169062,7 +184519,7 @@
 |
 : null
 < row
-: int64 4294968315
+: int64 4294968334
 : string
 | trgm
 : string
@@ -169078,7 +184535,7 @@
 |
 : null
 < row
-: int64 4294968320
+: int64 4294968339
 : string
 | trgm
 : string
@@ -169094,7 +184551,7 @@
 |
 : null
 < row
-: int64 4294968321
+: int64 4294968340
 : string
 | trgm
 : string
@@ -169110,7 +184567,7 @@
 |
 : null
 < row
-: int64 4294968323
+: int64 4294968342
 : string
 | trgm
 : string
@@ -169126,7 +184583,7 @@
 |
 : null
 < row
-: int64 4294968322
+: int64 4294968341
 : string
 | trgm
 : string
@@ -169142,7 +184599,7 @@
 |
 : null
 < row
-: int64 4294968296
+: int64 4294968315
 : string
 | trgm
 : string
@@ -169158,7 +184615,7 @@
 |
 : null
 < row
-: int64 4294968297
+: int64 4294968316
 : string
 | trgm
 : string
@@ -169174,7 +184631,7 @@
 |
 : null
 < row
-: int64 4294968298
+: int64 4294968317
 : string
 | trgm
 : string
@@ -169190,7 +184647,7 @@
 |
 : null
 < row
-: int64 4294968299
+: int64 4294968318
 : string
 | trgm
 : string
@@ -169206,7 +184663,7 @@
 |
 : null
 < row
-: int64 4294968307
+: int64 4294968326
 : string
 | trgm
 : string
@@ -169222,7 +184679,7 @@
 |
 : null
 < row
-: int64 4294968300
+: int64 4294968319
 : string
 | trgm
 : string
@@ -169238,7 +184695,7 @@
 |
 : null
 < row
-: int64 4294968332
+: int64 4294968351
 : string
 | trgm
 : string
@@ -169254,7 +184711,7 @@
 |
 : null
 < row
-: int64 4294968334
+: int64 4294968353
 : string
 | trgm
 : string
@@ -169270,7 +184727,7 @@
 |
 : null
 < row
-: int64 4294968338
+: int64 4294968357
 : string
 | trgm
 : string
@@ -169286,7 +184743,7 @@
 |
 : null
 < row
-: int64 4294968337
+: int64 4294968356
 : string
 | trgm
 : string
@@ -169302,7 +184759,7 @@
 |
 : null
 < row
-: int64 4294968333
+: int64 4294968352
 : string
 | trgm
 : string
@@ -169318,7 +184775,7 @@
 |
 : null
 < row
-: int64 4294968302
+: int64 4294968321
 : string
 | trgm
 : string
@@ -169334,7 +184791,7 @@
 |
 : null
 < row
-: int64 4294968304
+: int64 4294968323
 : string
 | trgm
 : string
@@ -169350,7 +184807,7 @@
 |
 : null
 < row
-: int64 4294968310
+: int64 4294968329
 : string
 | trgm
 : string
@@ -169366,7 +184823,7 @@
 |
 : null
 < row
-: int64 4294968309
+: int64 4294968328
 : string
 | trgm
 : string
@@ -169382,7 +184839,7 @@
 |
 : null
 < row
-: int64 4294968303
+: int64 4294968322
 : string
 | trgm
 : string
@@ -169416,36 +184873,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968395
-: int64 4294968366
+: int64 4294968423
+: int64 4294968391
 : int64 1
 < row
-: int64 4294968396
-: int64 4294968362
+: int64 4294968424
+: int64 4294968384
 : int64 31
 < row
-: int64 4294968397
-: int64 4294968369
+: int64 4294968425
+: int64 4294968396
 : int64 1
 < row
-: int64 4294968398
-: int64 4294968372
-: int64 2
-< row
+: int64 4294968426
 : int64 4294968399
-: int64 4294968373
-: int64 1
-< row
-: int64 4294968400
-: int64 4294968362
 : int64 2
 < row
-: int64 4294968401
-: int64 4294968362
+: int64 4294968427
+: int64 4294968400
 : int64 1
 < row
-: int64 4294968402
-: int64 4294968371
+: int64 4294968428
+: int64 4294968384
+: int64 2
+< row
+: int64 4294968429
+: int64 4294968384
+: int64 1
+< row
+: int64 4294968430
+: int64 4294968398
 : int64 1
 > query
 |
@@ -169485,7 +184942,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968403
+: int64 4294968431
 : string
 | app
 : string
@@ -169503,7 +184960,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294968400
+: int64 4294968428
 : string
 | app
 : string
@@ -169520,7 +184977,7 @@
 : null
 : bool false
 < row
-: int64 4294968401
+: int64 4294968429
 : string
 | app
 : string
@@ -169537,7 +184994,7 @@
 : null
 : bool false
 < row
-: int64 4294968395
+: int64 4294968423
 : string
 | app
 : string
@@ -169554,7 +185011,7 @@
 : null
 : bool false
 < row
-: int64 4294968396
+: int64 4294968424
 : string
 | app
 : string
@@ -169571,7 +185028,24 @@
 : null
 : bool false
 < row
-: int64 4294968397
+: int64 4294968432
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294968425
 : string
 | app
 : string
@@ -169588,7 +185062,7 @@
 : null
 : bool false
 < row
-: int64 4294968402
+: int64 4294968430
 : string
 | app
 : string
@@ -169605,7 +185079,7 @@
 : null
 : bool false
 < row
-: int64 4294968404
+: int64 4294968433
 : string
 | audit
 : string
@@ -169622,7 +185096,7 @@
 : null
 : bool false
 < row
-: int64 4294968398
+: int64 4294968426
 : string
 | audit
 : string
@@ -169639,7 +185113,7 @@
 : null
 : bool true
 < row
-: int64 4294968399
+: int64 4294968427
 : string
 | public
 : string
@@ -169736,7 +185210,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968405
+: int64 4294968434
 : string
 | app
 : string
@@ -169746,7 +185220,7 @@
 : string
 | how it feels
 < row
-: int64 4294968405
+: int64 4294968434
 : string
 | app
 : string
@@ -169756,7 +185230,7 @@
 : string
 | how it feels
 < row
-: int64 4294968405
+: int64 4294968434
 : string
 | app
 : string
@@ -169766,7 +185240,7 @@
 : string
 | how it feels
 < row
-: int64 4294968406
+: int64 4294968435
 : string
 | public
 : string
@@ -169818,8 +185292,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294968407
-: int64 4294968408
+: int64 4294968436
+: int64 4294968437
 : string
 | app
 : string
@@ -169835,8 +185309,8 @@
 : string
 | street line
 < row
-: int64 4294968407
-: int64 4294968408
+: int64 4294968436
+: int64 4294968437
 : string
 | app
 : string
@@ -169850,8 +185324,8 @@
 : null
 : null
 < row
-: int64 4294968407
-: int64 4294968408
+: int64 4294968436
+: int64 4294968437
 : string
 | app
 : string
@@ -169865,8 +185339,8 @@
 : null
 : null
 < row
-: int64 4294968409
-: int64 4294968410
+: int64 4294968438
+: int64 4294968439
 : string
 | app
 : string
@@ -169879,8 +185353,8 @@
 : null
 : null
 < row
-: int64 4294968409
-: int64 4294968410
+: int64 4294968438
+: int64 4294968439
 : string
 | app
 : string
@@ -169893,8 +185367,22 @@
 : null
 : null
 < row
-: int64 4294968411
-: int64 4294968412
+: int64 4294968440
+: int64 4294968441
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294968442
+: int64 4294968443
 : string
 | app
 : string
@@ -169937,7 +185425,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968413
+: int64 4294968444
 : string
 | app
 : string
@@ -169989,7 +185477,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968414
+: int64 4294968445
 : string
 | app
 : string
@@ -170003,6 +185491,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294968446
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968447
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294968448
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968449
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968450
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294968451
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294968452
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -170028,7 +185730,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294968415
+: int64 4294968453
 : string
 | corpus_ddl
 : string
@@ -170044,7 +185746,7 @@
 : string
 | logs DDL
 < row
-: int64 4294968416
+: int64 4294968454
 : string
 | corpus_drop
 : string
@@ -170135,6 +185837,11 @@
 | CREATE TYPE app.empty_type AS ();
 | CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 | CREATE DOMAIN app.email AS citext CHECK (VALUE ~ '@');
+| CREATE DOMAIN app.code AS varchar(10) COLLATE "C" DEFAULT 'x' CHECK (VALUE <> '');
+| ALTER DOMAIN app.code ADD CONSTRAINT code_short CHECK (length(VALUE) < 8) NOT VALID;
+| COMMENT ON DOMAIN app.code IS 'short code';
+| COMMENT ON CONSTRAINT code_short ON DOMAIN app.code IS 'not yet checked';
+| CREATE DOMAIN app.small_positive AS app.positive_int CHECK (VALUE < 100);
 | CREATE TYPE app.float_range AS RANGE (subtype = float8);
 | CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 |
@@ -170267,6 +185974,29 @@
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
 | CREATE TABLE app.dog (breed text) INHERITS (app.animal);
+| CREATE TABLE app.pet (owner text NOT NULL DEFAULT 'nobody', code app.code);
+| CREATE TABLE app.cub (age app.small_positive, owner text) INHERITS (app.dog, app.pet);
+| ALTER TABLE app.cub ALTER COLUMN breed SET DEFAULT 'mixed';
+| ALTER TABLE app.cub ALTER COLUMN breed SET NOT NULL;
+| ALTER TABLE ONLY app.cub ALTER COLUMN owner DROP DEFAULT;
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK (name <> '') NOT VALID;
+| COMMENT ON CONSTRAINT animal_named ON app.animal IS 'named';
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+| CREATE DOMAIN app.dog_row AS app.dog;
+| CREATE TABLE app.adopted (d app.dog_row);
+| CREATE TYPE app.adoption AS (pet app.dog_row);
+| CREATE TABLE app.gen_parent (x int, y int GENERATED ALWAYS AS (x * 2) STORED);
+| CREATE TABLE app.gen_child () INHERITS (app.gen_parent);
+| ALTER TABLE ONLY app.gen_child ALTER COLUMN y SET NOT NULL;
+|
+| -- A domain whose default and check name a sequence and a function.
+| CREATE FUNCTION app.is_even(n bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT n % 2 = 0 $$;
+| CREATE SEQUENCE app.raffle_seq INCREMENT BY 2;
+| CREATE DOMAIN app.raffle AS bigint DEFAULT nextval('app.raffle_seq') CONSTRAINT raffle_even CHECK (app.is_even(VALUE));
+| COMMENT ON CONSTRAINT raffle_even ON DOMAIN app.raffle IS 'even';
+| CREATE TABLE app.raffled (t app.raffle);
+| CREATE DOMAIN app."Mixed Domain" AS text;
+| CREATE TABLE app.mixed_typed (v app."Mixed Domain", m app.mood);
 |
 | -- Partitions: range with a list subpartition, hash, list with a default,
 | -- indexes on the parent that each partition inherits.
@@ -170344,6 +186074,7 @@
 | CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'postgres');
 | CREATE FOREIGN TABLE audit.remote_orders (id int NOT NULL, note varchar(30))
 |     SERVER loopback OPTIONS (schema_name 'public', table_name 'orders');
+| CREATE FOREIGN TABLE audit.remote_animal (tag text) INHERITS (app.animal) SERVER loopback;
 |
 | -- Shapes Bytebase's sync got wrong before the move: a sequence owned by a
 | -- column after a dropped one, a view of a relation it reads no column of, a
@@ -171577,18 +187308,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -171600,24 +187323,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -171641,11 +187365,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -171676,6 +187401,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -171706,6 +187432,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -171736,6 +187463,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -171766,6 +187494,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -171796,6 +187525,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -171826,6 +187556,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -171856,6 +187618,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -171886,6 +187649,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -171916,6 +187680,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -171946,6 +187711,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -171976,6 +187742,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172006,6 +187773,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172036,6 +187804,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172066,6 +187835,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172096,6 +187866,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172126,6 +187897,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -172157,6 +188116,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172188,6 +188148,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172211,14 +188172,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172251,6 +188213,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172283,6 +188246,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172314,6 +188278,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172344,6 +188309,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172375,6 +188341,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172405,6 +188372,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172435,6 +188403,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172466,6 +188435,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172492,11 +188462,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172527,6 +188498,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172557,6 +188529,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172587,6 +188560,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172618,6 +188592,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172645,11 +188620,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172681,6 +188657,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172711,6 +188688,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172742,6 +188720,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172768,11 +188747,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172798,11 +188778,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172833,6 +188814,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172863,6 +188845,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172893,6 +188876,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172923,6 +188907,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172953,6 +188938,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -172983,6 +188969,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173014,6 +189001,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173045,6 +189033,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173076,6 +189065,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173107,6 +189097,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173137,6 +189128,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173168,6 +189160,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173198,6 +189191,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173228,6 +189222,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173259,6 +189254,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173289,6 +189285,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -173319,6 +189316,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -173349,6 +189347,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -173379,6 +189504,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173411,6 +189537,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173436,11 +189563,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173471,6 +189599,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173501,6 +189630,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173531,6 +189661,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173561,6 +189692,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173591,6 +189723,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173621,6 +189754,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173651,6 +189785,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173681,6 +189816,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173711,6 +189847,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173741,6 +189878,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173771,6 +189909,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173801,6 +189940,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173831,6 +189971,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173861,6 +190002,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173891,6 +190033,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173921,6 +190064,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173951,6 +190095,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -173981,6 +190126,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174011,6 +190157,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174041,6 +190188,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -174071,6 +190281,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174101,6 +190312,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174131,6 +190343,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174161,6 +190374,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174191,6 +190405,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174221,6 +190436,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174251,6 +190467,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174281,6 +190498,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174311,6 +190529,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174336,12 +190555,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174373,6 +190593,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174403,6 +190624,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174433,6 +190655,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174458,11 +190681,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174493,6 +190717,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -174523,6 +190842,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174553,6 +190873,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174583,6 +190904,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174613,6 +190935,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174644,6 +190967,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174674,6 +190998,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174704,6 +191029,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174734,6 +191060,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174764,6 +191091,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174794,6 +191122,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174824,6 +191153,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174854,6 +191184,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174885,6 +191216,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174911,11 +191243,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174946,6 +191279,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -174977,6 +191311,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -175007,6 +191342,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -175037,6 +191373,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -175067,6 +191497,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -175092,11 +191523,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -175127,6 +191559,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -175158,6 +191591,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -175188,6 +191622,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -175219,6 +191654,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -175249,6 +191685,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -175279,6 +191716,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -176161,7 +192599,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -176175,6 +192614,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -176185,6 +192625,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -176195,6 +192648,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -176205,6 +192681,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -176216,6 +192693,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -176226,6 +192704,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -176237,6 +192727,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -176247,6 +192738,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -176257,6 +192749,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -176267,6 +192760,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -176278,6 +192772,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -176288,6 +192783,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -176420,6 +192938,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores
@@ -176442,10 +192969,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294967829
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294967829
+: int64 4294967830
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -176529,6 +193064,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -176562,7 +193151,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | Mixed Case
 : string
@@ -176579,7 +193168,7 @@
 : string
 | []
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -176596,7 +193185,24 @@
 : string
 | []
 < row
-: int64 4294967832
+: int64 4294967833
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967834
 : string
 | app
 : string
@@ -176613,7 +193219,7 @@
 : string
 | []
 < row
-: int64 4294967833
+: int64 4294967835
 : string
 | app
 : string
@@ -176630,7 +193236,7 @@
 : string
 | []
 < row
-: int64 4294967834
+: int64 4294967836
 : string
 | app
 : string
@@ -176647,7 +193253,7 @@
 : string
 | []
 < row
-: int64 4294967835
+: int64 4294967837
 : string
 | app
 : string
@@ -176664,7 +193270,24 @@
 : string
 | []
 < row
-: int64 4294967836
+: int64 4294967838
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967839
 : string
 | app
 : string
@@ -176682,7 +193305,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294967837
+: int64 4294967840
 : string
 | app
 : string
@@ -176699,62 +193322,11 @@
 : string
 | []
 < row
-: int64 4294967838
-: string
-| app
-: string
-| measurement
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967839
-: string
-| app
-: string
-| multi_bound
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967840
-: string
-| app
-: string
-| orders
-: int64 8192
-: int64 8192
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
 : int64 4294967841
 : string
 | app
 : string
-| ref_source
+| gen_child
 : int64 0
 : int64 0
 : int64 0
@@ -176771,6 +193343,142 @@
 : string
 | app
 : string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967843
+: string
+| app
+: string
+| measurement
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967844
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967845
+: string
+| app
+: string
+| multi_bound
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967846
+: string
+| app
+: string
+| orders
+: int64 8192
+: int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967847
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967848
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967849
+: string
+| app
+: string
+| ref_source
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967850
+: string
+| app
+: string
 | ref_target
 : int64 0
 : int64 8192
@@ -176784,7 +193492,7 @@
 : string
 | []
 < row
-: int64 4294967843
+: int64 4294967851
 : string
 | app
 : string
@@ -176801,7 +193509,7 @@
 : string
 | []
 < row
-: int64 4294967844
+: int64 4294967852
 : string
 | app
 : string
@@ -176818,7 +193526,7 @@
 : string
 | []
 < row
-: int64 4294967845
+: int64 4294967853
 : string
 | app
 : string
@@ -176835,7 +193543,7 @@
 : string
 | []
 < row
-: int64 4294967846
+: int64 4294967854
 : string
 | audit
 : string
@@ -176852,7 +193560,7 @@
 : string
 | []
 < row
-: int64 4294967847
+: int64 4294967855
 : string
 | public
 : string
@@ -176869,7 +193577,7 @@
 : string
 | []
 < row
-: int64 4294967848
+: int64 4294967856
 : string
 | public
 : string
@@ -177144,7 +193852,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967849
+: int64 4294967857
 : string
 | app
 : string
@@ -177157,7 +193865,7 @@
 : string
 | CASCADED
 < row
-: int64 4294967850
+: int64 4294967858
 : string
 | app
 : string
@@ -177173,7 +193881,7 @@
 | happy ones
 : null
 < row
-: int64 4294967851
+: int64 4294967859
 : string
 | app
 : string
@@ -177187,7 +193895,7 @@
 : string
 | LOCAL
 < row
-: int64 4294967852
+: int64 4294967860
 : string
 | app
 : string
@@ -177198,7 +193906,7 @@
 : null
 : null
 < row
-: int64 4294967853
+: int64 4294967861
 : string
 | app
 : string
@@ -177209,7 +193917,7 @@
 : null
 : null
 < row
-: int64 4294967854
+: int64 4294967862
 : string
 | public
 : string
@@ -177480,7 +194188,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294967855
+: int64 4294967863
 : string
 | app
 : string
@@ -178058,40 +194766,40 @@
 : int64 4294967742
 : int64 0
 < row
-: int64 4294967856
+: int64 4294967864
 : int64 0
 < row
-: int64 4294967856
+: int64 4294967864
 : int64 0
 < row
-: int64 4294967857
+: int64 4294967865
 : int64 0
 < row
-: int64 4294967857
+: int64 4294967865
 : int64 0
 < row
-: int64 4294967858
+: int64 4294967866
 : int64 0
 < row
-: int64 4294967858
+: int64 4294967866
 : int64 0
 < row
-: int64 4294967859
+: int64 4294967867
 : int64 0
 < row
-: int64 4294967859
+: int64 4294967867
 : int64 0
 < row
-: int64 4294967859
+: int64 4294967867
 : int64 0
 < row
-: int64 4294967860
+: int64 4294967868
 : int64 0
 < row
-: int64 4294967860
+: int64 4294967868
 : int64 0
 < row
-: int64 4294967860
+: int64 4294967868
 : int64 0
 < row
 : int64 4294967793
@@ -178142,7 +194850,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967861
+: int64 4294967869
 : string
 | app
 : string
@@ -178159,7 +194867,7 @@
 : string
 | adds integers
 < row
-: int64 4294967862
+: int64 4294967870
 : string
 | app
 : string
@@ -178175,7 +194883,7 @@
 |
 : null
 < row
-: int64 4294967863
+: int64 4294967871
 : string
 | app
 : string
@@ -178191,7 +194899,23 @@
 |
 : null
 < row
-: int64 4294967864
+: int64 4294967872
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294967873
 : string
 | app
 : string
@@ -178208,7 +194932,7 @@
 |
 : null
 < row
-: int64 4294967865
+: int64 4294967874
 : string
 | app
 : string
@@ -178227,7 +194951,7 @@
 |
 : null
 < row
-: int64 4294967866
+: int64 4294967875
 : string
 | app
 : string
@@ -178245,7 +194969,7 @@
 |
 : null
 < row
-: int64 4294967867
+: int64 4294967876
 : string
 | app
 : string
@@ -178265,7 +194989,7 @@
 |
 : null
 < row
-: int64 4294967868
+: int64 4294967877
 : string
 | audit
 : string
@@ -183875,36 +200599,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967869
-: int64 4294967836
+: int64 4294967878
+: int64 4294967839
 : int64 31
 < row
-: int64 4294967870
-: int64 4294967836
+: int64 4294967879
+: int64 4294967839
 : int64 1
 < row
-: int64 4294967871
-: int64 4294967836
+: int64 4294967880
+: int64 4294967839
 : int64 2
 < row
-: int64 4294967872
-: int64 4294967840
-: int64 1
-< row
-: int64 4294967873
-: int64 4294967847
-: int64 1
-< row
-: int64 4294967874
+: int64 4294967881
 : int64 4294967846
+: int64 1
+< row
+: int64 4294967882
+: int64 4294967855
+: int64 1
+< row
+: int64 4294967883
+: int64 4294967854
 : int64 2
 < row
-: int64 4294967875
-: int64 4294967843
+: int64 4294967884
+: int64 4294967851
 : int64 2
 < row
-: int64 4294967876
-: int64 4294967845
+: int64 4294967885
+: int64 4294967853
 : int64 1
 > query
 |
@@ -183944,7 +200668,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967877
+: int64 4294967886
 : string
 | app
 : string
@@ -183962,7 +200686,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967871
+: int64 4294967880
 : string
 | app
 : string
@@ -183979,7 +200703,7 @@
 : null
 : bool false
 < row
-: int64 4294967870
+: int64 4294967879
 : string
 | app
 : string
@@ -183996,7 +200720,7 @@
 : null
 : bool false
 < row
-: int64 4294967872
+: int64 4294967881
 : string
 | app
 : string
@@ -184013,7 +200737,7 @@
 : null
 : bool false
 < row
-: int64 4294967869
+: int64 4294967878
 : string
 | app
 : string
@@ -184030,7 +200754,24 @@
 : null
 : bool false
 < row
-: int64 4294967875
+: int64 4294967887
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294967884
 : string
 | app
 : string
@@ -184047,7 +200788,7 @@
 : null
 : bool false
 < row
-: int64 4294967876
+: int64 4294967885
 : string
 | app
 : string
@@ -184064,7 +200805,7 @@
 : null
 : bool false
 < row
-: int64 4294967878
+: int64 4294967888
 : string
 | audit
 : string
@@ -184081,7 +200822,7 @@
 : null
 : bool false
 < row
-: int64 4294967874
+: int64 4294967883
 : string
 | audit
 : string
@@ -184098,7 +200839,7 @@
 : null
 : bool true
 < row
-: int64 4294967873
+: int64 4294967882
 : string
 | public
 : string
@@ -184195,7 +200936,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967879
+: int64 4294967889
 : string
 | app
 : string
@@ -184205,7 +200946,7 @@
 : string
 | how it feels
 < row
-: int64 4294967879
+: int64 4294967889
 : string
 | app
 : string
@@ -184215,7 +200956,7 @@
 : string
 | how it feels
 < row
-: int64 4294967879
+: int64 4294967889
 : string
 | app
 : string
@@ -184225,7 +200966,7 @@
 : string
 | how it feels
 < row
-: int64 4294967880
+: int64 4294967890
 : string
 | public
 : string
@@ -184277,8 +201018,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967881
-: int64 4294967882
+: int64 4294967891
+: int64 4294967892
 : string
 | app
 : string
@@ -184294,8 +201035,8 @@
 : string
 | street line
 < row
-: int64 4294967881
-: int64 4294967882
+: int64 4294967891
+: int64 4294967892
 : string
 | app
 : string
@@ -184309,8 +201050,8 @@
 : null
 : null
 < row
-: int64 4294967881
-: int64 4294967882
+: int64 4294967891
+: int64 4294967892
 : string
 | app
 : string
@@ -184324,8 +201065,8 @@
 : null
 : null
 < row
-: int64 4294967883
-: int64 4294967884
+: int64 4294967893
+: int64 4294967894
 : string
 | app
 : string
@@ -184338,8 +201079,8 @@
 : null
 : null
 < row
-: int64 4294967883
-: int64 4294967884
+: int64 4294967893
+: int64 4294967894
 : string
 | app
 : string
@@ -184352,8 +201093,22 @@
 : null
 : null
 < row
-: int64 4294967885
-: int64 4294967886
+: int64 4294967895
+: int64 4294967896
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294967897
+: int64 4294967898
 : string
 | app
 : string
@@ -184396,7 +201151,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967887
+: int64 4294967899
 : string
 | app
 : string
@@ -184448,7 +201203,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967888
+: int64 4294967900
 : string
 | app
 : string
@@ -184462,6 +201217,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294967901
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967902
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294967903
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967904
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294967905
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294967906
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294967907
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -184487,7 +201456,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967889
+: int64 4294967908
 : string
 | corpus_ddl
 : string
@@ -184503,7 +201472,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967890
+: int64 4294967909
 : string
 | corpus_drop
 : string
@@ -184655,6 +201624,22 @@
 |     multirange_type_name = app.float_multirange
 | );
 |
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+|
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE pg_catalog."C" DEFAULT 'x'::character varying
+|     CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+|
+| CREATE DOMAIN "app"."email" AS public.citext
+|     CONSTRAINT "email_check" CHECK (VALUE OPERATOR(public.~) '@'::public.citext);
+|
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL
+|     CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+|
+| CREATE DOMAIN "app"."raffle" AS bigint;
+|
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int
+|     CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+|
 | CREATE SEQUENCE "app"."counter"
 |     AS integer
 | 	START WITH 10
@@ -184679,6 +201664,15 @@
 |     AS bigint
 | 	START WITH 1
 | 	INCREMENT BY 1
+| 	MINVALUE 1
+| 	MAXVALUE 9223372036854775807
+| 	CACHE 1
+| 	NO CYCLE;
+|
+| CREATE SEQUENCE "app"."raffle_seq"
+|     AS bigint
+| 	START WITH 1
+| 	INCREMENT BY 2
 | 	MINVALUE 1
 | 	MAXVALUE 9223372036854775807
 | 	CACHE 1
@@ -184821,7 +201815,7 @@
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
 |     "alt_id" integer NOT NULL,
-|     "email" public.citext NOT NULL,
+|     "email" app.email NOT NULL,
 |     "name" text COLLATE "C" DEFAULT 'anon'::text NOT NULL,
 |     "nick" text COLLATE "app"."ci",
 |     "mood" app.mood DEFAULT 'happy'::app.mood,
@@ -184911,14 +201905,19 @@
 | AS $function$SELECT count(*) FROM app.customer$function$
 | ;
 |
-| CREATE TABLE "app"."dog" (
-|     "name" text,
-|     "legs" integer,
-|     "breed" text,
-|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0)
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
 | );
 |
-| ALTER TABLE "app"."dog" OWNER TO "postgres";
+| ALTER TABLE "app"."gen_parent" OWNER TO "postgres";
+|
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+| ;
 |
 | CREATE OR REPLACE FUNCTION app.items_named(p text)
 |  RETURNS SETOF text
@@ -185020,6 +202019,13 @@
 |
 | ALTER INDEX "app"."measurement_key" ATTACH PARTITION "app"."measurement_2026_city_id_logdate_region_idx";
 |
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+|
+| ALTER TABLE "app"."mixed_typed" OWNER TO "postgres";
+|
 | CREATE TABLE "app"."multi_bound" (
 |     "a" integer NOT NULL,
 |     "b" integer NOT NULL
@@ -185065,6 +202071,19 @@
 | ALTER TABLE "app"."orders" OWNER TO "postgres";
 |
 | ALTER TABLE ONLY "app"."orders" ADD CONSTRAINT "orders_pkey" PRIMARY KEY (id, placed_on);
+|
+| CREATE TABLE "app"."pet" (
+|     "owner" text DEFAULT 'nobody'::text NOT NULL,
+|     "code" app.code
+| );
+|
+| ALTER TABLE "app"."pet" OWNER TO "postgres";
+|
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+|
+| ALTER TABLE "app"."raffled" OWNER TO "postgres";
 |
 | CREATE TABLE "app"."ref_source" (
 |     "x" integer,
@@ -185186,10 +202205,24 @@
 |
 | ALTER TABLE "public"."z_source" OWNER TO "postgres";
 |
+| CREATE FOREIGN TABLE "audit"."remote_animal" (
+|     "name" text,
+|     "legs" integer,
+|     "tag" text,
+|     CONSTRAINT "animal_legs_check" CHECK (legs >= 0),
+|     CONSTRAINT "animal_named" CHECK (name <> ''::text)
+| ) SERVER "loopback";
+|
 | CREATE FOREIGN TABLE "audit"."remote_orders" (
 |     "id" integer NOT NULL,
 |     "note" character varying(30)
 | ) SERVER "loopback" OPTIONS (schema_name 'public', table_name 'orders');
+|
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+|
+| ALTER TABLE "app"."dog" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."customer_names" AS 
 |  SELECT id,
@@ -185200,6 +202233,13 @@
 | CREATE VIEW "app"."owner's view" AS 
 |  SELECT id
 |    FROM app.customer;
+|
+| CREATE TABLE "app"."gen_child" (
+| ) INHERITS ("app"."gen_parent");
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
+|
+| ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 |
 | CREATE VIEW "app"."happy_customer" AS 
 |  SELECT c.id,
@@ -185237,9 +202277,50 @@
 |  SELECT count(*) AS n
 |    FROM public.z_source;
 |
+| CREATE TABLE "app"."cub" (
+|     "owner" text DEFAULT NULL NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
+|
+| ALTER TABLE "app"."cub" OWNER TO "postgres";
+|
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+|
 | CREATE VIEW "app"."view_on_view" AS 
 |  SELECT name
 |    FROM app.happy_customer;
+|
+| CREATE TYPE "app"."adoption" AS (
+|     "pet" app.dog_row
+| );
+|
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+|
+| ALTER TABLE "app"."adopted" OWNER TO "postgres";
+|
+| ALTER TABLE "app"."animal" ADD CONSTRAINT "animal_named" CHECK (name <> ''::text) NOT VALID;
+|
+| ALTER TABLE "app"."dog" VALIDATE CONSTRAINT "animal_named";
+|
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+|
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+|
+| COMMENT ON DOMAIN "app"."code" IS 'short code';
+|
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+|
+| ALTER DOMAIN "app"."raffle" SET DEFAULT nextval('app.raffle_seq'::regclass);
+|
+| ALTER DOMAIN "app"."raffle" ADD CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+|
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
 |
 | CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch();
 |
@@ -185391,44 +202472,6 @@
 : int64 13680
 < row
 : int64 13681
-< row
-: int64 4294967891
-< row
-: int64 4294967892
-< row
-: int64 4294967893
-< row
-: int64 4294967894
-< row
-: int64 4294967895
-< row
-: int64 4294967896
-< row
-: int64 4294967897
-< row
-: int64 4294967898
-< row
-: int64 4294967899
-< row
-: int64 4294967900
-< row
-: int64 4294967901
-< row
-: int64 4294967902
-< row
-: int64 4294967903
-< row
-: int64 4294967904
-< row
-: int64 4294967905
-< row
-: int64 4294967906
-< row
-: int64 4294967907
-< row
-: int64 4294967908
-< row
-: int64 4294967909
 < row
 : int64 4294967910
 < row
@@ -186441,6 +203484,44 @@
 : int64 4294968414
 < row
 : int64 4294968415
+< row
+: int64 4294968416
+< row
+: int64 4294968417
+< row
+: int64 4294968418
+< row
+: int64 4294968419
+< row
+: int64 4294968420
+< row
+: int64 4294968421
+< row
+: int64 4294968422
+< row
+: int64 4294968423
+< row
+: int64 4294968424
+< row
+: int64 4294968425
+< row
+: int64 4294968426
+< row
+: int64 4294968427
+< row
+: int64 4294968428
+< row
+: int64 4294968429
+< row
+: int64 4294968430
+< row
+: int64 4294968431
+< row
+: int64 4294968432
+< row
+: int64 4294968433
+< row
+: int64 4294968434
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -186457,14 +203538,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968416
+: int64 4294968435
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294968417
+: int64 4294968436
 : string
 | app
 : string
@@ -186472,7 +203553,7 @@
 : string
 | the application
 < row
-: int64 4294968418
+: int64 4294968437
 : string
 | audit
 : string
@@ -186487,7 +203568,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968419
+: int64 4294968438
 : string
 | trgm
 : string
@@ -186500,18 +203581,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -186523,24 +203596,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -186564,11 +203638,12 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
 < row
 : string
 | Mixed Case
@@ -186599,6 +203674,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | Mixed Case
@@ -186629,6 +203705,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186659,6 +203736,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186689,6 +203767,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186719,6 +203798,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186749,6 +203829,38 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| adopted
+: string
+| d
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| dog_row
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -186779,6 +203891,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186809,6 +203922,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186839,6 +203953,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186869,6 +203984,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186899,6 +204015,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186929,6 +204046,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186959,6 +204077,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -186989,6 +204108,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187019,6 +204139,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187049,6 +204170,194 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| breed
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: string
+| 'mixed'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 5
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| age
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 6
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| small_positive
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -187080,6 +204389,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187111,6 +204421,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187134,14 +204445,15 @@
 : null
 : null
 : string
-| public
+| app
 : string
-| citext
+| email
 : null
 : string
 | unique email
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187174,6 +204486,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187206,6 +204519,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187237,6 +204551,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187267,6 +204582,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187298,6 +204614,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187328,6 +204645,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187358,6 +204676,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187389,6 +204708,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187415,11 +204735,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187450,6 +204771,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187480,6 +204802,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187510,6 +204833,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187541,6 +204865,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187568,11 +204893,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187604,6 +204930,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187634,6 +204961,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187665,6 +204993,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187691,11 +205020,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187721,11 +205051,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187756,6 +205087,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187786,6 +205118,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187816,6 +205149,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187846,6 +205180,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187876,6 +205211,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187906,6 +205242,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187937,6 +205274,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187968,6 +205306,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -187999,6 +205338,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188030,6 +205370,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188060,6 +205401,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188091,6 +205433,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188121,6 +205464,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188151,6 +205495,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188182,6 +205527,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188212,6 +205558,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -188242,6 +205589,7 @@
 : null
 : string
 | []
+: bool true
 < row
 : string
 | app
@@ -188272,6 +205620,133 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| gen_parent
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+| s
+: string
+| (x * 2)
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -188302,6 +205777,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188334,6 +205810,7 @@
 | the customer's name
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188359,11 +205836,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188394,6 +205872,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188424,6 +205903,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188454,6 +205934,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188484,6 +205965,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188514,6 +205996,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188544,6 +206027,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188574,6 +206058,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188604,6 +206089,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188634,6 +206120,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188664,6 +206151,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188694,6 +206182,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188724,6 +206213,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188754,6 +206244,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188784,6 +206275,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188814,6 +206306,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188844,6 +206337,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188874,6 +206368,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188904,6 +206399,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188934,6 +206430,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -188964,6 +206461,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| v
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| "Mixed Domain"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| mixed_typed
+: string
+| m
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| mood
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -188994,6 +206554,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189024,6 +206585,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189054,6 +206616,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189084,6 +206647,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189114,6 +206678,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189144,6 +206709,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189174,6 +206740,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189204,6 +206771,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189234,6 +206802,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189259,12 +206828,13 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : string
 | summed
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189296,6 +206866,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189326,6 +206897,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189356,6 +206928,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189381,11 +206954,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189416,6 +206990,101 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| owner
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: string
+| 'nobody'::text
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| pet
+: string
+| code
+: string
+| USER-DEFINED
+: int64 10
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| code
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| raffled
+: string
+| t
+: string
+| USER-DEFINED
+: null
+: int64 64
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| app
+: string
+| raffle
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -189446,6 +207115,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189476,6 +207146,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189506,6 +207177,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189536,6 +207208,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189567,6 +207240,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189597,6 +207271,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189627,6 +207302,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189657,6 +207333,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189687,6 +207364,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189717,6 +207395,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189747,6 +207426,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189777,6 +207457,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189808,6 +207489,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189834,11 +207516,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189869,6 +207552,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -189900,6 +207584,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -189930,6 +207615,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -189960,6 +207646,100 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| name
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| legs
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| tag
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | audit
@@ -189990,6 +207770,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -190015,11 +207796,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -190050,6 +207832,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | audit
@@ -190081,6 +207864,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -190111,6 +207895,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -190142,6 +207927,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -190172,6 +207958,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -190202,6 +207989,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -191048,7 +208836,7 @@
 < column "trigger_def" "TEXT"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968420
+: int64 4294968439
 : string
 | app
 : string
@@ -191060,7 +208848,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294968421
+: int64 4294968440
 : string
 | app
 : string
@@ -191071,7 +208859,7 @@
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()
 : null
 < row
-: int64 4294968422
+: int64 4294968441
 : string
 | app
 : string
@@ -191084,7 +208872,8 @@
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
-|     pg_catalog.obj_description(con.oid, 'pg_constraint')
+|     pg_catalog.obj_description(con.oid, 'pg_constraint'),
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -191098,6 +208887,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < row
 : string
 | app
@@ -191108,6 +208898,19 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text) NOT VALID
+: string
+| named
+: bool false
 < row
 : string
 | app
@@ -191118,6 +208921,29 @@
 : string
 | CHECK (id > 0)
 : null
+: bool false
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool true
+< row
+: string
+| app
+: string
+| cub
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -191128,6 +208954,7 @@
 : string
 | CHECK (balance >= 0::numeric)
 : null
+: bool false
 < row
 : string
 | app
@@ -191139,6 +208966,7 @@
 | CHECK (length(name) > 0)
 : string
 | the name a customer is known by
+: bool false
 < row
 : string
 | app
@@ -191149,6 +208977,18 @@
 : string
 | CHECK (legs >= 0)
 : null
+: bool true
+< row
+: string
+| app
+: string
+| dog
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool true
 < row
 : string
 | app
@@ -191160,6 +209000,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | a peak is above the floor
+: bool false
 < row
 : string
 | app
@@ -191170,6 +209011,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -191180,6 +209022,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -191190,6 +209033,7 @@
 : string
 | CHECK (peak > '-100'::integer)
 : null
+: bool false
 < row
 : string
 | app
@@ -191201,6 +209045,7 @@
 | CHECK (peak > '-100'::integer)
 : string
 | this year's peaks
+: bool false
 < row
 : string
 | app
@@ -191211,6 +209056,29 @@
 : string
 | CHECK (total >= 0::numeric) NOT VALID
 : null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_legs_check
+: string
+| CHECK (legs >= 0)
+: null
+: bool false
+< row
+: string
+| audit
+: string
+| remote_animal
+: string
+| animal_named
+: string
+| CHECK (name <> ''::text)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
@@ -191343,6 +209211,15 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| omni_testdumprestores_restored
+: string
+| loopback
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | omni_testdumprestores_restored
@@ -191365,10 +209242,18 @@
 : string
 | audit
 : string
+| remote_animal
+: string
+| []
+: int64 4294968442
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294968423
+: int64 4294968443
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -191452,6 +209337,60 @@
 | one's own row
 > query
 |
+| SELECT cn.nspname, c.relname, pn.nspname, p.relname
+| FROM pg_catalog.pg_inherits i
+| 	JOIN pg_catalog.pg_class c ON c.oid = i.inhrelid
+| 	JOIN pg_catalog.pg_namespace cn ON cn.oid = c.relnamespace
+| 	JOIN pg_catalog.pg_class p ON p.oid = i.inhparent
+| 	JOIN pg_catalog.pg_namespace pn ON pn.oid = p.relnamespace
+| WHERE c.relkind = 'r' AND NOT c.relispartition
+| 	AND cn.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND cn.nspname NOT LIKE 'pg_temp%'
+| 	AND cn.nspname NOT LIKE 'pg_toast%'
+| ORDER BY cn.nspname, c.relname, i.inhseqno;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| dog
+< row
+: string
+| app
+: string
+| cub
+: string
+| app
+: string
+| pet
+< row
+: string
+| app
+: string
+| dog
+: string
+| app
+: string
+| animal
+< row
+: string
+| app
+: string
+| gen_child
+: string
+| app
+: string
+| gen_parent
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
@@ -191485,7 +209424,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968424
+: int64 4294968444
 : string
 | Mixed Case
 : string
@@ -191502,7 +209441,7 @@
 : string
 | []
 < row
-: int64 4294968425
+: int64 4294968445
 : string
 | app
 : string
@@ -191519,7 +209458,24 @@
 : string
 | []
 < row
-: int64 4294968426
+: int64 4294968446
+: string
+| app
+: string
+| adopted
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968447
 : string
 | app
 : string
@@ -191536,7 +209492,7 @@
 : string
 | []
 < row
-: int64 4294968427
+: int64 4294968448
 : string
 | app
 : string
@@ -191553,7 +209509,7 @@
 : string
 | []
 < row
-: int64 4294968428
+: int64 4294968449
 : string
 | app
 : string
@@ -191570,7 +209526,7 @@
 : string
 | []
 < row
-: int64 4294968429
+: int64 4294968450
 : string
 | app
 : string
@@ -191587,7 +209543,24 @@
 : string
 | []
 < row
-: int64 4294968430
+: int64 4294968451
+: string
+| app
+: string
+| cub
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968452
 : string
 | app
 : string
@@ -191605,7 +209578,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294968431
+: int64 4294968453
 : string
 | app
 : string
@@ -191622,7 +209595,41 @@
 : string
 | []
 < row
-: int64 4294968432
+: int64 4294968454
+: string
+| app
+: string
+| gen_child
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968455
+: string
+| app
+: string
+| gen_parent
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968456
 : string
 | app
 : string
@@ -191639,7 +209646,24 @@
 : string
 | []
 < row
-: int64 4294968433
+: int64 4294968457
+: string
+| app
+: string
+| mixed_typed
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968458
 : string
 | app
 : string
@@ -191656,7 +209680,7 @@
 : string
 | []
 < row
-: int64 4294968434
+: int64 4294968459
 : string
 | app
 : string
@@ -191673,7 +209697,41 @@
 : string
 | []
 < row
-: int64 4294968435
+: int64 4294968460
+: string
+| app
+: string
+| pet
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968461
+: string
+| app
+: string
+| raffled
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294968462
 : string
 | app
 : string
@@ -191690,7 +209748,7 @@
 : string
 | []
 < row
-: int64 4294968436
+: int64 4294968463
 : string
 | app
 : string
@@ -191707,7 +209765,7 @@
 : string
 | []
 < row
-: int64 4294968437
+: int64 4294968464
 : string
 | app
 : string
@@ -191724,7 +209782,7 @@
 : string
 | []
 < row
-: int64 4294968438
+: int64 4294968465
 : string
 | app
 : string
@@ -191741,7 +209799,7 @@
 : string
 | []
 < row
-: int64 4294968439
+: int64 4294968466
 : string
 | app
 : string
@@ -191758,7 +209816,7 @@
 : string
 | []
 < row
-: int64 4294968440
+: int64 4294968467
 : string
 | audit
 : string
@@ -191775,7 +209833,7 @@
 : string
 | []
 < row
-: int64 4294968441
+: int64 4294968468
 : string
 | public
 : string
@@ -191792,7 +209850,7 @@
 : string
 | []
 < row
-: int64 4294968442
+: int64 4294968469
 : string
 | public
 : string
@@ -192067,7 +210125,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294968443
+: int64 4294968470
 : string
 | app
 : string
@@ -192080,7 +210138,7 @@
 : string
 | CASCADED
 < row
-: int64 4294968444
+: int64 4294968471
 : string
 | app
 : string
@@ -192096,7 +210154,7 @@
 | happy ones
 : null
 < row
-: int64 4294968445
+: int64 4294968472
 : string
 | app
 : string
@@ -192110,7 +210168,7 @@
 : string
 | LOCAL
 < row
-: int64 4294968446
+: int64 4294968473
 : string
 | app
 : string
@@ -192121,7 +210179,7 @@
 : null
 : null
 < row
-: int64 4294968447
+: int64 4294968474
 : string
 | app
 : string
@@ -192132,7 +210190,7 @@
 : null
 : null
 < row
-: int64 4294968448
+: int64 4294968475
 : string
 | public
 : string
@@ -192403,7 +210461,7 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < row
-: int64 4294968449
+: int64 4294968476
 : string
 | app
 : string
@@ -192480,100 +210538,88 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967892
+: int64 4294967911
 : int64 0
 < row
-: int64 4294967893
+: int64 4294967912
 : int64 0
 < row
-: int64 4294967896
+: int64 4294967915
 : int64 0
 < row
-: int64 4294967897
+: int64 4294967916
 : int64 0
 < row
-: int64 4294967900
+: int64 4294967919
 : int64 0
 < row
-: int64 4294967901
+: int64 4294967920
 : int64 0
 < row
-: int64 4294967904
+: int64 4294967923
 : int64 0
 < row
-: int64 4294967905
+: int64 4294967924
 : int64 0
 < row
-: int64 4294967908
+: int64 4294967927
 : int64 0
 < row
-: int64 4294967909
+: int64 4294967928
 : int64 0
 < row
-: int64 4294967944
-: int64 0
-< row
-: int64 4294967945
-: int64 0
-< row
-: int64 4294967954
-: int64 0
-< row
-: int64 4294967955
+: int64 4294967963
 : int64 0
 < row
 : int64 4294967964
 : int64 0
 < row
-: int64 4294967965
+: int64 4294967973
 : int64 0
 < row
 : int64 4294967974
 : int64 0
 < row
-: int64 4294967975
+: int64 4294967983
 : int64 0
 < row
 : int64 4294967984
 : int64 0
 < row
-: int64 4294967985
+: int64 4294967993
 : int64 0
 < row
 : int64 4294967994
 : int64 0
 < row
-: int64 4294967995
+: int64 4294968003
 : int64 0
 < row
-: int64 4294968007
+: int64 4294968004
 : int64 0
 < row
-: int64 4294968008
+: int64 4294968013
 : int64 0
 < row
-: int64 4294968021
+: int64 4294968014
 : int64 0
 < row
-: int64 4294968022
+: int64 4294968026
 : int64 0
 < row
-: int64 4294968033
+: int64 4294968027
 : int64 0
 < row
-: int64 4294968034
+: int64 4294968040
 : int64 0
 < row
-: int64 4294968044
+: int64 4294968041
 : int64 0
 < row
-: int64 4294968045
+: int64 4294968052
 : int64 0
 < row
-: int64 4294968054
-: int64 0
-< row
-: int64 4294968055
+: int64 4294968053
 : int64 0
 < row
 : int64 4294968063
@@ -192588,88 +210634,70 @@
 : int64 4294968074
 : int64 0
 < row
+: int64 4294968082
+: int64 0
+< row
 : int64 4294968083
-: int64 0
-< row
-: int64 4294968084
-: int64 0
-< row
-: int64 4294968091
 : int64 0
 < row
 : int64 4294968092
 : int64 0
 < row
-: int64 4294968099
+: int64 4294968093
 : int64 0
 < row
-: int64 4294968100
+: int64 4294968102
 : int64 0
 < row
-: int64 4294968109
+: int64 4294968103
 : int64 0
 < row
 : int64 4294968110
 : int64 0
 < row
-: int64 4294968120
+: int64 4294968111
 : int64 0
 < row
-: int64 4294968121
+: int64 4294968118
+: int64 0
+< row
+: int64 4294968119
+: int64 0
+< row
+: int64 4294968128
 : int64 0
 < row
 : int64 4294968129
 : int64 0
 < row
-: int64 4294968130
-: int64 0
-< row
-: int64 4294968138
-: int64 0
-< row
 : int64 4294968139
 : int64 0
 < row
-: int64 4294968143
+: int64 4294968140
 : int64 0
 < row
-: int64 4294968144
+: int64 4294968148
 : int64 0
 < row
-: int64 4294968151
+: int64 4294968149
 : int64 0
 < row
-: int64 4294968152
+: int64 4294968157
 : int64 0
 < row
-: int64 4294968180
+: int64 4294968158
 : int64 0
 < row
-: int64 4294968181
+: int64 4294968162
 : int64 0
 < row
-: int64 4294968182
+: int64 4294968163
 : int64 0
 < row
-: int64 4294968183
+: int64 4294968170
 : int64 0
 < row
-: int64 4294968185
-: int64 0
-< row
-: int64 4294968186
-: int64 0
-< row
-: int64 4294968187
-: int64 0
-< row
-: int64 4294968196
-: int64 0
-< row
-: int64 4294968197
-: int64 0
-< row
-: int64 4294968198
+: int64 4294968171
 : int64 0
 < row
 : int64 4294968199
@@ -192681,16 +210709,25 @@
 : int64 4294968201
 : int64 0
 < row
-: int64 4294968208
+: int64 4294968202
 : int64 0
 < row
-: int64 4294968209
+: int64 4294968204
 : int64 0
 < row
-: int64 4294968214
+: int64 4294968205
+: int64 0
+< row
+: int64 4294968206
 : int64 0
 < row
 : int64 4294968215
+: int64 0
+< row
+: int64 4294968216
+: int64 0
+< row
+: int64 4294968217
 : int64 0
 < row
 : int64 4294968218
@@ -192702,64 +210739,28 @@
 : int64 4294968220
 : int64 0
 < row
-: int64 4294968221
+: int64 4294968227
 : int64 0
 < row
-: int64 4294968230
-: int64 0
-< row
-: int64 4294968231
-: int64 0
-< row
-: int64 4294968232
+: int64 4294968228
 : int64 0
 < row
 : int64 4294968233
 : int64 0
 < row
-: int64 4294968242
+: int64 4294968234
 : int64 0
 < row
-: int64 4294968242
+: int64 4294968237
 : int64 0
 < row
-: int64 4294968243
+: int64 4294968238
 : int64 0
 < row
-: int64 4294968243
+: int64 4294968239
 : int64 0
 < row
-: int64 4294968244
-: int64 0
-< row
-: int64 4294968244
-: int64 0
-< row
-: int64 4294968245
-: int64 0
-< row
-: int64 4294968245
-: int64 0
-< row
-: int64 4294968246
-: int64 0
-< row
-: int64 4294968246
-: int64 0
-< row
-: int64 4294968247
-: int64 0
-< row
-: int64 4294968247
-: int64 0
-< row
-: int64 4294968248
-: int64 0
-< row
-: int64 4294968248
-: int64 0
-< row
-: int64 4294968249
+: int64 4294968240
 : int64 0
 < row
 : int64 4294968249
@@ -192768,55 +210769,61 @@
 : int64 4294968250
 : int64 0
 < row
-: int64 4294968250
-: int64 0
-< row
-: int64 4294968251
-: int64 0
-< row
 : int64 4294968251
 : int64 0
 < row
 : int64 4294968252
 : int64 0
 < row
-: int64 4294968252
+: int64 4294968261
 : int64 0
 < row
-: int64 4294968253
+: int64 4294968261
 : int64 0
 < row
-: int64 4294968253
+: int64 4294968262
 : int64 0
 < row
-: int64 4294968254
+: int64 4294968262
 : int64 0
 < row
-: int64 4294968254
+: int64 4294968263
 : int64 0
 < row
-: int64 4294968255
-: int64 0
-< row
-: int64 4294968255
-: int64 0
-< row
-: int64 4294968256
-: int64 0
-< row
-: int64 4294968257
-: int64 0
-< row
-: int64 4294968258
-: int64 0
-< row
-: int64 4294968259
+: int64 4294968263
 : int64 0
 < row
 : int64 4294968264
 : int64 0
 < row
+: int64 4294968264
+: int64 0
+< row
+: int64 4294968265
+: int64 0
+< row
+: int64 4294968265
+: int64 0
+< row
+: int64 4294968266
+: int64 0
+< row
+: int64 4294968266
+: int64 0
+< row
 : int64 4294968267
+: int64 0
+< row
+: int64 4294968267
+: int64 0
+< row
+: int64 4294968268
+: int64 0
+< row
+: int64 4294968268
+: int64 0
+< row
+: int64 4294968269
 : int64 0
 < row
 : int64 4294968269
@@ -192825,10 +210832,28 @@
 : int64 4294968270
 : int64 0
 < row
+: int64 4294968270
+: int64 0
+< row
+: int64 4294968271
+: int64 0
+< row
 : int64 4294968271
 : int64 0
 < row
 : int64 4294968272
+: int64 0
+< row
+: int64 4294968272
+: int64 0
+< row
+: int64 4294968273
+: int64 0
+< row
+: int64 4294968273
+: int64 0
+< row
+: int64 4294968274
 : int64 0
 < row
 : int64 4294968274
@@ -192837,25 +210862,19 @@
 : int64 4294968275
 : int64 0
 < row
+: int64 4294968276
+: int64 0
+< row
 : int64 4294968277
 : int64 0
 < row
-: int64 4294968279
-: int64 0
-< row
-: int64 4294968280
-: int64 0
-< row
-: int64 4294968281
+: int64 4294968278
 : int64 0
 < row
 : int64 4294968283
 : int64 0
 < row
-: int64 4294968285
-: int64 0
-< row
-: int64 4294968287
+: int64 4294968286
 : int64 0
 < row
 : int64 4294968288
@@ -192870,22 +210889,25 @@
 : int64 4294968291
 : int64 0
 < row
-: int64 4294968295
+: int64 4294968293
 : int64 0
 < row
-: int64 4294968297
+: int64 4294968294
+: int64 0
+< row
+: int64 4294968296
 : int64 0
 < row
 : int64 4294968298
 : int64 0
 < row
-: int64 4294968301
+: int64 4294968299
+: int64 0
+< row
+: int64 4294968300
 : int64 0
 < row
 : int64 4294968302
-: int64 0
-< row
-: int64 4294968303
 : int64 0
 < row
 : int64 4294968304
@@ -192894,31 +210916,25 @@
 : int64 4294968306
 : int64 0
 < row
+: int64 4294968307
+: int64 0
+< row
 : int64 4294968308
 : int64 0
 < row
 : int64 4294968309
 : int64 0
 < row
-: int64 4294968311
+: int64 4294968310
 : int64 0
 < row
-: int64 4294968312
+: int64 4294968314
 : int64 0
 < row
-: int64 4294968313
-: int64 0
-< row
-: int64 4294968315
+: int64 4294968316
 : int64 0
 < row
 : int64 4294968317
-: int64 0
-< row
-: int64 4294968318
-: int64 0
-< row
-: int64 4294968319
 : int64 0
 < row
 : int64 4294968320
@@ -192930,13 +210946,10 @@
 : int64 4294968322
 : int64 0
 < row
-: int64 4294968324
+: int64 4294968323
 : int64 0
 < row
 : int64 4294968325
-: int64 0
-< row
-: int64 4294968326
 : int64 0
 < row
 : int64 4294968327
@@ -192945,13 +210958,34 @@
 : int64 4294968328
 : int64 0
 < row
-: int64 4294968329
-: int64 0
-< row
 : int64 4294968330
 : int64 0
 < row
+: int64 4294968331
+: int64 0
+< row
+: int64 4294968332
+: int64 0
+< row
+: int64 4294968334
+: int64 0
+< row
+: int64 4294968336
+: int64 0
+< row
+: int64 4294968337
+: int64 0
+< row
+: int64 4294968338
+: int64 0
+< row
 : int64 4294968339
+: int64 0
+< row
+: int64 4294968340
+: int64 0
+< row
+: int64 4294968341
 : int64 0
 < row
 : int64 4294968343
@@ -192960,73 +210994,97 @@
 : int64 4294968344
 : int64 0
 < row
-: int64 4294968350
+: int64 4294968345
 : int64 0
 < row
-: int64 4294968351
+: int64 4294968346
 : int64 0
 < row
-: int64 4294968352
+: int64 4294968347
 : int64 0
 < row
-: int64 4294968355
+: int64 4294968348
 : int64 0
 < row
-: int64 4294968356
+: int64 4294968349
 : int64 0
 < row
-: int64 4294968357
+: int64 4294968358
 : int64 0
 < row
-: int64 4294968360
+: int64 4294968362
 : int64 0
 < row
-: int64 4294968381
+: int64 4294968363
 : int64 0
 < row
-: int64 4294968382
+: int64 4294968369
 : int64 0
 < row
-: int64 4294968390
+: int64 4294968370
 : int64 0
 < row
-: int64 4294968391
+: int64 4294968371
 : int64 0
 < row
-: int64 4294968450
+: int64 4294968374
 : int64 0
 < row
-: int64 4294968450
+: int64 4294968375
 : int64 0
 < row
-: int64 4294968451
+: int64 4294968376
 : int64 0
 < row
-: int64 4294968451
+: int64 4294968379
 : int64 0
 < row
-: int64 4294968452
+: int64 4294968400
 : int64 0
 < row
-: int64 4294968452
+: int64 4294968401
 : int64 0
 < row
-: int64 4294968453
+: int64 4294968409
 : int64 0
 < row
-: int64 4294968453
+: int64 4294968410
 : int64 0
 < row
-: int64 4294968453
+: int64 4294968477
 : int64 0
 < row
-: int64 4294968454
+: int64 4294968477
 : int64 0
 < row
-: int64 4294968454
+: int64 4294968478
 : int64 0
 < row
-: int64 4294968454
+: int64 4294968478
+: int64 0
+< row
+: int64 4294968479
+: int64 0
+< row
+: int64 4294968479
+: int64 0
+< row
+: int64 4294968480
+: int64 0
+< row
+: int64 4294968480
+: int64 0
+< row
+: int64 4294968480
+: int64 0
+< row
+: int64 4294968481
+: int64 0
+< row
+: int64 4294968481
+: int64 0
+< row
+: int64 4294968481
 : int64 0
 > query
 |
@@ -193065,7 +211123,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968455
+: int64 4294968482
 : string
 | app
 : string
@@ -193082,7 +211140,7 @@
 : string
 | adds integers
 < row
-: int64 4294968456
+: int64 4294968483
 : string
 | app
 : string
@@ -193098,7 +211156,7 @@
 |
 : null
 < row
-: int64 4294968457
+: int64 4294968484
 : string
 | app
 : string
@@ -193114,7 +211172,23 @@
 |
 : null
 < row
-: int64 4294968458
+: int64 4294968485
+: string
+| app
+: string
+| is_even
+: string
+| n bigint
+: string
+| CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+|  RETURNS boolean
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$ SELECT n % 2 = 0 $function$
+|
+: null
+< row
+: int64 4294968486
 : string
 | app
 : string
@@ -193131,7 +211205,7 @@
 |
 : null
 < row
-: int64 4294968459
+: int64 4294968487
 : string
 | app
 : string
@@ -193150,7 +211224,7 @@
 |
 : null
 < row
-: int64 4294968460
+: int64 4294968488
 : string
 | app
 : string
@@ -193168,7 +211242,7 @@
 |
 : null
 < row
-: int64 4294968461
+: int64 4294968489
 : string
 | app
 : string
@@ -193188,7 +211262,7 @@
 |
 : null
 < row
-: int64 4294968462
+: int64 4294968490
 : string
 | audit
 : string
@@ -193207,7 +211281,7 @@
 |
 : null
 < row
-: int64 4294968317
+: int64 4294968336
 : string
 | public
 : string
@@ -193223,7 +211297,7 @@
 |
 : null
 < row
-: int64 4294968318
+: int64 4294968337
 : string
 | public
 : string
@@ -193239,7 +211313,7 @@
 |
 : null
 < row
-: int64 4294967911
+: int64 4294967930
 : string
 | public
 : string
@@ -193255,7 +211329,7 @@
 |
 : null
 < row
-: int64 4294968186
+: int64 4294968205
 : string
 | public
 : string
@@ -193266,7 +211340,7 @@
 | booltext
 : null
 < row
-: int64 4294968185
+: int64 4294968204
 : string
 | public
 : string
@@ -193277,7 +211351,7 @@
 | rtrim1
 : null
 < row
-: int64 4294968187
+: int64 4294968206
 : string
 | public
 : string
@@ -193288,7 +211362,7 @@
 | network_show
 : null
 < row
-: int64 4294968208
+: int64 4294968227
 : string
 | public
 : string
@@ -193304,7 +211378,7 @@
 |
 : null
 < row
-: int64 4294968196
+: int64 4294968215
 : string
 | public
 : string
@@ -193320,7 +211394,7 @@
 |
 : null
 < row
-: int64 4294968201
+: int64 4294968220
 : string
 | public
 : string
@@ -193336,7 +211410,7 @@
 |
 : null
 < row
-: int64 4294968200
+: int64 4294968219
 : string
 | public
 : string
@@ -193352,7 +211426,7 @@
 |
 : null
 < row
-: int64 4294968209
+: int64 4294968228
 : string
 | public
 : string
@@ -193368,7 +211442,7 @@
 |
 : null
 < row
-: int64 4294968267
+: int64 4294968286
 : string
 | public
 : string
@@ -193384,7 +211458,7 @@
 |
 : null
 < row
-: int64 4294968215
+: int64 4294968234
 : string
 | public
 : string
@@ -193400,7 +211474,7 @@
 |
 : null
 < row
-: int64 4294968199
+: int64 4294968218
 : string
 | public
 : string
@@ -193416,7 +211490,7 @@
 |
 : null
 < row
-: int64 4294968198
+: int64 4294968217
 : string
 | public
 : string
@@ -193432,7 +211506,7 @@
 |
 : null
 < row
-: int64 4294968197
+: int64 4294968216
 : string
 | public
 : string
@@ -193448,7 +211522,7 @@
 |
 : null
 < row
-: int64 4294968264
+: int64 4294968283
 : string
 | public
 : string
@@ -193464,7 +211538,7 @@
 |
 : null
 < row
-: int64 4294968259
+: int64 4294968278
 : string
 | public
 : string
@@ -193480,7 +211554,7 @@
 |
 : null
 < row
-: int64 4294968258
+: int64 4294968277
 : string
 | public
 : string
@@ -193496,7 +211570,7 @@
 |
 : null
 < row
-: int64 4294968257
+: int64 4294968276
 : string
 | public
 : string
@@ -193512,7 +211586,7 @@
 |
 : null
 < row
-: int64 4294968256
+: int64 4294968275
 : string
 | public
 : string
@@ -193528,7 +211602,7 @@
 |
 : null
 < row
-: int64 4294968214
+: int64 4294968233
 : string
 | public
 : string
@@ -193544,7 +211618,7 @@
 |
 : null
 < row
-: int64 4294968180
+: int64 4294968199
 : string
 | public
 : string
@@ -193555,7 +211629,7 @@
 | textin
 : null
 < row
-: int64 4294968181
+: int64 4294968200
 : string
 | public
 : string
@@ -193566,7 +211640,7 @@
 | textout
 : null
 < row
-: int64 4294968182
+: int64 4294968201
 : string
 | public
 : string
@@ -193577,7 +211651,7 @@
 | textrecv
 : null
 < row
-: int64 4294968183
+: int64 4294968202
 : string
 | public
 : string
@@ -193588,7 +211662,7 @@
 | textsend
 : null
 < row
-: int64 4294967913
+: int64 4294967932
 : string
 | public
 : string
@@ -193604,7 +211678,7 @@
 |
 : null
 < row
-: int64 4294968288
+: int64 4294968307
 : string
 | public
 : string
@@ -193620,7 +211694,7 @@
 |
 : null
 < row
-: int64 4294968291
+: int64 4294968310
 : string
 | public
 : string
@@ -193636,7 +211710,7 @@
 |
 : null
 < row
-: int64 4294968289
+: int64 4294968308
 : string
 | public
 : string
@@ -193652,7 +211726,7 @@
 |
 : null
 < row
-: int64 4294968290
+: int64 4294968309
 : string
 | public
 : string
@@ -193668,7 +211742,7 @@
 |
 : null
 < row
-: int64 4294968321
+: int64 4294968340
 : string
 | public
 : string
@@ -193684,7 +211758,7 @@
 |
 : null
 < row
-: int64 4294968281
+: int64 4294968300
 : string
 | public
 : string
@@ -193700,7 +211774,7 @@
 |
 : null
 < row
-: int64 4294968285
+: int64 4294968304
 : string
 | public
 : string
@@ -193716,7 +211790,7 @@
 |
 : null
 < row
-: int64 4294968283
+: int64 4294968302
 : string
 | public
 : string
@@ -193732,7 +211806,7 @@
 |
 : null
 < row
-: int64 4294968275
+: int64 4294968294
 : string
 | public
 : string
@@ -193748,7 +211822,7 @@
 |
 : null
 < row
-: int64 4294967915
+: int64 4294967934
 : string
 | public
 : string
@@ -193764,7 +211838,7 @@
 |
 : null
 < row
-: int64 4294967917
+: int64 4294967936
 : string
 | public
 : string
@@ -193780,7 +211854,7 @@
 |
 : null
 < row
-: int64 4294968096
+: int64 4294968115
 : string
 | public
 : string
@@ -193796,7 +211870,7 @@
 |
 : null
 < row
-: int64 4294968095
+: int64 4294968114
 : string
 | public
 : string
@@ -193812,7 +211886,7 @@
 |
 : null
 < row
-: int64 4294968097
+: int64 4294968116
 : string
 | public
 : string
@@ -193828,7 +211902,7 @@
 |
 : null
 < row
-: int64 4294968098
+: int64 4294968117
 : string
 | public
 : string
@@ -193844,7 +211918,7 @@
 |
 : null
 < row
-: int64 4294968100
+: int64 4294968119
 : string
 | public
 : string
@@ -193860,7 +211934,7 @@
 |
 : null
 < row
-: int64 4294968155
+: int64 4294968174
 : string
 | public
 : string
@@ -193876,7 +211950,7 @@
 |
 : null
 < row
-: int64 4294968099
+: int64 4294968118
 : string
 | public
 : string
@@ -193892,7 +211966,7 @@
 |
 : null
 < row
-: int64 4294968147
+: int64 4294968166
 : string
 | public
 : string
@@ -193908,7 +211982,7 @@
 |
 : null
 < row
-: int64 4294968146
+: int64 4294968165
 : string
 | public
 : string
@@ -193924,7 +211998,7 @@
 |
 : null
 < row
-: int64 4294968148
+: int64 4294968167
 : string
 | public
 : string
@@ -193940,7 +212014,7 @@
 |
 : null
 < row
-: int64 4294968149
+: int64 4294968168
 : string
 | public
 : string
@@ -193956,7 +212030,7 @@
 |
 : null
 < row
-: int64 4294968150
+: int64 4294968169
 : string
 | public
 : string
@@ -193972,7 +212046,7 @@
 |
 : null
 < row
-: int64 4294968152
+: int64 4294968171
 : string
 | public
 : string
@@ -193988,7 +212062,7 @@
 |
 : null
 < row
-: int64 4294968157
+: int64 4294968176
 : string
 | public
 : string
@@ -194004,7 +212078,7 @@
 |
 : null
 < row
-: int64 4294968151
+: int64 4294968170
 : string
 | public
 : string
@@ -194020,7 +212094,7 @@
 |
 : null
 < row
-: int64 4294968070
+: int64 4294968089
 : string
 | public
 : string
@@ -194036,7 +212110,7 @@
 |
 : null
 < row
-: int64 4294968068
+: int64 4294968087
 : string
 | public
 : string
@@ -194052,7 +212126,7 @@
 |
 : null
 < row
-: int64 4294968174
+: int64 4294968193
 : string
 | public
 : string
@@ -194068,7 +212142,7 @@
 |
 : null
 < row
-: int64 4294968080
+: int64 4294968099
 : string
 | public
 : string
@@ -194084,7 +212158,7 @@
 |
 : null
 < row
-: int64 4294968079
+: int64 4294968098
 : string
 | public
 : string
@@ -194100,7 +212174,7 @@
 |
 : null
 < row
-: int64 4294968081
+: int64 4294968100
 : string
 | public
 : string
@@ -194116,7 +212190,7 @@
 |
 : null
 < row
-: int64 4294968082
+: int64 4294968101
 : string
 | public
 : string
@@ -194132,7 +212206,7 @@
 |
 : null
 < row
-: int64 4294968084
+: int64 4294968103
 : string
 | public
 : string
@@ -194148,7 +212222,7 @@
 |
 : null
 < row
-: int64 4294968158
+: int64 4294968177
 : string
 | public
 : string
@@ -194164,7 +212238,7 @@
 |
 : null
 < row
-: int64 4294968083
+: int64 4294968102
 : string
 | public
 : string
@@ -194180,7 +212254,7 @@
 |
 : null
 < row
-: int64 4294968050
+: int64 4294968069
 : string
 | public
 : string
@@ -194196,7 +212270,7 @@
 |
 : null
 < row
-: int64 4294968048
+: int64 4294968067
 : string
 | public
 : string
@@ -194212,7 +212286,7 @@
 |
 : null
 < row
-: int64 4294968049
+: int64 4294968068
 : string
 | public
 : string
@@ -194228,7 +212302,7 @@
 |
 : null
 < row
-: int64 4294968051
+: int64 4294968070
 : string
 | public
 : string
@@ -194244,7 +212318,7 @@
 |
 : null
 < row
-: int64 4294968052
+: int64 4294968071
 : string
 | public
 : string
@@ -194260,7 +212334,7 @@
 |
 : null
 < row
-: int64 4294968053
+: int64 4294968072
 : string
 | public
 : string
@@ -194276,7 +212350,7 @@
 |
 : null
 < row
-: int64 4294968055
+: int64 4294968074
 : string
 | public
 : string
@@ -194292,7 +212366,7 @@
 |
 : null
 < row
-: int64 4294968159
+: int64 4294968178
 : string
 | public
 : string
@@ -194308,7 +212382,7 @@
 |
 : null
 < row
-: int64 4294968054
+: int64 4294968073
 : string
 | public
 : string
@@ -194324,7 +212398,7 @@
 |
 : null
 < row
-: int64 4294968029
+: int64 4294968048
 : string
 | public
 : string
@@ -194340,7 +212414,7 @@
 |
 : null
 < row
-: int64 4294968027
+: int64 4294968046
 : string
 | public
 : string
@@ -194356,7 +212430,7 @@
 |
 : null
 < row
-: int64 4294968028
+: int64 4294968047
 : string
 | public
 : string
@@ -194372,7 +212446,7 @@
 |
 : null
 < row
-: int64 4294968030
+: int64 4294968049
 : string
 | public
 : string
@@ -194388,7 +212462,7 @@
 |
 : null
 < row
-: int64 4294968031
+: int64 4294968050
 : string
 | public
 : string
@@ -194404,7 +212478,7 @@
 |
 : null
 < row
-: int64 4294968032
+: int64 4294968051
 : string
 | public
 : string
@@ -194420,7 +212494,7 @@
 |
 : null
 < row
-: int64 4294968034
+: int64 4294968053
 : string
 | public
 : string
@@ -194436,7 +212510,7 @@
 |
 : null
 < row
-: int64 4294968160
+: int64 4294968179
 : string
 | public
 : string
@@ -194452,7 +212526,7 @@
 |
 : null
 < row
-: int64 4294968033
+: int64 4294968052
 : string
 | public
 : string
@@ -194468,7 +212542,7 @@
 |
 : null
 < row
-: int64 4294967939
+: int64 4294967958
 : string
 | public
 : string
@@ -194484,7 +212558,7 @@
 |
 : null
 < row
-: int64 4294968134
+: int64 4294968153
 : string
 | public
 : string
@@ -194500,7 +212574,7 @@
 |
 : null
 < row
-: int64 4294968133
+: int64 4294968152
 : string
 | public
 : string
@@ -194516,7 +212590,7 @@
 |
 : null
 < row
-: int64 4294968135
+: int64 4294968154
 : string
 | public
 : string
@@ -194532,7 +212606,7 @@
 |
 : null
 < row
-: int64 4294968136
+: int64 4294968155
 : string
 | public
 : string
@@ -194548,7 +212622,7 @@
 |
 : null
 < row
-: int64 4294968137
+: int64 4294968156
 : string
 | public
 : string
@@ -194564,7 +212638,7 @@
 |
 : null
 < row
-: int64 4294968139
+: int64 4294968158
 : string
 | public
 : string
@@ -194580,7 +212654,7 @@
 |
 : null
 < row
-: int64 4294968161
+: int64 4294968180
 : string
 | public
 : string
@@ -194596,7 +212670,7 @@
 |
 : null
 < row
-: int64 4294968138
+: int64 4294968157
 : string
 | public
 : string
@@ -194612,7 +212686,7 @@
 |
 : null
 < row
-: int64 4294967980
+: int64 4294967999
 : string
 | public
 : string
@@ -194628,7 +212702,7 @@
 |
 : null
 < row
-: int64 4294967978
+: int64 4294967997
 : string
 | public
 : string
@@ -194644,7 +212718,7 @@
 |
 : null
 < row
-: int64 4294967979
+: int64 4294967998
 : string
 | public
 : string
@@ -194660,7 +212734,7 @@
 |
 : null
 < row
-: int64 4294967981
+: int64 4294968000
 : string
 | public
 : string
@@ -194676,7 +212750,7 @@
 |
 : null
 < row
-: int64 4294967982
+: int64 4294968001
 : string
 | public
 : string
@@ -194692,7 +212766,7 @@
 |
 : null
 < row
-: int64 4294967983
+: int64 4294968002
 : string
 | public
 : string
@@ -194708,7 +212782,7 @@
 |
 : null
 < row
-: int64 4294967985
+: int64 4294968004
 : string
 | public
 : string
@@ -194724,7 +212798,7 @@
 |
 : null
 < row
-: int64 4294968162
+: int64 4294968181
 : string
 | public
 : string
@@ -194740,7 +212814,7 @@
 |
 : null
 < row
-: int64 4294967984
+: int64 4294968003
 : string
 | public
 : string
@@ -194756,7 +212830,7 @@
 |
 : null
 < row
-: int64 4294967990
+: int64 4294968009
 : string
 | public
 : string
@@ -194772,7 +212846,7 @@
 |
 : null
 < row
-: int64 4294967988
+: int64 4294968007
 : string
 | public
 : string
@@ -194788,7 +212862,7 @@
 |
 : null
 < row
-: int64 4294967989
+: int64 4294968008
 : string
 | public
 : string
@@ -194804,7 +212878,7 @@
 |
 : null
 < row
-: int64 4294967991
+: int64 4294968010
 : string
 | public
 : string
@@ -194820,7 +212894,7 @@
 |
 : null
 < row
-: int64 4294967992
+: int64 4294968011
 : string
 | public
 : string
@@ -194836,7 +212910,7 @@
 |
 : null
 < row
-: int64 4294967993
+: int64 4294968012
 : string
 | public
 : string
@@ -194852,7 +212926,7 @@
 |
 : null
 < row
-: int64 4294967995
+: int64 4294968014
 : string
 | public
 : string
@@ -194868,7 +212942,7 @@
 |
 : null
 < row
-: int64 4294968163
+: int64 4294968182
 : string
 | public
 : string
@@ -194884,7 +212958,7 @@
 |
 : null
 < row
-: int64 4294967994
+: int64 4294968013
 : string
 | public
 : string
@@ -194900,7 +212974,7 @@
 |
 : null
 < row
-: int64 4294968106
+: int64 4294968125
 : string
 | public
 : string
@@ -194916,7 +212990,7 @@
 |
 : null
 < row
-: int64 4294968105
+: int64 4294968124
 : string
 | public
 : string
@@ -194932,7 +213006,7 @@
 |
 : null
 < row
-: int64 4294968107
+: int64 4294968126
 : string
 | public
 : string
@@ -194948,7 +213022,7 @@
 |
 : null
 < row
-: int64 4294968108
+: int64 4294968127
 : string
 | public
 : string
@@ -194964,7 +213038,7 @@
 |
 : null
 < row
-: int64 4294968110
+: int64 4294968129
 : string
 | public
 : string
@@ -194980,7 +213054,7 @@
 |
 : null
 < row
-: int64 4294968164
+: int64 4294968183
 : string
 | public
 : string
@@ -194996,7 +213070,7 @@
 |
 : null
 < row
-: int64 4294968109
+: int64 4294968128
 : string
 | public
 : string
@@ -195012,7 +213086,7 @@
 |
 : null
 < row
-: int64 4294967950
+: int64 4294967969
 : string
 | public
 : string
@@ -195028,7 +213102,7 @@
 |
 : null
 < row
-: int64 4294967948
+: int64 4294967967
 : string
 | public
 : string
@@ -195044,7 +213118,7 @@
 |
 : null
 < row
-: int64 4294967949
+: int64 4294967968
 : string
 | public
 : string
@@ -195060,7 +213134,7 @@
 |
 : null
 < row
-: int64 4294967951
+: int64 4294967970
 : string
 | public
 : string
@@ -195076,7 +213150,7 @@
 |
 : null
 < row
-: int64 4294967952
+: int64 4294967971
 : string
 | public
 : string
@@ -195092,7 +213166,7 @@
 |
 : null
 < row
-: int64 4294967953
+: int64 4294967972
 : string
 | public
 : string
@@ -195108,7 +213182,7 @@
 |
 : null
 < row
-: int64 4294967955
+: int64 4294967974
 : string
 | public
 : string
@@ -195124,7 +213198,7 @@
 |
 : null
 < row
-: int64 4294968165
+: int64 4294968184
 : string
 | public
 : string
@@ -195140,7 +213214,7 @@
 |
 : null
 < row
-: int64 4294967954
+: int64 4294967973
 : string
 | public
 : string
@@ -195156,7 +213230,7 @@
 |
 : null
 < row
-: int64 4294967960
+: int64 4294967979
 : string
 | public
 : string
@@ -195172,7 +213246,7 @@
 |
 : null
 < row
-: int64 4294967958
+: int64 4294967977
 : string
 | public
 : string
@@ -195188,7 +213262,7 @@
 |
 : null
 < row
-: int64 4294967959
+: int64 4294967978
 : string
 | public
 : string
@@ -195204,7 +213278,7 @@
 |
 : null
 < row
-: int64 4294967961
+: int64 4294967980
 : string
 | public
 : string
@@ -195220,7 +213294,7 @@
 |
 : null
 < row
-: int64 4294967962
+: int64 4294967981
 : string
 | public
 : string
@@ -195236,7 +213310,7 @@
 |
 : null
 < row
-: int64 4294967963
+: int64 4294967982
 : string
 | public
 : string
@@ -195252,7 +213326,7 @@
 |
 : null
 < row
-: int64 4294967965
+: int64 4294967984
 : string
 | public
 : string
@@ -195268,7 +213342,7 @@
 |
 : null
 < row
-: int64 4294968166
+: int64 4294968185
 : string
 | public
 : string
@@ -195284,7 +213358,7 @@
 |
 : null
 < row
-: int64 4294967964
+: int64 4294967983
 : string
 | public
 : string
@@ -195300,7 +213374,7 @@
 |
 : null
 < row
-: int64 4294967970
+: int64 4294967989
 : string
 | public
 : string
@@ -195316,7 +213390,7 @@
 |
 : null
 < row
-: int64 4294967968
+: int64 4294967987
 : string
 | public
 : string
@@ -195332,7 +213406,7 @@
 |
 : null
 < row
-: int64 4294967969
+: int64 4294967988
 : string
 | public
 : string
@@ -195348,7 +213422,7 @@
 |
 : null
 < row
-: int64 4294967971
+: int64 4294967990
 : string
 | public
 : string
@@ -195364,7 +213438,7 @@
 |
 : null
 < row
-: int64 4294967972
+: int64 4294967991
 : string
 | public
 : string
@@ -195380,7 +213454,7 @@
 |
 : null
 < row
-: int64 4294967973
+: int64 4294967992
 : string
 | public
 : string
@@ -195396,7 +213470,7 @@
 |
 : null
 < row
-: int64 4294967975
+: int64 4294967994
 : string
 | public
 : string
@@ -195412,7 +213486,7 @@
 |
 : null
 < row
-: int64 4294968167
+: int64 4294968186
 : string
 | public
 : string
@@ -195428,7 +213502,7 @@
 |
 : null
 < row
-: int64 4294967974
+: int64 4294967993
 : string
 | public
 : string
@@ -195444,7 +213518,7 @@
 |
 : null
 < row
-: int64 4294968039
+: int64 4294968058
 : string
 | public
 : string
@@ -195460,7 +213534,7 @@
 |
 : null
 < row
-: int64 4294968037
+: int64 4294968056
 : string
 | public
 : string
@@ -195476,7 +213550,7 @@
 |
 : null
 < row
-: int64 4294968040
+: int64 4294968059
 : string
 | public
 : string
@@ -195492,7 +213566,7 @@
 |
 : null
 < row
-: int64 4294968038
+: int64 4294968057
 : string
 | public
 : string
@@ -195508,7 +213582,7 @@
 |
 : null
 < row
-: int64 4294968041
+: int64 4294968060
 : string
 | public
 : string
@@ -195524,7 +213598,7 @@
 |
 : null
 < row
-: int64 4294968042
+: int64 4294968061
 : string
 | public
 : string
@@ -195540,7 +213614,7 @@
 |
 : null
 < row
-: int64 4294968043
+: int64 4294968062
 : string
 | public
 : string
@@ -195556,7 +213630,7 @@
 |
 : null
 < row
-: int64 4294968045
+: int64 4294968064
 : string
 | public
 : string
@@ -195572,7 +213646,7 @@
 |
 : null
 < row
-: int64 4294968168
+: int64 4294968187
 : string
 | public
 : string
@@ -195588,7 +213662,7 @@
 |
 : null
 < row
-: int64 4294968044
+: int64 4294968063
 : string
 | public
 : string
@@ -195604,7 +213678,7 @@
 |
 : null
 < row
-: int64 4294968125
+: int64 4294968144
 : string
 | public
 : string
@@ -195620,7 +213694,7 @@
 |
 : null
 < row
-: int64 4294968124
+: int64 4294968143
 : string
 | public
 : string
@@ -195636,7 +213710,7 @@
 |
 : null
 < row
-: int64 4294968126
+: int64 4294968145
 : string
 | public
 : string
@@ -195652,7 +213726,7 @@
 |
 : null
 < row
-: int64 4294968127
+: int64 4294968146
 : string
 | public
 : string
@@ -195668,7 +213742,7 @@
 |
 : null
 < row
-: int64 4294968128
+: int64 4294968147
 : string
 | public
 : string
@@ -195684,7 +213758,7 @@
 |
 : null
 < row
-: int64 4294968130
+: int64 4294968149
 : string
 | public
 : string
@@ -195700,7 +213774,7 @@
 |
 : null
 < row
-: int64 4294968170
+: int64 4294968189
 : string
 | public
 : string
@@ -195716,7 +213790,7 @@
 |
 : null
 < row
-: int64 4294968129
+: int64 4294968148
 : string
 | public
 : string
@@ -195732,7 +213806,7 @@
 |
 : null
 < row
-: int64 4294968059
+: int64 4294968078
 : string
 | public
 : string
@@ -195748,7 +213822,7 @@
 |
 : null
 < row
-: int64 4294968058
+: int64 4294968077
 : string
 | public
 : string
@@ -195764,7 +213838,7 @@
 |
 : null
 < row
-: int64 4294968060
+: int64 4294968079
 : string
 | public
 : string
@@ -195780,7 +213854,7 @@
 |
 : null
 < row
-: int64 4294968061
+: int64 4294968080
 : string
 | public
 : string
@@ -195796,7 +213870,7 @@
 |
 : null
 < row
-: int64 4294968062
+: int64 4294968081
 : string
 | public
 : string
@@ -195812,7 +213886,7 @@
 |
 : null
 < row
-: int64 4294968064
+: int64 4294968083
 : string
 | public
 : string
@@ -195828,7 +213902,7 @@
 |
 : null
 < row
-: int64 4294968063
+: int64 4294968082
 : string
 | public
 : string
@@ -195844,7 +213918,7 @@
 |
 : null
 < row
-: int64 4294968169
+: int64 4294968188
 : string
 | public
 : string
@@ -195860,7 +213934,7 @@
 |
 : null
 < row
-: int64 4294968088
+: int64 4294968107
 : string
 | public
 : string
@@ -195876,7 +213950,7 @@
 |
 : null
 < row
-: int64 4294968087
+: int64 4294968106
 : string
 | public
 : string
@@ -195892,7 +213966,7 @@
 |
 : null
 < row
-: int64 4294968089
+: int64 4294968108
 : string
 | public
 : string
@@ -195908,7 +213982,7 @@
 |
 : null
 < row
-: int64 4294968090
+: int64 4294968109
 : string
 | public
 : string
@@ -195924,7 +213998,7 @@
 |
 : null
 < row
-: int64 4294968092
+: int64 4294968111
 : string
 | public
 : string
@@ -195940,7 +214014,7 @@
 |
 : null
 < row
-: int64 4294968171
+: int64 4294968190
 : string
 | public
 : string
@@ -195956,7 +214030,7 @@
 |
 : null
 < row
-: int64 4294968091
+: int64 4294968110
 : string
 | public
 : string
@@ -195972,7 +214046,7 @@
 |
 : null
 < row
-: int64 4294967938
+: int64 4294967957
 : string
 | public
 : string
@@ -195988,7 +214062,7 @@
 |
 : null
 < row
-: int64 4294967935
+: int64 4294967954
 : string
 | public
 : string
@@ -196004,7 +214078,7 @@
 |
 : null
 < row
-: int64 4294967936
+: int64 4294967955
 : string
 | public
 : string
@@ -196020,7 +214094,7 @@
 |
 : null
 < row
-: int64 4294967937
+: int64 4294967956
 : string
 | public
 : string
@@ -196036,7 +214110,7 @@
 |
 : null
 < row
-: int64 4294967942
+: int64 4294967961
 : string
 | public
 : string
@@ -196052,7 +214126,7 @@
 |
 : null
 < row
-: int64 4294967943
+: int64 4294967962
 : string
 | public
 : string
@@ -196068,7 +214142,7 @@
 |
 : null
 < row
-: int64 4294967945
+: int64 4294967964
 : string
 | public
 : string
@@ -196084,7 +214158,7 @@
 |
 : null
 < row
-: int64 4294968172
+: int64 4294968191
 : string
 | public
 : string
@@ -196100,7 +214174,7 @@
 |
 : null
 < row
-: int64 4294967944
+: int64 4294967963
 : string
 | public
 : string
@@ -196116,7 +214190,7 @@
 |
 : null
 < row
-: int64 4294968069
+: int64 4294968088
 : string
 | public
 : string
@@ -196132,7 +214206,7 @@
 |
 : null
 < row
-: int64 4294968067
+: int64 4294968086
 : string
 | public
 : string
@@ -196148,7 +214222,7 @@
 |
 : null
 < row
-: int64 4294968071
+: int64 4294968090
 : string
 | public
 : string
@@ -196164,7 +214238,7 @@
 |
 : null
 < row
-: int64 4294968072
+: int64 4294968091
 : string
 | public
 : string
@@ -196180,7 +214254,7 @@
 |
 : null
 < row
-: int64 4294968074
+: int64 4294968093
 : string
 | public
 : string
@@ -196196,7 +214270,7 @@
 |
 : null
 < row
-: int64 4294968173
+: int64 4294968192
 : string
 | public
 : string
@@ -196212,7 +214286,7 @@
 |
 : null
 < row
-: int64 4294968073
+: int64 4294968092
 : string
 | public
 : string
@@ -196228,7 +214302,7 @@
 |
 : null
 < row
-: int64 4294968016
+: int64 4294968035
 : string
 | public
 : string
@@ -196244,7 +214318,7 @@
 |
 : null
 < row
-: int64 4294968013
+: int64 4294968032
 : string
 | public
 : string
@@ -196260,7 +214334,7 @@
 |
 : null
 < row
-: int64 4294968014
+: int64 4294968033
 : string
 | public
 : string
@@ -196276,7 +214350,7 @@
 |
 : null
 < row
-: int64 4294968018
+: int64 4294968037
 : string
 | public
 : string
@@ -196292,7 +214366,7 @@
 |
 : null
 < row
-: int64 4294968019
+: int64 4294968038
 : string
 | public
 : string
@@ -196308,7 +214382,7 @@
 |
 : null
 < row
-: int64 4294968020
+: int64 4294968039
 : string
 | public
 : string
@@ -196324,7 +214398,7 @@
 |
 : null
 < row
-: int64 4294968022
+: int64 4294968041
 : string
 | public
 : string
@@ -196340,7 +214414,7 @@
 |
 : null
 < row
-: int64 4294968175
+: int64 4294968194
 : string
 | public
 : string
@@ -196356,7 +214430,7 @@
 |
 : null
 < row
-: int64 4294968021
+: int64 4294968040
 : string
 | public
 : string
@@ -196372,7 +214446,7 @@
 |
 : null
 < row
-: int64 4294968017
+: int64 4294968036
 : string
 | public
 : string
@@ -196388,7 +214462,7 @@
 |
 : null
 < row
-: int64 4294968015
+: int64 4294968034
 : string
 | public
 : string
@@ -196404,7 +214478,7 @@
 |
 : null
 < row
-: int64 4294968002
+: int64 4294968021
 : string
 | public
 : string
@@ -196420,7 +214494,7 @@
 |
 : null
 < row
-: int64 4294967998
+: int64 4294968017
 : string
 | public
 : string
@@ -196436,7 +214510,7 @@
 |
 : null
 < row
-: int64 4294967999
+: int64 4294968018
 : string
 | public
 : string
@@ -196452,7 +214526,7 @@
 |
 : null
 < row
-: int64 4294968004
+: int64 4294968023
 : string
 | public
 : string
@@ -196468,7 +214542,7 @@
 |
 : null
 < row
-: int64 4294968005
+: int64 4294968024
 : string
 | public
 : string
@@ -196484,7 +214558,7 @@
 |
 : null
 < row
-: int64 4294968006
+: int64 4294968025
 : string
 | public
 : string
@@ -196500,7 +214574,7 @@
 |
 : null
 < row
-: int64 4294968008
+: int64 4294968027
 : string
 | public
 : string
@@ -196516,7 +214590,7 @@
 |
 : null
 < row
-: int64 4294968176
+: int64 4294968195
 : string
 | public
 : string
@@ -196532,7 +214606,7 @@
 |
 : null
 < row
-: int64 4294968007
+: int64 4294968026
 : string
 | public
 : string
@@ -196548,7 +214622,7 @@
 |
 : null
 < row
-: int64 4294968003
+: int64 4294968022
 : string
 | public
 : string
@@ -196564,7 +214638,7 @@
 |
 : null
 < row
-: int64 4294968000
+: int64 4294968019
 : string
 | public
 : string
@@ -196580,7 +214654,7 @@
 |
 : null
 < row
-: int64 4294968001
+: int64 4294968020
 : string
 | public
 : string
@@ -196596,7 +214670,7 @@
 |
 : null
 < row
-: int64 4294968117
+: int64 4294968136
 : string
 | public
 : string
@@ -196612,7 +214686,7 @@
 |
 : null
 < row
-: int64 4294968115
+: int64 4294968134
 : string
 | public
 : string
@@ -196628,7 +214702,7 @@
 |
 : null
 < row
-: int64 4294968116
+: int64 4294968135
 : string
 | public
 : string
@@ -196644,7 +214718,7 @@
 |
 : null
 < row
-: int64 4294968118
+: int64 4294968137
 : string
 | public
 : string
@@ -196660,7 +214734,7 @@
 |
 : null
 < row
-: int64 4294968119
+: int64 4294968138
 : string
 | public
 : string
@@ -196676,7 +214750,7 @@
 |
 : null
 < row
-: int64 4294968121
+: int64 4294968140
 : string
 | public
 : string
@@ -196692,7 +214766,7 @@
 |
 : null
 < row
-: int64 4294968177
+: int64 4294968196
 : string
 | public
 : string
@@ -196708,7 +214782,7 @@
 |
 : null
 < row
-: int64 4294968120
+: int64 4294968139
 : string
 | public
 : string
@@ -196724,7 +214798,7 @@
 |
 : null
 < row
-: int64 4294967940
+: int64 4294967959
 : string
 | public
 : string
@@ -196740,7 +214814,7 @@
 |
 : null
 < row
-: int64 4294967941
+: int64 4294967960
 : string
 | public
 : string
@@ -196756,7 +214830,7 @@
 |
 : null
 < row
-: int64 4294968156
+: int64 4294968175
 : string
 | public
 : string
@@ -196772,7 +214846,7 @@
 |
 : null
 < row
-: int64 4294967900
+: int64 4294967919
 : string
 | public
 : string
@@ -196788,7 +214862,7 @@
 |
 : null
 < row
-: int64 4294967901
+: int64 4294967920
 : string
 | public
 : string
@@ -196804,7 +214878,7 @@
 |
 : null
 < row
-: int64 4294968143
+: int64 4294968162
 : string
 | public
 : string
@@ -196820,7 +214894,7 @@
 |
 : null
 < row
-: int64 4294968144
+: int64 4294968163
 : string
 | public
 : string
@@ -196836,7 +214910,7 @@
 |
 : null
 < row
-: int64 4294967904
+: int64 4294967923
 : string
 | public
 : string
@@ -196852,7 +214926,7 @@
 |
 : null
 < row
-: int64 4294967905
+: int64 4294967924
 : string
 | public
 : string
@@ -196868,7 +214942,7 @@
 |
 : null
 < row
-: int64 4294967892
+: int64 4294967911
 : string
 | public
 : string
@@ -196884,7 +214958,7 @@
 |
 : null
 < row
-: int64 4294967893
+: int64 4294967912
 : string
 | public
 : string
@@ -196900,7 +214974,7 @@
 |
 : null
 < row
-: int64 4294967896
+: int64 4294967915
 : string
 | public
 : string
@@ -196916,7 +214990,7 @@
 |
 : null
 < row
-: int64 4294967897
+: int64 4294967916
 : string
 | public
 : string
@@ -196932,7 +215006,7 @@
 |
 : null
 < row
-: int64 4294967908
+: int64 4294967927
 : string
 | public
 : string
@@ -196948,7 +215022,7 @@
 |
 : null
 < row
-: int64 4294967909
+: int64 4294967928
 : string
 | public
 : string
@@ -196964,7 +215038,7 @@
 |
 : null
 < row
-: int64 4294968346
+: int64 4294968365
 : string
 | public
 : string
@@ -196980,7 +215054,7 @@
 |
 : null
 < row
-: int64 4294968352
+: int64 4294968371
 : string
 | public
 : string
@@ -196996,7 +215070,7 @@
 |
 : null
 < row
-: int64 4294968347
+: int64 4294968366
 : string
 | public
 : string
@@ -197012,7 +215086,7 @@
 |
 : null
 < row
-: int64 4294968343
+: int64 4294968362
 : string
 | public
 : string
@@ -197028,7 +215102,7 @@
 |
 : null
 < row
-: int64 4294968361
+: int64 4294968380
 : string
 | public
 : string
@@ -197044,7 +215118,7 @@
 |
 : null
 < row
-: int64 4294968344
+: int64 4294968363
 : string
 | public
 : string
@@ -197060,7 +215134,7 @@
 |
 : null
 < row
-: int64 4294968348
+: int64 4294968367
 : string
 | public
 : string
@@ -197076,7 +215150,7 @@
 |
 : null
 < row
-: int64 4294968349
+: int64 4294968368
 : string
 | public
 : string
@@ -197092,7 +215166,7 @@
 |
 : null
 < row
-: int64 4294968351
+: int64 4294968370
 : string
 | public
 : string
@@ -197108,7 +215182,7 @@
 |
 : null
 < row
-: int64 4294968350
+: int64 4294968369
 : string
 | public
 : string
@@ -197124,7 +215198,7 @@
 |
 : null
 < row
-: int64 4294968357
+: int64 4294968376
 : string
 | public
 : string
@@ -197140,7 +215214,7 @@
 |
 : null
 < row
-: int64 4294968355
+: int64 4294968374
 : string
 | public
 : string
@@ -197156,7 +215230,7 @@
 |
 : null
 < row
-: int64 4294968356
+: int64 4294968375
 : string
 | public
 : string
@@ -197172,7 +215246,7 @@
 |
 : null
 < row
-: int64 4294968178
+: int64 4294968197
 : string
 | public
 : string
@@ -197188,7 +215262,7 @@
 |
 : null
 < row
-: int64 4294968295
+: int64 4294968314
 : string
 | public
 : string
@@ -197204,7 +215278,7 @@
 |
 : null
 < row
-: int64 4294968298
+: int64 4294968317
 : string
 | public
 : string
@@ -197220,7 +215294,7 @@
 |
 : null
 < row
-: int64 4294968297
+: int64 4294968316
 : string
 | public
 : string
@@ -197236,7 +215310,7 @@
 |
 : null
 < row
-: int64 4294968312
+: int64 4294968331
 : string
 | public
 : string
@@ -197252,7 +215326,7 @@
 |
 : null
 < row
-: int64 4294968302
+: int64 4294968321
 : string
 | public
 : string
@@ -197268,7 +215342,7 @@
 |
 : null
 < row
-: int64 4294968304
+: int64 4294968323
 : string
 | public
 : string
@@ -197284,7 +215358,7 @@
 |
 : null
 < row
-: int64 4294968303
+: int64 4294968322
 : string
 | public
 : string
@@ -197300,7 +215374,7 @@
 |
 : null
 < row
-: int64 4294968330
+: int64 4294968349
 : string
 | public
 : string
@@ -197316,7 +215390,7 @@
 |
 : null
 < row
-: int64 4294968324
+: int64 4294968343
 : string
 | public
 : string
@@ -197332,7 +215406,7 @@
 |
 : null
 < row
-: int64 4294968327
+: int64 4294968346
 : string
 | public
 : string
@@ -197348,7 +215422,7 @@
 |
 : null
 < row
-: int64 4294968326
+: int64 4294968345
 : string
 | public
 : string
@@ -197364,7 +215438,7 @@
 |
 : null
 < row
-: int64 4294968339
+: int64 4294968358
 : string
 | public
 : string
@@ -197380,7 +215454,7 @@
 |
 : null
 < row
-: int64 4294968360
+: int64 4294968379
 : string
 | public
 : string
@@ -197396,7 +215470,7 @@
 |
 : null
 < row
-: int64 4294968269
+: int64 4294968288
 : string
 | public
 : string
@@ -197412,7 +215486,7 @@
 |
 : null
 < row
-: int64 4294968329
+: int64 4294968348
 : string
 | public
 : string
@@ -197428,7 +215502,7 @@
 |
 : null
 < row
-: int64 4294968328
+: int64 4294968347
 : string
 | public
 : string
@@ -197444,7 +215518,7 @@
 |
 : null
 < row
-: int64 4294968325
+: int64 4294968344
 : string
 | public
 : string
@@ -197460,7 +215534,7 @@
 |
 : null
 < row
-: int64 4294968270
+: int64 4294968289
 : string
 | public
 : string
@@ -197476,7 +215550,7 @@
 |
 : null
 < row
-: int64 4294968271
+: int64 4294968290
 : string
 | public
 : string
@@ -197492,7 +215566,7 @@
 |
 : null
 < row
-: int64 4294968272
+: int64 4294968291
 : string
 | public
 : string
@@ -197508,7 +215582,7 @@
 |
 : null
 < row
-: int64 4294968362
+: int64 4294968381
 : string
 | public
 : string
@@ -197524,7 +215598,7 @@
 |
 : null
 < row
-: int64 4294968313
+: int64 4294968332
 : string
 | public
 : string
@@ -197540,7 +215614,7 @@
 |
 : null
 < row
-: int64 4294968306
+: int64 4294968325
 : string
 | public
 : string
@@ -197556,7 +215630,7 @@
 |
 : null
 < row
-: int64 4294968308
+: int64 4294968327
 : string
 | public
 : string
@@ -197572,7 +215646,7 @@
 |
 : null
 < row
-: int64 4294968309
+: int64 4294968328
 : string
 | public
 : string
@@ -197588,7 +215662,7 @@
 |
 : null
 < row
-: int64 4294968311
+: int64 4294968330
 : string
 | public
 : string
@@ -197604,7 +215678,7 @@
 |
 : null
 < row
-: int64 4294968315
+: int64 4294968334
 : string
 | public
 : string
@@ -197620,7 +215694,7 @@
 |
 : null
 < row
-: int64 4294968274
+: int64 4294968293
 : string
 | public
 : string
@@ -197636,7 +215710,7 @@
 |
 : null
 < row
-: int64 4294967919
+: int64 4294967938
 : string
 | public
 : string
@@ -197652,7 +215726,7 @@
 |
 : null
 < row
-: int64 4294967921
+: int64 4294967940
 : string
 | public
 : string
@@ -197668,7 +215742,7 @@
 |
 : null
 < row
-: int64 4294967923
+: int64 4294967942
 : string
 | public
 : string
@@ -197684,7 +215758,7 @@
 |
 : null
 < row
-: int64 4294967925
+: int64 4294967944
 : string
 | public
 : string
@@ -197700,7 +215774,7 @@
 |
 : null
 < row
-: int64 4294968287
+: int64 4294968306
 : string
 | public
 : string
@@ -197716,7 +215790,7 @@
 |
 : null
 < row
-: int64 4294968280
+: int64 4294968299
 : string
 | public
 : string
@@ -197732,7 +215806,7 @@
 |
 : null
 < row
-: int64 4294967927
+: int64 4294967946
 : string
 | public
 : string
@@ -197748,7 +215822,7 @@
 |
 : null
 < row
-: int64 4294968322
+: int64 4294968341
 : string
 | public
 : string
@@ -197764,7 +215838,7 @@
 |
 : null
 < row
-: int64 4294968413
+: int64 4294968432
 : string
 | public
 : string
@@ -197780,7 +215854,7 @@
 |
 : null
 < row
-: int64 4294968414
+: int64 4294968433
 : string
 | public
 : string
@@ -197796,7 +215870,7 @@
 |
 : null
 < row
-: int64 4294968415
+: int64 4294968434
 : string
 | public
 : string
@@ -197812,7 +215886,7 @@
 |
 : null
 < row
-: int64 4294968410
+: int64 4294968429
 : string
 | public
 : string
@@ -197828,7 +215902,7 @@
 |
 : null
 < row
-: int64 4294968411
+: int64 4294968430
 : string
 | public
 : string
@@ -197844,7 +215918,7 @@
 |
 : null
 < row
-: int64 4294968242
+: int64 4294968261
 : string
 | public
 : string
@@ -197860,7 +215934,7 @@
 |
 : null
 < row
-: int64 4294968243
+: int64 4294968262
 : string
 | public
 : string
@@ -197876,7 +215950,7 @@
 |
 : null
 < row
-: int64 4294968244
+: int64 4294968263
 : string
 | public
 : string
@@ -197892,7 +215966,7 @@
 |
 : null
 < row
-: int64 4294968245
+: int64 4294968264
 : string
 | public
 : string
@@ -197908,7 +215982,7 @@
 |
 : null
 < row
-: int64 4294968246
+: int64 4294968265
 : string
 | public
 : string
@@ -197924,7 +215998,7 @@
 |
 : null
 < row
-: int64 4294968247
+: int64 4294968266
 : string
 | public
 : string
@@ -197940,7 +216014,7 @@
 |
 : null
 < row
-: int64 4294968248
+: int64 4294968267
 : string
 | public
 : string
@@ -197956,7 +216030,7 @@
 |
 : null
 < row
-: int64 4294968249
+: int64 4294968268
 : string
 | public
 : string
@@ -197972,7 +216046,7 @@
 |
 : null
 < row
-: int64 4294968250
+: int64 4294968269
 : string
 | public
 : string
@@ -197988,7 +216062,7 @@
 |
 : null
 < row
-: int64 4294968251
+: int64 4294968270
 : string
 | public
 : string
@@ -198004,7 +216078,7 @@
 |
 : null
 < row
-: int64 4294968253
+: int64 4294968272
 : string
 | public
 : string
@@ -198020,7 +216094,7 @@
 |
 : null
 < row
-: int64 4294968319
+: int64 4294968338
 : string
 | public
 : string
@@ -198036,7 +216110,7 @@
 |
 : null
 < row
-: int64 4294968279
+: int64 4294968298
 : string
 | public
 : string
@@ -198052,7 +216126,7 @@
 |
 : null
 < row
-: int64 4294968277
+: int64 4294968296
 : string
 | public
 : string
@@ -198068,7 +216142,7 @@
 |
 : null
 < row
-: int64 4294968254
+: int64 4294968273
 : string
 | public
 : string
@@ -198084,7 +216158,7 @@
 |
 : null
 < row
-: int64 4294968252
+: int64 4294968271
 : string
 | public
 : string
@@ -198100,7 +216174,7 @@
 |
 : null
 < row
-: int64 4294968320
+: int64 4294968339
 : string
 | public
 : string
@@ -198116,7 +216190,7 @@
 |
 : null
 < row
-: int64 4294968301
+: int64 4294968320
 : string
 | public
 : string
@@ -198132,7 +216206,7 @@
 |
 : null
 < row
-: int64 4294968218
+: int64 4294968237
 : string
 | public
 : string
@@ -198143,7 +216217,7 @@
 | texticlike
 : null
 < row
-: int64 4294968230
+: int64 4294968249
 : string
 | public
 : string
@@ -198154,7 +216228,7 @@
 | texticlike
 : null
 < row
-: int64 4294968219
+: int64 4294968238
 : string
 | public
 : string
@@ -198165,7 +216239,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968231
+: int64 4294968250
 : string
 | public
 : string
@@ -198176,7 +216250,7 @@
 | texticnlike
 : null
 < row
-: int64 4294968220
+: int64 4294968239
 : string
 | public
 : string
@@ -198187,7 +216261,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968232
+: int64 4294968251
 : string
 | public
 : string
@@ -198198,7 +216272,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968221
+: int64 4294968240
 : string
 | public
 : string
@@ -198209,7 +216283,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968233
+: int64 4294968252
 : string
 | public
 : string
@@ -198220,7 +216294,7 @@
 | texticregexne
 : null
 < row
-: int64 4294967929
+: int64 4294967948
 : string
 | public
 : string
@@ -198236,7 +216310,7 @@
 |
 : null
 < row
-: int64 4294968255
+: int64 4294968274
 : string
 | public
 : string
@@ -198252,7 +216326,7 @@
 |
 : null
 < row
-: int64 4294967931
+: int64 4294967950
 : string
 | public
 : string
@@ -198268,7 +216342,7 @@
 |
 : null
 < row
-: int64 4294967933
+: int64 4294967952
 : string
 | public
 : string
@@ -198284,7 +216358,7 @@
 |
 : null
 < row
-: int64 4294968395
+: int64 4294968414
 : string
 | trgm
 : string
@@ -198300,7 +216374,7 @@
 |
 : null
 < row
-: int64 4294968394
+: int64 4294968413
 : string
 | trgm
 : string
@@ -198316,7 +216390,7 @@
 |
 : null
 < row
-: int64 4294968396
+: int64 4294968415
 : string
 | trgm
 : string
@@ -198332,7 +216406,7 @@
 |
 : null
 < row
-: int64 4294968399
+: int64 4294968418
 : string
 | trgm
 : string
@@ -198348,7 +216422,7 @@
 |
 : null
 < row
-: int64 4294968386
+: int64 4294968405
 : string
 | trgm
 : string
@@ -198364,7 +216438,7 @@
 |
 : null
 < row
-: int64 4294968384
+: int64 4294968403
 : string
 | trgm
 : string
@@ -198380,7 +216454,7 @@
 |
 : null
 < row
-: int64 4294968387
+: int64 4294968406
 : string
 | trgm
 : string
@@ -198396,7 +216470,7 @@
 |
 : null
 < row
-: int64 4294968385
+: int64 4294968404
 : string
 | trgm
 : string
@@ -198412,7 +216486,7 @@
 |
 : null
 < row
-: int64 4294968381
+: int64 4294968400
 : string
 | trgm
 : string
@@ -198428,7 +216502,7 @@
 |
 : null
 < row
-: int64 4294968409
+: int64 4294968428
 : string
 | trgm
 : string
@@ -198444,7 +216518,7 @@
 |
 : null
 < row
-: int64 4294968382
+: int64 4294968401
 : string
 | trgm
 : string
@@ -198460,7 +216534,7 @@
 |
 : null
 < row
-: int64 4294968388
+: int64 4294968407
 : string
 | trgm
 : string
@@ -198476,7 +216550,7 @@
 |
 : null
 < row
-: int64 4294968389
+: int64 4294968408
 : string
 | trgm
 : string
@@ -198492,7 +216566,7 @@
 |
 : null
 < row
-: int64 4294968391
+: int64 4294968410
 : string
 | trgm
 : string
@@ -198508,7 +216582,7 @@
 |
 : null
 < row
-: int64 4294968390
+: int64 4294968409
 : string
 | trgm
 : string
@@ -198524,7 +216598,7 @@
 |
 : null
 < row
-: int64 4294968363
+: int64 4294968382
 : string
 | trgm
 : string
@@ -198540,7 +216614,7 @@
 |
 : null
 < row
-: int64 4294968364
+: int64 4294968383
 : string
 | trgm
 : string
@@ -198556,7 +216630,7 @@
 |
 : null
 < row
-: int64 4294968365
+: int64 4294968384
 : string
 | trgm
 : string
@@ -198572,7 +216646,7 @@
 |
 : null
 < row
-: int64 4294968366
+: int64 4294968385
 : string
 | trgm
 : string
@@ -198588,7 +216662,7 @@
 |
 : null
 < row
-: int64 4294968374
+: int64 4294968393
 : string
 | trgm
 : string
@@ -198604,7 +216678,7 @@
 |
 : null
 < row
-: int64 4294968367
+: int64 4294968386
 : string
 | trgm
 : string
@@ -198620,7 +216694,7 @@
 |
 : null
 < row
-: int64 4294968400
+: int64 4294968419
 : string
 | trgm
 : string
@@ -198636,7 +216710,7 @@
 |
 : null
 < row
-: int64 4294968402
+: int64 4294968421
 : string
 | trgm
 : string
@@ -198652,7 +216726,7 @@
 |
 : null
 < row
-: int64 4294968406
+: int64 4294968425
 : string
 | trgm
 : string
@@ -198668,7 +216742,7 @@
 |
 : null
 < row
-: int64 4294968405
+: int64 4294968424
 : string
 | trgm
 : string
@@ -198684,7 +216758,7 @@
 |
 : null
 < row
-: int64 4294968401
+: int64 4294968420
 : string
 | trgm
 : string
@@ -198700,7 +216774,7 @@
 |
 : null
 < row
-: int64 4294968369
+: int64 4294968388
 : string
 | trgm
 : string
@@ -198716,7 +216790,7 @@
 |
 : null
 < row
-: int64 4294968371
+: int64 4294968390
 : string
 | trgm
 : string
@@ -198732,7 +216806,7 @@
 |
 : null
 < row
-: int64 4294968377
+: int64 4294968396
 : string
 | trgm
 : string
@@ -198748,7 +216822,7 @@
 |
 : null
 < row
-: int64 4294968376
+: int64 4294968395
 : string
 | trgm
 : string
@@ -198764,7 +216838,7 @@
 |
 : null
 < row
-: int64 4294968370
+: int64 4294968389
 : string
 | trgm
 : string
@@ -198798,36 +216872,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968463
-: int64 4294968434
+: int64 4294968491
+: int64 4294968459
 : int64 1
 < row
-: int64 4294968464
-: int64 4294968430
+: int64 4294968492
+: int64 4294968452
 : int64 31
 < row
-: int64 4294968465
-: int64 4294968437
+: int64 4294968493
+: int64 4294968464
 : int64 1
 < row
-: int64 4294968466
-: int64 4294968440
-: int64 2
-< row
+: int64 4294968494
 : int64 4294968467
-: int64 4294968441
-: int64 1
-< row
-: int64 4294968468
-: int64 4294968430
 : int64 2
 < row
-: int64 4294968469
-: int64 4294968430
+: int64 4294968495
+: int64 4294968468
 : int64 1
 < row
-: int64 4294968470
-: int64 4294968439
+: int64 4294968496
+: int64 4294968452
+: int64 2
+< row
+: int64 4294968497
+: int64 4294968452
+: int64 1
+< row
+: int64 4294968498
+: int64 4294968466
 : int64 1
 > query
 |
@@ -198867,7 +216941,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968471
+: int64 4294968499
 : string
 | app
 : string
@@ -198885,7 +216959,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294968468
+: int64 4294968496
 : string
 | app
 : string
@@ -198902,7 +216976,7 @@
 : null
 : bool false
 < row
-: int64 4294968469
+: int64 4294968497
 : string
 | app
 : string
@@ -198919,7 +216993,7 @@
 : null
 : bool false
 < row
-: int64 4294968463
+: int64 4294968491
 : string
 | app
 : string
@@ -198936,7 +217010,7 @@
 : null
 : bool false
 < row
-: int64 4294968464
+: int64 4294968492
 : string
 | app
 : string
@@ -198953,7 +217027,24 @@
 : null
 : bool false
 < row
-: int64 4294968465
+: int64 4294968500
+: string
+| app
+: string
+| raffle_seq
+: string
+| bigint
+: int64 1
+: int64 1
+: int64 9223372036854775807
+: int64 2
+: bool false
+: int64 1
+: null
+: null
+: bool false
+< row
+: int64 4294968493
 : string
 | app
 : string
@@ -198970,7 +217061,7 @@
 : null
 : bool false
 < row
-: int64 4294968470
+: int64 4294968498
 : string
 | app
 : string
@@ -198987,7 +217078,7 @@
 : null
 : bool false
 < row
-: int64 4294968472
+: int64 4294968501
 : string
 | audit
 : string
@@ -199004,7 +217095,7 @@
 : null
 : bool false
 < row
-: int64 4294968466
+: int64 4294968494
 : string
 | audit
 : string
@@ -199021,7 +217112,7 @@
 : null
 : bool true
 < row
-: int64 4294968467
+: int64 4294968495
 : string
 | public
 : string
@@ -199118,7 +217209,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968473
+: int64 4294968502
 : string
 | app
 : string
@@ -199128,7 +217219,7 @@
 : string
 | how it feels
 < row
-: int64 4294968473
+: int64 4294968502
 : string
 | app
 : string
@@ -199138,7 +217229,7 @@
 : string
 | how it feels
 < row
-: int64 4294968473
+: int64 4294968502
 : string
 | app
 : string
@@ -199148,7 +217239,7 @@
 : string
 | how it feels
 < row
-: int64 4294968474
+: int64 4294968503
 : string
 | public
 : string
@@ -199200,8 +217291,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294968475
-: int64 4294968476
+: int64 4294968504
+: int64 4294968505
 : string
 | app
 : string
@@ -199217,8 +217308,8 @@
 : string
 | street line
 < row
-: int64 4294968475
-: int64 4294968476
+: int64 4294968504
+: int64 4294968505
 : string
 | app
 : string
@@ -199232,8 +217323,8 @@
 : null
 : null
 < row
-: int64 4294968475
-: int64 4294968476
+: int64 4294968504
+: int64 4294968505
 : string
 | app
 : string
@@ -199247,8 +217338,8 @@
 : null
 : null
 < row
-: int64 4294968477
-: int64 4294968478
+: int64 4294968506
+: int64 4294968507
 : string
 | app
 : string
@@ -199261,8 +217352,8 @@
 : null
 : null
 < row
-: int64 4294968477
-: int64 4294968478
+: int64 4294968506
+: int64 4294968507
 : string
 | app
 : string
@@ -199275,8 +217366,22 @@
 : null
 : null
 < row
-: int64 4294968479
-: int64 4294968480
+: int64 4294968508
+: int64 4294968509
+: string
+| app
+: string
+| adoption
+: null
+: string
+| pet
+: string
+| app.dog_row
+: null
+: null
+< row
+: int64 4294968510
+: int64 4294968511
 : string
 | app
 : string
@@ -199319,7 +217424,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968481
+: int64 4294968512
 : string
 | app
 : string
@@ -199371,7 +217476,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968482
+: int64 4294968513
 : string
 | app
 : string
@@ -199385,6 +217490,220 @@
 : string
 | app.float_multirange
 : null
+> query
+|
+| SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
+| FROM pg_catalog.pg_constraint con
+| 	JOIN pg_catalog.pg_type t ON t.oid = con.contypid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| WHERE con.contype = 'c'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "conname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| code
+: string
+| code_check
+: string
+| CHECK (VALUE::text <> ''::text)
+: string
+|
+< row
+: string
+| app
+: string
+| code
+: string
+| code_short
+: string
+| CHECK (length(VALUE::text) < 8) NOT VALID
+: string
+| not yet checked
+< row
+: string
+| app
+: string
+| email
+: string
+| email_check
+: string
+| CHECK (VALUE OPERATOR(public.~) '@'::public.citext)
+: string
+|
+< row
+: string
+| app
+: string
+| positive_int
+: string
+| positive_int_check
+: string
+| CHECK (VALUE > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| raffle
+: string
+| raffle_even
+: string
+| CHECK (app.is_even(VALUE))
+: string
+| even
+< row
+: string
+| app
+: string
+| small_positive
+: string
+| small_positive_check
+: string
+| CHECK (VALUE::integer < 100)
+: string
+|
+> query
+|
+| SELECT
+| 	t.oid,
+| 	n.nspname,
+| 	t.typname,
+| 	pg_catalog.format_type(t.typbasetype, t.typtypmod),
+| 	CASE WHEN t.typcollation <> 0 AND t.typcollation <> bt.typcollation
+| 		THEN quote_ident(co_n.nspname) || '.' || quote_ident(co.collname) END,
+| 	COALESCE(pg_catalog.pg_get_expr(t.typdefaultbin, 0), ''),
+| 	t.typnotnull,
+| 	COALESCE(pg_catalog.obj_description(t.oid, 'pg_type'), '')
+| FROM pg_catalog.pg_type t
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+| 	JOIN pg_catalog.pg_type bt ON bt.oid = t.typbasetype
+| 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace co_n ON co_n.oid = co.collnamespace)
+| 		ON co.oid = t.typcollation
+| WHERE t.typtype = 'd'
+| 	AND n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, t.typname;
+< result
+< column "oid" "OID"
+< column "nspname" "NAME"
+< column "typname" "NAME"
+< column "format_type" "TEXT"
+< column "case" "TEXT"
+< column "coalesce" "TEXT"
+< column "typnotnull" "BOOL"
+< column "coalesce" "TEXT"
+< row
+: int64 4294968514
+: string
+| app
+: string
+| Mixed Domain
+: string
+| text
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968515
+: string
+| app
+: string
+| code
+: string
+| character varying(10)
+: string
+| pg_catalog."C"
+: string
+| 'x'::character varying
+: bool false
+: string
+| short code
+< row
+: int64 4294968516
+: string
+| app
+: string
+| dog_row
+: string
+| app.dog
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968517
+: string
+| app
+: string
+| email
+: string
+| public.citext
+: null
+: string
+|
+: bool false
+: string
+|
+< row
+: int64 4294968518
+: string
+| app
+: string
+| positive_int
+: string
+| integer
+: null
+: string
+|
+: bool true
+: string
+|
+< row
+: int64 4294968519
+: string
+| app
+: string
+| raffle
+: string
+| bigint
+: null
+: string
+| nextval('app.raffle_seq'::regclass)
+: bool false
+: string
+|
+< row
+: int64 4294968520
+: string
+| app
+: string
+| small_positive
+: string
+| app.positive_int
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -199410,7 +217729,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294968483
+: int64 4294968521
 : string
 | corpus_ddl
 : string
@@ -199426,7 +217745,7 @@
 : string
 | logs DDL
 < row
-: int64 4294968484
+: int64 4294968522
 : string
 | corpus_drop
 : string

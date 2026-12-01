@@ -9,6 +9,7 @@
 | CREATE DOMAIN app.positive_int AS integer NOT NULL CHECK (VALUE > 0);
 | CREATE DOMAIN public.us_zip AS varchar(10);
 | CREATE DOMAIN app.int_array AS integer[];
+| CREATE DOMAIN app.c_text AS text COLLATE "C";
 | CREATE SEQUENCE app.seq1;
 | CREATE TABLE app.kitchen_sink (
 |     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -61,6 +62,10 @@
 |     c_domain app.positive_int,
 |     c_domain_varchar public.us_zip DEFAULT 'x',
 |     c_domain_array app.int_array,
+|     c_domain_not_null app.positive_int NOT NULL,
+|     c_domain_collated app.c_text,
+|     c_domain_recollated app.c_text COLLATE "POSIX",
+|     c_domain_default_collated app.c_text COLLATE "default",
 |     c_point point,
 |     c_tsvector tsvector,
 |     c_int4range int4range,
@@ -76,6 +81,8 @@
 | CREATE TABLE app.parted_us PARTITION OF app.parted FOR VALUES IN ('us');
 | CREATE VIEW app.v_sink AS SELECT id, c_int, c_text FROM app.kitchen_sink;
 | CREATE TABLE public.plain (a serial, b text);
+| CREATE TABLE app.parent_t (a int, b text);
+| CREATE TABLE app.child_t (b text, c int) INHERITS (app.parent_t);
 < ok 0 -
 > begin
 < ok
@@ -90,7 +97,7 @@
 | 	cols.table_schema,
 | 	cols.table_name,
 | 	cols.column_name,
-| 	cols.data_type,
+| 	CASE WHEN cols.domain_name IS NOT NULL THEN 'USER-DEFINED' ELSE cols.data_type END,
 | 	cols.character_maximum_length,
 | 	cols.numeric_precision,
 | 	cols.numeric_scale,
@@ -101,18 +108,21 @@
 | 	cols.column_default,
 | 	pa.attgenerated AS generation_kind,
 | 	cols.generation_expression,
-| 	cols.is_nullable,
-| 	cols.collation_name,
-| 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	cols.udt_schema,
-| 	cols.udt_name,
+| 	CASE WHEN cols.domain_name IS NULL THEN cols.is_nullable WHEN pa.attnotnull THEN 'NO' ELSE 'YES' END,
+| 	CASE WHEN cols.domain_name IS NULL THEN cols.collation_name WHEN pa.attcollation <> dt.typcollation THEN dco.collname END,
+| 	CASE WHEN cols.domain_name IS NULL THEN NULLIF(nco.nspname, 'pg_catalog') WHEN pa.attcollation <> dt.typcollation THEN NULLIF(dnco.nspname, 'pg_catalog') END AS collation_schema,
+| 	quote_ident(COALESCE(cols.domain_schema, cols.udt_schema)),
+| 	quote_ident(COALESCE(cols.domain_name, cols.udt_name)),
 | 	cols.identity_generation,
 | 	pg_catalog.col_description(c.oid, cols.ordinal_position::int) as column_comment,
-| 	COALESCE(array_to_json(pa.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(pa.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT pa.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM INFORMATION_SCHEMA.COLUMNS AS cols
 | LEFT JOIN pg_namespace n ON n.nspname = cols.table_schema
 | LEFT JOIN pg_class c ON c.relname = cols.table_name AND c.relnamespace = n.oid AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
 | LEFT JOIN pg_attribute pa ON pa.attrelid = c.oid AND pa.attname = cols.column_name AND NOT pa.attisdropped
+| LEFT JOIN pg_type dt ON dt.oid = pa.atttypid
+| LEFT JOIN (pg_catalog.pg_collation dco JOIN pg_catalog.pg_namespace dnco ON dco.collnamespace = dnco.oid) ON dco.oid = pa.attcollation
 | LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
 | 	ON pa.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
 | WHERE cols.table_schema NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
@@ -132,14 +142,108 @@
 < column "column_default" "VARCHAR"
 < column "generation_kind" "CHAR"
 < column "generation_expression" "VARCHAR"
-< column "is_nullable" "VARCHAR"
-< column "collation_name" "NAME"
+< column "case" "VARCHAR"
+< column "case" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "quote_ident" "TEXT"
+< column "quote_ident" "TEXT"
 < column "identity_generation" "VARCHAR"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
+< row
+: string
+| app
+: string
+| child_t
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| child_t
+: string
+| b
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| child_t
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -171,6 +275,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -202,6 +307,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -232,6 +338,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -264,6 +371,7 @@
 | int comment
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -295,6 +403,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -320,11 +429,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -350,11 +460,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -380,11 +491,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -410,11 +522,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -445,6 +558,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -475,6 +589,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -505,6 +620,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -535,6 +651,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -565,6 +682,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -590,11 +708,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -621,11 +740,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -657,6 +777,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -687,6 +808,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -718,6 +840,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -748,6 +871,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -774,11 +898,12 @@
 : string
 | pg_catalog
 : string
-| time
+| "time"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -805,11 +930,12 @@
 : string
 | pg_catalog
 : string
-| time
+| "time"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -841,6 +967,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -872,6 +999,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -898,11 +1026,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -929,11 +1058,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -966,6 +1096,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -997,6 +1128,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1023,11 +1155,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1054,11 +1187,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1089,6 +1223,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1114,11 +1249,12 @@
 : string
 | pg_catalog
 : string
-| json
+| "json"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1150,6 +1286,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1180,6 +1317,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1210,6 +1348,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1240,6 +1379,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1270,6 +1410,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1295,11 +1436,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1325,11 +1467,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1360,6 +1503,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1390,6 +1534,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1420,6 +1565,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1450,6 +1596,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1480,6 +1627,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1511,6 +1659,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1541,6 +1690,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1571,6 +1721,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1579,7 +1730,7 @@
 : string
 | c_domain
 : string
-| integer
+| USER-DEFINED
 : null
 : int64 32
 : int64 0
@@ -1590,17 +1741,18 @@
 |
 : null
 : string
-| NO
+| YES
 : null
 : null
 : string
-| pg_catalog
+| app
 : string
-| int4
+| positive_int
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1609,7 +1761,7 @@
 : string
 | c_domain_varchar
 : string
-| character varying
+| USER-DEFINED
 : int64 10
 : null
 : null
@@ -1625,13 +1777,14 @@
 : null
 : null
 : string
-| pg_catalog
+| public
 : string
-| varchar
+| us_zip
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1640,7 +1793,7 @@
 : string
 | c_domain_array
 : string
-| ARRAY
+| USER-DEFINED
 : null
 : null
 : null
@@ -1655,25 +1808,26 @@
 : null
 : null
 : string
-| pg_catalog
+| app
 : string
-| _int4
+| int_array
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
 : string
 | kitchen_sink
 : string
-| c_point
+| c_domain_not_null
 : string
-| point
+| USER-DEFINED
 : null
-: null
-: null
+: int64 32
+: int64 0
 : null
 : int64 51
 : null
@@ -1681,26 +1835,27 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
-| pg_catalog
+| app
 : string
-| point
+| positive_int
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
 : string
 | kitchen_sink
 : string
-| c_tsvector
+| c_domain_collated
 : string
-| tsvector
+| USER-DEFINED
 : null
 : null
 : null
@@ -1715,6 +1870,132 @@
 : null
 : null
 : string
+| app
+: string
+| c_text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| kitchen_sink
+: string
+| c_domain_recollated
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 53
+: null
+: string
+|
+: null
+: string
+| YES
+: string
+| POSIX
+: null
+: string
+| app
+: string
+| c_text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| kitchen_sink
+: string
+| c_domain_default_collated
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 54
+: null
+: string
+|
+: null
+: string
+| YES
+: string
+| default
+: null
+: string
+| app
+: string
+| c_text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| kitchen_sink
+: string
+| c_point
+: string
+| point
+: null
+: null
+: null
+: null
+: int64 55
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| point
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| kitchen_sink
+: string
+| c_tsvector
+: string
+| tsvector
+: null
+: null
+: null
+: null
+: int64 56
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
 | pg_catalog
 : string
 | tsvector
@@ -1722,6 +2003,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1735,7 +2017,7 @@
 : null
 : null
 : null
-: int64 53
+: int64 57
 : null
 : string
 |
@@ -1752,6 +2034,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1765,7 +2048,7 @@
 : null
 : null
 : null
-: int64 54
+: int64 58
 : null
 : string
 |
@@ -1782,6 +2065,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1795,7 +2079,7 @@
 : null
 : null
 : null
-: int64 55
+: int64 59
 : null
 : string
 |
@@ -1813,6 +2097,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1826,7 +2111,7 @@
 : null
 : null
 : null
-: int64 56
+: int64 60
 : null
 : string
 |
@@ -1838,11 +2123,12 @@
 : string
 | pg_catalog
 : string
-| char
+| "char"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1856,7 +2142,7 @@
 : int64 32
 : int64 0
 : null
-: int64 57
+: int64 61
 : null
 : string
 | s
@@ -1874,6 +2160,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| parent_t
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| parent_t
+: string
+| b
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -1904,6 +2253,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1934,6 +2284,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1964,6 +2315,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -1994,6 +2346,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2024,6 +2377,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2054,6 +2408,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2085,6 +2440,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -2116,6 +2472,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -2146,6 +2503,7 @@
 : null
 : string
 | []
+: bool false
 > query
 |
 | SELECT
@@ -2153,18 +2511,10 @@
 | 	c.relname AS table_name,
 | 	a.attname AS column_name,
 | 	CASE
-| 		WHEN t.typtype = 'd' THEN
-| 			CASE
-| 				WHEN bt.typelem <> 0 AND bt.typlen = -1 THEN 'ARRAY'
-| 				WHEN nbt.nspname = 'pg_catalog' THEN pg_catalog.format_type(t.typbasetype, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
-| 		ELSE
-| 			CASE
-| 				WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
-| 				WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
-| 				ELSE 'USER-DEFINED'
-| 			END
+| 		WHEN t.typtype = 'd' THEN 'USER-DEFINED'
+| 		WHEN t.typelem <> 0 AND t.typlen = -1 THEN 'ARRAY'
+| 		WHEN nt.nspname = 'pg_catalog' THEN pg_catalog.format_type(a.atttypid, NULL)
+| 		ELSE 'USER-DEFINED'
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
@@ -2176,24 +2526,25 @@
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
 | 	CASE WHEN a.attgenerated <> '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS generation_expression,
-| 	CASE WHEN a.attnotnull OR (t.typtype = 'd' AND t.typnotnull) THEN 'NO' ELSE 'YES' END AS is_nullable,
+| 	CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS is_nullable,
 | 	co.collname AS collation_name,
 | 	NULLIF(nco.nspname, 'pg_catalog') AS collation_schema,
-| 	COALESCE(nbt.nspname, nt.nspname) AS udt_schema,
-| 	COALESCE(bt.typname, t.typname) AS udt_name,
+| 	quote_ident(nt.nspname) AS udt_schema,
+| 	quote_ident(t.typname) AS udt_name,
 | 	CASE a.attidentity WHEN 'a' THEN 'ALWAYS' WHEN 'd' THEN 'BY DEFAULT' END AS identity_generation,
 | 	pg_catalog.col_description(c.oid, a.attnum) AS column_comment,
-| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options
+| 	COALESCE(array_to_json(a.attfdwoptions)::text, '[]') AS column_options,
+| 	NOT a.attislocal AND c.relkind = 'r' AND NOT c.relispartition AS inherited
 | FROM pg_catalog.pg_attribute a
 | 	LEFT JOIN pg_catalog.pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
 | 	JOIN pg_catalog.pg_class c ON a.attrelid = c.oid
 | 	JOIN pg_catalog.pg_namespace nc ON c.relnamespace = nc.oid
 | 	JOIN pg_catalog.pg_type t ON a.atttypid = t.oid
 | 	JOIN pg_catalog.pg_namespace nt ON t.typnamespace = nt.oid
-| 	LEFT JOIN (pg_catalog.pg_type bt JOIN pg_catalog.pg_namespace nbt ON bt.typnamespace = nbt.oid)
-| 		ON t.typtype = 'd' AND t.typbasetype = bt.oid
 | 	LEFT JOIN (pg_catalog.pg_collation co JOIN pg_catalog.pg_namespace nco ON co.collnamespace = nco.oid)
-| 		ON a.attcollation = co.oid AND (nco.nspname <> 'pg_catalog' OR co.collname <> 'default')
+| 		ON a.attcollation = co.oid
+| 		AND CASE WHEN t.typtype = 'd' THEN a.attcollation <> t.typcollation
+| 			ELSE nco.nspname <> 'pg_catalog' OR co.collname <> 'default' END
 | WHERE a.attnum > 0
 | 	AND NOT a.attisdropped
 | 	AND c.relkind IN ('r', 'v', 'f', 'p', 'm')
@@ -2217,11 +2568,105 @@
 < column "is_nullable" "TEXT"
 < column "collation_name" "NAME"
 < column "collation_schema" "NAME"
-< column "udt_schema" "NAME"
-< column "udt_name" "NAME"
+< column "udt_schema" "TEXT"
+< column "udt_name" "TEXT"
 < column "identity_generation" "TEXT"
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
+< column "inherited" "BOOL"
+< row
+: string
+| app
+: string
+| child_t
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool true
+< row
+: string
+| app
+: string
+| child_t
+: string
+| b
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| child_t
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -2253,6 +2698,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2284,6 +2730,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2314,6 +2761,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2346,6 +2794,7 @@
 | int comment
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2377,6 +2826,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2402,11 +2852,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2432,11 +2883,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2462,11 +2914,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2492,11 +2945,12 @@
 : string
 | pg_catalog
 : string
-| numeric
+| "numeric"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2527,6 +2981,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2557,6 +3012,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2587,6 +3043,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2617,6 +3074,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2647,6 +3105,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2672,11 +3131,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2703,11 +3163,12 @@
 : string
 | pg_catalog
 : string
-| varchar
+| "varchar"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2739,6 +3200,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2769,6 +3231,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2800,6 +3263,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2830,6 +3294,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2856,11 +3321,12 @@
 : string
 | pg_catalog
 : string
-| time
+| "time"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2887,11 +3353,12 @@
 : string
 | pg_catalog
 : string
-| time
+| "time"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2923,6 +3390,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2954,6 +3422,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -2980,11 +3449,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3011,11 +3481,12 @@
 : string
 | pg_catalog
 : string
-| timestamp
+| "timestamp"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3048,6 +3519,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3079,6 +3551,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3105,11 +3578,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3136,11 +3610,12 @@
 : string
 | pg_catalog
 : string
-| interval
+| "interval"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3171,6 +3646,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3196,11 +3672,12 @@
 : string
 | pg_catalog
 : string
-| json
+| "json"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3232,6 +3709,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3262,6 +3740,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3292,6 +3771,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3322,6 +3802,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3352,6 +3833,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3377,11 +3859,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3407,11 +3890,12 @@
 : string
 | pg_catalog
 : string
-| bit
+| "bit"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3442,6 +3926,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3472,6 +3957,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3502,6 +3988,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3532,6 +4019,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3562,6 +4050,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3593,6 +4082,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3623,6 +4113,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3653,6 +4144,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3661,7 +4153,7 @@
 : string
 | c_domain
 : string
-| integer
+| USER-DEFINED
 : null
 : int64 32
 : int64 0
@@ -3672,17 +4164,18 @@
 |
 : null
 : string
-| NO
+| YES
 : null
 : null
 : string
-| pg_catalog
+| app
 : string
-| int4
+| positive_int
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3691,7 +4184,7 @@
 : string
 | c_domain_varchar
 : string
-| character varying
+| USER-DEFINED
 : int64 10
 : null
 : null
@@ -3707,13 +4200,14 @@
 : null
 : null
 : string
-| pg_catalog
+| public
 : string
-| varchar
+| us_zip
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3722,7 +4216,7 @@
 : string
 | c_domain_array
 : string
-| ARRAY
+| USER-DEFINED
 : null
 : null
 : null
@@ -3737,25 +4231,26 @@
 : null
 : null
 : string
-| pg_catalog
+| app
 : string
-| _int4
+| int_array
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
 : string
 | kitchen_sink
 : string
-| c_point
+| c_domain_not_null
 : string
-| point
+| USER-DEFINED
 : null
-: null
-: null
+: int64 32
+: int64 0
 : null
 : int64 51
 : null
@@ -3763,26 +4258,27 @@
 |
 : null
 : string
-| YES
+| NO
 : null
 : null
 : string
-| pg_catalog
+| app
 : string
-| point
+| positive_int
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
 : string
 | kitchen_sink
 : string
-| c_tsvector
+| c_domain_collated
 : string
-| tsvector
+| USER-DEFINED
 : null
 : null
 : null
@@ -3797,6 +4293,132 @@
 : null
 : null
 : string
+| app
+: string
+| c_text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| kitchen_sink
+: string
+| c_domain_recollated
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 53
+: null
+: string
+|
+: null
+: string
+| YES
+: string
+| POSIX
+: null
+: string
+| app
+: string
+| c_text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| kitchen_sink
+: string
+| c_domain_default_collated
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: int64 54
+: null
+: string
+|
+: null
+: string
+| YES
+: string
+| default
+: null
+: string
+| app
+: string
+| c_text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| kitchen_sink
+: string
+| c_point
+: string
+| point
+: null
+: null
+: null
+: null
+: int64 55
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| point
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| kitchen_sink
+: string
+| c_tsvector
+: string
+| tsvector
+: null
+: null
+: null
+: null
+: int64 56
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
 | pg_catalog
 : string
 | tsvector
@@ -3804,6 +4426,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3817,7 +4440,7 @@
 : null
 : null
 : null
-: int64 53
+: int64 57
 : null
 : string
 |
@@ -3834,6 +4457,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3847,7 +4471,7 @@
 : null
 : null
 : null
-: int64 54
+: int64 58
 : null
 : string
 |
@@ -3864,6 +4488,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3877,7 +4502,7 @@
 : null
 : null
 : null
-: int64 55
+: int64 59
 : null
 : string
 |
@@ -3895,6 +4520,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3908,7 +4534,7 @@
 : null
 : null
 : null
-: int64 56
+: int64 60
 : null
 : string
 |
@@ -3920,11 +4546,12 @@
 : string
 | pg_catalog
 : string
-| char
+| "char"
 : null
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -3938,7 +4565,7 @@
 : int64 32
 : int64 0
 : null
-: int64 57
+: int64 61
 : null
 : string
 | s
@@ -3956,6 +4583,69 @@
 : null
 : string
 | []
+: bool false
+< row
+: string
+| app
+: string
+| parent_t
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| parent_t
+: string
+| b
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | app
@@ -3986,6 +4676,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4016,6 +4707,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4046,6 +4738,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4076,6 +4769,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4106,6 +4800,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4136,6 +4831,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | app
@@ -4167,6 +4863,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -4198,6 +4895,7 @@
 : null
 : string
 | []
+: bool false
 < row
 : string
 | public
@@ -4228,5 +4926,6 @@
 : null
 : string
 | []
+: bool false
 > rollback
 < ok

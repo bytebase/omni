@@ -88,6 +88,22 @@ CREATE TYPE "app"."float_range" AS RANGE (
     multirange_type_name = app.float_multirange
 );
 
+CREATE DOMAIN "app"."Mixed Domain" AS text;
+
+CREATE DOMAIN "app"."code" AS character varying(10) COLLATE pg_catalog."C" DEFAULT 'x'::character varying
+    CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+
+CREATE DOMAIN "app"."email" AS public.citext
+    CONSTRAINT "email_check" CHECK (VALUE OPERATOR(public.~) '@'::public.citext);
+
+CREATE DOMAIN "app"."positive_int" AS integer NOT NULL
+    CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+
+CREATE DOMAIN "app"."raffle" AS bigint;
+
+CREATE DOMAIN "app"."small_positive" AS app.positive_int
+    CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+
 CREATE SEQUENCE "app"."counter"
     AS integer
 	START WITH 10
@@ -112,6 +128,15 @@ CREATE SEQUENCE "app"."owned_seq"
     AS bigint
 	START WITH 1
 	INCREMENT BY 1
+	MINVALUE 1
+	MAXVALUE 9223372036854775807
+	CACHE 1
+	NO CYCLE;
+
+CREATE SEQUENCE "app"."raffle_seq"
+    AS bigint
+	START WITH 1
+	INCREMENT BY 2
 	MINVALUE 1
 	MAXVALUE 9223372036854775807
 	CACHE 1
@@ -254,7 +279,7 @@ ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" 
 CREATE TABLE "app"."customer" (
     "id" bigint NOT NULL,
     "alt_id" integer NOT NULL,
-    "email" public.citext NOT NULL,
+    "email" app.email NOT NULL,
     "name" text COLLATE "C" DEFAULT 'anon'::text NOT NULL,
     "nick" text COLLATE "app"."ci",
     "mood" app.mood DEFAULT 'happy'::app.mood,
@@ -346,14 +371,19 @@ CREATE OR REPLACE FUNCTION app.customer_count()
 AS $function$SELECT count(*) FROM app.customer$function$
 ;
 
-CREATE TABLE "app"."dog" (
-    "name" text,
-    "legs" integer,
-    "breed" text,
-    CONSTRAINT "animal_legs_check" CHECK (legs >= 0)
+CREATE TABLE "app"."gen_parent" (
+    "x" integer,
+    "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
 );
 
-ALTER TABLE "app"."dog" OWNER TO "postgres";
+ALTER TABLE "app"."gen_parent" OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION app.is_even(n bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ SELECT n % 2 = 0 $function$
+;
 
 CREATE OR REPLACE FUNCTION app.items_named(p text)
  RETURNS SETOF text
@@ -455,6 +485,13 @@ ALTER INDEX "app"."measurement_city" ATTACH PARTITION "app"."measurement_2026_ci
 
 ALTER INDEX "app"."measurement_key" ATTACH PARTITION "app"."measurement_2026_city_id_logdate_region_idx";
 
+CREATE TABLE "app"."mixed_typed" (
+    "v" app."Mixed Domain",
+    "m" app.mood
+);
+
+ALTER TABLE "app"."mixed_typed" OWNER TO "postgres";
+
 CREATE TABLE "app"."multi_bound" (
     "a" integer NOT NULL,
     "b" integer NOT NULL
@@ -500,6 +537,19 @@ ALTER SEQUENCE "app"."orders_id_seq" OWNED BY "app"."orders"."id";
 ALTER TABLE "app"."orders" OWNER TO "postgres";
 
 ALTER TABLE ONLY "app"."orders" ADD CONSTRAINT "orders_pkey" PRIMARY KEY (id, placed_on);
+
+CREATE TABLE "app"."pet" (
+    "owner" text DEFAULT 'nobody'::text NOT NULL,
+    "code" app.code
+);
+
+ALTER TABLE "app"."pet" OWNER TO "postgres";
+
+CREATE TABLE "app"."raffled" (
+    "t" app.raffle
+);
+
+ALTER TABLE "app"."raffled" OWNER TO "postgres";
 
 CREATE TABLE "app"."ref_source" (
     "x" integer,
@@ -621,10 +671,24 @@ CREATE TABLE "public"."z_source" (
 
 ALTER TABLE "public"."z_source" OWNER TO "postgres";
 
+CREATE FOREIGN TABLE "audit"."remote_animal" (
+    "name" text,
+    "legs" integer,
+    "tag" text,
+    CONSTRAINT "animal_legs_check" CHECK (legs >= 0),
+    CONSTRAINT "animal_named" CHECK (name <> ''::text)
+) SERVER "loopback";
+
 CREATE FOREIGN TABLE "audit"."remote_orders" (
     "id" integer NOT NULL,
     "note" character varying(30)
 ) SERVER "loopback" OPTIONS (schema_name 'public', table_name 'orders');
+
+CREATE TABLE "app"."dog" (
+    "breed" text
+) INHERITS ("app"."animal");
+
+ALTER TABLE "app"."dog" OWNER TO "postgres";
 
 CREATE VIEW "app"."customer_names" AS 
  SELECT id,
@@ -635,6 +699,13 @@ CREATE VIEW "app"."customer_names" AS
 CREATE VIEW "app"."owner's view" AS 
  SELECT id
    FROM app.customer;
+
+CREATE TABLE "app"."gen_child" (
+) INHERITS ("app"."gen_parent");
+
+ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN "y" SET NOT NULL;
+
+ALTER TABLE "app"."gen_child" OWNER TO "postgres";
 
 CREATE VIEW "app"."happy_customer" AS 
  SELECT c.id,
@@ -672,9 +743,50 @@ CREATE VIEW "public"."a_count" AS
  SELECT count(*) AS n
    FROM public.z_source;
 
+CREATE TABLE "app"."cub" (
+    "owner" text DEFAULT NULL NOT NULL,
+    "age" app.small_positive
+) INHERITS ("app"."dog", "app"."pet");
+
+ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET DEFAULT 'mixed'::text;
+
+ALTER TABLE ONLY "app"."cub" ALTER COLUMN "breed" SET NOT NULL;
+
+ALTER TABLE "app"."cub" OWNER TO "postgres";
+
+CREATE DOMAIN "app"."dog_row" AS app.dog;
+
 CREATE VIEW "app"."view_on_view" AS 
  SELECT name
    FROM app.happy_customer;
+
+CREATE TYPE "app"."adoption" AS (
+    "pet" app.dog_row
+);
+
+CREATE TABLE "app"."adopted" (
+    "d" app.dog_row
+);
+
+ALTER TABLE "app"."adopted" OWNER TO "postgres";
+
+ALTER TABLE "app"."animal" ADD CONSTRAINT "animal_named" CHECK (name <> ''::text) NOT VALID;
+
+ALTER TABLE "app"."dog" VALIDATE CONSTRAINT "animal_named";
+
+COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+
+ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+
+COMMENT ON DOMAIN "app"."code" IS 'short code';
+
+COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+
+ALTER DOMAIN "app"."raffle" SET DEFAULT nextval('app.raffle_seq'::regclass);
+
+ALTER DOMAIN "app"."raffle" ADD CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+
+COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
 
 CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch();
 

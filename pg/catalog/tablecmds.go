@@ -367,15 +367,19 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						inheritedNNName = c.notNullConstraintName(parent, pcol.AttNum)
 					}
 					newCD := ColumnDef{
-						Name:             pcol.Name,
-						Type:             c.typeNameForOID(pcol.TypeOID, pcol.TypeMod),
-						NotNull:          inheritNN,
-						InheritedNNName:  inheritedNNName,
-						NotNullLocal:     false,
-						NotNullInhCount:  nnInh,
-						Default:          pcol.Default,
-						IsLocal:          false,
-						InhCount:         1,
+						Name:            pcol.Name,
+						Type:            c.typeNameForOID(pcol.TypeOID, pcol.TypeMod),
+						NotNull:         inheritNN,
+						InheritedNNName: inheritedNNName,
+						NotNullLocal:    false,
+						NotNullInhCount: nnInh,
+						Default:         pcol.Default,
+						IsLocal:         false,
+						InhCount:        1,
+						// pg: src/backend/commands/tablecmds.c — MergeAttributes
+						// copies attgenerated with the expression.
+						Generated:        pcol.Generated,
+						GenerationExpr:   pcol.GenerationExpr,
 						CollationSchema:  columnCollationSchema(c, pcol),
 						CollationName:    pcol.CollationName,
 						UserCollationOID: pcol.UserCollationOID,
@@ -398,6 +402,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						Name:      con.Name,
 						Type:      ConstraintCheck,
 						CheckExpr: con.CheckExpr,
+						Inherited: true,
 					})
 				}
 			}
@@ -405,6 +410,33 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			// The inheritance entry is recorded only once the relation is
 			// registered, so a later error leaves no row for a child that
 			// does not exist.
+		}
+	}
+
+	// Inherited columns come first, in the order the parents give them, and
+	// a declared column that merges with one takes its place.
+	// pg: src/backend/commands/tablecmds.c — MergeAttributes
+	if len(parentOIDs) > 0 {
+		var inherited, local []ColumnDef
+		for _, cd := range colDefs {
+			if cd.InhCount > 0 {
+				inherited = append(inherited, cd)
+			} else {
+				local = append(local, cd)
+			}
+		}
+		position := make(map[string]int)
+		for _, oid := range parentOIDs {
+			for _, pcol := range c.relationByOID[oid].Columns {
+				if _, seen := position[pcol.Name]; !seen {
+					position[pcol.Name] = len(position)
+				}
+			}
+		}
+		slices.SortStableFunc(inherited, func(a, b ColumnDef) int { return position[a.Name] - position[b.Name] })
+		colDefs = append(inherited, local...)
+		for i, cd := range colDefs {
+			childColMap[cd.Name] = i
 		}
 	}
 
@@ -798,6 +830,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			columns[i].Generated = 's'
 			columns[i].HasDefault = true
 			columns[i].Default = cd.GenerationExpr
+			columns[i].GenerationExpr = cd.GenerationExpr
 		}
 		if cd.Identity == 'a' || cd.Identity == 'd' {
 			columns[i].Identity = cd.Identity
