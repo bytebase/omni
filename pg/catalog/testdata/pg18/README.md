@@ -1,7 +1,7 @@
 # PostgreSQL 18 catalog simulation
 
 `simulate.tsv` holds `pg/catalog`'s DDL simulation suite recorded against the
-pinned PostgreSQL 18 server (`../../../testdata/pins.tsv`, role `pg18`:
+pinned PostgreSQL 18 server (`../../../testdata/pins.tsv`, role `simulate18`:
 `postgres:18.7-alpine`, tag `REL_18_7`) and replayed offline from
 `../tapes/TestSimulationPG18.tape`.
 

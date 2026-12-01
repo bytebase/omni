@@ -12,8 +12,8 @@ import (
 
 // TestSimulationPG18 holds the catalog to testdata/pg18/simulate.tsv:
 // DDL statements across the core one_table and objects fixtures plus curated
-// PG 18 DDL/builtin feature cases, recorded against PostgreSQL 18 (the pg18
-// pin in pg/testdata/pins.tsv) and replayed offline from
+// PG 18 DDL/builtin feature cases, recorded against PostgreSQL 18 (the
+// simulate18 pin in pg/testdata/pins.tsv) and replayed offline from
 // testdata/tapes/TestSimulationPG18.tape.
 func TestSimulationPG18(t *testing.T) {
 	rows, err := simulate.FromCompat(filepath.Join("..", "parser", "testdata", "compat.tsv"), pg18SimulationFixtures, simulated)
@@ -24,12 +24,12 @@ func TestSimulationPG18(t *testing.T) {
 	simulate.Check(t, simulate.Suite{
 		Path:     filepath.Join("testdata", "pg18", "simulate.tsv"),
 		Pins:     testcontainer.Pins,
-		PinRole:  testcontainer.PG18,
+		PinRole:  simulate18Role,
 		Fixtures: filepath.Join("testdata", "fixtures"),
 		Rows:     rows,
 		MadeUp:   nil,
 		Omni:     simulationOmniWithVersion(PG18),
-		Engine:   simulationEngineWithRole(testcontainer.PG18, simulationFormsQuery),
+		Engine:   simulationEngineWithRole(simulate18Role, simulationFormsQuery),
 	})
 }
 
