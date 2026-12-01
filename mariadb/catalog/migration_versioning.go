@@ -154,11 +154,12 @@ func generateVersioningDDL(diff *SchemaDiff, n *Normalizer) []MigrationOp {
 // keepVersionedHistory puts SET system_versioning_alter_history = KEEP ahead of
 // a plan that changes a system-versioned table's columns, keys or constraints,
 // which MariaDB otherwise refuses (4119). KEEP leaves the history rows as they
-// are. Measured on mariadb:11.8.8.
+// are. A table the plan makes versioned counts too: its keys are added after
+// the versioning. Measured on mariadb:11.8.8.
 func keepVersionedHistory(ops []MigrationOp, diff *SchemaDiff) []MigrationOp {
 	versioned := make(map[string]bool)
 	for _, e := range diff.Tables {
-		if e.Action == DiffModify && e.From != nil && e.From.SystemVersioned {
+		if e.Action == DiffModify && e.From != nil && e.To != nil && (e.From.SystemVersioned || e.To.SystemVersioned) {
 			versioned[e.Database+"."+toLower(e.Name)] = true
 		}
 	}

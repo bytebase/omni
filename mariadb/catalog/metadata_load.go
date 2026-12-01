@@ -530,6 +530,9 @@ func metadataTableStmt(t *metadata.TableMetadata, snapshotDatabase, database str
 		omit(fmt.Errorf("create options: %w", err))
 	}
 	stmt.Options = append(stmt.Options, createOptions...)
+	if p := t.GetApplicationPeriod(); p.GetName() != "" {
+		stmt.AppPeriodName, stmt.AppPeriodStartCol, stmt.AppPeriodEndCol = p.GetName(), p.GetStartColumn(), p.GetEndColumn()
+	}
 	// Sync records a system-versioning period's columns as ROW START and ROW
 	// END generations and not the period itself, which they declare.
 	for _, def := range stmt.Columns {
@@ -647,6 +650,9 @@ func metadataColumnDef(col *metadata.ColumnMetadata, check *metadata.CheckConstr
 	}
 	if col.GetIsInvisible() {
 		def.Constraints = append(def.Constraints, &nodes.ColumnConstraint{Type: nodes.ColConstrInvisible})
+	}
+	if col.GetWithoutSystemVersioning() {
+		def.SystemVersioning = nodes.ColVersioningWithout
 	}
 	def.AutoIncrement = strings.EqualFold(col.GetDefault(), autoIncrementDefault)
 	def.DefaultValue, omitted = columnDefault(col, snapshotDatabase, database)
@@ -881,7 +887,7 @@ func metadataIndexConstraint(idx *metadata.IndexMetadata, t *metadata.TableMetad
 		c.Type, c.IndexType = nodes.ConstrIndex, indexType
 	}
 	var err error
-	c.Columns, c.IndexColumns, err = indexKeyParts(idx, t.GetColumns(), c.Type == nodes.ConstrSpatialIndex)
+	c.Columns, c.IndexColumns, err = indexKeyParts(idx, t, c.Type == nodes.ConstrSpatialIndex)
 	// MariaDB's invisible index is an IGNORED one; a primary key cannot be.
 	if !idx.GetVisible() && !idx.GetPrimary() {
 		c.IndexOptions = append(c.IndexOptions, &nodes.IndexOption{Name: "IGNORED"})
@@ -894,10 +900,11 @@ func metadataIndexConstraint(idx *metadata.IndexMetadata, t *metadata.TableMetad
 
 // indexKeyParts splits an index's key parts: plain column names, or, where a
 // part is an expression or has a length or descends, an IndexColumn for each.
-// A SPATIAL key takes no length, though sync reports one (32) for it.
-func indexKeyParts(idx *metadata.IndexMetadata, tableColumns []*metadata.ColumnMetadata, spatial bool) ([]string, []*nodes.IndexColumn, error) {
+// A SPATIAL key takes no length, though sync reports one (32) for it. A key
+// WITHOUT OVERLAPS ends in the table's application-time period.
+func indexKeyParts(idx *metadata.IndexMetadata, t *metadata.TableMetadata, spatial bool) ([]string, []*nodes.IndexColumn, error) {
 	columns := make(map[string]bool)
-	for _, col := range tableColumns {
+	for _, col := range t.GetColumns() {
 		columns[toLower(col.GetName())] = true
 	}
 	// A key part names a column as it is, parentheses and backquotes
@@ -922,15 +929,16 @@ func indexKeyParts(idx *metadata.IndexMetadata, tableColumns []*metadata.ColumnM
 		return 0
 	}
 	descending := func(i int) bool { return i < len(idx.GetDescending()) && idx.GetDescending()[i] }
-	plain := true
-	for i, expr := range idx.GetExpressions() {
+	parts := keyColumnParts(idx)
+	plain := !idx.GetWithoutOverlaps()
+	for i, expr := range parts {
 		if isExpression(expr) || length(i) > 0 || descending(i) {
 			plain = false
 		}
 	}
 	if plain {
 		var columns []string
-		for _, expr := range idx.GetExpressions() {
+		for _, expr := range parts {
 			name, _ := column(expr)
 			columns = append(columns, name)
 		}
@@ -938,7 +946,7 @@ func indexKeyParts(idx *metadata.IndexMetadata, tableColumns []*metadata.ColumnM
 	}
 	var keys []*nodes.IndexColumn
 	var firstErr error
-	for i, expr := range idx.GetExpressions() {
+	for i, expr := range parts {
 		name, _ := column(expr)
 		key := &nodes.IndexColumn{Expr: &nodes.ColumnRef{Column: name}, Desc: descending(i)}
 		if l := length(i); l > 0 {
@@ -956,6 +964,10 @@ func indexKeyParts(idx *metadata.IndexMetadata, tableColumns []*metadata.ColumnM
 			}
 		}
 		keys = append(keys, key)
+	}
+	if idx.GetWithoutOverlaps() {
+		period := t.GetApplicationPeriod().GetName()
+		keys = append(keys, &nodes.IndexColumn{Expr: &nodes.ColumnRef{Column: period}, WithoutOverlaps: true})
 	}
 	return nil, keys, firstErr
 }

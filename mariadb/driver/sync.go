@@ -319,6 +319,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		if isInvisibleColumnExtra(extra) {
 			column.IsInvisible = true
 		}
+		column.WithoutSystemVersioning = strings.Contains(strings.ToUpper(extra), "WITHOUT SYSTEM VERSIONING")
 		columnMap[tableName] = append(columnMap[tableName], column)
 
 		text := string(generationExpr)
@@ -533,6 +534,9 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 	_ = tableRows.Close()
 
 	if err := d.readMariaDBSequenceAttributes(ctx, d.databaseName, sequences); err != nil {
+		return nil, err
+	}
+	if err := d.syncApplicationPeriods(ctx, d.databaseName, schemaMetadata.Tables); err != nil {
 		return nil, err
 	}
 	schemaMetadata.Sequences = sequences
@@ -965,6 +969,14 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 				Comment:       partitionComment.String,
 				Subpartitions: []*metadatapb.TablePartitionMetadata{},
 			}
+			if tp == metadatapb.TablePartitionMetadata_SYSTEM_TIME {
+				// The description is CURRENT or a history partition's computed
+				// INTERVAL bound, which no definition states.
+				partition.Value = "HISTORY"
+				if partitionDescription.String == "CURRENT" {
+					partition.Value = "CURRENT"
+				}
+			}
 			partitionMap[pk] = len(result[tableName])
 			result[tableName] = append(result[tableName], partition)
 		}
@@ -1005,50 +1017,111 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 
 	for _, tbl := range tableNames {
 		partitions := result[tbl]
-		showQuery := fmt.Sprintf("SHOW CREATE TABLE %s.%s", quoteBacktick(databaseName), quoteBacktick(tbl))
-		showRows, err := d.db.QueryContext(ctx, showQuery)
+		createTable, err := d.showCreateTable(ctx, databaseName, tbl)
 		if err != nil {
-			return nil, fmt.Errorf("failed to execute query %q: %w", showQuery, err)
+			return nil, err
 		}
-		for showRows.Next() {
-			var name, createTable string
-			if err := showRows.Scan(&name, &createTable); err != nil {
-				_ = showRows.Close()
-				return nil, fmt.Errorf("failed to scan row for %q: %w", showQuery, err)
+		stmt := parseShowCreateTable(createTable)
+		if stmt == nil || stmt.Partitions == nil {
+			continue
+		}
+		clause := stmt.Partitions
+		// information_schema.PARTITIONS reports a LIST partitioning's
+		// DEFAULT partition as the value 0.
+		defaults := make(map[string]bool)
+		for _, def := range clause.Partitions {
+			if v, ok := def.Values.(*mariadbast.String); ok && v.Str == "DEFAULT" {
+				defaults[def.Name] = true
 			}
-			clause := parseMariaDBPartitionClause(createTable)
-			if clause == nil {
-				continue
+		}
+		for _, p := range partitions {
+			if clause.NumParts != 0 {
+				p.UseDefault = strconv.Itoa(clause.NumParts)
 			}
-			// information_schema.PARTITIONS reports a LIST partitioning's
-			// DEFAULT partition as the value 0.
-			defaults := make(map[string]bool)
-			for _, def := range clause.Partitions {
-				if v, ok := def.Values.(*mariadbast.String); ok && v.Str == "DEFAULT" {
-					defaults[def.Name] = true
-				}
+			if defaults[p.Name] {
+				p.Value = "DEFAULT"
 			}
-			for _, p := range partitions {
-				if clause.NumParts != 0 {
-					p.UseDefault = strconv.Itoa(clause.NumParts)
-				}
-				if defaults[p.Name] {
-					p.Value = "DEFAULT"
-				}
-				for _, sp := range p.Subpartitions {
-					if clause.NumSubParts != 0 {
-						sp.UseDefault = strconv.Itoa(clause.NumSubParts)
-					}
+			if p.Type == metadatapb.TablePartitionMetadata_SYSTEM_TIME {
+				p.Expression = systemTimePartitionSpec(createTable, clause)
+			}
+			for _, sp := range p.Subpartitions {
+				if clause.NumSubParts != 0 {
+					sp.UseDefault = strconv.Itoa(clause.NumSubParts)
 				}
 			}
 		}
-		if err := showRows.Err(); err != nil {
-			_ = showRows.Close()
-			return nil, fmt.Errorf("failed to iterate %q: %w", showQuery, err)
-		}
-		_ = showRows.Close()
 	}
 	return result, nil
+}
+
+func (d *Driver) showCreateTable(ctx context.Context, databaseName, table string) (string, error) {
+	query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", quoteBacktick(databaseName), quoteBacktick(table))
+	var name, createTable string
+	if err := d.db.QueryRowContext(ctx, query).Scan(&name, &createTable); err != nil {
+		return "", fmt.Errorf("failed to execute query %q: %w", query, err)
+	}
+	return createTable, nil
+}
+
+// systemTimePartitionSpec is what follows PARTITION BY SYSTEM_TIME on its
+// line of SHOW CREATE TABLE, which writes the PARTITIONS count or the
+// partition list on the next.
+func systemTimePartitionSpec(createTable string, clause *mariadbast.PartitionClause) string {
+	text := createTable[clause.Loc.Start:]
+	if i := strings.IndexByte(text, '\n'); i >= 0 {
+		text = text[:i]
+	}
+	_, spec, _ := strings.Cut(text, "SYSTEM_TIME")
+	return strings.TrimSpace(spec)
+}
+
+// periodCheckRe matches the CHECK MariaDB adds for an application-time period,
+// named after it, whose clause is start < end. A table with one is read from
+// SHOW CREATE TABLE, which alone tells the period from such a check of the
+// user's and a key WITHOUT OVERLAPS from one over the period's columns.
+var periodCheckRe = regexp.MustCompile("^`(?:[^`]|``)+` < `(?:[^`]|``)+`$")
+
+// syncApplicationPeriods records each table's application-time period and
+// drops the CHECK MariaDB keeps for it, which the period declares again, and
+// marks the keys that end in the period WITHOUT OVERLAPS.
+func (d *Driver) syncApplicationPeriods(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata) error {
+	for _, table := range tables {
+		if !slices.ContainsFunc(table.CheckConstraints, func(c *metadatapb.CheckConstraintMetadata) bool {
+			return periodCheckRe.MatchString(c.Expression)
+		}) {
+			continue
+		}
+		createTable, err := d.showCreateTable(ctx, databaseName, table.Name)
+		if err != nil {
+			return err
+		}
+		stmt := parseShowCreateTable(createTable)
+		if stmt == nil || stmt.AppPeriodName == "" {
+			continue
+		}
+		table.ApplicationPeriod = &metadatapb.PeriodMetadata{
+			Name:        stmt.AppPeriodName,
+			StartColumn: stmt.AppPeriodStartCol,
+			EndColumn:   stmt.AppPeriodEndCol,
+		}
+		table.CheckConstraints = slices.DeleteFunc(table.CheckConstraints, func(c *metadatapb.CheckConstraintMetadata) bool {
+			return strings.EqualFold(c.Name, stmt.AppPeriodName)
+		})
+		overlapKeys := make(map[string]bool)
+		for _, con := range stmt.Constraints {
+			if n := len(con.IndexColumns); n > 0 && con.IndexColumns[n-1].WithoutOverlaps {
+				name := con.Name
+				if con.Type == mariadbast.ConstrPrimaryKey {
+					name = "PRIMARY"
+				}
+				overlapKeys[strings.ToLower(name)] = true
+			}
+		}
+		for _, index := range table.Indexes {
+			index.WithoutOverlaps = overlapKeys[strings.ToLower(index.Name)]
+		}
+	}
+	return nil
 }
 
 // subpartitionedComment returns the comment of a partition. Each row of
@@ -1068,19 +1141,16 @@ func subpartitionedComment(p *metadatapb.TablePartitionMetadata) string {
 	return p.Subpartitions[0].Comment
 }
 
-// parseMariaDBPartitionClause reads the partitioning of a SHOW CREATE TABLE
-// definition the server already accepted; one the parser cannot read is nil,
-// and the partitions keep what information_schema reported.
-func parseMariaDBPartitionClause(createTable string) *mariadbast.PartitionClause {
+// parseShowCreateTable reads a SHOW CREATE TABLE definition the server
+// already accepted; one the parser cannot read is nil, and the table keeps
+// what information_schema reported.
+func parseShowCreateTable(createTable string) *mariadbast.CreateTableStmt {
 	list, err := mariadbparser.Parse(createTable)
 	if err != nil || list == nil || len(list.Items) != 1 {
 		return nil
 	}
-	stmt, ok := list.Items[0].(*mariadbast.CreateTableStmt)
-	if !ok {
-		return nil
-	}
-	return stmt.Partitions
+	stmt, _ := list.Items[0].(*mariadbast.CreateTableStmt)
+	return stmt
 }
 
 func convertPartitionType(tp string) metadatapb.TablePartitionMetadata_Type {
@@ -1101,13 +1171,17 @@ func convertPartitionType(tp string) metadatapb.TablePartitionMetadata_Type {
 		return metadatapb.TablePartitionMetadata_LINEAR_HASH
 	case "LINEAR KEY":
 		return metadatapb.TablePartitionMetadata_LINEAR_KEY
+	case "SYSTEM_TIME":
+		return metadatapb.TablePartitionMetadata_SYSTEM_TIME
 	default:
 		return metadatapb.TablePartitionMetadata_TYPE_UNSPECIFIED
 	}
 }
 
+// isInvisibleColumnExtra reads EXTRA, which separates attributes by commas:
+// "INVISIBLE, WITHOUT SYSTEM VERSIONING".
 func isInvisibleColumnExtra(extra string) bool {
-	for _, tok := range strings.Fields(extra) {
+	for _, tok := range strings.FieldsFunc(extra, func(r rune) bool { return r == ' ' || r == ',' }) {
 		if strings.EqualFold(tok, "INVISIBLE") {
 			return true
 		}

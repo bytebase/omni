@@ -61364,6 +61364,9 @@
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
 < ok 0 0
 > exec
+| SET @@system_versioning_alter_history = KEEP
+< ok 0 0
+> exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` ADD COLUMN `s` timestamp(6) GENERATED ALWAYS AS ROW START, ADD COLUMN `e` timestamp(6) GENERATED ALWAYS AS ROW END, ADD PERIOD FOR SYSTEM_TIME (`s`, `e`), ADD SYSTEM VERSIONING
 < ok 0 0
 > exec
@@ -61707,6 +61710,9 @@
 < ok 0 0
 > exec
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
+< ok 0 0
+> exec
+| SET @@system_versioning_alter_history = KEEP
 < ok 0 0
 > exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` DROP COLUMN `e`
@@ -72586,6 +72592,9 @@
 < ok 0 0
 > exec
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
+< ok 0 0
+> exec
+| SET @@system_versioning_alter_history = KEEP
 < ok 0 0
 > exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` ADD COLUMN `a` int(11) DEFAULT NULL
@@ -157097,6 +157106,9 @@
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
 < ok 0 0
 > exec
+| SET @@system_versioning_alter_history = KEEP
+< ok 0 0
+> exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` ADD COLUMN `s` timestamp(6) GENERATED ALWAYS AS ROW START, ADD COLUMN `e` timestamp(6) GENERATED ALWAYS AS ROW END, ADD PERIOD FOR SYSTEM_TIME (`s`, `e`), ADD SYSTEM VERSIONING
 < ok 0 0
 > exec
@@ -157440,6 +157452,9 @@
 < ok 0 0
 > exec
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
+< ok 0 0
+> exec
+| SET @@system_versioning_alter_history = KEEP
 < ok 0 0
 > exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` DROP COLUMN `e`
@@ -167669,6 +167684,9 @@
 < ok 0 0
 > exec
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
+< ok 0 0
+> exec
+| SET @@system_versioning_alter_history = KEEP
 < ok 0 0
 > exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` ADD COLUMN `a` int(11) DEFAULT NULL
@@ -261767,6 +261785,9 @@
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
 < ok 0 0
 > exec
+| SET @@system_versioning_alter_history = KEEP
+< ok 0 0
+> exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` ADD COLUMN `s` timestamp(6) GENERATED ALWAYS AS ROW START, ADD COLUMN `e` timestamp(6) GENERATED ALWAYS AS ROW END, ADD PERIOD FOR SYSTEM_TIME (`s`, `e`), ADD SYSTEM VERSIONING
 < ok 0 0
 > exec
@@ -262110,6 +262131,9 @@
 < ok 0 0
 > exec
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
+< ok 0 0
+> exec
+| SET @@system_versioning_alter_history = KEEP
 < ok 0 0
 > exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` DROP COLUMN `e`
@@ -272989,6 +273013,9 @@
 < ok 0 0
 > exec
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
+< ok 0 0
+> exec
+| SET @@system_versioning_alter_history = KEEP
 < ok 0 0
 > exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` ADD COLUMN `a` int(11) DEFAULT NULL
@@ -369870,6 +369897,9 @@
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
 < ok 0 0
 > exec
+| SET @@system_versioning_alter_history = KEEP
+< ok 0 0
+> exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` ADD COLUMN `s` timestamp(6) GENERATED ALWAYS AS ROW START, ADD COLUMN `e` timestamp(6) GENERATED ALWAYS AS ROW END, ADD PERIOD FOR SYSTEM_TIME (`s`, `e`), ADD SYSTEM VERSIONING
 < ok 0 0
 > exec
@@ -370213,6 +370243,9 @@
 < ok 0 0
 > exec
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
+< ok 0 0
+> exec
+| SET @@system_versioning_alter_history = KEEP
 < ok 0 0
 > exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` DROP COLUMN `e`
@@ -381092,6 +381125,9 @@
 < ok 0 0
 > exec
 | SET @saved_explicit_defaults_for_timestamp = @@explicit_defaults_for_timestamp, explicit_defaults_for_timestamp = 1
+< ok 0 0
+> exec
+| SET @@system_versioning_alter_history = KEEP
 < ok 0 0
 > exec
 | ALTER TABLE `omni_testoracle_migrationconverges`.`t` ADD COLUMN `a` int(11) DEFAULT NULL

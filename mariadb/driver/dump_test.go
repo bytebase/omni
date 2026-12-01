@@ -340,3 +340,107 @@ func TestTriggerOrderRoundTrip(t *testing.T) {
 		})
 	}
 }
+
+func TestSystemVersioningAndPeriodsRoundTrip(t *testing.T) {
+	const dbName = "omni_versioning_roundtrip"
+	const from = "CREATE TABLE sv (id INT PRIMARY KEY, a INT, b INT);\n\n" +
+		"CREATE TABLE stay (id INT NOT NULL, ds DATE NOT NULL, de DATE NOT NULL, v INT, CONSTRAINT own CHECK (ds < de));\n\n" +
+		"CREATE TABLE hist (id INT) WITH SYSTEM VERSIONING;\n\n" +
+		"CREATE TABLE lim (id INT NOT NULL) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 10;"
+	const to = "CREATE TABLE sv (id INT, a INT INVISIBLE WITHOUT SYSTEM VERSIONING, b INT,\n" +
+		"\trs TIMESTAMP(6) GENERATED ALWAYS AS ROW START, re TIMESTAMP(6) GENERATED ALWAYS AS ROW END,\n" +
+		"\tPERIOD FOR SYSTEM_TIME (rs, re), PRIMARY KEY (id)) WITH SYSTEM VERSIONING;\n\n" +
+		"CREATE TABLE stay (id INT, ds DATE, de DATE, v INT, CONSTRAINT own CHECK (ds < de), PERIOD FOR app (ds, de),\n" +
+		"\tPRIMARY KEY (id, app WITHOUT OVERLAPS), UNIQUE KEY uk (v, app WITHOUT OVERLAPS), UNIQUE KEY plain (v, de, ds));\n\n" +
+		"CREATE TABLE hist (id INT) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS '2024-01-01 00:00:00' PARTITIONS 3;\n\n" +
+		"CREATE TABLE lim (id INT NOT NULL) WITH SYSTEM VERSIONING PARTITION BY SYSTEM_TIME LIMIT 100\n" +
+		"\tSUBPARTITION BY KEY (id) SUBPARTITIONS 2 (PARTITION ph HISTORY, PARTITION pc CURRENT);"
+	for _, role := range []string{testcontainer.MariaDB1011, "default"} {
+		t.Run(role, func(t *testing.T) {
+			ctx := context.Background()
+			source, restored, err := dumpAndRestore(t, role, dbName, to)
+			if err != nil {
+				t.Fatalf("restoring dump on %s: %v", role, err)
+			}
+			tables := map[string]*metadatapb.TableMetadata{}
+			for _, tbl := range source.Schemas[0].Tables {
+				tables[tbl.Name] = tbl
+			}
+			if a := tables["sv"].Columns[1]; !a.WithoutSystemVersioning || !a.IsInvisible {
+				t.Errorf("sv.a = %v", a)
+			}
+			stay := tables["stay"]
+			if p := stay.ApplicationPeriod; p.GetName() != "app" || p.GetStartColumn() != "ds" || p.GetEndColumn() != "de" {
+				t.Errorf("stay period = %v", p)
+			}
+			if len(stay.CheckConstraints) != 1 || stay.CheckConstraints[0].Name != "own" {
+				t.Errorf("stay checks = %v", stay.CheckConstraints)
+			}
+			for _, idx := range stay.Indexes {
+				if want := idx.Name != "plain"; idx.WithoutOverlaps != want || len(idx.Expressions) != 3 {
+					t.Errorf("stay key %s = %v", idx.Name, idx)
+				}
+			}
+			for name, want := range map[string]string{
+				"hist": "INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00' p0 HISTORY p1 HISTORY pn CURRENT",
+				"lim":  "LIMIT 100 ph HISTORY pc CURRENT",
+			} {
+				parts := tables[name].Partitions
+				got := parts[0].Expression
+				for _, p := range parts {
+					if p.Type != metadatapb.TablePartitionMetadata_SYSTEM_TIME {
+						t.Errorf("%s partition %s type = %v", name, p.Name, p.Type)
+					}
+					got += " " + p.Name + " " + p.Value
+				}
+				if got != want {
+					t.Errorf("%s partitions = %q, want %q", name, got, want)
+				}
+			}
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("restored database on %s differs from source (-source +restored):\n%s", role, diff)
+			}
+
+			sdl, err := catalog.DatabaseDefinition(source, catalog.DefinitionOptions{SDLFormat: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			fromSDL := catalog.New()
+			if _, err := fromSDL.Exec("CREATE DATABASE "+dbName+"; USE "+dbName+";\n"+sdl, nil); err != nil {
+				t.Fatal(err)
+			}
+			synced := catalog.New()
+			if _, err := synced.LoadMetadataInto(ctx, source, dbName); err != nil {
+				t.Fatal(err)
+			}
+			if plan := catalog.GenerateMigration(synced, fromSDL, catalog.Diff(synced, fromSDL)).SQL(); plan != "" {
+				t.Errorf("the synced schema differs from its SDL:\n%s", plan)
+			}
+
+			d := openTestDriver(t, role, dbName)
+			execCorpus(t, d.db, from)
+			current, err := d.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fromCat, toCat := catalog.New(), catalog.New()
+			if _, err := fromCat.LoadMetadataInto(ctx, current, dbName); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := toCat.LoadMetadataInto(ctx, source, dbName); err != nil {
+				t.Fatal(err)
+			}
+			plan := catalog.GenerateMigration(fromCat, toCat, catalog.Diff(fromCat, toCat))
+			if _, err := d.Execute(ctx, plan.SQL(), driver.ExecuteOptions{Transaction: driver.AutoCommit}); err != nil {
+				t.Fatalf("applying the migration: %v\n%s", err, plan.SQL())
+			}
+			migrated, err := d.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := restoreDiff(source, migrated); diff != "" {
+				t.Errorf("migrated database differs from target (-target +migrated):\n%s\nplan:\n%s", diff, plan.SQL())
+			}
+		})
+	}
+}
