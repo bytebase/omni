@@ -162,6 +162,18 @@ GO` + tail)
 	}
 	require.NotContains(t, sql, "unrelated")
 
+	// A routine's unqualified int is the system type, not dbo.[int].
+	from, err = LoadSQL(`CREATE TYPE dbo.[int] FROM varchar(20);
+GO
+CREATE PROCEDURE dbo.p @n int AS SELECT @n;`)
+	require.NoError(t, err)
+	to, err = LoadSQL(`CREATE TYPE dbo.[int] FROM varchar(40);
+GO
+CREATE PROCEDURE dbo.p @n int AS SELECT @n;`)
+	require.NoError(t, err)
+	require.NotContains(t, GenerateMigration(from, to, Diff(from, to)).SQL(), "PROCEDURE")
+	execExpectOK(t, from, `DROP TYPE dbo.[int]`)
+
 	// A column whose dropped alias type gives way to its base type under
 	// another collation changes collation after moving to the base type.
 	collated := func(columnType, collation string, types ...*metadata.UserDefinedTypeMetadata) *Catalog {

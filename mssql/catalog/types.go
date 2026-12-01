@@ -257,7 +257,7 @@ func (c *Catalog) userDefinedTypeUser(schemaName, typeName string) string {
 	}
 	signatureUses := func(definition string) bool {
 		return slices.ContainsFunc(moduleSignatureTypeRefs(definition), func(ref typeRef) bool {
-			return strings.EqualFold(normalizeOrDefault(ref.schema, c.defaultSchema), schemaName) && strings.EqualFold(ref.name, typeName)
+			return !ref.systemType() && strings.EqualFold(normalizeOrDefault(ref.schema, c.defaultSchema), schemaName) && strings.EqualFold(ref.name, typeName)
 		})
 	}
 	for _, schema := range c.schemas {
@@ -460,6 +460,12 @@ func sameElements[T any](a, b []T, equal func(x, y T) bool) bool {
 // typeRef is a data type a module states: its schema is "" when unqualified.
 type typeRef struct{ schema, name string }
 
+// systemType reports an unqualified system type name, which no schema's type
+// of that name shadows.
+func (r typeRef) systemType() bool {
+	return r.schema == "" && isBuiltinSQLServerType(strings.ToLower(strings.Join(strings.Fields(r.name), "")))
+}
+
 // moduleTypeRefs lists the data types a module's definition states, in its
 // parameters, return type and declarations. ok is false when it does not
 // parse.
@@ -607,6 +613,9 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 			return true
 		}
 		for _, ref := range refs {
+			if ref.systemType() {
+				continue
+			}
 			for key, userType := range gone {
 				if strings.EqualFold(ref.name, userType.Name) && (ref.schema == "" || strings.HasPrefix(key, strings.ToLower(ref.schema)+"\x00")) {
 					return true
