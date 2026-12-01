@@ -290,6 +290,15 @@ func TestQueryError(t *testing.T) {
 	require.Contains(t, requestErr.Message(), "Undefined column name missing")
 }
 
+// TestQueryRefusesExplain holds that Explain is refused before any statement
+// is sent: Cassandra states no plan.
+func TestQueryRefusesExplain(t *testing.T) {
+	sess, err := (&Driver{}).Session(context.Background())
+	require.NoError(t, err)
+	_, err = sess.Query(context.Background(), "SELECT id FROM omni_rows", driver.QueryOptions{Explain: true})
+	require.EqualError(t, err, "Cassandra does not support EXPLAIN")
+}
+
 // TestQueryEmpty holds an empty script to no results.
 func TestQueryEmpty(t *testing.T) {
 	d := openDriver(t)

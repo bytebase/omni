@@ -616,6 +616,16 @@ func (Codec) StandIn(name string, n int) string {
 // a tape may not hold. It skips t outside a recording (tape.Live).
 func OpenLive(t testing.TB, user string) *sql.DB {
 	t.Helper()
+	db := sql.OpenDB(LiveConnector(t, user))
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+// LiveConnector connects as user to the pinned server outside any tape, as
+// OpenLive does, for a test that wraps the client's connections itself.
+func LiveConnector(t testing.TB, user string) driver.Connector {
+	t.Helper()
 	tape.Live(t)
 	pin, err := enginetest.LoadPin(Pins, Default)
 	if err != nil {
@@ -624,8 +634,5 @@ func OpenLive(t testing.TB, user string) *sql.DB {
 	if err := start(context.Background(), pin); err != nil {
 		t.Fatalf("Oracle: %v", err)
 	}
-	db := sql.OpenDB(connector(user, Password))
-	db.SetMaxOpenConns(1)
-	t.Cleanup(func() { _ = db.Close() })
-	return db
+	return connector(user, Password)
 }

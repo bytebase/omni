@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math/big"
@@ -35,6 +36,9 @@ func (*session) Close() error { return nil }
 // A statement that fails ends the script with its error on its own Result;
 // the error returned is nil, since the script ran as far as it could.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
+	if opts.Explain {
+		return nil, errors.New("Cassandra does not support EXPLAIN")
+	}
 	var results []*driver.Result
 	for _, segment := range cassandra.Split(script) {
 		// An empty segment, only whitespace and comments, is no statement:
