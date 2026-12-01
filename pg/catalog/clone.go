@@ -44,24 +44,11 @@ func (c *Catalog) Clone() *Catalog {
 
 	// Procs: start from builtin, user procs added below.
 	clone.procByOID = make(map[uint32]*BuiltinProc, len(c.procByOID))
-	clone.procByName = make(map[string][]*BuiltinProc, len(c.procByName))
 	for oid, p := range c.procByOID {
 		if oid < FirstNormalObjectId {
 			clone.procByOID[oid] = p // builtin: share pointer
 		}
 		// user procs handled after userProcs deep copy
-	}
-	for name, list := range c.procByName {
-		var cloned []*BuiltinProc
-		for _, p := range list {
-			if p.OID < FirstNormalObjectId {
-				cloned = append(cloned, p)
-			}
-			// user procs handled below
-		}
-		if len(cloned) > 0 {
-			clone.procByName[name] = cloned
-		}
 	}
 
 	// --- Types: builtin shared, user deep-copied ---
@@ -176,7 +163,6 @@ func (c *Catalog) Clone() *Catalog {
 
 	// --- Constraints: deep copy + rebuild consByRel ---
 	clone.constraints = make(map[uint32]*Constraint, len(c.constraints))
-	clone.consByRel = make(map[uint32][]*Constraint, len(c.consByRel))
 	for oid, con := range c.constraints {
 		cc := *con
 		if con.Columns != nil {
@@ -210,12 +196,11 @@ func (c *Catalog) Clone() *Catalog {
 			copy(cc.FKDelSetCols, con.FKDelSetCols)
 		}
 		clone.constraints[oid] = &cc
-		clone.consByRel[cc.RelOID] = append(clone.consByRel[cc.RelOID], &cc)
 	}
+	clone.consByRel = cloneOrderedIndex(c.consByRel, clone.constraints, func(con *Constraint) uint32 { return con.OID })
 
 	// --- Indexes: deep copy + fix Schema pointer + rebuild indexesByRel ---
 	clone.indexes = make(map[uint32]*Index, len(c.indexes))
-	clone.indexesByRel = make(map[uint32][]*Index, len(c.indexesByRel))
 	for oid, idx := range c.indexes {
 		ci := *idx
 		if idx.Columns != nil {
@@ -239,10 +224,10 @@ func (c *Catalog) Clone() *Catalog {
 		ci.ColumnNames = slices.Clone(idx.ColumnNames)
 		ci.Schema = clone.schemas[idx.Schema.OID]
 		clone.indexes[oid] = &ci
-		clone.indexesByRel[ci.RelOID] = append(clone.indexesByRel[ci.RelOID], &ci)
 		// Register in schema.
 		ci.Schema.Indexes[ci.Name] = &ci
 	}
+	clone.indexesByRel = cloneOrderedIndex(c.indexesByRel, clone.indexes, func(idx *Index) uint32 { return idx.OID })
 
 	// --- Sequences: deep copy + fix Schema pointer ---
 	clone.sequenceByOID = make(map[uint32]*Sequence, len(c.sequenceByOID))
@@ -343,13 +328,12 @@ func (c *Catalog) Clone() *Catalog {
 				copy(cbp.AllArgTypes, origBP.AllArgTypes)
 			}
 			clone.procByOID[oid] = &cbp
-			clone.procByName[cbp.Name] = append(clone.procByName[cbp.Name], &cbp)
 		}
 	}
+	clone.procByName = cloneOrderedIndex(c.procByName, clone.procByOID, func(p *BuiltinProc) uint32 { return p.OID })
 
 	// --- Triggers: deep copy + rebuild triggersByRel ---
 	clone.triggers = make(map[uint32]*Trigger, len(c.triggers))
-	clone.triggersByRel = make(map[uint32][]*Trigger, len(c.triggersByRel))
 	for oid, trig := range c.triggers {
 		ct := *trig
 		if trig.Columns != nil {
@@ -361,8 +345,8 @@ func (c *Catalog) Clone() *Catalog {
 			copy(ct.Args, trig.Args)
 		}
 		clone.triggers[oid] = &ct
-		clone.triggersByRel[ct.RelOID] = append(clone.triggersByRel[ct.RelOID], &ct)
 	}
+	clone.triggersByRel = cloneOrderedIndex(c.triggersByRel, clone.triggers, func(t *Trigger) uint32 { return t.OID })
 
 	// --- Event triggers: deep copy + rebuild name index ---
 	clone.eventTriggers = make(map[uint32]*EventTrigger, len(c.eventTriggers))
@@ -397,7 +381,6 @@ func (c *Catalog) Clone() *Catalog {
 
 	// --- Policies: deep copy + rebuild policiesByRel ---
 	clone.policies = make(map[uint32]*Policy, len(c.policies))
-	clone.policiesByRel = make(map[uint32][]*Policy, len(c.policiesByRel))
 	for oid, p := range c.policies {
 		cp := *p
 		if p.Roles != nil {
@@ -405,8 +388,8 @@ func (c *Catalog) Clone() *Catalog {
 			copy(cp.Roles, p.Roles)
 		}
 		clone.policies[oid] = &cp
-		clone.policiesByRel[cp.RelOID] = append(clone.policiesByRel[cp.RelOID], &cp)
 	}
+	clone.policiesByRel = cloneOrderedIndex(c.policiesByRel, clone.policies, func(p *Policy) uint32 { return p.OID })
 
 	// --- Inheritance entries: copy slice (value types) ---
 	if c.inhEntries != nil {
@@ -567,4 +550,22 @@ func (c *Catalog) Clone() *Catalog {
 	// clone.warnings is nil by default.
 
 	return clone
+}
+
+// cloneOrderedIndex rebuilds a secondary index from the clone's objects in the
+// source's slice order, which callers rely on as creation order.
+func cloneOrderedIndex[K comparable, T any](src map[K][]*T, byOID map[uint32]*T, oid func(*T) uint32) map[K][]*T {
+	out := make(map[K][]*T, len(src))
+	for key, list := range src {
+		var cloned []*T
+		for _, obj := range list {
+			if cp := byOID[oid(obj)]; cp != nil {
+				cloned = append(cloned, cp)
+			}
+		}
+		if len(cloned) > 0 {
+			out[key] = cloned
+		}
+	}
+	return out
 }

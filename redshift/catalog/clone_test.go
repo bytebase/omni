@@ -1,6 +1,9 @@
 package catalog
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/redshift/ast"
@@ -513,5 +516,49 @@ func TestCloneExecIsolation(t *testing.T) {
 	if len(orig.ConstraintsOf(origChild.OID)) != origChildConCount {
 		t.Errorf("original child constraints changed: got %d, want %d",
 			len(orig.ConstraintsOf(origChild.OID)), origChildConCount)
+	}
+}
+
+func TestClonePreservesObjectOrder(t *testing.T) {
+	var sql strings.Builder
+	sql.WriteString("CREATE TABLE t (c integer);\nCREATE FUNCTION trg() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';\n")
+	for i := range 12 {
+		fmt.Fprintf(&sql, "ALTER TABLE t ADD CONSTRAINT k%d CHECK (c > %d);\n", i, i)
+		fmt.Fprintf(&sql, "CREATE INDEX i%d ON t (c);\n", i)
+		fmt.Fprintf(&sql, "CREATE TRIGGER g%d BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION trg();\n", i)
+		fmt.Fprintf(&sql, "CREATE POLICY p%d ON t USING (c > %d);\n", i, i)
+		fmt.Fprintf(&sql, "CREATE FUNCTION f(%s) RETURNS integer LANGUAGE sql AS 'SELECT 1';\n", strings.TrimSuffix(strings.Repeat("integer,", i+1), ","))
+	}
+	orig := New()
+	results, err := orig.Exec(sql.String(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range results {
+		if r.Error != nil {
+			t.Fatalf("%s: %v", r.SQL, r.Error)
+		}
+	}
+	rel := orig.GetRelation("", "t").OID
+
+	clone := orig.Clone()
+	assertSameOrder(t, orig.consByRel[rel], clone.consByRel[rel], func(c *Constraint) string { return c.Name })
+	assertSameOrder(t, orig.indexesByRel[rel], clone.indexesByRel[rel], func(i *Index) string { return i.Name })
+	assertSameOrder(t, orig.triggersByRel[rel], clone.triggersByRel[rel], func(g *Trigger) string { return g.Name })
+	assertSameOrder(t, orig.policiesByRel[rel], clone.policiesByRel[rel], func(p *Policy) string { return p.Name })
+	assertSameOrder(t, orig.procByName["f"], clone.procByName["f"], func(p *BuiltinProc) string { return fmt.Sprint(p.OID) })
+}
+
+func assertSameOrder[T any](t *testing.T, orig, clone []*T, name func(*T) string) {
+	t.Helper()
+	want, got := make([]string, len(orig)), make([]string, len(clone))
+	for i, o := range orig {
+		want[i] = name(o)
+	}
+	for i, o := range clone {
+		got[i] = name(o)
+	}
+	if len(want) < 12 || !slices.Equal(want, got) {
+		t.Errorf("clone order = %v, want %v", got, want)
 	}
 }
