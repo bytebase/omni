@@ -3317,6 +3317,9 @@ func writeAlterTableAction(sb *strings.Builder, n *AlterTableAction) {
 	if n.IfExists {
 		sb.WriteString(" :ifExists true")
 	}
+	if n.All {
+		sb.WriteString(" :all true")
+	}
 	sb.WriteString(fmt.Sprintf(" :loc %d %d", n.Loc.Start, n.Loc.End))
 	sb.WriteString("}")
 }

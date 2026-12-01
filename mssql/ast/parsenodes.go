@@ -531,6 +531,7 @@ type AlterTableAction struct {
 	TargetPart ExprNode  // SWITCH TO ... PARTITION n
 	WithCheck  string    // "CHECK" or "NOCHECK" prefix for WITH { CHECK | NOCHECK }
 	IfExists   bool      // DROP COLUMN IF EXISTS / DROP CONSTRAINT IF EXISTS
+	All        bool      // the keyword ALL of CHECK/NOCHECK CONSTRAINT or ENABLE/DISABLE TRIGGER; Names holds it as "ALL", as it does a delimited [ALL]
 	Loc        Loc
 }
 

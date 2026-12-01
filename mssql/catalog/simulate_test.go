@@ -504,11 +504,18 @@ func simulationOmni(fx simulate.Fixture, statement string, engine simulate.Answe
 	if err != nil {
 		return simulate.Omni{Why: fmt.Sprintf("the catalog does not load what SQL Server stores: %v", err)}
 	}
-	// SQL Server's forms state no SPARSE, so the comparison leaves it out.
+	// SQL Server's forms state no SPARSE, ROWGUIDCOL, NOT FOR REPLICATION or
+	// disabled and untrusted constraints, so the comparison leaves them out.
 	for _, schema := range c.schemas {
 		for _, table := range schema.Tables {
 			for _, column := range table.Columns {
-				column.IsSparse = false
+				column.IsSparse, column.IsRowguidcol = false, false
+			}
+			for _, check := range table.CheckConstraints {
+				check.NotEnforced, check.NotValidated, check.NotForReplication = false, false, false
+			}
+			for _, fk := range table.ForeignKeys {
+				fk.NotEnforced, fk.NotValidated, fk.NotForReplication = false, false, false
 			}
 		}
 	}

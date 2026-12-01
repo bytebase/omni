@@ -2552,7 +2552,19 @@ func (c *Catalog) execAlterTableInCatalog(n *ast.AlterTableStmt, source string) 
 		}
 	}
 	for _, action := range append(actions, periods...) {
-		if err := c.execAlterTableAction(staged, schema.Name, action, source); err != nil {
+		checks, fks := len(staged.CheckConstraints), len(staged.ForeignKeys)
+		err := c.execAlterTableAction(staged, schema.Name, action, source)
+		// WITH NOCHECK leaves the rows the table holds unchecked, so the server
+		// trusts no constraint it adds, a new column's among them.
+		if err == nil && action.WithCheck == "NOCHECK" && (action.Type == ast.ATAddConstraint || action.Type == ast.ATAddColumn) {
+			for _, check := range staged.CheckConstraints[checks:] {
+				check.NotValidated = !check.NotForReplication
+			}
+			for _, fk := range staged.ForeignKeys[fks:] {
+				fk.NotValidated = !fk.NotForReplication
+			}
+		}
+		if err != nil {
 			if tableIdx >= 0 {
 				schema.Tables[tableIdx] = table
 				c.tableByName[key] = table
@@ -2779,6 +2791,9 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if isComputedColumnType(col.Type) {
 			return mssqlErr(ErrAlterComputedColumn, "Cannot alter column '%s' because it is 'computed'.", col.Name)
 		}
+		if col.IsRowguidcol {
+			return mssqlErr(ErrAlterComputedColumn, "Cannot alter column '%s' because it is 'ROWGUIDCOL'.", col.Name)
+		}
 		if isPeriodColumn(table, col.Name) {
 			return mssqlErr(ErrDropPeriodColumn, "Cannot alter column '%s' because it is used in the SYSTEM_TIME period definition.", col.Name)
 		}
@@ -2885,21 +2900,31 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if action.Names == nil {
 			return nil
 		}
+		all := action.All
+		names := make(map[string]bool)
 		for _, item := range action.Names.Items {
 			s, ok := item.(*ast.String)
-			if !ok {
+			if !ok || all {
 				continue
 			}
-			if strings.EqualFold(s.Str, "ALL") {
-				return nil
-			}
 			if hasCheckOrFKConstraint(table, s.Str) {
+				names[strings.ToLower(s.Str)] = true
 				continue
 			}
 			if schema := c.GetSchema(schemaName); schema != nil && c.lookupSchemaObject(schema, s.Str, false) != kindNone {
 				return mssqlErr(ErrCheckConstraintWrongKind, "Object '%s' cannot be disabled or enabled. This action applies only to foreign key and check constraints.", s.Str)
 			}
 			return mssqlErr(ErrCheckConstraintNotFound, "Constraint '%s' does not exist.", s.Str)
+		}
+		for _, check := range table.CheckConstraints {
+			if all || names[strings.ToLower(check.Name)] {
+				check.NotEnforced, check.NotValidated = constraintChecked(action, check.NotEnforced, check.NotValidated, check.NotForReplication)
+			}
+		}
+		for _, fk := range table.ForeignKeys {
+			if all || names[strings.ToLower(fk.Name)] {
+				fk.NotEnforced, fk.NotValidated = constraintChecked(action, fk.NotEnforced, fk.NotValidated, fk.NotForReplication)
+			}
 		}
 		return nil
 
@@ -2984,7 +3009,13 @@ func (c *Catalog) execAlterColumnAddDrop(table *metadata.TableMetadata, action *
 			}
 		}
 	}
-	if opt != nil && strings.EqualFold(opt.Action, "DROP") && strings.EqualFold(opt.Option, "ROWGUIDCOL") {
+	var rowguidcol *metadata.ColumnMetadata
+	for _, column := range table.Columns {
+		if column.IsRowguidcol {
+			rowguidcol = column
+		}
+	}
+	if opt != nil && strings.EqualFold(opt.Action, "DROP") && strings.EqualFold(opt.Option, "ROWGUIDCOL") && rowguidcol == nil {
 		return mssqlErr(ErrDropRowguidcolMissing, "ALTER TABLE ALTER COLUMN DROP ROWGUIDCOL failed because a column does not exist in table '%s' with ROWGUIDCOL property.", table.Name)
 	}
 	col := columnByName(table, action.ColName)
@@ -3000,6 +3031,10 @@ func (c *Catalog) execAlterColumnAddDrop(table *metadata.TableMetadata, action *
 			if normalizeType(col.Type) != "uniqueidentifier" {
 				return mssqlErr(ErrRowguidcolType, "The ROWGUIDCOL property can only be specified on the uniqueidentifier data type.")
 			}
+			if rowguidcol != nil {
+				return mssqlErr(ErrRowguidcolExists, "ALTER TABLE ALTER COLUMN ADD ROWGUIDCOL failed because a column already exists in table '%s' with ROWGUIDCOL property.", table.Name)
+			}
+			col.IsRowguidcol = true
 		case "NOT FOR REPLICATION":
 			if !col.IsIdentity {
 				return mssqlErr(ErrAlterColNFRNotIdentity, "Cannot alter NOT FOR REPLICATION attribute on column '%s' in table '%s' because this column is not an identity column.", col.Name, table.Name)
@@ -3026,6 +3061,11 @@ func (c *Catalog) execAlterColumnAddDrop(table *metadata.TableMetadata, action *
 		}
 	} else if strings.EqualFold(opt.Action, "DROP") {
 		switch strings.ToUpper(opt.Option) {
+		case "ROWGUIDCOL":
+			if col != rowguidcol {
+				return mssqlErr(ErrDropRowguidcolOtherColumn, "Cannot drop the ROWGUIDCOL property for column '%s' in table '%s' because the column is not the designated ROWGUIDCOL for the table.", col.Name, table.Name)
+			}
+			col.IsRowguidcol = false
 		case "HIDDEN":
 			if !isPeriodColumn(table, col.Name) {
 				return mssqlErr(ErrAlterColHiddenNotPeriod, "Cannot alter HIDDEN attribute on column '%s' in table '%s' because this column is not a generated always column.", col.Name, table.Name)
@@ -3732,6 +3772,22 @@ func parseVarLengthType(t string) (string, int, bool) {
 		return "", 0, false
 	}
 	return base, n, true
+}
+
+// constraintChecked is a CHECK or FOREIGN KEY constraint's state after
+// [WITH CHECK | WITH NOCHECK] { CHECK | NOCHECK } CONSTRAINT. Enabling one
+// checks the rows the table holds only WITH CHECK, and SQL Server never trusts
+// a disabled or NOT FOR REPLICATION constraint (measured).
+func constraintChecked(action *ast.AlterTableAction, notEnforced, notValidated, notForReplication bool) (bool, bool) {
+	switch {
+	case action.Type == ast.ATNocheckConstraint:
+		return true, false
+	case action.WithCheck == "CHECK":
+		return false, false
+	case notEnforced:
+		return false, !notForReplication
+	}
+	return notEnforced, notValidated
 }
 
 func hasCheckOrFKConstraint(table *metadata.TableMetadata, name string) bool {

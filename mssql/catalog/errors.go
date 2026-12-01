@@ -70,9 +70,11 @@ const (
 	ErrAlterColPersistedNonComp       = 4919
 	ErrDropLastColumn                 = 4923
 	ErrAlterColNotFound               = 4924
+	ErrRowguidcolExists               = 4925
 	ErrDropRowguidcolMissing          = 4926
 	ErrAlterComputedColumn            = 4928
 	ErrSwitchSameTable                = 4955
+	ErrDropRowguidcolOtherColumn      = 4989
 	ErrAlterColNFRNotIdentity         = 4991
 	ErrColumnDependentObject          = 5074
 	ErrDropPKWithXMLIndex             = 6322

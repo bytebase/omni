@@ -43,8 +43,18 @@
 | 	id BIGINT IDENTITY NOT NULL PRIMARY KEY,
 | 	account_id BIGINT NOT NULL CONSTRAINT fk_orders_account REFERENCES app.accounts (id) ON DELETE CASCADE,
 | 	total INT NOT NULL,
-| 	note NVARCHAR(100) NULL
+| 	note NVARCHAR(100) NULL,
+| 	row_guid UNIQUEIDENTIFIER ROWGUIDCOL NULL
 | );
+< ok 0 -
+> exec
+| ALTER TABLE app.orders WITH NOCHECK ADD CONSTRAINT chk_orders_total CHECK (total >= 0);
+< ok 0 -
+> exec
+| ALTER TABLE app.orders ADD CONSTRAINT chk_orders_note CHECK NOT FOR REPLICATION (note <> N'');
+< ok 0 -
+> exec
+| ALTER TABLE app.orders NOCHECK CONSTRAINT fk_orders_account;
 < ok 0 -
 > exec
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'an order belongs to an account', @level0type = N'SCHEMA', @level0name = N'app', @level1type = N'TABLE', @level1name = N'orders', @level2type = N'CONSTRAINT', @level2name = N'fk_orders_account';
@@ -239,6 +249,7 @@
 | 		id.seed_value AS seed_value,
 | 		id.increment_value AS increment_value,
 | 		c.is_sparse,
+| 		c.is_rowguidcol,
 | 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
@@ -269,6 +280,7 @@
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
 < column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
 < column "is_hidden" "BIT"
 < row
 : string
@@ -293,6 +305,7 @@
 : int64 0
 : int64 1
 : int64 2
+: bool false
 : bool false
 : bool false
 < row
@@ -321,6 +334,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
@@ -345,6 +359,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -373,6 +388,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
@@ -396,6 +412,7 @@
 : int64 965578478
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -423,6 +440,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
@@ -446,6 +464,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -473,6 +492,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
@@ -496,6 +516,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -523,6 +544,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
@@ -546,6 +568,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -575,6 +598,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
@@ -598,6 +622,7 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
 : bool false
 : bool false
 < row
@@ -625,6 +650,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
@@ -648,6 +674,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -676,12 +703,39 @@
 : null
 : bool false
 : bool false
+: bool false
+< row
+: string
+| app
+: string
+| orders
+: int64 1029578706
+: int64 5
+: string
+| row_guid
+: string
+| uniqueidentifier
+: bool false
+: null
+: null
+: int64 16
+: int64 0
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool true
+: bool false
 < row
 : string
 | app
 : string
 | metrics
-: int64 1077578877
+: int64 1109578991
 : int64 1
 : string
 | ts
@@ -701,12 +755,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | metrics
-: int64 1077578877
+: int64 1109578991
 : int64 2
 : string
 | val
@@ -726,12 +781,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | v_open_accounts
-: int64 1125579048
+: int64 1157579162
 : int64 1
 : string
 | acct_id
@@ -751,12 +807,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | v_open_accounts
-: int64 1125579048
+: int64 1157579162
 : int64 2
 : string
 | acct_email
@@ -777,12 +834,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | fn_orders_of
-: int64 1157579162
+: int64 1189579276
 : int64 1
 : string
 | id
@@ -802,12 +860,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | fn_orders_of
-: int64 1157579162
+: int64 1189579276
 : int64 2
 : string
 | total
@@ -827,12 +886,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | prices_history
-: int64 1285579618
+: int64 1317579732
 : int64 1
 : string
 | id
@@ -852,12 +912,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | prices_history
-: int64 1285579618
+: int64 1317579732
 : int64 2
 : string
 | amount
@@ -877,12 +938,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | prices_history
-: int64 1285579618
+: int64 1317579732
 : int64 3
 : string
 | valid_from
@@ -902,12 +964,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | prices_history
-: int64 1285579618
+: int64 1317579732
 : int64 4
 : string
 | valid_to
@@ -927,12 +990,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | prices
-: int64 1301579675
+: int64 1333579789
 : int64 1
 : string
 | id
@@ -952,12 +1016,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | prices
-: int64 1301579675
+: int64 1333579789
 : int64 2
 : string
 | amount
@@ -977,12 +1042,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | prices
-: int64 1301579675
+: int64 1333579789
 : int64 3
 : string
 | valid_from
@@ -1001,13 +1067,14 @@
 : null
 : null
 : bool false
+: bool false
 : bool true
 < row
 : string
 | app
 : string
 | prices
-: int64 1301579675
+: int64 1333579789
 : int64 4
 : string
 | valid_to
@@ -1027,12 +1094,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | events
-: int64 1333579789
+: int64 1365579903
 : int64 1
 : string
 | id
@@ -1052,12 +1120,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | events
-: int64 1333579789
+: int64 1365579903
 : int64 2
 : string
 | note
@@ -1078,12 +1147,13 @@
 : null
 : bool true
 : bool false
+: bool false
 < row
 : string
 | app
 : string
 | event_archive
-: int64 1349579846
+: int64 1381579960
 : int64 1
 : string
 | id
@@ -1101,6 +1171,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 > query
@@ -1332,7 +1403,7 @@
 | app
 : string
 | metrics
-: int64 1077578877
+: int64 1109578991
 : int64 2
 : string
 | ncc_metrics
@@ -1352,7 +1423,7 @@
 | app
 : string
 | metrics
-: int64 1077578877
+: int64 1109578991
 : int64 2
 : string
 | ncc_metrics
@@ -1372,7 +1443,7 @@
 | app
 : string
 | prices
-: int64 1301579675
+: int64 1333579789
 : int64 2
 : string
 | ix_prices_amount
@@ -1392,7 +1463,7 @@
 | app
 : string
 | prices_history
-: int64 1285579618
+: int64 1317579732
 : int64 1
 : string
 | ix_prices_history
@@ -1412,7 +1483,7 @@
 | app
 : string
 | prices_history
-: int64 1285579618
+: int64 1317579732
 : int64 1
 : string
 | ix_prices_history
@@ -1674,6 +1745,9 @@
 | 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
 | 		fk.delete_referential_action,
 | 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
 | 		pc.name AS parent_column,
 | 		rc.name AS referenced_column
 | 	FROM sys.foreign_keys fk
@@ -1694,6 +1768,9 @@
 < column "referenced_table" "NVARCHAR"
 < column "delete_referential_action" "TINYINT"
 < column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
 < column "parent_column" "NVARCHAR"
 < column "referenced_column" "NVARCHAR"
 < row
@@ -1710,6 +1787,9 @@
 | accounts
 : int64 1
 : int64 0
+: bool true
+: bool true
+: bool false
 : string
 | account_id
 : string
@@ -1753,31 +1833,31 @@
 : string
 | orders
 < row
-: int64 1077578877
+: int64 1109578991
 : string
 | app
 : string
 | metrics
 < row
-: int64 1285579618
+: int64 1317579732
 : string
 | app
 : string
 | prices_history
 < row
-: int64 1301579675
+: int64 1333579789
 : string
 | app
 : string
 | prices
 < row
-: int64 1333579789
+: int64 1365579903
 : string
 | app
 : string
 | events
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | app
 : string
@@ -1788,14 +1868,20 @@
 | 		ch.parent_object_id,
 | 		ch.name,
 | 		ch.object_id,
-| 		ch.definition
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
 | 	FROM sys.check_constraints ch
-| 	ORDER BY ch.parent_object_id, ch.object_id
+| 	ORDER BY ch.parent_object_id, ch.name
 < result
 < column "parent_object_id" "INT"
 < column "name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
 < row
 : int64 901578250
 : string
@@ -1803,6 +1889,29 @@
 : int64 997578592
 : string
 | ([balance]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 1029578706
+: string
+| chk_orders_note
+: int64 1093578934
+: string
+| ([note]<>N'')
+: bool false
+: bool true
+: bool true
+< row
+: int64 1029578706
+: string
+| chk_orders_total
+: int64 1077578877
+: string
+| ([total]>=(0))
+: bool false
+: bool true
+: bool false
 > query
 |
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -1838,31 +1947,31 @@
 : string
 | orders
 < row
-: int64 1077578877
+: int64 1109578991
 : string
 | app
 : string
 | metrics
 < row
-: int64 1285579618
+: int64 1317579732
 : string
 | app
 : string
 | prices_history
 < row
-: int64 1301579675
+: int64 1333579789
 : string
 | app
 : string
 | prices
 < row
-: int64 1333579789
+: int64 1365579903
 : string
 | app
 : string
 | events
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | app
 : string
@@ -1888,7 +1997,7 @@
 : string
 | an order belongs to an account
 < row
-: int64 1109578991
+: int64 1141579105
 : string
 | order sequence
 > query
@@ -1909,19 +2018,19 @@
 : int64 1029578706
 : int64 0
 < row
-: int64 1077578877
+: int64 1109578991
 : int64 0
 < row
-: int64 1285579618
-: int64 0
-< row
-: int64 1301579675
+: int64 1317579732
 : int64 0
 < row
 : int64 1333579789
 : int64 0
 < row
-: int64 1349579846
+: int64 1365579903
+: int64 0
+< row
+: int64 1381579960
 : int64 0
 > query
 |
@@ -1945,7 +2054,7 @@
 < column "history_retention_period" "INT"
 < column "history_retention_period_unit_desc" "NVARCHAR"
 < row
-: int64 1301579675
+: int64 1333579789
 : string
 | valid_from
 : string
@@ -1977,19 +2086,19 @@
 : string
 | accounts
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | app
 : string
 | event_archive
 < row
-: int64 1333579789
+: int64 1365579903
 : string
 | app
 : string
 | events
 < row
-: int64 1077578877
+: int64 1109578991
 : string
 | app
 : string
@@ -2001,13 +2110,13 @@
 : string
 | orders
 < row
-: int64 1301579675
+: int64 1333579789
 : string
 | app
 : string
 | prices
 < row
-: int64 1285579618
+: int64 1317579732
 : string
 | app
 : string
@@ -2043,7 +2152,7 @@
 | app
 : string
 | v_open_accounts
-: int64 1125579048
+: int64 1157579162
 : string
 | CREATE VIEW app.v_open_accounts AS
 | 	SELECT id AS acct_id, email AS acct_email FROM app.accounts WHERE status = 'open';
@@ -2297,7 +2406,7 @@
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < row
-: int64 1205579333
+: int64 1237579447
 : string
 | trg_open_accounts_io
 : string
@@ -2316,7 +2425,7 @@
 : string
 | V 
 < row
-: int64 1253579504
+: int64 1285579618
 : string
 | trg_orders_bi
 : string

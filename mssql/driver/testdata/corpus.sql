@@ -40,8 +40,18 @@ CREATE TABLE app.orders (
 	id BIGINT IDENTITY NOT NULL PRIMARY KEY,
 	account_id BIGINT NOT NULL CONSTRAINT fk_orders_account REFERENCES app.accounts (id) ON DELETE CASCADE,
 	total INT NOT NULL,
-	note NVARCHAR(100) NULL
+	note NVARCHAR(100) NULL,
+	row_guid UNIQUEIDENTIFIER ROWGUIDCOL NULL
 );
+GO
+
+ALTER TABLE app.orders WITH NOCHECK ADD CONSTRAINT chk_orders_total CHECK (total >= 0);
+GO
+
+ALTER TABLE app.orders ADD CONSTRAINT chk_orders_note CHECK NOT FOR REPLICATION (note <> N'');
+GO
+
+ALTER TABLE app.orders NOCHECK CONSTRAINT fk_orders_account;
 GO
 
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'an order belongs to an account', @level0type = N'SCHEMA', @level0name = N'app', @level1type = N'TABLE', @level1name = N'orders', @level2type = N'CONSTRAINT', @level2name = N'fk_orders_account';

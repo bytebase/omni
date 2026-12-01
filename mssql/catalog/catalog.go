@@ -551,11 +551,12 @@ func (c *Catalog) execStatement(node ast.Node, source string) error {
 
 func (c *Catalog) extractColumn(n *ast.ColumnDef, table *metadata.TableMetadata, schemaName, source string) {
 	column := &metadata.ColumnMetadata{
-		Name:        n.Name,
-		Position:    int32(len(table.Columns) + 1),
-		Nullable:    true,
-		IsInvisible: n.Hidden,
-		IsSparse:    n.Sparse,
+		Name:         n.Name,
+		Position:     int32(len(table.Columns) + 1),
+		Nullable:     true,
+		IsInvisible:  n.Hidden,
+		IsSparse:     n.Sparse,
+		IsRowguidcol: n.Rowguidcol,
 	}
 	if n.Computed != nil {
 		expression := strings.TrimSpace(nodeText(n.Computed.Expr, source))
@@ -876,8 +877,9 @@ func (c *Catalog) appendCheckConstraint(table *metadata.TableMetadata, n *ast.Co
 		name = constraintName(constraintPrefix("CK", table.Name), c.indexCounter)
 	}
 	table.CheckConstraints = append(table.CheckConstraints, &metadata.CheckConstraintMetadata{
-		Name:       name,
-		Expression: nodeText(n.Expr, source),
+		Name:              name,
+		Expression:        nodeText(n.Expr, source),
+		NotForReplication: n.NotForReplication,
 	})
 }
 
@@ -893,6 +895,7 @@ func (c *Catalog) appendForeignKey(table *metadata.TableMetadata, n *ast.Constra
 		ReferencedColumns: stringNodeList(n.RefColumns),
 		OnDelete:          referentialAction(n.OnDelete),
 		OnUpdate:          referentialAction(n.OnUpdate),
+		NotForReplication: n.NotForReplication,
 	}
 	if fk.OnDelete == "" {
 		fk.OnDelete = noAction

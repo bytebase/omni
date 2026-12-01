@@ -230,6 +230,30 @@ CREATE CLUSTERED COLUMNSTORE INDEX [CCI_facts] ON [fid_tmp].[facts] WITH (DATA_C
 GO
 `,
 		},
+		{
+			name: "constraint-state-rowguidcol",
+			sql: `CREATE SCHEMA [fid_state];
+GO
+CREATE TABLE [fid_state].[parents] ([id] INT NOT NULL CONSTRAINT [PK_parents] PRIMARY KEY);
+GO
+CREATE TABLE [fid_state].[kids] (
+    [id] INT NOT NULL CONSTRAINT [PK_kids] PRIMARY KEY CONSTRAINT [CK_kids_nfr] CHECK NOT FOR REPLICATION ([id] > 0),
+    [guid] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL CONSTRAINT [DF_kids_guid] DEFAULT (NEWSEQUENTIALID()),
+    [a] INT NULL,
+    [b] INT NULL,
+    [c] INT NULL CONSTRAINT [FK_kids_nfr] FOREIGN KEY REFERENCES [fid_state].[parents] ([id]) NOT FOR REPLICATION
+);
+GO
+ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_untrusted] CHECK ([a] >= 0), CONSTRAINT [FK_kids_untrusted] FOREIGN KEY ([a]) REFERENCES [fid_state].[parents] ([id]);
+GO
+ALTER TABLE [fid_state].[kids] ADD CONSTRAINT [CK_kids_disabled] CHECK ([b] < 100), CONSTRAINT [FK_kids_disabled] FOREIGN KEY ([b]) REFERENCES [fid_state].[parents] ([id]);
+GO
+ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [CK_kids_disabled], [FK_kids_disabled], [FK_kids_nfr];
+GO
+ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD [d] INT NULL CONSTRAINT [CK_kids_d] CHECK ([d] > 0) CONSTRAINT [FK_kids_d] FOREIGN KEY REFERENCES [fid_state].[parents] ([id]);
+GO
+`,
+		},
 	}
 }
 
@@ -516,7 +540,9 @@ GO
 `)
 }
 
-func columnChangeFidelity(t *testing.T, sourceSQL, targetSQL string) {
+// columnChangeFidelity migrates sourceSQL to targetSQL on the server and
+// returns what the server then stores.
+func columnChangeFidelity(t *testing.T, sourceSQL, targetSQL string) *metadata.DatabaseSchemaMetadata {
 	t.Helper()
 	db := testcontainer.Open(t)
 	ctx := context.Background()
@@ -549,6 +575,7 @@ func columnChangeFidelity(t *testing.T, sourceSQL, targetSQL string) {
 	require.NoError(t, after.LoadMetadata(ctx, filterTo(restored, target)))
 	again := catalog.GenerateMigration(after, to, catalog.Diff(after, to))
 	require.True(t, again.IsEmpty(), "after %q the server still differs: %s", plan.SQL(), again.SQL())
+	return restored
 }
 
 // TestModuleMigrationFidelity migrates to new modules, procedure comments, an
@@ -1062,4 +1089,86 @@ GO
 			require.Equal(t, column.IsInvisible, got.Columns[i].IsInvisible, "%s.%s", name, column.Name)
 		}
 	}
+}
+
+// TestConstraintStateMigrationFidelity disables, enables, trusts and
+// distrusts CHECK and FOREIGN KEY constraints, adds them to a new table in
+// each state, and moves a table's ROWGUIDCOL to another column. The source
+// holds rows its untrusted and disabled constraints refuse, so a constraint
+// added again in either state, or NOT FOR REPLICATION, must be added WITH
+// NOCHECK, and one whose state alone changes keeps its comment.
+func TestConstraintStateMigrationFidelity(t *testing.T) {
+	const comments = `EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'a note', @level0type = N'SCHEMA', @level0name = N'fid_cs', @level1type = N'TABLE', @level1name = N'kids', @level2type = N'CONSTRAINT', @level2name = N'CK_kids_a';
+GO
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'b note', @level0type = N'SCHEMA', @level0name = N'fid_cs', @level1type = N'TABLE', @level1name = N'kids', @level2type = N'CONSTRAINT', @level2name = N'FK_kids_b';
+GO
+`
+	restored := columnChangeFidelity(t, `CREATE SCHEMA [fid_cs];
+GO
+CREATE TABLE [fid_cs].[parents] ([id] INT NOT NULL CONSTRAINT [PK_parents] PRIMARY KEY);
+GO
+CREATE TABLE [fid_cs].[kids] (
+    [id] INT NOT NULL CONSTRAINT [PK_kids] PRIMARY KEY,
+    [a] INT NULL,
+    [b] INT NULL,
+    [c] INT NULL,
+    [g] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL CONSTRAINT [DF_kids_g] DEFAULT (NEWID()),
+    [h] UNIQUEIDENTIFIER NULL,
+    CONSTRAINT [CK_kids_c] CHECK ([c] > 0),
+    CONSTRAINT [FK_kids_c] FOREIGN KEY ([c]) REFERENCES [fid_cs].[parents] ([id])
+);
+GO
+ALTER TABLE [fid_cs].[kids] ADD CONSTRAINT [CK_kids_a] CHECK ([a] > 0), CONSTRAINT [FK_kids_a] FOREIGN KEY ([a]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [CK_kids_a], [FK_kids_a];
+GO
+INSERT INTO [fid_cs].[kids] ([id], [a], [b]) VALUES (1, -1, -1);
+GO
+ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b] > 0), CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]), CONSTRAINT [CK_kids_d] CHECK ([b] < -5);
+GO
+`+comments, `CREATE SCHEMA [fid_cs];
+GO
+CREATE TABLE [fid_cs].[parents] ([id] INT NOT NULL CONSTRAINT [PK_parents] PRIMARY KEY);
+GO
+CREATE TABLE [fid_cs].[kids] (
+    [id] INT NOT NULL CONSTRAINT [PK_kids] PRIMARY KEY,
+    [a] INT NULL,
+    [b] INT NULL,
+    [c] INT NULL,
+    [g] UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_kids_g] DEFAULT (NEWID()),
+    [h] UNIQUEIDENTIFIER ROWGUIDCOL NULL,
+    CONSTRAINT [CK_kids_c] CHECK NOT FOR REPLICATION ([c] > 0),
+    CONSTRAINT [FK_kids_c] FOREIGN KEY ([c]) REFERENCES [fid_cs].[parents] ([id]) NOT FOR REPLICATION
+);
+GO
+ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_a] CHECK ([a] > 0), CONSTRAINT [FK_kids_a] FOREIGN KEY ([a]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b] > 0), CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [CK_kids_b], [FK_kids_b];
+GO
+ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_d] CHECK NOT FOR REPLICATION ([b] < -5);
+GO
+CREATE TABLE [fid_cs].[fresh] ([id] INT NOT NULL, [p] INT NULL, [g] UNIQUEIDENTIFIER ROWGUIDCOL NULL);
+GO
+ALTER TABLE [fid_cs].[fresh] WITH NOCHECK ADD CONSTRAINT [CK_fresh_untrusted] CHECK ([id] > 0), CONSTRAINT [FK_fresh_untrusted] FOREIGN KEY ([p]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+ALTER TABLE [fid_cs].[fresh] ADD CONSTRAINT [CK_fresh_disabled] CHECK ([id] < 10);
+GO
+ALTER TABLE [fid_cs].[fresh] NOCHECK CONSTRAINT [CK_fresh_disabled];
+GO
+`+comments)
+	comment := map[string]string{}
+	for _, schema := range restored.Schemas {
+		for _, table := range schema.Tables {
+			for _, check := range table.CheckConstraints {
+				comment[check.Name] = check.Comment
+			}
+			for _, fk := range table.ForeignKeys {
+				comment[fk.Name] = fk.Comment
+			}
+		}
+	}
+	require.Equal(t, "a note", comment["CK_kids_a"])
+	require.Equal(t, "b note", comment["FK_kids_b"])
 }

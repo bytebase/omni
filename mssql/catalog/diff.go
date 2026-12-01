@@ -596,7 +596,7 @@ func columnsEqual(a, b *metadata.ColumnMetadata, collation string) bool {
 	if (a.Srid == nil) != (b.Srid == nil) || a.GetSrid() != b.GetSrid() {
 		return false
 	}
-	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse
+	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse && a.IsRowguidcol == b.IsRowguidcol
 }
 
 func typesEqual(a, b string) bool {
@@ -961,11 +961,14 @@ func compareForeignKeys(oldFKs, newFKs []*metadata.ForeignKeyMetadata) []*Foreig
 			changes = append(changes, &ForeignKeyDiffEntry{Action: DiffCreate, NewForeignKey: newFK})
 			continue
 		}
-		if !foreignKeysEqual(oldFK, newFK) {
+		switch {
+		case !foreignKeysEqual(oldFK, newFK):
 			changes = append(changes,
 				&ForeignKeyDiffEntry{Action: DiffDrop, OldForeignKey: oldFK},
 				&ForeignKeyDiffEntry{Action: DiffCreate, NewForeignKey: newFK},
 			)
+		case oldFK.NotEnforced != newFK.NotEnforced || oldFK.NotValidated != newFK.NotValidated:
+			changes = append(changes, &ForeignKeyDiffEntry{Action: DiffAlter, OldForeignKey: oldFK, NewForeignKey: newFK})
 		}
 	}
 	return changes
@@ -977,6 +980,7 @@ func foreignKeysEqual(a, b *metadata.ForeignKeyMetadata) bool {
 		a.OnDelete == b.OnDelete &&
 		a.OnUpdate == b.OnUpdate &&
 		a.MatchType == b.MatchType &&
+		a.NotForReplication == b.NotForReplication &&
 		slices.Equal(a.Columns, b.Columns) &&
 		slices.Equal(a.ReferencedColumns, b.ReferencedColumns)
 }
@@ -1002,11 +1006,14 @@ func compareCheckConstraints(oldChecks, newChecks []*metadata.CheckConstraintMet
 			changes = append(changes, &CheckConstraintDiffEntry{Action: DiffCreate, NewCheckConstraint: newCheck})
 			continue
 		}
-		if !checkExpressionsEqual(oldCheck.Expression, newCheck.Expression) {
+		switch {
+		case !checkExpressionsEqual(oldCheck.Expression, newCheck.Expression) || oldCheck.NotForReplication != newCheck.NotForReplication:
 			changes = append(changes,
 				&CheckConstraintDiffEntry{Action: DiffDrop, OldCheckConstraint: oldCheck},
 				&CheckConstraintDiffEntry{Action: DiffCreate, NewCheckConstraint: newCheck},
 			)
+		case oldCheck.NotEnforced != newCheck.NotEnforced || oldCheck.NotValidated != newCheck.NotValidated:
+			changes = append(changes, &CheckConstraintDiffEntry{Action: DiffAlter, OldCheckConstraint: oldCheck, NewCheckConstraint: newCheck})
 		}
 	}
 	return changes

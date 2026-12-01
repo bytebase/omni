@@ -2647,3 +2647,102 @@ CREATE TABLE [dbo].[b] ([id] INT NOT NULL CONSTRAINT [PK_b] PRIMARY KEY,
 		}, c.GetTable("dbo", name).SystemTime), "%s: %v", name, c.GetTable("dbo", name).SystemTime)
 	}
 }
+
+func TestConstraintStateReadsIntoMetadata(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[p] ([id] INT NOT NULL CONSTRAINT [PK_p] PRIMARY KEY);
+CREATE TABLE [dbo].[t] (
+    [id] INT NOT NULL CONSTRAINT [CK_t_nfr] CHECK NOT FOR REPLICATION ([id] > 0),
+    [p] INT NULL CONSTRAINT [FK_t_nfr] FOREIGN KEY REFERENCES [dbo].[p] ([id]) NOT FOR REPLICATION,
+    [q] INT NULL CONSTRAINT [FK_t_q] FOREIGN KEY REFERENCES [dbo].[p] ([id]),
+    [g] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL,
+    [h] UNIQUEIDENTIFIER NULL
+);
+ALTER TABLE [dbo].[t] WITH NOCHECK ADD CONSTRAINT [CK_t_a] CHECK ([id] < 10), CONSTRAINT [CK_t_b] CHECK ([id] < 20);
+ALTER TABLE [dbo].[t] ADD CONSTRAINT [CK_t_c] CHECK ([id] < 30);
+ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [CK_t_b], [FK_t_nfr];
+ALTER TABLE [dbo].[t] WITH NOCHECK ADD [d] INT NULL CONSTRAINT [CK_t_d] CHECK ([d] > 0);`)
+	require.NoError(t, err)
+	table := c.GetTable("dbo", "t")
+	type state struct{ notEnforced, notValidated, notForReplication bool }
+	checks := map[string]state{}
+	for _, check := range table.CheckConstraints {
+		checks[check.Name] = state{check.NotEnforced, check.NotValidated, check.NotForReplication}
+	}
+	require.Equal(t, map[string]state{
+		"CK_t_nfr": {false, false, true},
+		"CK_t_a":   {false, true, false},
+		"CK_t_b":   {true, false, false},
+		"CK_t_c":   {false, false, false},
+		"CK_t_d":   {false, true, false},
+	}, checks)
+	fks := map[string]state{}
+	for _, fk := range table.ForeignKeys {
+		fks[fk.Name] = state{fk.NotEnforced, fk.NotValidated, fk.NotForReplication}
+	}
+	require.Equal(t, map[string]state{"FK_t_nfr": {true, false, true}, "FK_t_q": {false, false, false}}, fks)
+	require.True(t, table.Columns[3].IsRowguidcol)
+
+	// Enabling a constraint checks the rows only WITH CHECK, and SQL Server
+	// never trusts a NOT FOR REPLICATION one.
+	results, err := c.Exec(`ALTER TABLE [dbo].[t] CHECK CONSTRAINT [CK_t_b], [FK_t_nfr];
+ALTER TABLE [dbo].[t] WITH CHECK CHECK CONSTRAINT [CK_t_a];
+ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT ALL;
+ALTER TABLE [dbo].[t] WITH CHECK CHECK CONSTRAINT [CK_t_c];
+ALTER TABLE [dbo].[t] ALTER COLUMN [g] DROP ROWGUIDCOL;
+ALTER TABLE [dbo].[t] ALTER COLUMN [h] ADD ROWGUIDCOL;`, nil)
+	require.NoError(t, err)
+	for _, result := range results {
+		require.NoError(t, result.Error, result.SQL)
+	}
+	table = c.GetTable("dbo", "t")
+	for _, check := range table.CheckConstraints {
+		require.Equal(t, check.Name != "CK_t_c", check.NotEnforced, check.Name)
+		require.False(t, check.NotValidated, check.Name)
+	}
+	require.False(t, table.Columns[3].IsRowguidcol)
+	require.True(t, table.Columns[4].IsRowguidcol)
+
+	c, err = LoadSQL(`CREATE TABLE [dbo].[t] ([id] INT NOT NULL CONSTRAINT [CK_t] CHECK ([id] > 0), CONSTRAINT [ALL] CHECK ([id] < 9));
+ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [CK_t];
+ALTER TABLE [dbo].[t] CHECK CONSTRAINT [CK_t];
+ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [ALL];`)
+	require.NoError(t, err)
+	ckList := c.GetTable("dbo", "t").CheckConstraints
+	require.False(t, ckList[0].NotEnforced)
+	require.True(t, ckList[0].NotValidated)
+	// [ALL] names a constraint, not every one.
+	require.True(t, ckList[1].NotEnforced)
+}
+
+func TestRowguidcolRefusals(t *testing.T) {
+	for _, tc := range []struct {
+		sql  string
+		code int
+	}{
+		{"ALTER TABLE [dbo].[t] ALTER COLUMN [h] ADD ROWGUIDCOL", ErrRowguidcolExists},
+		{"ALTER TABLE [dbo].[t] ALTER COLUMN [h] DROP ROWGUIDCOL", ErrDropRowguidcolOtherColumn},
+		{"ALTER TABLE [dbo].[t] ALTER COLUMN [g] UNIQUEIDENTIFIER NULL", ErrAlterComputedColumn},
+	} {
+		c, err := LoadSQL(`CREATE TABLE [dbo].[t] ([g] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL, [h] UNIQUEIDENTIFIER NULL);`)
+		require.NoError(t, err)
+		results, err := c.Exec(tc.sql, nil)
+		require.NoError(t, err)
+		var refusal *Error
+		require.ErrorAs(t, results[0].Error, &refusal, tc.sql)
+		require.Equal(t, tc.code, refusal.Code, tc.sql)
+	}
+}
+
+func TestDefinitionAddsUntrustedConstraintsWithNocheck(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[p] ([id] INT NOT NULL CONSTRAINT [PK_p] PRIMARY KEY);
+CREATE TABLE [dbo].[t] ([id] INT NOT NULL, [p] INT NULL, [g] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL);
+ALTER TABLE [dbo].[t] WITH NOCHECK ADD CONSTRAINT [CK_t] CHECK ([id] > 0), CONSTRAINT [FK_t] FOREIGN KEY ([p]) REFERENCES [dbo].[p] ([id]) NOT FOR REPLICATION;
+ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [FK_t];`)
+	require.NoError(t, err)
+	def, err := c.Definition(DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, def, "[g] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL")
+	require.Contains(t, def, "ALTER TABLE [dbo].[t] WITH NOCHECK ADD CONSTRAINT [CK_t] CHECK ([id] > 0);\n")
+	require.Contains(t, def, "ALTER TABLE [dbo].[t] WITH NOCHECK ADD CONSTRAINT [FK_t] FOREIGN KEY ([p]) REFERENCES [dbo].[p] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION NOT FOR REPLICATION;\nALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [FK_t];\n")
+	require.NotContains(t, def, "CONSTRAINT [CK_t] CHECK ([id] > 0),")
+}

@@ -247,6 +247,13 @@
               "nullable":  true,
               "type":  "nvarchar(100)",
               "collation":  "SQL_Latin1_General_CP1_CI_AS"
+            },
+            {
+              "name":  "row_guid",
+              "position":  5,
+              "nullable":  true,
+              "type":  "uniqueidentifier",
+              "isRowguidcol":  true
             }
           ],
           "indexes":  [
@@ -277,7 +284,20 @@
               ],
               "onDelete":  "CASCADE",
               "onUpdate":  "NO ACTION",
-              "comment":  "an order belongs to an account"
+              "comment":  "an order belongs to an account",
+              "notEnforced":  true
+            }
+          ],
+          "checkConstraints":  [
+            {
+              "name":  "chk_orders_note",
+              "expression":  "([note]<>N'')",
+              "notForReplication":  true
+            },
+            {
+              "name":  "chk_orders_total",
+              "expression":  "([total]>=(0))",
+              "notValidated":  true
             }
           ],
           "triggers":  [

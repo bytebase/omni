@@ -137,6 +137,7 @@
 | 		id.seed_value AS seed_value,
 | 		id.increment_value AS increment_value,
 | 		c.is_sparse,
+| 		c.is_rowguidcol,
 | 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
@@ -167,6 +168,7 @@
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
 < column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
 < column "is_hidden" "BIT"
 < row
 : string
@@ -191,6 +193,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -218,6 +221,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -241,6 +245,7 @@
 : int64 949578421
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -269,6 +274,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -293,6 +299,7 @@
 : int64 981578535
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -320,6 +327,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -343,6 +351,7 @@
 : int64 1013578649
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -370,6 +379,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -393,6 +403,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -420,6 +431,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -443,6 +455,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -470,6 +483,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -493,6 +507,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -520,6 +535,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -543,6 +559,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -571,6 +588,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -595,6 +613,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -623,6 +642,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -647,6 +667,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -674,6 +695,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | fid_norm
@@ -697,6 +719,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 > query
@@ -934,6 +957,9 @@
 | 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
 | 		fk.delete_referential_action,
 | 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
 | 		pc.name AS parent_column,
 | 		rc.name AS referenced_column
 | 	FROM sys.foreign_keys fk
@@ -954,6 +980,9 @@
 < column "referenced_table" "NVARCHAR"
 < column "delete_referential_action" "TINYINT"
 < column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
 < column "parent_column" "NVARCHAR"
 < column "referenced_column" "NVARCHAR"
 > query
@@ -990,14 +1019,20 @@
 | 		ch.parent_object_id,
 | 		ch.name,
 | 		ch.object_id,
-| 		ch.definition
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
 | 	FROM sys.check_constraints ch
-| 	ORDER BY ch.parent_object_id, ch.object_id
+| 	ORDER BY ch.parent_object_id, ch.name
 < result
 < column "parent_object_id" "INT"
 < column "name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
 > query
 |
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
