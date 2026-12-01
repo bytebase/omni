@@ -149,6 +149,42 @@
 > exec
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'by status', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'children', @level2type = N'INDEX', @level2name = N'IX_children_status';
 < ok 2 -
+> exec
+| -- User-defined types are created before the tables, sequences and routines
+| -- that use them, and a table type's keys, checks and defaults restore
+| -- without the names SQL Server gave them.
+| CREATE TYPE [dump].[phone] FROM VARCHAR(20) NOT NULL;
+< ok 0 -
+> exec
+| CREATE TYPE [dump].[ticket] FROM INT NULL;
+< ok 0 -
+> exec
+| CREATE TYPE [dump].[lines] AS TABLE (
+| 	[id] INT NOT NULL PRIMARY KEY,
+| 	[phone] [dump].[phone],
+| 	[qty] DECIMAL(10, 2) DEFAULT (0) CHECK ([qty] >= 0),
+| 	[label] NVARCHAR(50) COLLATE Latin1_General_BIN NULL,
+| 	[seq] INT IDENTITY(1, 1),
+| 	[twice] AS ([id] * 2),
+| 	UNIQUE ([label], [qty]),
+| 	INDEX [IX_lines_phone] NONCLUSTERED ([phone] DESC)
+| );
+< ok 0 -
+> exec
+| -- A column of a NOT NULL alias type that states NULL stays nullable.
+| CREATE TABLE [dump].[contacts] (
+| 	[id] INT NOT NULL CONSTRAINT [PK_contacts] PRIMARY KEY,
+| 	[phone] [dump].[phone],
+| 	[fax] [dump].[phone] NULL
+| );
+< ok 0 -
+> exec
+| CREATE SEQUENCE [dump].[ticket_s] AS [dump].[ticket] START WITH 1 INCREMENT BY 1;
+< ok 0 -
+> exec
+| CREATE PROCEDURE [dump].[sp_lines] @phone [dump].[phone], @lines [dump].[lines] READONLY AS
+| SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
+< ok 0 -
 > begin
 < ok
 > query
@@ -232,6 +268,12 @@
 | (newsequentialid())
 : string
 | DF_audits_row_guid
+< row
+: int64 1365579903
+: string
+| ((0))
+: string
+| DF__TT_lines_4E__qty__standin1
 > query
 |
 | 	SELECT
@@ -260,7 +302,8 @@
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
 | 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
-| 		LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
 | 	WHERE s.name in (N'dbo',N'dump')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
@@ -788,6 +831,245 @@
 : bool false
 : bool false
 : bool false
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: int64 1317579732
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: int64 1317579732
+: int64 2
+: string
+| phone
+: string
+| [dump].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: int64 1317579732
+: int64 3
+: string
+| qty
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool true
+: bool false
+: int64 1365579903
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: int64 1317579732
+: int64 4
+: string
+| label
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 100
+: int64 0
+: int64 0
+: string
+| Latin1_General_BIN
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: int64 1317579732
+: int64 5
+: string
+| seq
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: int64 1
+: int64 1
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: int64 1317579732
+: int64 6
+: string
+| twice
+: string
+| int
+: bool true
+: string
+| ([id]*(2))
+: bool false
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| contacts
+: int64 1397580017
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| contacts
+: int64 1397580017
+: int64 2
+: string
+| phone
+: string
+| [dump].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| contacts
+: int64 1397580017
+: int64 3
+: string
+| fax
+: string
+| [dump].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -805,9 +1087,10 @@
 | 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
 | 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
-| 	        LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
-| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V') AND s.name in (N'dbo',N'dump')
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'dump')
 | 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
 | 	
 < result
@@ -854,6 +1137,21 @@
 : string
 | dump
 : string
+| contacts
+: string
+| PK_contacts
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
 | parents
 : string
 | PK_parents
@@ -882,6 +1180,51 @@
 | NONCLUSTERED
 : string
 | unique name
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: string
+| PK__TT_lines__standin2
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: string
+| UQ__TT_lines__standin3
+: string
+| label
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: string
+| UQ__TT_lines__standin3
+: string
+| qty
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: null
 > query
 |
 | 	SELECT 
@@ -918,13 +1261,14 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-| 		AND s.name in (N'dbo',N'dump') AND o.type IN ('U', 'S', 'V')
+| 		AND s.name in (N'dbo',N'dump') AND o.type IN ('U', 'S', 'V', 'TT')
 | 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
 | 	
 < result
@@ -1125,6 +1469,26 @@
 : int64 1
 : bool false
 : bool false
+< row
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+: int64 1317579732
+: int64 2
+: string
+| IX_lines_phone
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| phone
+: int64 1
+: bool false
+: bool true
 > query
 |
 | 	SELECT 
@@ -1306,6 +1670,17 @@
 : string
 | dump
 : string
+| contacts
+: string
+| PK_contacts
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
 | events
 : string
 | IX_events_id
@@ -1335,6 +1710,139 @@
 | NONE
 : string
 | NONE
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 997578592
+: string
+| no debt
+> query
+|
+| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 	FROM sys.objects o
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	WHERE s.name in (N'dbo',N'dump') AND o.type IN ('U', 'TT')
+| 	
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 901578250
+: string
+| dump
+: string
+| parents
+< row
+: int64 1013578649
+: string
+| dump
+: string
+| children
+< row
+: int64 1061578820
+: string
+| dump
+: string
+| audits
+< row
+: int64 1189579276
+: string
+| dump
+: string
+| events
+< row
+: int64 1317579732
+: string
+| dump
+: string
+| TT_lines_4E88ABD4
+< row
+: int64 1397580017
+: string
+| dump
+: string
+| contacts
+> query
+|
+| 	SELECT
+| 		ch.parent_object_id,
+| 		ch.name,
+| 		ch.object_id,
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
+| 	FROM sys.check_constraints ch
+| 	ORDER BY ch.parent_object_id, ch.name
+< result
+< column "parent_object_id" "INT"
+< column "name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< row
+: int64 901578250
+: string
+| CK_parents_balance
+: int64 997578592
+: string
+| ([balance]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 1061578820
+: string
+| CK_audits_child
+: int64 1157579162
+: string
+| ([child_id]>(0))
+: bool true
+: bool true
+: bool false
+< row
+: int64 1061578820
+: string
+| CK_audits_nfr
+: int64 1093578934
+: string
+| ([id]>(0))
+: bool false
+: bool true
+: bool true
+< row
+: int64 1061578820
+: string
+| CK_audits_parent
+: int64 1125579048
+: string
+| ([parent_id]>(0))
+: bool false
+: bool true
+: bool false
+< row
+: int64 1317579732
+: string
+| CK__TT_lines_4E__qty__standin4
+: int64 1381579960
+: string
+| ([qty]>=(0))
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT 
@@ -1454,116 +1962,6 @@
 | id
 > query
 |
-| 	SELECT 
-| 		p.major_id AS object_id,
-| 		CAST(p.[value] AS nvarchar(4000)) AS comment
-| 	FROM sys.extended_properties p
-| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
-| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
-< result
-< column "object_id" "INT"
-< column "comment" "NVARCHAR"
-< row
-: int64 997578592
-: string
-| no debt
-> query
-|
-| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
-| 	FROM sys.objects o
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 	WHERE s.name in (N'dbo',N'dump') AND o.type IN ('U')
-| 	
-< result
-< column "object_id" "INT"
-< column "schema_name" "NVARCHAR"
-< column "table_name" "NVARCHAR"
-< row
-: int64 901578250
-: string
-| dump
-: string
-| parents
-< row
-: int64 1013578649
-: string
-| dump
-: string
-| children
-< row
-: int64 1061578820
-: string
-| dump
-: string
-| audits
-< row
-: int64 1189579276
-: string
-| dump
-: string
-| events
-> query
-|
-| 	SELECT
-| 		ch.parent_object_id,
-| 		ch.name,
-| 		ch.object_id,
-| 		ch.definition,
-| 		ch.is_disabled,
-| 		ch.is_not_trusted,
-| 		ch.is_not_for_replication
-| 	FROM sys.check_constraints ch
-| 	ORDER BY ch.parent_object_id, ch.name
-< result
-< column "parent_object_id" "INT"
-< column "name" "NVARCHAR"
-< column "object_id" "INT"
-< column "definition" "NVARCHAR"
-< column "is_disabled" "BIT"
-< column "is_not_trusted" "BIT"
-< column "is_not_for_replication" "BIT"
-< row
-: int64 901578250
-: string
-| CK_parents_balance
-: int64 997578592
-: string
-| ([balance]>=(0))
-: bool false
-: bool false
-: bool false
-< row
-: int64 1061578820
-: string
-| CK_audits_child
-: int64 1157579162
-: string
-| ([child_id]>(0))
-: bool true
-: bool true
-: bool false
-< row
-: int64 1061578820
-: string
-| CK_audits_nfr
-: int64 1093578934
-: string
-| ([id]>(0))
-: bool false
-: bool true
-: bool true
-< row
-: int64 1061578820
-: string
-| CK_audits_parent
-: int64 1125579048
-: string
-| ([parent_id]>(0))
-: bool false
-: bool true
-: bool false
-> query
-|
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
 | 		FROM sys.all_objects o
 | 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
@@ -1608,6 +2006,12 @@
 | dump
 : string
 | events
+< row
+: int64 1397580017
+: string
+| dump
+: string
+| contacts
 > query
 |
 | 		SELECT major_id, value
@@ -1679,6 +2083,9 @@
 < row
 : int64 1189579276
 : int64 0
+< row
+: int64 1397580017
+: int64 0
 > query
 |
 | 		SELECT
@@ -1725,6 +2132,12 @@
 : string
 | children
 < row
+: int64 1397580017
+: string
+| dump
+: string
+| contacts
+< row
 : int64 1189579276
 : string
 | dump
@@ -1736,6 +2149,73 @@
 | dump
 : string
 | parents
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		t.name,
+| 		t.is_table_type,
+| 		TYPE_NAME(t.system_type_id),
+| 		t.max_length,
+| 		t.precision,
+| 		t.scale,
+| 		t.is_nullable,
+| 		OBJECT_NAME(tt.type_table_object_id)
+| 	FROM sys.types t
+| 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'dump')
+| 	ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_table_type" "BIT"
+< column "" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_nullable" "BIT"
+< column "" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| lines
+: bool true
+: string
+| table type
+: int64 -1
+: int64 0
+: int64 0
+: bool false
+: string
+| TT_lines_4E88ABD4
+< row
+: string
+| dump
+: string
+| phone
+: bool false
+: string
+| varchar
+: int64 20
+: int64 0
+: int64 0
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| ticket
+: bool false
+: string
+| int
+: int64 4
+: int64 10
+: int64 0
+: bool true
+: null
 > query
 |
 | 	SELECT 
@@ -1780,7 +2260,7 @@
 | 	SELECT
 | 		s.name,
 | 		seq.name,
-| 		tp.name,
+| 		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
 | 		seq.precision,
 | 		seq.scale,
 | 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
@@ -1804,7 +2284,7 @@
 < result
 < column "name" "NVARCHAR"
 < column "name" "NVARCHAR"
-< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
 < column "precision" "TINYINT"
 < column "scale" "TINYINT"
 < column "start_value" "NVARCHAR"
@@ -1856,6 +2336,26 @@
 | 20
 : string
 | sequence note
+< row
+: string
+| dump
+: string
+| ticket_s
+: string
+| [dump].[ticket]
+: int64 10
+: int64 0
+: string
+| 1
+: string
+| 1
+: string
+| -2147483648
+: string
+| 2147483647
+: bool false
+: null
+: null
 > query
 |
 | 	SELECT
@@ -1926,6 +2426,15 @@
 < column "procedure_name" "NVARCHAR"
 < column "definition" "NVARCHAR"
 < column "comment" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| sp_lines
+: string
+| CREATE PROCEDURE [dump].[sp_lines] @phone [dump].[phone], @lines [dump].[lines] READONLY AS
+| SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
+: null
 < row
 : string
 | dump
@@ -2066,17 +2575,23 @@
 < ok
 > exec
 | DROP VIEW IF EXISTS [dump].[v_parents];
+| DROP PROCEDURE IF EXISTS [dump].[sp_lines];
 | DROP PROCEDURE IF EXISTS [dump].[sp_parents];
 | DROP FUNCTION IF EXISTS [dump].[fn_name];
 | DROP SEQUENCE IF EXISTS [dump].[decimal_s];
 | DROP SEQUENCE IF EXISTS [dump].[s];
+| DROP SEQUENCE IF EXISTS [dump].[ticket_s];
 | ALTER TABLE [dump].[audits] DROP CONSTRAINT IF EXISTS [FK_audits_children];
 | ALTER TABLE [dump].[audits] DROP CONSTRAINT IF EXISTS [FK_audits_parents];
 | ALTER TABLE [dump].[children] DROP CONSTRAINT IF EXISTS [FK_children_parents];
 | DROP TABLE IF EXISTS [dump].[audits];
 | DROP TABLE IF EXISTS [dump].[children];
+| DROP TABLE IF EXISTS [dump].[contacts];
 | DROP TABLE IF EXISTS [dump].[events];
 | DROP TABLE IF EXISTS [dump].[parents];
+| DROP TYPE IF EXISTS [dump].[lines];
+| DROP TYPE IF EXISTS [dump].[phone];
+| DROP TYPE IF EXISTS [dump].[ticket];
 | DROP SCHEMA IF EXISTS [dump];
 < ok 0 -
 > exec
@@ -2085,6 +2600,26 @@
 > exec
 | EXEC sp_addextendedproperty 'MS_Description', N'dump''s objects', 'SCHEMA', 'dump';
 < ok 2 -
+> exec
+| CREATE TYPE [dump].[phone] FROM varchar(20) NOT NULL;
+< ok 0 -
+> exec
+| CREATE TYPE [dump].[ticket] FROM int NULL;
+< ok 0 -
+> exec
+| CREATE TYPE [dump].[lines] AS TABLE (
+|     [id] int NOT NULL,
+|     [phone] [dump].[phone] NOT NULL,
+|     [qty] decimal(10, 2) DEFAULT ((0)),
+|     [label] nvarchar(50) COLLATE Latin1_General_BIN,
+|     [seq] int IDENTITY(1,1) NOT NULL,
+|     [twice] AS ([id]*(2)),
+|     PRIMARY KEY CLUSTERED ([id] ASC),
+|     UNIQUE NONCLUSTERED ([label] ASC, [qty] ASC),
+|     CHECK ([qty]>=(0)),
+|     INDEX [IX_lines_phone] NONCLUSTERED ([phone] DESC)
+| );
+< ok 0 -
 > exec
 | CREATE SEQUENCE [dump].[decimal_s]
 |     AS decimal(38,0)
@@ -2104,6 +2639,20 @@
 | EXEC sp_addextendedproperty 'MS_Description', N'sequence note', 'SCHEMA', 'dump', 'SEQUENCE', 's';
 < ok 2 -
 > exec
+| CREATE SEQUENCE [dump].[ticket_s]
+|     AS [dump].[ticket]
+|     START WITH 1
+|     INCREMENT BY 1
+|     MINVALUE -2147483648
+|     MAXVALUE 2147483647;
+|
+| CREATE TABLE [dump].[contacts] (
+|     [id] int NOT NULL,
+|     [phone] [dump].[phone] NOT NULL,
+|     [fax] [dump].[phone] NULL,
+|     CONSTRAINT [PK_contacts] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+|
 | CREATE TABLE [dump].[events] (
 |     [id] int NOT NULL,
 |     [tenant] int NOT NULL,
@@ -2234,6 +2783,10 @@
 | EXEC sp_addextendedproperty 'MS_Description', N'function note', 'SCHEMA', 'dump', 'FUNCTION', 'fn_name';
 < ok 2 -
 > exec
+| CREATE PROCEDURE [dump].[sp_lines] @phone [dump].[phone], @lines [dump].[lines] READONLY AS
+| SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
+< ok 0 -
+> exec
 | CREATE PROCEDURE [dump].[sp_parents] AS
 | BEGIN
 | 	SELECT [id], [name] FROM [dump].[parents];
@@ -2284,7 +2837,7 @@
 < column "column_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1365579903
+: int64 1637580872
 : int64 2
 : string
 | the display name
@@ -2302,25 +2855,31 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1413580074
+: int64 1509580416
+: string
+| ((0))
+: string
+| DF__TT_lines_57__qty__standin5
+< row
+: int64 1685581043
 : string
 | ('open')
 : string
 | DF_parents_status
 < row
-: int64 1429580131
+: int64 1701581100
 : string
 | (sysutcdatetime())
 : string
 | DF_parents_created
 < row
-: int64 1445580188
+: int64 1717581157
 : string
 | ((0))
 : string
 | DF_parents_balance
 < row
-: int64 1557580587
+: int64 1829581556
 : string
 | (newsequentialid())
 : string
@@ -2353,7 +2912,8 @@
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
 | 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
-| 		LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
 | 	WHERE s.name in (N'dbo',N'dump')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
@@ -2384,8 +2944,247 @@
 : string
 | dump
 : string
+| TT_lines_571DF1D5
+: int64 1461580245
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: int64 1461580245
+: int64 2
+: string
+| phone
+: string
+| [dump].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: int64 1461580245
+: int64 3
+: string
+| qty
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool true
+: bool false
+: int64 1509580416
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: int64 1461580245
+: int64 4
+: string
+| label
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 100
+: int64 0
+: int64 0
+: string
+| Latin1_General_BIN
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: int64 1461580245
+: int64 5
+: string
+| seq
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: int64 1
+: int64 1
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: int64 1461580245
+: int64 6
+: string
+| twice
+: string
+| int
+: bool true
+: string
+| ([id]*(2))
+: bool false
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| contacts
+: int64 1589580701
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| contacts
+: int64 1589580701
+: int64 2
+: string
+| phone
+: string
+| [dump].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| contacts
+: int64 1589580701
+: int64 3
+: string
+| fax
+: string
+| [dump].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
 | events
-: int64 1349579846
+: int64 1621580815
 : int64 1
 : string
 | id
@@ -2411,7 +3210,7 @@
 | dump
 : string
 | events
-: int64 1349579846
+: int64 1621580815
 : int64 2
 : string
 | tenant
@@ -2437,7 +3236,7 @@
 | dump
 : string
 | events
-: int64 1349579846
+: int64 1621580815
 : int64 3
 : string
 | payload
@@ -2464,7 +3263,7 @@
 | dump
 : string
 | parents
-: int64 1365579903
+: int64 1637580872
 : int64 1
 : string
 | id
@@ -2490,7 +3289,7 @@
 | dump
 : string
 | parents
-: int64 1365579903
+: int64 1637580872
 : int64 2
 : string
 | name
@@ -2517,7 +3316,7 @@
 | dump
 : string
 | parents
-: int64 1365579903
+: int64 1637580872
 : int64 3
 : string
 | status
@@ -2533,7 +3332,7 @@
 | SQL_Latin1_General_CP1_CI_AS
 : bool false
 : bool false
-: int64 1413580074
+: int64 1685581043
 : null
 : null
 : bool false
@@ -2544,7 +3343,7 @@
 | dump
 : string
 | parents
-: int64 1365579903
+: int64 1637580872
 : int64 4
 : string
 | created_at
@@ -2559,7 +3358,7 @@
 : null
 : bool false
 : bool false
-: int64 1429580131
+: int64 1701581100
 : null
 : null
 : bool false
@@ -2570,7 +3369,7 @@
 | dump
 : string
 | parents
-: int64 1365579903
+: int64 1637580872
 : int64 5
 : string
 | balance
@@ -2585,7 +3384,7 @@
 : null
 : bool false
 : bool false
-: int64 1445580188
+: int64 1717581157
 : null
 : null
 : bool false
@@ -2596,7 +3395,7 @@
 | dump
 : string
 | parents
-: int64 1365579903
+: int64 1637580872
 : int64 6
 : string
 | computed
@@ -2623,7 +3422,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 1
 : string
 | id
@@ -2649,7 +3448,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 2
 : string
 | parent_id
@@ -2675,7 +3474,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 3
 : string
 | status
@@ -2702,7 +3501,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 4
 : string
 | note
@@ -2729,7 +3528,7 @@
 | dump
 : string
 | audits
-: int64 1525580473
+: int64 1797581442
 : int64 1
 : string
 | id
@@ -2755,7 +3554,7 @@
 | dump
 : string
 | audits
-: int64 1525580473
+: int64 1797581442
 : int64 2
 : string
 | row_guid
@@ -2770,7 +3569,7 @@
 : null
 : bool false
 : bool false
-: int64 1557580587
+: int64 1829581556
 : null
 : null
 : bool false
@@ -2781,7 +3580,7 @@
 | dump
 : string
 | audits
-: int64 1525580473
+: int64 1797581442
 : int64 3
 : string
 | parent_id
@@ -2807,7 +3606,7 @@
 | dump
 : string
 | audits
-: int64 1525580473
+: int64 1797581442
 : int64 4
 : string
 | child_id
@@ -2833,7 +3632,7 @@
 | dump
 : string
 | v_parents
-: int64 1653580929
+: int64 1925581898
 : int64 1
 : string
 | id
@@ -2859,7 +3658,7 @@
 | dump
 : string
 | v_parents
-: int64 1653580929
+: int64 1925581898
 : int64 2
 : string
 | name
@@ -2898,9 +3697,10 @@
 | 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
 | 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
-| 	        LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
-| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V') AND s.name in (N'dbo',N'dump')
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'dump')
 | 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
 | 	
 < result
@@ -2947,6 +3747,21 @@
 : string
 | dump
 : string
+| contacts
+: string
+| PK_contacts
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
 | parents
 : string
 | PK_parents
@@ -2975,6 +3790,51 @@
 | NONCLUSTERED
 : string
 | unique name
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: string
+| PK__TT_lines__standin6
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: string
+| UQ__TT_lines__standin7
+: string
+| label
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: string
+| UQ__TT_lines__standin7
+: string
+| qty
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: null
 > query
 |
 | 	SELECT 
@@ -2988,7 +3848,7 @@
 < column "index_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1477580302
+: int64 1749581271
 : int64 4
 : string
 | by status
@@ -3011,13 +3871,14 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-| 		AND s.name in (N'dbo',N'dump') AND o.type IN ('U', 'S', 'V')
+| 		AND s.name in (N'dbo',N'dump') AND o.type IN ('U', 'S', 'V', 'TT')
 | 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
 | 	
 < result
@@ -3040,7 +3901,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 3
 : string
 | IX_children_open
@@ -3061,7 +3922,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 3
 : string
 | IX_children_open
@@ -3082,7 +3943,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 4
 : string
 | IX_children_status
@@ -3102,7 +3963,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 4
 : string
 | IX_children_status
@@ -3122,7 +3983,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 5
 : string
 | IX_children_status_note
@@ -3142,7 +4003,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 5
 : string
 | IX_children_status_note
@@ -3162,7 +4023,7 @@
 | dump
 : string
 | children
-: int64 1477580302
+: int64 1749581271
 : int64 6
 : string
 | UX_children_note
@@ -3183,7 +4044,7 @@
 | dump
 : string
 | events
-: int64 1349579846
+: int64 1621580815
 : int64 1
 : string
 | IX_events_id
@@ -3198,6 +4059,26 @@
 : int64 1
 : bool false
 : bool false
+< row
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+: int64 1461580245
+: int64 2
+: string
+| IX_lines_phone
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| phone
+: int64 1
+: bool false
+: bool true
 > query
 |
 | 	SELECT 
@@ -3379,6 +4260,17 @@
 : string
 | dump
 : string
+| contacts
+: string
+| PK_contacts
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
 | events
 : string
 | IX_events_id
@@ -3415,12 +4307,145 @@
 | 		CAST(p.[value] AS nvarchar(4000)) AS comment
 | 	FROM sys.extended_properties p
 | 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 1733581214
+: string
+| no debt
+> query
+|
+| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 	FROM sys.objects o
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	WHERE s.name in (N'dbo',N'dump') AND o.type IN ('U', 'TT')
+| 	
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 1461580245
+: string
+| dump
+: string
+| TT_lines_571DF1D5
+< row
+: int64 1589580701
+: string
+| dump
+: string
+| contacts
+< row
+: int64 1621580815
+: string
+| dump
+: string
+| events
+< row
+: int64 1637580872
+: string
+| dump
+: string
+| parents
+< row
+: int64 1749581271
+: string
+| dump
+: string
+| children
+< row
+: int64 1797581442
+: string
+| dump
+: string
+| audits
+> query
+|
+| 	SELECT
+| 		ch.parent_object_id,
+| 		ch.name,
+| 		ch.object_id,
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
+| 	FROM sys.check_constraints ch
+| 	ORDER BY ch.parent_object_id, ch.name
+< result
+< column "parent_object_id" "INT"
+< column "name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< row
+: int64 1461580245
+: string
+| CK__TT_lines_57__qty__standin8
+: int64 1525580473
+: string
+| ([qty]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 1637580872
+: string
+| CK_parents_balance
+: int64 1733581214
+: string
+| ([balance]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 1797581442
+: string
+| CK_audits_child
+: int64 1893581784
+: string
+| ([child_id]>(0))
+: bool true
+: bool true
+: bool false
+< row
+: int64 1797581442
+: string
+| CK_audits_nfr
+: int64 1845581613
+: string
+| ([id]>(0))
+: bool false
+: bool true
+: bool true
+< row
+: int64 1797581442
+: string
+| CK_audits_parent
+: int64 1909581841
+: string
+| ([parent_id]>(0))
+: bool false
+: bool true
+: bool false
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
 | 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1509580416
+: int64 1781581385
 : string
 | owned by a parent
 > query
@@ -3467,7 +4492,7 @@
 | dump
 : string
 | children
-: int64 1509580416
+: int64 1781581385
 : string
 | FK_children_parents
 : string
@@ -3488,7 +4513,7 @@
 | dump
 : string
 | audits
-: int64 1589580701
+: int64 1861581670
 : string
 | FK_audits_children
 : string
@@ -3509,7 +4534,7 @@
 | dump
 : string
 | audits
-: int64 1605580758
+: int64 1877581727
 : string
 | FK_audits_parents
 : string
@@ -3525,116 +4550,6 @@
 | parent_id
 : string
 | id
-> query
-|
-| 	SELECT 
-| 		p.major_id AS object_id,
-| 		CAST(p.[value] AS nvarchar(4000)) AS comment
-| 	FROM sys.extended_properties p
-| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
-| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
-< result
-< column "object_id" "INT"
-< column "comment" "NVARCHAR"
-< row
-: int64 1461580245
-: string
-| no debt
-> query
-|
-| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
-| 	FROM sys.objects o
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 	WHERE s.name in (N'dbo',N'dump') AND o.type IN ('U')
-| 	
-< result
-< column "object_id" "INT"
-< column "schema_name" "NVARCHAR"
-< column "table_name" "NVARCHAR"
-< row
-: int64 1349579846
-: string
-| dump
-: string
-| events
-< row
-: int64 1365579903
-: string
-| dump
-: string
-| parents
-< row
-: int64 1477580302
-: string
-| dump
-: string
-| children
-< row
-: int64 1525580473
-: string
-| dump
-: string
-| audits
-> query
-|
-| 	SELECT
-| 		ch.parent_object_id,
-| 		ch.name,
-| 		ch.object_id,
-| 		ch.definition,
-| 		ch.is_disabled,
-| 		ch.is_not_trusted,
-| 		ch.is_not_for_replication
-| 	FROM sys.check_constraints ch
-| 	ORDER BY ch.parent_object_id, ch.name
-< result
-< column "parent_object_id" "INT"
-< column "name" "NVARCHAR"
-< column "object_id" "INT"
-< column "definition" "NVARCHAR"
-< column "is_disabled" "BIT"
-< column "is_not_trusted" "BIT"
-< column "is_not_for_replication" "BIT"
-< row
-: int64 1365579903
-: string
-| CK_parents_balance
-: int64 1461580245
-: string
-| ([balance]>=(0))
-: bool false
-: bool false
-: bool false
-< row
-: int64 1525580473
-: string
-| CK_audits_child
-: int64 1621580815
-: string
-| ([child_id]>(0))
-: bool true
-: bool true
-: bool false
-< row
-: int64 1525580473
-: string
-| CK_audits_nfr
-: int64 1573580644
-: string
-| ([id]>(0))
-: bool false
-: bool true
-: bool true
-< row
-: int64 1525580473
-: string
-| CK_audits_parent
-: int64 1637580872
-: string
-| ([parent_id]>(0))
-: bool false
-: bool true
-: bool false
 > query
 |
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -3658,25 +4573,31 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1349579846
+: int64 1589580701
+: string
+| dump
+: string
+| contacts
+< row
+: int64 1621580815
 : string
 | dump
 : string
 | events
 < row
-: int64 1365579903
+: int64 1637580872
 : string
 | dump
 : string
 | parents
 < row
-: int64 1477580302
+: int64 1749581271
 : string
 | dump
 : string
 | children
 < row
-: int64 1525580473
+: int64 1797581442
 : string
 | dump
 : string
@@ -3690,43 +4611,43 @@
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
 < row
-: int64 1333579789
+: int64 1557580587
 : string
 | sequence note
 < row
-: int64 1365579903
+: int64 1637580872
 : string
 | parent rows
 < row
-: int64 1381579960
+: int64 1653580929
 : string
 | parent key
 < row
-: int64 1397580017
+: int64 1669580986
 : string
 | unique name
 < row
-: int64 1461580245
+: int64 1733581214
 : string
 | no debt
 < row
-: int64 1509580416
+: int64 1781581385
 : string
 | owned by a parent
 < row
-: int64 1653580929
+: int64 1925581898
 : string
 | view note
 < row
-: int64 1669580986
+: int64 1941581955
 : string
 | insert hook
 < row
-: int64 1701581100
+: int64 1973582069
 : string
 | function note
 < row
-: int64 1717581157
+: int64 2005582183
 : string
 | procedure note
 > query
@@ -3741,16 +4662,19 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1349579846
+: int64 1589580701
 : int64 0
 < row
-: int64 1365579903
+: int64 1621580815
 : int64 0
 < row
-: int64 1477580302
+: int64 1637580872
 : int64 0
 < row
-: int64 1525580473
+: int64 1749581271
+: int64 0
+< row
+: int64 1797581442
 : int64 0
 > query
 |
@@ -3786,29 +4710,102 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1525580473
+: int64 1797581442
 : string
 | dump
 : string
 | audits
 < row
-: int64 1477580302
+: int64 1749581271
 : string
 | dump
 : string
 | children
 < row
-: int64 1349579846
+: int64 1589580701
+: string
+| dump
+: string
+| contacts
+< row
+: int64 1621580815
 : string
 | dump
 : string
 | events
 < row
-: int64 1365579903
+: int64 1637580872
 : string
 | dump
 : string
 | parents
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		t.name,
+| 		t.is_table_type,
+| 		TYPE_NAME(t.system_type_id),
+| 		t.max_length,
+| 		t.precision,
+| 		t.scale,
+| 		t.is_nullable,
+| 		OBJECT_NAME(tt.type_table_object_id)
+| 	FROM sys.types t
+| 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'dump')
+| 	ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_table_type" "BIT"
+< column "" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_nullable" "BIT"
+< column "" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| lines
+: bool true
+: string
+| table type
+: int64 -1
+: int64 0
+: int64 0
+: bool false
+: string
+| TT_lines_571DF1D5
+< row
+: string
+| dump
+: string
+| phone
+: bool false
+: string
+| varchar
+: int64 20
+: int64 0
+: int64 0
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| ticket
+: bool false
+: string
+| int
+: int64 4
+: int64 10
+: int64 0
+: bool true
+: null
 > query
 |
 | 	SELECT 
@@ -3821,7 +4818,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1653580929
+: int64 1925581898
 : string
 | view note
 > query
@@ -3844,7 +4841,7 @@
 | dump
 : string
 | v_parents
-: int64 1653580929
+: int64 1925581898
 : string
 | CREATE VIEW [dump].[v_parents] AS
 | 	SELECT [id], [name] FROM [dump].[parents];
@@ -3853,7 +4850,7 @@
 | 	SELECT
 | 		s.name,
 | 		seq.name,
-| 		tp.name,
+| 		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
 | 		seq.precision,
 | 		seq.scale,
 | 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
@@ -3877,7 +4874,7 @@
 < result
 < column "name" "NVARCHAR"
 < column "name" "NVARCHAR"
-< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
 < column "precision" "TINYINT"
 < column "scale" "TINYINT"
 < column "start_value" "NVARCHAR"
@@ -3929,6 +4926,26 @@
 | 20
 : string
 | sequence note
+< row
+: string
+| dump
+: string
+| ticket_s
+: string
+| [dump].[ticket]
+: int64 10
+: int64 0
+: string
+| 1
+: string
+| 1
+: string
+| -2147483648
+: string
+| 2147483647
+: bool false
+: null
+: null
 > query
 |
 | 	SELECT
@@ -4003,6 +5020,15 @@
 : string
 | dump
 : string
+| sp_lines
+: string
+| CREATE PROCEDURE [dump].[sp_lines] @phone [dump].[phone], @lines [dump].[lines] READONLY AS
+| SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
+: null
+< row
+: string
+| dump
+: string
 | sp_parents
 : string
 | CREATE PROCEDURE [dump].[sp_parents] AS
@@ -4023,7 +5049,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1669580986
+: int64 1941581955
 : string
 | insert hook
 > query
@@ -4065,7 +5091,7 @@
 < column "objectType" "CHAR"
 < column "is_disabled" "BIT"
 < row
-: int64 1669580986
+: int64 1941581955
 : string
 | trg_parents
 : string
@@ -4085,7 +5111,7 @@
 | U 
 : bool false
 < row
-: int64 1685581043
+: int64 1957582012
 : string
 | trg_parents_off
 : string

@@ -2393,7 +2393,7 @@ func TestAliasTypedColumnHasNoCollate(t *testing.T) {
 	}}})
 	def, err := to.Definition(DefinitionOptions{})
 	require.NoError(t, err)
-	require.Contains(t, def, "    [z] [s].[zip]\n")
+	require.Contains(t, def, "    [z] [s].[zip] NULL\n")
 	require.NotContains(t, def, "COLLATE")
 	empty := loadMetadata(t, &metadata.DatabaseSchemaMetadata{})
 	sql := GenerateMigration(empty, to, Diff(empty, to)).SQL()

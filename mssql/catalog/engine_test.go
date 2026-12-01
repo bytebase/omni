@@ -144,3 +144,14 @@ func TestMSSQLEngineMetadataMigrationSkipSchemas(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, migration)
 }
+
+func TestMSSQLEngineMetadataMigrationRefusesCaseOnlyTableTypeMembers(t *testing.T) {
+	snapshot := func(column string) *omnianalysis.Database {
+		return mssqlSnapshot(true, &metadata.SchemaMetadata{Name: "dbo", UserDefinedTypes: []*metadata.UserDefinedTypeMetadata{{
+			Name:    "Lines",
+			Columns: []*metadata.ColumnMetadata{{Name: column, Type: "int"}},
+		}}})
+	}
+	_, err := Engine.MetadataMigration(context.Background(), omnianalysis.MetadataMigrationRequest{From: snapshot("id"), To: snapshot("ID")})
+	require.ErrorContains(t, err, "case-only rename")
+}

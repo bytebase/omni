@@ -213,7 +213,11 @@ func isValidSequenceType(dt *ast.DataType) bool {
 	if dt == nil {
 		return true
 	}
-	base := strings.Join(strings.Fields(strings.ToLower(dt.Name)), "")
+	return isSequenceTypeName(dt.Name)
+}
+
+func isSequenceTypeName(name string) bool {
+	base := strings.Join(strings.Fields(strings.ToLower(name)), "")
 	base = strings.TrimPrefix(strings.TrimSuffix(base, "]"), "[")
 	switch base {
 	case "tinyint", "smallint", "int", "integer", "bigint", "decimal", "dec", "numeric":
@@ -1036,7 +1040,10 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 			if !ok {
 				continue
 			}
-			if col.Computed == nil && !isValidDataType(col.DataType, false) {
+			if err := c.tableTypeColumnError(col); err != nil {
+				return err
+			}
+			if col.Computed == nil && !c.validDataType(col.DataType, false) {
 				typeName := ""
 				if col.DataType != nil {
 					typeName = col.DataType.Name
@@ -1984,7 +1991,7 @@ func (c *Catalog) execCreateOrAlterProcedure(n *ast.CreateProcedureStmt, source 
 			if !ok {
 				continue
 			}
-			if !isValidDataType(p.DataType, true) {
+			if !c.validDataType(p.DataType, true) {
 				typeName := ""
 				if p.DataType != nil {
 					typeName = p.DataType.Name
@@ -2076,7 +2083,7 @@ func (c *Catalog) execCreateOrAlterFunction(n *ast.CreateFunctionStmt, source st
 			if !ok {
 				continue
 			}
-			if !isValidDataType(p.DataType, false) {
+			if !c.validDataType(p.DataType, false) {
 				typeName := ""
 				if p.DataType != nil {
 					typeName = p.DataType.Name
@@ -2085,7 +2092,7 @@ func (c *Catalog) execCreateOrAlterFunction(n *ast.CreateFunctionStmt, source st
 			}
 		}
 	}
-	if !c.lenientMetadataLoad && n.ReturnType != nil && !isValidDataType(n.ReturnType, false) {
+	if !c.lenientMetadataLoad && n.ReturnType != nil && !c.validDataType(n.ReturnType, false) {
 		return mssqlErr(ErrUnknownColumnType, "Column, parameter, or variable #0: Cannot find data type %s.", n.ReturnType.Name)
 	}
 	if n.ReturnsTable != nil && selectStarWithoutFrom(n.Body) {
@@ -2388,7 +2395,13 @@ func (c *Catalog) moduleSchemaExists(schema *metadata.SchemaMetadata, schemaName
 
 func (c *Catalog) execCreateSequence(n *ast.CreateSequenceStmt, source string) error {
 	if !c.lenientMetadataLoad && n.DataType != nil && !isValidSequenceType(n.DataType) {
-		return mssqlErr(ErrUnknownType, "Type '%s' is not a defined system type.", n.DataType.Name)
+		userType := c.resolveUserDefinedType(n.DataType)
+		if userType == nil {
+			return mssqlErr(ErrUnknownType, "Type '%s' is not a defined system type.", n.DataType.Name)
+		}
+		if isTableType(userType) || !isSequenceTypeName(strings.SplitN(userType.BaseType, "(", 2)[0]) {
+			return mssqlErr(ErrSequenceDataType, "The sequence object '%s' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, or any user-defined data type that is based on one of the above integer data types.", typeDisplayName(n.Name))
+		}
 	}
 	schemaName, sequenceName := tableRefSchemaObject(n.Name, c.defaultSchema)
 	if isZeroNumericExpr(n.Increment) {
@@ -2402,7 +2415,7 @@ func (c *Catalog) execCreateSequence(n *ast.CreateSequenceStmt, source string) e
 	schema := c.getOrCreateSchema(schemaName)
 	sequence := &metadata.SequenceMetadata{Name: sequenceName}
 	if n.DataType != nil {
-		sequence.DataType = nodeText(n.DataType, source)
+		sequence.DataType = c.columnTypeText(n.DataType, source)
 	}
 	if n.Start != nil {
 		sequence.Start = strings.TrimSpace(nodeText(n.Start, source))
@@ -2425,7 +2438,7 @@ func (c *Catalog) execCreateSequence(n *ast.CreateSequenceStmt, source string) e
 		sequence.CacheSize = strings.TrimSpace(nodeText(n.Cache, source))
 	}
 	if !c.lenientMetadataLoad {
-		if err := validateSequenceBounds(sequence, sequenceName, true, ""); err != nil {
+		if err := validateSequenceBounds(sequence, sequenceName, true, "", c.sequenceBoundsType(sequence.DataType)); err != nil {
 			return err
 		}
 	}
@@ -2469,7 +2482,7 @@ func (c *Catalog) execAlterSequence(n *ast.AlterSequenceStmt, source string) err
 		Comment:     seq.Comment,
 	}
 	if strings.TrimSpace(staged.Start) == "" && (n.Increment != nil || n.NoMinVal || n.MinValue != nil || n.NoMaxVal || n.MaxValue != nil) {
-		staged.Start = normalizeSequenceMetadata(staged).start
+		staged.Start = normalizeSequenceMetadata(staged, c.sequenceBoundsType(staged.DataType)).start
 	}
 	if n.Increment != nil {
 		staged.Increment = strings.TrimSpace(nodeText(n.Increment, source))
@@ -2498,7 +2511,7 @@ func (c *Catalog) execAlterSequence(n *ast.AlterSequenceStmt, source string) err
 	if n.RestartWith != nil {
 		restartWith = strings.TrimSpace(nodeText(n.RestartWith, source))
 	}
-	if err := validateSequenceBounds(staged, sequenceName, false, restartWith); err != nil {
+	if err := validateSequenceBounds(staged, sequenceName, false, restartWith, c.sequenceBoundsType(staged.DataType)); err != nil {
 		return err
 	}
 	seq.Start = staged.Start
@@ -2520,14 +2533,17 @@ func parseSequenceBigInt(raw string) (*big.Int, bool) {
 	return v, ok
 }
 
-func validateSequenceBounds(seq *metadata.SequenceMetadata, seqName string, checkStart bool, restartWith string) error {
-	norm := normalizeSequenceMetadata(seq)
+func validateSequenceBounds(seq *metadata.SequenceMetadata, seqName string, checkStart bool, restartWith, boundsType string) error {
+	norm := normalizeSequenceMetadata(seq, boundsType)
 	if inc, ok := parseSequenceBigInt(norm.increment); ok && inc.Sign() == 0 {
 		return mssqlErr(ErrSequenceZeroIncrement, "The increment value for sequence object '%s' cannot be zero.", seqName)
 	}
 	minVal, hasMin := parseSequenceBigInt(norm.minValue)
 	maxVal, hasMax := parseSequenceBigInt(norm.maxValue)
-	typeMinStr, typeMaxStr := sequenceTypeBounds(norm.dataType)
+	if boundsType == "" {
+		boundsType = norm.dataType
+	}
+	typeMinStr, typeMaxStr := sequenceTypeBounds(boundsType)
 	if typeMin, ok := parseSequenceBigInt(typeMinStr); ok && hasMin && minVal.Cmp(typeMin) < 0 {
 		return mssqlErr(ErrSequenceInvalidBounds, "The minimum value for sequence object '%s' is out of range for its data type.", seqName)
 	}
@@ -2792,7 +2808,10 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if action.Column.Indexes != nil && len(action.Column.Indexes.Items) > 0 {
 			return mssqlErr(ErrAlterTableIndexDiskTable, "The operation 'ALTER TABLE ADD INDEX' is supported only with memory optimized tables.")
 		}
-		if !c.lenientMetadataLoad && action.Column.Computed == nil && !isValidDataType(action.Column.DataType, false) {
+		if err := c.tableTypeColumnError(action.Column); err != nil && !c.lenientMetadataLoad {
+			return err
+		}
+		if !c.lenientMetadataLoad && action.Column.Computed == nil && !c.validDataType(action.Column.DataType, false) {
 			typeName := ""
 			if action.Column.DataType != nil {
 				typeName = action.Column.DataType.Name
@@ -2903,14 +2922,18 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if isPeriodColumn(table, col.Name) {
 			return mssqlErr(ErrDropPeriodColumn, "Cannot alter column '%s' because it is used in the SYSTEM_TIME period definition.", col.Name)
 		}
-		if !c.lenientMetadataLoad && !isValidDataType(action.DataType, false) {
+		if userType := c.resolveUserDefinedType(action.DataType); !c.lenientMetadataLoad && userType != nil && isTableType(userType) {
+			oldType, _, _ := strings.Cut(col.Type, "(")
+			return mssqlErr(ErrOperandTypeClash, "Operand type clash: %s is incompatible with %s", strings.TrimSpace(oldType), userType.Name)
+		}
+		if !c.lenientMetadataLoad && !c.validDataType(action.DataType, false) {
 			typeName := ""
 			if action.DataType != nil {
 				typeName = action.DataType.Name
 			}
 			return mssqlErr(ErrUnknownColumnType, "Column, parameter, or variable #1: Cannot find data type %s.", typeName)
 		}
-		newNullable := true
+		newNullable := c.aliasTypeNullable(action.DataType)
 		if action.Column != nil && action.Column.Nullable != nil {
 			newNullable = !action.Column.Nullable.NotNull
 		} else if col.IsIdentity {
@@ -2921,7 +2944,7 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 				return mssqlErr(ErrIdentityColumnType, "Identity column '%s' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.", col.Name)
 			}
 		}
-		newType := nodeText(action.DataType, source)
+		newType := c.columnTypeText(action.DataType, source)
 		collationChanged := action.Collation != "" && !strings.EqualFold(action.Collation, col.Collation)
 		if !c.lenientMetadataLoad && (!typesEqual(col.Type, newType) || collationChanged) {
 			if dep, blocked := alterColumnTypeDependency(c, schemaName, table, col, newType, collationChanged); blocked {
@@ -4218,6 +4241,8 @@ func (c *Catalog) execDrop(n *ast.DropStmt) error {
 		return nil
 	case ast.DropSchema:
 		return c.execDropSchema(n)
+	case ast.DropType:
+		return c.execDropType(n)
 	case ast.DropPartitionFunction:
 		if n.Names != nil {
 			for _, item := range n.Names.Items {
@@ -4280,7 +4305,8 @@ func (c *Catalog) execDropSchema(n *ast.DropStmt) error {
 			return mssqlErr(ErrSecurableNotFound, "Cannot drop the schema '%s', because it does not exist or you do not have permission.", name)
 		}
 		if len(schema.Tables) > 0 || len(schema.Views) > 0 || len(schema.Procedures) > 0 ||
-			len(schema.Functions) > 0 || len(schema.Sequences) > 0 || len(schema.Synonyms) > 0 {
+			len(schema.Functions) > 0 || len(schema.Sequences) > 0 || len(schema.Synonyms) > 0 ||
+			len(schema.UserDefinedTypes) > 0 {
 			return mssqlErr(ErrDropSchemaNotEmpty, "Cannot drop schema '%s' because it is being referenced by an object.", name)
 		}
 		c.removeSchema(schema)

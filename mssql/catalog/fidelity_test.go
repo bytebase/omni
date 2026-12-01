@@ -295,6 +295,41 @@ EXEC sp_addextendedproperty 'MS_Description', N'view trigger', 'SCHEMA', 'fid_cm
 GO
 `,
 		},
+		{
+			name: "user-defined-types",
+			sql: `CREATE SCHEMA [fid_udt];
+GO
+CREATE TYPE [fid_udt].[phone] FROM VARCHAR(20) NOT NULL;
+GO
+CREATE TYPE [fid_udt].[amount] FROM DECIMAL(10, 2) NULL;
+GO
+CREATE TYPE [fid_udt].[note] FROM NVARCHAR(MAX);
+GO
+CREATE TYPE [fid_udt].[lines] AS TABLE (
+    [id] INT NOT NULL PRIMARY KEY,
+    [phone] [fid_udt].[phone],
+    [qty] DECIMAL(10, 2) DEFAULT (0) CHECK ([qty] >= 0),
+    [label] NVARCHAR(50) COLLATE Latin1_General_BIN NULL,
+    [seq] INT IDENTITY(1, 1),
+    [twice] AS ([id] * 2),
+    UNIQUE ([label], [qty]),
+    CHECK ([id] > 0),
+    INDEX [IX_lines_phone] NONCLUSTERED ([phone] DESC),
+    INDEX [UX_lines_seq] UNIQUE ([seq])
+);
+GO
+CREATE TABLE [fid_udt].[contacts] (
+    [id] INT NOT NULL CONSTRAINT [PK_contacts] PRIMARY KEY,
+    [phone] [fid_udt].[phone],
+    [fax] [fid_udt].[phone] NULL,
+    [credit] [fid_udt].[amount],
+    [note] fid_udt.note
+);
+GO
+CREATE PROCEDURE [fid_udt].[p_lines] @phone [fid_udt].[phone], @lines [fid_udt].[lines] READONLY AS SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
+GO
+`,
+		},
 	}
 }
 
@@ -496,6 +531,16 @@ func dropScript(snapshot *metadata.DatabaseSchemaMetadata) string {
 			lines = append(lines, fmt.Sprintf("DROP TABLE IF EXISTS [%s].[%s];", schema.Name, table.Name))
 		}
 	}
+	// Table types go first, as their columns may be of an alias type.
+	for _, tableTypes := range []bool{true, false} {
+		for _, schema := range schemas {
+			for _, userType := range schema.UserDefinedTypes {
+				if (len(userType.Columns) > 0) == tableTypes {
+					lines = append(lines, fmt.Sprintf("DROP TYPE IF EXISTS [%s].[%s];", schema.Name, userType.Name))
+				}
+			}
+		}
+	}
 	for _, schema := range schemas {
 		if !strings.EqualFold(schema.Name, "dbo") {
 			lines = append(lines, fmt.Sprintf("DROP SCHEMA IF EXISTS [%s];", schema.Name))
@@ -617,6 +662,54 @@ func columnChangeFidelity(t *testing.T, sourceSQL, targetSQL string) *metadata.D
 	again := catalog.GenerateMigration(after, to, catalog.Diff(after, to))
 	require.True(t, again.IsEmpty(), "after %q the server still differs: %s", plan.SQL(), again.SQL())
 	return restored
+}
+
+// TestUserDefinedTypeMigrationFidelity changes, drops and adds types. SQL
+// Server alters no type, so a changed one is dropped and created again: its
+// columns move to its base type and back, and a table type over it and the
+// procedures and functions that take either are rebuilt around it.
+func TestUserDefinedTypeMigrationFidelity(t *testing.T) {
+	const tail = `CREATE TYPE [fid_types].[rows] AS TABLE ([id] INT PRIMARY KEY, [phone] [fid_types].[phone]);
+GO
+CREATE TABLE [fid_types].[k] ([phone] [fid_types].[phone] CONSTRAINT [PK_k] PRIMARY KEY);
+GO
+CREATE PROCEDURE [fid_types].[p] @phone [fid_types].[phone], @rows [fid_types].[rows] READONLY AS SELECT @phone AS [phone], COUNT(*) AS [n] FROM @rows
+GO
+CREATE FUNCTION [fid_types].[f] (@phone [fid_types].[phone]) RETURNS INT AS BEGIN RETURN LEN(@phone) END
+GO
+CREATE PROCEDURE [fid_types].[p_body] AS BEGIN DECLARE @phone [fid_types].[phone] = 'x'; SELECT @phone AS [phone]; END
+GO
+`
+	columnChangeFidelity(t, `CREATE SCHEMA [fid_types];
+GO
+CREATE TYPE [fid_types].[phone] FROM VARCHAR(20) NOT NULL;
+GO
+CREATE TYPE [fid_types].[code] FROM CHAR(3) NULL;
+GO
+CREATE TABLE [fid_types].[t] (
+    [id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY,
+    [phone] [fid_types].[phone],
+    [fax] [fid_types].[phone] NULL CONSTRAINT [DF_t_fax] DEFAULT ('none'),
+    [code] [fid_types].[code],
+    INDEX [IX_t_phone] ([phone])
+);
+GO
+`+tail, `CREATE SCHEMA [fid_types];
+GO
+CREATE TYPE [fid_types].[phone] FROM VARCHAR(40) NOT NULL;
+GO
+CREATE TYPE [fid_types].[amount] FROM DECIMAL(10, 2) NULL;
+GO
+CREATE TABLE [fid_types].[t] (
+    [id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY,
+    [phone] [fid_types].[phone],
+    [fax] [fid_types].[phone] NULL CONSTRAINT [DF_t_fax] DEFAULT ('none'),
+    [code] CHAR(3) NULL,
+    [credit] [fid_types].[amount],
+    INDEX [IX_t_phone] ([phone])
+);
+GO
+`+tail)
 }
 
 // TestModuleMigrationFidelity migrates to new modules, procedure comments, an

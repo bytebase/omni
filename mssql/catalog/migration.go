@@ -49,6 +49,11 @@ func (p *MigrationPlan) IsEmpty() bool { return p.SQL() == "" }
 // GenerateMigration produces the script that transforms from into to, using the
 // precomputed diff. It is Bytebase's schema/mssql generator ported verbatim.
 func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
+	diff, types := planUserDefinedTypes(from, to, diff)
+	if blocking := types.blocking; blocking != "" {
+		text := "-- UNSUPPORTED: " + blocking + "\n"
+		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
+	}
 	if view := blockingSchemaBoundView(from, to, diff); view != "" {
 		text := fmt.Sprintf("-- UNSUPPORTED: column change under schema-bound view %s; drop and recreate the view manually.\n", view)
 		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
@@ -143,6 +148,9 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 				fmt.Fprintf(&buf, "DROP TRIGGER %s.%s;\nGO\n", quote(tableDiff.SchemaName), quote(triggerDiff.OldTrigger.Name))
 			}
 		}
+	}
+	for _, alter := range types.earlyAlters {
+		buf.WriteString(alter)
 	}
 
 	droppedDefaults := make(map[string]bool)
@@ -331,6 +339,12 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			fmt.Fprintf(&buf, "DROP SYNONYM %s.%s;\nGO\n", quote(synonymDiff.SchemaName), quote(synonymDiff.SynonymName))
 		}
 	}
+	if len(types.drops) > 0 && buf.Len() > 0 && !strings.HasSuffix(buf.String(), "GO\n") {
+		buf.WriteString("GO\n")
+	}
+	for _, typeDiff := range types.drops {
+		fmt.Fprintf(&buf, "DROP TYPE %s.%s;\nGO\n", quote(typeDiff.SchemaName), quote(typeDiff.TypeName))
+	}
 	for _, schemaDiff := range diff.Schemas {
 		if schemaDiff.Action != DiffDrop || strings.ToLower(schemaDiff.SchemaName) == defaultSchema {
 			continue
@@ -347,7 +361,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		buf.WriteString("GO\n")
 	}
 	dropPhaseHasContent := buf.Len() > 0
-	createPhaseWillHaveContent := len(schemasToCreate) > 0 ||
+	createPhaseWillHaveContent := len(schemasToCreate) > 0 || len(types.creates) > 0 ||
 		hasCreateOrAlterTables(diff) || hasViewsToCreate ||
 		hasFunctionsToCreate || hasCreateProcedures(diff)
 	if dropPhaseHasContent && createPhaseWillHaveContent {
@@ -356,6 +370,9 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 
 	for _, schemaName := range schemasToCreate {
 		fmt.Fprintf(&buf, "CREATE SCHEMA %s;\nGO\n", quote(schemaName))
+	}
+	for _, typeDiff := range types.creates {
+		fmt.Fprintf(&buf, "%s;\nGO\n", createTypeSQL(typeDiff.SchemaName, typeDiff.NewType))
 	}
 	for _, schemaDiff := range diff.Schemas {
 		if schemaDiff.Action == DiffDrop {

@@ -170,6 +170,20 @@
 > exec
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'kept while disabled', @level0type = N'SCHEMA', @level0name = N'app', @level1type = N'TABLE', @level1name = N'orders', @level2type = N'TRIGGER', @level2name = N'trg_orders_off';
 < ok 2 -
+> exec
+| CREATE TYPE app.phone FROM VARCHAR(20) NOT NULL;
+< ok 0 -
+> exec
+| CREATE TYPE app.line_items AS TABLE (
+| 	id INT NOT NULL PRIMARY KEY NONCLUSTERED,
+| 	phone app.phone,
+| 	qty DECIMAL(10, 2) DEFAULT (0) CHECK (qty >= 0),
+| 	INDEX ix_line_items_phone (phone)
+| );
+< ok 0 -
+> exec
+| CREATE TABLE app.contacts (id INT NOT NULL PRIMARY KEY, phone app.phone, fax app.phone NULL);
+< ok 0 -
 > begin
 < ok
 > query
@@ -247,6 +261,12 @@
 | (sysutcdatetime())
 : string
 | df_accounts_created
+< row
+: int64 1445580188
+: string
+| ((0))
+: string
+| DF__TT_line_ite__qty__standin1
 > query
 |
 | 	SELECT
@@ -275,7 +295,8 @@
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
 | 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
-| 		LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
 | 	WHERE s.name in (N'app',N'dbo')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
@@ -1194,6 +1215,165 @@
 : bool false
 : bool false
 : bool false
+< row
+: string
+| app
+: string
+| TT_line_items_5441852A
+: int64 1413580074
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| TT_line_items_5441852A
+: int64 1413580074
+: int64 2
+: string
+| phone
+: string
+| [app].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| TT_line_items_5441852A
+: int64 1413580074
+: int64 3
+: string
+| qty
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool true
+: bool false
+: int64 1445580188
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| contacts
+: int64 1477580302
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| contacts
+: int64 1477580302
+: int64 2
+: string
+| phone
+: string
+| [app].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| contacts
+: int64 1477580302
+: int64 3
+: string
+| fax
+: string
+| [app].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -1211,9 +1391,10 @@
 | 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
 | 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
-| 	        LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
-| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V') AND s.name in (N'app',N'dbo')
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'app',N'dbo')
 | 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
 | 	
 < result
@@ -1232,7 +1413,7 @@
 : string
 | accounts
 : string
-| PK__accounts__standin1
+| PK__accounts__standin2
 : string
 | id
 : bool false
@@ -1260,6 +1441,21 @@
 : string
 | app
 : string
+| contacts
+: string
+| PK__contacts__standin3
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| app
+: string
 | metrics
 : string
 | pk_metrics
@@ -1277,7 +1473,7 @@
 : string
 | orders
 : string
-| PK__orders__standin2
+| PK__orders__standin4
 : string
 | id
 : bool false
@@ -1300,6 +1496,21 @@
 : bool false
 : string
 | CLUSTERED
+: null
+< row
+: string
+| app
+: string
+| TT_line_items_5441852A
+: string
+| PK__TT_line___standin5
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| NONCLUSTERED
 : null
 > query
 |
@@ -1332,13 +1543,14 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-| 		AND s.name in (N'app',N'dbo') AND o.type IN ('U', 'S', 'V')
+| 		AND s.name in (N'app',N'dbo') AND o.type IN ('U', 'S', 'V', 'TT')
 | 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
 | 	
 < result
@@ -1518,6 +1730,26 @@
 : int64 2
 : bool false
 : bool false
+< row
+: string
+| app
+: string
+| TT_line_items_5441852A
+: int64 1413580074
+: int64 2
+: string
+| ix_line_items_phone
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| phone
+: int64 1
+: bool false
+: bool false
 > query
 |
 | 	SELECT 
@@ -1624,7 +1856,7 @@
 : string
 | accounts
 : string
-| PK__accounts__standin1
+| PK__accounts__standin2
 : string
 | NONE
 : string
@@ -1647,6 +1879,17 @@
 | accounts
 : string
 | idx_accounts_status
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| app
+: string
+| contacts
+: string
+| PK__contacts__standin3
 : string
 | NONE
 : string
@@ -1701,7 +1944,7 @@
 : string
 | orders
 : string
-| PK__orders__standin2
+| PK__orders__standin4
 : string
 | NONE
 : string
@@ -1739,6 +1982,147 @@
 | PAGE
 : string
 | PAGE
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 997578592
+: string
+| balance never negative
+> query
+|
+| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 	FROM sys.objects o
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	WHERE s.name in (N'app',N'dbo') AND o.type IN ('U', 'TT')
+| 	
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 901578250
+: string
+| app
+: string
+| accounts
+< row
+: int64 1029578706
+: string
+| app
+: string
+| orders
+< row
+: int64 1109578991
+: string
+| app
+: string
+| metrics
+< row
+: int64 1317579732
+: string
+| app
+: string
+| prices_history
+< row
+: int64 1333579789
+: string
+| app
+: string
+| prices
+< row
+: int64 1365579903
+: string
+| app
+: string
+| events
+< row
+: int64 1381579960
+: string
+| app
+: string
+| event_archive
+< row
+: int64 1413580074
+: string
+| app
+: string
+| TT_line_items_5441852A
+< row
+: int64 1477580302
+: string
+| app
+: string
+| contacts
+> query
+|
+| 	SELECT
+| 		ch.parent_object_id,
+| 		ch.name,
+| 		ch.object_id,
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
+| 	FROM sys.check_constraints ch
+| 	ORDER BY ch.parent_object_id, ch.name
+< result
+< column "parent_object_id" "INT"
+< column "name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< row
+: int64 901578250
+: string
+| chk_accounts_balance
+: int64 997578592
+: string
+| ([balance]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 1029578706
+: string
+| chk_orders_note
+: int64 1093578934
+: string
+| ([note]<>N'')
+: bool false
+: bool true
+: bool true
+< row
+: int64 1029578706
+: string
+| chk_orders_total
+: int64 1077578877
+: string
+| ([total]>=(0))
+: bool false
+: bool true
+: bool false
+< row
+: int64 1413580074
+: string
+| CK__TT_line_ite__qty__standin6
+: int64 1461580245
+: string
+| ([qty]>=(0))
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT 
@@ -1816,124 +2200,6 @@
 | id
 > query
 |
-| 	SELECT 
-| 		p.major_id AS object_id,
-| 		CAST(p.[value] AS nvarchar(4000)) AS comment
-| 	FROM sys.extended_properties p
-| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
-| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
-< result
-< column "object_id" "INT"
-< column "comment" "NVARCHAR"
-< row
-: int64 997578592
-: string
-| balance never negative
-> query
-|
-| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
-| 	FROM sys.objects o
-| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
-| 	WHERE s.name in (N'app',N'dbo') AND o.type IN ('U')
-| 	
-< result
-< column "object_id" "INT"
-< column "schema_name" "NVARCHAR"
-< column "table_name" "NVARCHAR"
-< row
-: int64 901578250
-: string
-| app
-: string
-| accounts
-< row
-: int64 1029578706
-: string
-| app
-: string
-| orders
-< row
-: int64 1109578991
-: string
-| app
-: string
-| metrics
-< row
-: int64 1317579732
-: string
-| app
-: string
-| prices_history
-< row
-: int64 1333579789
-: string
-| app
-: string
-| prices
-< row
-: int64 1365579903
-: string
-| app
-: string
-| events
-< row
-: int64 1381579960
-: string
-| app
-: string
-| event_archive
-> query
-|
-| 	SELECT
-| 		ch.parent_object_id,
-| 		ch.name,
-| 		ch.object_id,
-| 		ch.definition,
-| 		ch.is_disabled,
-| 		ch.is_not_trusted,
-| 		ch.is_not_for_replication
-| 	FROM sys.check_constraints ch
-| 	ORDER BY ch.parent_object_id, ch.name
-< result
-< column "parent_object_id" "INT"
-< column "name" "NVARCHAR"
-< column "object_id" "INT"
-< column "definition" "NVARCHAR"
-< column "is_disabled" "BIT"
-< column "is_not_trusted" "BIT"
-< column "is_not_for_replication" "BIT"
-< row
-: int64 901578250
-: string
-| chk_accounts_balance
-: int64 997578592
-: string
-| ([balance]>=(0))
-: bool false
-: bool false
-: bool false
-< row
-: int64 1029578706
-: string
-| chk_orders_note
-: int64 1093578934
-: string
-| ([note]<>N'')
-: bool false
-: bool true
-: bool true
-< row
-: int64 1029578706
-: string
-| chk_orders_total
-: int64 1077578877
-: string
-| ([total]>=(0))
-: bool false
-: bool true
-: bool false
-> query
-|
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
 | 		FROM sys.all_objects o
 | 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
@@ -1996,6 +2262,12 @@
 | app
 : string
 | event_archive
+< row
+: int64 1477580302
+: string
+| app
+: string
+| contacts
 > query
 |
 | 		SELECT major_id, value
@@ -2056,6 +2328,9 @@
 < row
 : int64 1381579960
 : int64 0
+< row
+: int64 1477580302
+: int64 0
 > query
 |
 | 		SELECT
@@ -2110,6 +2385,12 @@
 : string
 | accounts
 < row
+: int64 1477580302
+: string
+| app
+: string
+| contacts
+< row
 : int64 1381579960
 : string
 | app
@@ -2145,6 +2426,73 @@
 | app
 : string
 | prices_history
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		t.name,
+| 		t.is_table_type,
+| 		TYPE_NAME(t.system_type_id),
+| 		t.max_length,
+| 		t.precision,
+| 		t.scale,
+| 		t.is_nullable,
+| 		OBJECT_NAME(tt.type_table_object_id)
+| 	FROM sys.types t
+| 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'app',N'dbo')
+| 	ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_table_type" "BIT"
+< column "" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_nullable" "BIT"
+< column "" "NVARCHAR"
+< row
+: string
+| app
+: string
+| big_id
+: bool false
+: string
+| bigint
+: int64 8
+: int64 19
+: int64 0
+: bool false
+: null
+< row
+: string
+| app
+: string
+| line_items
+: bool true
+: string
+| table type
+: int64 -1
+: int64 0
+: int64 0
+: bool false
+: string
+| TT_line_items_5441852A
+< row
+: string
+| app
+: string
+| phone
+: bool false
+: string
+| varchar
+: int64 20
+: int64 0
+: int64 0
+: bool false
+: null
 > query
 |
 | 	SELECT 
@@ -2185,7 +2533,7 @@
 | 	SELECT
 | 		s.name,
 | 		seq.name,
-| 		tp.name,
+| 		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
 | 		seq.precision,
 | 		seq.scale,
 | 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
@@ -2209,7 +2557,7 @@
 < result
 < column "name" "NVARCHAR"
 < column "name" "NVARCHAR"
-< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
 < column "precision" "TINYINT"
 < column "scale" "TINYINT"
 < column "start_value" "NVARCHAR"
@@ -2225,7 +2573,7 @@
 : string
 | seq_alias
 : string
-| big_id
+| [app].[big_id]
 : int64 19
 : int64 0
 : string

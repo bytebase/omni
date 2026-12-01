@@ -91,7 +91,7 @@
           ],
           "indexes":  [
             {
-              "name":  "PK__accounts__standin1",
+              "name":  "PK__accounts__standin2",
               "expressions":  [
                 "id"
               ],
@@ -144,6 +144,44 @@
               "name":  "chk_accounts_balance",
               "expression":  "([balance]>=(0))",
               "comment":  "balance never negative"
+            }
+          ]
+        },
+        {
+          "name":  "contacts",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "type":  "int"
+            },
+            {
+              "name":  "phone",
+              "position":  2,
+              "type":  "[app].[phone]",
+              "collation":  "SQL_Latin1_General_CP1_CI_AS"
+            },
+            {
+              "name":  "fax",
+              "position":  3,
+              "nullable":  true,
+              "type":  "[app].[phone]",
+              "collation":  "SQL_Latin1_General_CP1_CI_AS"
+            }
+          ],
+          "indexes":  [
+            {
+              "name":  "PK__contacts__standin3",
+              "expressions":  [
+                "id"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "CLUSTERED",
+              "unique":  true,
+              "primary":  true,
+              "isConstraint":  true
             }
           ]
         },
@@ -258,7 +296,7 @@
           ],
           "indexes":  [
             {
-              "name":  "PK__orders__standin2",
+              "name":  "PK__orders__standin4",
               "expressions":  [
                 "id"
               ],
@@ -469,7 +507,7 @@
       "sequences":  [
         {
           "name":  "seq_alias",
-          "dataType":  "big_id",
+          "dataType":  "[app].[big_id]",
           "start":  "1",
           "minValue":  "-9223372036854775808",
           "maxValue":  "9223372036854775807",
@@ -501,6 +539,68 @@
           "name":  "syn_accounts",
           "targetSchema":  "app",
           "targetName":  "accounts"
+        }
+      ],
+      "userDefinedTypes":  [
+        {
+          "name":  "big_id",
+          "baseType":  "bigint"
+        },
+        {
+          "name":  "line_items",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "type":  "int"
+            },
+            {
+              "name":  "phone",
+              "position":  2,
+              "type":  "[app].[phone]",
+              "collation":  "SQL_Latin1_General_CP1_CI_AS"
+            },
+            {
+              "name":  "qty",
+              "position":  3,
+              "default":  "((0))",
+              "nullable":  true,
+              "type":  "decimal(10, 2)"
+            }
+          ],
+          "indexes":  [
+            {
+              "expressions":  [
+                "id"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "NONCLUSTERED",
+              "unique":  true,
+              "primary":  true,
+              "isConstraint":  true
+            },
+            {
+              "name":  "ix_line_items_phone",
+              "expressions":  [
+                "phone"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "NONCLUSTERED"
+            }
+          ],
+          "checkConstraints":  [
+            {
+              "expression":  "([qty]>=(0))"
+            }
+          ]
+        },
+        {
+          "name":  "phone",
+          "baseType":  "varchar(20)"
         }
       ]
     },
