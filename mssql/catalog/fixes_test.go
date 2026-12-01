@@ -2459,6 +2459,23 @@ CREATE TABLE [dbo].[u] ([id] int NOT NULL, [v] int NOT NULL CONSTRAINT [DF_u_v] 
 	require.Equal(t, 1, strings.Count(def, "SYSTEM_VERSIONING = ON"), def)
 }
 
+func TestMigrationVersionsBeforeTemporalFunction(t *testing.T) {
+	to, err := LoadSQL(`CREATE TABLE [dbo].[t_history] ([id] int NOT NULL, [s] datetime2(7) NOT NULL, [e] datetime2(7) NOT NULL);
+CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));
+GO
+CREATE FUNCTION [dbo].[versions]() RETURNS int WITH SCHEMABINDING AS BEGIN RETURN (SELECT COUNT(*) FROM [dbo].[t] FOR SYSTEM_TIME ALL) END
+GO
+CREATE TABLE [dbo].[u] ([id] int NOT NULL, [v] int NOT NULL CONSTRAINT [DF_u_v] DEFAULT ([dbo].[versions]()));`)
+	require.NoError(t, err)
+	from := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "dbo"}}})
+	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+	versioning := strings.Index(sql, "SET (SYSTEM_VERSIONING = ON")
+	require.NotEqual(t, -1, versioning, sql)
+	require.Less(t, versioning, strings.Index(sql, "CREATE FUNCTION [dbo].[versions]"), sql)
+	require.Equal(t, 1, strings.Count(sql, "SYSTEM_VERSIONING = ON"), sql)
+}
+
 func TestClusteredIndexTakesHeapCompression(t *testing.T) {
 	c, err := LoadSQL(`CREATE TABLE [dbo].[inherits] ([id] INT NOT NULL) WITH (DATA_COMPRESSION = PAGE);
 CREATE TABLE [dbo].[states] ([id] INT NOT NULL) WITH (DATA_COMPRESSION = PAGE);`)

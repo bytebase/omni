@@ -488,7 +488,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	}
 
 	if len(tableFunctions) > 0 && createdFunctionsDependOnCreatedTables(diff, allFunctionCreates, tableFunctions) {
-		createTablesAndFunctionsInOrder(diff, allFunctionCreates, tableFunctions, deferredTableDefaultCols, deferredTableCheckKeys, &buf)
+		createTablesAndFunctionsInOrder(diff, allFunctionCreates, tableFunctions, deferredTableDefaultCols, deferredTableCheckKeys, versioningOn, &buf)
 	} else {
 		for _, funcDiff := range orderedFunctionDiffs(allFunctionCreates) {
 			if tableFunctions[objectID(funcDiff.SchemaName, funcDiff.FunctionName)] {
@@ -631,11 +631,14 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	}
 	// Versioning is back on before a view or function that reads the table
 	// FOR SYSTEM_TIME is created.
-	for _, statement := range versioningOn {
+	for _, versioning := range versioningOn {
+		if versioning.done {
+			continue
+		}
 		if buf.Len() > 0 && !strings.HasSuffix(strings.TrimRight(buf.String(), "\n"), "GO") {
 			buf.WriteString("GO\n")
 		}
-		fmt.Fprintf(&buf, "%s;\nGO\n", statement)
+		fmt.Fprintf(&buf, "%s;\nGO\n", versioning.statement)
 	}
 	if (hasCreateOrAlterTables(diff) || hasTableDrops) && (hasViewsToCreate || hasFunctionsToCreate || hasCreateProcedures(diff)) {
 		buf.WriteString("\nGO\n")
@@ -2981,7 +2984,7 @@ func exprReferencesAnyDeferredFunc(expr, ownerSchema string, creates []*Function
 	return false
 }
 
-func createTablesAndFunctionsInOrder(diff *SchemaDiff, creates []*FunctionDiffEntry, tableFunctions, deferredDefaultCols, deferredChecks map[string]bool, buf *strings.Builder) {
+func createTablesAndFunctionsInOrder(diff *SchemaDiff, creates []*FunctionDiffEntry, tableFunctions, deferredDefaultCols, deferredChecks map[string]bool, versioningOn []*pendingVersioning, buf *strings.Builder) {
 	var tablesToCreate []*TableDiffEntry
 	for _, tableDiff := range diff.Tables {
 		if tableDiff.Action == DiffCreate {
@@ -3057,14 +3060,29 @@ func createTablesAndFunctionsInOrder(diff *SchemaDiff, creates []*FunctionDiffEn
 		return
 	}
 	needGoBeforeFn := false
+	created, changed := make(map[string]bool), make(map[string]bool)
+	for _, tableDiff := range diff.Tables {
+		changed[strings.ToLower(tableDiff.SchemaName+"."+tableDiff.TableName)] = true
+	}
 	for _, node := range order {
 		if td, ok := tableMap[node]; ok {
 			buf.WriteString(generateCreateTable(td.SchemaName, td.TableName, td.NewTable, deferredDefaultCols, deferredChecks))
 			buf.WriteString("\n")
+			created[strings.ToLower(td.SchemaName+"."+td.TableName)] = true
 			needGoBeforeFn = true
 		} else if fd, ok := funcMap[node]; ok {
 			if needGoBeforeFn {
 				buf.WriteString("GO\n")
+			}
+			// A function may read a new table FOR SYSTEM_TIME.
+			if readsSystemTime(fd.NewFunction.GetDefinition()) {
+				for _, versioning := range versioningOn {
+					history := strings.ToLower(versioning.historySchema + "." + versioning.historyTable)
+					if !versioning.done && created[versioning.table] && (created[history] || !changed[history]) {
+						fmt.Fprintf(buf, "%s;\nGO\n", versioning.statement)
+						versioning.done = true
+					}
+				}
 			}
 			writeFunctionMigration(buf, fd)
 			needGoBeforeFn = false
@@ -3208,13 +3226,22 @@ func indexChangeScheduled(table *TableDiffEntry, name string) bool {
 	return false
 }
 
+// pendingVersioning is a statement that turns a table's versioning on, for
+// the migration to run once the table and its history table are in place.
+type pendingVersioning struct {
+	// table is the lower-cased schema.table key of the versioned table.
+	table, historySchema, historyTable string
+	statement                          string
+	done                               bool
+}
+
 // writeSystemVersioningOff turns system versioning off on every table the
 // migration touches, through the table itself or its history table, and drops
 // the periods it drops: SQL Server refuses most changes to a versioned table,
 // its history table, and a period's columns. It returns the statements that
 // turn versioning on again, and on for the target's newly versioned tables,
 // for the end of the migration.
-func writeSystemVersioningOff(buf *strings.Builder, from, to *Catalog, diff *SchemaDiff) []string {
+func writeSystemVersioningOff(buf *strings.Builder, from, to *Catalog, diff *SchemaDiff) []*pendingVersioning {
 	if from == nil {
 		from = New()
 	}
@@ -3235,7 +3262,7 @@ func writeSystemVersioningOff(buf *strings.Builder, from, to *Catalog, diff *Sch
 		}
 	}
 
-	var on []string
+	var on []*pendingVersioning
 	for _, schema := range to.schemas {
 		for _, table := range schema.Tables {
 			if !table.GetSystemTime().GetSystemVersioning() || table.GetSkipDump() {
@@ -3251,7 +3278,12 @@ func writeSystemVersioningOff(buf *strings.Builder, from, to *Catalog, diff *Sch
 				table = proto.Clone(table).(*metadata.TableMetadata)
 				table.SystemTime.HistorySchema, table.SystemTime.HistoryTable = sourcePeriod.HistorySchema, sourcePeriod.HistoryTable
 			}
-			on = append(on, systemVersioningOn(schema.Name, table))
+			on = append(on, &pendingVersioning{
+				table:         strings.ToLower(schema.Name + "." + table.Name),
+				historySchema: table.SystemTime.HistorySchema,
+				historyTable:  table.SystemTime.HistoryTable,
+				statement:     systemVersioningOn(schema.Name, table),
+			})
 		}
 	}
 	return on
