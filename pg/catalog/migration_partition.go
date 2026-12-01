@@ -46,6 +46,15 @@ func generatePartitionDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				}
 				ops = append(ops, buildTableRecreateOps(from, to, diff, entry, reason)...)
 				ops = append(ops, reattachKeptPartitions(from, to, entry)...)
+				// A partition is detached before the drop, which would take the
+				// foreign keys referencing its parent, and attached again once
+				// the plan has created everything on it.
+				for _, op := range generatePartitionAttachmentOps(from, to, entry) {
+					if op.Phase == PhaseMain {
+						op.Phase = PhasePost
+					}
+					ops = append(ops, op)
+				}
 				continue
 			}
 
@@ -119,7 +128,7 @@ func generatePartitionDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			serverChanged := entry.From.ForeignServer != entry.To.ForeignServer && renamedServers[entry.From.ForeignServer] != entry.To.ForeignServer
 			ftRebuilt := serverChanged || rebuiltServers[entry.From.ForeignServer]
 			if ftRebuilt {
-				if entry.To.PartitionOf != 0 {
+				if entry.To.PartitionOf != 0 && !partitionParentRebuilt(from, to, entry.From, entry.To) {
 					if op, ok := buildForeignTableAttachOp(to, entry.SchemaName, entry.Name, entry.To); ok {
 						ops = append(ops, op)
 					}
@@ -127,7 +136,8 @@ func generatePartitionDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				continue
 			}
 			if (isPartitionRelation(entry.From) || isPartitionRelation(entry.To)) &&
-				(!inhParentsEqual(from, to, entry.From.InhParents, entry.To.InhParents) || !partitionBoundEqual(entry.From.PartitionBound, entry.To.PartitionBound)) {
+				(!inhParentsEqual(from, to, entry.From.InhParents, entry.To.InhParents) || !partitionBoundEqual(entry.From.PartitionBound, entry.To.PartitionBound)) &&
+				!partitionParentRebuilt(from, to, entry.From, entry.To) {
 				ops = append(ops, generatePartitionAttachmentOps(from, to, entry)...)
 			}
 		}
@@ -294,7 +304,8 @@ func reattachKeptPartitions(from, to *Catalog, entry RelationDiffEntry) []Migrat
 			continue
 		}
 		kept := to.GetRelation(rel.Schema.Name, rel.Name)
-		if kept == nil || kept.PartitionOf != entry.To.OID || (kept.RelKind != 'r' && kept.RelKind != 'p') {
+		// A partition rebuilt itself is attached again by its own rebuild.
+		if kept == nil || kept.PartitionOf != entry.To.OID || (kept.RelKind != 'r' && kept.RelKind != 'p' && kept.RelKind != 'f') || tableRebuilt(from, to, rel, kept) {
 			continue
 		}
 		for _, op := range generatePartitionAttachmentOps(from, to, RelationDiffEntry{SchemaName: rel.Schema.Name, Name: rel.Name, From: rel, To: kept}) {

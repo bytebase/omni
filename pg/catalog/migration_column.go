@@ -430,8 +430,8 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 		}
 	}
 
-	// --- SET GENERATED of a kept identity ---
-	if oldCol.Identity != 0 && newCol.Identity != 0 && oldCol.Identity != newCol.Identity {
+	// --- SET GENERATED of a kept identity, which a partition takes from its root ---
+	if oldCol.Identity != 0 && newCol.Identity != 0 && oldCol.Identity != newCol.Identity && !isPartitionRelation(to.GetRelation(schemaName, relName)) {
 		when := "ALWAYS"
 		if newCol.Identity == 'd' {
 			when = "BY DEFAULT"
