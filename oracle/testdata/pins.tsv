@@ -27,6 +27,8 @@
 # default-pinned server, so a judge revision bump re-records that suite alone.
 # simulate judge revision 1 reads a period's check constraint, which Oracle
 # names <period> and six random hex digits, as <period>$PERIOD.
+# simulate judge revision 2 reads a sequence's KEEP, SCALE, SHARD, EXTEND and
+# SESSION flags.
 #
 # docs is the syntax OracleDocs.g4 is converted from: the statement pages of the
 # SQL Language Reference oracle/parser/bnf/ quotes, the SHA-256 of what
@@ -34,5 +36,5 @@
 # columns: role, image, digest, source tag, judge revision
 default	gvenzl/oracle-free:23.26.3-slim-faststart	sha256:f5ff19033860d662c821cb04eb10483fa94f14f78eae252d054291ea07028093	23.26.3.0.0
 parser	gvenzl/oracle-free:23.26.3-slim-faststart	sha256:f5ff19033860d662c821cb04eb10483fa94f14f78eae252d054291ea07028093	23.26.3.0.0	5
-simulate	gvenzl/oracle-free:23.26.3-slim-faststart	sha256:f5ff19033860d662c821cb04eb10483fa94f14f78eae252d054291ea07028093	23.26.3.0.0	1
+simulate	gvenzl/oracle-free:23.26.3-slim-faststart	sha256:f5ff19033860d662c821cb04eb10483fa94f14f78eae252d054291ea07028093	23.26.3.0.0	2
 docs	https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/	sha256:78bc1d63fa53eff6bd195d3f87c1b9205c25fdcc948f546adf415235542862b2	2026-11-19

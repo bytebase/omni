@@ -1,4 +1,4 @@
-# pin: simulate gvenzl/oracle-free:23.26.3-slim-faststart sha256:f5ff19033860d662c821cb04eb10483fa94f14f78eae252d054291ea07028093 23.26.3.0.0 judge:1
+# pin: simulate gvenzl/oracle-free:23.26.3-slim-faststart sha256:f5ff19033860d662c821cb04eb10483fa94f14f78eae252d054291ea07028093 23.26.3.0.0 judge:2
 # columns: omni, expected, source, fixture, rule, statement
 942	942	engine	one_table@missing	statement/alterView	ALTER VIEW a COMPILE
 ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	statement/createSequence	CREATE SEQUENCE a
@@ -197,12 +197,12 @@ ok:9455b0823818	ok:9455b0823818	engine	one_table@missing	createSequence((CACHE_N
 4010	4010	engine	one_table@missing	createSequence(CACHE_NUMBER|NOCACHE)/CACHE_NUMBER	CREATE SEQUENCE a CACHE 1
 ok:261ea8635035	ok:261ea8635035	engine	one_table@missing	createSequence((ORDER|NOORDER))?/(ORDER|NOORDER)	CREATE SEQUENCE a ORDER
 ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	createSequence(ORDER|NOORDER)/NOORDER	CREATE SEQUENCE a NOORDER
-ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	createSequence((KEEP|NOKEEP))?/(KEEP|NOKEEP)	CREATE SEQUENCE a KEEP
+ok:9310c4fc651b	ok:9310c4fc651b	engine	one_table@missing	createSequence((KEEP|NOKEEP))?/(KEEP|NOKEEP)	CREATE SEQUENCE a KEEP
 ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	createSequence(KEEP|NOKEEP)/NOKEEP	CREATE SEQUENCE a NOKEEP
 ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	createSequence((SCALE_(EXTEND|NOEXTEND)|NOSCALE))?/(SCALE_(EXTEND|NOEXTEND)|NOSCALE)	CREATE SEQUENCE a NOSCALE
-ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	createSequence(SCALE_(EXTEND|NOEXTEND)|NOSCALE)/SCALE_(EXTEND|NOEXTEND)	CREATE SEQUENCE a SCALE EXTEND
-ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	createSequence(EXTEND|NOEXTEND)/NOEXTEND	CREATE SEQUENCE a SCALE NOEXTEND
-ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	createSequence((SESSION|GLOBAL))?/(SESSION|GLOBAL)	CREATE SEQUENCE a SESSION
+ok:bc1adee6cd00	ok:bc1adee6cd00	engine	one_table@missing	createSequence(SCALE_(EXTEND|NOEXTEND)|NOSCALE)/SCALE_(EXTEND|NOEXTEND)	CREATE SEQUENCE a SCALE EXTEND
+ok:247b53df4a9c	ok:247b53df4a9c	engine	one_table@missing	createSequence(EXTEND|NOEXTEND)/NOEXTEND	CREATE SEQUENCE a SCALE NOEXTEND
+ok:d015aba2ddaf	ok:d015aba2ddaf	engine	one_table@missing	createSequence((SESSION|GLOBAL))?/(SESSION|GLOBAL)	CREATE SEQUENCE a SESSION
 ok:f07dbe4edd7c	ok:f07dbe4edd7c	engine	one_table@missing	createSequence(SESSION|GLOBAL)/GLOBAL	CREATE SEQUENCE a GLOBAL
 2511	2511	engine	one_table@missing	createSequence(SHARD)?/SHARD	CREATE SEQUENCE a SHARD
 1471	1471	engine	one_table@missing	createSynonym(OR_REPLACE|IF_NOT_EXISTS)?/OR_REPLACE	CREATE OR REPLACE SYNONYM a FOR a
@@ -1178,12 +1178,12 @@ ok:cb671dc802e9	ok:cb671dc802e9	engine	one_table@index	createSequence((CACHE_NUM
 4010	4010	engine	one_table@index	createSequence(CACHE_NUMBER|NOCACHE)/CACHE_NUMBER	CREATE SEQUENCE a CACHE 1
 ok:601f4306c68a	ok:601f4306c68a	engine	one_table@index	createSequence((ORDER|NOORDER))?/(ORDER|NOORDER)	CREATE SEQUENCE a ORDER
 ok:07417e64fab1	ok:07417e64fab1	engine	one_table@index	createSequence(ORDER|NOORDER)/NOORDER	CREATE SEQUENCE a NOORDER
-ok:07417e64fab1	ok:07417e64fab1	engine	one_table@index	createSequence((KEEP|NOKEEP))?/(KEEP|NOKEEP)	CREATE SEQUENCE a KEEP
+ok:6fa4b13fb9f2	ok:6fa4b13fb9f2	engine	one_table@index	createSequence((KEEP|NOKEEP))?/(KEEP|NOKEEP)	CREATE SEQUENCE a KEEP
 ok:07417e64fab1	ok:07417e64fab1	engine	one_table@index	createSequence(KEEP|NOKEEP)/NOKEEP	CREATE SEQUENCE a NOKEEP
 ok:07417e64fab1	ok:07417e64fab1	engine	one_table@index	createSequence((SCALE_(EXTEND|NOEXTEND)|NOSCALE))?/(SCALE_(EXTEND|NOEXTEND)|NOSCALE)	CREATE SEQUENCE a NOSCALE
-ok:07417e64fab1	ok:07417e64fab1	engine	one_table@index	createSequence(SCALE_(EXTEND|NOEXTEND)|NOSCALE)/SCALE_(EXTEND|NOEXTEND)	CREATE SEQUENCE a SCALE EXTEND
-ok:07417e64fab1	ok:07417e64fab1	engine	one_table@index	createSequence(EXTEND|NOEXTEND)/NOEXTEND	CREATE SEQUENCE a SCALE NOEXTEND
-ok:07417e64fab1	ok:07417e64fab1	engine	one_table@index	createSequence((SESSION|GLOBAL))?/(SESSION|GLOBAL)	CREATE SEQUENCE a SESSION
+ok:bd3c667edbf4	ok:bd3c667edbf4	engine	one_table@index	createSequence(SCALE_(EXTEND|NOEXTEND)|NOSCALE)/SCALE_(EXTEND|NOEXTEND)	CREATE SEQUENCE a SCALE EXTEND
+ok:a42d51f4a30e	ok:a42d51f4a30e	engine	one_table@index	createSequence(EXTEND|NOEXTEND)/NOEXTEND	CREATE SEQUENCE a SCALE NOEXTEND
+ok:da970de920b3	ok:da970de920b3	engine	one_table@index	createSequence((SESSION|GLOBAL))?/(SESSION|GLOBAL)	CREATE SEQUENCE a SESSION
 ok:07417e64fab1	ok:07417e64fab1	engine	one_table@index	createSequence(SESSION|GLOBAL)/GLOBAL	CREATE SEQUENCE a GLOBAL
 2511	2511	engine	one_table@index	createSequence(SHARD)?/SHARD	CREATE SEQUENCE a SHARD
 1471	1471	engine	one_table@index	createSynonym(OR_REPLACE|IF_NOT_EXISTS)?/OR_REPLACE	CREATE OR REPLACE SYNONYM a FOR a
@@ -1657,12 +1657,12 @@ ok:ece8abda1247	ok:ece8abda1247	engine	objects@sequence	alterSequence((CACHE_NUM
 4010	4010	engine	objects@sequence	alterSequence(CACHE_NUMBER|NOCACHE)/CACHE_NUMBER	ALTER SEQUENCE a CACHE 1
 ok:231ebb68e71b	ok:231ebb68e71b	engine	objects@sequence	alterSequence((ORDER|NOORDER))?/(ORDER|NOORDER)	ALTER SEQUENCE a ORDER
 ok:6ab164dab0a2	ok:6ab164dab0a2	engine	objects@sequence	alterSequence(ORDER|NOORDER)/NOORDER	ALTER SEQUENCE a NOORDER
-ok:6ab164dab0a2	ok:6ab164dab0a2	engine	objects@sequence	alterSequence((KEEP|NOKEEP))?/(KEEP|NOKEEP)	ALTER SEQUENCE a KEEP
+ok:be5d982249fd	ok:be5d982249fd	engine	objects@sequence	alterSequence((KEEP|NOKEEP))?/(KEEP|NOKEEP)	ALTER SEQUENCE a KEEP
 ok:6ab164dab0a2	ok:6ab164dab0a2	engine	objects@sequence	alterSequence(KEEP|NOKEEP)/NOKEEP	ALTER SEQUENCE a NOKEEP
-ok:6ab164dab0a2	ok:6ab164dab0a2	engine	objects@sequence	alterSequence((SCALE_(EXTEND|NOEXTEND)?|NOSCALE))?/(SCALE_(EXTEND|NOEXTEND)?|NOSCALE)	ALTER SEQUENCE a SCALE
+ok:16074ccec80f	ok:16074ccec80f	engine	objects@sequence	alterSequence((SCALE_(EXTEND|NOEXTEND)?|NOSCALE))?/(SCALE_(EXTEND|NOEXTEND)?|NOSCALE)	ALTER SEQUENCE a SCALE
 ok:6ab164dab0a2	ok:6ab164dab0a2	engine	objects@sequence	alterSequence(SCALE_(EXTEND|NOEXTEND)?|NOSCALE)/NOSCALE	ALTER SEQUENCE a NOSCALE
-ok:6ab164dab0a2	ok:6ab164dab0a2	engine	objects@sequence	alterSequence(EXTEND|NOEXTEND)?/EXTEND	ALTER SEQUENCE a SCALE EXTEND
-ok:6ab164dab0a2	ok:6ab164dab0a2	engine	objects@sequence	alterSequence(EXTEND|NOEXTEND)?/NOEXTEND	ALTER SEQUENCE a SCALE NOEXTEND
+ok:f439ccb2ed33	ok:f439ccb2ed33	engine	objects@sequence	alterSequence(EXTEND|NOEXTEND)?/EXTEND	ALTER SEQUENCE a SCALE EXTEND
+ok:16074ccec80f	ok:16074ccec80f	engine	objects@sequence	alterSequence(EXTEND|NOEXTEND)?/NOEXTEND	ALTER SEQUENCE a SCALE NOEXTEND
 2511	2511	engine	objects@sequence	alterSequence((SHARD_(EXTEND|NOEXTEND)?|NOSHARD))?/(SHARD_(EXTEND|NOEXTEND)?|NOSHARD)	ALTER SEQUENCE a SHARD
 2511	2511	engine	objects@sequence	alterSequence(SHARD_(EXTEND|NOEXTEND)?|NOSHARD)/SHARD_(EXTEND|NOEXTEND)?+alterSequence(EXTEND|NOEXTEND)?	ALTER SEQUENCE a SHARD EXTEND
 2511	2511	engine	objects@sequence	alterSequence(SHARD_(EXTEND|NOEXTEND)?|NOSHARD)/NOSHARD	ALTER SEQUENCE a NOSHARD

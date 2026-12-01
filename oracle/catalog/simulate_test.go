@@ -266,7 +266,8 @@ const simHelperPkgBody = `CREATE OR REPLACE PACKAGE BODY system.omni_sim AS
 
     -- 1. SEQUENCES
     FOR s IN (
-      SELECT sequence_name, min_value, max_value, increment_by, cycle_flag, order_flag, cache_size
+      SELECT sequence_name, min_value, max_value, increment_by, cycle_flag, order_flag, cache_size,
+             keep_value, scale_flag, sharded_flag, extend_flag, session_flag
       FROM user_sequences
       WHERE sequence_name NOT LIKE 'ISEQ$$_%'
       ORDER BY sequence_name
@@ -280,6 +281,11 @@ const simHelperPkgBody = `CREATE OR REPLACE PACKAGE BODY system.omni_sim AS
         CASE WHEN s.cache_size = 0 THEN ' NOCACHE' ELSE ' CACHE ' || s.cache_size END ||
         CASE WHEN s.cycle_flag = 'Y' THEN ' CYCLE' ELSE ' NOCYCLE' END ||
         CASE WHEN s.order_flag = 'Y' THEN ' ORDER' ELSE ' NOORDER' END ||
+        CASE WHEN s.keep_value = 'Y' THEN ' KEEP' END ||
+        CASE WHEN s.scale_flag = 'Y' THEN ' SCALE' END ||
+        CASE WHEN s.sharded_flag = 'Y' THEN ' SHARD' END ||
+        CASE WHEN s.extend_flag = 'Y' THEN ' EXTEND' END ||
+        CASE WHEN s.session_flag = 'Y' THEN ' SESSION' END ||
         ';' || CHR(10)
       );
     END LOOP;
