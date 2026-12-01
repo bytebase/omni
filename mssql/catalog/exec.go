@@ -1021,6 +1021,16 @@ func (c *Catalog) execCreateTableAsSelect(n *ast.CreateTableAsSelectStmt) error 
 func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 	// Validate column data types first (compile-time check in SQL Server).
 	if !c.lenientMetadataLoad && n.Columns != nil {
+		// A second ROWGUIDCOL is refused before the column types are read
+		// (measured).
+		rowguidcols := 0
+		for _, item := range n.Columns.Items {
+			if col, ok := item.(*ast.ColumnDef); ok && col.Rowguidcol {
+				if rowguidcols++; rowguidcols > 1 {
+					return mssqlErr(ErrDupRowguidcol, "Duplicate column specified as ROWGUIDCOL.")
+				}
+			}
+		}
 		for idx, item := range n.Columns.Items {
 			col, ok := item.(*ast.ColumnDef)
 			if !ok {
@@ -1813,6 +1823,9 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 		}
 	}
 	if strings.EqualFold(n.IndexName, "ALL") {
+		if table != nil && strings.EqualFold(n.Action, "DISABLE") {
+			targetCat.disableIndexForeignKeys(table, table.Indexes)
+		}
 		if compression, ok := dataCompressionSetting(n.Options); ok && table != nil && strings.EqualFold(n.Action, "REBUILD") && (n.Partition == "" || strings.EqualFold(n.Partition, "ALL")) {
 			for _, index := range table.Indexes {
 				if index.Type == "" || index.Type == "CLUSTERED" || index.Type == "NONCLUSTERED" {
@@ -1842,8 +1855,43 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 		if compression, ok := dataCompressionSetting(n.Options); ok && (n.Partition == "" || strings.EqualFold(n.Partition, "ALL")) {
 			idx.DataCompression = compression
 		}
+	case "DISABLE":
+		if table != nil {
+			targetCat.disableIndexForeignKeys(table, []*metadata.IndexMetadata{idx})
+		}
 	}
 	return nil
+}
+
+// disableIndexForeignKeys disables the foreign keys SQL Server disables with
+// a table's indexes: those referencing one of them and, with the clustered
+// index, the table's own. A rebuild enables the index but not them (measured).
+func (c *Catalog) disableIndexForeignKeys(table *metadata.TableMetadata, indexes []*metadata.IndexMetadata) {
+	disable := func(fk *metadata.ForeignKeyMetadata) { fk.NotEnforced, fk.NotValidated = true, false }
+	clustered := clusteredIndex(table)
+	for _, idx := range indexes {
+		if idx == clustered {
+			for _, fk := range table.ForeignKeys {
+				disable(fk)
+			}
+		}
+		if !idx.Primary && !idx.Unique {
+			continue
+		}
+		for _, s := range c.schemas {
+			for _, t := range s.Tables {
+				for _, fk := range t.ForeignKeys {
+					refSchema := fk.ReferencedSchema
+					if refSchema == "" {
+						refSchema = c.defaultSchema
+					}
+					if c.GetTable(refSchema, fk.ReferencedTable) == table && fkMatchesIndex(fk, idx) {
+						disable(fk)
+					}
+				}
+			}
+		}
+	}
 }
 
 // --- CREATE / ALTER VIEW, PROCEDURE, FUNCTION, TRIGGER ---
@@ -2583,6 +2631,7 @@ func checkAlterTablePreLookup(n *ast.AlterTableStmt) error {
 	// ix, y INT INDEX ix is 8168 before the table is looked up (measured,
 	// simulate.tsv).
 	seenAdd := make(map[string]bool)
+	rowguidcols := 0
 	addName := func(name string) error {
 		if name == "" {
 			return nil
@@ -2609,6 +2658,11 @@ func checkAlterTablePreLookup(n *ast.AlterTableStmt) error {
 		case ast.ATAddColumn:
 			if action.Column == nil {
 				break
+			}
+			if action.Column.Rowguidcol {
+				if rowguidcols++; rowguidcols > 1 {
+					return mssqlErr(ErrDupRowguidcol, "Duplicate column specified as ROWGUIDCOL.")
+				}
 			}
 			if action.Column.Constraints != nil {
 				for _, ci := range action.Column.Constraints.Items {
@@ -2679,6 +2733,9 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		}
 		if columnByName(table, action.Column.Name) != nil {
 			return mssqlErr(ErrDupColumn, "Column names in each table must be unique. Column name '%s' in table '%s' is specified more than once.", action.Column.Name, table.Name)
+		}
+		if action.Column.Rowguidcol && slices.ContainsFunc(table.Columns, (*metadata.ColumnMetadata).GetIsRowguidcol) {
+			return mssqlErr(ErrDupRowguidcol, "Duplicate column specified as ROWGUIDCOL.")
 		}
 		// A column's INDEX is an ADD INDEX, which only a memory-optimized
 		// table takes: ALTER TABLE a ADD x INT INDEX ix is 10785 (measured,
@@ -2957,6 +3014,10 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		return c.execAlterTableSet(schemaName, table, action.Options)
 
 	case ast.ATAddPeriod:
+		// A table's period is checked before the columns named (measured).
+		if table.SystemTime != nil {
+			return mssqlErr(ErrPeriodAlreadyDefined, "Temporal SYSTEM_TIME period is already defined on table '%s.%s'.", schemaName, table.Name)
+		}
 		if action.Names == nil || len(action.Names.Items) != 2 {
 			return mssqlErr(ErrSystemTimeInvalidCols, "Temporal generated always column has invalid data type.")
 		}
@@ -2979,9 +3040,6 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		p1, ok1 := datetime2Precision(periodCols[1].Type)
 		if !ok0 || !ok1 || periodCols[0].Nullable || periodCols[1].Nullable || p0 != p1 {
 			return mssqlErr(ErrSystemTimeInvalidCols, "Temporal generated always column '%s' has invalid data type.", periodCols[0].Name)
-		}
-		if table.SystemTime != nil {
-			return mssqlErr(ErrPeriodAlreadyDefined, "Cannot define SYSTEM_TIME period more than once on table '%s'.", table.Name)
 		}
 		table.SystemTime = &metadata.SystemTimeMetadata{StartColumn: periodCols[0].Name, EndColumn: periodCols[1].Name}
 		return nil

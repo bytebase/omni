@@ -86,6 +86,7 @@ const (
 	ErrDropExistingIndexNotFound      = 7999
 	ErrAlterTableAddIndexSyntax       = 8135
 	ErrDupTargetInAlter               = 8168
+	ErrDupRowguidcol                  = 8196
 	ErrTriggerTargetInvalid           = 8197
 	ErrFilteredIndexOnView            = 10610
 	ErrNoResumableIndexOp             = 10638
@@ -98,7 +99,7 @@ const (
 	ErrSpatialIndexNonSpatialCol      = 12002
 	ErrSystemTimeInvalidCols          = 13501
 	ErrSystemVersioningNoPeriod       = 13510
-	ErrPeriodAlreadyDefined           = 13514
+	ErrPeriodAlreadyDefined           = 13597
 	ErrTruncateSystemVersionedTable   = 13545
 	ErrDropSystemVersionedTable       = 13552
 	ErrDropPKSystemVersioned          = 13553

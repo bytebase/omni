@@ -1337,3 +1337,63 @@ func TestExecViewEndsItsBatch(t *testing.T) {
 	_, err := LoadSQL("CREATE VIEW v AS SELECT 1 a; CREATE VIEW w AS SELECT 1 a")
 	require.NoError(t, err)
 }
+
+func TestExecRefusesSecondRowguidcol(t *testing.T) {
+	c := New()
+	execExpectCode(t, c, `CREATE TABLE t (a UNIQUEIDENTIFIER ROWGUIDCOL, b UNIQUEIDENTIFIER ROWGUIDCOL)`, ErrDupRowguidcol)
+	execExpectCode(t, c, `CREATE TABLE nope.t (a INT ROWGUIDCOL, b UNIQUEIDENTIFIER ROWGUIDCOL, c nosuchtype)`, ErrDupRowguidcol)
+	execExpectOK(t, c, `CREATE TABLE t (a UNIQUEIDENTIFIER ROWGUIDCOL, c INT)`)
+	execExpectCode(t, c, `ALTER TABLE t ADD b UNIQUEIDENTIFIER ROWGUIDCOL`, ErrDupRowguidcol)
+	execExpectCode(t, c, `ALTER TABLE t ADD a INT, b UNIQUEIDENTIFIER ROWGUIDCOL`, ErrDupColumn)
+	execExpectOK(t, c, `CREATE TABLE u (c INT)`)
+	execExpectCode(t, c, `ALTER TABLE u ADD a UNIQUEIDENTIFIER ROWGUIDCOL, b UNIQUEIDENTIFIER ROWGUIDCOL`, ErrDupRowguidcol)
+	execExpectOK(t, c, `ALTER TABLE u ADD a UNIQUEIDENTIFIER ROWGUIDCOL`)
+}
+
+func TestExecRefusesSecondPeriodBeforeItsColumns(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE t (id INT NOT NULL PRIMARY KEY, s DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, e DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (s, e));`)
+	require.NoError(t, err)
+	execExpectCode(t, c, `ALTER TABLE t ADD PERIOD FOR SYSTEM_TIME (s, e)`, 13597)
+	execExpectCode(t, c, `ALTER TABLE t ADD PERIOD FOR SYSTEM_TIME (nope, e)`, 13597)
+	execExpectCode(t, c, `ALTER TABLE t ADD PERIOD FOR SYSTEM_TIME (id, id)`, 13597)
+}
+
+func TestExecIndexDisableDisablesForeignKeys(t *testing.T) {
+	load := func() *Catalog {
+		c, err := LoadSQL(`CREATE TABLE p (b INT NOT NULL, u INT NOT NULL, CONSTRAINT PK_p PRIMARY KEY CLUSTERED (b), CONSTRAINT UQ_p UNIQUE NONCLUSTERED (u));
+CREATE TABLE a (b INT NOT NULL, a INT NULL, x INT NULL, d INT NULL, CONSTRAINT PK_a PRIMARY KEY CLUSTERED (b), CONSTRAINT FK_a_p FOREIGN KEY (a) REFERENCES p (b), CONSTRAINT FK_a_pu FOREIGN KEY (x) REFERENCES p (u), CONSTRAINT a_chk CHECK (d > 0));
+CREATE TABLE ch (b INT NOT NULL, a_b INT NULL, CONSTRAINT PK_ch PRIMARY KEY NONCLUSTERED (b), CONSTRAINT FK_ch_a FOREIGN KEY (a_b) REFERENCES a (b));
+CREATE INDEX ix_ch ON ch (a_b);`)
+		require.NoError(t, err)
+		return c
+	}
+	disabled := func(c *Catalog) []string {
+		var names []string
+		for _, table := range []string{"a", "ch"} {
+			for _, fk := range c.GetTable("dbo", table).ForeignKeys {
+				if fk.NotEnforced {
+					names = append(names, fk.Name)
+				}
+			}
+			for _, check := range c.GetTable("dbo", table).CheckConstraints {
+				require.False(t, check.NotEnforced, check.Name)
+			}
+		}
+		return names
+	}
+	for _, tc := range []struct {
+		stmt string
+		want []string
+	}{
+		{"ALTER INDEX UQ_p ON p DISABLE", []string{"FK_a_pu"}},
+		{"ALTER INDEX ix_ch ON ch DISABLE", nil},
+		{"ALTER INDEX PK_ch ON ch DISABLE", nil},
+		{"ALTER INDEX PK_a ON a DISABLE", []string{"FK_a_p", "FK_a_pu", "FK_ch_a"}},
+		{"ALTER INDEX ALL ON a DISABLE", []string{"FK_a_p", "FK_a_pu", "FK_ch_a"}},
+		{"ALTER INDEX ALL ON ch DISABLE", nil},
+	} {
+		c := load()
+		execExpectOK(t, c, tc.stmt)
+		require.Equal(t, tc.want, disabled(c), tc.stmt)
+	}
+}
