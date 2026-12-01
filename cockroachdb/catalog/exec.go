@@ -894,28 +894,38 @@ func calledSequences(expr tree.Expr) []*tree.TableName {
 				}
 			}
 		}
-		if !ok || len(call.Exprs) == 0 {
-			return true, e, nil
-		}
-		name, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
-		if !ok || !slices.Contains([]string{"nextval", "currval", "setval"}, strings.ToLower(name.Parts[0])) {
-			return true, e, nil
-		}
-		arg := unparen(call.Exprs[0])
-		if cast, ok := arg.(*tree.CastExpr); ok {
-			arg = unparen(cast.Expr)
-		}
-		if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
-			arg = unparen(annotation.Expr)
-		}
-		if str, ok := arg.(*tree.StrVal); ok {
-			if tn, err := parser.ParseQualifiedTableName(str.RawString()); err == nil {
-				out = append(out, tn)
-			}
+		if tn := sequenceCalled(e); tn != nil {
+			out = append(out, tn)
 		}
 		return true, e, nil
 	})
 	return out
+}
+
+// sequenceCalled returns the sequence a nextval, currval or setval call names,
+// or nil for any other expression. It looks at the expression alone.
+func sequenceCalled(e tree.Expr) *tree.TableName {
+	call, ok := e.(*tree.FuncExpr)
+	if !ok || len(call.Exprs) == 0 {
+		return nil
+	}
+	name, ok := call.Func.FunctionReference.(*tree.UnresolvedName)
+	if !ok || !slices.Contains([]string{"nextval", "currval", "setval"}, strings.ToLower(name.Parts[0])) {
+		return nil
+	}
+	arg := unparen(call.Exprs[0])
+	if cast, ok := arg.(*tree.CastExpr); ok {
+		arg = unparen(cast.Expr)
+	}
+	if annotation, ok := arg.(*tree.AnnotateTypeExpr); ok {
+		arg = unparen(annotation.Expr)
+	}
+	if str, ok := arg.(*tree.StrVal); ok {
+		if tn, err := parser.ParseQualifiedTableName(str.RawString()); err == nil {
+			return tn
+		}
+	}
+	return nil
 }
 
 // checkIndexDef refuses an index a table definition declares that keys,

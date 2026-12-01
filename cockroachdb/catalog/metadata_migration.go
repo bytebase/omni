@@ -1737,7 +1737,7 @@ func sequenceCalls(text string) []string {
 	if stmts, err := crparser.Parse(text); err == nil {
 		for _, stmt := range stmts {
 			tree.WalkStmt(&exprVisitor{visit: func(e tree.Expr) {
-				for _, name := range calledSequences(e) {
+				if name := sequenceCalled(e); name != nil {
 					sequences = append(sequences, schemaOf(name)+"."+string(name.ObjectName))
 				}
 			}}, stmt.AST)
