@@ -1909,7 +1909,7 @@ func (l *Lexer) scanExecClose(pos int, m *execCloseMemo) int {
 		case ch == '#', ch == '-' && pos+1 < len(l.input) && l.input[pos+1] == '-' &&
 			(pos+2 >= len(l.input) || l.input[pos+2] == ' ' || l.input[pos+2] == '\t' || l.input[pos+2] == '\n' || l.input[pos+2] == '\r'):
 			// A line comment runs to the end of the line, taking any "*/" with it.
-			for pos < len(l.input) && l.input[pos] != '\n' {
+			for pos < len(l.input) && l.input[pos] != '\n' && l.input[pos] != '\r' {
 				pos++
 			}
 
@@ -2022,6 +2022,12 @@ func (l *Lexer) restartAt(pos int, plainExec bool) *Lexer {
 		execMemo:   l.execMemo,
 		plainExec:  plainExec,
 	}
+}
+
+// Failed reports whether the lexer met text it cannot lex, such as a string or
+// comment that never closes.
+func (l *Lexer) Failed() bool {
+	return l.hasErr || l.execUnclosed
 }
 
 // NextToken returns the next token from the input.
@@ -2185,7 +2191,8 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			// Check third character: must be space, tab, newline, or end of input.
 			if l.pos+2 >= len(l.input) || l.input[l.pos+2] == ' ' || l.input[l.pos+2] == '\t' || l.input[l.pos+2] == '\n' || l.input[l.pos+2] == '\r' {
 				l.pos += 2
-				for l.pos < len(l.input) && l.input[l.pos] != '\n' {
+				// OceanBase, unlike MySQL, also ends a line comment at a carriage return.
+				for l.pos < len(l.input) && l.input[l.pos] != '\n' && l.input[l.pos] != '\r' {
 					l.pos++
 				}
 				continue
@@ -2197,7 +2204,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 		// Line comment: #
 		if ch == '#' {
 			l.pos++
-			for l.pos < len(l.input) && l.input[l.pos] != '\n' {
+			for l.pos < len(l.input) && l.input[l.pos] != '\n' && l.input[l.pos] != '\r' {
 				l.pos++
 			}
 			continue

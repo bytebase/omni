@@ -2272,6 +2272,12 @@ func (l *Lexer) inputAt(off int) byte {
 	return 0
 }
 
+// Failed reports whether the lexer met text it cannot lex, such as a string or
+// comment that never closes.
+func (l *Lexer) Failed() bool {
+	return l.hasErr
+}
+
 func (l *Lexer) NextToken() Token {
 	tok := l.nextToken()
 	if l.dotNamesWord {

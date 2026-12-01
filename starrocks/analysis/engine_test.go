@@ -208,7 +208,7 @@ func TestEngineExtractChangesResolveInTheDefaultDatabase(t *testing.T) {
 			{Database: "other", Table: "t1"},
 			{Database: "v2", DatabaseOnly: true},
 		},
-		DMLStatements: []analysis.DMLStatement{{Text: "UPDATE other.t1 SET a = 1;", Shape: "UPDATE other.t1 SET a=?;"}},
+		DMLStatements: []analysis.DMLStatement{{Text: "UPDATE other.t1 SET a = 1;", Shape: "UPDATE other . t1 SET a = ? ;"}},
 		DMLCount:      1,
 		InsertCount:   2,
 	}

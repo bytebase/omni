@@ -58,7 +58,7 @@ func ExtractChangedResources(stmts []ChangeStatement, database string, searchPat
 		if !strings.HasSuffix(text, ";") {
 			text += ";"
 		}
-		statement := DMLStatement{Text: text, Shape: analysis.StatementShape(text, false)}
+		statement := DMLStatement{Text: text, Shape: statementShape(text)}
 		// The EXPLAIN connection starts with the initial search path, so a changed one is replayed.
 		if !slices.Equal(searchPath, paths.initial) {
 			statement.SearchPath = searchPath

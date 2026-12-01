@@ -603,27 +603,27 @@ func isDashComment(sql string, i int) bool {
 }
 
 // skipDashComment skips a -- line comment starting at position i.
-// Returns position after the newline (or end of input).
+// Returns position after the line break (or end of input).
 func skipDashComment(sql string, i int) int {
 	i += 2 // skip --
-	for i < len(sql) && sql[i] != '\n' {
+	for i < len(sql) && sql[i] != '\n' && sql[i] != '\r' {
 		i++
 	}
 	if i < len(sql) {
-		i++ // skip the \n
+		i++ // skip the line break
 	}
 	return i
 }
 
 // skipHashComment skips a # line comment starting at position i.
-// Returns position after the newline (or end of input).
+// Returns position after the line break (or end of input).
 func skipHashComment(sql string, i int) int {
 	i++ // skip #
-	for i < len(sql) && sql[i] != '\n' {
+	for i < len(sql) && sql[i] != '\n' && sql[i] != '\r' {
 		i++
 	}
 	if i < len(sql) {
-		i++ // skip the \n
+		i++ // skip the line break
 	}
 	return i
 }

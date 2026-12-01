@@ -60,6 +60,17 @@ func IsIdentTokenType(typ int) bool {
 	return typ == tokIDENT || isContextKeyword(typ)
 }
 
+// IsLiteralTokenType reports whether a token type is a string, number, or money
+// literal.
+func IsLiteralTokenType(typ int) bool {
+	switch typ {
+	case tokICONST, tokFCONST, tokSCONST, tokNSCONST, tokMONEY:
+		return true
+	default:
+		return false
+	}
+}
+
 // IsReservedKeyword reports whether name (case-insensitive) is a T-SQL core
 // (reserved) keyword that cannot be used as an unquoted identifier.
 func IsReservedKeyword(name string) bool {
