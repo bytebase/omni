@@ -48,11 +48,12 @@ func TestWalkSimulation(t *testing.T) {
 		// Functions, procedures, triggers, event triggers, CALL and DO on
 		// programs@objects, quoted type names on programs@quoted, ALTER
 		// COLUMN TYPE ... USING on programs@retype and programs@generated,
-		// and identity columns' types and sequence options on
-		// programs@identity. What the walk
-		// misses is what the sync does not list: a type, such as a quoted
-		// "integer", which a domain may supply, a role or a language
-		// (42704); an event trigger, which the synced schema here leaves
+		// identity columns' types and sequence options on
+		// programs@identity, and CASCADE drops on programs@cascade. What the
+		// walk misses is what the sync does not list: a type, such as a
+		// quoted "integer", which a domain may supply, a role or a language
+		// (42704); a domain a column has, which leaves programs@cascade's
+		// schema degraded, so the walk judges none of its rows; an event trigger, which the synced schema here leaves
 		// out (42704, 42710, 2BP01); a routine a body calls, which an
 		// aggregate may answer (42883); a relation
 		// a procedure's body or a DO block runs into, or one a PL/pgSQL
@@ -65,8 +66,8 @@ func TestWalkSimulation(t *testing.T) {
 		// function's 0A000), a procedure's RETURNS clause, which the
 		// parser refuses (42601), and an identity sequence option out of
 		// its bounds (22023).
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 0.679},
-		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), 0.679},
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 0.672},
+		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), 0.672},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{

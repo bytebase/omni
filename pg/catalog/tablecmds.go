@@ -873,6 +873,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 		for _, parentOID := range parentOIDs {
 			c.recordDependency('r', relOID, 0, 'r', parentOID, 0, depType)
+			c.recordInheritedDefaultDeps(rel, c.relationByOID[parentOID])
 		}
 	}
 	rel.PartitionInfo = partInfo
@@ -2703,4 +2704,26 @@ func indexKeyAttnums(idx *Index, attnums []int16) []int16 {
 		return attnums[:idx.NKeyColumns]
 	}
 	return attnums
+}
+
+// recordInheritedDefaultDeps records what the defaults rel's columns copied
+// from parent depend on: PostgreSQL stores each copy as the child's own
+// default, which a DROP ... CASCADE of a function it calls takes.
+//
+// pg: src/backend/commands/tablecmds.c — MergeAttributes, StoreAttrDefault
+func (c *Catalog) recordInheritedDefaultDeps(rel, parent *Relation) {
+	if parent == nil {
+		return
+	}
+	for _, pcol := range parent.Columns {
+		idx, ok := rel.colByName[pcol.Name]
+		if !ok || pcol.Generated != 0 || pcol.DefaultAnalyzed == nil {
+			continue
+		}
+		col := rel.Columns[idx]
+		if col.HasDefault && col.Generated == 0 && col.DefaultAnalyzed == nil && col.Default == pcol.Default {
+			col.DefaultAnalyzed = pcol.DefaultAnalyzed
+			c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(col.AttNum), pcol.DefaultAnalyzed, rel.OID, DepNormal, DepNormal)
+		}
+	}
 }

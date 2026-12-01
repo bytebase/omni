@@ -282,8 +282,8 @@ func TestDropTypeDomainCascade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.GetRelation("", "t") != nil {
-		t.Error("dependent table should be dropped after CASCADE")
+	if rel := c.GetRelation("", "t"); rel == nil || len(rel.Columns) != 0 {
+		t.Error("CASCADE should drop the dependent column and keep its table")
 	}
 }
 

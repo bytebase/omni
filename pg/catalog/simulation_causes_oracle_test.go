@@ -1456,7 +1456,8 @@ func TestSimulationCausesOracle(t *testing.T) {
 			}
 		}
 
-		// #126: DROP TABLE ... CASCADE follows multi-hop row-type dependents.
+		// #126: DROP TABLE ... CASCADE takes the columns of its row type,
+		// not their tables.
 		c7 := New()
 		for _, stmt := range []string{
 			"CREATE TABLE hop_a (x int)",
@@ -1468,8 +1469,9 @@ func TestSimulationCausesOracle(t *testing.T) {
 				t.Fatalf("catalog refused %s with %s", stmt, code)
 			}
 		}
-		if c7.schemaByName["public"].Relations["hop_b"] != nil || c7.schemaByName["public"].Relations["hop_c"] != nil {
-			t.Fatal("DROP TABLE hop_a CASCADE left dependent row-type table behind")
+		hopB, hopC := c7.schemaByName["public"].Relations["hop_b"], c7.schemaByName["public"].Relations["hop_c"]
+		if hopB == nil || len(hopB.Columns) != 0 || hopC == nil || len(hopC.Columns) != 1 {
+			t.Fatal("DROP TABLE hop_a CASCADE should drop column x of hop_b alone")
 		}
 
 		// #127: CREATE SCHEMA ... AUTHORIZATION registers the named role in

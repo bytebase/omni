@@ -12,7 +12,10 @@ which PostgreSQL does not map. The statements in `retypeFeatures` run
 those in `generatedRetypeFeatures` on a generated column and columns with
 defaults in `../fixtures/programs@generated.sql`, and those in
 `identityRetypeFeatures` on identity columns in `../fixtures/programs@identity.sql`,
-where `identityOptionFeatures` set and create identity sequence options.
+where `identityOptionFeatures` set and create identity sequence options, and
+those in `cascadeFeatures` drop, with and without `CASCADE`, the functions and
+types that columns, defaults, generated columns, checks and indexes in
+`../fixtures/programs@cascade.sql` use.
 `TestProgramSimulation` replays it from `../tapes/TestProgramSimulation.tape`
 (postgres:17.12), and `TestProgramSimulationPG18` replays the same rows in
 `../pg18/programs/simulate.tsv` from postgres:18.7. Both pins answer every row
@@ -20,7 +23,7 @@ alike. The readout adds the database's event triggers to `../simulate.tsv`'s.
 `pg/review`'s `TestWalkSimulation` checks WALK_THROUGH on these rows
 (`programs` subtest).
 
-**366 rows: all agree, on both pins.**
+**377 rows: all agree, on both pins.**
 
 The catalog checks what PostgreSQL checks at `CREATE` with
 `check_function_bodies` on: a SQL body is parsed and analyzed, and its last

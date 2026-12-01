@@ -21891,6 +21891,7 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
@@ -21917,6 +21918,7 @@
 | LANGUAGE sql
 | IMMUTABLE
 | AS $$ SELECT 1 $$;
+| ALTER TABLE "rb"."t_2025" ALTER COLUMN id SET DEFAULT nextval('rb.t_id_seq'::regclass);
 | ALTER TABLE "rb"."u" ALTER COLUMN n SET DEFAULT rb.cnt();
 | ALTER TABLE "rb"."u" ALTER COLUMN s SET DEFAULT nextval('rb.t_id_seq'::regclass);
 | ALTER TABLE "rb"."u" ALTER COLUMN k SET DEFAULT rb.rowid(NULL::rb.t);
@@ -22200,7 +22202,8 @@
 : int64 0
 : null
 : int64 1
-: null
+: string
+| nextval('rb.t_id_seq'::regclass)
 : string
 |
 : null
@@ -33417,6 +33420,7 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
@@ -33443,6 +33447,7 @@
 | LANGUAGE sql
 | IMMUTABLE
 | AS $$ SELECT 1 $$;
+| ALTER TABLE "rb"."t_2025" ALTER COLUMN id SET DEFAULT nextval('rb.t_id_seq'::regclass);
 | ALTER TABLE "rb"."u" ALTER COLUMN n SET DEFAULT rb.cnt();
 | ALTER TABLE "rb"."u" ALTER COLUMN s SET DEFAULT nextval('rb.t_id_seq'::regclass);
 | ALTER TABLE "rb"."u" ALTER COLUMN k SET DEFAULT rb.rowid(NULL::rb.t);
@@ -33762,7 +33767,8 @@
 : int64 0
 : null
 : int64 1
-: null
+: string
+| nextval('rb.t_id_seq'::regclass)
 : string
 |
 : null
@@ -65097,6 +65103,7 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
@@ -65123,6 +65130,7 @@
 | LANGUAGE sql
 | IMMUTABLE
 | AS $$ SELECT 1 $$;
+| ALTER TABLE "rb"."t_2025" ALTER COLUMN id SET DEFAULT nextval('rb.t_id_seq'::regclass);
 | ALTER TABLE "rb"."u" ALTER COLUMN n SET DEFAULT rb.cnt();
 | ALTER TABLE "rb"."u" ALTER COLUMN s SET DEFAULT nextval('rb.t_id_seq'::regclass);
 | ALTER TABLE "rb"."u" ALTER COLUMN k SET DEFAULT rb.rowid(NULL::rb.t);
@@ -65406,7 +65414,8 @@
 : int64 0
 : null
 : int64 1
-: null
+: string
+| nextval('rb.t_id_seq'::regclass)
 : string
 |
 : null
@@ -76623,6 +76632,7 @@
 | DROP POLICY "w_q" ON "rb"."w";
 | ALTER TABLE "rb"."t" DETACH PARTITION "rb"."t_2025";
 | ALTER TABLE rb.u DROP CONSTRAINT m_ok;
+| ALTER TABLE "rb"."t_2025" ALTER COLUMN id DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN n DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN s DROP DEFAULT;
 | ALTER TABLE "rb"."u" ALTER COLUMN k DROP DEFAULT;
@@ -76649,6 +76659,7 @@
 | LANGUAGE sql
 | IMMUTABLE
 | AS $$ SELECT 1 $$;
+| ALTER TABLE "rb"."t_2025" ALTER COLUMN id SET DEFAULT nextval('rb.t_id_seq'::regclass);
 | ALTER TABLE "rb"."u" ALTER COLUMN n SET DEFAULT rb.cnt();
 | ALTER TABLE "rb"."u" ALTER COLUMN s SET DEFAULT nextval('rb.t_id_seq'::regclass);
 | ALTER TABLE "rb"."u" ALTER COLUMN k SET DEFAULT rb.rowid(NULL::rb.t);
@@ -76968,7 +76979,8 @@
 : int64 0
 : null
 : int64 1
-: null
+: string
+| nextval('rb.t_id_seq'::regclass)
 : string
 |
 : null

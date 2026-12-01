@@ -1713,12 +1713,147 @@ func (c *Catalog) beginDrop(objType byte, objOID uint32, extraOIDs ...uint32) (d
 // of its table) are skipped: the referent goes with them.
 func (c *Catalog) dropDependents(refType byte, refOID uint32) {
 	deps := c.findNormalDependents(refType, refOID)
+	// Column entries go first: dropping a column renumbers the entries on
+	// the columns after it.
+	var cols []columnRef
 	for _, dep := range deps {
-		if dep.ObjType == refType && dep.ObjOID == refOID {
+		if c.isColumnPart(dep) {
+			if col, ok := c.dropColumnPart(dep, refType, refOID); ok {
+				cols = append(cols, col)
+			}
+		}
+	}
+	for _, dep := range deps {
+		if dep.ObjType == refType && dep.ObjOID == refOID || c.isColumnPart(dep) {
 			continue
 		}
 		c.dropDependentObject(dep.ObjType, dep.ObjOID)
 	}
+	c.cascadeDropColumns(cols)
+}
+
+// isColumnPart reports whether dep is on a column of a table or composite
+// type, whose relation a dependency through the column does not take.
+func (c *Catalog) isColumnPart(dep DepEntry) bool {
+	if dep.ObjType != 'r' || dep.ObjSubID <= 0 {
+		return false
+	}
+	rel := c.relationByOID[dep.ObjOID]
+	return rel != nil && hasDroppableColumns(rel)
+}
+
+// columnRef names a column by name, which survives the renumbering that
+// dropping an earlier column of its relation does.
+type columnRef struct {
+	relOID uint32
+	name   string
+}
+
+// dropColumnPart drops what a column-level dependency on the referent
+// stands for. PostgreSQL's dependent is the column's default, or the column
+// itself when the referent is its type or collation or is used by its
+// generation expression, which is internal to the column. The column is
+// returned for cascadeDropColumns rather than dropped here. dep is one that
+// isColumnPart reports.
+//
+// pg: src/backend/catalog/heap.c — StoreAttrDefault
+func (c *Catalog) dropColumnPart(dep DepEntry, refType byte, refOID uint32) (columnRef, bool) {
+	rel := c.relationByOID[dep.ObjOID]
+	if c.droppingObjects[depKey{objType: 'r', objOID: rel.OID}] {
+		return columnRef{}, false
+	}
+	for _, col := range rel.Columns {
+		if int32(col.AttNum) != dep.ObjSubID {
+			continue
+		}
+		if col.Generated != 0 || refType == 't' && col.TypeOID == refOID || refType == 'L' && col.UserCollationOID == refOID {
+			return columnRef{relOID: rel.OID, name: col.Name}, true
+		}
+		if col.HasDefault {
+			c.clearColumnDefaultDeps(rel, col)
+			col.HasDefault = false
+			col.Default = ""
+			col.DefaultAnalyzed = nil
+		}
+	}
+	return columnRef{}, false
+}
+
+// hasDroppableColumns reports whether a dependency on one of rel's columns
+// takes only that column: a table's or composite type's, not a view's.
+func hasDroppableColumns(rel *Relation) bool {
+	switch rel.RelKind {
+	case 'r', 'p', 'f', 'c':
+		return true
+	}
+	return false
+}
+
+// cascadeDropColumns drops columns that an object being dropped takes with
+// it, each with the copies its children inherit, and leaves their tables. A
+// table partitioned by such a column goes whole, as it depends on its key
+// columns internally.
+//
+// pg: src/backend/catalog/dependency.c — doDeletion (RemoveAttributeById)
+func (c *Catalog) cascadeDropColumns(cols []columnRef) {
+	// A parent's column goes first and takes its children's copies.
+	for _, roots := range []bool{true, false} {
+		for _, ref := range cols {
+			rel := c.relationByOID[ref.relOID]
+			if rel == nil {
+				continue
+			}
+			idx, ok := rel.colByName[ref.name]
+			if !ok || (rel.Columns[idx].InhCount == 0) != roots {
+				continue
+			}
+			if !c.dropPartitionedBy(rel, ref.name) {
+				_ = c.atDropColumn(rel.Schema, rel, ref.name, true, true, true)
+			}
+		}
+	}
+}
+
+// dropPartitionedBy drops rel's descendants whose partition key holds the
+// column name, or rel itself, reporting whether rel went.
+func (c *Catalog) dropPartitionedBy(rel *Relation, name string) bool {
+	if idx, ok := rel.colByName[name]; ok && checkNotPartitionKey(rel, rel.Columns[idx]) != nil {
+		c.cascadeDropRelation(rel)
+		return true
+	}
+	for _, childOID := range c.findChildRelations(rel.OID) {
+		if child := c.relationByOID[childOID]; child != nil {
+			c.dropPartitionedBy(child, name)
+		}
+	}
+	return false
+}
+
+// cascadeDropTypeUsers drops what holds a value of bt's family: a table's or
+// composite type's column alone, and a view or materialized view whole.
+// Relations in seen are already being dropped.
+func (c *Catalog) cascadeDropTypeUsers(bt *BuiltinType, seen map[uint32]bool) {
+	family := map[uint32]bool{}
+	for _, oid := range c.typeFamilyOIDs(bt) {
+		family[oid] = true
+	}
+	var cols []columnRef
+	for _, relOID := range c.typeRelationDependents(bt) {
+		rel := c.relationByOID[relOID]
+		if rel == nil || seen[relOID] {
+			continue
+		}
+		if !hasDroppableColumns(rel) {
+			c.cascadeDropRelationSeen(rel, seen)
+			continue
+		}
+		for _, col := range rel.Columns {
+			if family[col.TypeOID] {
+				cols = append(cols, columnRef{relOID: rel.OID, name: col.Name})
+			}
+		}
+	}
+	c.cascadeDropColumns(cols)
 }
 
 // dropDependentObject drops one dependent found by dropDependents or
@@ -1794,7 +1929,6 @@ func (c *Catalog) dropDependentObject(objType byte, objOID uint32) {
 		if seq == nil {
 			return
 		}
-		c.dropColumnDefaultsOn('s', seq.OID)
 		c.dropDependents('s', seq.OID)
 		if c.sequenceByOID[seq.OID] == seq {
 			c.removeSequence(seq.Schema, seq)
@@ -1861,11 +1995,7 @@ func (c *Catalog) dropDependentObject(objType byte, objOID uint32) {
 			}
 			return
 		}
-		for _, relOID := range c.typeRelationDependents(bt) {
-			if depRel := c.relationByOID[relOID]; depRel != nil {
-				c.cascadeDropRelation(depRel)
-			}
-		}
+		c.cascadeDropTypeUsers(bt, map[uint32]bool{})
 		c.dropTypeDependents(bt)
 		if c.typeByOID[bt.OID] != nil {
 			c.deleteUserType(bt)
@@ -1896,11 +2026,7 @@ func (c *Catalog) cascadeDropRelationSeen(rel *Relation, seen map[uint32]bool) {
 	}
 	if rel.RowTypeOID != 0 {
 		if bt := c.typeByOID[rel.RowTypeOID]; bt != nil {
-			for _, depRelOID := range c.typeRelationDependents(bt) {
-				if depRel := c.relationByOID[depRelOID]; depRel != nil && depRel.OID != rel.OID {
-					c.cascadeDropRelationSeen(depRel, seen)
-				}
-			}
+			c.cascadeDropTypeUsers(bt, seen)
 			c.dropTypeDependents(bt)
 		}
 	}
