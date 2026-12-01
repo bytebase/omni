@@ -128,6 +128,9 @@ func (c *Catalog) execCreateType(n *ast.CreateTypeStmt, source string) error {
 		return nil
 	}
 	schemaName, typeName := tableRefSchemaObject(n.Name, c.defaultSchema)
+	if err := c.moduleSchemaExists(c.GetSchema(schemaName), schemaName); err != nil {
+		return err
+	}
 	if userDefinedTypeByName(c.GetSchema(schemaName), typeName) != nil {
 		return mssqlErr(ErrTypeExists, "The type '%s' already exists, or you do not have permission to create it.", typeDisplayName(n.Name))
 	}

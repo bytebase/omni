@@ -48,6 +48,7 @@ CREATE TABLE dbo.t (id int NOT NULL, ph phone, fax dbo.Phone NULL, n Note);`)
 	require.True(t, table.Columns[3].Nullable)
 
 	execExpectCode(t, c, `CREATE TYPE dbo.phone FROM int`, ErrTypeExists)
+	execExpectCode(t, c, `CREATE TYPE nosuch.T FROM int`, ErrSchemaNotFound)
 	execExpectCode(t, c, `CREATE TYPE dbo.Bad FROM missing_type`, ErrInvalidAliasBaseType)
 	execExpectCode(t, c, `CREATE TYPE dbo.Bad FROM sysname`, ErrInvalidAliasBaseType)
 	execExpectCode(t, c, `DROP TYPE dbo.Missing`, ErrTypeNotFound)
