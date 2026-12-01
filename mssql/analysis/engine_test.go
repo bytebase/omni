@@ -682,3 +682,39 @@ func TestBackupCommentOnEngine(t *testing.T) {
 		t.Errorf("comment = %q, want %q", comment, want)
 	}
 }
+
+func TestEngineQuerySpansPreferTheDatabaseAsWritten(t *testing.T) {
+	// A server whose collation is case-sensitive holds both databases.
+	databases := map[string]*metadata.DatabaseSchemaMetadata{}
+	for _, name := range []string{"Secret", "secret"} {
+		databases[name] = &metadata.DatabaseSchemaMetadata{Name: name, Schemas: []*metadata.SchemaMetadata{
+			{Name: "dbo", Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "ssn", Type: "int"}}}}},
+		}}
+	}
+	catalog := analysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"Secret", "secret"}, nil },
+		GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+			if db := databases[name]; db != nil {
+				return &analysis.Database{Name: name, Metadata: db}, nil
+			}
+			return nil, nil
+		},
+	}
+	for _, tc := range []struct{ statement, want string }{
+		{"SELECT ssn FROM secret.dbo.t", "secret"},
+		{"SELECT ssn FROM Secret.dbo.t", "Secret"},
+		{"SELECT ssn FROM SECRET.dbo.t", "Secret"},
+	} {
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "Secret", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: tc.statement}})
+		if err != nil {
+			t.Fatalf("%s: %v", tc.statement, err)
+		}
+		var got []string
+		for c := range spans[0].Results[0].SourceColumns {
+			got = append(got, c.Database)
+		}
+		if len(got) != 1 || got[0] != tc.want {
+			t.Errorf("%s reads %v, want %s", tc.statement, got, tc.want)
+		}
+	}
+}

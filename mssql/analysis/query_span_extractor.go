@@ -263,6 +263,11 @@ func (q *querySpanExtractor) findRelation(database, schema, name string) (*catal
 	if err != nil {
 		return nil, fmt.Errorf("failed to list databases: %v", err)
 	}
+	if database != "" && slices.Contains(allDatabases, database) {
+		// A server whose collation is case-sensitive can hold databases whose
+		// names differ only in case, and it reads the one written.
+		allDatabases = []string{database}
+	}
 	for _, databaseName := range allDatabases {
 		if database != "" && !q.isServerNameEqual(database, databaseName) {
 			continue
