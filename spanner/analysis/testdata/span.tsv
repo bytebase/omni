@@ -193,22 +193,22 @@ Name	Name	engine	shop	default	results	(SELECT Name FROM Customers) UNION ALL (SE
 Customers.Name Products.Name	~	engine	shop	default	lineage	(SELECT Name FROM Customers) UNION ALL (SELECT Name FROM Products ORDER BY Name LIMIT 1)
 Customers, Products	Customers, Products	engine	shop	default	tables	(SELECT Name FROM Customers) UNION ALL (SELECT Name FROM Products ORDER BY Name LIMIT 1)
 CustomerId, Name, OrderId, Amount	CustomerId, Name, OrderId, Amount	engine	shop	default	results	SELECT * FROM CustomerOrders
-CustomerOrders.CustomerId | CustomerOrders.Name | CustomerOrders.OrderId | CustomerOrders.Amount	~ | ~ | ~ | ~	engine	shop	default	lineage	SELECT * FROM CustomerOrders
+CustomerOrders.CustomerId Customers.CustomerId | CustomerOrders.Name Customers.Name | CustomerOrders.OrderId Orders.OrderId | CustomerOrders.Amount Orders.Amount	~ | ~ | ~ | ~	engine	shop	default	lineage	SELECT * FROM CustomerOrders
 CustomerOrders, Customers, Orders	CustomerOrders, Customers, Orders	engine	shop	default	tables	SELECT * FROM CustomerOrders
 Name, Amount	Name, Amount	engine	shop	default	results	SELECT Name, Amount FROM CustomerOrders WHERE OrderId > 1
-CustomerOrders.Name | CustomerOrders.Amount	~ | ~	engine	shop	default	lineage	SELECT Name, Amount FROM CustomerOrders WHERE OrderId > 1
+CustomerOrders.Name Customers.Name | CustomerOrders.Amount Orders.Amount	~ | ~	engine	shop	default	lineage	SELECT Name, Amount FROM CustomerOrders WHERE OrderId > 1
 CustomerOrders, Customers, Orders	CustomerOrders, Customers, Orders	engine	shop	default	tables	SELECT Name, Amount FROM CustomerOrders WHERE OrderId > 1
 CustomerId, Name, Amount	CustomerId, Name, Amount	engine	shop	default	results	SELECT * FROM BigOrders
-BigOrders.CustomerId | BigOrders.Name | BigOrders.Amount	~ | ~ | ~	engine	shop	default	lineage	SELECT * FROM BigOrders
+BigOrders.CustomerId CustomerOrders.CustomerId Customers.CustomerId | BigOrders.Name CustomerOrders.Name Customers.Name | BigOrders.Amount CustomerOrders.Amount Orders.Amount	~ | ~ | ~	engine	shop	default	lineage	SELECT * FROM BigOrders
 BigOrders, CustomerOrders, Customers, Orders	BigOrders, CustomerOrders, Customers, Orders	engine	shop	default	tables	SELECT * FROM BigOrders
 Name	Name	engine	shop	default	results	SELECT b.Name FROM BigOrders b JOIN Customers c ON b.CustomerId = c.CustomerId
-BigOrders.Name	~	engine	shop	default	lineage	SELECT b.Name FROM BigOrders b JOIN Customers c ON b.CustomerId = c.CustomerId
+BigOrders.Name CustomerOrders.Name Customers.Name	~	engine	shop	default	lineage	SELECT b.Name FROM BigOrders b JOIN Customers c ON b.CustomerId = c.CustomerId
 BigOrders, CustomerOrders, Customers, Orders	BigOrders, CustomerOrders, Customers, Orders	engine	shop	default	tables	SELECT b.Name FROM BigOrders b JOIN Customers c ON b.CustomerId = c.CustomerId
 Region, Goal	Region, Goal	engine	shop	default	results	SELECT * FROM sales.RegionGoals
-sales.RegionGoals.Region | sales.RegionGoals.Goal	~ | ~	engine	shop	default	lineage	SELECT * FROM sales.RegionGoals
+Customers.Region sales.RegionGoals.Region | sales.RegionGoals.Goal sales.Targets.Goal	~ | ~	engine	shop	default	lineage	SELECT * FROM sales.RegionGoals
 Customers, sales.RegionGoals, sales.Targets	Customers, sales.RegionGoals, sales.Targets	engine	shop	default	tables	SELECT * FROM sales.RegionGoals
 Goal, Name	Goal, Name	engine	shop	default	results	SELECT g.Goal, c.Name FROM sales.RegionGoals g JOIN Customers c ON c.Region = g.Region
-sales.RegionGoals.Goal | Customers.Name	~ | ~	engine	shop	default	lineage	SELECT g.Goal, c.Name FROM sales.RegionGoals g JOIN Customers c ON c.Region = g.Region
+sales.RegionGoals.Goal sales.Targets.Goal | Customers.Name	~ | ~	engine	shop	default	lineage	SELECT g.Goal, c.Name FROM sales.RegionGoals g JOIN Customers c ON c.Region = g.Region
 Customers, sales.RegionGoals, sales.Targets	Customers, sales.RegionGoals, sales.Targets	engine	shop	default	tables	SELECT g.Goal, c.Name FROM sales.RegionGoals g JOIN Customers c ON c.Region = g.Region
 ""	""	engine	shop	default	results	SELECT COUNT(*) FROM CustomerOrders
 -	~	engine	shop	default	lineage	SELECT COUNT(*) FROM CustomerOrders
@@ -241,7 +241,7 @@ Goal	Goal	engine	shop	default	results	SELECT t.Goal FROM Sales.Targets AS t
 sales.Targets.Goal	~	engine	shop	default	lineage	SELECT t.Goal FROM Sales.Targets AS t
 sales.Targets	sales.Targets	engine	shop	default	tables	SELECT t.Goal FROM Sales.Targets AS t
 Region, Goal	Region, Goal	engine	shop	default	results	SELECT * FROM SALES.RegionGoals
-sales.RegionGoals.Region | sales.RegionGoals.Goal	~ | ~	engine	shop	default	lineage	SELECT * FROM SALES.RegionGoals
+Customers.Region sales.RegionGoals.Region | sales.RegionGoals.Goal sales.Targets.Goal	~ | ~	engine	shop	default	lineage	SELECT * FROM SALES.RegionGoals
 Customers, sales.RegionGoals, sales.Targets	Customers, sales.RegionGoals, sales.Targets	engine	shop	default	tables	SELECT * FROM SALES.RegionGoals
 Name	Name	engine	shop	default	results	SELECT Orders.Name FROM Customers AS Orders
 Customers.Name	~	engine	shop	default	lineage	SELECT Orders.Name FROM Customers AS Orders

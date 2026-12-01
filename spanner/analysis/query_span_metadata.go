@@ -27,12 +27,26 @@ type querySpanResolver struct {
 
 	// metaCache memoises database metadata lookups within a single span.
 	metaCache map[string]*metadata.DatabaseSchemaMetadata
+
+	// views memoises each view's resolved definition, keyed by the view's
+	// table-level resource with its metadata names. A view being resolved maps
+	// to nil, so a definition that reaches its own view stops there. The
+	// resolvers of a span and of the views it reads share both caches.
+	views map[ColumnResource]*resolvedView
+}
+
+// resolvedView is a view's definition resolved against the metadata: its
+// columns as the metadata lists them, and the span of its query.
+type resolvedView struct {
+	columns []string
+	span    *ResolvedQuerySpan
 }
 
 func newQuerySpanResolver(opts ResolveOptions) *querySpanResolver {
 	return &querySpanResolver{
 		opts:      opts,
 		metaCache: make(map[string]*metadata.DatabaseSchemaMetadata),
+		views:     make(map[ColumnResource]*resolvedView),
 	}
 }
 
@@ -53,7 +67,11 @@ func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, 
 	if err != nil {
 		return nil, err
 	}
+	return q.resolveSpan(single, rawSpan)
+}
 
+// resolveSpan resolves the walker's span of statement against the metadata.
+func (q *querySpanResolver) resolveSpan(single string, rawSpan *QuerySpan) (*ResolvedQuerySpan, error) {
 	// Reject a statement that reads from both user and system
 	// (INFORMATION_SCHEMA / SPANNER_SYS) tables.
 	allSystems, mixed := classifyAccess(rawSpan)
@@ -118,6 +136,7 @@ func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, 
 	}
 
 	results := q.expandColumnInfos(rawSpan.Results, fullSourceColumns, aliasMap)
+	q.addViewLineage(results)
 
 	span := &ResolvedQuerySpan{
 		Type:          queryType,
@@ -234,6 +253,101 @@ func (q *querySpanResolver) addTableResources(out ColumnSet, span *QuerySpan, vi
 		}
 		out[r] = true
 	}
+}
+
+// addViewLineage adds, to each result read from a view's column, the lineage of
+// that column in the view's definition, so a result names the base table columns
+// it comes from as well as the view's. The masking consumer finds a column's
+// semantic type on a table, never on a view, so without it a masked column read
+// through a view would come back unmasked. A result is a plain field only when
+// the view's column is one too.
+func (q *querySpanResolver) addViewLineage(results []ResolvedQuerySpanResult) {
+	for i := range results {
+		var add []ColumnSet
+		plain := results[i].IsPlainField
+		for c := range results[i].SourceColumns {
+			if c.Column == "" {
+				continue
+			}
+			column := q.resolveView(c.Schema, c.Table).result(c.Column)
+			if column == nil {
+				continue
+			}
+			add = append(add, column.SourceColumns)
+			plain = plain && column.IsPlainField
+		}
+		if len(add) == 0 {
+			continue
+		}
+		for _, set := range add {
+			for c := range set {
+				results[i].SourceColumns[c] = true
+			}
+		}
+		results[i].IsPlainField = plain
+	}
+}
+
+// result returns the result of the view's query that is the view's column
+// named column, or nil for no view. The metadata lists a view's columns in the
+// order of its query's results, so the column's position names the result;
+// when omni resolves another number of results than the metadata lists (a star
+// it does not expand), the result of that name is taken instead.
+func (v *resolvedView) result(column string) *ResolvedQuerySpanResult {
+	if v == nil {
+		return nil
+	}
+	results := v.span.Results
+	for i, name := range v.columns {
+		if !strings.EqualFold(name, column) {
+			continue
+		}
+		if len(v.columns) == len(results) {
+			return &results[i]
+		}
+		break
+	}
+	for i := range results {
+		if strings.EqualFold(results[i].Name, column) {
+			return &results[i]
+		}
+	}
+	return nil
+}
+
+// resolveView resolves the definition of the view a reference in schema
+// names, or returns nil when it names a table, a relation the metadata does
+// not hold, or a view whose definition omni cannot resolve. Spanner has no
+// session schema, so the definition resolves as a query does. The database's
+// metadata was read for the query that names the view, so no lookup can fail
+// here.
+func (q *querySpanResolver) resolveView(schema, table string) *resolvedView {
+	canonical, view := q.spannerRelation(schema, table)
+	if view == nil {
+		return nil
+	}
+	key := ColumnResource{Database: q.opts.DefaultDatabase, Schema: q.schemaName(schema), Table: canonical}
+	if resolved, ok := q.views[key]; ok {
+		return resolved
+	}
+	q.views[key] = nil
+	rawSpan, err := GetQuerySpan(view.GetDefinition())
+	if err != nil {
+		// The definition is one Spanner stored, so it parses; one omni cannot
+		// parse adds nothing.
+		return nil
+	}
+	child := &querySpanResolver{opts: q.opts, metaCache: q.metaCache, views: q.views}
+	span, err := child.resolveSpan(view.GetDefinition(), rawSpan)
+	if err != nil {
+		return nil
+	}
+	resolved := &resolvedView{span: span}
+	for _, c := range view.GetColumns() {
+		resolved.columns = append(resolved.columns, c.GetName())
+	}
+	q.views[key] = resolved
+	return resolved
 }
 
 // spannerRelation returns the metadata name of the table or view a
