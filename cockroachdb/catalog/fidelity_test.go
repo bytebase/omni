@@ -146,6 +146,7 @@ CREATE TABLE fid_ident.tickets (
     FAMILY hot (id, seat, down, note),
     FAMILY cold (body)
 );
+CREATE TABLE fid_ident.a_uses (id INT8 PRIMARY KEY DEFAULT nextval('fid_ident.tickets_id_seq'));
 CREATE TABLE fid_ident.keyless (a INT8, b STRING, FAMILY (a), FAMILY (b));
 CREATE TABLE fid_ident.named_one (id INT8 PRIMARY KEY, v INT8, FAMILY solo (id, v));
 CREATE TABLE fid_ident.late (id INT8 PRIMARY KEY, a INT8, FAMILY f1 (id), FAMILY f2 (a));

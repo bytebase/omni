@@ -416,7 +416,15 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 	views := make(map[string]*metadatapb.ViewMetadata)
 	materializedViews := make(map[string]*metadatapb.MaterializedViewMetadata)
 	functionsByName := make(map[string][]string)
+	// An identity column's table creates its sequence, so what calls the
+	// sequence follows the table.
+	identityOwners := make(map[string]string)
 	for _, schema := range schemas {
+		for _, sequence := range schema.Sequences {
+			if isIdentitySequence(schema, sequence) {
+				identityOwners[schema.Name+"."+sequence.Name] = getObjectID(schema.Name, sequence.OwnerTable)
+			}
+		}
 		for _, function := range schema.Functions {
 			if function.SkipDump {
 				continue
@@ -445,6 +453,11 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 				exprs = append(exprs, check.Expression)
 			}
 			for _, expr := range exprs {
+				for _, sequence := range usedSequences(expr) {
+					if owner, ok := identityOwners[sequence]; ok && owner != id {
+						graph.AddEdge(owner, id)
+					}
+				}
 				for _, call := range expressionCalls(expr) {
 					called, ambiguous := calledOverloads(call, functionsByName)
 					for _, functionID := range called {
@@ -498,6 +511,11 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 		function := functions[functionID]
 		for _, relation := range routineRelations(function.Definition) {
 			graph.AddEdge(relation, functionID)
+		}
+		for _, sequence := range routineSequences(function.Definition) {
+			if owner, ok := identityOwners[sequence]; ok {
+				graph.AddEdge(owner, functionID)
+			}
 		}
 		for _, call := range routineCalls(function.Definition) {
 			called, ambiguous := calledOverloads(call, functionsByName)

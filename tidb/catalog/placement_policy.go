@@ -142,6 +142,14 @@ func (c *Catalog) findPolicyReference(name string) string {
 			if toLower(t.PlacementPolicy) == target {
 				return fmt.Sprintf("table %q.%q", db.Name, t.Name)
 			}
+			if t.Partitioning == nil {
+				continue
+			}
+			for _, pd := range t.Partitioning.Partitions {
+				if toLower(pd.PlacementPolicy) == target {
+					return fmt.Sprintf("partition %q of table %q.%q", pd.Name, db.Name, t.Name)
+				}
+			}
 		}
 	}
 	return ""

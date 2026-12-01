@@ -201,6 +201,7 @@ func TestExecRound12(t *testing.T) {
 		"CREATE TABLE a (x INT8); CREATE TABLE b (x INT8); CREATE INDEX i ON a (x); CREATE INDEX i ON b (x)",
 		"CREATE SCHEMA s; CREATE TABLE s.t (id INT8 PRIMARY KEY, parent INT8 REFERENCES s.t (id))",
 		"CREATE SEQUENCE sq; ALTER SEQUENCE sq AS INT4 NO MAXVALUE",
+		"CREATE TABLE t (a INT8); ALTER TABLE t ADD COLUMN b INT8 CREATE FAMILY f2",
 	} {
 		_, err := execLast(t, script)
 		require.NoError(t, err, script)
@@ -229,7 +230,6 @@ func TestExecRound12(t *testing.T) {
 		"CREATE SCHEMA s; CREATE TABLE t (a INT8); CREATE SEQUENCE sq OWNED BY t.a; ALTER SEQUENCE sq SET SCHEMA s",
 		"CREATE SCHEMA s; CREATE TABLE t (a INT8); CREATE SEQUENCE sq OWNED BY t.a; ALTER TABLE public.t RENAME TO s.t2",
 		"ALTER SCHEMA public RENAME TO p2",
-		"CREATE TABLE t (a INT8); ALTER TABLE t ADD COLUMN b INT8 CREATE FAMILY f2",
 	} {
 		_, err := execLast(t, script)
 		require.Error(t, err, script)
@@ -608,4 +608,30 @@ func TestExecRound42(t *testing.T) {
 	require.Error(t, err)
 	_, err = execLast(t, "CREATE TABLE t (a INT8, b INT8); ALTER TABLE t ALTER COLUMN b SET DEFAULT t.a")
 	require.Equal(t, "42601", code(err))
+}
+
+// TestExecColumnFamilies places the columns ALTER TABLE adds and renames as
+// v25.2.3 does (SHOW CREATE TABLE after each), and refuses a family that does
+// not exist or exists already with CockroachDB's XXUUU.
+func TestExecColumnFamilies(t *testing.T) {
+	c, err := execLast(t, `CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a));
+ALTER TABLE t ADD COLUMN d INT8 CREATE IF NOT EXISTS FAMILY g;
+ALTER TABLE t ADD COLUMN e INT8 CREATE FAMILY h;
+ALTER TABLE t ADD COLUMN x INT8;
+ALTER TABLE t RENAME COLUMN a TO aa`)
+	require.NoError(t, err)
+	def, err := catalog.TableDefinition("public", c.Metadata().Schemas[0].Tables[0], nil)
+	require.NoError(t, err)
+	require.Contains(t, def, `FAMILY "f" ("id", "x"),
+    FAMILY "g" ("aa", "d"),
+    FAMILY "h" ("e")
+)`)
+	for script, message := range map[string]string{
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a)); ALTER TABLE t ADD COLUMN b INT8 FAMILY nope":     `unknown family "nope"`,
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a)); ALTER TABLE t ADD COLUMN c INT8 CREATE FAMILY g": `family "g" already exists`,
+	} {
+		_, err := execLast(t, script)
+		require.Equal(t, "XXUUU", code(err), script)
+		require.ErrorContains(t, err, message)
+	}
 }

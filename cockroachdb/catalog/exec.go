@@ -3356,9 +3356,6 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 		if def.PrimaryKey.IsPrimaryKey {
 			return refuse("42611", "multiple primary keys for table %q are not allowed", table.Name)
 		}
-		if def.Family.Create {
-			return &Error{Message: fmt.Sprintf("column %s: CREATE FAMILY is not supported", def.Name)}
-		}
 		var names []tree.Name
 		for _, check := range def.CheckExprs {
 			names = append(names, check.ConstraintName)
@@ -3395,7 +3392,10 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 		if err != nil {
 			return err
 		}
-		return c.l.addColumn(schema, table, def)
+		if err := c.l.addColumn(schema, table, def); err != nil {
+			return err
+		}
+		return addColumnFamily(table, def)
 	case *tree.AlterTableAddConstraint:
 		name := constraintDefName(cmd.ConstraintDef)
 		if _, unique := cmd.ConstraintDef.(*tree.UniqueConstraintTableDef); unique && name != "" && slices.ContainsFunc(table.Indexes, func(i *metadatapb.IndexMetadata) bool { return i.Name == name }) {
@@ -3725,6 +3725,13 @@ func (c *Catalog) alterPrimaryKey(schema string, table *metadatapb.TableMetadata
 // keys and in those of other tables that reference it.
 func (c *Catalog) renameColumn(schema string, table *metadatapb.TableMetadata, from, to string) {
 	findColumn(table, from).Name = to
+	for _, family := range table.ColumnFamilies {
+		for i, column := range family.Columns {
+			if column == from {
+				family.Columns[i] = to
+			}
+		}
+	}
 	reindex(table.Indexes, schema, table.Name, from, to)
 	for _, column := range table.Columns {
 		if column.Generation == nil {

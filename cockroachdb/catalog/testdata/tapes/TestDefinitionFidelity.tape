@@ -7800,6 +7800,9 @@
 | );
 < ok 0 -
 > exec
+| CREATE TABLE fid_ident.a_uses (id INT8 PRIMARY KEY DEFAULT nextval('fid_ident.tickets_id_seq'));
+< ok 0 -
+> exec
 | CREATE TABLE fid_ident.keyless (a INT8, b STRING, FAMILY (a), FAMILY (b));
 < ok 0 -
 > exec
@@ -7930,6 +7933,37 @@
 < column "generation_expression" "TEXT"
 < column "attgenerated" "CHAR"
 < column "attidentity" "CHAR"
+< row
+: string
+| fid_ident
+: string
+| a_uses
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: string
+| nextval('fid_ident.tickets_id_seq'::REGCLASS)
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | fid_ident
@@ -8481,6 +8515,20 @@
 : string
 | fid_ident
 : string
+| a_uses
+: string
+| a_uses_pkey
+: string
+| CREATE UNIQUE INDEX a_uses_pkey ON omni_testdefinitionfidelity.fid_ident.a_uses USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX a_uses_pkey ON fid_ident.a_uses (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_ident
+: string
 | keyless
 : string
 | keyless_pkey
@@ -8613,6 +8661,14 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "options" "TEXT"
+< row
+: string
+| fid_ident
+: string
+| a_uses
+: int64 0
+: null
+: null
 < row
 : string
 | fid_ident
@@ -8939,6 +8995,12 @@
 |     FAMILY "cold" ("body")
 | );
 < ok 0 -
+> exec
+| CREATE TABLE "fid_ident"."a_uses" (
+|     "id" bigint DEFAULT nextval('fid_ident.tickets_id_seq'::REGCLASS) NOT NULL,
+|     CONSTRAINT "a_uses_pkey" PRIMARY KEY (id ASC)
+| );
+< ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
 < result
@@ -9052,6 +9114,37 @@
 < column "generation_expression" "TEXT"
 < column "attgenerated" "CHAR"
 < column "attidentity" "CHAR"
+< row
+: string
+| fid_ident
+: string
+| a_uses
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: string
+| nextval('fid_ident.tickets_id_seq'::REGCLASS)
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | fid_ident
@@ -9603,6 +9696,20 @@
 : string
 | fid_ident
 : string
+| a_uses
+: string
+| a_uses_pkey
+: string
+| CREATE UNIQUE INDEX a_uses_pkey ON omni_testdefinitionfidelity.fid_ident.a_uses USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX a_uses_pkey ON fid_ident.a_uses (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_ident
+: string
 | keyless
 : string
 | keyless_pkey
@@ -9735,6 +9842,14 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "options" "TEXT"
+< row
+: string
+| fid_ident
+: string
+| a_uses
+: int64 0
+: null
+: null
 < row
 : string
 | fid_ident

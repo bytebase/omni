@@ -262,3 +262,20 @@ func TestRoutineAndRelationIDsStayApart(t *testing.T) {
 	require.Contains(t, migration, `DROP TABLE "app"."f()"`)
 	require.Contains(t, migration, `DROP FUNCTION "app"."f"()`)
 }
+
+// TestDefinitionOrdersIdentityOwners creates an identity column's table before
+// a default that calls its sequence, since the table creates the sequence.
+func TestDefinitionOrdersIdentityOwners(t *testing.T) {
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadata.TableMetadata{
+			{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", Default: "nextval('public.z_id_seq'::REGCLASS)"}}},
+			{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}},
+		},
+		Sequences: []*metadata.SequenceMetadata{{Name: "z_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "z", OwnerColumn: "id"}},
+	}}}
+	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	require.NotContains(t, def, "CREATE SEQUENCE")
+	require.Less(t, strings.Index(def, `CREATE TABLE "public"."z"`), strings.Index(def, `CREATE TABLE "public"."a"`), def)
+}

@@ -672,7 +672,7 @@ func addColumnFamily(table *metadatapb.TableMetadata, column *tree.ColumnTableDe
 	case !column.HasColumnFamily():
 		i = 0
 	case column.Family.Create && i >= 0 && !column.Family.IfNotExists:
-		return fmt.Errorf("family %s already exists", column.Family.Name)
+		return refuse("XXUUU", "family %q already exists", column.Family.Name)
 	case column.Family.Create && i < 0:
 		if column.Family.Name == "" {
 			return fmt.Errorf("column %s: CREATE FAMILY needs a name", column.Name)
@@ -680,7 +680,7 @@ func addColumnFamily(table *metadatapb.TableMetadata, column *tree.ColumnTableDe
 		families = append(families, &metadatapb.ColumnFamilyMetadata{Name: string(column.Family.Name)})
 		i = len(families) - 1
 	case i < 0:
-		return fmt.Errorf("family %s does not exist", column.Family.Name)
+		return refuse("XXUUU", "unknown family %q", column.Family.Name)
 	}
 	families[i].Columns = append(families[i].Columns, string(column.Name))
 	if len(families) > 1 || families[0].Name != "primary" {

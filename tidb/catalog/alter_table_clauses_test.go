@@ -307,6 +307,33 @@ func TestAlterTablePartitionPlacement(t *testing.T) {
 	}
 }
 
+// TestCountedPartitionPlacement: a policy set on one of PARTITIONS n names
+// the partitions in SHOW CREATE TABLE and in the exported metadata, whose
+// rendering would otherwise write the count alone, and holds the policy in
+// use (8241), as v8.5.5 does.
+func TestCountedPartitionPlacement(t *testing.T) {
+	c := newCatalogWithTable(t, "(a INT) PARTITION BY HASH (a) PARTITIONS 2")
+	execAll(t, c, "CREATE PLACEMENT POLICY x FOLLOWERS=1; ALTER TABLE t PARTITION p0 PLACEMENT POLICY = x;")
+	if ddl := c.ShowCreateTable("d", "t"); !strings.Contains(ddl, "(PARTITION `p0` /*T![placement] PLACEMENT POLICY=`x` */,\n PARTITION `p1`)") {
+		t.Errorf("the partitions are not written:\n%s", ddl)
+	}
+	def, err := DatabaseDefinition(c.DatabaseMetadata("d"), DefinitionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(def, "PARTITION p0 ENGINE=InnoDB PLACEMENT POLICY=`x`") {
+		t.Errorf("the exported metadata renders without the policy:\n%s", def)
+	}
+	results, err := c.Exec("DROP PLACEMENT POLICY x;", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var e *Error
+	if !errors.As(results[0].Error, &e) || e.Code != ErrPlacementPolicyInUse {
+		t.Errorf("DROP PLACEMENT POLICY: error %v, want %d", results[0].Error, ErrPlacementPolicyInUse)
+	}
+}
+
 // TestAlterTableCache: CACHE is not a no-effect clause. SHOW CREATE TABLE
 // writes the attribute back as `/* CACHED ON */` (read on v8.5.5, 2026-11-19),
 // so a table that carries it is not the same schema as one that does not, and
