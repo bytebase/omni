@@ -3104,10 +3104,19 @@ type CheckConstraintMetadata struct {
 	// extended property, PostgreSQL's COMMENT ON CONSTRAINT. An engine that holds
 	// no constraint comment (MySQL and its forks, Oracle) leaves it empty.
 	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
-	// Whether the check constraint is NOT ENFORCED (MySQL 8.0.16+, OceanBase, TiDB).
-	NotEnforced   bool `protobuf:"varint,4,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Whether the check constraint is NOT ENFORCED (MySQL 8.0.16+, OceanBase,
+	// TiDB), or disabled by SQL Server's ALTER TABLE ... NOCHECK CONSTRAINT.
+	NotEnforced bool `protobuf:"varint,4,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
+	// Whether the engine enforces the constraint but has not validated the rows
+	// that existed when it was added or enabled: SQL Server's WITH NOCHECK
+	// (is_not_trusted). False when the constraint is not enforced or NOT FOR
+	// REPLICATION, which SQL Server never trusts.
+	NotValidated bool `protobuf:"varint,5,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
+	// Whether the constraint is NOT FOR REPLICATION (SQL Server): a replication
+	// agent's writes skip it.
+	NotForReplication bool `protobuf:"varint,6,opt,name=not_for_replication,json=notForReplication,proto3" json:"not_for_replication,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *CheckConstraintMetadata) Reset() {
@@ -3164,6 +3173,20 @@ func (x *CheckConstraintMetadata) GetComment() string {
 func (x *CheckConstraintMetadata) GetNotEnforced() bool {
 	if x != nil {
 		return x.NotEnforced
+	}
+	return false
+}
+
+func (x *CheckConstraintMetadata) GetNotValidated() bool {
+	if x != nil {
+		return x.NotValidated
+	}
+	return false
+}
+
+func (x *CheckConstraintMetadata) GetNotForReplication() bool {
+	if x != nil {
+		return x.NotForReplication
 	}
 	return false
 }
@@ -3692,7 +3715,10 @@ type ColumnMetadata struct {
 	// SYSTEM VERSIONING, so that changing only it records no history row.
 	WithoutSystemVersioning bool `protobuf:"varint,30,opt,name=without_system_versioning,json=withoutSystemVersioning,proto3" json:"without_system_versioning,omitempty"`
 	// Whether the column is SPARSE (SQL Server).
-	IsSparse      bool `protobuf:"varint,31,opt,name=is_sparse,json=isSparse,proto3" json:"is_sparse,omitempty"`
+	IsSparse bool `protobuf:"varint,31,opt,name=is_sparse,json=isSparse,proto3" json:"is_sparse,omitempty"`
+	// Whether the column is its table's ROWGUIDCOL (SQL Server), the one
+	// uniqueidentifier column $ROWGUID names.
+	IsRowguidcol  bool `protobuf:"varint,32,opt,name=is_rowguidcol,json=isRowguidcol,proto3" json:"is_rowguidcol,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3912,6 +3938,13 @@ func (x *ColumnMetadata) GetWithoutSystemVersioning() bool {
 func (x *ColumnMetadata) GetIsSparse() bool {
 	if x != nil {
 		return x.IsSparse
+	}
+	return false
+}
+
+func (x *ColumnMetadata) GetIsRowguidcol() bool {
+	if x != nil {
+		return x.IsRowguidcol
 	}
 	return false
 }
@@ -5766,9 +5799,20 @@ type ForeignKeyMetadata struct {
 	// first-class attribute of the constraint: SQL Server's MS_Description extended
 	// property, PostgreSQL's COMMENT ON CONSTRAINT. An engine that holds no
 	// constraint comment (MySQL and its forks, Oracle) leaves it empty.
-	Comment       string `protobuf:"bytes,9,opt,name=comment,proto3" json:"comment,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Comment string `protobuf:"bytes,9,opt,name=comment,proto3" json:"comment,omitempty"`
+	// Whether the foreign key is disabled by SQL Server's ALTER TABLE ...
+	// NOCHECK CONSTRAINT.
+	NotEnforced bool `protobuf:"varint,10,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
+	// Whether the engine enforces the foreign key but has not validated the rows
+	// that existed when it was added or enabled: SQL Server's WITH NOCHECK
+	// (is_not_trusted). False when the foreign key is not enforced or NOT FOR
+	// REPLICATION, which SQL Server never trusts.
+	NotValidated bool `protobuf:"varint,11,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
+	// Whether the foreign key is NOT FOR REPLICATION (SQL Server): a replication
+	// agent's writes skip it.
+	NotForReplication bool `protobuf:"varint,12,opt,name=not_for_replication,json=notForReplication,proto3" json:"not_for_replication,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ForeignKeyMetadata) Reset() {
@@ -5862,6 +5906,27 @@ func (x *ForeignKeyMetadata) GetComment() string {
 		return x.Comment
 	}
 	return ""
+}
+
+func (x *ForeignKeyMetadata) GetNotEnforced() bool {
+	if x != nil {
+		return x.NotEnforced
+	}
+	return false
+}
+
+func (x *ForeignKeyMetadata) GetNotValidated() bool {
+	if x != nil {
+		return x.NotValidated
+	}
+	return false
+}
+
+func (x *ForeignKeyMetadata) GetNotForReplication() bool {
+	if x != nil {
+		return x.NotForReplication
+	}
+	return false
 }
 
 var File_omni_metadata_database_proto protoreflect.FileDescriptor
@@ -6162,14 +6227,16 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x05roles\x18\x04 \x03(\tR\x05roles\x12)\n" +
 	"\x10using_expression\x18\x05 \x01(\tR\x0fusingExpression\x12)\n" +
 	"\x10check_expression\x18\x06 \x01(\tR\x0fcheckExpression\x12\x18\n" +
-	"\acomment\x18\a \x01(\tR\acomment\"\x8a\x01\n" +
+	"\acomment\x18\a \x01(\tR\acomment\"\xdf\x01\n" +
 	"\x17CheckConstraintMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
 	"expression\x18\x02 \x01(\tR\n" +
 	"expression\x12\x18\n" +
 	"\acomment\x18\x03 \x01(\tR\acomment\x12!\n" +
-	"\fnot_enforced\x18\x04 \x01(\bR\vnotEnforced\"O\n" +
+	"\fnot_enforced\x18\x04 \x01(\bR\vnotEnforced\x12#\n" +
+	"\rnot_validated\x18\x05 \x01(\bR\fnotValidated\x12.\n" +
+	"\x13not_for_replication\x18\x06 \x01(\bR\x11notForReplication\"O\n" +
 	"\x19ExcludeConstraintMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
@@ -6226,7 +6293,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"LINEAR_KEY\x10\b\x12\x0f\n" +
 	"\vSYSTEM_TIME\x10\tB\r\n" +
-	"\v_tablespace\"\xf5\t\n" +
+	"\v_tablespace\"\x9a\n" +
+	"\n" +
 	"\x0eColumnMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x18\n" +
@@ -6258,7 +6326,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x11charset_inherited\x18\x1c \x01(\bH\x01R\x10charsetInherited\x88\x01\x01\x124\n" +
 	"\x13collation_inherited\x18\x1d \x01(\bH\x02R\x12collationInherited\x88\x01\x01\x12:\n" +
 	"\x19without_system_versioning\x18\x1e \x01(\bR\x17withoutSystemVersioning\x12\x1b\n" +
-	"\tis_sparse\x18\x1f \x01(\bR\bisSparse\"U\n" +
+	"\tis_sparse\x18\x1f \x01(\bR\bisSparse\x12#\n" +
+	"\ris_rowguidcol\x18  \x01(\bR\fisRowguidcol\"U\n" +
 	"\x12IdentityGeneration\x12#\n" +
 	"\x1fIDENTITY_GENERATION_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -6459,7 +6528,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x18\a \x01(\tR\n" +
 	"definition\x12\x18\n" +
 	"\acomment\x18\b \x01(\tR\acomment\x12\x1b\n" +
-	"\tskip_dump\x18\t \x01(\bR\bskipDump\"\xbc\x02\n" +
+	"\tskip_dump\x18\t \x01(\bR\bskipDump\"\xb4\x03\n" +
 	"\x12ForeignKeyMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acolumns\x18\x02 \x03(\tR\acolumns\x12+\n" +
@@ -6470,7 +6539,11 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\ton_update\x18\a \x01(\tR\bonUpdate\x12\x1d\n" +
 	"\n" +
 	"match_type\x18\b \x01(\tR\tmatchType\x12\x18\n" +
-	"\acomment\x18\t \x01(\tR\acommentB#Z!github.com/bytebase/omni/metadatab\x06proto3"
+	"\acomment\x18\t \x01(\tR\acomment\x12!\n" +
+	"\fnot_enforced\x18\n" +
+	" \x01(\bR\vnotEnforced\x12#\n" +
+	"\rnot_validated\x18\v \x01(\bR\fnotValidated\x12.\n" +
+	"\x13not_for_replication\x18\f \x01(\bR\x11notForReplicationB#Z!github.com/bytebase/omni/metadatab\x06proto3"
 
 var (
 	file_omni_metadata_database_proto_rawDescOnce sync.Once

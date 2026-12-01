@@ -538,9 +538,12 @@ func getChecks(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.CheckC
 		ch.parent_object_id,
 		ch.name,
 		ch.object_id,
-		ch.definition
+		ch.definition,
+		ch.is_disabled,
+		ch.is_not_trusted,
+		ch.is_not_for_replication
 	FROM sys.check_constraints ch
-	ORDER BY ch.parent_object_id, ch.object_id`
+	ORDER BY ch.parent_object_id, ch.name`
 
 	rows, err := txn.Query(dumpCheckConstraintSQL)
 	if err != nil {
@@ -551,7 +554,8 @@ func getChecks(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.CheckC
 		var parentObjectID int
 		var checkName, definition sql.NullString
 		var objectID sql.NullInt32
-		if err := rows.Scan(&parentObjectID, &checkName, &objectID, &definition); err != nil {
+		var state constraintState
+		if err := rows.Scan(&parentObjectID, &checkName, &objectID, &definition, &state.disabled, &state.notTrusted, &state.notForReplication); err != nil {
 			return nil, err
 		}
 		if !checkName.Valid || !definition.Valid {
@@ -564,8 +568,11 @@ func getChecks(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.CheckC
 		}
 		key := tableKey{Schema: obj.Schema, Table: obj.Table}
 		check := &metadatapb.CheckConstraintMetadata{
-			Name:       checkName.String,
-			Expression: definition.String,
+			Name:              checkName.String,
+			Expression:        definition.String,
+			NotEnforced:       state.disabled,
+			NotValidated:      state.notValidated(),
+			NotForReplication: state.notForReplication,
 		}
 		if objectID.Valid {
 			check.Comment = checkCommentsMap[int(objectID.Int32)]
@@ -576,6 +583,18 @@ func getChecks(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.CheckC
 		return nil, err
 	}
 	return checkMap, nil
+}
+
+// constraintState is how SQL Server holds a CHECK or FOREIGN KEY constraint.
+type constraintState struct {
+	disabled, notTrusted, notForReplication bool
+}
+
+// notValidated reports an enabled constraint the server does not trust for
+// its own reason: a disabled or NOT FOR REPLICATION constraint is never
+// trusted.
+func (s constraintState) notValidated() bool {
+	return s.notTrusted && !s.disabled && !s.notForReplication
 }
 
 func referentialAction(action int) string {
@@ -634,6 +653,9 @@ func getForeignKeys(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.F
 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
 		fk.delete_referential_action,
 		fk.update_referential_action,
+		fk.is_disabled,
+		fk.is_not_trusted,
+		fk.is_not_for_replication,
 		pc.name AS parent_column,
 		rc.name AS referenced_column
 	FROM sys.foreign_keys fk
@@ -654,7 +676,8 @@ func getForeignKeys(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.F
 	for rows.Next() {
 		var schemaName, tableName, fkName, referencedSchemaName, referencedTableName, parentColumnName, referencedColumnName sql.NullString
 		var objectID, onDelete, onUpdate sql.NullInt32
-		if err := rows.Scan(&schemaName, &tableName, &objectID, &fkName, &referencedSchemaName, &referencedTableName, &onDelete, &onUpdate, &parentColumnName, &referencedColumnName); err != nil {
+		var state constraintState
+		if err := rows.Scan(&schemaName, &tableName, &objectID, &fkName, &referencedSchemaName, &referencedTableName, &onDelete, &onUpdate, &state.disabled, &state.notTrusted, &state.notForReplication, &parentColumnName, &referencedColumnName); err != nil {
 			return nil, err
 		}
 		if !schemaName.Valid || !tableName.Valid || !fkName.Valid || !referencedSchemaName.Valid || !referencedTableName.Valid || !parentColumnName.Valid || !referencedColumnName.Valid {
@@ -667,9 +690,12 @@ func getForeignKeys(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.F
 
 		if _, ok := fkMap[outerKey][fkName.String]; !ok {
 			fk := &metadatapb.ForeignKeyMetadata{
-				Name:             fkName.String,
-				ReferencedSchema: referencedSchemaName.String,
-				ReferencedTable:  referencedTableName.String,
+				Name:              fkName.String,
+				ReferencedSchema:  referencedSchemaName.String,
+				ReferencedTable:   referencedTableName.String,
+				NotEnforced:       state.disabled,
+				NotValidated:      state.notValidated(),
+				NotForReplication: state.notForReplication,
 			}
 			if objectID.Valid {
 				fk.Comment = fkCommentsMap[int(objectID.Int32)]
@@ -807,6 +833,7 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 		id.seed_value AS seed_value,
 		id.increment_value AS increment_value,
 		c.is_sparse,
+		c.is_rowguidcol,
 		%s AS is_hidden
 	FROM sys.columns c
 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
@@ -830,7 +857,7 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 
 	for rows.Next() {
 		var schemaName, tableName, columnName, typeName, definition, collationName sql.NullString
-		var isComputed, isPersisted, isNullable, isIdentity, isSparse, isHidden sql.NullBool
+		var isComputed, isPersisted, isNullable, isIdentity, isSparse, isRowguidcol, isHidden sql.NullBool
 		var objectID, columnID, defaultObjectID sql.NullInt32
 		var maxLength, precision, scale, seedValue, incrementValue sql.NullInt64
 		if err := rows.Scan(
@@ -853,6 +880,7 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 			&seedValue,
 			&incrementValue,
 			&isSparse,
+			&isRowguidcol,
 			&isHidden,
 		); err != nil {
 			return nil, err
@@ -893,6 +921,7 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 			column.Nullable = false
 		}
 		column.IsSparse = isSparse.Valid && isSparse.Bool
+		column.IsRowguidcol = isRowguidcol.Valid && isRowguidcol.Bool
 		column.IsInvisible = isHidden.Valid && isHidden.Bool
 		// Join with comments in Go
 		if objectID.Valid && columnID.Valid {

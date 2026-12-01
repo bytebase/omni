@@ -230,6 +230,28 @@ CREATE CLUSTERED COLUMNSTORE INDEX [CCI_facts] ON [fid_tmp].[facts] WITH (DATA_C
 GO
 `,
 		},
+		{
+			name: "constraint-state-rowguidcol",
+			sql: `CREATE SCHEMA [fid_state];
+GO
+CREATE TABLE [fid_state].[parents] ([id] INT NOT NULL CONSTRAINT [PK_parents] PRIMARY KEY);
+GO
+CREATE TABLE [fid_state].[kids] (
+    [id] INT NOT NULL CONSTRAINT [PK_kids] PRIMARY KEY CONSTRAINT [CK_kids_nfr] CHECK NOT FOR REPLICATION ([id] > 0),
+    [guid] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL CONSTRAINT [DF_kids_guid] DEFAULT (NEWSEQUENTIALID()),
+    [a] INT NULL,
+    [b] INT NULL,
+    [c] INT NULL CONSTRAINT [FK_kids_nfr] FOREIGN KEY REFERENCES [fid_state].[parents] ([id]) NOT FOR REPLICATION
+);
+GO
+ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_untrusted] CHECK ([a] >= 0), CONSTRAINT [FK_kids_untrusted] FOREIGN KEY ([a]) REFERENCES [fid_state].[parents] ([id]);
+GO
+ALTER TABLE [fid_state].[kids] ADD CONSTRAINT [CK_kids_disabled] CHECK ([b] < 100), CONSTRAINT [FK_kids_disabled] FOREIGN KEY ([b]) REFERENCES [fid_state].[parents] ([id]);
+GO
+ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [CK_kids_disabled], [FK_kids_disabled], [FK_kids_nfr];
+GO
+`,
+		},
 	}
 }
 
@@ -1062,4 +1084,65 @@ GO
 			require.Equal(t, column.IsInvisible, got.Columns[i].IsInvisible, "%s.%s", name, column.Name)
 		}
 	}
+}
+
+// TestConstraintStateMigrationFidelity disables, enables, trusts and
+// distrusts CHECK and FOREIGN KEY constraints, adds them to a new table in
+// each state, and moves a table's ROWGUIDCOL to another column. The source
+// holds rows its untrusted and disabled constraints refuse, so a constraint
+// added again in either state must be added WITH NOCHECK.
+func TestConstraintStateMigrationFidelity(t *testing.T) {
+	columnChangeFidelity(t, `CREATE SCHEMA [fid_cs];
+GO
+CREATE TABLE [fid_cs].[parents] ([id] INT NOT NULL CONSTRAINT [PK_parents] PRIMARY KEY);
+GO
+CREATE TABLE [fid_cs].[kids] (
+    [id] INT NOT NULL CONSTRAINT [PK_kids] PRIMARY KEY,
+    [a] INT NULL,
+    [b] INT NULL,
+    [c] INT NULL,
+    [g] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL CONSTRAINT [DF_kids_g] DEFAULT (NEWID()),
+    [h] UNIQUEIDENTIFIER NULL,
+    CONSTRAINT [CK_kids_c] CHECK ([c] > 0),
+    CONSTRAINT [FK_kids_c] FOREIGN KEY ([c]) REFERENCES [fid_cs].[parents] ([id])
+);
+GO
+ALTER TABLE [fid_cs].[kids] ADD CONSTRAINT [CK_kids_a] CHECK ([a] > 0), CONSTRAINT [FK_kids_a] FOREIGN KEY ([a]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [CK_kids_a], [FK_kids_a];
+GO
+INSERT INTO [fid_cs].[kids] ([id], [a], [b]) VALUES (1, -1, -1);
+GO
+ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b] > 0), CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+`, `CREATE SCHEMA [fid_cs];
+GO
+CREATE TABLE [fid_cs].[parents] ([id] INT NOT NULL CONSTRAINT [PK_parents] PRIMARY KEY);
+GO
+CREATE TABLE [fid_cs].[kids] (
+    [id] INT NOT NULL CONSTRAINT [PK_kids] PRIMARY KEY,
+    [a] INT NULL,
+    [b] INT NULL,
+    [c] INT NULL,
+    [g] UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_kids_g] DEFAULT (NEWID()),
+    [h] UNIQUEIDENTIFIER ROWGUIDCOL NULL,
+    CONSTRAINT [CK_kids_c] CHECK NOT FOR REPLICATION ([c] > 0),
+    CONSTRAINT [FK_kids_c] FOREIGN KEY ([c]) REFERENCES [fid_cs].[parents] ([id]) NOT FOR REPLICATION
+);
+GO
+ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_a] CHECK ([a] > 0), CONSTRAINT [FK_kids_a] FOREIGN KEY ([a]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b] > 0), CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [CK_kids_b], [FK_kids_b];
+GO
+CREATE TABLE [fid_cs].[fresh] ([id] INT NOT NULL, [p] INT NULL, [g] UNIQUEIDENTIFIER ROWGUIDCOL NULL);
+GO
+ALTER TABLE [fid_cs].[fresh] WITH NOCHECK ADD CONSTRAINT [CK_fresh_untrusted] CHECK ([id] > 0), CONSTRAINT [FK_fresh_untrusted] FOREIGN KEY ([p]) REFERENCES [fid_cs].[parents] ([id]);
+GO
+ALTER TABLE [fid_cs].[fresh] ADD CONSTRAINT [CK_fresh_disabled] CHECK ([id] < 10);
+GO
+ALTER TABLE [fid_cs].[fresh] NOCHECK CONSTRAINT [CK_fresh_disabled];
+GO
+`)
 }

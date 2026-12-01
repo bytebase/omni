@@ -428,10 +428,9 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 					if !deferredTableCheckKeys[cKey] {
 						deferredTableCheckKeys[cKey] = true
 						deferredTableChecks = append(deferredTableChecks, functionCheckRef{
-							schema:     tableDiff.SchemaName,
-							table:      tableDiff.TableName,
-							constraint: check.Name,
-							expression: check.Expression,
+							schema: tableDiff.SchemaName,
+							table:  tableDiff.TableName,
+							check:  check,
 						})
 					}
 				}
@@ -480,10 +479,9 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 					if !deferredTableCheckKeys[cKey] {
 						deferredTableCheckKeys[cKey] = true
 						deferredTableChecks = append(deferredTableChecks, functionCheckRef{
-							schema:     tableDiff.SchemaName,
-							table:      tableDiff.TableName,
-							constraint: checkDiff.NewCheckConstraint.Name,
-							expression: checkDiff.NewCheckConstraint.Expression,
+							schema: tableDiff.SchemaName,
+							table:  tableDiff.TableName,
+							check:  checkDiff.NewCheckConstraint,
 						})
 					}
 				}
@@ -516,8 +514,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		if !ref.recreate {
 			continue
 		}
-		buf.WriteString(generateAddForeignKey(ref.schema, ref.table, ref.fk))
-		buf.WriteString(";\n")
+		buf.WriteString(addForeignKeySQL(ref.schema, ref.table, ref.fk))
 	}
 
 	for _, tableDiff := range diff.Tables {
@@ -525,8 +522,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			continue
 		}
 		for _, fk := range tableDiff.NewTable.ForeignKeys {
-			buf.WriteString(generateAddForeignKey(tableDiff.SchemaName, tableDiff.TableName, fk))
-			buf.WriteString(";\n")
+			buf.WriteString(addForeignKeySQL(tableDiff.SchemaName, tableDiff.TableName, fk))
 		}
 	}
 
@@ -536,8 +532,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		}
 		for _, fkDiff := range tableDiff.ForeignKeys {
 			if fkDiff.Action == DiffCreate {
-				buf.WriteString(generateAddForeignKey(tableDiff.SchemaName, tableDiff.TableName, fkDiff.NewForeignKey))
-				buf.WriteString(";\n")
+				buf.WriteString(addForeignKeySQL(tableDiff.SchemaName, tableDiff.TableName, fkDiff.NewForeignKey))
 			}
 		}
 	}
@@ -712,14 +707,13 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		restoredConstraint = true
 	}
 	for _, ref := range restoreFunctionChecks {
-		if deferredTableCheckKeys[checkKey(ref.schema, ref.table, ref.constraint)] {
+		if deferredTableCheckKeys[checkKey(ref.schema, ref.table, ref.check.Name)] {
 			continue
 		}
-		if !allFunctionsRecreated(allFunctionCreates, ref.functions) || !checkExistsUnchangedInTarget(to, diff, ref.schema, ref.table, ref.constraint) {
+		if !allFunctionsRecreated(allFunctionCreates, ref.functions) || !checkExistsUnchangedInTarget(to, diff, ref.schema, ref.table, ref.check.Name) {
 			continue
 		}
-		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD CONSTRAINT %s CHECK %s;\n",
-			quote(ref.schema), quote(ref.table), quote(ref.constraint), checkExpression(ref.expression))
+		buf.WriteString(addCheckSQL(ref.schema, ref.table, ref.check))
 		restoredConstraint = true
 	}
 	for _, ref := range deferredTableDefaults {
@@ -728,8 +722,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		restoredConstraint = true
 	}
 	for _, ref := range deferredTableChecks {
-		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD CONSTRAINT %s CHECK %s;\n",
-			quote(ref.schema), quote(ref.table), quote(ref.constraint), checkExpression(ref.expression))
+		buf.WriteString(addCheckSQL(ref.schema, ref.table, ref.check))
 		restoredConstraint = true
 	}
 	if restoredConstraint {
@@ -935,8 +928,13 @@ func inboundForeignKeys(from *Catalog, diff *SchemaDiff) []foreignKeyRef {
 func generateCreateTable(schemaName, tableName string, table *metadata.TableMetadata, deferredDefaultCols, deferredChecks map[string]bool) string {
 	var buf strings.Builder
 	var activeChecks []*metadata.CheckConstraintMetadata
+	var addedLater []*metadata.CheckConstraintMetadata
 	for _, check := range table.CheckConstraints {
 		if deferredChecks[checkKey(schemaName, tableName, check.Name)] {
+			continue
+		}
+		if check.NotEnforced || check.NotValidated {
+			addedLater = append(addedLater, check)
 			continue
 		}
 		activeChecks = append(activeChecks, check)
@@ -990,7 +988,7 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 		buf.WriteString("\n")
 	}
 	for i, check := range activeChecks {
-		fmt.Fprintf(&buf, "  CONSTRAINT %s CHECK %s", quote(check.Name), checkExpression(check.Expression))
+		fmt.Fprintf(&buf, "  CONSTRAINT %s %s", quote(check.Name), checkClause(check))
 		if i < len(activeChecks)-1 || table.SystemTime != nil {
 			buf.WriteString(",")
 		}
@@ -1008,6 +1006,10 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 		buf.WriteString("\n")
 		buf.WriteString(generateCreateIndex(schemaName, tableName, idx))
 		buf.WriteString(";")
+	}
+	for _, check := range addedLater {
+		buf.WriteString("\n")
+		buf.WriteString(strings.TrimSuffix(addCheckSQL(schemaName, tableName, check), "\n"))
 	}
 	return buf.String()
 }
@@ -1104,6 +1106,22 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 		// The new columns are checked against the storage when the batch compiles.
 		buf.WriteString("GO\n")
 	}
+	// SQL Server refuses ALTER COLUMN on the ROWGUIDCOL column and a second
+	// ROWGUIDCOL, so the property is dropped before the columns change and
+	// added after.
+	rowguidcol := func(add bool) {
+		for _, colDiff := range tableDiff.Columns {
+			if colDiff.Action != DiffAlter || columnRequiresRebuild(colDiff) {
+				continue
+			}
+			had, has := colDiff.OldColumn.IsRowguidcol, colDiff.NewColumn.IsRowguidcol
+			if (had == has && !(has && alterColumnChanged(colDiff))) || (add && !has) || (!add && !had) {
+				continue
+			}
+			fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s ROWGUIDCOL;\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(colDiff.NewColumn.Name), addOrDrop(add))
+		}
+	}
+	rowguidcol(false)
 	// The period's columns are added as plain columns: ADD PERIOD makes them
 	// generated, though not HIDDEN.
 	newPeriod := tableDiff.NewTable.GetSystemTime()
@@ -1119,6 +1137,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			buf.WriteString(generateAlterColumn(tableDiff.SchemaName, tableDiff.TableName, colDiff, droppedDefaults, deferredDefaultCols))
 		}
 	}
+	rowguidcol(true)
 	if addPeriod {
 		fmt.Fprintf(&buf, "GO\nALTER TABLE %s.%s ADD PERIOD FOR SYSTEM_TIME (%s, %s);\nGO\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(newPeriod.StartColumn), quote(newPeriod.EndColumn))
 	}
@@ -1135,8 +1154,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 	for _, name := range rebuiltChecks {
 		for _, check := range tableDiff.NewTable.CheckConstraints {
 			if check.Name == name && !checkChangeScheduled(tableDiff, name) {
-				fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD CONSTRAINT %s CHECK %s;\n",
-					quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(check.Name), checkExpression(check.Expression))
+				buf.WriteString(addCheckSQL(tableDiff.SchemaName, tableDiff.TableName, check))
 			}
 		}
 	}
@@ -1222,8 +1240,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			if deferredChecks[checkKey(tableDiff.SchemaName, tableDiff.TableName, checkDiff.NewCheckConstraint.Name)] {
 				continue
 			}
-			fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD CONSTRAINT %s CHECK %s;\n",
-				quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(checkDiff.NewCheckConstraint.Name), checkExpression(checkDiff.NewCheckConstraint.Expression))
+			buf.WriteString(addCheckSQL(tableDiff.SchemaName, tableDiff.TableName, checkDiff.NewCheckConstraint))
 		}
 	}
 	return buf.String()
@@ -1443,11 +1460,10 @@ type functionDefaultRef struct {
 }
 
 type functionCheckRef struct {
-	schema     string
-	table      string
-	constraint string
-	expression string
-	functions  []string
+	schema    string
+	table     string
+	check     *metadata.CheckConstraintMetadata
+	functions []string
 }
 
 func checkKey(schemaName, tableName, constraintName string) string {
@@ -2679,8 +2695,7 @@ func dropFunctionChecks(from *Catalog, diff *SchemaDiff, functionDrops []*Functi
 					removed[cKey] = true
 					restore = append(restore, functionCheckRef{
 						schema: schema.Name, table: table.Name,
-						constraint: check.Name, expression: check.Expression,
-						functions: matched,
+						check: check, functions: matched,
 					})
 				}
 			}
@@ -3491,6 +3506,9 @@ func generateColumnDefinitionFiltered(period *metadata.SystemTimeMetadata, colum
 	if column.IsSparse {
 		buf.WriteString(" SPARSE")
 	}
+	if column.IsRowguidcol {
+		buf.WriteString(" ROWGUIDCOL")
+	}
 	if column.IsIdentity {
 		fmt.Fprintf(&buf, " IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
 	}
@@ -3510,13 +3528,18 @@ func generateColumnDefinitionFiltered(period *metadata.SystemTimeMetadata, colum
 	return buf.String()
 }
 
+// alterColumnChanged reports a column change that needs ALTER COLUMN.
+func alterColumnChanged(colDiff *ColumnDiffEntry) bool {
+	return !typesEqual(colDiff.OldColumn.Type, colDiff.NewColumn.Type) ||
+		colDiff.OldColumn.Nullable != colDiff.NewColumn.Nullable ||
+		colDiff.collationChanged
+}
+
 func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry, droppedDefaults, deferredDefaultCols map[string]bool) string {
 	var buf strings.Builder
 	oldDefault := getColumnDefaultValue(colDiff.OldColumn)
 	newDefault := getColumnDefaultValue(colDiff.NewColumn)
-	alterColumn := !typesEqual(colDiff.OldColumn.Type, colDiff.NewColumn.Type) ||
-		colDiff.OldColumn.Nullable != colDiff.NewColumn.Nullable ||
-		colDiff.collationChanged
+	alterColumn := alterColumnChanged(colDiff)
 	droppedDefaultForAlter := false
 	// SQL Server refuses ALTER COLUMN while a default is bound to the column,
 	// even when that default is unchanged, and a SPARSE column any default.
@@ -3663,41 +3686,6 @@ func generateXMLIndex(schemaName, tableName string, index *metadata.IndexMetadat
 	}
 	return fmt.Sprintf("CREATE PRIMARY XML INDEX %s ON %s.%s (%s)",
 		quote(index.Name), quote(schemaName), quote(tableName), column)
-}
-
-func generateAddForeignKey(schemaName, tableName string, fk *metadata.ForeignKeyMetadata) string {
-	var buf strings.Builder
-	fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD CONSTRAINT %s FOREIGN KEY (", quote(schemaName), quote(tableName), quote(fk.Name))
-	for i, col := range fk.Columns {
-		if i > 0 {
-			buf.WriteString(", ")
-		}
-		fmt.Fprintf(&buf, "%s", quote(col))
-	}
-	buf.WriteString(") REFERENCES ")
-	if fk.ReferencedSchema != "" {
-		fmt.Fprintf(&buf, "%s.", quote(fk.ReferencedSchema))
-	}
-	buf.WriteString(quote(fk.ReferencedTable))
-	if len(fk.ReferencedColumns) > 0 {
-		buf.WriteString(" (")
-		for i, col := range fk.ReferencedColumns {
-			if i > 0 {
-				buf.WriteString(", ")
-			}
-			buf.WriteString(quote(col))
-		}
-		buf.WriteString(")")
-	}
-	if fk.OnDelete != "" {
-		buf.WriteString(" ON DELETE ")
-		buf.WriteString(fk.OnDelete)
-	}
-	if fk.OnUpdate != "" {
-		buf.WriteString(" ON UPDATE ")
-		buf.WriteString(fk.OnUpdate)
-	}
-	return buf.String()
 }
 
 func hasConstraintsInTable(table *metadata.TableMetadata) bool {

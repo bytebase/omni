@@ -33,6 +33,25 @@ GO
 CREATE NONCLUSTERED INDEX [IX_children_status] ON [dump].[children] ([status] DESC, [id] ASC);
 GO
 
+-- Constraints the server does not trust or enforce, and NOT FOR REPLICATION
+-- ones, which it never trusts, restore in the same state.
+CREATE TABLE [dump].[audits] (
+	[id] INT NOT NULL CONSTRAINT [PK_audits] PRIMARY KEY CONSTRAINT [CK_audits_nfr] CHECK NOT FOR REPLICATION ([id] > 0),
+	[row_guid] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL CONSTRAINT [DF_audits_row_guid] DEFAULT (NEWSEQUENTIALID()),
+	[parent_id] INT NULL,
+	[child_id] INT NULL
+);
+GO
+
+ALTER TABLE [dump].[audits] WITH NOCHECK ADD CONSTRAINT [CK_audits_parent] CHECK ([parent_id] > 0), CONSTRAINT [FK_audits_parents] FOREIGN KEY ([parent_id]) REFERENCES [dump].[parents] ([id]);
+GO
+
+ALTER TABLE [dump].[audits] ADD CONSTRAINT [CK_audits_child] CHECK ([child_id] > 0), CONSTRAINT [FK_audits_children] FOREIGN KEY ([child_id]) REFERENCES [dump].[children] ([id]) NOT FOR REPLICATION;
+GO
+
+ALTER TABLE [dump].[audits] NOCHECK CONSTRAINT [CK_audits_child], [FK_audits_children];
+GO
+
 CREATE UNIQUE INDEX [UX_children_note] ON [dump].[children] ([note]) WHERE [note] IS NOT NULL;
 GO
 

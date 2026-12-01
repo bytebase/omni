@@ -37,6 +37,25 @@
 | CREATE NONCLUSTERED INDEX [IX_children_status] ON [dump].[children] ([status] DESC, [id] ASC);
 < ok 0 -
 > exec
+| -- Constraints the server does not trust or enforce, and NOT FOR REPLICATION
+| -- ones, which it never trusts, restore in the same state.
+| CREATE TABLE [dump].[audits] (
+| 	[id] INT NOT NULL CONSTRAINT [PK_audits] PRIMARY KEY CONSTRAINT [CK_audits_nfr] CHECK NOT FOR REPLICATION ([id] > 0),
+| 	[row_guid] UNIQUEIDENTIFIER ROWGUIDCOL NOT NULL CONSTRAINT [DF_audits_row_guid] DEFAULT (NEWSEQUENTIALID()),
+| 	[parent_id] INT NULL,
+| 	[child_id] INT NULL
+| );
+< ok 0 -
+> exec
+| ALTER TABLE [dump].[audits] WITH NOCHECK ADD CONSTRAINT [CK_audits_parent] CHECK ([parent_id] > 0), CONSTRAINT [FK_audits_parents] FOREIGN KEY ([parent_id]) REFERENCES [dump].[parents] ([id]);
+< ok 0 -
+> exec
+| ALTER TABLE [dump].[audits] ADD CONSTRAINT [CK_audits_child] CHECK ([child_id] > 0), CONSTRAINT [FK_audits_children] FOREIGN KEY ([child_id]) REFERENCES [dump].[children] ([id]) NOT FOR REPLICATION;
+< ok 0 -
+> exec
+| ALTER TABLE [dump].[audits] NOCHECK CONSTRAINT [CK_audits_child], [FK_audits_children];
+< ok 0 -
+> exec
 | CREATE UNIQUE INDEX [UX_children_note] ON [dump].[children] ([note]) WHERE [note] IS NOT NULL;
 < ok 0 -
 > exec
@@ -180,6 +199,12 @@
 | ((0))
 : string
 | DF_parents_balance
+< row
+: int64 1109578991
+: string
+| (newsequentialid())
+: string
+| DF_audits_row_guid
 > query
 |
 | 	SELECT
@@ -202,6 +227,7 @@
 | 		id.seed_value AS seed_value,
 | 		id.increment_value AS increment_value,
 | 		c.is_sparse,
+| 		c.is_rowguidcol,
 | 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
@@ -232,6 +258,7 @@
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
 < column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
 < column "is_hidden" "BIT"
 < row
 : string
@@ -258,6 +285,7 @@
 : int64 1
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
@@ -282,6 +310,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -310,6 +339,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
@@ -335,6 +365,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
@@ -358,6 +389,7 @@
 : int64 981578535
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -386,6 +418,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
@@ -411,6 +444,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
@@ -434,6 +468,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -462,6 +497,7 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
@@ -488,11 +524,12 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
-| events
+| audits
 : int64 1061578820
 : int64 1
 : string
@@ -513,12 +550,117 @@
 : null
 : bool false
 : bool false
+: bool false
+< row
+: string
+| dump
+: string
+| audits
+: int64 1061578820
+: int64 2
+: string
+| row_guid
+: string
+| uniqueidentifier
+: bool false
+: null
+: null
+: int64 16
+: int64 0
+: int64 0
+: null
+: bool false
+: bool false
+: int64 1109578991
+: null
+: null
+: bool false
+: bool true
+: bool false
+< row
+: string
+| dump
+: string
+| audits
+: int64 1061578820
+: int64 3
+: string
+| parent_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| audits
+: int64 1061578820
+: int64 4
+: string
+| child_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dump
 : string
 | events
-: int64 1061578820
+: int64 1189579276
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| events
+: int64 1189579276
 : int64 2
 : string
 | tenant
@@ -538,12 +680,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | events
-: int64 1061578820
+: int64 1189579276
 : int64 3
 : string
 | payload
@@ -564,12 +707,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | v_parents
-: int64 1077578877
+: int64 1205579333
 : int64 1
 : string
 | id
@@ -589,12 +733,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | v_parents
-: int64 1077578877
+: int64 1205579333
 : int64 2
 : string
 | name
@@ -613,6 +758,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 > query
@@ -647,6 +793,21 @@
 < column "is_unique_constraint" "BIT"
 < column "type_desc" "NVARCHAR"
 < column "comment" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| audits
+: string
+| PK_audits
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
 < row
 : string
 | dump
@@ -895,7 +1056,7 @@
 | dump
 : string
 | events
-: int64 1061578820
+: int64 1189579276
 : int64 1
 : string
 | IX_events_id
@@ -915,7 +1076,7 @@
 | dump
 : string
 | events
-: int64 1061578820
+: int64 1189579276
 : int64 1
 : string
 | IX_events_id
@@ -1030,6 +1191,17 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| audits
+: string
+| PK_audits
+: string
+| NONE
+: string
+| NONE
 < row
 : string
 | dump
@@ -1151,6 +1323,9 @@
 | 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
 | 		fk.delete_referential_action,
 | 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
 | 		pc.name AS parent_column,
 | 		rc.name AS referenced_column
 | 	FROM sys.foreign_keys fk
@@ -1171,6 +1346,9 @@
 < column "referenced_table" "NVARCHAR"
 < column "delete_referential_action" "TINYINT"
 < column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
 < column "parent_column" "NVARCHAR"
 < column "referenced_column" "NVARCHAR"
 < row
@@ -1187,8 +1365,53 @@
 | parents
 : int64 1
 : int64 0
+: bool false
+: bool false
+: bool false
 : string
 | parent_id
+: string
+| id
+< row
+: string
+| dump
+: string
+| audits
+: int64 1141579105
+: string
+| FK_audits_parents
+: string
+| dump
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| dump
+: string
+| audits
+: int64 1173579219
+: string
+| FK_audits_children
+: string
+| dump
+: string
+| children
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool true
+: string
+| child_id
 : string
 | id
 > query
@@ -1230,6 +1453,12 @@
 : string
 | dump
 : string
+| audits
+< row
+: int64 1189579276
+: string
+| dump
+: string
 | events
 > query
 |
@@ -1237,14 +1466,20 @@
 | 		ch.parent_object_id,
 | 		ch.name,
 | 		ch.object_id,
-| 		ch.definition
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
 | 	FROM sys.check_constraints ch
-| 	ORDER BY ch.parent_object_id, ch.object_id
+| 	ORDER BY ch.parent_object_id, ch.name
 < result
 < column "parent_object_id" "INT"
 < column "name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
 < row
 : int64 901578250
 : string
@@ -1252,6 +1487,39 @@
 : int64 997578592
 : string
 | ([balance]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 1061578820
+: string
+| CK_audits_child
+: int64 1157579162
+: string
+| ([child_id]>(0))
+: bool true
+: bool true
+: bool false
+< row
+: int64 1061578820
+: string
+| CK_audits_nfr
+: int64 1093578934
+: string
+| ([id]>(0))
+: bool false
+: bool true
+: bool true
+< row
+: int64 1061578820
+: string
+| CK_audits_parent
+: int64 1125579048
+: string
+| ([parent_id]>(0))
+: bool false
+: bool true
+: bool false
 > query
 |
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -1291,6 +1559,12 @@
 : string
 | dump
 : string
+| audits
+< row
+: int64 1189579276
+: string
+| dump
+: string
 | events
 > query
 |
@@ -1305,19 +1579,19 @@
 : string
 | parent rows
 < row
-: int64 1077578877
+: int64 1205579333
 : string
 | view note
 < row
-: int64 1093578934
+: int64 1221579390
 : string
 | function note
 < row
-: int64 1109578991
+: int64 1237579447
 : string
 | procedure note
 < row
-: int64 1141579105
+: int64 1269579561
 : string
 | sequence note
 > query
@@ -1339,6 +1613,9 @@
 : int64 0
 < row
 : int64 1061578820
+: int64 0
+< row
+: int64 1189579276
 : int64 0
 > query
 |
@@ -1374,13 +1651,19 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
+: int64 1061578820
+: string
+| dump
+: string
+| audits
+< row
 : int64 1013578649
 : string
 | dump
 : string
 | children
 < row
-: int64 1061578820
+: int64 1189579276
 : string
 | dump
 : string
@@ -1403,7 +1686,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1077578877
+: int64 1205579333
 : string
 | view note
 > query
@@ -1426,7 +1709,7 @@
 | dump
 : string
 | v_parents
-: int64 1077578877
+: int64 1205579333
 : string
 | CREATE VIEW [dump].[v_parents] AS
 | 	SELECT [id], [name] FROM [dump].[parents];
@@ -1641,7 +1924,7 @@
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < row
-: int64 1125579048
+: int64 1253579504
 : string
 | trg_parents
 : string
@@ -1695,7 +1978,10 @@
 | DROP FUNCTION IF EXISTS [dump].[fn_name];
 | DROP SEQUENCE IF EXISTS [dump].[decimal_s];
 | DROP SEQUENCE IF EXISTS [dump].[s];
+| ALTER TABLE [dump].[audits] DROP CONSTRAINT IF EXISTS [FK_audits_children];
+| ALTER TABLE [dump].[audits] DROP CONSTRAINT IF EXISTS [FK_audits_parents];
 | ALTER TABLE [dump].[children] DROP CONSTRAINT IF EXISTS [FK_children_parents];
+| DROP TABLE IF EXISTS [dump].[audits];
 | DROP TABLE IF EXISTS [dump].[children];
 | DROP TABLE IF EXISTS [dump].[events];
 | DROP TABLE IF EXISTS [dump].[parents];
@@ -1783,6 +2069,25 @@
 |     [note] ASC
 | )
 | WHERE ([note] IS NOT NULL);
+|
+| CREATE TABLE [dump].[audits] (
+|     [id] int NOT NULL,
+|     [row_guid] uniqueidentifier ROWGUIDCOL CONSTRAINT [DF_audits_row_guid] DEFAULT (newsequentialid()) NOT NULL,
+|     [parent_id] int,
+|     [child_id] int,
+|     CONSTRAINT [PK_audits] PRIMARY KEY CLUSTERED ([id] ASC),
+|     CONSTRAINT [CK_audits_nfr] CHECK NOT FOR REPLICATION ([id]>(0))
+| );
+|
+| ALTER TABLE [dump].[audits] WITH NOCHECK ADD CONSTRAINT [FK_audits_children] FOREIGN KEY ([child_id]) REFERENCES [dump].[children] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION NOT FOR REPLICATION;
+| ALTER TABLE [dump].[audits] NOCHECK CONSTRAINT [FK_audits_children];
+|
+| ALTER TABLE [dump].[audits] WITH NOCHECK ADD CONSTRAINT [FK_audits_parents] FOREIGN KEY ([parent_id]) REFERENCES [dump].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
+|
+| ALTER TABLE [dump].[audits] WITH NOCHECK ADD CONSTRAINT [CK_audits_child] CHECK ([child_id]>(0));
+| ALTER TABLE [dump].[audits] NOCHECK CONSTRAINT [CK_audits_child];
+|
+| ALTER TABLE [dump].[audits] WITH NOCHECK ADD CONSTRAINT [CK_audits_parent] CHECK ([parent_id]>(0));
 < ok 0 -
 > exec
 | CREATE VIEW [dump].[v_parents] AS
@@ -1852,7 +2157,7 @@
 < column "column_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1221579390
+: int64 1349579846
 : int64 2
 : string
 | the display name
@@ -1870,23 +2175,29 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1269579561
+: int64 1397580017
 : string
 | ('open')
 : string
 | DF_parents_status
 < row
-: int64 1285579618
+: int64 1413580074
 : string
 | (sysutcdatetime())
 : string
 | DF_parents_created
 < row
-: int64 1301579675
+: int64 1429580131
 : string
 | ((0))
 : string
 | DF_parents_balance
+< row
+: int64 1541580530
+: string
+| (newsequentialid())
+: string
+| DF_audits_row_guid
 > query
 |
 | 	SELECT
@@ -1909,6 +2220,7 @@
 | 		id.seed_value AS seed_value,
 | 		id.increment_value AS increment_value,
 | 		c.is_sparse,
+| 		c.is_rowguidcol,
 | 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
@@ -1939,13 +2251,14 @@
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
 < column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
 < column "is_hidden" "BIT"
 < row
 : string
 | dump
 : string
 | events
-: int64 1205579333
+: int64 1333579789
 : int64 1
 : string
 | id
@@ -1965,12 +2278,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | events
-: int64 1205579333
+: int64 1333579789
 : int64 2
 : string
 | tenant
@@ -1990,12 +2304,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | events
-: int64 1205579333
+: int64 1333579789
 : int64 3
 : string
 | payload
@@ -2016,12 +2331,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | parents
-: int64 1221579390
+: int64 1349579846
 : int64 1
 : string
 | id
@@ -2041,12 +2357,13 @@
 : int64 1
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | parents
-: int64 1221579390
+: int64 1349579846
 : int64 2
 : string
 | name
@@ -2067,12 +2384,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | parents
-: int64 1221579390
+: int64 1349579846
 : int64 3
 : string
 | status
@@ -2088,9 +2406,10 @@
 | SQL_Latin1_General_CP1_CI_AS
 : bool false
 : bool false
-: int64 1269579561
+: int64 1397580017
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -2098,7 +2417,7 @@
 | dump
 : string
 | parents
-: int64 1221579390
+: int64 1349579846
 : int64 4
 : string
 | created_at
@@ -2113,9 +2432,10 @@
 : null
 : bool false
 : bool false
-: int64 1285579618
+: int64 1413580074
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -2123,7 +2443,7 @@
 | dump
 : string
 | parents
-: int64 1221579390
+: int64 1349579846
 : int64 5
 : string
 | balance
@@ -2138,9 +2458,10 @@
 : null
 : bool false
 : bool false
-: int64 1301579675
+: int64 1429580131
 : null
 : null
+: bool false
 : bool false
 : bool false
 < row
@@ -2148,7 +2469,7 @@
 | dump
 : string
 | parents
-: int64 1221579390
+: int64 1349579846
 : int64 6
 : string
 | computed
@@ -2169,12 +2490,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 1
 : string
 | id
@@ -2194,12 +2516,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 2
 : string
 | parent_id
@@ -2219,12 +2542,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 3
 : string
 | status
@@ -2245,12 +2569,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 4
 : string
 | note
@@ -2271,12 +2596,117 @@
 : null
 : bool false
 : bool false
+: bool false
+< row
+: string
+| dump
+: string
+| audits
+: int64 1509580416
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| audits
+: int64 1509580416
+: int64 2
+: string
+| row_guid
+: string
+| uniqueidentifier
+: bool false
+: null
+: null
+: int64 16
+: int64 0
+: int64 0
+: null
+: bool false
+: bool false
+: int64 1541580530
+: null
+: null
+: bool false
+: bool true
+: bool false
+< row
+: string
+| dump
+: string
+| audits
+: int64 1509580416
+: int64 3
+: string
+| parent_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| audits
+: int64 1509580416
+: int64 4
+: string
+| child_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dump
 : string
 | v_parents
-: int64 1381579960
+: int64 1637580872
 : int64 1
 : string
 | id
@@ -2296,12 +2726,13 @@
 : null
 : bool false
 : bool false
+: bool false
 < row
 : string
 | dump
 : string
 | v_parents
-: int64 1381579960
+: int64 1637580872
 : int64 2
 : string
 | name
@@ -2320,6 +2751,7 @@
 : int64 0
 : null
 : null
+: bool false
 : bool false
 : bool false
 > query
@@ -2354,6 +2786,21 @@
 < column "is_unique_constraint" "BIT"
 < column "type_desc" "NVARCHAR"
 < column "comment" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| audits
+: string
+| PK_audits
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
 < row
 : string
 | dump
@@ -2459,7 +2906,7 @@
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 3
 : string
 | IX_children_open
@@ -2480,7 +2927,7 @@
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 3
 : string
 | IX_children_open
@@ -2501,7 +2948,7 @@
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 4
 : string
 | IX_children_status
@@ -2521,7 +2968,7 @@
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 4
 : string
 | IX_children_status
@@ -2541,7 +2988,7 @@
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 5
 : string
 | IX_children_status_note
@@ -2561,7 +3008,7 @@
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 5
 : string
 | IX_children_status_note
@@ -2581,7 +3028,7 @@
 | dump
 : string
 | children
-: int64 1333579789
+: int64 1461580245
 : int64 6
 : string
 | UX_children_note
@@ -2602,7 +3049,7 @@
 | dump
 : string
 | events
-: int64 1205579333
+: int64 1333579789
 : int64 1
 : string
 | IX_events_id
@@ -2717,6 +3164,17 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| audits
+: string
+| PK_audits
+: string
+| NONE
+: string
+| NONE
 < row
 : string
 | dump
@@ -2838,6 +3296,9 @@
 | 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
 | 		fk.delete_referential_action,
 | 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
 | 		pc.name AS parent_column,
 | 		rc.name AS referenced_column
 | 	FROM sys.foreign_keys fk
@@ -2858,6 +3319,9 @@
 < column "referenced_table" "NVARCHAR"
 < column "delete_referential_action" "TINYINT"
 < column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
 < column "parent_column" "NVARCHAR"
 < column "referenced_column" "NVARCHAR"
 < row
@@ -2865,7 +3329,7 @@
 | dump
 : string
 | children
-: int64 1365579903
+: int64 1493580359
 : string
 | FK_children_parents
 : string
@@ -2874,6 +3338,51 @@
 | parents
 : int64 1
 : int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| dump
+: string
+| audits
+: int64 1573580644
+: string
+| FK_audits_children
+: string
+| dump
+: string
+| children
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool true
+: string
+| child_id
+: string
+| id
+< row
+: string
+| dump
+: string
+| audits
+: int64 1589580701
+: string
+| FK_audits_parents
+: string
+| dump
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
 : string
 | parent_id
 : string
@@ -2901,44 +3410,89 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1205579333
+: int64 1333579789
 : string
 | dump
 : string
 | events
 < row
-: int64 1221579390
+: int64 1349579846
 : string
 | dump
 : string
 | parents
 < row
-: int64 1333579789
+: int64 1461580245
 : string
 | dump
 : string
 | children
+< row
+: int64 1509580416
+: string
+| dump
+: string
+| audits
 > query
 |
 | 	SELECT
 | 		ch.parent_object_id,
 | 		ch.name,
 | 		ch.object_id,
-| 		ch.definition
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
 | 	FROM sys.check_constraints ch
-| 	ORDER BY ch.parent_object_id, ch.object_id
+| 	ORDER BY ch.parent_object_id, ch.name
 < result
 < column "parent_object_id" "INT"
 < column "name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
 < row
-: int64 1221579390
+: int64 1349579846
 : string
 | CK_parents_balance
-: int64 1317579732
+: int64 1445580188
 : string
 | ([balance]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 1509580416
+: string
+| CK_audits_child
+: int64 1605580758
+: string
+| ([child_id]>(0))
+: bool true
+: bool true
+: bool false
+< row
+: int64 1509580416
+: string
+| CK_audits_nfr
+: int64 1557580587
+: string
+| ([id]>(0))
+: bool false
+: bool true
+: bool true
+< row
+: int64 1509580416
+: string
+| CK_audits_parent
+: int64 1621580815
+: string
+| ([parent_id]>(0))
+: bool false
+: bool true
+: bool false
 > query
 |
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -2962,23 +3516,29 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1205579333
+: int64 1333579789
 : string
 | dump
 : string
 | events
 < row
-: int64 1221579390
+: int64 1349579846
 : string
 | dump
 : string
 | parents
 < row
-: int64 1333579789
+: int64 1461580245
 : string
 | dump
 : string
 | children
+< row
+: int64 1509580416
+: string
+| dump
+: string
+| audits
 > query
 |
 | 		SELECT major_id, value
@@ -2988,23 +3548,23 @@
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
 < row
-: int64 1189579276
+: int64 1317579732
 : string
 | sequence note
 < row
-: int64 1221579390
+: int64 1349579846
 : string
 | parent rows
 < row
-: int64 1381579960
+: int64 1637580872
 : string
 | view note
 < row
-: int64 1413580074
+: int64 1669580986
 : string
 | function note
 < row
-: int64 1429580131
+: int64 1685581043
 : string
 | procedure note
 > query
@@ -3019,13 +3579,16 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1205579333
-: int64 0
-< row
-: int64 1221579390
-: int64 0
-< row
 : int64 1333579789
+: int64 0
+< row
+: int64 1349579846
+: int64 0
+< row
+: int64 1461580245
+: int64 0
+< row
+: int64 1509580416
 : int64 0
 > query
 |
@@ -3061,19 +3624,25 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1333579789
+: int64 1509580416
+: string
+| dump
+: string
+| audits
+< row
+: int64 1461580245
 : string
 | dump
 : string
 | children
 < row
-: int64 1205579333
+: int64 1333579789
 : string
 | dump
 : string
 | events
 < row
-: int64 1221579390
+: int64 1349579846
 : string
 | dump
 : string
@@ -3090,7 +3659,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1381579960
+: int64 1637580872
 : string
 | view note
 > query
@@ -3113,7 +3682,7 @@
 | dump
 : string
 | v_parents
-: int64 1381579960
+: int64 1637580872
 : string
 | CREATE VIEW [dump].[v_parents] AS
 | 	SELECT [id], [name] FROM [dump].[parents];
@@ -3328,7 +3897,7 @@
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < row
-: int64 1397580017
+: int64 1653580929
 : string
 | trg_parents
 : string

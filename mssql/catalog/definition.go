@@ -636,8 +636,8 @@ func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.Sc
 		lastWasFunction = false
 	}
 	for _, dc := range deferredChecks {
-		fmt.Fprintf(out, "ALTER TABLE %s.%s ADD CONSTRAINT %s CHECK %s;\n\n",
-			quote(dc.schema), quote(dc.table), quote(dc.check.Name), checkExpression(dc.check.Expression))
+		out.WriteString(addCheckSQL(dc.schema, dc.table, dc.check))
+		out.WriteString("\n")
 		lastWasFunction = false
 	}
 	if fkCyclic {
@@ -1035,14 +1035,23 @@ func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *meta
 		out.WriteString(",\n")
 		writeKey(out, key)
 	}
+	var addedLater []string
 	if includeForeignKeys {
 		for _, fk := range table.ForeignKeys {
+			if fk.NotEnforced || fk.NotValidated {
+				addedLater = append(addedLater, addForeignKeySQL(schemaName, table.Name, fk))
+				continue
+			}
 			out.WriteString(",\n")
 			writeForeignKey(out, fk)
 		}
 	}
 	for _, check := range table.CheckConstraints {
 		if omitCheckNames[check.Name] {
+			continue
+		}
+		if check.NotEnforced || check.NotValidated {
+			addedLater = append(addedLater, addCheckSQL(schemaName, table.Name, check))
 			continue
 		}
 		out.WriteString(",\n")
@@ -1052,6 +1061,10 @@ func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *meta
 		fmt.Fprintf(out, ",\n    PERIOD FOR SYSTEM_TIME (%s, %s)", quote(period.StartColumn), quote(period.EndColumn))
 	}
 	fmt.Fprintf(out, "\n)%s;\n\n", compressionClause(table.DataCompression))
+	for _, statements := range addedLater {
+		out.WriteString(statements)
+		out.WriteString("\n")
+	}
 	for _, index := range orderedIndexes(table.Indexes) {
 		if index.IsConstraint {
 			continue
@@ -1070,31 +1083,8 @@ func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *meta
 }
 
 func writeDeferredForeignKey(out *strings.Builder, schemaName, tableName string, fk *metadata.ForeignKeyMetadata) {
-	fmt.Fprintf(out, "ALTER TABLE %s.%s ADD CONSTRAINT %s FOREIGN KEY (", quote(schemaName), quote(tableName), quote(fk.Name))
-	for i, column := range fk.Columns {
-		if i != 0 {
-			out.WriteString(", ")
-		}
-		out.WriteString(quote(column))
-	}
-	fmt.Fprintf(out, ") REFERENCES %s.%s", quote(fk.ReferencedSchema), quote(fk.ReferencedTable))
-	if len(fk.ReferencedColumns) > 0 {
-		out.WriteString(" (")
-		for i, column := range fk.ReferencedColumns {
-			if i != 0 {
-				out.WriteString(", ")
-			}
-			out.WriteString(quote(column))
-		}
-		out.WriteString(")")
-	}
-	if fk.OnDelete != "" {
-		fmt.Fprintf(out, " ON DELETE %s", fk.OnDelete)
-	}
-	if fk.OnUpdate != "" {
-		fmt.Fprintf(out, " ON UPDATE %s", fk.OnUpdate)
-	}
-	out.WriteString(";\n\n")
+	out.WriteString(addForeignKeySQL(schemaName, tableName, fk))
+	out.WriteString("\n")
 }
 
 func writeXMLIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
@@ -1223,7 +1213,40 @@ func writeIndex(out *strings.Builder, schemaName, tableName string, index *metad
 }
 
 func writeCheck(out *strings.Builder, check *metadata.CheckConstraintMetadata) {
-	fmt.Fprintf(out, "    CONSTRAINT %s CHECK %s", quote(check.Name), checkExpression(check.Expression))
+	fmt.Fprintf(out, "    CONSTRAINT %s %s", quote(check.Name), checkClause(check))
+}
+
+// checkClause is a CHECK constraint after its name.
+func checkClause(check *metadata.CheckConstraintMetadata) string {
+	if check.NotForReplication {
+		return "CHECK NOT FOR REPLICATION " + checkExpression(check.Expression)
+	}
+	return "CHECK " + checkExpression(check.Expression)
+}
+
+// addConstraintSQL adds a CHECK or FOREIGN KEY constraint, clause, in the
+// state the server holds it. One the server does not enforce or trust is added
+// WITH NOCHECK, which leaves the rows a table holds unchecked, and one it does
+// not enforce is then disabled.
+func addConstraintSQL(schemaName, tableName, name, clause string, notEnforced, notValidated bool) string {
+	table := quote(schemaName) + "." + quote(tableName)
+	with := ""
+	if notEnforced || notValidated {
+		with = "WITH NOCHECK "
+	}
+	statements := fmt.Sprintf("ALTER TABLE %s %sADD CONSTRAINT %s %s;\n", table, with, quote(name), clause)
+	if notEnforced {
+		statements += fmt.Sprintf("ALTER TABLE %s NOCHECK CONSTRAINT %s;\n", table, quote(name))
+	}
+	return statements
+}
+
+func addCheckSQL(schemaName, tableName string, check *metadata.CheckConstraintMetadata) string {
+	return addConstraintSQL(schemaName, tableName, check.Name, checkClause(check), check.NotEnforced, check.NotValidated)
+}
+
+func addForeignKeySQL(schemaName, tableName string, fk *metadata.ForeignKeyMetadata) string {
+	return addConstraintSQL(schemaName, tableName, fk.Name, foreignKeyClause(fk), fk.NotEnforced, fk.NotValidated)
 }
 
 // checkExpression keeps exactly the parentheses T-SQL requires around a CHECK
@@ -1294,14 +1317,24 @@ func balancedOuterParens(expression string) bool {
 }
 
 func writeForeignKey(out *strings.Builder, fk *metadata.ForeignKeyMetadata) {
-	fmt.Fprintf(out, "    CONSTRAINT %s FOREIGN KEY (", quote(fk.Name))
+	fmt.Fprintf(out, "    CONSTRAINT %s %s", quote(fk.Name), foreignKeyClause(fk))
+}
+
+// foreignKeyClause is a FOREIGN KEY constraint after its name.
+func foreignKeyClause(fk *metadata.ForeignKeyMetadata) string {
+	var out strings.Builder
+	out.WriteString("FOREIGN KEY (")
 	for i, column := range fk.Columns {
 		if i != 0 {
 			out.WriteString(", ")
 		}
 		out.WriteString(quote(column))
 	}
-	fmt.Fprintf(out, ") REFERENCES %s.%s", quote(fk.ReferencedSchema), quote(fk.ReferencedTable))
+	out.WriteString(") REFERENCES ")
+	if fk.ReferencedSchema != "" {
+		out.WriteString(quote(fk.ReferencedSchema) + ".")
+	}
+	out.WriteString(quote(fk.ReferencedTable))
 	if len(fk.ReferencedColumns) > 0 {
 		out.WriteString(" (")
 		for i, column := range fk.ReferencedColumns {
@@ -1313,11 +1346,15 @@ func writeForeignKey(out *strings.Builder, fk *metadata.ForeignKeyMetadata) {
 		out.WriteString(")")
 	}
 	if fk.OnDelete != "" {
-		fmt.Fprintf(out, " ON DELETE %s", fk.OnDelete)
+		fmt.Fprintf(&out, " ON DELETE %s", fk.OnDelete)
 	}
 	if fk.OnUpdate != "" {
-		fmt.Fprintf(out, " ON UPDATE %s", fk.OnUpdate)
+		fmt.Fprintf(&out, " ON UPDATE %s", fk.OnUpdate)
 	}
+	if fk.NotForReplication {
+		out.WriteString(" NOT FOR REPLICATION")
+	}
+	return out.String()
 }
 
 func writeKey(out *strings.Builder, key *metadata.IndexMetadata) {
@@ -1363,6 +1400,9 @@ func writeColumnFiltered(out *strings.Builder, period *metadata.SystemTimeMetada
 	}
 	if column.IsSparse {
 		out.WriteString(" SPARSE")
+	}
+	if column.IsRowguidcol {
+		out.WriteString(" ROWGUIDCOL")
 	}
 	if includeDefault && column.GetDefault() != "" {
 		if column.DefaultConstraintName != "" {

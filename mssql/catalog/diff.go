@@ -596,7 +596,7 @@ func columnsEqual(a, b *metadata.ColumnMetadata, collation string) bool {
 	if (a.Srid == nil) != (b.Srid == nil) || a.GetSrid() != b.GetSrid() {
 		return false
 	}
-	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse
+	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse && a.IsRowguidcol == b.IsRowguidcol
 }
 
 func typesEqual(a, b string) bool {
@@ -977,6 +977,9 @@ func foreignKeysEqual(a, b *metadata.ForeignKeyMetadata) bool {
 		a.OnDelete == b.OnDelete &&
 		a.OnUpdate == b.OnUpdate &&
 		a.MatchType == b.MatchType &&
+		a.NotEnforced == b.NotEnforced &&
+		a.NotValidated == b.NotValidated &&
+		a.NotForReplication == b.NotForReplication &&
 		slices.Equal(a.Columns, b.Columns) &&
 		slices.Equal(a.ReferencedColumns, b.ReferencedColumns)
 }
@@ -1002,7 +1005,10 @@ func compareCheckConstraints(oldChecks, newChecks []*metadata.CheckConstraintMet
 			changes = append(changes, &CheckConstraintDiffEntry{Action: DiffCreate, NewCheckConstraint: newCheck})
 			continue
 		}
-		if !checkExpressionsEqual(oldCheck.Expression, newCheck.Expression) {
+		if !checkExpressionsEqual(oldCheck.Expression, newCheck.Expression) ||
+			oldCheck.NotEnforced != newCheck.NotEnforced ||
+			oldCheck.NotValidated != newCheck.NotValidated ||
+			oldCheck.NotForReplication != newCheck.NotForReplication {
 			changes = append(changes,
 				&CheckConstraintDiffEntry{Action: DiffDrop, OldCheckConstraint: oldCheck},
 				&CheckConstraintDiffEntry{Action: DiffCreate, NewCheckConstraint: newCheck},
