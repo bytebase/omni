@@ -49,7 +49,8 @@ func userDefinedTypeRef(columnType, defaultSchema string) (string, string, bool)
 
 // resolveUserDefinedType returns the user-defined type dt names, or nil.
 func (c *Catalog) resolveUserDefinedType(dt *ast.DataType) *metadata.UserDefinedTypeMetadata {
-	if dt == nil {
+	// An unqualified name resolves to a system type before the schema's.
+	if dt == nil || (dt.Schema == "" && isValidDataType(dt, false)) {
 		return nil
 	}
 	return userDefinedTypeByName(c.GetSchema(normalizeOrDefault(dt.Schema, c.defaultSchema)), dt.Name)
@@ -83,9 +84,8 @@ func (c *Catalog) sequenceBoundsType(dataType string) string {
 // columnTypeText is a column's type as written, or, for a user-defined type
 // the catalog holds, its schema-qualified name as a sync reports it.
 func (c *Catalog) columnTypeText(dt *ast.DataType, source string) string {
-	schema := c.GetSchema(normalizeOrDefault(dt.Schema, c.defaultSchema))
-	if userType := userDefinedTypeByName(schema, dt.Name); userType != nil {
-		return quote(schema.Name) + "." + quote(userType.Name)
+	if userType := c.resolveUserDefinedType(dt); userType != nil {
+		return quote(c.GetSchema(normalizeOrDefault(dt.Schema, c.defaultSchema)).Name) + "." + quote(userType.Name)
 	}
 	return nodeText(dt, source)
 }
@@ -451,9 +451,10 @@ type typeRebuild struct {
 	// drops lists table types first, as their columns may be of an alias
 	// type, and creates lists them last.
 	drops, creates []*UserDefinedTypeDiffEntry
-	// blockingSequence names a kept sequence of such a type: ALTER SEQUENCE
-	// cannot change its type, and recreating it would lose its value.
-	blockingSequence string
+	// blocking names a kept object of such a type the migration cannot move
+	// off it: a sequence, whose type ALTER SEQUENCE cannot change and whose
+	// value recreating would lose, or a table or routine marked SkipDump.
+	blocking string
 }
 
 // planUserDefinedTypes returns diff with what dropping or replacing its types
@@ -510,7 +511,13 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 	for _, schema := range from.schemas {
 		for _, table := range schema.Tables {
 			target := to.GetTable(schema.Name, table.Name)
-			if table.GetSkipDump() || target == nil {
+			if target == nil {
+				continue
+			}
+			if table.GetSkipDump() {
+				if plan.blocking == "" && slices.ContainsFunc(table.Columns, func(column *metadata.ColumnMetadata) bool { return usesGone(column.Type) != nil }) {
+					plan.blocking = "table " + quote(schema.Name) + "." + quote(table.Name)
+				}
 				continue
 			}
 			for _, column := range table.Columns {
@@ -542,8 +549,8 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 	}
 	for _, schema := range from.schemas {
 		for _, sequence := range schema.Sequences {
-			if !sequence.GetSkipDump() && !droppedSequences[typeKey(schema.Name, sequence.Name)] && usesGone(sequence.DataType) != nil && plan.blockingSequence == "" {
-				plan.blockingSequence = quote(schema.Name) + "." + quote(sequence.Name)
+			if !droppedSequences[typeKey(schema.Name, sequence.Name)] && usesGone(sequence.DataType) != nil && plan.blocking == "" {
+				plan.blocking = "sequence " + quote(schema.Name) + "." + quote(sequence.Name)
 			}
 		}
 	}
@@ -563,7 +570,13 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 	}
 	for _, schema := range from.schemas {
 		for _, procedure := range schema.Procedures {
-			if procedure.SkipDump || !usesGoneType(procedure.Definition) {
+			if !usesGoneType(procedure.Definition) {
+				continue
+			}
+			if procedure.SkipDump {
+				if plan.blocking == "" {
+					plan.blocking = "procedure " + quote(schema.Name) + "." + quote(procedure.Name)
+				}
 				continue
 			}
 			var target *metadata.ProcedureMetadata
@@ -573,7 +586,13 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 			out.Procedures = rebuiltProcedure(out.Procedures, schema.Name, procedure, target)
 		}
 		for _, function := range schema.Functions {
-			if function.GetSkipDump() || !usesGoneType(function.Definition) {
+			if !usesGoneType(function.Definition) {
+				continue
+			}
+			if function.GetSkipDump() {
+				if plan.blocking == "" {
+					plan.blocking = "function " + quote(schema.Name) + "." + quote(function.Name)
+				}
 				continue
 			}
 			out.Functions = rebuiltFunction(out.Functions, to, schema.Name, function)

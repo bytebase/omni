@@ -73,6 +73,10 @@ CREATE TABLE dbo.t (id int NOT NULL, ph phone, fax dbo.Phone NULL, n Note);`)
 
 	execExpectCode(t, c, `CREATE SEQUENCE dbo.s AS dbo.Note`, ErrSequenceDataType)
 	execExpectOK(t, c, `CREATE TYPE dbo.Ticket FROM decimal(10, 0); CREATE SEQUENCE dbo.s AS dbo.Ticket`)
+	// An unqualified system type name is never the schema's alias of that name.
+	execExpectOK(t, c, `CREATE TYPE dbo.[int] FROM varchar(20); CREATE TABLE dbo.w (v int, a dbo.[int])`)
+	require.Equal(t, "int", c.GetTable("dbo", "w").Columns[0].Type)
+	require.Equal(t, "[dbo].[int]", c.GetTable("dbo", "w").Columns[1].Type)
 	execExpectOK(t, c, `CREATE SCHEMA s`)
 	execExpectOK(t, c, `CREATE TYPE s.Code FROM char(3)`)
 	execExpectCode(t, c, `DROP SCHEMA s`, ErrDropSchemaNotEmpty)
@@ -168,6 +172,17 @@ GO
 CREATE SEQUENCE dbo.s AS dbo.Ticket;`)
 	require.NoError(t, err)
 	require.Contains(t, GenerateMigration(from, to, Diff(from, to)).SQL(), "-- UNSUPPORTED: sequence [dbo].[s]")
+
+	// Nor can it move a skipped table off the type.
+	skipped := func(baseType string) *Catalog {
+		return loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Name:             "dbo",
+			UserDefinedTypes: []*metadata.UserDefinedTypeMetadata{{Name: "Phone", BaseType: baseType}},
+			Tables:           []*metadata.TableMetadata{{Name: "t", SkipDump: true, Columns: []*metadata.ColumnMetadata{{Name: "ph", Type: "[dbo].[Phone]"}}}},
+		}}})
+	}
+	from, to = skipped("varchar(20)"), skipped("varchar(40)")
+	require.Contains(t, GenerateMigration(from, to, Diff(from, to)).SQL(), "-- UNSUPPORTED: table [dbo].[t]")
 
 	// A sequence of an alias type takes its range from the base type, which a
 	// sync states.

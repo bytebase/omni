@@ -50,8 +50,8 @@ func (p *MigrationPlan) IsEmpty() bool { return p.SQL() == "" }
 // precomputed diff. It is Bytebase's schema/mssql generator ported verbatim.
 func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	diff, types := planUserDefinedTypes(from, to, diff)
-	if sequence := types.blockingSequence; sequence != "" {
-		text := fmt.Sprintf("-- UNSUPPORTED: sequence %s is of a type the migration drops or replaces; recreate the sequence manually.\n", sequence)
+	if blocking := types.blocking; blocking != "" {
+		text := fmt.Sprintf("-- UNSUPPORTED: %s uses a type the migration drops or replaces and cannot be changed with it; change it manually.\n", blocking)
 		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
 	}
 	if view := blockingSchemaBoundView(from, to, diff); view != "" {
