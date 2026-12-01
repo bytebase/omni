@@ -1126,7 +1126,7 @@ func (d *differ) renameIdentitySequence(phase int, schema, from string, to *meta
 // names the source's sequences and the target's other sequences hold.
 func (d *differ) createdSequenceName(schema, table, column string) string {
 	taken := func(name string) bool {
-		if findSequence(d.from.byName[schema], name) != nil {
+		if findSequence(d.from.byName[schema], name) != nil && !d.droppedSequences[schema+"."+name] {
 			return true
 		}
 		sequence := findSequence(d.to.byName[schema], name)
@@ -1186,9 +1186,13 @@ func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, oldFamil
 	}
 	oldOf, newOf := familyOf(oldFamilies), familyOf(newFamilies)
 	// The families left once the dropped columns go: CockroachDB drops a
-	// family with its last column.
+	// family other than the first with its last column.
 	var current []string
-	for _, family := range oldFamilies {
+	for i, family := range oldFamilies {
+		if i == 0 {
+			current = append(current, family.Name)
+			continue
+		}
 		for _, column := range family.Columns {
 			if findColumnIn(newColumns, column) != nil {
 				current = append(current, family.Name)
@@ -1802,6 +1806,9 @@ func (d *differ) createObjects() {
 			r.writeMaterializedView(&buf, object.schema, object.materializedView)
 			d.addScript(phaseCreateObjects, OpCreateView, object.schema, object.materializedView.Name, buf.String())
 		}
+	}
+	for _, deferred := range r.flushDefaults() {
+		d.add(phaseCreateObjects, MigrationOp{Type: OpAlterColumn, SchemaName: deferred.schema, ObjectName: deferred.column, ParentObject: deferred.table, SQL: deferred.sql})
 	}
 }
 

@@ -514,19 +514,23 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 				}
 			}
 		}
+		// v8.5.5 answers an unknown partition (1735) before an unknown policy
+		// (8239), and the last policy named wins.
+		policy := ""
 		for _, opt := range cmd.PartitionOptions {
 			if opt == nil {
 				continue
 			}
-			// v8.5.5 answers an unknown partition (1735) before an unknown
-			// policy (8239).
 			if partition == nil {
 				return errUnknownPartition(cmd.PartitionNames[0], tbl.Name)
 			}
 			if err := c.validatePolicyRef(opt.Value); err != nil {
 				return err
 			}
-			partition.PlacementPolicy = resolvePolicyRef(opt.Value)
+			policy = opt.Value
+		}
+		if partition != nil && policy != "" {
+			partition.PlacementPolicy = resolvePolicyRef(policy)
 		}
 		return nil
 	case nodes.ATAddStatistics, nodes.ATDropStatistics:

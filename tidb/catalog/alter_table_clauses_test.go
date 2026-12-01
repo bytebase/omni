@@ -295,6 +295,8 @@ func TestAlterTablePartitionPlacement(t *testing.T) {
 		"ALTER TABLE t PARTITION p1 PLACEMENT POLICY = missing;": ErrPlacementPolicyMissing,
 		"ALTER TABLE t PARTITION p9 PLACEMENT POLICY = x;":       1735,
 		"ALTER TABLE t PARTITION p9 PLACEMENT POLICY = missing;": 1735,
+		// A refused statement sets none of the policies it names.
+		"ALTER TABLE t PARTITION p1 PLACEMENT POLICY = x PLACEMENT POLICY = missing;": ErrPlacementPolicyMissing,
 	} {
 		results, err := c.Exec(sql, nil)
 		if err != nil {
@@ -304,6 +306,9 @@ func TestAlterTablePartitionPlacement(t *testing.T) {
 		if !errors.As(results[0].Error, &e) || e.Code != code {
 			t.Errorf("%s: error %v, want %d", sql, results[0].Error, code)
 		}
+	}
+	if ddl := c.ShowCreateTable("d", "t"); strings.Contains(ddl, "PLACEMENT") {
+		t.Errorf("a refused statement set a policy:\n%s", ddl)
 	}
 }
 

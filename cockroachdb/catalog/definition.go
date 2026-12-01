@@ -145,7 +145,11 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
 	var buf strings.Builder
 	owner := &metadatapb.SchemaMetadata{Name: schema, Tables: []*metadatapb.TableMetadata{table}, Sequences: sequences}
-	newRenderer("", []*metadatapb.SchemaMetadata{owner}).writeTable(&buf, schema, table)
+	r := newRenderer("", []*metadatapb.SchemaMetadata{owner})
+	r.writeTable(&buf, schema, table)
+	for _, d := range r.flushDefaults() {
+		buf.WriteString(d.sql + ";\n\n")
+	}
 	for _, sequence := range sequences {
 		if sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" && !isIdentitySequence(owner, sequence) {
 			writeAlterSequenceOwnedBy(&buf, schema, sequence)
@@ -203,12 +207,22 @@ type renderer struct {
 	// written, as schema\x00name: every one no identity owns, and those of
 	// the identities written so far.
 	sequences map[string]bool
+	// identityNames holds the identities' sequences as schema.name, and
+	// deferred the defaults that call one before its table exists, which
+	// flushDefaults writes once every table does.
+	identityNames map[string]bool
+	deferred      *[]deferredDefault
+}
+
+// deferredDefault is a column default set after CREATE TABLE.
+type deferredDefault struct {
+	schema, table, column, sql string
 }
 
 // newRenderer builds the renderer of schemas. Where two schemas hold the same
 // identity column, as a migration's target and source do, the first wins.
 func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer {
-	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata), sequences: make(map[string]bool)}
+	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata), sequences: make(map[string]bool), identityNames: make(map[string]bool), deferred: new([]deferredDefault)}
 	for _, schema := range schemas {
 		for _, t := range collectTypes([]*metadatapb.SchemaMetadata{schema}, false) {
 			r.userTypes[schema.Name+"."+t.name()] = quoteIdent(schema.Name) + "." + quoteIdent(t.name())
@@ -219,6 +233,7 @@ func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer
 				r.sequences[schema.Name+"\x00"+sequence.Name] = true
 			} else if _, ok := r.identities[key]; !ok {
 				r.identities[key] = sequence
+				r.identityNames[schema.Name+"."+sequence.Name] = true
 			}
 		}
 	}
@@ -436,6 +451,16 @@ func (r renderer) writeObjects(buf *strings.Builder, schemas []*metadatapb.Schem
 			r.writeMaterializedView(buf, object.schema, object.materializedView)
 		}
 	}
+	for _, d := range r.flushDefaults() {
+		buf.WriteString(d.sql + ";\n\n")
+	}
+}
+
+// flushDefaults returns the deferred defaults and forgets them.
+func (r renderer) flushDefaults() []deferredDefault {
+	deferred := *r.deferred
+	*r.deferred = nil
+	return deferred
 }
 
 // objectRef is one function, table, view or materialized view of a schema.
@@ -720,6 +745,17 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema string, table *m
 	}
 	for _, column := range columns {
 		sep()
+		// A default calling an identity's sequence that its table, or this
+		// one, has not created yet is set once every table exists.
+		if slices.ContainsFunc(usedSequences(column.Default), func(name string) bool {
+			s, n, _ := strings.Cut(name, ".")
+			return r.identityNames[name] && !r.sequences[s+"\x00"+n]
+		}) {
+			*r.deferred = append(*r.deferred, deferredDefault{schema: schema, table: table.Name, column: column.Name,
+				sql: fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s SET DEFAULT %s", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(column.Name), defaultExpression(column.Default))})
+			column = proto.CloneOf(column)
+			column.Default = ""
+		}
 		r.writeColumnDefinition(buf, schema, table.Name, column)
 	}
 	if primary != nil {

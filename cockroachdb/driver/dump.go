@@ -11,6 +11,7 @@ import (
 
 	metadatapb "github.com/bytebase/omni/metadata"
 	crparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser/statements"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 
 	"github.com/cockroachdb/cockroach-go/v2/crdb"
@@ -77,6 +78,7 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	defer rows.Close()
 	var payloads []string
 	var asts []tree.Statement
+	var parsed []statements.Statements
 	tables := make(map[string]int)
 	for rows.Next() {
 		var payload string
@@ -85,13 +87,14 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 		}
 		// A table's payload holds its comments after its CREATE TABLE.
 		var ast tree.Statement
-		if stmts, err := crparser.Parse(payload); err == nil && len(stmts) > 0 {
+		stmts, err := crparser.Parse(payload)
+		if err == nil && len(stmts) > 0 {
 			ast = stmts[0].AST
 			if create, ok := ast.(*tree.CreateTable); ok {
 				tables[create.Table.Schema()+"."+create.Table.Object()] = len(payloads)
 			}
 		}
-		payloads, asts = append(payloads, payload), append(asts, ast)
+		payloads, asts, parsed = append(payloads, payload), append(asts, ast), append(parsed, stmts)
 	}
 	if err := rows.Err(); err != nil {
 		return "", err
@@ -103,8 +106,15 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	sequences := make(map[string]bool)
 	write := func(i int) {
 		written[i] = true
-		_, _ = sb.WriteString(payloads[i])
+		payload, defaults := deferIdentityDefaults(payloads[i], parsed[i], identities, sequences)
+		_, _ = sb.WriteString(payload)
 		_, _ = sb.WriteString("\n\n")
+		defer func() {
+			for _, d := range defaults {
+				_, _ = sb.WriteString(d)
+				_, _ = sb.WriteString("\n\n")
+			}
+		}()
 		switch n := asts[i].(type) {
 		case *tree.CreateSequence:
 			sequences[n.Name.Schema()+"."+n.Name.Object()] = true
@@ -150,6 +160,43 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 		write(i)
 	}
 	return sb.String(), nil
+}
+
+// deferIdentityDefaults takes out of a CREATE TABLE payload each column
+// default that calls an identity's sequence not created yet, its own table's
+// or one whose table comes later, and returns them as ALTER TABLE ... SET
+// DEFAULT for after the table.
+func deferIdentityDefaults(payload string, stmts statements.Statements, identities []identitySequence, sequences map[string]bool) (string, []string) {
+	if len(stmts) == 0 {
+		return payload, nil
+	}
+	create, ok := stmts[0].AST.(*tree.CreateTable)
+	if !ok {
+		return payload, nil
+	}
+	var defaults []string
+	for _, def := range create.Defs {
+		column, ok := def.(*tree.ColumnTableDef)
+		if !ok || column.DefaultExpr.Expr == nil {
+			continue
+		}
+		expr := tree.AsString(column.DefaultExpr.Expr)
+		if !slices.ContainsFunc(identities, func(i identitySequence) bool {
+			return !sequences[i.schema+"."+i.name] && strings.Contains(expr, "'"+i.schema+"."+i.name+"'")
+		}) {
+			continue
+		}
+		defaults = append(defaults, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET DEFAULT %s;", create.Table.String(), column.Name.String(), expr))
+		column.DefaultExpr.Expr = nil
+	}
+	if len(defaults) == 0 {
+		return payload, nil
+	}
+	text := tree.AsStringWithFlags(create, tree.FmtParsable) + ";"
+	for _, stmt := range stmts[1:] {
+		text += "\n" + stmt.SQL + ";"
+	}
+	return text, defaults
 }
 
 // listIdentitySequences returns the sequences identity columns own.

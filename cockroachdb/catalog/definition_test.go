@@ -103,6 +103,9 @@ func TestMetadataMigrationRefuses(t *testing.T) {
 		"move-to-another-family": func(s *metadata.SchemaMetadata) {
 			s.Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "primary", Columns: []string{"id"}}, {Name: "f", Columns: []string{"qty"}}}
 		},
+		"reorder-families": func(s *metadata.SchemaMetadata) {
+			s.Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "g", Columns: []string{"qty"}}, {Name: "f", Columns: []string{"id"}}}
+		},
 		"rename-family": func(s *metadata.SchemaMetadata) {
 			s.Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "f", Columns: []string{"id", "qty"}}}
 		},
@@ -316,4 +319,53 @@ func TestDefinitionRenamesIdentitySequencesInOrder(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, def, `ALTER SEQUENCE "public"."a_id_seq" RENAME TO "public"."custom";`)
 	require.Contains(t, def, `ALTER SEQUENCE "public"."z_id_seq" RENAME TO "public"."a_id_seq";`)
+}
+
+// TestDefinitionDefersCyclicIdentityDefaults sets, once every table exists, a
+// default calling an identity sequence not created yet: one side of two tables
+// that each call the other's, and one calling its own table's.
+func TestDefinitionDefersCyclicIdentityDefaults(t *testing.T) {
+	table := func(name, other string) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: name, Columns: []*metadata.ColumnMetadata{
+			{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
+			{Name: "v", Type: "bigint", Nullable: true, Default: "nextval('public." + other + "_id_seq'::REGCLASS)"},
+		}}
+	}
+	sequence := func(table string) *metadata.SequenceMetadata {
+		return &metadata.SequenceMetadata{Name: table + "_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: table, OwnerColumn: "id"}
+	}
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:      "public",
+		Tables:    []*metadata.TableMetadata{table("a", "b"), table("b", "a"), table("c", "c")},
+		Sequences: []*metadata.SequenceMetadata{sequence("a"), sequence("b"), sequence("c")},
+	}}}
+	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	// b follows a, whose sequence its default calls.
+	require.Contains(t, def, `"v" bigint DEFAULT nextval('public.a_id_seq'::REGCLASS)`)
+	for _, name := range []string{"a", "c"} {
+		require.Contains(t, def, `ALTER TABLE "public"."`+name+`" ALTER COLUMN "v" SET DEFAULT nextval(`)
+		require.Less(t, strings.Index(def, `CREATE TABLE "public"."`+name+`"`), strings.Index(def, `ALTER TABLE "public"."`+name+`" ALTER COLUMN "v" SET DEFAULT`))
+	}
+	migration, err := catalog.MetadataMigration(&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public"}}}, meta, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ALTER TABLE "public"."a" ALTER COLUMN "v" SET DEFAULT`)
+}
+
+// TestMetadataMigrationKeepsFirstFamily refills the first family, which
+// outlives its last column, where a later family would go with it.
+func TestMetadataMigrationKeepsFirstFamily(t *testing.T) {
+	families := func(first string) []*metadata.ColumnFamilyMetadata {
+		return []*metadata.ColumnFamilyMetadata{{Name: "f1", Columns: []string{first}}, {Name: "f2", Columns: []string{"id"}}}
+	}
+	source, target := snapshotOf("db"), snapshotOf("db")
+	source.Schemas[0].Tables[0].ColumnFamilies = families("qty")
+	target.Schemas[0].Tables[0].Columns[1].Name = "amount"
+	target.Schemas[0].Tables[0].Indexes = target.Schemas[0].Tables[0].Indexes[:1]
+	target.Schemas[0].Tables[0].ColumnFamilies = families("amount")
+	source.Schemas[0].Tables[0].Indexes = source.Schemas[0].Tables[0].Indexes[:1]
+	migration, err := catalog.MetadataMigration(source, target, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ADD COLUMN "amount" INT4`)
+	require.NotContains(t, migration, "FAMILY")
 }
