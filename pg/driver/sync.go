@@ -1323,7 +1323,8 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 }
 
 var listMaterializedViewQuery = `
-SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+	` + storageParametersColumn("pc") + `
 FROM pg_catalog.pg_matviews m
 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'` + fmt.Sprintf(`
@@ -1346,8 +1347,12 @@ func getMaterializedViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Colu
 		var oid int
 		var schemaName string
 		var def, comment sql.NullString
-		if err := rows.Scan(&oid, &schemaName, &matview.Name, &def, &comment); err != nil {
+		var storageParameters string
+		if err := rows.Scan(&oid, &schemaName, &matview.Name, &def, &comment, &storageParameters); err != nil {
 			return nil, nil, err
+		}
+		if err := json.Unmarshal([]byte(storageParameters), &matview.StorageParameters); err != nil {
+			return nil, nil, fmt.Errorf("materialized view %q.%q storage parameters: %w", schemaName, matview.Name, err)
 		}
 		// Skip system views.
 		if pganalysis.IsSystemView(matview.Name) {

@@ -217,7 +217,7 @@ CREATE VIEW v2 AS SELECT id FROM v1;`,
 			},
 		},
 		{
-			name: "Matview indexes generated after matview creation",
+			name:    "Matview indexes generated after matview creation",
 			fromSQL: `CREATE TABLE t (id int, name text);`,
 			toSQL: `CREATE TABLE t (id int, name text);
 CREATE MATERIALIZED VIEW mv AS SELECT id, name FROM t;
@@ -283,6 +283,61 @@ CREATE INDEX idx_mv_id ON mv (id);`,
 			diff := Diff(from, to)
 			plan := GenerateMigration(from, to, diff)
 			tt.check(t, plan)
+		})
+	}
+}
+
+func TestMigrationMatViewStorageParameters(t *testing.T) {
+	tests := []struct {
+		name, from, to string
+		want           []string
+	}{
+		{
+			name: "a kept view's parameters are set and reset in place",
+			from: `CREATE MATERIALIZED VIEW mv WITH (fillfactor = 70, autovacuum_enabled = false) AS SELECT 'a'::text AS x;`,
+			to:   `CREATE MATERIALIZED VIEW mv WITH (fillfactor = 80, toast.autovacuum_enabled = false) AS SELECT 'a'::text AS x;`,
+			want: []string{
+				`ALTER MATERIALIZED VIEW "public"."mv" RESET (autovacuum_enabled)`,
+				`ALTER MATERIALIZED VIEW "public"."mv" SET (fillfactor='80', toast.autovacuum_enabled='false')`,
+			},
+		},
+		{
+			name: "a new view states its parameters",
+			to:   `CREATE MATERIALIZED VIEW mv WITH (fillfactor = 70) AS SELECT 1 AS x;`,
+			want: []string{`CREATE MATERIALIZED VIEW "public"."mv" WITH (fillfactor='70') AS`},
+		},
+		{
+			name: "a rebuilt view keeps its parameters",
+			from: `CREATE MATERIALIZED VIEW mv WITH (fillfactor = 70) AS SELECT 1 AS x;`,
+			to:   `CREATE MATERIALIZED VIEW mv WITH (fillfactor = 70) AS SELECT 2 AS x;`,
+			want: []string{`DROP MATERIALIZED VIEW "public"."mv"`, `CREATE MATERIALIZED VIEW "public"."mv" WITH (fillfactor='70') AS`},
+		},
+		{
+			name: "ALTER MATERIALIZED VIEW SET is kept",
+			from: `CREATE MATERIALIZED VIEW mv AS SELECT 1 AS x;`,
+			to:   `CREATE MATERIALIZED VIEW mv AS SELECT 1 AS x; ALTER MATERIALIZED VIEW mv SET (fillfactor = 50);`,
+			want: []string{`ALTER MATERIALIZED VIEW "public"."mv" SET (fillfactor='50')`},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			from, err := LoadSQL(tt.from)
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQL(tt.to)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := strings.Split(GenerateMigration(from, to, Diff(from, to)).SQL(), ";\n")
+			for i := range got {
+				if j := strings.Index(got[i], " AS "); strings.HasPrefix(got[i], "CREATE MATERIALIZED VIEW") && j > 0 {
+					got[i] = got[i][:j+3]
+				}
+			}
+			if strings.Join(got, "\n") != strings.Join(tt.want, "\n") {
+				t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(tt.want, "\n"))
+			}
 		})
 	}
 }

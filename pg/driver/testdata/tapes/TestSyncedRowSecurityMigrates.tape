@@ -1417,7 +1417,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -1431,6 +1434,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -3144,7 +3148,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -3158,6 +3165,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -3566,6 +3574,7 @@
 > exec
 | DROP POLICY "p upd" ON "rls"."secrets";
 | DROP POLICY "p_write" ON "rls"."secrets";
+| ALTER SEQUENCE "rls"."cache_n_seq" SET LOGGED;
 | CREATE UNLOGGED TABLE "rls"."fresh" (
 |     "id" serial NOT NULL,
 |     "note" text,
@@ -4971,7 +4980,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -4985,6 +4997,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -6707,7 +6720,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -6721,6 +6737,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -7129,6 +7146,7 @@
 > exec
 | DROP POLICY "p upd" ON "rls"."secrets";
 | DROP POLICY "p_write" ON "rls"."secrets";
+| ALTER SEQUENCE "rls"."cache_n_seq" SET LOGGED;
 | CREATE UNLOGGED TABLE "rls"."fresh" (
 |     "id" serial NOT NULL,
 |     "note" text,
@@ -8542,7 +8560,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -8556,6 +8577,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -10287,7 +10309,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -10301,6 +10326,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -12159,7 +12185,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -12173,6 +12202,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -12603,6 +12633,7 @@
 | DROP POLICY "lookup_p" ON "rls"."lookup";
 | DROP POLICY "p_write" ON "rls"."secrets";
 | DROP TABLE "rls"."fresh" CASCADE;
+| ALTER SEQUENCE "rls"."cache_n_seq" SET UNLOGGED;
 | ALTER TABLE "rls"."cache" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET LOGGED;
 | ALTER TABLE "rls"."lookup_ref" SET LOGGED;
@@ -13904,7 +13935,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -13918,6 +13952,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -15785,7 +15820,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -15799,6 +15837,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -16229,6 +16268,7 @@
 | DROP POLICY "lookup_p" ON "rls"."lookup";
 | DROP POLICY "p_write" ON "rls"."secrets";
 | DROP TABLE "rls"."fresh" CASCADE;
+| ALTER SEQUENCE "rls"."cache_n_seq" SET UNLOGGED;
 | ALTER TABLE "rls"."cache" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET LOGGED;
 | ALTER TABLE "rls"."lookup_ref" SET LOGGED;
@@ -17539,7 +17579,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -17553,6 +17596,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -19375,7 +19419,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -19389,6 +19436,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -21102,7 +21150,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -21116,6 +21167,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -21524,6 +21576,7 @@
 > exec
 | DROP POLICY "p upd" ON "rls"."secrets";
 | DROP POLICY "p_write" ON "rls"."secrets";
+| ALTER SEQUENCE "rls"."cache_n_seq" SET LOGGED;
 | CREATE UNLOGGED TABLE "rls"."fresh" (
 |     "id" serial NOT NULL,
 |     "note" text,
@@ -22929,7 +22982,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -22943,6 +22999,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -24665,7 +24722,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -24679,6 +24739,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -25087,6 +25148,7 @@
 > exec
 | DROP POLICY "p upd" ON "rls"."secrets";
 | DROP POLICY "p_write" ON "rls"."secrets";
+| ALTER SEQUENCE "rls"."cache_n_seq" SET LOGGED;
 | CREATE UNLOGGED TABLE "rls"."fresh" (
 |     "id" serial NOT NULL,
 |     "note" text,
@@ -26500,7 +26562,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -26514,6 +26579,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -28245,7 +28311,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -28259,6 +28328,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -30117,7 +30187,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -30131,6 +30204,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -30561,6 +30635,7 @@
 | DROP POLICY "lookup_p" ON "rls"."lookup";
 | DROP POLICY "p_write" ON "rls"."secrets";
 | DROP TABLE "rls"."fresh" CASCADE;
+| ALTER SEQUENCE "rls"."cache_n_seq" SET UNLOGGED;
 | ALTER TABLE "rls"."cache" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET LOGGED;
 | ALTER TABLE "rls"."lookup_ref" SET LOGGED;
@@ -31862,7 +31937,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -31876,6 +31954,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -33743,7 +33822,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -33757,6 +33839,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select
@@ -34187,6 +34270,7 @@
 | DROP POLICY "lookup_p" ON "rls"."lookup";
 | DROP POLICY "p_write" ON "rls"."secrets";
 | DROP TABLE "rls"."fresh" CASCADE;
+| ALTER SEQUENCE "rls"."cache_n_seq" SET UNLOGGED;
 | ALTER TABLE "rls"."cache" SET UNLOGGED;
 | ALTER TABLE "rls"."lookup" SET LOGGED;
 | ALTER TABLE "rls"."lookup_ref" SET LOGGED;
@@ -35497,7 +35581,10 @@
 < column "definition" "TEXT"
 > query
 |
-| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid)
+| SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
+| 	pg_catalog.array_to_json(pg_catalog.array_cat(COALESCE(pc.reloptions, '{}'),
+| 		ARRAY(SELECT 'toast.' || u.o FROM pg_catalog.pg_class toast, pg_catalog.unnest(toast.reloptions) WITH ORDINALITY AS u(o, n)
+| 			WHERE toast.oid = pc.reltoastrelid ORDER BY u.n)))::text
 | FROM pg_catalog.pg_matviews m
 | 	LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = m.matviewname AND pc.relnamespace = n.oid AND pc.relkind = 'm'
@@ -35511,6 +35598,7 @@
 < column "matviewname" "NAME"
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
+< column "array_to_json" "TEXT"
 > query
 |
 | select

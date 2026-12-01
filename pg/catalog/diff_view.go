@@ -92,7 +92,7 @@ func compareView(fromCat, toCat *Catalog, key relKey, from, to *Relation) (Relat
 	if normalizeRelPersistence(from.Persistence) != normalizeRelPersistence(to.Persistence) {
 		changed = true
 	}
-	if from.RelKind == 'm' && to.RelKind == 'm' && from.IsPopulated != to.IsPopulated {
+	if from.RelKind == 'm' && to.RelKind == 'm' && (from.IsPopulated != to.IsPopulated || !relOptionsEqual(from.Options, to.Options)) {
 		changed = true
 	}
 	if normalizeRelationAccessMethod(from) != normalizeRelationAccessMethod(to) {

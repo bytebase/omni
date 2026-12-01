@@ -1978,6 +1978,10 @@ func renamePartitions(result *metadatapb.DatabaseSchemaMetadata, catBefore, catA
 			tbl.ExcludeConstraints = rebuilt.ExcludeConstraints
 			tbl.Triggers = rebuilt.Triggers
 			tbl.StorageParameters = rebuilt.StorageParameters
+			tbl.Unlogged = rebuilt.Unlogged
+			tbl.RowLevelSecurity = rebuilt.RowLevelSecurity
+			tbl.ForceRowLevelSecurity = rebuilt.ForceRowLevelSecurity
+			tbl.Policies = rebuilt.Policies
 			tbl.Inherits = rebuilt.Inherits
 			if len(rebuilt.Rules) > 0 || (rel.From != nil && len(rel.From.Rules) > 0) {
 				tbl.Rules = rebuilt.Rules
@@ -3388,6 +3392,7 @@ func relationToMatViewProto(c *Catalog, rel *Relation) *metadatapb.MaterializedV
 	mv := &metadatapb.MaterializedViewMetadata{
 		Name:              rel.Name,
 		DependencyColumns: relationDependencyColumns(c, rel),
+		StorageParameters: slices.Clone(rel.Options),
 	}
 	for _, col := range rel.Columns {
 		mv.Columns = append(mv.Columns, columnToProto(c, col))

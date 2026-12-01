@@ -2184,7 +2184,7 @@ func writeMaterializedView(out io.Writer, schema string, view *metadatapb.Materi
 	if _, err := io.WriteString(out, view.Name); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, "\" AS \n"); err != nil {
+	if _, err := io.WriteString(out, "\""+formatWithClause(view.StorageParameters)+" AS \n"); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, strings.TrimRight(view.Definition, ";")); err != nil {
@@ -5086,12 +5086,17 @@ func writeIndexInternal(out io.Writer, schema string, table string, index *metad
 		return err
 	}
 
-	// Write INCLUDE, WITH and WHERE clauses from the full index definition
-	// (from pg_get_indexdef), in that order.
+	// Write INCLUDE, NULLS NOT DISTINCT, WITH and WHERE clauses from the full
+	// index definition (from pg_get_indexdef), in that order.
 	if index.Definition != "" {
-		includeClause, whereClause := extractIndexClauses(index.Definition)
+		includeClause, whereClause, nullsNotDistinct := extractIndexClauses(index.Definition)
 		if includeClause != "" {
 			if _, err := fmt.Fprintf(out, " %s", includeClause); err != nil {
+				return err
+			}
+		}
+		if nullsNotDistinct {
+			if _, err := io.WriteString(out, " NULLS NOT DISTINCT"); err != nil {
 				return err
 			}
 		}
@@ -5161,18 +5166,20 @@ func writeSchemaOwnerAndComment(out io.Writer, schema *metadatapb.SchemaMetadata
 }
 
 // extractIndexClauses parses a CREATE INDEX statement using the omni parser and
-// extracts the INCLUDE clause and WHERE clause as strings.
-func extractIndexClauses(definition string) (includeClause, whereClause string) {
+// extracts the INCLUDE clause and WHERE clause as strings, and whether the
+// index has NULLS NOT DISTINCT.
+func extractIndexClauses(definition string) (includeClause, whereClause string, nullsNotDistinct bool) {
 	// The definition comes from a synced index; one that does not parse renders
-	// without INCLUDE and WHERE clauses.
+	// without INCLUDE, NULLS NOT DISTINCT and WHERE clauses.
 	stmts, err := parseDefinition(definition)
 	if err != nil || len(stmts) == 0 {
-		return "", ""
+		return "", "", false
 	}
 	idx, ok := stmts[0].(*ast.IndexStmt)
 	if !ok || idx == nil {
-		return "", ""
+		return "", "", false
 	}
+	nullsNotDistinct = idx.Nulls_not_distinct
 
 	// Extract INCLUDE columns using Loc to preserve original quoting.
 	if idx.IndexIncludingParams != nil {
@@ -5204,7 +5211,7 @@ func extractIndexClauses(definition string) (includeClause, whereClause string) 
 		}
 	}
 
-	return includeClause, whereClause
+	return includeClause, whereClause, nullsNotDistinct
 }
 
 // extractIndexWith returns the storage-parameter clause of a CREATE INDEX

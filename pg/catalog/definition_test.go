@@ -1702,3 +1702,26 @@ func TestSchemaDefinitionOrdersRowTypeDomains(t *testing.T) {
 		require.Less(t, strings.Index(got, `CREATE TABLE "public"."z.t"`), strings.Index(got, `CREATE DOMAIN "public"."dotted"`), got)
 	}
 }
+
+func TestDatabaseDefinitionKeepsIndexNullsNotDistinctAndMatViewOptions(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{{
+			Name:    "keep",
+			Columns: []*metadatapb.ColumnMetadata{{Name: "k", Type: "integer", Nullable: true}, {Name: "v", Type: "integer", Nullable: true}},
+			Indexes: []*metadatapb.IndexMetadata{{
+				Name: "keep_k", Expressions: []string{"k"}, Type: "btree", Unique: true,
+				Definition: "CREATE UNIQUE INDEX keep_k ON public.keep USING btree (k) INCLUDE (v) NULLS NOT DISTINCT",
+			}},
+		}},
+		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{
+			Name: "mv", Definition: " SELECT k\n   FROM keep;", StorageParameters: []string{"fillfactor=70", "toast.autovacuum_enabled=false"},
+		}},
+	}}}
+	for _, sdl := range []bool{false, true} {
+		got, err := DatabaseDefinition(meta, DefinitionOptions{SDLFormat: sdl})
+		require.NoError(t, err)
+		require.Contains(t, got, `(k) INCLUDE (v) NULLS NOT DISTINCT`)
+		require.Contains(t, got, `"mv" WITH (fillfactor='70', toast.autovacuum_enabled='false') AS`)
+	}
+}

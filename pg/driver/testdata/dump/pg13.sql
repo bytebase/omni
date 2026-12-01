@@ -144,10 +144,10 @@ CREATE SEQUENCE "app"."raffle_seq"
 CREATE SEQUENCE "app"."seq_owner_id_seq"
     AS integer
 	START WITH 1
-	INCREMENT BY 1
+	INCREMENT BY 3
 	MINVALUE 1
 	MAXVALUE 2147483647
-	CACHE 1
+	CACHE 2
 	NO CYCLE;
 
 CREATE SEQUENCE "audit"."big_seq"
@@ -718,7 +718,7 @@ COMMENT ON VIEW "app"."happy_customer" IS 'happy ones';
 
 COMMENT ON COLUMN "app"."happy_customer"."name" IS 'the customer''s name';
 
-CREATE MATERIALIZED VIEW "app"."order_totals" AS 
+CREATE MATERIALIZED VIEW "app"."order_totals" WITH (fillfactor='70', toast.autovacuum_enabled='false') AS 
  SELECT orders.customer_id,
     sum(orders.total) AS total
    FROM app.orders

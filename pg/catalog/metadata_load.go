@@ -1055,7 +1055,13 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 		if o.body == nil {
 			return fmt.Errorf("materialized view %q: %w", o.name, o.bodyErr)
 		}
-		return c.ExecCreateTableAs(matViewStmt(o.schema, o.name, o.body))
+		if err := c.ExecCreateTableAs(matViewStmt(o.schema, o.name, o.body)); err != nil {
+			return err
+		}
+		if rel := c.GetRelation(o.schema, o.name); rel != nil {
+			rel.Options = slices.Clone(o.matView.GetStorageParameters())
+		}
+		return nil
 	case metadataFunction:
 		if o.createStmt == nil {
 			return errors.New("no definition that parses")

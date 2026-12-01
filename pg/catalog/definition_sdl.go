@@ -596,15 +596,28 @@ func isSerialColumn(column *metadatapb.ColumnMetadata, tableName string, sequenc
 		return false, ""
 	}
 
-	// Check if any sequence with this name is owned by this column
+	// Check if any sequence with this name is owned by this column, named and
+	// set as the serial would make it; one that is not is written itself.
 	for _, seq := range sequences {
 		if seq.Name == sequenceName && seq.OwnerTable == tableName && seq.OwnerColumn == column.Name {
+			if seq.Name != tableName+"_"+column.Name+"_seq" || !hasSerialSequenceOptions(seq, strings.ToLower(column.Type)) {
+				return false, ""
+			}
 			return true, expectedSerialType
 		}
 	}
 
 	// Sequence is not owned by this column, so don't convert to serial
 	return false, ""
+}
+
+// hasSerialSequenceOptions reports whether seq has the options a serial
+// column of colType gives its sequence. A snapshot without a cache size means
+// the default.
+func hasSerialSequenceOptions(seq *metadatapb.SequenceMetadata, colType string) bool {
+	maxValue := map[string]string{"smallint": "32767", "integer": "2147483647", "bigint": "9223372036854775807"}[colType]
+	return seq.DataType == colType && seq.Start == "1" && seq.MinValue == "1" && seq.MaxValue == maxValue &&
+		seq.Increment == "1" && (seq.CacheSize == "1" || seq.CacheSize == "") && !seq.Cycle
 }
 
 // writeColumnSDL writes a single column definition to the output writer
@@ -1207,7 +1220,7 @@ func writeMaterializedViewSDL(out io.Writer, schemaName string, view *metadatapb
 		return err
 	}
 
-	if _, err := io.WriteString(out, `" AS `); err != nil {
+	if _, err := io.WriteString(out, `"`+formatWithClause(view.StorageParameters)+` AS `); err != nil {
 		return err
 	}
 

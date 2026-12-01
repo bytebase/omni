@@ -84,6 +84,7 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				ops = append(ops, ownerOp)
 			}
 			ops = append(ops, inheritedColumnOverrideOps(to, entry.SchemaName, entry.To)...)
+			ops = append(ops, serialSequenceOptionOps(to, entry.SchemaName, entry.To)...)
 
 		case DiffModify:
 			if entry.From == nil || entry.To == nil {
@@ -548,6 +549,20 @@ func detectSerialType(c *Catalog, rel *Relation, col *Column) string {
 		return ""
 	}
 	return serialType
+}
+
+// serialSequenceOptionOps sets the options of the sequences that rel's serial
+// columns own, which CREATE TABLE makes with serial's.
+func serialSequenceOptionOps(to *Catalog, schemaName string, rel *Relation) []MigrationOp {
+	var ops []MigrationOp
+	for _, col := range rel.Columns {
+		if detectSerialType(to, rel, col) == "" {
+			continue
+		}
+		seq := rel.Schema.Sequences[extractSeqNameFromDefault(col.Default)]
+		ops = append(ops, columnSequenceOptionOps(to, schemaName, rel, col, seq)...)
+	}
+	return ops
 }
 
 // extractSeqNameFromDefault extracts a sequence name from "nextval('seqname'::regclass)".

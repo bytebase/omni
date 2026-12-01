@@ -1432,7 +1432,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			rel.CheckOption = newCO
 			rel.SecurityBarrier, rel.SecurityInvoker = barrier, invoker
 		}
-		if rel.RelKind == 'r' {
+		if rel.RelKind == 'r' || rel.RelKind == 'm' {
 			rel.Options = setRelOptions(rel.Options, opts, false, columnsNeedToastTable(rel.Columns))
 		}
 		return nil
@@ -1458,7 +1458,7 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				}
 			}
 		}
-		if rel.RelKind == 'r' {
+		if rel.RelKind == 'r' || rel.RelKind == 'm' {
 			rel.Options = setRelOptions(rel.Options, opts, true, columnsNeedToastTable(rel.Columns))
 		}
 		return nil
@@ -2777,6 +2777,9 @@ func (c *Catalog) atDropColumnWithParentNotNull(schema *Schema, rel *Relation, c
 	if hasNormalDependent(deps) && !cascade {
 		return errDependentObjects("column", colName)
 	}
+	// The column's default goes first, so the sequence it draws on (a
+	// serial's, dropped next) no longer has it as a dependent.
+	c.clearColumnDefaultDeps(rel, col)
 	var depCols []string
 	for _, d := range deps {
 		if d.ObjType == 'r' && d.ObjOID == rel.OID {

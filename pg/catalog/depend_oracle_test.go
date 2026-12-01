@@ -46,6 +46,14 @@ ALTER TABLE t DROP COLUMN name;`},
 		{"drop column takes its serial sequence", `
 CREATE TABLE t (a int, b serial);
 ALTER TABLE t DROP COLUMN b;`},
+		{"drop column takes an owned sequence its default draws on", `
+CREATE SEQUENCE s;
+CREATE TABLE t (a int, b int NOT NULL DEFAULT nextval('s'));
+ALTER SEQUENCE s OWNED BY t.b;
+ALTER TABLE t DROP COLUMN b;`},
+		{"drop sequence refuses a serial's sequence", `
+CREATE TABLE t (a int, b serial);
+DROP SEQUENCE t_b_seq;`},
 		{"drop column refuses a generated column", `
 CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a * 2) STORED);
 ALTER TABLE t DROP COLUMN a;`},

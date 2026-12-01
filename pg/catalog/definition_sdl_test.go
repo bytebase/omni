@@ -764,14 +764,19 @@ $$;
 					},
 				},
 			},
+			// user_id_seq is not the sequence a serial would make, so it is written itself.
 			expected: `CREATE SEQUENCE "public"."independent_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE;
+
+CREATE SEQUENCE "public"."user_id_seq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE;
 
 CREATE SEQUENCE "public"."order_seq" AS integer START WITH 1000 INCREMENT BY 10 MINVALUE 1000 MAXVALUE 999999 CYCLE;
 
 CREATE TABLE "public"."users" (
-    "id" serial,
+    "id" INTEGER DEFAULT nextval('user_id_seq'::regclass) NOT NULL,
     "name" VARCHAR(255) NOT NULL
 );
+
+ALTER SEQUENCE "public"."user_id_seq" OWNED BY "public"."users"."id";
 
 `,
 		},
@@ -1730,6 +1735,28 @@ ALTER SEQUENCE "public"."test_sequence2" OWNED BY "public"."test_table"."id";
 	// Validate that the generated SQL can be parsed
 	_, err = parser.Parse(result)
 	require.NoError(t, err, "Generated SQL should be parseable by PostgreSQL parser")
+}
+
+func TestDatabaseDefinitionSDLFormat_SerialSequenceWithOptions(t *testing.T) {
+	seq := func(name, increment string) *metadatapb.SequenceMetadata {
+		return &metadatapb.SequenceMetadata{Name: name, DataType: "integer", Start: "1", Increment: increment, MinValue: "1", MaxValue: "2147483647", CacheSize: "1", OwnerTable: "t", OwnerColumn: name[2:4]}
+	}
+	col := func(name string) *metadatapb.ColumnMetadata {
+		return &metadatapb.ColumnMetadata{Name: name, Type: "integer", Default: "nextval('t_" + name + "_seq'::regclass)"}
+	}
+	metadata := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name:      "public",
+		Sequences: []*metadatapb.SequenceMetadata{seq("t_id_seq", "1"), seq("t_by_seq", "5")},
+		Tables:    []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{col("id"), col("by")}}},
+	}}}
+	result, err := DatabaseDefinition(metadata, DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	// A serial would make t_by_seq with INCREMENT BY 1, so it is written itself.
+	require.Contains(t, result, `"id" serial`)
+	require.Contains(t, result, `"by" integer DEFAULT nextval('t_by_seq'::regclass) NOT NULL`)
+	require.Contains(t, result, `CREATE SEQUENCE "public"."t_by_seq" AS integer START WITH 1 INCREMENT BY 5`)
+	require.Contains(t, result, `ALTER SEQUENCE "public"."t_by_seq" OWNED BY "public"."t"."by"`)
+	require.NotContains(t, result, `CREATE SEQUENCE "public"."t_id_seq"`)
 }
 
 func TestDatabaseDefinitionSDLFormat_ProcedureWithComment(t *testing.T) {
