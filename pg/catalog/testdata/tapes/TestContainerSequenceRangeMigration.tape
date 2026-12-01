@@ -182,7 +182,7 @@
 < ok 2 -
 > exec
 | SET search_path TO "test_7";
-| ALTER SEQUENCE "t_id_seq" INCREMENT BY 1;
+| ALTER TABLE t ALTER COLUMN id SET INCREMENT BY 1;
 | SELECT setval('"t_id_seq"', 10, false) FROM "t_id_seq" WHERE last_value < 10;
 | ALTER TABLE t ALTER COLUMN id SET MINVALUE 10 SET START WITH 10
 < ok 0 -

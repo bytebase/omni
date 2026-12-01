@@ -8532,7 +8532,7 @@
 > commit
 < ok
 > exec
-| ALTER SEQUENCE "app"."t_a_seq" INCREMENT BY 1;
+| ALTER TABLE app.t ALTER COLUMN a SET INCREMENT BY 1;
 | SELECT setval('"app"."t_a_seq"', 1, false) FROM "app"."t_a_seq" WHERE last_value < 1;
 | ALTER TABLE app.t ALTER COLUMN a SET MINVALUE 1 SET START WITH 1
 < ok 0 -
@@ -34106,7 +34106,7 @@
 > commit
 < ok
 > exec
-| ALTER SEQUENCE "app"."t_b_seq" INCREMENT BY 1;
+| ALTER TABLE app.t ALTER COLUMN b SET INCREMENT BY 1;
 | SELECT setval('"app"."t_b_seq"', 10, false) FROM "app"."t_b_seq" WHERE last_value < 10;
 | ALTER TABLE app.t ALTER COLUMN b SET INCREMENT BY 5 SET MINVALUE 10 SET MAXVALUE 1000 SET START WITH 10 SET CACHE 20 SET CYCLE
 < ok 0 -
@@ -47968,7 +47968,7 @@
 > commit
 < ok
 > exec
-| ALTER SEQUENCE "app"."t_a_seq" INCREMENT BY 1;
+| ALTER TABLE app.t ALTER COLUMN a SET INCREMENT BY 1;
 | SELECT setval('"app"."t_a_seq"', 1, false) FROM "app"."t_a_seq" WHERE last_value < 1;
 | ALTER TABLE app.t ALTER COLUMN a SET MINVALUE 1 SET START WITH 1
 < ok 0 -
@@ -73542,7 +73542,7 @@
 > commit
 < ok
 > exec
-| ALTER SEQUENCE "app"."t_b_seq" INCREMENT BY 1;
+| ALTER TABLE app.t ALTER COLUMN b SET INCREMENT BY 1;
 | SELECT setval('"app"."t_b_seq"', 10, false) FROM "app"."t_b_seq" WHERE last_value < 10;
 | ALTER TABLE app.t ALTER COLUMN b SET INCREMENT BY 5 SET MINVALUE 10 SET MAXVALUE 1000 SET START WITH 10 SET CACHE 20 SET CYCLE
 < ok 0 -

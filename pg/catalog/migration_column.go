@@ -451,7 +451,10 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 		if fromRel != nil && toRel != nil && identityOptionsChanged(from, to, fromRel, toRel, oldCol, newCol) {
 			x, y := from.identitySequenceOf(fromRel, oldCol.AttNum), to.identitySequenceOf(toRel, newCol.AttNum)
 			sets := identitySequenceAlterations(x, y)
-			advance, restart := sequenceRangeAdvance(formatSequenceTargetName(schemaName, x), x, y)
+			// The lock comes from ALTER TABLE, which locks the table before its sequence as
+			// inserts do.
+			lock := fmt.Sprintf("%s SET INCREMENT BY %d", colRef, x.Increment)
+			advance, restart := sequenceRangeAdvance(lock, formatSequenceTargetName(schemaName, x), x, y)
 			if restart != "" {
 				sets += " " + restart
 			}

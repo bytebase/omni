@@ -176,6 +176,20 @@ CREATE SEQUENCE [dbo].[gone] AS INT;
 	require.Contains(t, sql, "ALTER SEQUENCE [dbo].[s] RESTART WITH 10 INCREMENT BY 2")
 }
 
+func TestMigrationSequenceRangeReplays(t *testing.T) {
+	const fromSQL = `CREATE SEQUENCE [dbo].[s] AS INT START WITH 1 MINVALUE 1;`
+	to, err := LoadSQL(`CREATE SEQUENCE [dbo].[s] AS INT START WITH 1 MINVALUE 0;`)
+	require.NoError(t, err)
+	from, err := LoadSQL(fromSQL)
+	require.NoError(t, err)
+	plan := GenerateMigration(from, to, Diff(from, to)).SQL()
+	replayed, err := LoadSQL(fromSQL)
+	require.NoError(t, err)
+	_, err = replayed.Exec(plan, nil)
+	require.NoError(t, err)
+	require.True(t, Diff(replayed, to).IsEmpty(), plan)
+}
+
 func TestExpressionComparisonKeepsLiterals(t *testing.T) {
 	require.True(t, expressionsEqual("1 = 1", "1  =  1"))
 	require.True(t, expressionsEqual("'x' = 'x'", "'x' = 'x'"))

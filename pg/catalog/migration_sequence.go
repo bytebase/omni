@@ -359,7 +359,7 @@ func formatAlterSequence(fromCat, toCat *Catalog, schemaName string, from, to *S
 	}
 
 	target := formatSequenceTargetName(schemaName, to)
-	advance, restart := sequenceRangeAdvance(target, from, to)
+	advance, restart := sequenceRangeAdvance(fmt.Sprintf("ALTER SEQUENCE %s INCREMENT BY %d", target, from.Increment), target, from, to)
 	if restart != "" {
 		clauses = append(clauses, restart)
 	}
@@ -372,9 +372,9 @@ func formatAlterSequence(fromCat, toCat *Catalog, schemaName string, from, to *S
 // RESTART clause when no old value is in the new range. A current value past the far bound is
 // left for the server to refuse.
 //
-// The first statement changes nothing but takes the lock ALTER SEQUENCE holds to the end of the
-// transaction, which blocks nextval, so no value is handed out between the check and setval.
-func sequenceRangeAdvance(target string, from, to *Sequence) (advance, restart string) {
+// The statements start with lock, an ALTER that changes nothing but holds the lock that blocks
+// nextval to the end of the transaction, so no value is handed out between the check and setval.
+func sequenceRangeAdvance(lock, target string, from, to *Sequence) (advance, restart string) {
 	bound, raised, past := to.MinValue, to.MinValue > from.MinValue, "<"
 	if to.Increment < 0 {
 		bound, raised, past = to.MaxValue, to.MaxValue < from.MaxValue, ">"
@@ -385,6 +385,6 @@ func sequenceRangeAdvance(target string, from, to *Sequence) (advance, restart s
 	case bound < from.MinValue || bound > from.MaxValue:
 		return "", fmt.Sprintf("RESTART WITH %d", bound)
 	}
-	return fmt.Sprintf("ALTER SEQUENCE %s INCREMENT BY %d;\nSELECT setval(%s, %d, false) FROM %s WHERE last_value %s %d;\n",
-		target, from.Increment, singleQuote(target), bound, target, past, bound), ""
+	return fmt.Sprintf("%s;\nSELECT setval(%s, %d, false) FROM %s WHERE last_value %s %d;\n",
+		lock, singleQuote(target), bound, target, past, bound), ""
 }

@@ -1188,6 +1188,7 @@ func TestSequenceRestartFidelity(t *testing.T) {
 		{name: "behind new start", before: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1;\nGO\nSELECT NEXT VALUE FOR [dbo].[s];\nGO\nSELECT NEXT VALUE FOR [dbo].[s];", after: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 10;", next: 10},
 		{name: "ahead of new start", before: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1000;\nGO\nSELECT NEXT VALUE FOR [dbo].[s];", after: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1 INCREMENT BY 2;", next: 1002},
 		{name: "descending", before: "CREATE SEQUENCE [dbo].[s] AS int START WITH -1 INCREMENT BY -1 MAXVALUE -1;\nGO\nSELECT NEXT VALUE FOR [dbo].[s];", after: "CREATE SEQUENCE [dbo].[s] AS int START WITH -10 INCREMENT BY -1 MAXVALUE -10;", next: -10},
+		{name: "turned around", before: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1;\nGO\nSELECT NEXT VALUE FOR [dbo].[s];\nGO\nSELECT NEXT VALUE FOR [dbo].[s];", after: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 2000 INCREMENT BY -1;", next: 2000},
 		{name: "past new MAXVALUE", before: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 50 MAXVALUE 100;", after: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1 MAXVALUE 20;", refused: "must be between the minimum and maximum value"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1237,13 +1238,14 @@ func TestSequenceRestartFidelity(t *testing.T) {
 		require.NoError(t, other.QueryRowContext(ctx, "SELECT OBJECT_ID(N'[dbo].[s]')").Scan(&id))
 		_, err = migrating.ExecContext(ctx, lock)
 		require.NoError(t, err, lock)
-		// NEXT VALUE FOR waits for a schema stability lock, which Sch-M excludes.
-		var mode string
-		err = other.QueryRowContext(ctx, fmt.Sprintf(`SELECT request_mode FROM sys.dm_tran_locks
-WHERE resource_type = 'OBJECT' AND resource_associated_entity_id = %d AND request_session_id <> @@SPID`, id)).Scan(&mode)
+		// NEXT VALUE FOR waits for a schema stability lock, which Sch-M excludes. A
+		// partitioned lock holds one row per partition.
+		var held int
+		err = other.QueryRowContext(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM sys.dm_tran_locks
+WHERE resource_type = 'OBJECT' AND resource_associated_entity_id = %d AND request_mode = 'Sch-M' AND request_status = 'GRANT' AND request_session_id <> @@SPID`, id)).Scan(&held)
 		_, rollbackErr := migrating.ExecContext(ctx, "ROLLBACK TRANSACTION")
 		require.NoError(t, rollbackErr)
 		require.NoError(t, err, lock)
-		require.Equal(t, "Sch-M", mode, lock)
+		require.Positive(t, held, lock)
 	})
 }

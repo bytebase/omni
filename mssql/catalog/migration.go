@@ -805,7 +805,8 @@ func appendMigrationDirection(buf *strings.Builder, descending []bool, index int
 // ahead of it keeps its value, so no value is handed out twice; one past the
 // new far bound is left for the server to refuse. The check runs in a
 // transaction after an ALTER that changes nothing, whose lock holds NEXT VALUE
-// FOR off until the restart is done.
+// FOR off until the restart is done. The unconditional ALTER after it is the
+// one a catalog replaying the plan applies.
 func generateAlterSequence(diff *SequenceDiffEntry) string {
 	oldSequence, newSequence := diff.OldSequence, diff.NewSequence
 	name := fmt.Sprintf("%s.%s", quote(diff.SchemaName), quote(diff.SequenceName))
@@ -844,15 +845,19 @@ func generateAlterSequence(diff *SequenceDiffEntry) string {
 	if start == "" || start == oldSequence.Start && newSequence.MinValue == oldSequence.MinValue && newSequence.MaxValue == oldSequence.MaxValue {
 		return fmt.Sprintf("ALTER SEQUENCE %s%s;\nGO\n", name, options.String())
 	}
+	descending := strings.HasPrefix(strings.TrimSpace(newSequence.Increment), "-")
+	if descending != strings.HasPrefix(strings.TrimSpace(oldSequence.Increment), "-") {
+		// Turned around, the sequence would reach values it handed out from wherever it is.
+		return fmt.Sprintf("ALTER SEQUENCE %s RESTART WITH %s%s;\nGO\n", name, start, options.String())
+	}
 	behind := "<"
-	if strings.HasPrefix(strings.TrimSpace(newSequence.Increment), "-") {
+	if descending {
 		behind = ">"
 	}
-	oldIncrement := cmp.Or(oldSequence.Increment, "1")
 	return fmt.Sprintf("BEGIN TRANSACTION;\nALTER SEQUENCE %s INCREMENT BY %s;\n"+
 		"IF (SELECT CAST(current_value AS decimal(38, 0)) FROM sys.sequences WHERE object_id = OBJECT_ID(N'%s')) %s %s\n"+
-		"    ALTER SEQUENCE %s RESTART WITH %s%s;\nELSE\n    ALTER SEQUENCE %s%s;\nCOMMIT TRANSACTION;\nGO\n",
-		name, oldIncrement, strings.ReplaceAll(name, "'", "''"), behind, start, name, start, options.String(), name, options.String())
+		"    ALTER SEQUENCE %s RESTART WITH %s%s;\nALTER SEQUENCE %s%s;\nCOMMIT TRANSACTION;\nGO\n",
+		name, cmp.Or(oldSequence.Increment, "1"), strings.ReplaceAll(name, "'", "''"), behind, start, name, start, options.String(), name, options.String())
 }
 
 func generateCreateSynonym(schemaName string, synonym *metadata.SynonymMetadata) string {
