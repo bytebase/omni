@@ -273,7 +273,7 @@ func TestDefinitionOrdersIdentityOwners(t *testing.T) {
 	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "public",
 		Tables: []*metadata.TableMetadata{
-			{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", Default: "nextval('public.z_id_seq'::REGCLASS)"}, {Name: "n", Type: "bigint", Default: "nextval('public.numbers'::REGCLASS)"}}},
+			{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", Default: "nextval((('public.z_id_seq'::STRING)::REGCLASS))"}, {Name: "n", Type: "bigint", Default: "nextval('public.numbers'::REGCLASS)"}}},
 			{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}, {Name: "n", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_ALWAYS}}},
 		},
 		Sequences: []*metadata.SequenceMetadata{
