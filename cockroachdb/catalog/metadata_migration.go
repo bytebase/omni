@@ -1698,13 +1698,13 @@ func routineSequences(definition string) []string {
 	return append(sequences, sequenceCalls(routineBody(definition))...)
 }
 
-// sequenceCalls returns the sequences, schema-qualified, that the nextval
-// and currval calls of SQL text name.
+// sequenceCalls returns the sequences, schema-qualified, that the nextval,
+// currval and setval calls of SQL text name.
 func sequenceCalls(text string) []string {
 	var sequences []string
 	tokens, _ := crparser.Tokens(text)
 	for i := 0; i+2 < len(tokens); i++ {
-		if (strings.EqualFold(tokens[i].Str, "nextval") || strings.EqualFold(tokens[i].Str, "currval")) && tokens[i+1].Str == "(" {
+		if (strings.EqualFold(tokens[i].Str, "nextval") || strings.EqualFold(tokens[i].Str, "currval") || strings.EqualFold(tokens[i].Str, "setval")) && tokens[i+1].Str == "(" {
 			if name, err := crparser.ParseQualifiedTableName(tokens[i+2].Str); err == nil {
 				sequences = append(sequences, schemaOf(name)+"."+string(name.ObjectName))
 			}

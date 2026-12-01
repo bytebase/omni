@@ -639,7 +639,7 @@ func TestMetadataMigrationIdentitySequenceNames(t *testing.T) {
 func TestDefinitionOrdersSequenceViews(t *testing.T) {
 	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
 		Tables:            []*metadata.TableMetadata{{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}}},
-		Views:             []*metadata.ViewMetadata{{Name: "a", Definition: "SELECT nextval('public.z_id_seq'::REGCLASS) AS n"}},
+		Views:             []*metadata.ViewMetadata{{Name: "a", Definition: "SELECT setval('public.z_id_seq'::REGCLASS, 1) AS n"}},
 		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "b", Definition: "SELECT nextval('public.z_id_seq'::REGCLASS) AS n"}},
 		Sequences:         []*metadata.SequenceMetadata{{Name: "z_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "z", OwnerColumn: "id"}},
 	}}}
