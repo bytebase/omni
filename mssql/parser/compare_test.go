@@ -2,6 +2,7 @@ package parser
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -7250,8 +7251,8 @@ func TestParseCreateTableDepth(t *testing.T) {
 			t.Fatal("expected TableOptions")
 		}
 		opt := stmt.TableOptions.Items[0].(*ast.TableOption)
-		if opt.HistoryTable != "dbo.tHistory" {
-			t.Errorf("expected dbo.tHistory, got %q", opt.HistoryTable)
+		if opt.HistorySchema != "dbo" || opt.HistoryTable != "tHistory" {
+			t.Errorf("expected dbo.tHistory, got %q.%q", opt.HistorySchema, opt.HistoryTable)
 		}
 		if opt.DataConsistencyCheck != "ON" {
 			t.Errorf("expected ON, got %q", opt.DataConsistencyCheck)
@@ -10569,6 +10570,32 @@ func TestParseAlterTablePeriod(t *testing.T) {
 		}
 		if end != "ValidTo" {
 			t.Errorf("expected end col ValidTo, got %q", end)
+		}
+	})
+
+	// PERIOD is an item of the ADD list, before or after the columns it names.
+	t.Run("alter_table_add_period_in_list", func(t *testing.T) {
+		for _, sql := range []string{
+			"ALTER TABLE t ADD s datetime2 GENERATED ALWAYS AS ROW START NOT NULL, e datetime2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (s, e)",
+			"ALTER TABLE t ADD PERIOD FOR SYSTEM_TIME (s, e), s datetime2 GENERATED ALWAYS AS ROW START NOT NULL, e datetime2 GENERATED ALWAYS AS ROW END NOT NULL",
+		} {
+			stmt := ParseAndCheck(t, sql).Items[0].(*ast.AlterTableStmt)
+			var types []ast.AlterTableActionType
+			for _, item := range stmt.Actions.Items {
+				types = append(types, item.(*ast.AlterTableAction).Type)
+			}
+			if !slices.Contains(types, ast.ATAddPeriod) || len(types) != 3 {
+				t.Errorf("%s: actions %v", sql, types)
+			}
+		}
+		// A column may be named period.
+		for _, sql := range []string{"ALTER TABLE t ADD period int", "ALTER TABLE t ADD x int, period int"} {
+			stmt := ParseAndCheck(t, sql).Items[0].(*ast.AlterTableStmt)
+			for _, item := range stmt.Actions.Items {
+				if item.(*ast.AlterTableAction).Type != ast.ATAddColumn {
+					t.Errorf("%s: %v is not a column", sql, item.(*ast.AlterTableAction).Type)
+				}
+			}
 		}
 	})
 
@@ -19068,8 +19095,8 @@ func TestParseCreateTableBnfReview(t *testing.T) {
 		if opt.Name != "SYSTEM_VERSIONING" || opt.Value != "ON" {
 			t.Errorf("expected SYSTEM_VERSIONING=ON, got %s=%s", opt.Name, opt.Value)
 		}
-		if opt.HistoryTable != "dbo.t1_history" {
-			t.Errorf("expected HistoryTable=dbo.t1_history, got %q", opt.HistoryTable)
+		if opt.HistorySchema != "dbo" || opt.HistoryTable != "t1_history" {
+			t.Errorf("expected dbo.t1_history, got %q.%q", opt.HistorySchema, opt.HistoryTable)
 		}
 		if opt.DataConsistencyCheck != "ON" {
 			t.Errorf("expected DataConsistencyCheck=ON, got %q", opt.DataConsistencyCheck)

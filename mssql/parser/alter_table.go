@@ -217,13 +217,13 @@ func (p *Parser) parseAlterTableStmt() (*nodes.AlterTableStmt, error) {
 	return stmt, nil
 }
 
-// parseAlterTableAdd parses ADD with comma-separated columns, constraints and
-// indexes, or ADD PERIOD FOR SYSTEM_TIME.
+// parseAlterTableAdd parses ADD with comma-separated columns, constraints,
+// indexes and PERIOD FOR SYSTEM_TIME.
 //
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql
 //
-//	ADD { <column_definition> | <table_constraint> | <table_index> } [ ,...n ]
-//	ADD PERIOD FOR SYSTEM_TIME ( start_col , end_col )
+//	ADD { <column_definition> | <table_constraint> | <table_index>
+//	    | PERIOD FOR SYSTEM_TIME ( start_col , end_col ) } [ ,...n ]
 //
 // <table_index> is the tableElement ScriptDOM reads here
 // (alterTableAddTableElementStatement : Add tableDefinition, TSql160.g:28579,
@@ -247,14 +247,23 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 		return nil, errCollecting
 	}
 
-	// ADD PERIOD FOR SYSTEM_TIME (start_col, end_col)
-	if p.cur.Type == kwPERIOD {
-		return p.parseAlterTableAddPeriod()
-	}
-
 	var actions []nodes.Node
 
 	for {
+		// PERIOD FOR SYSTEM_TIME is one of the list's items, before or after
+		// the columns it names (tableElement, TSql160.g:28890; measured).
+		if p.cur.Type == kwPERIOD && p.peekNext().Type == kwFOR {
+			action, err := p.parseAlterTableAddPeriod()
+			if err != nil {
+				return nil, err
+			}
+			actions = append(actions, action)
+			if _, ok := p.match(','); !ok {
+				break
+			}
+			continue
+		}
+
 		loc := p.pos()
 		action := &nodes.AlterTableAction{
 			Loc: nodes.Loc{Start: loc, End: -1},
@@ -322,12 +331,12 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 	return actions, nil
 }
 
-// parseAlterTableAddPeriod parses ADD PERIOD FOR SYSTEM_TIME (start_col, end_col).
+// parseAlterTableAddPeriod parses an ADD list's PERIOD FOR SYSTEM_TIME (start_col, end_col).
 //
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-table-transact-sql
 //
 //	ADD PERIOD FOR SYSTEM_TIME ( system_start_time_column_name , system_end_time_column_name )
-func (p *Parser) parseAlterTableAddPeriod() ([]nodes.Node, error) {
+func (p *Parser) parseAlterTableAddPeriod() (*nodes.AlterTableAction, error) {
 	loc := p.pos()
 	p.advance() // consume PERIOD
 	if _, err := p.expect(kwFOR); err != nil {
@@ -363,7 +372,7 @@ func (p *Parser) parseAlterTableAddPeriod() ([]nodes.Node, error) {
 	action.Names = &nodes.List{Items: []nodes.Node{&nodes.String{Str: startCol}, &nodes.String{Str: endCol}}}
 
 	action.Loc.End = p.prevEnd()
-	return []nodes.Node{action}, nil
+	return action, nil
 }
 
 // parseAlterTableDrop parses DROP and its comma-separated items.
