@@ -123,3 +123,25 @@ GO
 
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'sequence note', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'SEQUENCE', @level1name = N's';
 GO
+
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'dump''s objects', @level0type = N'SCHEMA', @level0name = N'dump';
+GO
+
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'parent key', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'PK_parents';
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'unique name', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'UQ_parents_name';
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'no debt', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'CK_parents_balance';
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'owned by a parent', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'children', @level2type = N'CONSTRAINT', @level2name = N'FK_children_parents';
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'insert hook', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'TRIGGER', @level2name = N'trg_parents';
+GO
+
+CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
+BEGIN
+	SET NOCOUNT ON;
+END
+GO
+
+DISABLE TRIGGER [dump].[trg_parents_off] ON [dump].[parents];
+GO
+
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'by status', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'children', @level2type = N'INDEX', @level2name = N'IX_children_status';
+GO

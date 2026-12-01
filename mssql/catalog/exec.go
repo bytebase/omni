@@ -2220,6 +2220,54 @@ func (c *Catalog) execCreateOrAlterTrigger(n *ast.CreateTriggerStmt, source stri
 	return nil
 }
 
+// execEnableDisableTrigger enables or disables DML triggers on a table or
+// view. The parser joins a schema-qualified trigger name with a dot, and a
+// trigger lives in its parent's schema.
+func (c *Catalog) execEnableDisableTrigger(n *ast.EnableDisableTriggerStmt) {
+	if n.OnObject == nil {
+		return
+	}
+	schemaName, parentName := tableRefSchemaObject(n.OnObject, c.defaultSchema)
+	var triggers []*metadata.TriggerMetadata
+	if table := c.GetTable(schemaName, parentName); table != nil {
+		triggers = table.Triggers
+	} else if view := c.GetView(schemaName, parentName); view != nil {
+		triggers = view.Triggers
+	}
+	names := make(map[string]bool)
+	if n.Triggers != nil {
+		for _, item := range n.Triggers.Items {
+			s, ok := item.(*ast.String)
+			if !ok {
+				continue
+			}
+			name := s.Str
+			if findTriggerByName(triggers, name) == nil && len(name) > len(schemaName) && strings.EqualFold(name[:len(schemaName)+1], schemaName+".") {
+				name = name[len(schemaName)+1:]
+			}
+			names[strings.ToLower(name)] = true
+		}
+	}
+	setTriggersDisabled(triggers, n.TriggerAll, names, !n.Enable)
+}
+
+func findTriggerByName(triggers []*metadata.TriggerMetadata, name string) *metadata.TriggerMetadata {
+	for _, trigger := range triggers {
+		if strings.EqualFold(trigger.Name, name) {
+			return trigger
+		}
+	}
+	return nil
+}
+
+func setTriggersDisabled(triggers []*metadata.TriggerMetadata, all bool, names map[string]bool, disabled bool) {
+	for _, trigger := range triggers {
+		if all || names[strings.ToLower(trigger.Name)] {
+			trigger.Disabled = disabled
+		}
+	}
+}
+
 // triggerVerb is the verb of a trigger statement, for a message.
 func triggerVerb(n *ast.CreateTriggerStmt, source string) string {
 	if isPureAlterStmt(n, source) {
@@ -2926,6 +2974,18 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 				fk.NotEnforced, fk.NotValidated = constraintChecked(action, fk.NotEnforced, fk.NotValidated, fk.NotForReplication)
 			}
 		}
+		return nil
+
+	case ast.ATEnableTrigger, ast.ATDisableTrigger:
+		names := make(map[string]bool)
+		if action.Names != nil {
+			for _, item := range action.Names.Items {
+				if s, ok := item.(*ast.String); ok {
+					names[strings.ToLower(s.Str)] = true
+				}
+			}
+		}
+		setTriggersDisabled(table.Triggers, action.All, names, action.Type == ast.ATDisableTrigger)
 		return nil
 
 	case ast.ATRebuild:

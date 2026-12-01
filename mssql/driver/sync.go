@@ -60,7 +60,7 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	}
 	defer txn.Rollback()
 
-	schemaNames, err := getSchemas(txn)
+	schemaNames, schemaComments, err := getSchemas(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get schemas from database %q: %w", databaseName, err)
 	}
@@ -164,6 +164,7 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	for _, schemaName := range schemaNames {
 		databaseMetadata.Schemas = append(databaseMetadata.Schemas, &metadatapb.SchemaMetadata{
 			Name:       schemaName,
+			Comment:    schemaComments[schemaName],
 			Tables:     tableMap[schemaName],
 			Views:      viewMap[schemaName],
 			Sequences:  sequenceMap[schemaName],
@@ -314,29 +315,36 @@ func getSynonyms(txn *sql.Tx) (map[string][]*metadatapb.SynonymMetadata, error) 
 	return synonymMap, nil
 }
 
-func getSchemas(txn *sql.Tx) ([]string, error) {
+// getSchemas returns the user schemas and their MS_Description comments.
+func getSchemas(txn *sql.Tx) ([]string, map[string]string, error) {
 	query := `
-		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');`
+		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');`
 	rows, err := txn.Query(query)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 
 	var result []string
+	comments := make(map[string]string)
 	for rows.Next() {
 		var schemaName string
-		if err := rows.Scan(&schemaName); err != nil {
-			return nil, err
+		var comment sql.NullString
+		if err := rows.Scan(&schemaName, &comment); err != nil {
+			return nil, nil, err
 		}
 		result = append(result, schemaName)
+		if comment.Valid {
+			comments[schemaName] = comment.String
+		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return result, nil
+	return result, comments, nil
 }
 
 // getTables gets all tables of a database.
@@ -1804,7 +1812,7 @@ func getTriggers(txn *sql.Tx) (map[tableKey][]*metadatapb.TriggerMetadata, map[t
 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 	FROM sys.extended_properties ep
 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)`
+		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)`
 	commentsRows, err := txn.Query(commentsQuery)
 	if err == nil {
 		defer commentsRows.Close()
@@ -1842,12 +1850,13 @@ END AS timing,
 ssm.definition AS body,
 so.name AS parentName,
 ss.name AS schemaName,
-so.type AS objectType
+so.type AS objectType,
+st.is_disabled
 FROM sys.triggers AS st
 JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 JOIN sys.objects AS so ON st.parent_id = so.object_id
 JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 ORDER BY st.name;
 `
 	tableTriggers := make(map[tableKey][]*metadatapb.TriggerMetadata)
@@ -1861,7 +1870,8 @@ ORDER BY st.name;
 		var objectID sql.NullInt32
 		var name, events, timing, parentName, schemaName, parentType string
 		var body sql.NullString
-		if err := rows.Scan(&objectID, &name, &events, &timing, &body, &parentName, &schemaName, &parentType); err != nil {
+		var disabled bool
+		if err := rows.Scan(&objectID, &name, &events, &timing, &body, &parentName, &schemaName, &parentType, &disabled); err != nil {
 			return nil, nil, err
 		}
 		bodyString := encryptedDefinition("trigger", schemaName+"."+parentName+"."+name)
@@ -1874,10 +1884,11 @@ ORDER BY st.name;
 			m = viewTriggers
 		}
 		trigger := &metadatapb.TriggerMetadata{
-			Name:   name,
-			Event:  events,
-			Timing: timing,
-			Body:   bodyString,
+			Name:     name,
+			Event:    events,
+			Timing:   timing,
+			Body:     bodyString,
+			Disabled: disabled,
 		}
 		// Join with comments in Go
 		if objectID.Valid {

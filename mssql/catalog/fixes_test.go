@@ -2760,3 +2760,186 @@ ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [FK_t];`)
 	require.Contains(t, def, "ALTER TABLE [dbo].[t] WITH NOCHECK ADD CONSTRAINT [FK_t] FOREIGN KEY ([p]) REFERENCES [dbo].[p] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION NOT FOR REPLICATION;\nALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [FK_t];\n")
 	require.NotContains(t, def, "CONSTRAINT [CK_t] CHECK ([id] > 0),")
 }
+
+func TestExtendedPropertyCommentsEveryLevel(t *testing.T) {
+	c, err := LoadSQL(`CREATE SCHEMA [s];
+GO
+CREATE TABLE [s].[p] ([id] INT NOT NULL CONSTRAINT [PK_p] PRIMARY KEY, [c] INT NULL CONSTRAINT [CK_p_c] CHECK ([c] > 0));
+CREATE TABLE [s].[k] ([id] INT NOT NULL, [pid] INT NULL CONSTRAINT [FK_k_p] FOREIGN KEY REFERENCES [s].[p] ([id]));
+CREATE INDEX [IX_p_c] ON [s].[p] ([c]);
+GO
+CREATE TRIGGER [s].[tr_p] ON [s].[p] AFTER INSERT AS SELECT 1;
+GO
+CREATE VIEW [s].[v] WITH SCHEMABINDING AS SELECT [id] FROM [s].[p];
+GO
+CREATE UNIQUE CLUSTERED INDEX [UX_v] ON [s].[v] ([id]);
+GO
+CREATE TRIGGER [s].[tr_v] ON [s].[v] INSTEAD OF INSERT AS SELECT 1;
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'schema', 'SCHEMA', 's';
+EXEC sp_addextendedproperty 'MS_Description', N'table', 'SCHEMA', 's', 'TABLE', 'p';
+EXEC sp_addextendedproperty 'MS_Description', N'column', 'SCHEMA', 's', 'TABLE', 'p', 'COLUMN', 'c';
+EXEC sp_addextendedproperty 'MS_Description', N'pk', 'SCHEMA', 's', 'TABLE', 'p', 'CONSTRAINT', 'PK_p';
+EXEC sp_addextendedproperty 'MS_Description', N'old', 'SCHEMA', 's', 'TABLE', 'p', 'CONSTRAINT', 'CK_p_c';
+EXEC sp_updateextendedproperty 'MS_Description', N'check', 'SCHEMA', 's', 'TABLE', 'p', 'CONSTRAINT', 'CK_p_c';
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'fk', @level0type = N'SCHEMA', @level0name = N's', @level1type = N'TABLE', @level1name = N'k', @level2type = N'CONSTRAINT', @level2name = N'FK_k_p';
+EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'index', @level0type = N'SCHEMA', @level0name = N's', @level1type = N'TABLE', @level1name = N'p', @level2type = N'INDEX', @level2name = N'IX_p_c';
+EXEC sp_addextendedproperty 'MS_Description', N'trigger', 'SCHEMA', 's', 'TABLE', 'p', 'TRIGGER', 'tr_p';
+EXEC sp_addextendedproperty 'MS_Description', N'view index', 'SCHEMA', 's', 'VIEW', 'v', 'INDEX', 'UX_v';
+EXEC sp_addextendedproperty 'MS_Description', N'view trigger', 'SCHEMA', 's', 'VIEW', 'v', 'TRIGGER', 'tr_v';
+EXEC sp_addextendedproperty 'MS_Description', N'dropped', 'SCHEMA', 's', 'TABLE', 'k';
+EXEC sp_dropextendedproperty 'MS_Description', 'SCHEMA', 's', 'TABLE', 'k';`)
+	require.NoError(t, err)
+	schema := c.GetSchema("s")
+	p, k, v := c.GetTable("s", "p"), c.GetTable("s", "k"), c.GetView("s", "v")
+	require.Equal(t, map[string]string{
+		"schema": "schema", "table": "table", "column": "column", "pk": "pk", "check": "check", "index": "index",
+		"trigger": "trigger", "fk": "fk", "view index": "view index", "view trigger": "view trigger",
+	}, map[string]string{
+		"schema":       schema.Comment,
+		"table":        p.Comment,
+		"column":       p.Columns[1].Comment,
+		"pk":           p.Indexes[0].Comment,
+		"check":        p.CheckConstraints[0].Comment,
+		"index":        p.Indexes[1].Comment,
+		"trigger":      p.Triggers[0].Comment,
+		"fk":           k.ForeignKeys[0].Comment,
+		"view index":   v.Indexes[0].Comment,
+		"view trigger": v.Triggers[0].Comment,
+	})
+	require.Empty(t, k.Comment)
+	require.Empty(t, k.Columns[1].Comment)
+}
+
+func TestTriggerStateReadsIntoMetadata(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] INT NOT NULL);
+GO
+CREATE TRIGGER [dbo].[a] ON [dbo].[t] AFTER INSERT AS SELECT 1;
+GO
+CREATE TRIGGER [dbo].[b] ON [dbo].[t] AFTER UPDATE AS SELECT 1;
+GO
+CREATE TRIGGER [dbo].[c] ON [dbo].[t] AFTER DELETE AS SELECT 1;
+GO
+DISABLE TRIGGER [dbo].[a] ON [dbo].[t];
+ALTER TABLE [dbo].[t] DISABLE TRIGGER [b];
+GO
+ALTER TRIGGER [dbo].[a] ON [dbo].[t] AFTER INSERT AS SELECT 2;`)
+	require.NoError(t, err)
+	disabled := func() []bool {
+		var out []bool
+		for _, trigger := range c.GetTable("dbo", "t").Triggers {
+			out = append(out, trigger.Disabled)
+		}
+		return out
+	}
+	// ALTER TRIGGER keeps a trigger disabled on SQL Server 2022, whatever the
+	// DISABLE TRIGGER page says (measured on the pinned image).
+	require.Equal(t, []bool{true, true, false}, disabled())
+	exec := func(sql string) {
+		results, err := c.Exec(sql, nil)
+		require.NoError(t, err)
+		for _, result := range results {
+			require.NoError(t, result.Error, result.SQL)
+		}
+	}
+	exec(`ENABLE TRIGGER [a], [dbo].[b] ON [dbo].[t];`)
+	require.Equal(t, []bool{false, false, false}, disabled())
+	exec(`ALTER TABLE [dbo].[t] DISABLE TRIGGER ALL;
+ALTER TABLE [dbo].[t] ENABLE TRIGGER [c];`)
+	require.Equal(t, []bool{true, true, false}, disabled())
+
+	// A delimited name holding a dot is one trigger name.
+	c, err = LoadSQL(`CREATE TABLE [dbo].[t] ([id] INT NOT NULL);
+GO
+CREATE TRIGGER [dbo].[a.b] ON [dbo].[t] AFTER INSERT AS SELECT 1;
+GO
+CREATE TRIGGER [dbo].[b] ON [dbo].[t] AFTER UPDATE AS SELECT 1;
+GO
+CREATE TRIGGER [dbo].[dbo.c] ON [dbo].[t] AFTER DELETE AS SELECT 1;
+GO
+CREATE TRIGGER [dbo].[c] ON [dbo].[t] AFTER DELETE AS SELECT 1;
+GO
+DISABLE TRIGGER [a.b], [dbo.c] ON [dbo].[t];`)
+	require.NoError(t, err)
+	require.Equal(t, []bool{true, false, true, false}, disabled())
+}
+
+func TestDefinitionLeavesEncryptedTriggerStateOut(t *testing.T) {
+	c := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "dbo",
+		Tables: []*metadata.TableMetadata{{
+			Name:     "t",
+			Columns:  []*metadata.ColumnMetadata{{Name: "id", Type: "int"}},
+			Triggers: []*metadata.TriggerMetadata{{Name: "tr", Body: "/* Definition of trigger dbo.t.tr is encrypted. */", Comment: "note", Disabled: true}},
+		}},
+	}}})
+	def, err := c.Definition(DefinitionOptions{})
+	require.NoError(t, err)
+	require.NotContains(t, def, "DISABLE TRIGGER")
+	require.NotContains(t, def, "'TRIGGER', 'tr'")
+}
+
+func TestMigrationKeepsCommentsOfChangedConstraints(t *testing.T) {
+	load := func(check, fk string) *Catalog {
+		c, err := LoadSQL(`CREATE TABLE [dbo].[p] ([id] INT NOT NULL CONSTRAINT [PK_p] PRIMARY KEY);
+CREATE TABLE [dbo].[t] ([id] INT NULL CONSTRAINT [CK_t] ` + check + `, [p] INT NULL CONSTRAINT [FK_t] FOREIGN KEY REFERENCES [dbo].[p] ([id])` + fk + `);
+EXEC sp_addextendedproperty 'MS_Description', N'check', 'SCHEMA', 'dbo', 'TABLE', 't', 'CONSTRAINT', 'CK_t';
+EXEC sp_addextendedproperty 'MS_Description', N'fk', 'SCHEMA', 'dbo', 'TABLE', 't', 'CONSTRAINT', 'FK_t';`)
+		require.NoError(t, err)
+		return c
+	}
+	from, to := load("CHECK ([id] > 0)", ""), load("CHECK ([id] > 1)", " NOT FOR REPLICATION")
+	plan := GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.Contains(t, plan, "EXEC sp_addextendedproperty 'MS_Description', N'check', 'SCHEMA', 'dbo', 'TABLE', 't', 'CONSTRAINT', 'CK_t';")
+	require.Contains(t, plan, "EXEC sp_addextendedproperty 'MS_Description', N'fk', 'SCHEMA', 'dbo', 'TABLE', 't', 'CONSTRAINT', 'FK_t';")
+	require.Less(t, strings.Index(plan, "ADD CONSTRAINT [CK_t]"), strings.Index(plan, "N'check'"))
+}
+
+func TestMigrationChangesCommentsAndTriggerStateInPlace(t *testing.T) {
+	load := func(comment string, disabled bool) *Catalog {
+		var trigger, property string
+		if disabled {
+			trigger = "\nGO\nDISABLE TRIGGER [s].[tr] ON [s].[t];"
+		}
+		if comment != "" {
+			for _, target := range []string{"'SCHEMA', 's'", "'SCHEMA', 's', 'TABLE', 't', 'CONSTRAINT', 'PK_t'", "'SCHEMA', 's', 'TABLE', 't', 'CONSTRAINT', 'CK_t'", "'SCHEMA', 's', 'TABLE', 't', 'CONSTRAINT', 'FK_t'", "'SCHEMA', 's', 'TABLE', 't', 'INDEX', 'IX_t'", "'SCHEMA', 's', 'TABLE', 't', 'TRIGGER', 'tr'"} {
+				property += "\nEXEC sp_addextendedproperty 'MS_Description', N'" + comment + "', " + target + ";"
+			}
+		}
+		c, err := LoadSQL(`CREATE SCHEMA [s];
+GO
+CREATE TABLE [s].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [n] INT NULL CONSTRAINT [CK_t] CHECK ([n] > 0) CONSTRAINT [FK_t] FOREIGN KEY REFERENCES [s].[t] ([id]));
+CREATE INDEX [IX_t] ON [s].[t] ([n]);
+GO
+CREATE TRIGGER [s].[tr] ON [s].[t] AFTER INSERT AS SELECT 1;` + trigger + `
+GO` + property)
+		require.NoError(t, err)
+		return c
+	}
+	for _, tc := range []struct {
+		from, to       string
+		action         string
+		disable, state bool
+	}{
+		{from: "", to: "note", action: "sp_addextendedproperty", disable: true, state: true},
+		{from: "old", to: "note", action: "sp_updateextendedproperty"},
+		{from: "old", to: "", action: "sp_dropextendedproperty", state: true},
+	} {
+		from, to := load(tc.from, !tc.disable && tc.state), load(tc.to, tc.disable)
+		plan := GenerateMigration(from, to, Diff(from, to)).SQL()
+		require.Equal(t, 6, strings.Count(plan, "EXEC "+tc.action), plan)
+		require.NotContains(t, plan, "CHECK CONSTRAINT", plan)
+		require.NotContains(t, plan, "DROP TRIGGER", plan)
+		require.NotContains(t, plan, "DROP INDEX", plan)
+		require.NotContains(t, plan, "DROP CONSTRAINT", plan)
+		require.NotContains(t, plan, "REBUILD", plan)
+		switch {
+		case tc.disable:
+			require.Contains(t, plan, "DISABLE TRIGGER [s].[tr] ON [s].[t];\nGO\n")
+		case tc.state:
+			require.Contains(t, plan, "ENABLE TRIGGER [s].[tr] ON [s].[t];\nGO\n")
+		default:
+			require.NotContains(t, plan, "ABLE TRIGGER")
+		}
+	}
+}

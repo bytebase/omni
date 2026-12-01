@@ -512,6 +512,9 @@ message TriggerMetadata {
   string comment = 9;
 
   bool skip_dump = 10;
+
+  // Whether the trigger is disabled and does not fire (SQL Server DISABLE TRIGGER).
+  bool disabled = 11;
 }
 
 // RuleMetadata is the metadata for PostgreSQL rules.

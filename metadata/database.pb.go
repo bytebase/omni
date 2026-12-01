@@ -2117,8 +2117,10 @@ type TriggerMetadata struct {
 	CollationConnection string `protobuf:"bytes,8,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	Comment             string `protobuf:"bytes,9,opt,name=comment,proto3" json:"comment,omitempty"`
 	SkipDump            bool   `protobuf:"varint,10,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Whether the trigger is disabled and does not fire (SQL Server DISABLE TRIGGER).
+	Disabled      bool `protobuf:"varint,11,opt,name=disabled,proto3" json:"disabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TriggerMetadata) Reset() {
@@ -2210,6 +2212,13 @@ func (x *TriggerMetadata) GetComment() string {
 func (x *TriggerMetadata) GetSkipDump() bool {
 	if x != nil {
 		return x.SkipDump
+	}
+	return false
+}
+
+func (x *TriggerMetadata) GetDisabled() bool {
+	if x != nil {
+		return x.Disabled
 	}
 	return false
 }
@@ -6520,7 +6529,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x06extend\x18\x11 \x01(\bR\x06extend\x12\x18\n" +
 	"\asession\x18\x12 \x01(\bR\asession\x12\x18\n" +
 	"\asharded\x18\x13 \x01(\bR\asharded\x12\x1a\n" +
-	"\bunlogged\x18\x14 \x01(\bR\bunlogged\"\xa4\x02\n" +
+	"\bunlogged\x18\x14 \x01(\bR\bunlogged\"\xc0\x02\n" +
 	"\x0fTriggerMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x03 \x01(\tR\x05event\x12\x16\n" +
@@ -6531,7 +6540,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x14collation_connection\x18\b \x01(\tR\x13collationConnection\x12\x18\n" +
 	"\acomment\x18\t \x01(\tR\acomment\x12\x1b\n" +
 	"\tskip_dump\x18\n" +
-	" \x01(\bR\bskipDumpJ\x04\b\x02\x10\x03\"\xcc\x01\n" +
+	" \x01(\bR\bskipDump\x12\x1a\n" +
+	"\bdisabled\x18\v \x01(\bR\bdisabledJ\x04\b\x02\x10\x03\"\xcc\x01\n" +
 	"\fRuleMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x1c\n" +

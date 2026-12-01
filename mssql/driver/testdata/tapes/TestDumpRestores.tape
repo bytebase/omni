@@ -127,20 +127,47 @@
 > exec
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'sequence note', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'SEQUENCE', @level1name = N's';
 < ok 2 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'dump''s objects', @level0type = N'SCHEMA', @level0name = N'dump';
+< ok 2 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'parent key', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'PK_parents';
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'unique name', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'UQ_parents_name';
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'no debt', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'CK_parents_balance';
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'owned by a parent', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'children', @level2type = N'CONSTRAINT', @level2name = N'FK_children_parents';
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'insert hook', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'TRIGGER', @level2name = N'trg_parents';
+< ok 10 -
+> exec
+| CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
+| BEGIN
+| 	SET NOCOUNT ON;
+| END
+< ok 0 -
+> exec
+| DISABLE TRIGGER [dump].[trg_parents_off] ON [dump].[parents];
+< ok 0 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'by status', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'children', @level2type = N'INDEX', @level2name = N'IX_children_status';
+< ok 2 -
 > begin
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | dump
+: string
+| dump's objects
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -837,7 +864,8 @@
 : bool false
 : string
 | CLUSTERED
-: null
+: string
+| parent key
 < row
 : string
 | dump
@@ -852,7 +880,8 @@
 : bool true
 : string
 | NONCLUSTERED
-: null
+: string
+| unique name
 > query
 |
 | 	SELECT 
@@ -865,6 +894,11 @@
 < column "object_id" "INT"
 < column "index_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1013578649
+: int64 3
+: string
+| by status
 > query
 |
 | 	SELECT
@@ -1312,6 +1346,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1045578763
+: string
+| owned by a parent
 > query
 |
 | 	SELECT
@@ -1425,6 +1463,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 997578592
+: string
+| no debt
 > query
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -1579,6 +1621,22 @@
 : string
 | parent rows
 < row
+: int64 917578307
+: string
+| parent key
+< row
+: int64 933578364
+: string
+| unique name
+< row
+: int64 997578592
+: string
+| no debt
+< row
+: int64 1045578763
+: string
+| owned by a parent
+< row
 : int64 1205579333
 : string
 | view note
@@ -1590,6 +1648,10 @@
 : int64 1237579447
 : string
 | procedure note
+< row
+: int64 1253579504
+: string
+| insert hook
 < row
 : int64 1269579561
 : string
@@ -1883,10 +1945,14 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1253579504
+: string
+| insert hook
 > query
 |
 | SELECT
@@ -1906,12 +1972,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -1923,6 +1990,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 < row
 : int64 1253579504
 : string
@@ -1942,6 +2010,27 @@
 | dump
 : string
 | U 
+: bool false
+< row
+: int64 1301579675
+: string
+| trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
+: string
+| CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
+| BEGIN
+| 	SET NOCOUNT ON;
+| END
+: string
+| parents
+: string
+| dump
+: string
+| U 
+: bool true
 > query
 |
 | 		SELECT
@@ -1994,6 +2083,9 @@
 | CREATE SCHEMA [dump];
 < ok 0 -
 > exec
+| EXEC sp_addextendedproperty 'MS_Description', N'dump''s objects', 'SCHEMA', 'dump';
+< ok 2 -
+> exec
 | CREATE SEQUENCE [dump].[decimal_s]
 |     AS decimal(38,0)
 |     START WITH 1
@@ -2041,6 +2133,15 @@
 | EXEC sp_addextendedproperty 'MS_Description', N'the display name', 'SCHEMA', 'dump', 'TABLE', 'parents', 'COLUMN', 'name';
 < ok 2 -
 > exec
+| EXEC sp_addextendedproperty 'MS_Description', N'parent key', 'SCHEMA', 'dump', 'TABLE', 'parents', 'CONSTRAINT', 'PK_parents';
+< ok 2 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'unique name', 'SCHEMA', 'dump', 'TABLE', 'parents', 'CONSTRAINT', 'UQ_parents_name';
+< ok 2 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'no debt', 'SCHEMA', 'dump', 'TABLE', 'parents', 'CONSTRAINT', 'CK_parents_balance';
+< ok 2 -
+> exec
 | CREATE TABLE [dump].[children] (
 |     [id] int NOT NULL,
 |     [parent_id] int NOT NULL,
@@ -2073,6 +2174,12 @@
 | )
 | WHERE ([note] IS NOT NULL);
 |
+| EXEC sp_addextendedproperty 'MS_Description', N'by status', 'SCHEMA', 'dump', 'TABLE', 'children', 'INDEX', 'IX_children_status';
+< ok 2 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'owned by a parent', 'SCHEMA', 'dump', 'TABLE', 'children', 'CONSTRAINT', 'FK_children_parents';
+< ok 2 -
+> exec
 | CREATE TABLE [dump].[audits] (
 |     [id] int NOT NULL,
 |     [row_guid] uniqueidentifier ROWGUIDCOL CONSTRAINT [DF_audits_row_guid] DEFAULT (newsequentialid()) NOT NULL,
@@ -2106,6 +2213,18 @@
 | END
 < ok 0 -
 > exec
+| EXEC sp_addextendedproperty 'MS_Description', N'insert hook', 'SCHEMA', 'dump', 'TABLE', 'parents', 'TRIGGER', 'trg_parents';
+< ok 2 -
+> exec
+| CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
+| BEGIN
+| 	SET NOCOUNT ON;
+| END
+< ok 0 -
+> exec
+| DISABLE TRIGGER [dump].[trg_parents_off] ON [dump].[parents];
+< ok 0 -
+> exec
 | CREATE FUNCTION [dump].[fn_name] (@id INT) RETURNS NVARCHAR(100) AS
 | BEGIN
 | 	RETURN (SELECT [name] FROM [dump].[parents] WHERE [id] = @id);
@@ -2127,16 +2246,21 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | dump
+: string
+| dump's objects
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -2160,7 +2284,7 @@
 < column "column_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1349579846
+: int64 1365579903
 : int64 2
 : string
 | the display name
@@ -2178,25 +2302,25 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1397580017
+: int64 1413580074
 : string
 | ('open')
 : string
 | DF_parents_status
 < row
-: int64 1413580074
+: int64 1429580131
 : string
 | (sysutcdatetime())
 : string
 | DF_parents_created
 < row
-: int64 1429580131
+: int64 1445580188
 : string
 | ((0))
 : string
 | DF_parents_balance
 < row
-: int64 1541580530
+: int64 1557580587
 : string
 | (newsequentialid())
 : string
@@ -2261,7 +2385,7 @@
 | dump
 : string
 | events
-: int64 1333579789
+: int64 1349579846
 : int64 1
 : string
 | id
@@ -2287,7 +2411,7 @@
 | dump
 : string
 | events
-: int64 1333579789
+: int64 1349579846
 : int64 2
 : string
 | tenant
@@ -2313,7 +2437,7 @@
 | dump
 : string
 | events
-: int64 1333579789
+: int64 1349579846
 : int64 3
 : string
 | payload
@@ -2340,7 +2464,7 @@
 | dump
 : string
 | parents
-: int64 1349579846
+: int64 1365579903
 : int64 1
 : string
 | id
@@ -2366,7 +2490,7 @@
 | dump
 : string
 | parents
-: int64 1349579846
+: int64 1365579903
 : int64 2
 : string
 | name
@@ -2393,7 +2517,7 @@
 | dump
 : string
 | parents
-: int64 1349579846
+: int64 1365579903
 : int64 3
 : string
 | status
@@ -2409,7 +2533,7 @@
 | SQL_Latin1_General_CP1_CI_AS
 : bool false
 : bool false
-: int64 1397580017
+: int64 1413580074
 : null
 : null
 : bool false
@@ -2420,7 +2544,7 @@
 | dump
 : string
 | parents
-: int64 1349579846
+: int64 1365579903
 : int64 4
 : string
 | created_at
@@ -2435,7 +2559,7 @@
 : null
 : bool false
 : bool false
-: int64 1413580074
+: int64 1429580131
 : null
 : null
 : bool false
@@ -2446,7 +2570,7 @@
 | dump
 : string
 | parents
-: int64 1349579846
+: int64 1365579903
 : int64 5
 : string
 | balance
@@ -2461,7 +2585,7 @@
 : null
 : bool false
 : bool false
-: int64 1429580131
+: int64 1445580188
 : null
 : null
 : bool false
@@ -2472,7 +2596,7 @@
 | dump
 : string
 | parents
-: int64 1349579846
+: int64 1365579903
 : int64 6
 : string
 | computed
@@ -2499,7 +2623,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 1
 : string
 | id
@@ -2525,7 +2649,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 2
 : string
 | parent_id
@@ -2551,7 +2675,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 3
 : string
 | status
@@ -2578,7 +2702,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 4
 : string
 | note
@@ -2605,7 +2729,7 @@
 | dump
 : string
 | audits
-: int64 1509580416
+: int64 1525580473
 : int64 1
 : string
 | id
@@ -2631,7 +2755,7 @@
 | dump
 : string
 | audits
-: int64 1509580416
+: int64 1525580473
 : int64 2
 : string
 | row_guid
@@ -2646,7 +2770,7 @@
 : null
 : bool false
 : bool false
-: int64 1541580530
+: int64 1557580587
 : null
 : null
 : bool false
@@ -2657,7 +2781,7 @@
 | dump
 : string
 | audits
-: int64 1509580416
+: int64 1525580473
 : int64 3
 : string
 | parent_id
@@ -2683,7 +2807,7 @@
 | dump
 : string
 | audits
-: int64 1509580416
+: int64 1525580473
 : int64 4
 : string
 | child_id
@@ -2709,7 +2833,7 @@
 | dump
 : string
 | v_parents
-: int64 1637580872
+: int64 1653580929
 : int64 1
 : string
 | id
@@ -2735,7 +2859,7 @@
 | dump
 : string
 | v_parents
-: int64 1637580872
+: int64 1653580929
 : int64 2
 : string
 | name
@@ -2833,7 +2957,8 @@
 : bool false
 : string
 | CLUSTERED
-: null
+: string
+| parent key
 < row
 : string
 | dump
@@ -2848,7 +2973,8 @@
 : bool true
 : string
 | NONCLUSTERED
-: null
+: string
+| unique name
 > query
 |
 | 	SELECT 
@@ -2861,6 +2987,11 @@
 < column "object_id" "INT"
 < column "index_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1477580302
+: int64 4
+: string
+| by status
 > query
 |
 | 	SELECT
@@ -2909,7 +3040,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 3
 : string
 | IX_children_open
@@ -2930,7 +3061,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 3
 : string
 | IX_children_open
@@ -2951,7 +3082,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 4
 : string
 | IX_children_status
@@ -2971,7 +3102,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 4
 : string
 | IX_children_status
@@ -2991,7 +3122,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 5
 : string
 | IX_children_status_note
@@ -3011,7 +3142,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 5
 : string
 | IX_children_status_note
@@ -3031,7 +3162,7 @@
 | dump
 : string
 | children
-: int64 1461580245
+: int64 1477580302
 : int64 6
 : string
 | UX_children_note
@@ -3052,7 +3183,7 @@
 | dump
 : string
 | events
-: int64 1333579789
+: int64 1349579846
 : int64 1
 : string
 | IX_events_id
@@ -3288,6 +3419,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1509580416
+: string
+| owned by a parent
 > query
 |
 | 	SELECT
@@ -3332,7 +3467,7 @@
 | dump
 : string
 | children
-: int64 1493580359
+: int64 1509580416
 : string
 | FK_children_parents
 : string
@@ -3353,7 +3488,7 @@
 | dump
 : string
 | audits
-: int64 1573580644
+: int64 1589580701
 : string
 | FK_audits_children
 : string
@@ -3374,7 +3509,7 @@
 | dump
 : string
 | audits
-: int64 1589580701
+: int64 1605580758
 : string
 | FK_audits_parents
 : string
@@ -3401,6 +3536,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1461580245
+: string
+| no debt
 > query
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -3413,25 +3552,25 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1333579789
+: int64 1349579846
 : string
 | dump
 : string
 | events
 < row
-: int64 1349579846
+: int64 1365579903
 : string
 | dump
 : string
 | parents
 < row
-: int64 1461580245
+: int64 1477580302
 : string
 | dump
 : string
 | children
 < row
-: int64 1509580416
+: int64 1525580473
 : string
 | dump
 : string
@@ -3457,40 +3596,40 @@
 < column "is_not_trusted" "BIT"
 < column "is_not_for_replication" "BIT"
 < row
-: int64 1349579846
+: int64 1365579903
 : string
 | CK_parents_balance
-: int64 1445580188
+: int64 1461580245
 : string
 | ([balance]>=(0))
 : bool false
 : bool false
 : bool false
 < row
-: int64 1509580416
+: int64 1525580473
 : string
 | CK_audits_child
-: int64 1605580758
+: int64 1621580815
 : string
 | ([child_id]>(0))
 : bool true
 : bool true
 : bool false
 < row
-: int64 1509580416
+: int64 1525580473
 : string
 | CK_audits_nfr
-: int64 1557580587
+: int64 1573580644
 : string
 | ([id]>(0))
 : bool false
 : bool true
 : bool true
 < row
-: int64 1509580416
+: int64 1525580473
 : string
 | CK_audits_parent
-: int64 1621580815
+: int64 1637580872
 : string
 | ([parent_id]>(0))
 : bool false
@@ -3519,25 +3658,25 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1333579789
+: int64 1349579846
 : string
 | dump
 : string
 | events
 < row
-: int64 1349579846
+: int64 1365579903
 : string
 | dump
 : string
 | parents
 < row
-: int64 1461580245
+: int64 1477580302
 : string
 | dump
 : string
 | children
 < row
-: int64 1509580416
+: int64 1525580473
 : string
 | dump
 : string
@@ -3551,23 +3690,43 @@
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
 < row
-: int64 1317579732
+: int64 1333579789
 : string
 | sequence note
 < row
-: int64 1349579846
+: int64 1365579903
 : string
 | parent rows
 < row
-: int64 1637580872
+: int64 1381579960
+: string
+| parent key
+< row
+: int64 1397580017
+: string
+| unique name
+< row
+: int64 1461580245
+: string
+| no debt
+< row
+: int64 1509580416
+: string
+| owned by a parent
+< row
+: int64 1653580929
 : string
 | view note
 < row
 : int64 1669580986
 : string
+| insert hook
+< row
+: int64 1701581100
+: string
 | function note
 < row
-: int64 1685581043
+: int64 1717581157
 : string
 | procedure note
 > query
@@ -3582,16 +3741,16 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1333579789
-: int64 0
-< row
 : int64 1349579846
 : int64 0
 < row
-: int64 1461580245
+: int64 1365579903
 : int64 0
 < row
-: int64 1509580416
+: int64 1477580302
+: int64 0
+< row
+: int64 1525580473
 : int64 0
 > query
 |
@@ -3627,25 +3786,25 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1509580416
+: int64 1525580473
 : string
 | dump
 : string
 | audits
 < row
-: int64 1461580245
+: int64 1477580302
 : string
 | dump
 : string
 | children
 < row
-: int64 1333579789
+: int64 1349579846
 : string
 | dump
 : string
 | events
 < row
-: int64 1349579846
+: int64 1365579903
 : string
 | dump
 : string
@@ -3662,7 +3821,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1637580872
+: int64 1653580929
 : string
 | view note
 > query
@@ -3685,7 +3844,7 @@
 | dump
 : string
 | v_parents
-: int64 1637580872
+: int64 1653580929
 : string
 | CREATE VIEW [dump].[v_parents] AS
 | 	SELECT [id], [name] FROM [dump].[parents];
@@ -3859,10 +4018,14 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1669580986
+: string
+| insert hook
 > query
 |
 | SELECT
@@ -3882,12 +4045,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -3899,8 +4063,9 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 < row
-: int64 1653580929
+: int64 1669580986
 : string
 | trg_parents
 : string
@@ -3918,6 +4083,27 @@
 | dump
 : string
 | U 
+: bool false
+< row
+: int64 1685581043
+: string
+| trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
+: string
+| CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
+| BEGIN
+| 	SET NOCOUNT ON;
+| END
+: string
+| parents
+: string
+| dump
+: string
+| U 
+: bool true
 > query
 |
 | 		SELECT

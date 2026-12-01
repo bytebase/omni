@@ -100,6 +100,9 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
 	}
 	var buf strings.Builder
+	// rebuilt holds the constraints and indexes the migration drops and adds
+	// again unchanged, which lose their comments.
+	rebuilt := make(map[string]bool)
 	versioningOn := writeSystemVersioningOff(&buf, from, to, diff)
 	inbound := inboundForeignKeys(from, diff)
 	for _, ref := range inbound {
@@ -136,7 +139,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			continue
 		}
 		for _, triggerDiff := range tableDiff.Triggers {
-			if triggerDiff.Action == DiffDrop || triggerDiff.Action == DiffAlter {
+			if triggerDiff.Action == DiffDrop {
 				fmt.Fprintf(&buf, "DROP TRIGGER %s.%s;\nGO\n", quote(tableDiff.SchemaName), quote(triggerDiff.OldTrigger.Name))
 			}
 		}
@@ -354,6 +357,15 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	for _, schemaName := range schemasToCreate {
 		fmt.Fprintf(&buf, "CREATE SCHEMA %s;\nGO\n", quote(schemaName))
 	}
+	for _, schemaDiff := range diff.Schemas {
+		if schemaDiff.Action == DiffDrop {
+			continue
+		}
+		comment := schemaDiff.NewSchema.GetComment()
+		if action := commentAction(schemaDiff.OldSchema.GetComment(), comment); action != "" {
+			fmt.Fprintf(&buf, "%s;\nGO\n", generateSchemaCommentSQL(action, schemaDiff.SchemaName, comment))
+		}
+	}
 	for _, synonymDiff := range diff.Synonyms {
 		if synonymDiff.Action == DiffCreate || synonymDiff.Action == DiffAlter {
 			buf.WriteString(generateCreateSynonym(synonymDiff.SchemaName, synonymDiff.NewSynonym))
@@ -503,7 +515,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 
 	for _, tableDiff := range diff.Tables {
 		if tableDiff.Action == DiffAlter {
-			alterTableSQL := generateAlterTable(tableDiff, droppedDefaults, droppedChecks, deferredTableDefaultCols, deferredTableCheckKeys)
+			alterTableSQL := generateAlterTable(tableDiff, droppedDefaults, droppedChecks, deferredTableDefaultCols, deferredTableCheckKeys, rebuilt)
 			buf.WriteString(alterTableSQL)
 			if alterTableSQL != "" {
 				buf.WriteString("\n")
@@ -516,6 +528,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			continue
 		}
 		buf.WriteString(addForeignKeySQL(ref.schema, ref.table, ref.fk))
+		rebuilt[childKey(ref.schema, ref.table, "CONSTRAINT", ref.fk.Name)] = true
 	}
 
 	for _, tableDiff := range diff.Tables {
@@ -654,12 +667,20 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 				continue
 			}
 			for _, trigger := range tableDiff.NewTable.Triggers {
-				writeTriggerMigration(&buf, tableDiff.SchemaName, tableDiff.TableName, trigger)
+				writeTriggerMigration(&buf, tableDiff.SchemaName, "TABLE", tableDiff.TableName, trigger)
 			}
 		case DiffAlter:
 			for _, triggerDiff := range tableDiff.Triggers {
-				if triggerDiff.Action == DiffCreate || triggerDiff.Action == DiffAlter {
-					writeTriggerMigration(&buf, tableDiff.SchemaName, tableDiff.TableName, triggerDiff.NewTrigger)
+				switch before, after := triggerDiff.OldTrigger, triggerDiff.NewTrigger; triggerDiff.Action {
+				case DiffCreate:
+					writeTriggerMigration(&buf, tableDiff.SchemaName, "TABLE", tableDiff.TableName, after)
+				case DiffAlter:
+					if before.Disabled != after.Disabled {
+						fmt.Fprintf(&buf, "%s;\nGO\n", enableTriggerSQL(tableDiff.SchemaName, tableDiff.TableName, after.Name, !after.Disabled))
+					}
+					if action := commentAction(before.Comment, after.Comment); action != "" {
+						fmt.Fprintf(&buf, "%s;\nGO\n", generateChildCommentSQL(action, tableDiff.SchemaName, "TABLE", tableDiff.TableName, "TRIGGER", after.Name, after.Comment))
+					}
 				}
 			}
 		}
@@ -719,6 +740,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			continue
 		}
 		buf.WriteString(addCheckSQL(ref.schema, ref.table, target))
+		rebuilt[childKey(ref.schema, ref.table, "CONSTRAINT", target.Name)] = true
 		restoredConstraint = true
 	}
 	for _, ref := range deferredTableDefaults {
@@ -737,13 +759,13 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			continue
 		}
 		for _, checkDiff := range tableDiff.Checks {
-			if check := checkDiff.NewCheckConstraint; checkDiff.Action == DiffAlter {
+			if before, check := checkDiff.OldCheckConstraint, checkDiff.NewCheckConstraint; checkDiff.Action == DiffAlter && (before.NotEnforced != check.NotEnforced || before.NotValidated != check.NotValidated) {
 				buf.WriteString(constraintStateSQL(tableDiff.SchemaName, tableDiff.TableName, check.Name, check.NotEnforced, check.NotValidated, check.NotForReplication))
 				restoredConstraint = true
 			}
 		}
 		for _, fkDiff := range tableDiff.ForeignKeys {
-			if fk := fkDiff.NewForeignKey; fkDiff.Action == DiffAlter {
+			if before, fk := fkDiff.OldForeignKey, fkDiff.NewForeignKey; fkDiff.Action == DiffAlter && (before.NotEnforced != fk.NotEnforced || before.NotValidated != fk.NotValidated) {
 				buf.WriteString(constraintStateSQL(tableDiff.SchemaName, tableDiff.TableName, fk.Name, fk.NotEnforced, fk.NotValidated, fk.NotForReplication))
 				restoredConstraint = true
 			}
@@ -752,6 +774,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	if restoredConstraint {
 		buf.WriteString("GO\n")
 	}
+	writeConstraintAndIndexComments(&buf, diff, rebuilt)
 
 	for _, procDiff := range diff.Procedures {
 		if procDiff.Action != DiffCreate && procDiff.Action != DiffAlter {
@@ -1058,7 +1081,7 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 	return buf.String()
 }
 
-func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedChecks, deferredDefaultCols, deferredChecks map[string]bool) string {
+func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedChecks, deferredDefaultCols, deferredChecks, rebuilt map[string]bool) string {
 	var buf strings.Builder
 	// A computed column cannot be changed with ALTER COLUMN. Drop the indexes
 	// that use it, drop the column, add the new expression, and rebuild them.
@@ -1126,7 +1149,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 	// decompressed before the columns change and compressed after.
 	rebuildStorage := func(decompress bool) {
 		for _, indexDiff := range tableDiff.Indexes {
-			if indexDiff.Action == DiffAlter && (indexDiff.NewIndex.DataCompression == "") == decompress && !containsString(rebuiltIndexes, indexDiff.NewIndex.Name) {
+			if indexDiff.Action == DiffAlter && !strings.EqualFold(indexDiff.OldIndex.DataCompression, indexDiff.NewIndex.DataCompression) && (indexDiff.NewIndex.DataCompression == "") == decompress && !containsString(rebuiltIndexes, indexDiff.NewIndex.Name) {
 				fmt.Fprintf(&buf, "ALTER INDEX %s ON %s.%s REBUILD WITH (DATA_COMPRESSION = %s);\n", quote(indexDiff.NewIndex.Name), quote(tableDiff.SchemaName), quote(tableDiff.TableName), compressionOrDefault(indexDiff.NewIndex))
 			}
 		}
@@ -1199,6 +1222,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 		for _, check := range tableDiff.NewTable.CheckConstraints {
 			if check.Name == name && !checkChangeScheduled(tableDiff, name) {
 				buf.WriteString(addCheckSQL(tableDiff.SchemaName, tableDiff.TableName, check))
+				rebuilt[childKey(tableDiff.SchemaName, tableDiff.TableName, "CONSTRAINT", check.Name)] = true
 			}
 		}
 	}
@@ -1207,6 +1231,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			if index.Name != name || indexChangeScheduled(tableDiff, name) {
 				continue
 			}
+			rebuilt[childKey(tableDiff.SchemaName, tableDiff.TableName, indexCommentType(index), index.Name)] = true
 			index = statedBaseCompression(tableDiff, index)
 			if index.IsConstraint {
 				fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD CONSTRAINT %s", quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(index.Name))
@@ -2285,21 +2310,7 @@ func createViewsAndFunctionsInOrder(viewsToCreate []*ViewDiffEntry, funcCreates 
 			}
 		}
 	}
-	writeViewEntry := func(viewDiff *ViewDiffEntry) {
-		buf.WriteString(qualifyModuleDefinition(creationDefinition(viewDiff.NewView.Definition), viewDiff.SchemaName, false))
-		buf.WriteString("\nGO\n")
-		for _, index := range viewIndexes(viewDiff.NewView) {
-			buf.WriteString(generateCreateIndex(viewDiff.SchemaName, viewDiff.ViewName, index))
-			buf.WriteString(";\nGO\n")
-		}
-		if viewDiff.NewView.Comment != "" {
-			buf.WriteString(generateViewCommentSQL("ADD", viewDiff.SchemaName, viewDiff.ViewName, viewDiff.NewView.Comment))
-			buf.WriteString(";\nGO\n")
-		}
-		for _, trigger := range viewDiff.NewView.Triggers {
-			writeTriggerMigration(buf, viewDiff.SchemaName, viewDiff.ViewName, trigger)
-		}
-	}
+	writeViewEntry := func(viewDiff *ViewDiffEntry) { writeViewMigration(buf, viewDiff) }
 	order, err := g.topologicalSort()
 	if err != nil {
 		for _, fd := range orderedFunctionDiffs(funcCreates) {
@@ -3222,12 +3233,109 @@ func containsString(values []string, value string) bool {
 	return false
 }
 
-func writeTriggerMigration(buf *strings.Builder, schemaName, targetName string, trigger *metadata.TriggerMetadata) {
+func childKey(schemaName, tableName, childType, name string) string {
+	return checkKey(schemaName, tableName, childType+"\x00"+name)
+}
+
+// writeConstraintAndIndexComments takes the comments of the constraints and
+// indexes of each table the migration creates or alters to the target's, once
+// every one of them exists. One the migration adds, or drops and adds again,
+// has no comment yet.
+func writeConstraintAndIndexComments(buf *strings.Builder, diff *SchemaDiff, rebuilt map[string]bool) {
+	wrote := false
+	for _, tableDiff := range diff.Tables {
+		if tableDiff.NewTable == nil || (tableDiff.Action != DiffCreate && tableDiff.Action != DiffAlter) {
+			continue
+		}
+		added := make(map[string]bool)
+		for _, d := range tableDiff.Indexes {
+			if d.Action == DiffCreate {
+				added[childKey(tableDiff.SchemaName, tableDiff.TableName, indexCommentType(d.NewIndex), d.NewIndex.Name)] = true
+			}
+		}
+		for _, d := range tableDiff.Checks {
+			if d.Action == DiffCreate {
+				added[childKey(tableDiff.SchemaName, tableDiff.TableName, "CONSTRAINT", d.NewCheckConstraint.Name)] = true
+			}
+		}
+		for _, d := range tableDiff.ForeignKeys {
+			if d.Action == DiffCreate {
+				added[childKey(tableDiff.SchemaName, tableDiff.TableName, "CONSTRAINT", d.NewForeignKey.Name)] = true
+			}
+		}
+		write := func(childType, name, from, to string) {
+			key := childKey(tableDiff.SchemaName, tableDiff.TableName, childType, name)
+			if tableDiff.Action == DiffCreate || added[key] || rebuilt[key] {
+				from = ""
+			}
+			if action := commentAction(from, to); action != "" {
+				buf.WriteString(generateChildCommentSQL(action, tableDiff.SchemaName, "TABLE", tableDiff.TableName, childType, name, to))
+				buf.WriteString(";\n")
+				wrote = true
+			}
+		}
+		oldTable := tableDiff.OldTable
+		for _, index := range tableDiff.NewTable.Indexes {
+			from := ""
+			if oldTable != nil {
+				from = indexByName(oldTable, index.Name).GetComment()
+			}
+			write(indexCommentType(index), index.Name, from, index.Comment)
+		}
+		for _, check := range tableDiff.NewTable.CheckConstraints {
+			from := ""
+			for _, c := range oldTable.GetCheckConstraints() {
+				if c.Name == check.Name {
+					from = c.Comment
+				}
+			}
+			write("CONSTRAINT", check.Name, from, check.Comment)
+		}
+		for _, fk := range tableDiff.NewTable.ForeignKeys {
+			from := ""
+			for _, f := range oldTable.GetForeignKeys() {
+				if f.Name == fk.Name {
+					from = f.Comment
+				}
+			}
+			write("CONSTRAINT", fk.Name, from, fk.Comment)
+		}
+	}
+	if wrote {
+		buf.WriteString("GO\n")
+	}
+}
+
+// writeViewMigration creates a view with its indexes, comments and triggers.
+func writeViewMigration(buf *strings.Builder, viewDiff *ViewDiffEntry) {
+	buf.WriteString(qualifyModuleDefinition(creationDefinition(viewDiff.NewView.Definition), viewDiff.SchemaName, false))
+	buf.WriteString("\nGO\n")
+	for _, index := range viewIndexes(viewDiff.NewView) {
+		buf.WriteString(generateCreateIndex(viewDiff.SchemaName, viewDiff.ViewName, index))
+		buf.WriteString(";\nGO\n")
+	}
+	if viewDiff.NewView.Comment != "" {
+		buf.WriteString(generateViewCommentSQL("ADD", viewDiff.SchemaName, viewDiff.ViewName, viewDiff.NewView.Comment))
+		buf.WriteString(";\nGO\n")
+	}
+	for _, index := range viewDiff.NewView.Indexes {
+		if index.Comment != "" {
+			buf.WriteString(generateChildCommentSQL("ADD", viewDiff.SchemaName, "VIEW", viewDiff.ViewName, indexCommentType(index), index.Name, index.Comment))
+			buf.WriteString(";\nGO\n")
+		}
+	}
+	for _, trigger := range viewDiff.NewView.Triggers {
+		writeTriggerMigration(buf, viewDiff.SchemaName, "VIEW", viewDiff.ViewName, trigger)
+	}
+}
+
+func writeTriggerMigration(buf *strings.Builder, schemaName, parentType, targetName string, trigger *metadata.TriggerMetadata) {
 	if trigger == nil || trigger.Body == "" {
 		return
 	}
 	buf.WriteString(qualifyTriggerDefinition(creationDefinition(trigger.Body), schemaName, targetName, false))
 	buf.WriteString("\nGO\n")
+	writeTriggerState(buf, schemaName, parentType, targetName, trigger, "")
 }
 
 func columnRequiresRebuild(diff *ColumnDiffEntry) bool {
@@ -3777,16 +3885,80 @@ func generateTableCommentSQL(action, schemaName, tableName, comment string) stri
 }
 
 func generateColumnCommentSQL(action, schemaName, tableName, columnName, comment string) string {
+	return generateChildCommentSQL(action, schemaName, "TABLE", tableName, "COLUMN", columnName, comment)
+}
+
+// generateChildCommentSQL sets the comment of a column, constraint, index or
+// trigger of a table or view.
+func generateChildCommentSQL(action, schemaName, parentType, parentName, childType, childName, comment string) string {
 	var buf strings.Builder
 	switch action {
 	case "ADD":
-		fmt.Fprintf(&buf, "EXEC sp_addextendedproperty 'MS_Description', N'%s', 'SCHEMA', '%s', 'TABLE', '%s', 'COLUMN', '%s'", strings.ReplaceAll(comment, "'", "''"), literal(schemaName), literal(tableName), literal(columnName))
+		fmt.Fprintf(&buf, "EXEC sp_addextendedproperty 'MS_Description', N'%s', 'SCHEMA', '%s', '%s', '%s', '%s', '%s'", literal(comment), literal(schemaName), parentType, literal(parentName), childType, literal(childName))
 	case "UPDATE":
-		fmt.Fprintf(&buf, "EXEC sp_updateextendedproperty 'MS_Description', N'%s', 'SCHEMA', '%s', 'TABLE', '%s', 'COLUMN', '%s'", strings.ReplaceAll(comment, "'", "''"), literal(schemaName), literal(tableName), literal(columnName))
+		fmt.Fprintf(&buf, "EXEC sp_updateextendedproperty 'MS_Description', N'%s', 'SCHEMA', '%s', '%s', '%s', '%s', '%s'", literal(comment), literal(schemaName), parentType, literal(parentName), childType, literal(childName))
 	case "DROP":
-		fmt.Fprintf(&buf, "EXEC sp_dropextendedproperty 'MS_Description', 'SCHEMA', '%s', 'TABLE', '%s', 'COLUMN', '%s'", literal(schemaName), literal(tableName), literal(columnName))
+		fmt.Fprintf(&buf, "EXEC sp_dropextendedproperty 'MS_Description', 'SCHEMA', '%s', '%s', '%s', '%s', '%s'", literal(schemaName), parentType, literal(parentName), childType, literal(childName))
 	}
 	return buf.String()
+}
+
+func generateSchemaCommentSQL(action, schemaName, comment string) string {
+	switch action {
+	case "ADD":
+		return fmt.Sprintf("EXEC sp_addextendedproperty 'MS_Description', N'%s', 'SCHEMA', '%s'", literal(comment), literal(schemaName))
+	case "UPDATE":
+		return fmt.Sprintf("EXEC sp_updateextendedproperty 'MS_Description', N'%s', 'SCHEMA', '%s'", literal(comment), literal(schemaName))
+	default:
+		return fmt.Sprintf("EXEC sp_dropextendedproperty 'MS_Description', 'SCHEMA', '%s'", literal(schemaName))
+	}
+}
+
+// commentAction is the extended property action that takes an object's
+// comment from one value to another, or "" when it stays.
+func commentAction(from, to string) string {
+	switch {
+	case from == to:
+		return ""
+	case from == "":
+		return "ADD"
+	case to == "":
+		return "DROP"
+	default:
+		return "UPDATE"
+	}
+}
+
+// indexCommentType is where a key's or an index's comment lives: a key's on
+// its constraint, which is what the sync reads.
+func indexCommentType(index *metadata.IndexMetadata) string {
+	if index.IsConstraint {
+		return "CONSTRAINT"
+	}
+	return "INDEX"
+}
+
+// writeTriggerState disables a trigger just created and adds its comment,
+// each in a batch of its own that gap follows.
+func writeTriggerState(out *strings.Builder, schemaName, parentType, parentName string, trigger *metadata.TriggerMetadata, gap string) {
+	// An encrypted trigger's placeholder body creates nothing to change.
+	if !hasRestorableDefinition(trigger.Body) {
+		return
+	}
+	if trigger.Disabled {
+		fmt.Fprintf(out, "%s;\nGO\n%s", enableTriggerSQL(schemaName, parentName, trigger.Name, false), gap)
+	}
+	if trigger.Comment != "" {
+		fmt.Fprintf(out, "%s;\nGO\n%s", generateChildCommentSQL("ADD", schemaName, parentType, parentName, "TRIGGER", trigger.Name, trigger.Comment), gap)
+	}
+}
+
+func enableTriggerSQL(schemaName, parentName, triggerName string, enable bool) string {
+	verb := "DISABLE"
+	if enable {
+		verb = "ENABLE"
+	}
+	return fmt.Sprintf("%s TRIGGER %s.%s ON %s.%s", verb, quote(schemaName), quote(triggerName), quote(schemaName), quote(parentName))
 }
 
 func dropViewsInOrder(diff *SchemaDiff, rebuiltViews []viewWithSchema, buf *strings.Builder) {
@@ -3927,21 +4099,7 @@ func createViewsInOrder(diff *SchemaDiff, rebuiltViews []viewWithSchema, buf *st
 			}
 		}
 	}
-	writeView := func(viewDiff *ViewDiffEntry) {
-		buf.WriteString(qualifyModuleDefinition(creationDefinition(viewDiff.NewView.Definition), viewDiff.SchemaName, false))
-		buf.WriteString("\nGO\n")
-		for _, index := range viewIndexes(viewDiff.NewView) {
-			buf.WriteString(generateCreateIndex(viewDiff.SchemaName, viewDiff.ViewName, index))
-			buf.WriteString(";\nGO\n")
-		}
-		if viewDiff.NewView.Comment != "" {
-			buf.WriteString(generateViewCommentSQL("ADD", viewDiff.SchemaName, viewDiff.ViewName, viewDiff.NewView.Comment))
-			buf.WriteString(";\nGO\n")
-		}
-		for _, trigger := range viewDiff.NewView.Triggers {
-			writeTriggerMigration(buf, viewDiff.SchemaName, viewDiff.ViewName, trigger)
-		}
-	}
+	writeView := func(viewDiff *ViewDiffEntry) { writeViewMigration(buf, viewDiff) }
 	ordered, err := graph.topologicalSort()
 	if err != nil {
 		for _, viewDiff := range viewsToProcess {

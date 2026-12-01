@@ -37,16 +37,20 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_cols
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -1170,7 +1174,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -1193,12 +1197,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -1210,6 +1215,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -1290,16 +1296,20 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_cols
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -2423,7 +2433,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -2446,12 +2456,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -2463,6 +2474,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -2536,19 +2548,24 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_routines
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -3915,7 +3932,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -3938,12 +3955,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -3955,6 +3973,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -4085,19 +4104,24 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_routines
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -5464,7 +5488,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -5487,12 +5511,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -5504,6 +5529,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -5561,25 +5587,32 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_routines
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -7139,7 +7172,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -7162,12 +7195,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -7179,6 +7213,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -7332,25 +7367,32 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_routines
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -8910,7 +8952,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -8933,12 +8975,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -8950,6 +8993,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -9013,28 +9057,36 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -10725,7 +10777,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -10748,12 +10800,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -10765,6 +10818,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -10949,28 +11003,36 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -12661,7 +12723,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -12684,12 +12746,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -12701,6 +12764,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -12763,31 +12827,40 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -14670,7 +14743,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -14693,12 +14766,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -14710,6 +14784,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -14924,31 +14999,40 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -16831,7 +16915,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -16854,12 +16938,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -16871,6 +16956,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -16931,34 +17017,44 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_iv
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -19137,7 +19233,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -19160,12 +19256,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -19177,6 +19274,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -19421,34 +19519,44 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_iv
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -21627,7 +21735,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -21650,12 +21758,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -21667,6 +21776,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -21745,40 +21855,52 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_iv
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_tmp
+: null
 < row
 : string
 | fid_tmp_hist
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -24857,7 +24979,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -24880,12 +25002,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -24897,6 +25020,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -25218,40 +25342,52 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_iv
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_tmp
+: null
 < row
 : string
 | fid_tmp_hist
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -28330,7 +28466,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -28353,12 +28489,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -28370,6 +28507,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -28434,43 +28572,56 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_iv
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_state
+: null
 < row
 : string
 | fid_tmp
+: null
 < row
 : string
 | fid_tmp_hist
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -31955,7 +32106,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -31978,12 +32129,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -31995,6 +32147,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 > query
 |
 | 		SELECT
@@ -32364,43 +32517,56 @@
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | dbo
+: null
 < row
 : string
 | fid_a
+: null
 < row
 : string
 | fid_b
+: null
 < row
 : string
 | fid_cols
+: null
 < row
 : string
 | fid_iv
+: null
 < row
 : string
 | fid_routines
+: null
 < row
 : string
 | fid_sb_fn
+: null
 < row
 : string
 | fid_state
+: null
 < row
 : string
 | fid_tmp
+: null
 < row
 : string
 | fid_tmp_hist
+: null
 < row
 : string
 | fid_trans_fn
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -35885,7 +36051,7 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
@@ -35908,12 +36074,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -35925,6 +36092,8687 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(schema_id),
+| 			name,
+| 			PARSENAME(base_object_name, 4),
+| 			PARSENAME(base_object_name, 3),
+| 			PARSENAME(base_object_name, 2),
+| 			PARSENAME(base_object_name, 1)
+| 		FROM sys.synonyms
+| 		ORDER BY SCHEMA_NAME(schema_id), name
+< result
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
+< result
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+< row
+: string
+| dbo
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: int64 1
+> commit
+< ok
+> exec
+| CREATE SCHEMA [fid_cmt];
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'schema''s note', 'SCHEMA', 'fid_cmt';
+< ok 2 -
+> exec
+| CREATE TABLE [fid_cmt].[parents] ([id] INT NOT NULL CONSTRAINT [PK_parents] PRIMARY KEY, [code] INT NULL CONSTRAINT [UQ_parents_code] UNIQUE);
+< ok 0 -
+> exec
+| CREATE TABLE [fid_cmt].[kids] (
+|     [id] INT NOT NULL,
+|     [parent_id] INT NULL CONSTRAINT [FK_kids_parents] FOREIGN KEY REFERENCES [fid_cmt].[parents] ([id]),
+|     [n] INT NULL CONSTRAINT [CK_kids_n] CHECK ([n] > 0)
+| );
+< ok 0 -
+> exec
+| CREATE INDEX [IX_kids_n] ON [fid_cmt].[kids] ([n]);
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+< ok 0 -
+> exec
+| DISABLE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids];
+< ok 0 -
+> exec
+| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+< ok 0 -
+> exec
+| CREATE UNIQUE CLUSTERED INDEX [UX_v] ON [fid_cmt].[v] ([id]);
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
+< ok 0 -
+> exec
+| DISABLE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v];
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'pk', 'SCHEMA', 'fid_cmt', 'TABLE', 'parents', 'CONSTRAINT', 'PK_parents';
+| EXEC sp_addextendedproperty 'MS_Description', N'unique', 'SCHEMA', 'fid_cmt', 'TABLE', 'parents', 'CONSTRAINT', 'UQ_parents_code';
+| EXEC sp_addextendedproperty 'MS_Description', N'fk', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'CONSTRAINT', 'FK_kids_parents';
+| EXEC sp_addextendedproperty 'MS_Description', N'check', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'CONSTRAINT', 'CK_kids_n';
+| EXEC sp_addextendedproperty 'MS_Description', N'index', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'INDEX', 'IX_kids_n';
+| EXEC sp_addextendedproperty 'MS_Description', N'trigger', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'TRIGGER', 'tr_kids_off';
+| EXEC sp_addextendedproperty 'MS_Description', N'view index', 'SCHEMA', 'fid_cmt', 'VIEW', 'v', 'INDEX', 'UX_v';
+| EXEC sp_addextendedproperty 'MS_Description', N'view trigger', 'SCHEMA', 'fid_cmt', 'VIEW', 'v', 'TRIGGER', 'tr_v';
+< ok 16 -
+> begin
+< ok
+> query
+|
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+< result
+< column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: null
+< row
+: string
+| fid_a
+: null
+< row
+: string
+| fid_b
+: null
+< row
+: string
+| fid_cmt
+: string
+| schema's note
+< row
+: string
+| fid_cols
+: null
+< row
+: string
+| fid_iv
+: null
+< row
+: string
+| fid_routines
+: null
+< row
+: string
+| fid_sb_fn
+: null
+< row
+: string
+| fid_state
+: null
+< row
+: string
+| fid_tmp
+: null
+< row
+: string
+| fid_tmp_hist
+: null
+< row
+: string
+| fid_trans_fn
+: null
+> query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+> query
+|
+| 	SELECT
+| 		p.major_id AS object_id,
+| 		p.minor_id AS column_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.class = 1 AND p.name = 'MS_Description' AND p.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT 
+| 		so.object_id,
+| 		dc.definition,
+| 		so.name AS default_name
+| 	FROM sys.objects so
+| 	INNER JOIN sys.default_constraints dc ON dc.object_id = so.object_id
+| 	WHERE so.type = 'D'
+< result
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "default_name" "NVARCHAR"
+< row
+: int64 734625660
+: string
+| (sysutcdatetime())
+: string
+| DF_customers_created_at
+< row
+: int64 750625717
+: string
+| ((0))
+: string
+| DF_customers_balance
+< row
+: int64 974626515
+: string
+| (sysutcdatetime())
+: string
+| DF_prices_from
+< row
+: int64 990626572
+: string
+| (CONVERT([datetime2](3),'9999-12-31 23:59:59.999'))
+: string
+| DF_prices_to
+< row
+: int64 1166627199
+: string
+| ((0))
+: string
+| DF_orders_total
+< row
+: int64 1262627541
+: string
+| (newsequentialid())
+: string
+| DF_kids_guid
+< row
+: int64 1438628168
+: string
+| ([fid_trans_fn].[outer_value]())
+: string
+| DF_items_v
+< row
+: int64 1486628339
+: string
+| ([fid_sb_fn].[lookup_value]())
+: string
+| DF_items_v
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		OBJECT_NAME(c.object_id) AS table_name,
+| 		c.object_id,
+| 		c.column_id,
+| 		c.name AS column_name,
+| 		CASE WHEN t.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(t.schema_id)) + '.' + QUOTENAME(t.name) ELSE t.name END AS type_name,
+| 		c.is_computed,
+| 		cc.definition,
+| 		cc.is_persisted,
+| 		c.max_length,
+| 		c.precision AS precision,
+| 		c.scale,
+| 		c.collation_name,
+| 		c.is_nullable,
+| 		c.is_identity,
+| 		c.default_object_id,
+| 		id.seed_value AS seed_value,
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_rowguidcol,
+| 		c.is_hidden AS is_hidden
+| 	FROM sys.columns c
+| 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
+| 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
+| 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "column_name" "NVARCHAR"
+< column "type_name" "NVARCHAR"
+< column "is_computed" "BIT"
+< column "definition" "NVARCHAR"
+< column "is_persisted" "BIT"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "collation_name" "NVARCHAR"
+< column "is_nullable" "BIT"
+< column "is_identity" "BIT"
+< column "default_object_id" "INT"
+< column "seed_value" "SQL_VARIANT"
+< column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
+< column "is_hidden" "BIT"
+< row
+: string
+| fid_a
+: string
+| parents
+: int64 670625432
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_b
+: string
+| children
+: int64 1070626857
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_b
+: string
+| children
+: int64 1070626857
+: int64 2
+: string
+| parent_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| parents
+: int64 1598628738
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| parents
+: int64 1598628738
+: int64 2
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 1646628909
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 1646628909
+: int64 2
+: string
+| parent_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 1646628909
+: int64 3
+: string
+| n
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 1726629194
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 1726629194
+: int64 2
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 702625546
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 702625546
+: int64 2
+: string
+| name
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 702625546
+: int64 3
+: string
+| email
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 510
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 702625546
+: int64 4
+: string
+| created_at
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 734625660
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 702625546
+: int64 5
+: string
+| balance
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 12
+: int64 2
+: null
+: bool false
+: bool false
+: int64 750625717
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: int64 1
+: int64 1
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 2
+: string
+| customer_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 3
+: string
+| status
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| Latin1_General_CS_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 4
+: string
+| note
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 100
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 5
+: string
+| total
+: string
+| money
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 4
+: null
+: bool false
+: bool false
+: int64 1166627199
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| orders
+: int64 766625774
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| orders
+: int64 766625774
+: int64 2
+: string
+| customer_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| orders
+: int64 766625774
+: int64 3
+: string
+| total
+: string
+| money
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 4
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 1502628396
+: int64 1
+: string
+| customer_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 1502628396
+: int64 2
+: string
+| order_count
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 1502628396
+: int64 3
+: string
+| total
+: string
+| money
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 4
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| items
+: int64 798625888
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| items
+: int64 798625888
+: int64 2
+: string
+| name
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| v_items
+: int64 1518628453
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| v_items
+: int64 1518628453
+: int64 2
+: string
+| name
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| v_item_names
+: int64 1550628567
+: int64 1
+: string
+| name
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_sb_fn
+: string
+| lookup
+: int64 830626002
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: int64 1454628225
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: int64 1454628225
+: int64 2
+: string
+| v
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 1486628339
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| parents
+: int64 862626116
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1230627427
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1230627427
+: int64 2
+: string
+| guid
+: string
+| uniqueidentifier
+: bool false
+: null
+: null
+: int64 16
+: int64 0
+: int64 0
+: null
+: bool false
+: bool false
+: int64 1262627541
+: null
+: null
+: bool false
+: bool true
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1230627427
+: int64 3
+: string
+| a
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1230627427
+: int64 4
+: string
+| b
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1230627427
+: int64 5
+: string
+| c
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1230627427
+: int64 6
+: string
+| d
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| archive
+: int64 894626230
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| archive
+: int64 894626230
+: int64 2
+: string
+| note
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| events
+: int64 910626287
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| events
+: int64 910626287
+: int64 2
+: string
+| note
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| events
+: int64 910626287
+: int64 3
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| facts
+: int64 926626344
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| facts
+: int64 926626344
+: int64 2
+: string
+| v
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 942626401
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 942626401
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 942626401
+: int64 3
+: string
+| valid_from
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 974626515
+: null
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 942626401
+: int64 4
+: string
+| valid_to
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 990626572
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 1006626629
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 1006626629
+: int64 2
+: string
+| s
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 8
+: int64 27
+: int64 7
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 1006626629
+: int64 3
+: string
+| e
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 8
+: int64 27
+: int64 7
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| prices_all
+: int64 1534628510
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices_all
+: int64 1534628510
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 1038626743
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 1038626743
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 1038626743
+: int64 3
+: string
+| valid_from
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 1038626743
+: int64 4
+: string
+| valid_to
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_trans_fn
+: string
+| items
+: int64 1406628054
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_trans_fn
+: string
+| items
+: int64 1406628054
+: int64 2
+: string
+| v
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 1438628168
+: null
+: null
+: bool false
+: bool false
+: bool false
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 	    o.name AS table_name,
+| 	    i.name,
+| 	    c.name AS column_name,
+| 	    ic.is_descending_key,
+| 	    i.is_primary_key,
+| 	    i.is_unique_constraint,
+| 	    i.type_desc,
+| 	    CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM
+| 	    sys.indexes i
+| 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+| 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V') AND s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "is_descending_key" "BIT"
+< column "is_primary_key" "BIT"
+< column "is_unique_constraint" "BIT"
+< column "type_desc" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_a
+: string
+| parents
+: string
+| PK_parents
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_b
+: string
+| children
+: string
+| PK_children
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| PK_parents
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: string
+| pk
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| UQ_parents_code
+: string
+| code
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: string
+| unique
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| PK_customers
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| PK_orders
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| NONCLUSTERED
+: null
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| UQ_orders_customer_status
+: string
+| customer_id
+: bool false
+: bool false
+: bool true
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| UQ_orders_customer_status
+: string
+| status
+: bool false
+: bool false
+: bool true
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_iv
+: string
+| orders
+: string
+| PK_orders
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_routines
+: string
+| items
+: string
+| PK_items
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: string
+| PK_items
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_sb_fn
+: string
+| lookup
+: string
+| PK_lookup
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_state
+: string
+| kids
+: string
+| PK_kids
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_state
+: string
+| parents
+: string
+| PK_parents
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_tmp
+: string
+| prices
+: string
+| PK_prices
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_tmp
+: string
+| slots
+: string
+| PK_slots
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_trans_fn
+: string
+| items
+: string
+| PK_items
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 1646628909
+: int64 2
+: string
+| index
+< row
+: int64 1726629194
+: int64 1
+: string
+| view index
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		i.object_id,
+| 		i.index_id,
+| 		i.name,
+| 		i.type_desc,
+| 		i.is_unique,
+| 		i.filter_definition,
+| 		xi.secondary_type_desc,
+| 		pi.name AS using_index_name,
+| 		col.name AS column_name,
+| 		ic.key_ordinal,
+| 		ic.is_included_column,
+| 		ic.is_descending_key
+| 	FROM sys.indexes i
+| 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
+| 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
+| 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
+| 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
+| 		AND s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'S', 'V')
+| 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_unique" "BIT"
+< column "filter_definition" "NVARCHAR"
+< column "secondary_type_desc" "NVARCHAR"
+< column "using_index_name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "is_included_column" "BIT"
+< column "is_descending_key" "BIT"
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 1646628909
+: int64 2
+: string
+| IX_kids_n
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| n
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 1726629194
+: int64 1
+: string
+| UX_v
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 3
+: string
+| IX_orders_note
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| note
+: int64 1
+: bool false
+: bool true
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 3
+: string
+| IX_orders_note
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| status
+: int64 2
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 4
+: string
+| UX_orders_status_id
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| status
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1118627028
+: int64 4
+: string
+| UX_orders_status_id
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 2
+: bool false
+: bool true
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 1502628396
+: int64 1
+: string
+| UX_customer_totals
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| customer_id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 1502628396
+: int64 2
+: string
+| IX_customer_totals_count
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| total
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 1502628396
+: int64 2
+: string
+| IX_customer_totals_count
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| order_count
+: int64 1
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| facts
+: int64 926626344
+: int64 1
+: string
+| CCI_facts
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| facts
+: int64 926626344
+: int64 1
+: string
+| CCI_facts
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: null
+: null
+: null
+: string
+| v
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 942626401
+: int64 2
+: string
+| IX_prices_amount
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| amount
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 1038626743
+: int64 1
+: string
+| ix_prices
+: string
+| CLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| valid_to
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 1038626743
+: int64 1
+: string
+| ix_prices
+: string
+| CLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| valid_from
+: int64 2
+: bool false
+: bool false
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+| 		AND ep.major_id IN (SELECT object_id FROM sys.spatial_indexes)
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		object_id,
+| 		index_id,
+| 		COALESCE(bounding_box_xmin, 0),
+| 		COALESCE(bounding_box_ymin, 0),
+| 		COALESCE(bounding_box_xmax, 0),
+| 		COALESCE(bounding_box_ymax, 0),
+| 		COALESCE(level_1_grid_desc, ''),
+| 		COALESCE(level_2_grid_desc, ''),
+| 		COALESCE(level_3_grid_desc, ''),
+| 		COALESCE(level_4_grid_desc, ''),
+| 		COALESCE(cells_per_object, 0)
+| 	FROM sys.spatial_index_tessellations
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		si.object_id,
+| 		si.index_id,
+| 		i.name AS index_name,
+| 		ic.key_ordinal,
+| 		col.name AS column_name,
+| 		si.spatial_index_type,
+| 		si.spatial_index_type_desc,
+| 		si.tessellation_scheme,
+| 		col.system_type_id,
+| 		i.filter_definition,
+| 		i.fill_factor,
+| 		CASE WHEN i.is_padded = 1 THEN 1 ELSE 0 END AS is_padded,
+| 		CASE WHEN i.allow_row_locks = 1 THEN 1 ELSE 0 END AS allow_row_locks,
+| 		CASE WHEN i.allow_page_locks = 1 THEN 1 ELSE 0 END AS allow_page_locks
+| 	FROM sys.spatial_indexes si
+| 	INNER JOIN sys.indexes i ON si.object_id = i.object_id AND si.index_id = i.index_id
+| 	INNER JOIN sys.objects o ON i.object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON o.schema_id = s.schema_id
+| 	INNER JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+| 	INNER JOIN sys.columns col ON ic.object_id = col.object_id AND ic.column_id = col.column_id
+| 	WHERE s.name IN (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'S', 'V')
+| 	ORDER BY s.name, o.name, i.name, ic.key_ordinal
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "index_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "column_name" "NVARCHAR"
+< column "spatial_index_type" "INT"
+< column "spatial_index_type_desc" "NVARCHAR"
+< column "tessellation_scheme" "NVARCHAR"
+< column "system_type_id" "TINYINT"
+< column "filter_definition" "NVARCHAR"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "INT"
+< column "allow_row_locks" "INT"
+< column "allow_page_locks" "INT"
+> query
+|
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| fid_a
+: string
+| parents
+: string
+| PK_parents
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_b
+: string
+| children
+: string
+| PK_children
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| kids
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| kids
+: string
+| IX_kids_n
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| PK_parents
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| UQ_parents_code
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| v
+: string
+| UX_v
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| PK_customers
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| UQ_orders_customer_status
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| PK_orders
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| IX_orders_note
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| UX_orders_status_id
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: string
+| UX_customer_totals
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: string
+| IX_customer_totals_count
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_iv
+: string
+| orders
+: string
+| PK_orders
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_routines
+: string
+| items
+: string
+| PK_items
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: string
+| PK_items
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_sb_fn
+: string
+| lookup
+: string
+| PK_lookup
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_state
+: string
+| kids
+: string
+| PK_kids
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_state
+: string
+| parents
+: string
+| PK_parents
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_tmp
+: string
+| archive
+: string
+|
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_tmp
+: string
+| events
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_tmp
+: string
+| facts
+: string
+| CCI_facts
+: string
+| COLUMNSTORE_ARCHIVE
+: string
+| COLUMNSTORE_ARCHIVE
+< row
+: string
+| fid_tmp
+: string
+| prices
+: string
+| PK_prices
+: string
+| ROW
+: string
+| ROW
+< row
+: string
+| fid_tmp
+: string
+| prices
+: string
+| IX_prices_amount
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_tmp
+: string
+| slots
+: string
+| PK_slots
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: string
+| ix_prices
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_trans_fn
+: string
+| items
+: string
+| PK_items
+: string
+| NONE
+: string
+| NONE
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 1662628966
+: string
+| fk
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		fk.object_id,
+| 		fk.name,
+| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
+| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
+| 		fk.delete_referential_action,
+| 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
+| 		pc.name AS parent_column,
+| 		rc.name AS referenced_column
+| 	FROM sys.foreign_keys fk
+| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "referenced_schema" "NVARCHAR"
+< column "referenced_table" "NVARCHAR"
+< column "delete_referential_action" "TINYINT"
+< column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "parent_column" "NVARCHAR"
+< column "referenced_column" "NVARCHAR"
+< row
+: string
+| fid_b
+: string
+| children
+: int64 1102626971
+: string
+| FK_children_parents
+: string
+| fid_a
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 1662628966
+: string
+| FK_kids_parents
+: string
+| fid_cmt
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 1182627256
+: string
+| FK_orders_customers
+: string
+| fid_cols
+: string
+| customers
+: int64 1
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| customer_id
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1294627655
+: string
+| FK_kids_d
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| d
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1310627712
+: string
+| FK_kids_disabled
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool false
+: string
+| b
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1326627769
+: string
+| FK_kids_nfr
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool true
+: string
+| c
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 1342627826
+: string
+| FK_kids_untrusted
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| a
+: string
+| id
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 1678629023
+: string
+| check
+> query
+|
+| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 	FROM sys.objects o
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U')
+| 	
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 670625432
+: string
+| fid_a
+: string
+| parents
+< row
+: int64 702625546
+: string
+| fid_cols
+: string
+| customers
+< row
+: int64 766625774
+: string
+| fid_iv
+: string
+| orders
+< row
+: int64 798625888
+: string
+| fid_routines
+: string
+| items
+< row
+: int64 830626002
+: string
+| fid_sb_fn
+: string
+| lookup
+< row
+: int64 862626116
+: string
+| fid_state
+: string
+| parents
+< row
+: int64 894626230
+: string
+| fid_tmp
+: string
+| archive
+< row
+: int64 910626287
+: string
+| fid_tmp
+: string
+| events
+< row
+: int64 926626344
+: string
+| fid_tmp
+: string
+| facts
+< row
+: int64 942626401
+: string
+| fid_tmp
+: string
+| prices
+< row
+: int64 1006626629
+: string
+| fid_tmp
+: string
+| slots
+< row
+: int64 1038626743
+: string
+| fid_tmp_hist
+: string
+| prices
+< row
+: int64 1070626857
+: string
+| fid_b
+: string
+| children
+< row
+: int64 1118627028
+: string
+| fid_cols
+: string
+| orders
+< row
+: int64 1230627427
+: string
+| fid_state
+: string
+| kids
+< row
+: int64 1406628054
+: string
+| fid_trans_fn
+: string
+| items
+< row
+: int64 1454628225
+: string
+| fid_sb_fn
+: string
+| items
+< row
+: int64 1598628738
+: string
+| fid_cmt
+: string
+| parents
+< row
+: int64 1646628909
+: string
+| fid_cmt
+: string
+| kids
+> query
+|
+| 	SELECT
+| 		ch.parent_object_id,
+| 		ch.name,
+| 		ch.object_id,
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
+| 	FROM sys.check_constraints ch
+| 	ORDER BY ch.parent_object_id, ch.name
+< result
+< column "parent_object_id" "INT"
+< column "name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< row
+: int64 1118627028
+: string
+| CK_orders_total
+: int64 1198627313
+: string
+| ([total]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 1230627427
+: string
+| CK_kids_d
+: int64 1358627883
+: string
+| ([d]>(0))
+: bool false
+: bool true
+: bool false
+< row
+: int64 1230627427
+: string
+| CK_kids_disabled
+: int64 1374627940
+: string
+| ([b]<(100))
+: bool true
+: bool true
+: bool false
+< row
+: int64 1230627427
+: string
+| CK_kids_nfr
+: int64 1278627598
+: string
+| ([id]>(0))
+: bool false
+: bool true
+: bool true
+< row
+: int64 1230627427
+: string
+| CK_kids_untrusted
+: int64 1390627997
+: string
+| ([a]>=(0))
+: bool false
+: bool true
+: bool false
+< row
+: int64 1646628909
+: string
+| CK_kids_n
+: int64 1678629023
+: string
+| ([n]>(0))
+: bool false
+: bool false
+: bool false
+> query
+|
+| 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 		FROM sys.all_objects o
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE o.type = 'U'
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 -463397375
+: string
+| sys
+: string
+| trace_xe_action_map
+< row
+: int64 -319884821
+: string
+| sys
+: string
+| trace_xe_event_map
+< row
+: int64 670625432
+: string
+| fid_a
+: string
+| parents
+< row
+: int64 702625546
+: string
+| fid_cols
+: string
+| customers
+< row
+: int64 766625774
+: string
+| fid_iv
+: string
+| orders
+< row
+: int64 798625888
+: string
+| fid_routines
+: string
+| items
+< row
+: int64 830626002
+: string
+| fid_sb_fn
+: string
+| lookup
+< row
+: int64 862626116
+: string
+| fid_state
+: string
+| parents
+< row
+: int64 894626230
+: string
+| fid_tmp
+: string
+| archive
+< row
+: int64 910626287
+: string
+| fid_tmp
+: string
+| events
+< row
+: int64 926626344
+: string
+| fid_tmp
+: string
+| facts
+< row
+: int64 942626401
+: string
+| fid_tmp
+: string
+| prices
+< row
+: int64 1006626629
+: string
+| fid_tmp
+: string
+| slots
+< row
+: int64 1038626743
+: string
+| fid_tmp_hist
+: string
+| prices
+< row
+: int64 1070626857
+: string
+| fid_b
+: string
+| children
+< row
+: int64 1118627028
+: string
+| fid_cols
+: string
+| orders
+< row
+: int64 1230627427
+: string
+| fid_state
+: string
+| kids
+< row
+: int64 1406628054
+: string
+| fid_trans_fn
+: string
+| items
+< row
+: int64 1454628225
+: string
+| fid_sb_fn
+: string
+| items
+< row
+: int64 1598628738
+: string
+| fid_cmt
+: string
+| parents
+< row
+: int64 1646628909
+: string
+| fid_cmt
+: string
+| kids
+> query
+|
+| 		SELECT major_id, value
+| 		FROM sys.extended_properties
+| 		WHERE name = 'MS_Description' AND minor_id = 0 AND class = 1
+< result
+< column "major_id" "INT"
+< column "value" "SQL_VARIANT"
+< row
+: int64 1614628795
+: string
+| pk
+< row
+: int64 1630628852
+: string
+| unique
+< row
+: int64 1662628966
+: string
+| fk
+< row
+: int64 1678629023
+: string
+| check
+< row
+: int64 1710629137
+: string
+| trigger
+< row
+: int64 1742629251
+: string
+| view trigger
+> query
+|
+| 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
+| 		FROM sys.dm_db_partition_stats ps
+| 		INNER JOIN sys.tables t ON t.object_id = ps.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 		GROUP BY ps.object_id
+< result
+< column "object_id" "INT"
+< column "total_rows" "BIGINT"
+< row
+: int64 670625432
+: int64 0
+< row
+: int64 702625546
+: int64 0
+< row
+: int64 766625774
+: int64 0
+< row
+: int64 798625888
+: int64 0
+< row
+: int64 830626002
+: int64 0
+< row
+: int64 862626116
+: int64 0
+< row
+: int64 894626230
+: int64 0
+< row
+: int64 910626287
+: int64 0
+< row
+: int64 926626344
+: int64 0
+< row
+: int64 942626401
+: int64 0
+< row
+: int64 1006626629
+: int64 0
+< row
+: int64 1038626743
+: int64 0
+< row
+: int64 1070626857
+: int64 0
+< row
+: int64 1118627028
+: int64 0
+< row
+: int64 1230627427
+: int64 0
+< row
+: int64 1406628054
+: int64 0
+< row
+: int64 1454628225
+: int64 0
+< row
+: int64 1598628738
+: int64 0
+< row
+: int64 1646628909
+: int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
+< row
+: int64 942626401
+: string
+| valid_from
+: string
+| valid_to
+: int64 2
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 6
+: string
+| MONTH
+< row
+: int64 1006626629
+: string
+| s
+: string
+| e
+: int64 0
+: null
+: null
+: null
+: null
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			SCHEMA_NAME(t.schema_id),
+| 			t.name
+| 		FROM sys.tables t
+| 		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: int64 670625432
+: string
+| fid_a
+: string
+| parents
+< row
+: int64 1070626857
+: string
+| fid_b
+: string
+| children
+< row
+: int64 1646628909
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 1598628738
+: string
+| fid_cmt
+: string
+| parents
+< row
+: int64 702625546
+: string
+| fid_cols
+: string
+| customers
+< row
+: int64 1118627028
+: string
+| fid_cols
+: string
+| orders
+< row
+: int64 766625774
+: string
+| fid_iv
+: string
+| orders
+< row
+: int64 798625888
+: string
+| fid_routines
+: string
+| items
+< row
+: int64 1454628225
+: string
+| fid_sb_fn
+: string
+| items
+< row
+: int64 830626002
+: string
+| fid_sb_fn
+: string
+| lookup
+< row
+: int64 1230627427
+: string
+| fid_state
+: string
+| kids
+< row
+: int64 862626116
+: string
+| fid_state
+: string
+| parents
+< row
+: int64 894626230
+: string
+| fid_tmp
+: string
+| archive
+< row
+: int64 910626287
+: string
+| fid_tmp
+: string
+| events
+< row
+: int64 926626344
+: string
+| fid_tmp
+: string
+| facts
+< row
+: int64 942626401
+: string
+| fid_tmp
+: string
+| prices
+< row
+: int64 1006626629
+: string
+| fid_tmp
+: string
+| slots
+< row
+: int64 1038626743
+: string
+| fid_tmp_hist
+: string
+| prices
+< row
+: int64 1406628054
+: string
+| fid_trans_fn
+: string
+| items
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.views)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(v.schema_id) AS schema_name,
+| 			v.name AS view_name,
+| 			v.object_id,
+| 			m.definition
+| 		FROM sys.views v
+| 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
+| 		ORDER BY schema_name, view_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "view_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 1726629194
+: string
+| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 1502628396
+: string
+| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
+| FROM [fid_iv].[orders]
+| GROUP BY [customer_id];
+< row
+: string
+| fid_routines
+: string
+| v_item_names
+: int64 1550628567
+: string
+| CREATE VIEW [fid_routines].[v_item_names] AS
+| SELECT [name] FROM [fid_routines].[v_items];
+< row
+: string
+| fid_routines
+: string
+| v_items
+: int64 1518628453
+: string
+| CREATE VIEW [fid_routines].[v_items] AS
+| SELECT [id], [name] FROM [fid_routines].[items];
+< row
+: string
+| fid_tmp
+: string
+| prices_all
+: int64 1534628510
+: string
+| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		seq.name,
+| 		tp.name,
+| 		seq.precision,
+| 		seq.scale,
+| 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
+| 		CAST(seq.increment AS NVARCHAR(MAX)) AS increment,
+| 		CAST(seq.minimum_value AS NVARCHAR(MAX)) AS minimum_value,
+| 		CAST(seq.maximum_value AS NVARCHAR(MAX)) AS maximum_value,
+| 		seq.is_cycling,
+| 		CASE WHEN seq.is_cached = 0 THEN N'NO CACHE' ELSE CAST(seq.cache_size AS NVARCHAR(MAX)) END AS cache_size,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM
+| 		sys.sequences seq
+| 	INNER JOIN
+| 		sys.schemas s ON s.schema_id = seq.schema_id
+| 	INNER JOIN
+| 		sys.types tp ON tp.user_type_id = seq.user_type_id
+| 	LEFT JOIN sys.extended_properties ep ON ep.major_id = seq.object_id 
+| 		AND ep.minor_id = 0 
+| 		AND ep.class = 1 
+| 		AND ep.name = 'MS_Description'
+| 	ORDER BY s.name, seq.name;
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "start_value" "NVARCHAR"
+< column "increment" "NVARCHAR"
+< column "minimum_value" "NVARCHAR"
+< column "maximum_value" "NVARCHAR"
+< column "is_cycling" "BIT"
+< column "cache_size" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_routines
+: string
+| item_seq
+: string
+| bigint
+: int64 19
+: int64 0
+: string
+| -9223372036854775808
+: string
+| 1
+: string
+| -9223372036854775808
+: string
+| 9223372036854775807
+: bool false
+: null
+: null
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS func_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id 
+| 			AND ep.minor_id = 0 
+| 			AND ep.class = 1 
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('FN', 'IF', 'TF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, func_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "func_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_routines
+: string
+| item_name
+: string
+| CREATE FUNCTION [fid_routines].[item_name] (@id INT)
+| RETURNS NVARCHAR(100)
+| AS
+| BEGIN
+|     RETURN (SELECT [name] FROM [fid_routines].[items] WHERE [id] = @id)
+| END
+: null
+< row
+: string
+| fid_sb_fn
+: string
+| lookup_value
+: string
+| CREATE FUNCTION [fid_sb_fn].[lookup_value]()
+| RETURNS INT
+| WITH SCHEMABINDING
+| AS
+| BEGIN
+|     RETURN (SELECT ISNULL(MAX([id]), 0) FROM [fid_sb_fn].[lookup])
+| END
+: null
+< row
+: string
+| fid_trans_fn
+: string
+| inner_value
+: string
+| CREATE FUNCTION [fid_trans_fn].[inner_value]()
+| RETURNS INT
+| AS
+| BEGIN
+|     RETURN 1
+| END
+: null
+< row
+: string
+| fid_trans_fn
+: string
+| outer_value
+: string
+| CREATE FUNCTION [fid_trans_fn].[outer_value]()
+| RETURNS INT
+| AS
+| BEGIN
+|     RETURN [fid_trans_fn].[inner_value]()
+| END
+: null
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS procedure_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id
+| 			AND ep.minor_id = 0
+| 			AND ep.class = 1
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('P', 'RF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, procedure_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "procedure_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_routines
+: string
+| get_items
+: string
+| CREATE PROCEDURE [fid_routines].[get_items]
+| AS
+| BEGIN
+|     SELECT [id], [name] FROM [fid_routines].[items];
+| END
+: null
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 1710629137
+: string
+| trigger
+< row
+: int64 1742629251
+: string
+| view trigger
+> query
+|
+| SELECT
+|     st.object_id,
+|     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+| CASE
+|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
+|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
+|         ELSE 'UNKNOWN'
+| END AS timing,
+| ssm.definition AS body,
+| so.name AS parentName,
+| ss.name AS schemaName,
+| so.type AS objectType,
+| st.is_disabled
+| FROM sys.triggers AS st
+| JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
+| JOIN sys.objects AS so ON st.parent_id = so.object_id
+| JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| ORDER BY st.name;
+|
+< result
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
+< column "body" "NVARCHAR"
+< column "parentName" "NVARCHAR"
+< column "schemaName" "NVARCHAR"
+< column "objectType" "CHAR"
+< column "is_disabled" "BIT"
+< row
+: int64 1710629137
+: string
+| tr_kids_off
+: string
+| UPDATE
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+: string
+| kids
+: string
+| fid_cmt
+: string
+| U 
+: bool true
+< row
+: int64 1694629080
+: string
+| tr_kids_on
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+: string
+| kids
+: string
+| fid_cmt
+: string
+| U 
+: bool false
+< row
+: int64 1742629251
+: string
+| tr_v
+: string
+| INSERT
+: string
+| INSTEAD OF
+: string
+| CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
+: string
+| v
+: string
+| fid_cmt
+: string
+| V 
+: bool true
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(schema_id),
+| 			name,
+| 			PARSENAME(base_object_name, 4),
+| 			PARSENAME(base_object_name, 3),
+| 			PARSENAME(base_object_name, 2),
+| 			PARSENAME(base_object_name, 1)
+| 		FROM sys.synonyms
+| 		ORDER BY SCHEMA_NAME(schema_id), name
+< result
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
+< result
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+< row
+: string
+| dbo
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: int64 1
+> commit
+< ok
+> exec
+| ALTER TABLE [fid_tmp].[prices] SET (SYSTEM_VERSIONING = OFF);
+| ALTER TABLE [fid_cmt].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_n];
+| ALTER TABLE [fid_cols].[customers] DROP CONSTRAINT IF EXISTS [DF_customers_created_at];
+| ALTER TABLE [fid_cols].[customers] DROP CONSTRAINT IF EXISTS [DF_customers_balance];
+| ALTER TABLE [fid_cols].[orders] DROP CONSTRAINT IF EXISTS [DF_orders_total];
+| ALTER TABLE [fid_cols].[orders] DROP CONSTRAINT IF EXISTS [CK_orders_total];
+| ALTER TABLE [fid_sb_fn].[items] DROP CONSTRAINT IF EXISTS [DF_items_v];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [DF_kids_guid];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_d];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_disabled];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_nfr];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [CK_kids_untrusted];
+| ALTER TABLE [fid_tmp].[prices] DROP CONSTRAINT IF EXISTS [DF_prices_from];
+| ALTER TABLE [fid_tmp].[prices] DROP CONSTRAINT IF EXISTS [DF_prices_to];
+| ALTER TABLE [fid_trans_fn].[items] DROP CONSTRAINT IF EXISTS [DF_items_v];
+| DROP VIEW IF EXISTS [fid_cmt].[v];
+| DROP VIEW IF EXISTS [fid_iv].[customer_totals];
+| DROP VIEW IF EXISTS [fid_routines].[v_items];
+| DROP VIEW IF EXISTS [fid_routines].[v_item_names];
+| DROP PROCEDURE IF EXISTS [fid_routines].[get_items];
+| DROP FUNCTION IF EXISTS [fid_routines].[item_name];
+| DROP SEQUENCE IF EXISTS [fid_routines].[item_seq];
+| DROP FUNCTION IF EXISTS [fid_sb_fn].[lookup_value];
+| DROP VIEW IF EXISTS [fid_tmp].[prices_all];
+| DROP FUNCTION IF EXISTS [fid_trans_fn].[inner_value];
+| DROP FUNCTION IF EXISTS [fid_trans_fn].[outer_value];
+| ALTER TABLE [fid_b].[children] DROP CONSTRAINT IF EXISTS [FK_children_parents];
+| ALTER TABLE [fid_cmt].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_parents];
+| ALTER TABLE [fid_cols].[orders] DROP CONSTRAINT IF EXISTS [FK_orders_customers];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_d];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_disabled];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_nfr];
+| ALTER TABLE [fid_state].[kids] DROP CONSTRAINT IF EXISTS [FK_kids_untrusted];
+| DROP TABLE IF EXISTS [fid_a].[parents];
+| DROP TABLE IF EXISTS [fid_b].[children];
+| DROP TABLE IF EXISTS [fid_cmt].[kids];
+| DROP TABLE IF EXISTS [fid_cmt].[parents];
+| DROP TABLE IF EXISTS [fid_cols].[customers];
+| DROP TABLE IF EXISTS [fid_cols].[orders];
+| DROP TABLE IF EXISTS [fid_iv].[orders];
+| DROP TABLE IF EXISTS [fid_routines].[items];
+| DROP TABLE IF EXISTS [fid_sb_fn].[items];
+| DROP TABLE IF EXISTS [fid_sb_fn].[lookup];
+| DROP TABLE IF EXISTS [fid_state].[kids];
+| DROP TABLE IF EXISTS [fid_state].[parents];
+| DROP TABLE IF EXISTS [fid_tmp].[archive];
+| DROP TABLE IF EXISTS [fid_tmp].[events];
+| DROP TABLE IF EXISTS [fid_tmp].[facts];
+| DROP TABLE IF EXISTS [fid_tmp].[prices];
+| DROP TABLE IF EXISTS [fid_tmp].[slots];
+| DROP TABLE IF EXISTS [fid_tmp_hist].[prices];
+| DROP TABLE IF EXISTS [fid_trans_fn].[items];
+| DROP SCHEMA IF EXISTS [fid_a];
+| DROP SCHEMA IF EXISTS [fid_b];
+| DROP SCHEMA IF EXISTS [fid_cmt];
+| DROP SCHEMA IF EXISTS [fid_cols];
+| DROP SCHEMA IF EXISTS [fid_iv];
+| DROP SCHEMA IF EXISTS [fid_routines];
+| DROP SCHEMA IF EXISTS [fid_sb_fn];
+| DROP SCHEMA IF EXISTS [fid_state];
+| DROP SCHEMA IF EXISTS [fid_tmp];
+| DROP SCHEMA IF EXISTS [fid_tmp_hist];
+| DROP SCHEMA IF EXISTS [fid_trans_fn];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_a];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_b];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_cmt];
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'schema''s note', 'SCHEMA', 'fid_cmt';
+< ok 2 -
+> exec
+| CREATE SCHEMA [fid_cols];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_iv];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_routines];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_sb_fn];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_state];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_tmp];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_tmp_hist];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_trans_fn];
+< ok 0 -
+> exec
+| CREATE SEQUENCE [fid_routines].[item_seq]
+|     AS bigint
+|     START WITH -9223372036854775808
+|     INCREMENT BY 1
+|     MINVALUE -9223372036854775808
+|     MAXVALUE 9223372036854775807;
+< ok 0 -
+> exec
+| CREATE FUNCTION [fid_trans_fn].[inner_value]()
+| RETURNS INT
+| AS
+| BEGIN
+|     RETURN 1
+| END
+< ok 0 -
+> exec
+| CREATE TABLE [fid_a].[parents] (
+|     [id] int NOT NULL,
+|     CONSTRAINT [PK_parents] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+|
+| CREATE TABLE [fid_cmt].[parents] (
+|     [id] int NOT NULL,
+|     [code] int,
+|     CONSTRAINT [PK_parents] PRIMARY KEY CLUSTERED ([id] ASC),
+|     CONSTRAINT [UQ_parents_code] UNIQUE NONCLUSTERED ([code] ASC)
+| );
+|
+| EXEC sp_addextendedproperty 'MS_Description', N'pk', 'SCHEMA', 'fid_cmt', 'TABLE', 'parents', 'CONSTRAINT', 'PK_parents';
+< ok 2 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'unique', 'SCHEMA', 'fid_cmt', 'TABLE', 'parents', 'CONSTRAINT', 'UQ_parents_code';
+< ok 2 -
+> exec
+| CREATE TABLE [fid_cols].[customers] (
+|     [id] int NOT NULL,
+|     [name] nvarchar(100) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+|     [email] nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS,
+|     [created_at] datetime2(3) CONSTRAINT [DF_customers_created_at] DEFAULT (sysutcdatetime()) NOT NULL,
+|     [balance] decimal(12, 2) CONSTRAINT [DF_customers_balance] DEFAULT ((0)) NOT NULL,
+|     CONSTRAINT [PK_customers] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+|
+| CREATE TABLE [fid_iv].[orders] (
+|     [id] int NOT NULL,
+|     [customer_id] int NOT NULL,
+|     [total] money NOT NULL,
+|     CONSTRAINT [PK_orders] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+|
+| CREATE TABLE [fid_routines].[items] (
+|     [id] int NOT NULL,
+|     [name] nvarchar(100) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+|     CONSTRAINT [PK_items] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+|
+| CREATE TABLE [fid_sb_fn].[lookup] (
+|     [id] int NOT NULL,
+|     CONSTRAINT [PK_lookup] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+|
+| CREATE TABLE [fid_state].[parents] (
+|     [id] int NOT NULL,
+|     CONSTRAINT [PK_parents] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+|
+| CREATE TABLE [fid_tmp].[archive] (
+|     [id] int,
+|     [note] varchar(20) COLLATE SQL_Latin1_General_CP1_CI_AS
+| ) WITH (DATA_COMPRESSION = PAGE);
+|
+| CREATE TABLE [fid_tmp].[events] (
+|     [id] int NOT NULL,
+|     [note] varchar(20) COLLATE SQL_Latin1_General_CP1_CI_AS SPARSE,
+|     [code] int SPARSE
+| );
+|
+| CREATE TABLE [fid_tmp].[facts] (
+|     [id] int,
+|     [v] int
+| );
+|
+| CREATE CLUSTERED COLUMNSTORE INDEX [CCI_facts] ON [fid_tmp].[facts] WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE);
+|
+| CREATE TABLE [fid_tmp].[prices] (
+|     [id] int NOT NULL,
+|     [amount] decimal(10, 2) NOT NULL,
+|     [valid_from] datetime2(3) GENERATED ALWAYS AS ROW START HIDDEN CONSTRAINT [DF_prices_from] DEFAULT (sysutcdatetime()) NOT NULL,
+|     [valid_to] datetime2(3) GENERATED ALWAYS AS ROW END CONSTRAINT [DF_prices_to] DEFAULT (CONVERT([datetime2](3),'9999-12-31 23:59:59.999')) NOT NULL,
+|     CONSTRAINT [PK_prices] PRIMARY KEY CLUSTERED ([id] ASC) WITH (DATA_COMPRESSION = ROW),
+|     PERIOD FOR SYSTEM_TIME ([valid_from], [valid_to])
+| );
+|
+| CREATE NONCLUSTERED INDEX [IX_prices_amount] ON
+| [fid_tmp].[prices] (
+|     [amount] ASC
+| ) WITH (DATA_COMPRESSION = PAGE);
+|
+| CREATE TABLE [fid_tmp].[slots] (
+|     [id] int NOT NULL,
+|     [s] datetime2(7) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+|     [e] datetime2(7) GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+|     CONSTRAINT [PK_slots] PRIMARY KEY CLUSTERED ([id] ASC),
+|     PERIOD FOR SYSTEM_TIME ([s], [e])
+| );
+|
+| CREATE TABLE [fid_tmp_hist].[prices] (
+|     [id] int NOT NULL,
+|     [amount] decimal(10, 2) NOT NULL,
+|     [valid_from] datetime2(3) NOT NULL,
+|     [valid_to] datetime2(3) NOT NULL
+| );
+|
+| CREATE CLUSTERED INDEX [ix_prices] ON
+| [fid_tmp_hist].[prices] (
+|     [valid_to] ASC,
+|     [valid_from] ASC
+| ) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
+> exec
+| CREATE FUNCTION [fid_trans_fn].[outer_value]()
+| RETURNS INT
+| AS
+| BEGIN
+|     RETURN [fid_trans_fn].[inner_value]()
+| END
+< ok 0 -
+> exec
+| CREATE TABLE [fid_b].[children] (
+|     [id] int NOT NULL,
+|     [parent_id] int NOT NULL,
+|     CONSTRAINT [PK_children] PRIMARY KEY CLUSTERED ([id] ASC),
+|     CONSTRAINT [FK_children_parents] FOREIGN KEY ([parent_id]) REFERENCES [fid_a].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION
+| );
+|
+| CREATE TABLE [fid_cmt].[kids] (
+|     [id] int NOT NULL,
+|     [parent_id] int,
+|     [n] int,
+|     CONSTRAINT [FK_kids_parents] FOREIGN KEY ([parent_id]) REFERENCES [fid_cmt].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION,
+|     CONSTRAINT [CK_kids_n] CHECK ([n]>(0))
+| );
+|
+| CREATE NONCLUSTERED INDEX [IX_kids_n] ON
+| [fid_cmt].[kids] (
+|     [n] ASC
+| );
+|
+| EXEC sp_addextendedproperty 'MS_Description', N'index', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'INDEX', 'IX_kids_n';
+< ok 2 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'check', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'CONSTRAINT', 'CK_kids_n';
+< ok 2 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'fk', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'CONSTRAINT', 'FK_kids_parents';
+< ok 2 -
+> exec
+| CREATE TABLE [fid_cols].[orders] (
+|     [id] int IDENTITY(1,1) NOT NULL,
+|     [customer_id] int NOT NULL,
+|     [status] varchar(20) COLLATE Latin1_General_CS_AS NOT NULL,
+|     [note] nvarchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS,
+|     [total] money CONSTRAINT [DF_orders_total] DEFAULT ((0)) NOT NULL,
+|     CONSTRAINT [PK_orders] PRIMARY KEY NONCLUSTERED ([id] ASC),
+|     CONSTRAINT [UQ_orders_customer_status] UNIQUE CLUSTERED ([customer_id] ASC, [status] ASC),
+|     CONSTRAINT [FK_orders_customers] FOREIGN KEY ([customer_id]) REFERENCES [fid_cols].[customers] ([id]) ON DELETE CASCADE ON UPDATE NO ACTION,
+|     CONSTRAINT [CK_orders_total] CHECK ([total]>=(0))
+| );
+|
+| CREATE NONCLUSTERED INDEX [IX_orders_note] ON
+| [fid_cols].[orders] (
+|     [note] DESC,
+|     [status] ASC
+| );
+|
+| CREATE UNIQUE NONCLUSTERED INDEX [UX_orders_status_id] ON
+| [fid_cols].[orders] (
+|     [status] ASC,
+|     [id] DESC
+| );
+< ok 0 -
+> exec
+| CREATE FUNCTION [fid_sb_fn].[lookup_value]()
+| RETURNS INT
+| WITH SCHEMABINDING
+| AS
+| BEGIN
+|     RETURN (SELECT ISNULL(MAX([id]), 0) FROM [fid_sb_fn].[lookup])
+| END
+< ok 0 -
+> exec
+| CREATE TABLE [fid_state].[kids] (
+|     [id] int NOT NULL,
+|     [guid] uniqueidentifier ROWGUIDCOL CONSTRAINT [DF_kids_guid] DEFAULT (newsequentialid()) NOT NULL,
+|     [a] int,
+|     [b] int,
+|     [c] int,
+|     [d] int,
+|     CONSTRAINT [PK_kids] PRIMARY KEY CLUSTERED ([id] ASC),
+|     CONSTRAINT [CK_kids_nfr] CHECK NOT FOR REPLICATION ([id]>(0))
+| );
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_d] FOREIGN KEY ([d]) REFERENCES [fid_state].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_disabled] FOREIGN KEY ([b]) REFERENCES [fid_state].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
+| ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [FK_kids_disabled];
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_nfr] FOREIGN KEY ([c]) REFERENCES [fid_state].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION NOT FOR REPLICATION;
+| ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [FK_kids_nfr];
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_untrusted] FOREIGN KEY ([a]) REFERENCES [fid_state].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_d] CHECK ([d]>(0));
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_disabled] CHECK ([b]<(100));
+| ALTER TABLE [fid_state].[kids] NOCHECK CONSTRAINT [CK_kids_disabled];
+|
+| ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_untrusted] CHECK ([a]>=(0));
+|
+| CREATE TABLE [fid_trans_fn].[items] (
+|     [id] int NOT NULL,
+|     [v] int CONSTRAINT [DF_items_v] DEFAULT ([fid_trans_fn].[outer_value]()) NOT NULL,
+|     CONSTRAINT [PK_items] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+|
+| CREATE TABLE [fid_sb_fn].[items] (
+|     [id] int NOT NULL,
+|     [v] int CONSTRAINT [DF_items_v] DEFAULT ([fid_sb_fn].[lookup_value]()) NOT NULL,
+|     CONSTRAINT [PK_items] PRIMARY KEY CLUSTERED ([id] ASC)
+| );
+< ok 0 -
+> exec
+| ALTER TABLE [fid_tmp].[prices] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_tmp_hist].[prices], HISTORY_RETENTION_PERIOD = 6 MONTH));
+< ok 0 -
+> exec
+| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+< ok 0 -
+> exec
+| CREATE UNIQUE CLUSTERED INDEX [UX_v] ON
+| [fid_cmt].[v] (
+|     [id] ASC
+| );
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'view index', 'SCHEMA', 'fid_cmt', 'VIEW', 'v', 'INDEX', 'UX_v';
+< ok 2 -
+> exec
+| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
+| FROM [fid_iv].[orders]
+| GROUP BY [customer_id];
+< ok 0 -
+> exec
+| CREATE UNIQUE CLUSTERED INDEX [UX_customer_totals] ON
+| [fid_iv].[customer_totals] (
+|     [customer_id] ASC
+| );
+|
+| CREATE NONCLUSTERED INDEX [IX_customer_totals_count] ON
+| [fid_iv].[customer_totals] (
+|     [order_count] DESC
+| ) INCLUDE ([total]);
+< ok 0 -
+> exec
+| CREATE VIEW [fid_routines].[v_items] AS
+| SELECT [id], [name] FROM [fid_routines].[items];
+< ok 0 -
+> exec
+| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+< ok 0 -
+> exec
+| CREATE VIEW [fid_routines].[v_item_names] AS
+| SELECT [name] FROM [fid_routines].[v_items];
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+< ok 0 -
+> exec
+| DISABLE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids];
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'trigger', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'TRIGGER', 'tr_kids_off';
+< ok 2 -
+> exec
+| CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
+< ok 0 -
+> exec
+| DISABLE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v];
+< ok 0 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'view trigger', 'SCHEMA', 'fid_cmt', 'VIEW', 'v', 'TRIGGER', 'tr_v';
+< ok 2 -
+> exec
+| CREATE FUNCTION [fid_routines].[item_name] (@id INT)
+| RETURNS NVARCHAR(100)
+| AS
+| BEGIN
+|     RETURN (SELECT [name] FROM [fid_routines].[items] WHERE [id] = @id)
+| END
+< ok 0 -
+> exec
+| CREATE PROCEDURE [fid_routines].[get_items]
+| AS
+| BEGIN
+|     SELECT [id], [name] FROM [fid_routines].[items];
+| END
+< ok 0 -
+> begin
+< ok
+> query
+|
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+< result
+< column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: null
+< row
+: string
+| fid_a
+: null
+< row
+: string
+| fid_b
+: null
+< row
+: string
+| fid_cmt
+: string
+| schema's note
+< row
+: string
+| fid_cols
+: null
+< row
+: string
+| fid_iv
+: null
+< row
+: string
+| fid_routines
+: null
+< row
+: string
+| fid_sb_fn
+: null
+< row
+: string
+| fid_state
+: null
+< row
+: string
+| fid_tmp
+: null
+< row
+: string
+| fid_tmp_hist
+: null
+< row
+: string
+| fid_trans_fn
+: null
+> query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+> query
+|
+| 	SELECT
+| 		p.major_id AS object_id,
+| 		p.minor_id AS column_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.class = 1 AND p.name = 'MS_Description' AND p.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT 
+| 		so.object_id,
+| 		dc.definition,
+| 		so.name AS default_name
+| 	FROM sys.objects so
+| 	INNER JOIN sys.default_constraints dc ON dc.object_id = so.object_id
+| 	WHERE so.type = 'D'
+< result
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "default_name" "NVARCHAR"
+< row
+: int64 11147085
+: string
+| (CONVERT([datetime2](3),'9999-12-31 23:59:59.999'))
+: string
+| DF_prices_to
+< row
+: int64 235147883
+: string
+| ((0))
+: string
+| DF_orders_total
+< row
+: int64 331148225
+: string
+| (newsequentialid())
+: string
+| DF_kids_guid
+< row
+: int64 507148852
+: string
+| ([fid_trans_fn].[outer_value]())
+: string
+| DF_items_v
+< row
+: int64 555149023
+: string
+| ([fid_sb_fn].[lookup_value]())
+: string
+| DF_items_v
+< row
+: int64 1902629821
+: string
+| (sysutcdatetime())
+: string
+| DF_customers_created_at
+< row
+: int64 1918629878
+: string
+| ((0))
+: string
+| DF_customers_balance
+< row
+: int64 2142630676
+: string
+| (sysutcdatetime())
+: string
+| DF_prices_from
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		OBJECT_NAME(c.object_id) AS table_name,
+| 		c.object_id,
+| 		c.column_id,
+| 		c.name AS column_name,
+| 		CASE WHEN t.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(t.schema_id)) + '.' + QUOTENAME(t.name) ELSE t.name END AS type_name,
+| 		c.is_computed,
+| 		cc.definition,
+| 		cc.is_persisted,
+| 		c.max_length,
+| 		c.precision AS precision,
+| 		c.scale,
+| 		c.collation_name,
+| 		c.is_nullable,
+| 		c.is_identity,
+| 		c.default_object_id,
+| 		id.seed_value AS seed_value,
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_rowguidcol,
+| 		c.is_hidden AS is_hidden
+| 	FROM sys.columns c
+| 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
+| 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
+| 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "column_name" "NVARCHAR"
+< column "type_name" "NVARCHAR"
+< column "is_computed" "BIT"
+< column "definition" "NVARCHAR"
+< column "is_persisted" "BIT"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "collation_name" "NVARCHAR"
+< column "is_nullable" "BIT"
+< column "is_identity" "BIT"
+< column "default_object_id" "INT"
+< column "seed_value" "SQL_VARIANT"
+< column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
+< column "is_hidden" "BIT"
+< row
+: string
+| fid_a
+: string
+| parents
+: int64 1790629422
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_b
+: string
+| children
+: int64 91147370
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_b
+: string
+| children
+: int64 91147370
+: int64 2
+: string
+| parent_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 139147541
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 139147541
+: int64 2
+: string
+| parent_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 139147541
+: int64 3
+: string
+| n
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 571149080
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 571149080
+: int64 2
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| parents
+: int64 1822629536
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| parents
+: int64 1822629536
+: int64 2
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: int64 1
+: int64 1
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 2
+: string
+| customer_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 3
+: string
+| status
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| Latin1_General_CS_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 4
+: string
+| note
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 100
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 5
+: string
+| total
+: string
+| money
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 4
+: null
+: bool false
+: bool false
+: int64 235147883
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 1870629707
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 1870629707
+: int64 2
+: string
+| name
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 1870629707
+: int64 3
+: string
+| email
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 510
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 1870629707
+: int64 4
+: string
+| created_at
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 1902629821
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| customers
+: int64 1870629707
+: int64 5
+: string
+| balance
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 12
+: int64 2
+: null
+: bool false
+: bool false
+: int64 1918629878
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 587149137
+: int64 1
+: string
+| customer_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 587149137
+: int64 2
+: string
+| order_count
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 587149137
+: int64 3
+: string
+| total
+: string
+| money
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 4
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| orders
+: int64 1934629935
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| orders
+: int64 1934629935
+: int64 2
+: string
+| customer_id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| orders
+: int64 1934629935
+: int64 3
+: string
+| total
+: string
+| money
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 4
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| v_items
+: int64 603149194
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| v_items
+: int64 603149194
+: int64 2
+: string
+| name
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| v_item_names
+: int64 635149308
+: int64 1
+: string
+| name
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| items
+: int64 1966630049
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_routines
+: string
+| items
+: int64 1966630049
+: int64 2
+: string
+| name
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: int64 523148909
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: int64 523148909
+: int64 2
+: string
+| v
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 555149023
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_sb_fn
+: string
+| lookup
+: int64 1998630163
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 299148111
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 299148111
+: int64 2
+: string
+| guid
+: string
+| uniqueidentifier
+: bool false
+: null
+: null
+: int64 16
+: int64 0
+: int64 0
+: null
+: bool false
+: bool false
+: int64 331148225
+: null
+: null
+: bool false
+: bool true
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 299148111
+: int64 3
+: string
+| a
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 299148111
+: int64 4
+: string
+| b
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 299148111
+: int64 5
+: string
+| c
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 299148111
+: int64 6
+: string
+| d
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_state
+: string
+| parents
+: int64 2030630277
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 27147142
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 27147142
+: int64 2
+: string
+| s
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 8
+: int64 27
+: int64 7
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| slots
+: int64 27147142
+: int64 3
+: string
+| e
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 8
+: int64 27
+: int64 7
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| prices_all
+: int64 619149251
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices_all
+: int64 619149251
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| archive
+: int64 2062630391
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| archive
+: int64 2062630391
+: int64 2
+: string
+| note
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| events
+: int64 2078630448
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| events
+: int64 2078630448
+: int64 2
+: string
+| note
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| events
+: int64 2078630448
+: int64 3
+: string
+| code
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool true
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| facts
+: int64 2094630505
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| facts
+: int64 2094630505
+: int64 2
+: string
+| v
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 2110630562
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 2110630562
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 2110630562
+: int64 3
+: string
+| valid_from
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 2142630676
+: null
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 2110630562
+: int64 4
+: string
+| valid_to
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 11147085
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 59147256
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 59147256
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 59147256
+: int64 3
+: string
+| valid_from
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 59147256
+: int64 4
+: string
+| valid_to
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_trans_fn
+: string
+| items
+: int64 475148738
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_trans_fn
+: string
+| items
+: int64 475148738
+: int64 2
+: string
+| v
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 507148852
+: null
+: null
+: bool false
+: bool false
+: bool false
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 	    o.name AS table_name,
+| 	    i.name,
+| 	    c.name AS column_name,
+| 	    ic.is_descending_key,
+| 	    i.is_primary_key,
+| 	    i.is_unique_constraint,
+| 	    i.type_desc,
+| 	    CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM
+| 	    sys.indexes i
+| 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+| 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V') AND s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "is_descending_key" "BIT"
+< column "is_primary_key" "BIT"
+< column "is_unique_constraint" "BIT"
+< column "type_desc" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_a
+: string
+| parents
+: string
+| PK_parents
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_b
+: string
+| children
+: string
+| PK_children
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| PK_parents
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: string
+| pk
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| UQ_parents_code
+: string
+| code
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: string
+| unique
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| PK_customers
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| PK_orders
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| NONCLUSTERED
+: null
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| UQ_orders_customer_status
+: string
+| customer_id
+: bool false
+: bool false
+: bool true
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| UQ_orders_customer_status
+: string
+| status
+: bool false
+: bool false
+: bool true
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_iv
+: string
+| orders
+: string
+| PK_orders
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_routines
+: string
+| items
+: string
+| PK_items
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: string
+| PK_items
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_sb_fn
+: string
+| lookup
+: string
+| PK_lookup
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_state
+: string
+| kids
+: string
+| PK_kids
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_state
+: string
+| parents
+: string
+| PK_parents
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_tmp
+: string
+| prices
+: string
+| PK_prices
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_tmp
+: string
+| slots
+: string
+| PK_slots
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_trans_fn
+: string
+| items
+: string
+| PK_items
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 139147541
+: int64 2
+: string
+| index
+< row
+: int64 571149080
+: int64 1
+: string
+| view index
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		i.object_id,
+| 		i.index_id,
+| 		i.name,
+| 		i.type_desc,
+| 		i.is_unique,
+| 		i.filter_definition,
+| 		xi.secondary_type_desc,
+| 		pi.name AS using_index_name,
+| 		col.name AS column_name,
+| 		ic.key_ordinal,
+| 		ic.is_included_column,
+| 		ic.is_descending_key
+| 	FROM sys.indexes i
+| 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
+| 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
+| 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
+| 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
+| 		AND s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'S', 'V')
+| 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_unique" "BIT"
+< column "filter_definition" "NVARCHAR"
+< column "secondary_type_desc" "NVARCHAR"
+< column "using_index_name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "is_included_column" "BIT"
+< column "is_descending_key" "BIT"
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 139147541
+: int64 2
+: string
+| IX_kids_n
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| n
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 571149080
+: int64 1
+: string
+| UX_v
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 3
+: string
+| IX_orders_note
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| note
+: int64 1
+: bool false
+: bool true
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 3
+: string
+| IX_orders_note
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| status
+: int64 2
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 4
+: string
+| UX_orders_status_id
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| status
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 187147712
+: int64 4
+: string
+| UX_orders_status_id
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 2
+: bool false
+: bool true
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 587149137
+: int64 1
+: string
+| UX_customer_totals
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| customer_id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 587149137
+: int64 2
+: string
+| IX_customer_totals_count
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| total
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 587149137
+: int64 2
+: string
+| IX_customer_totals_count
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| order_count
+: int64 1
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| facts
+: int64 2094630505
+: int64 1
+: string
+| CCI_facts
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| facts
+: int64 2094630505
+: int64 1
+: string
+| CCI_facts
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: null
+: null
+: null
+: string
+| v
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 2110630562
+: int64 2
+: string
+| IX_prices_amount
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| amount
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 59147256
+: int64 1
+: string
+| ix_prices
+: string
+| CLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| valid_to
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 59147256
+: int64 1
+: string
+| ix_prices
+: string
+| CLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| valid_from
+: int64 2
+: bool false
+: bool false
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+| 		AND ep.major_id IN (SELECT object_id FROM sys.spatial_indexes)
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		object_id,
+| 		index_id,
+| 		COALESCE(bounding_box_xmin, 0),
+| 		COALESCE(bounding_box_ymin, 0),
+| 		COALESCE(bounding_box_xmax, 0),
+| 		COALESCE(bounding_box_ymax, 0),
+| 		COALESCE(level_1_grid_desc, ''),
+| 		COALESCE(level_2_grid_desc, ''),
+| 		COALESCE(level_3_grid_desc, ''),
+| 		COALESCE(level_4_grid_desc, ''),
+| 		COALESCE(cells_per_object, 0)
+| 	FROM sys.spatial_index_tessellations
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		si.object_id,
+| 		si.index_id,
+| 		i.name AS index_name,
+| 		ic.key_ordinal,
+| 		col.name AS column_name,
+| 		si.spatial_index_type,
+| 		si.spatial_index_type_desc,
+| 		si.tessellation_scheme,
+| 		col.system_type_id,
+| 		i.filter_definition,
+| 		i.fill_factor,
+| 		CASE WHEN i.is_padded = 1 THEN 1 ELSE 0 END AS is_padded,
+| 		CASE WHEN i.allow_row_locks = 1 THEN 1 ELSE 0 END AS allow_row_locks,
+| 		CASE WHEN i.allow_page_locks = 1 THEN 1 ELSE 0 END AS allow_page_locks
+| 	FROM sys.spatial_indexes si
+| 	INNER JOIN sys.indexes i ON si.object_id = i.object_id AND si.index_id = i.index_id
+| 	INNER JOIN sys.objects o ON i.object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON o.schema_id = s.schema_id
+| 	INNER JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+| 	INNER JOIN sys.columns col ON ic.object_id = col.object_id AND ic.column_id = col.column_id
+| 	WHERE s.name IN (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'S', 'V')
+| 	ORDER BY s.name, o.name, i.name, ic.key_ordinal
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "index_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "column_name" "NVARCHAR"
+< column "spatial_index_type" "INT"
+< column "spatial_index_type_desc" "NVARCHAR"
+< column "tessellation_scheme" "NVARCHAR"
+< column "system_type_id" "TINYINT"
+< column "filter_definition" "NVARCHAR"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "INT"
+< column "allow_row_locks" "INT"
+< column "allow_page_locks" "INT"
+> query
+|
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| fid_a
+: string
+| parents
+: string
+| PK_parents
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_b
+: string
+| children
+: string
+| PK_children
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| kids
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| kids
+: string
+| IX_kids_n
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| PK_parents
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| parents
+: string
+| UQ_parents_code
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cmt
+: string
+| v
+: string
+| UX_v
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| PK_customers
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| UQ_orders_customer_status
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| PK_orders
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| IX_orders_note
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_cols
+: string
+| orders
+: string
+| UX_orders_status_id
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: string
+| UX_customer_totals
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: string
+| IX_customer_totals_count
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_iv
+: string
+| orders
+: string
+| PK_orders
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_routines
+: string
+| items
+: string
+| PK_items
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_sb_fn
+: string
+| items
+: string
+| PK_items
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_sb_fn
+: string
+| lookup
+: string
+| PK_lookup
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_state
+: string
+| kids
+: string
+| PK_kids
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_state
+: string
+| parents
+: string
+| PK_parents
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_tmp
+: string
+| archive
+: string
+|
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_tmp
+: string
+| events
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_tmp
+: string
+| facts
+: string
+| CCI_facts
+: string
+| COLUMNSTORE_ARCHIVE
+: string
+| COLUMNSTORE_ARCHIVE
+< row
+: string
+| fid_tmp
+: string
+| prices
+: string
+| PK_prices
+: string
+| ROW
+: string
+| ROW
+< row
+: string
+| fid_tmp
+: string
+| prices
+: string
+| IX_prices_amount
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_tmp
+: string
+| slots
+: string
+| PK_slots
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_tmp_hist
+: string
+| prices
+: string
+| ix_prices
+: string
+| PAGE
+: string
+| PAGE
+< row
+: string
+| fid_trans_fn
+: string
+| items
+: string
+| PK_items
+: string
+| NONE
+: string
+| NONE
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 155147598
+: string
+| fk
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		fk.object_id,
+| 		fk.name,
+| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
+| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
+| 		fk.delete_referential_action,
+| 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
+| 		pc.name AS parent_column,
+| 		rc.name AS referenced_column
+| 	FROM sys.foreign_keys fk
+| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "referenced_schema" "NVARCHAR"
+< column "referenced_table" "NVARCHAR"
+< column "delete_referential_action" "TINYINT"
+< column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "parent_column" "NVARCHAR"
+< column "referenced_column" "NVARCHAR"
+< row
+: string
+| fid_b
+: string
+| children
+: int64 123147484
+: string
+| FK_children_parents
+: string
+| fid_a
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cmt
+: string
+| kids
+: int64 155147598
+: string
+| FK_kids_parents
+: string
+| fid_cmt
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| parent_id
+: string
+| id
+< row
+: string
+| fid_cols
+: string
+| orders
+: int64 251147940
+: string
+| FK_orders_customers
+: string
+| fid_cols
+: string
+| customers
+: int64 1
+: int64 0
+: bool false
+: bool false
+: bool false
+: string
+| customer_id
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 363148339
+: string
+| FK_kids_d
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| d
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 379148396
+: string
+| FK_kids_disabled
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool false
+: string
+| b
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 395148453
+: string
+| FK_kids_nfr
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool true
+: bool true
+: bool true
+: string
+| c
+: string
+| id
+< row
+: string
+| fid_state
+: string
+| kids
+: int64 411148510
+: string
+| FK_kids_untrusted
+: string
+| fid_state
+: string
+| parents
+: int64 0
+: int64 0
+: bool false
+: bool true
+: bool false
+: string
+| a
+: string
+| id
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 171147655
+: string
+| check
+> query
+|
+| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 	FROM sys.objects o
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	WHERE s.name in (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn') AND o.type IN ('U')
+| 	
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 27147142
+: string
+| fid_tmp
+: string
+| slots
+< row
+: int64 59147256
+: string
+| fid_tmp_hist
+: string
+| prices
+< row
+: int64 91147370
+: string
+| fid_b
+: string
+| children
+< row
+: int64 139147541
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 187147712
+: string
+| fid_cols
+: string
+| orders
+< row
+: int64 299148111
+: string
+| fid_state
+: string
+| kids
+< row
+: int64 475148738
+: string
+| fid_trans_fn
+: string
+| items
+< row
+: int64 523148909
+: string
+| fid_sb_fn
+: string
+| items
+< row
+: int64 1790629422
+: string
+| fid_a
+: string
+| parents
+< row
+: int64 1822629536
+: string
+| fid_cmt
+: string
+| parents
+< row
+: int64 1870629707
+: string
+| fid_cols
+: string
+| customers
+< row
+: int64 1934629935
+: string
+| fid_iv
+: string
+| orders
+< row
+: int64 1966630049
+: string
+| fid_routines
+: string
+| items
+< row
+: int64 1998630163
+: string
+| fid_sb_fn
+: string
+| lookup
+< row
+: int64 2030630277
+: string
+| fid_state
+: string
+| parents
+< row
+: int64 2062630391
+: string
+| fid_tmp
+: string
+| archive
+< row
+: int64 2078630448
+: string
+| fid_tmp
+: string
+| events
+< row
+: int64 2094630505
+: string
+| fid_tmp
+: string
+| facts
+< row
+: int64 2110630562
+: string
+| fid_tmp
+: string
+| prices
+> query
+|
+| 	SELECT
+| 		ch.parent_object_id,
+| 		ch.name,
+| 		ch.object_id,
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
+| 	FROM sys.check_constraints ch
+| 	ORDER BY ch.parent_object_id, ch.name
+< result
+< column "parent_object_id" "INT"
+< column "name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< row
+: int64 139147541
+: string
+| CK_kids_n
+: int64 171147655
+: string
+| ([n]>(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 187147712
+: string
+| CK_orders_total
+: int64 267147997
+: string
+| ([total]>=(0))
+: bool false
+: bool false
+: bool false
+< row
+: int64 299148111
+: string
+| CK_kids_d
+: int64 427148567
+: string
+| ([d]>(0))
+: bool false
+: bool true
+: bool false
+< row
+: int64 299148111
+: string
+| CK_kids_disabled
+: int64 443148624
+: string
+| ([b]<(100))
+: bool true
+: bool true
+: bool false
+< row
+: int64 299148111
+: string
+| CK_kids_nfr
+: int64 347148282
+: string
+| ([id]>(0))
+: bool false
+: bool true
+: bool true
+< row
+: int64 299148111
+: string
+| CK_kids_untrusted
+: int64 459148681
+: string
+| ([a]>=(0))
+: bool false
+: bool true
+: bool false
+> query
+|
+| 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 		FROM sys.all_objects o
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE o.type = 'U'
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 -463397375
+: string
+| sys
+: string
+| trace_xe_action_map
+< row
+: int64 -319884821
+: string
+| sys
+: string
+| trace_xe_event_map
+< row
+: int64 27147142
+: string
+| fid_tmp
+: string
+| slots
+< row
+: int64 59147256
+: string
+| fid_tmp_hist
+: string
+| prices
+< row
+: int64 91147370
+: string
+| fid_b
+: string
+| children
+< row
+: int64 139147541
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 187147712
+: string
+| fid_cols
+: string
+| orders
+< row
+: int64 299148111
+: string
+| fid_state
+: string
+| kids
+< row
+: int64 475148738
+: string
+| fid_trans_fn
+: string
+| items
+< row
+: int64 523148909
+: string
+| fid_sb_fn
+: string
+| items
+< row
+: int64 1790629422
+: string
+| fid_a
+: string
+| parents
+< row
+: int64 1822629536
+: string
+| fid_cmt
+: string
+| parents
+< row
+: int64 1870629707
+: string
+| fid_cols
+: string
+| customers
+< row
+: int64 1934629935
+: string
+| fid_iv
+: string
+| orders
+< row
+: int64 1966630049
+: string
+| fid_routines
+: string
+| items
+< row
+: int64 1998630163
+: string
+| fid_sb_fn
+: string
+| lookup
+< row
+: int64 2030630277
+: string
+| fid_state
+: string
+| parents
+< row
+: int64 2062630391
+: string
+| fid_tmp
+: string
+| archive
+< row
+: int64 2078630448
+: string
+| fid_tmp
+: string
+| events
+< row
+: int64 2094630505
+: string
+| fid_tmp
+: string
+| facts
+< row
+: int64 2110630562
+: string
+| fid_tmp
+: string
+| prices
+> query
+|
+| 		SELECT major_id, value
+| 		FROM sys.extended_properties
+| 		WHERE name = 'MS_Description' AND minor_id = 0 AND class = 1
+< result
+< column "major_id" "INT"
+< column "value" "SQL_VARIANT"
+< row
+: int64 155147598
+: string
+| fk
+< row
+: int64 171147655
+: string
+| check
+< row
+: int64 651149365
+: string
+| trigger
+< row
+: int64 683149479
+: string
+| view trigger
+< row
+: int64 1838629593
+: string
+| pk
+< row
+: int64 1854629650
+: string
+| unique
+> query
+|
+| 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
+| 		FROM sys.dm_db_partition_stats ps
+| 		INNER JOIN sys.tables t ON t.object_id = ps.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_a',N'fid_b',N'fid_cmt',N'fid_cols',N'fid_iv',N'fid_routines',N'fid_sb_fn',N'fid_state',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn')
+| 		GROUP BY ps.object_id
+< result
+< column "object_id" "INT"
+< column "total_rows" "BIGINT"
+< row
+: int64 27147142
+: int64 0
+< row
+: int64 59147256
+: int64 0
+< row
+: int64 91147370
+: int64 0
+< row
+: int64 139147541
+: int64 0
+< row
+: int64 187147712
+: int64 0
+< row
+: int64 299148111
+: int64 0
+< row
+: int64 475148738
+: int64 0
+< row
+: int64 523148909
+: int64 0
+< row
+: int64 1790629422
+: int64 0
+< row
+: int64 1822629536
+: int64 0
+< row
+: int64 1870629707
+: int64 0
+< row
+: int64 1934629935
+: int64 0
+< row
+: int64 1966630049
+: int64 0
+< row
+: int64 1998630163
+: int64 0
+< row
+: int64 2030630277
+: int64 0
+< row
+: int64 2062630391
+: int64 0
+< row
+: int64 2078630448
+: int64 0
+< row
+: int64 2094630505
+: int64 0
+< row
+: int64 2110630562
+: int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
+< row
+: int64 27147142
+: string
+| s
+: string
+| e
+: int64 0
+: null
+: null
+: null
+: null
+< row
+: int64 2110630562
+: string
+| valid_from
+: string
+| valid_to
+: int64 2
+: string
+| fid_tmp_hist
+: string
+| prices
+: int64 6
+: string
+| MONTH
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			SCHEMA_NAME(t.schema_id),
+| 			t.name
+| 		FROM sys.tables t
+| 		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: int64 1790629422
+: string
+| fid_a
+: string
+| parents
+< row
+: int64 91147370
+: string
+| fid_b
+: string
+| children
+< row
+: int64 139147541
+: string
+| fid_cmt
+: string
+| kids
+< row
+: int64 1822629536
+: string
+| fid_cmt
+: string
+| parents
+< row
+: int64 1870629707
+: string
+| fid_cols
+: string
+| customers
+< row
+: int64 187147712
+: string
+| fid_cols
+: string
+| orders
+< row
+: int64 1934629935
+: string
+| fid_iv
+: string
+| orders
+< row
+: int64 1966630049
+: string
+| fid_routines
+: string
+| items
+< row
+: int64 523148909
+: string
+| fid_sb_fn
+: string
+| items
+< row
+: int64 1998630163
+: string
+| fid_sb_fn
+: string
+| lookup
+< row
+: int64 299148111
+: string
+| fid_state
+: string
+| kids
+< row
+: int64 2030630277
+: string
+| fid_state
+: string
+| parents
+< row
+: int64 2062630391
+: string
+| fid_tmp
+: string
+| archive
+< row
+: int64 2078630448
+: string
+| fid_tmp
+: string
+| events
+< row
+: int64 2094630505
+: string
+| fid_tmp
+: string
+| facts
+< row
+: int64 2110630562
+: string
+| fid_tmp
+: string
+| prices
+< row
+: int64 27147142
+: string
+| fid_tmp
+: string
+| slots
+< row
+: int64 59147256
+: string
+| fid_tmp_hist
+: string
+| prices
+< row
+: int64 475148738
+: string
+| fid_trans_fn
+: string
+| items
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.views)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(v.schema_id) AS schema_name,
+| 			v.name AS view_name,
+| 			v.object_id,
+| 			m.definition
+| 		FROM sys.views v
+| 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
+| 		ORDER BY schema_name, view_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "view_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< row
+: string
+| fid_cmt
+: string
+| v
+: int64 571149080
+: string
+| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+< row
+: string
+| fid_iv
+: string
+| customer_totals
+: int64 587149137
+: string
+| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
+| FROM [fid_iv].[orders]
+| GROUP BY [customer_id];
+< row
+: string
+| fid_routines
+: string
+| v_item_names
+: int64 635149308
+: string
+| CREATE VIEW [fid_routines].[v_item_names] AS
+| SELECT [name] FROM [fid_routines].[v_items];
+< row
+: string
+| fid_routines
+: string
+| v_items
+: int64 603149194
+: string
+| CREATE VIEW [fid_routines].[v_items] AS
+| SELECT [id], [name] FROM [fid_routines].[items];
+< row
+: string
+| fid_tmp
+: string
+| prices_all
+: int64 619149251
+: string
+| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		seq.name,
+| 		tp.name,
+| 		seq.precision,
+| 		seq.scale,
+| 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
+| 		CAST(seq.increment AS NVARCHAR(MAX)) AS increment,
+| 		CAST(seq.minimum_value AS NVARCHAR(MAX)) AS minimum_value,
+| 		CAST(seq.maximum_value AS NVARCHAR(MAX)) AS maximum_value,
+| 		seq.is_cycling,
+| 		CASE WHEN seq.is_cached = 0 THEN N'NO CACHE' ELSE CAST(seq.cache_size AS NVARCHAR(MAX)) END AS cache_size,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM
+| 		sys.sequences seq
+| 	INNER JOIN
+| 		sys.schemas s ON s.schema_id = seq.schema_id
+| 	INNER JOIN
+| 		sys.types tp ON tp.user_type_id = seq.user_type_id
+| 	LEFT JOIN sys.extended_properties ep ON ep.major_id = seq.object_id 
+| 		AND ep.minor_id = 0 
+| 		AND ep.class = 1 
+| 		AND ep.name = 'MS_Description'
+| 	ORDER BY s.name, seq.name;
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "start_value" "NVARCHAR"
+< column "increment" "NVARCHAR"
+< column "minimum_value" "NVARCHAR"
+< column "maximum_value" "NVARCHAR"
+< column "is_cycling" "BIT"
+< column "cache_size" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_routines
+: string
+| item_seq
+: string
+| bigint
+: int64 19
+: int64 0
+: string
+| -9223372036854775808
+: string
+| 1
+: string
+| -9223372036854775808
+: string
+| 9223372036854775807
+: bool false
+: null
+: null
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS func_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id 
+| 			AND ep.minor_id = 0 
+| 			AND ep.class = 1 
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('FN', 'IF', 'TF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, func_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "func_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_routines
+: string
+| item_name
+: string
+| CREATE FUNCTION [fid_routines].[item_name] (@id INT)
+| RETURNS NVARCHAR(100)
+| AS
+| BEGIN
+|     RETURN (SELECT [name] FROM [fid_routines].[items] WHERE [id] = @id)
+| END
+: null
+< row
+: string
+| fid_sb_fn
+: string
+| lookup_value
+: string
+| CREATE FUNCTION [fid_sb_fn].[lookup_value]()
+| RETURNS INT
+| WITH SCHEMABINDING
+| AS
+| BEGIN
+|     RETURN (SELECT ISNULL(MAX([id]), 0) FROM [fid_sb_fn].[lookup])
+| END
+: null
+< row
+: string
+| fid_trans_fn
+: string
+| inner_value
+: string
+| CREATE FUNCTION [fid_trans_fn].[inner_value]()
+| RETURNS INT
+| AS
+| BEGIN
+|     RETURN 1
+| END
+: null
+< row
+: string
+| fid_trans_fn
+: string
+| outer_value
+: string
+| CREATE FUNCTION [fid_trans_fn].[outer_value]()
+| RETURNS INT
+| AS
+| BEGIN
+|     RETURN [fid_trans_fn].[inner_value]()
+| END
+: null
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS procedure_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id
+| 			AND ep.minor_id = 0
+| 			AND ep.class = 1
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('P', 'RF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, procedure_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "procedure_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_routines
+: string
+| get_items
+: string
+| CREATE PROCEDURE [fid_routines].[get_items]
+| AS
+| BEGIN
+|     SELECT [id], [name] FROM [fid_routines].[items];
+| END
+: null
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+< row
+: int64 651149365
+: string
+| trigger
+< row
+: int64 683149479
+: string
+| view trigger
+> query
+|
+| SELECT
+|     st.object_id,
+|     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+| CASE
+|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
+|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
+|         ELSE 'UNKNOWN'
+| END AS timing,
+| ssm.definition AS body,
+| so.name AS parentName,
+| ss.name AS schemaName,
+| so.type AS objectType,
+| st.is_disabled
+| FROM sys.triggers AS st
+| JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
+| JOIN sys.objects AS so ON st.parent_id = so.object_id
+| JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| ORDER BY st.name;
+|
+< result
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
+< column "body" "NVARCHAR"
+< column "parentName" "NVARCHAR"
+< column "schemaName" "NVARCHAR"
+< column "objectType" "CHAR"
+< column "is_disabled" "BIT"
+< row
+: int64 651149365
+: string
+| tr_kids_off
+: string
+| UPDATE
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+: string
+| kids
+: string
+| fid_cmt
+: string
+| U 
+: bool true
+< row
+: int64 667149422
+: string
+| tr_kids_on
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+: string
+| kids
+: string
+| fid_cmt
+: string
+| U 
+: bool false
+< row
+: int64 683149479
+: string
+| tr_v
+: string
+| INSERT
+: string
+| INSTEAD OF
+: string
+| CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
+: string
+| v
+: string
+| fid_cmt
+: string
+| V 
+: bool true
 > query
 |
 | 		SELECT
