@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/ast"
 	mssqlparser "github.com/bytebase/omni/mssql/parser"
@@ -88,7 +90,16 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	hasViewsToCreate := hasCreateViews(diff) || len(rebuiltViews) > 0
 	hasFunctionsToCreate := hasCreateFunctions(diff) || len(rebuiltFunctions) > 0
 
+	if table := blockingImpliedHistory(from, to, diff); table != "" {
+		text := fmt.Sprintf("-- UNSUPPORTED: the columns of %s change, but the target does not state its history table, whose columns must change with them; state the history table in the target.\n", table)
+		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
+	}
+	if consumer := blockingTemporalConsumer(from, to, diff); consumer != "" {
+		text := fmt.Sprintf("-- UNSUPPORTED: schema-bound %s reads a table FOR SYSTEM_TIME whose versioning the migration turns off; drop it first and recreate it after, manually.\n", consumer)
+		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
+	}
 	var buf strings.Builder
+	versioningOn := writeSystemVersioningOff(&buf, from, to, diff)
 	inbound := inboundForeignKeys(from, diff)
 	for _, ref := range inbound {
 		fmt.Fprintf(&buf, "ALTER TABLE %s.%s DROP CONSTRAINT %s;\nGO\n", quote(ref.schema), quote(ref.table), quote(ref.fk.Name))
@@ -374,6 +385,10 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	for id := range deferredFuncCreates {
 		delete(tableFunctions, id)
 	}
+	if function := temporalTableFunction(from, to, diff, allFunctionCreates, tableFunctions); function != "" {
+		text := fmt.Sprintf("-- UNSUPPORTED: function %s reads a table FOR SYSTEM_TIME while the migration has its versioning off, and a table needs the function first; apply this change manually.\n", function)
+		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
+	}
 	var deferredTableChecks []functionCheckRef
 	deferredTableCheckKeys := make(map[string]bool)
 	var deferredTableDefaults []functionDefaultRef
@@ -477,7 +492,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	}
 
 	if len(tableFunctions) > 0 && createdFunctionsDependOnCreatedTables(diff, allFunctionCreates, tableFunctions) {
-		createTablesAndFunctionsInOrder(diff, allFunctionCreates, tableFunctions, deferredTableDefaultCols, deferredTableCheckKeys, &buf)
+		createTablesAndFunctionsInOrder(diff, allFunctionCreates, tableFunctions, deferredTableDefaultCols, deferredTableCheckKeys, versioningOn, &buf)
 	} else {
 		for _, funcDiff := range orderedFunctionDiffs(allFunctionCreates) {
 			if tableFunctions[objectID(funcDiff.SchemaName, funcDiff.FunctionName)] {
@@ -617,6 +632,17 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	}
 	if hasCommentChanges {
 		buf.WriteString("GO\n")
+	}
+	// Versioning is back on before a view or function that reads the table
+	// FOR SYSTEM_TIME is created.
+	for _, versioning := range versioningOn {
+		if versioning.done {
+			continue
+		}
+		if buf.Len() > 0 && !strings.HasSuffix(strings.TrimRight(buf.String(), "\n"), "GO") {
+			buf.WriteString("GO\n")
+		}
+		fmt.Fprintf(&buf, "%s;\nGO\n", versioning.statement)
 	}
 	if (hasCreateOrAlterTables(diff) || hasTableDrops) && (hasViewsToCreate || hasFunctionsToCreate || hasCreateProcedures(diff)) {
 		buf.WriteString("\nGO\n")
@@ -918,8 +944,8 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 	fmt.Fprintf(&buf, "CREATE TABLE %s.%s (\n", quote(schemaName), quote(tableName))
 	for i, column := range table.Columns {
 		buf.WriteString("  ")
-		buf.WriteString(generateColumnDefinitionFiltered(column, !deferredDefaultCols[checkKey(schemaName, tableName, column.Name)]))
-		if i < len(table.Columns)-1 || hasConstraintsInTable(table) || len(activeChecks) > 0 {
+		buf.WriteString(generateColumnDefinitionFiltered(table.SystemTime, column, !deferredDefaultCols[checkKey(schemaName, tableName, column.Name)]))
+		if i < len(table.Columns)-1 || hasConstraintsInTable(table) || len(activeChecks) > 0 || table.SystemTime != nil {
 			buf.WriteString(",")
 		}
 		buf.WriteString("\n")
@@ -954,23 +980,26 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 			fmt.Fprintf(&buf, "%s", quote(expr))
 			appendMigrationDirection(&buf, idx.Descending, j)
 		}
-		buf.WriteString(")")
+		fmt.Fprintf(&buf, ")%s", compressionClause(idx.DataCompression))
 		constraintAdded = true
 	}
 
-	if constraintAdded && len(activeChecks) > 0 {
+	if constraintAdded && (len(activeChecks) > 0 || table.SystemTime != nil) {
 		buf.WriteString(",\n")
 	} else if constraintAdded {
 		buf.WriteString("\n")
 	}
 	for i, check := range activeChecks {
 		fmt.Fprintf(&buf, "  CONSTRAINT %s CHECK %s", quote(check.Name), checkExpression(check.Expression))
-		if i < len(activeChecks)-1 {
+		if i < len(activeChecks)-1 || table.SystemTime != nil {
 			buf.WriteString(",")
 		}
 		buf.WriteString("\n")
 	}
-	buf.WriteString(");")
+	if period := table.SystemTime; period != nil {
+		fmt.Fprintf(&buf, "  PERIOD FOR SYSTEM_TIME (%s, %s)\n", quote(period.StartColumn), quote(period.EndColumn))
+	}
+	fmt.Fprintf(&buf, ")%s;", compressionClause(table.DataCompression))
 
 	for _, idx := range orderedIndexes(table.Indexes) {
 		if idx.IsConstraint {
@@ -1047,10 +1076,42 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			rebuiltChecks = append(rebuiltChecks, check.Name)
 		}
 	}
+	// SQL Server refuses a SPARSE column on compressed storage, so storage is
+	// decompressed before the columns change and compressed after.
+	rebuildStorage := func(decompress bool) {
+		for _, indexDiff := range tableDiff.Indexes {
+			if indexDiff.Action == DiffAlter && (indexDiff.NewIndex.DataCompression == "") == decompress && !containsString(rebuiltIndexes, indexDiff.NewIndex.Name) {
+				fmt.Fprintf(&buf, "ALTER INDEX %s ON %s.%s REBUILD WITH (DATA_COMPRESSION = %s);\n", quote(indexDiff.NewIndex.Name), quote(tableDiff.SchemaName), quote(tableDiff.TableName), compressionOrDefault(indexDiff.NewIndex))
+			}
+		}
+		compression := tableDiff.NewTable.DataCompression
+		if baseCompression(tableDiff.OldTable) != compression && clusteredIndex(tableDiff.NewTable) == nil && (compression == "") == decompress {
+			if compression == "" {
+				compression = "NONE"
+			}
+			fmt.Fprintf(&buf, "ALTER TABLE %s.%s REBUILD WITH (DATA_COMPRESSION = %s);\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), compression)
+		}
+		// A clustered index dropped here leaves a heap with its compression
+		// until the target's clustered index is created after the columns.
+		if old := clusteredIndex(tableDiff.OldTable); decompress && old != nil && old.DataCompression != "" && clusteredIndex(tableDiff.NewTable) != nil &&
+			(indexDropScheduled(tableDiff, old.Name) || containsString(rebuiltIndexes, old.Name)) && gainsSparse(tableDiff) {
+			fmt.Fprintf(&buf, "ALTER TABLE %s.%s REBUILD WITH (DATA_COMPRESSION = NONE);\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName))
+		}
+	}
+	before := buf.Len()
+	rebuildStorage(true)
+	if buf.Len() > before {
+		// The new columns are checked against the storage when the batch compiles.
+		buf.WriteString("GO\n")
+	}
+	// The period's columns are added as plain columns: ADD PERIOD makes them
+	// generated, though not HIDDEN.
+	newPeriod := tableDiff.NewTable.GetSystemTime()
+	addPeriod := periodRebuilt(tableDiff)
 	for _, colDiff := range tableDiff.Columns {
 		if colDiff.Action == DiffCreate || (colDiff.Action == DiffAlter && columnRequiresRebuild(colDiff)) {
 			includeDefault := !deferredDefaultCols[checkKey(tableDiff.SchemaName, tableDiff.TableName, colDiff.NewColumn.Name)]
-			fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD %s;\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), generateColumnDefinitionFiltered(colDiff.NewColumn, includeDefault))
+			fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD %s;\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), generateColumnDefinitionFiltered(nil, colDiff.NewColumn, includeDefault))
 		}
 	}
 	for _, colDiff := range tableDiff.Columns {
@@ -1058,6 +1119,19 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			buf.WriteString(generateAlterColumn(tableDiff.SchemaName, tableDiff.TableName, colDiff, droppedDefaults, deferredDefaultCols))
 		}
 	}
+	if addPeriod {
+		fmt.Fprintf(&buf, "GO\nALTER TABLE %s.%s ADD PERIOD FOR SYSTEM_TIME (%s, %s);\nGO\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(newPeriod.StartColumn), quote(newPeriod.EndColumn))
+	}
+	for _, column := range tableDiff.NewTable.GetColumns() {
+		if !isPeriodColumn(tableDiff.NewTable, column.Name) {
+			continue
+		}
+		old := columnByName(tableDiff.OldTable, column.Name)
+		if (addPeriod && column.IsInvisible) || (!addPeriod && old != nil && old.IsInvisible != column.IsInvisible) {
+			fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s HIDDEN;\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(column.Name), addOrDrop(column.IsInvisible))
+		}
+	}
+	rebuildStorage(false)
 	for _, name := range rebuiltChecks {
 		for _, check := range tableDiff.NewTable.CheckConstraints {
 			if check.Name == name && !checkChangeScheduled(tableDiff, name) {
@@ -1071,6 +1145,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			if index.Name != name || indexChangeScheduled(tableDiff, name) {
 				continue
 			}
+			index = statedBaseCompression(tableDiff, index)
 			if index.IsConstraint {
 				fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD CONSTRAINT %s", quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(index.Name))
 				switch {
@@ -1093,7 +1168,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 					buf.WriteString(quote(expr))
 					appendMigrationDirection(&buf, index.Descending, j)
 				}
-				buf.WriteString(");\n")
+				fmt.Fprintf(&buf, ")%s;\n", compressionClause(index.DataCompression))
 			} else {
 				buf.WriteString(generateCreateIndex(tableDiff.SchemaName, tableDiff.TableName, index))
 				buf.WriteString(";\n")
@@ -1109,6 +1184,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			secondaryXML = append(secondaryXML, indexDiff.NewIndex)
 			continue
 		}
+		indexDiff = &IndexDiffEntry{Action: DiffCreate, NewIndex: statedBaseCompression(tableDiff, indexDiff.NewIndex)}
 		if indexDiff.NewIndex.IsConstraint {
 			fmt.Fprintf(&buf, "ALTER TABLE %s.%s ADD CONSTRAINT %s", quote(tableDiff.SchemaName), quote(tableDiff.TableName), quote(indexDiff.NewIndex.Name))
 			switch {
@@ -1131,7 +1207,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 				fmt.Fprintf(&buf, "%s", quote(expr))
 				appendMigrationDirection(&buf, indexDiff.NewIndex.Descending, j)
 			}
-			buf.WriteString(");\n")
+			fmt.Fprintf(&buf, ")%s;\n", compressionClause(indexDiff.NewIndex.DataCompression))
 		} else {
 			buf.WriteString(generateCreateIndex(tableDiff.SchemaName, tableDiff.TableName, indexDiff.NewIndex))
 			buf.WriteString(";\n")
@@ -2912,7 +2988,7 @@ func exprReferencesAnyDeferredFunc(expr, ownerSchema string, creates []*Function
 	return false
 }
 
-func createTablesAndFunctionsInOrder(diff *SchemaDiff, creates []*FunctionDiffEntry, tableFunctions, deferredDefaultCols, deferredChecks map[string]bool, buf *strings.Builder) {
+func createTablesAndFunctionsInOrder(diff *SchemaDiff, creates []*FunctionDiffEntry, tableFunctions, deferredDefaultCols, deferredChecks map[string]bool, versioningOn []*pendingVersioning, buf *strings.Builder) {
 	var tablesToCreate []*TableDiffEntry
 	for _, tableDiff := range diff.Tables {
 		if tableDiff.Action == DiffCreate {
@@ -2988,14 +3064,29 @@ func createTablesAndFunctionsInOrder(diff *SchemaDiff, creates []*FunctionDiffEn
 		return
 	}
 	needGoBeforeFn := false
+	created, changed := make(map[string]bool), make(map[string]bool)
+	for _, tableDiff := range diff.Tables {
+		changed[strings.ToLower(tableDiff.SchemaName+"."+tableDiff.TableName)] = true
+	}
 	for _, node := range order {
 		if td, ok := tableMap[node]; ok {
 			buf.WriteString(generateCreateTable(td.SchemaName, td.TableName, td.NewTable, deferredDefaultCols, deferredChecks))
 			buf.WriteString("\n")
+			created[strings.ToLower(td.SchemaName+"."+td.TableName)] = true
 			needGoBeforeFn = true
 		} else if fd, ok := funcMap[node]; ok {
 			if needGoBeforeFn {
 				buf.WriteString("GO\n")
+			}
+			// A function may read a new table FOR SYSTEM_TIME.
+			if readsSystemTime(fd.NewFunction.GetDefinition()) {
+				for _, versioning := range versioningOn {
+					history := strings.ToLower(versioning.historySchema + "." + versioning.historyTable)
+					if !versioning.done && created[versioning.table] && (created[history] || !changed[history]) {
+						fmt.Fprintf(buf, "%s;\nGO\n", versioning.statement)
+						versioning.done = true
+					}
+				}
 			}
 			writeFunctionMigration(buf, fd)
 			needGoBeforeFn = false
@@ -3132,14 +3223,256 @@ func checkChangeScheduled(table *TableDiffEntry, name string) bool {
 
 func indexChangeScheduled(table *TableDiffEntry, name string) bool {
 	for _, indexDiff := range table.Indexes {
-		if indexDiffName(indexDiff) == name {
+		if indexDiff.Action != DiffAlter && indexDiffName(indexDiff) == name {
 			return true
 		}
 	}
 	return false
 }
 
-func generateColumnDefinitionFiltered(column *metadata.ColumnMetadata, includeDefault bool) string {
+// pendingVersioning is a statement that turns a table's versioning on, for
+// the migration to run once the table and its history table are in place.
+type pendingVersioning struct {
+	// table is the lower-cased schema.table key of the versioned table.
+	table, historySchema, historyTable string
+	statement                          string
+	done                               bool
+}
+
+// writeSystemVersioningOff turns system versioning off on every table the
+// migration touches, through the table itself or its history table, and drops
+// the periods it drops: SQL Server refuses most changes to a versioned table,
+// its history table, and a period's columns. It returns the statements that
+// turn versioning on again, and on for the target's newly versioned tables,
+// for the end of the migration.
+func writeSystemVersioningOff(buf *strings.Builder, from, to *Catalog, diff *SchemaDiff) []*pendingVersioning {
+	if from == nil {
+		from = New()
+	}
+	if to == nil {
+		to = New()
+	}
+	off := make(map[string]bool)
+	for _, table := range versioningOffTables(from, to, diff) {
+		off[strings.ToLower(table.schema+"."+table.table.Name)] = true
+		fmt.Fprintf(buf, "ALTER TABLE %s.%s SET (SYSTEM_VERSIONING = OFF);\n", quote(table.schema), quote(table.table.Name))
+	}
+	if len(off) > 0 {
+		buf.WriteString("GO\n")
+	}
+	for _, tableDiff := range diff.Tables {
+		if tableDiff.Action == DiffAlter && periodDropped(tableDiff) {
+			fmt.Fprintf(buf, "ALTER TABLE %s.%s DROP PERIOD FOR SYSTEM_TIME;\nGO\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName))
+		}
+	}
+
+	var on []*pendingVersioning
+	for _, schema := range to.schemas {
+		for _, table := range schema.Tables {
+			if !table.GetSystemTime().GetSystemVersioning() || table.GetSkipDump() {
+				continue
+			}
+			source := from.GetTable(schema.Name, table.Name)
+			if !off[strings.ToLower(schema.Name+"."+table.Name)] && source.GetSystemTime().GetSystemVersioning() {
+				continue
+			}
+			// A target that leaves the history table unnamed keeps the one
+			// the source has, rather than letting the server create another.
+			if sourcePeriod := source.GetSystemTime(); table.SystemTime.HistoryTable == "" && sourcePeriod.GetSystemVersioning() && sourcePeriod.HistoryTable != "" {
+				table = proto.Clone(table).(*metadata.TableMetadata)
+				table.SystemTime.HistorySchema, table.SystemTime.HistoryTable = sourcePeriod.HistorySchema, sourcePeriod.HistoryTable
+			}
+			on = append(on, &pendingVersioning{
+				table:         strings.ToLower(schema.Name + "." + table.Name),
+				historySchema: table.SystemTime.HistorySchema,
+				historyTable:  table.SystemTime.HistoryTable,
+				statement:     systemVersioningOn(schema.Name, table),
+			})
+		}
+	}
+	return on
+}
+
+// versioningOffTables returns the source's versioned tables the migration
+// touches, through the table itself, its history table, or its versioning.
+func versioningOffTables(from, to *Catalog, diff *SchemaDiff) []tableWithSchema {
+	changed := make(map[string]bool)
+	for _, tableDiff := range diff.Tables {
+		changed[strings.ToLower(tableDiff.SchemaName+"."+tableDiff.TableName)] = true
+	}
+	var tables []tableWithSchema
+	for _, schema := range from.schemas {
+		for _, table := range schema.Tables {
+			period := table.GetSystemTime()
+			if !period.GetSystemVersioning() || table.GetSkipDump() {
+				continue
+			}
+			target := to.GetTable(schema.Name, table.Name)
+			if changed[strings.ToLower(schema.Name+"."+table.Name)] || changed[strings.ToLower(period.HistorySchema+"."+period.HistoryTable)] ||
+				target == nil || !versioningEqual(period, target.GetSystemTime()) {
+				tables = append(tables, tableWithSchema{schema: schema.Name, table: table})
+			}
+		}
+	}
+	return tables
+}
+
+// blockingImpliedHistory returns a versioned table whose columns change while
+// its history table, which must match them, is left out of the target.
+func blockingImpliedHistory(from, to *Catalog, diff *SchemaDiff) string {
+	if from == nil || to == nil {
+		return ""
+	}
+	for _, tableDiff := range diff.Tables {
+		if tableDiff.Action != DiffAlter || len(tableDiff.Columns) == 0 {
+			continue
+		}
+		if _, history := impliedHistoryTable(from, to, tableDiff.SchemaName, tableDiff.NewTable); history != "" {
+			return quote(tableDiff.SchemaName) + "." + quote(tableDiff.TableName)
+		}
+	}
+	return ""
+}
+
+// temporalTableFunction returns a function created ahead of the tables that
+// reads FOR SYSTEM_TIME an existing table whose versioning is off by then.
+func temporalTableFunction(from, to *Catalog, diff *SchemaDiff, creates []*FunctionDiffEntry, tableFunctions map[string]bool) string {
+	if from == nil || to == nil {
+		return ""
+	}
+	off := versioningOffTables(from, to, diff)
+	for _, funcDiff := range creates {
+		if !tableFunctions[objectID(funcDiff.SchemaName, funcDiff.FunctionName)] || !readsSystemTime(funcDiff.NewFunction.GetDefinition()) {
+			continue
+		}
+		for _, table := range off {
+			if definitionReferencesTable(funcDiff.NewFunction.Definition, funcDiff.SchemaName, table.schema, table.table.Name) {
+				return quote(funcDiff.SchemaName) + "." + quote(funcDiff.FunctionName)
+			}
+		}
+	}
+	return ""
+}
+
+// blockingTemporalConsumer returns a schema-bound view or function that reads
+// FOR SYSTEM_TIME a table whose versioning the migration turns off, which SQL
+// Server refuses while the consumer exists.
+func blockingTemporalConsumer(from, to *Catalog, diff *SchemaDiff) string {
+	if from == nil || to == nil {
+		return ""
+	}
+	for _, table := range versioningOffTables(from, to, diff) {
+		for _, schema := range from.schemas {
+			var names, definitions []string
+			for _, view := range schema.Views {
+				names, definitions = append(names, view.Name), append(definitions, view.Definition)
+			}
+			for _, function := range schema.Functions {
+				names, definitions = append(names, function.Name), append(definitions, function.Definition)
+			}
+			for i, definition := range definitions {
+				if isSchemaBound(definition) && readsSystemTime(definition) &&
+					definitionReferencesTable(definition, schema.Name, table.schema, table.table.Name) {
+					return quote(schema.Name) + "." + quote(names[i])
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// baseCompression is the DATA_COMPRESSION of the table's clustered index, or
+// of its heap. SQL Server carries it to the heap a dropped clustered index
+// leaves, and from a heap to a clustered index created without the option.
+func baseCompression(table *metadata.TableMetadata) string {
+	if clustered := clusteredIndex(table); clustered != nil {
+		return clustered.DataCompression
+	}
+	return table.DataCompression
+}
+
+// statedBaseCompression states NONE on a clustered index the migration
+// creates on a table whose heap may still be compressed.
+func statedBaseCompression(tableDiff *TableDiffEntry, index *metadata.IndexMetadata) *metadata.IndexMetadata {
+	if index.DataCompression != "" || baseCompression(tableDiff.OldTable) == "" || clusteredIndex(tableDiff.NewTable) != index || index.Type == "CLUSTERED COLUMNSTORE" {
+		return index
+	}
+	stated := proto.Clone(index).(*metadata.IndexMetadata)
+	stated.DataCompression = "NONE"
+	return stated
+}
+
+func indexDropScheduled(tableDiff *TableDiffEntry, name string) bool {
+	for _, indexDiff := range tableDiff.Indexes {
+		if indexDiff.Action == DiffDrop && indexDiff.OldIndex.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// gainsSparse reports whether the altered table gets a SPARSE column.
+func gainsSparse(tableDiff *TableDiffEntry) bool {
+	for _, colDiff := range tableDiff.Columns {
+		if colDiff.NewColumn != nil && colDiff.NewColumn.IsSparse && (colDiff.OldColumn == nil || !colDiff.OldColumn.IsSparse) {
+			return true
+		}
+	}
+	return false
+}
+
+// periodRebuilt reports whether the migration adds the altered table's
+// SYSTEM_TIME period: it is new, names other columns, or a column it names
+// changes in a way ALTER COLUMN cannot make while the period holds it.
+func periodRebuilt(tableDiff *TableDiffEntry) bool {
+	oldPeriod, newPeriod := tableDiff.OldTable.GetSystemTime(), tableDiff.NewTable.GetSystemTime()
+	if newPeriod == nil {
+		return false
+	}
+	if !periodsEqual(oldPeriod, newPeriod) {
+		return true
+	}
+	for _, colDiff := range tableDiff.Columns {
+		if colDiff.Action != DiffAlter || !isPeriodColumn(tableDiff.NewTable, colDiff.NewColumn.Name) {
+			continue
+		}
+		if !typesEqual(colDiff.OldColumn.Type, colDiff.NewColumn.Type) || colDiff.OldColumn.Nullable != colDiff.NewColumn.Nullable || colDiff.collationChanged {
+			return true
+		}
+	}
+	return false
+}
+
+// periodDropped reports whether the migration drops the altered table's
+// SYSTEM_TIME period, which it does before changing the columns.
+func periodDropped(tableDiff *TableDiffEntry) bool {
+	if tableDiff.OldTable.GetSystemTime() == nil {
+		return false
+	}
+	return tableDiff.NewTable.GetSystemTime() == nil || periodRebuilt(tableDiff)
+}
+
+func addOrDrop(add bool) string {
+	if add {
+		return "ADD"
+	}
+	return "DROP"
+}
+
+// compressionOrDefault is the index's DATA_COMPRESSION as ALTER INDEX
+// REBUILD states it, naming the default too.
+func compressionOrDefault(index *metadata.IndexMetadata) string {
+	switch {
+	case index.DataCompression != "":
+		return index.DataCompression
+	case strings.Contains(strings.ToUpper(index.Type), "COLUMNSTORE"):
+		return "COLUMNSTORE"
+	default:
+		return "NONE"
+	}
+}
+
+func generateColumnDefinitionFiltered(period *metadata.SystemTimeMetadata, column *metadata.ColumnMetadata, includeDefault bool) string {
 	var buf strings.Builder
 	fmt.Fprintf(&buf, "%s ", quote(column.Name))
 	isComputedColumn := strings.Contains(column.Type, " AS (") || strings.HasPrefix(column.Type, "AS (")
@@ -3151,8 +3484,12 @@ func generateColumnDefinitionFiltered(column *metadata.ColumnMetadata, includeDe
 		return buf.String()
 	}
 	buf.WriteString(column.Type)
+	buf.WriteString(periodColumnClause(period, column))
 	if column.Collation != "" && !isAliasType(column.Type) {
 		fmt.Fprintf(&buf, " COLLATE %s", column.Collation)
+	}
+	if column.IsSparse {
+		buf.WriteString(" SPARSE")
 	}
 	if column.IsIdentity {
 		fmt.Fprintf(&buf, " IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
@@ -3181,16 +3518,22 @@ func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry,
 		colDiff.OldColumn.Nullable != colDiff.NewColumn.Nullable ||
 		colDiff.collationChanged
 	droppedDefaultForAlter := false
-	if alterColumn {
-		// SQL Server refuses ALTER COLUMN while a default is bound to the
-		// column, even when that default is unchanged.
+	// SQL Server refuses ALTER COLUMN while a default is bound to the column,
+	// even when that default is unchanged, and a SPARSE column any default.
+	if alterColumn || (colDiff.NewColumn.IsSparse && !colDiff.OldColumn.IsSparse) {
 		if oldDefault != "" && colDiff.OldColumn.DefaultConstraintName != "" && !droppedDefaults[schemaName+"."+colDiff.OldColumn.DefaultConstraintName] {
 			fmt.Fprintf(&buf, "ALTER TABLE %s.%s DROP CONSTRAINT %s;\n", quote(schemaName), quote(tableName), quote(colDiff.OldColumn.DefaultConstraintName))
 			droppedDefaultForAlter = true
 		}
+	}
+	if alterColumn {
 		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), colDiff.NewColumn.Type)
 		if colDiff.NewColumn.Collation != "" && !isAliasType(colDiff.NewColumn.Type) {
 			fmt.Fprintf(&buf, " COLLATE %s", colDiff.NewColumn.Collation)
+		}
+		// ALTER COLUMN drops SPARSE unless it states it again.
+		if colDiff.NewColumn.IsSparse {
+			buf.WriteString(" SPARSE")
 		}
 		if colDiff.NewColumn.Nullable {
 			buf.WriteString(" NULL")
@@ -3198,6 +3541,8 @@ func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry,
 			buf.WriteString(" NOT NULL")
 		}
 		buf.WriteString(";\n")
+	} else if colDiff.OldColumn.IsSparse != colDiff.NewColumn.IsSparse {
+		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s SPARSE;\n", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), addOrDrop(colDiff.NewColumn.IsSparse))
 	}
 	if colDiff.OldColumn.IsIdentity != colDiff.NewColumn.IsIdentity ||
 		colDiff.OldColumn.IdentitySeed != colDiff.NewColumn.IdentitySeed ||
@@ -3235,7 +3580,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 	case "XML":
 		return generateXMLIndex(schemaName, tableName, index)
 	case "CLUSTERED COLUMNSTORE":
-		fmt.Fprintf(&buf, " CLUSTERED COLUMNSTORE INDEX %s ON %s.%s", quote(index.Name), quote(schemaName), quote(tableName))
+		fmt.Fprintf(&buf, " CLUSTERED COLUMNSTORE INDEX %s ON %s.%s%s", quote(index.Name), quote(schemaName), quote(tableName), compressionClause(index.DataCompression))
 		return buf.String()
 	case "NONCLUSTERED COLUMNSTORE":
 		fmt.Fprintf(&buf, " NONCLUSTERED COLUMNSTORE INDEX %s ON %s.%s", quote(index.Name), quote(schemaName), quote(tableName))
@@ -3252,6 +3597,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 		if where := indexWhereClause(index.Definition); where != "" {
 			fmt.Fprintf(&buf, " WHERE %s", where)
 		}
+		buf.WriteString(compressionClause(index.DataCompression))
 		return buf.String()
 	case "SPATIAL":
 		return generateSpatialIndexDDL(index, schemaName, tableName)
@@ -3287,6 +3633,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 		if where := indexWhereClause(index.Definition); where != "" {
 			fmt.Fprintf(&buf, " WHERE %s", where)
 		}
+		buf.WriteString(compressionClause(index.DataCompression))
 		return buf.String()
 	}
 }

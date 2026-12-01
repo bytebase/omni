@@ -41,6 +41,16 @@
 : string
 | geo
 > query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+> query
 |
 | 	SELECT
 | 		p.major_id AS object_id,
@@ -91,7 +101,9 @@
 | 		c.is_identity,
 | 		c.default_object_id,
 | 		id.seed_value AS seed_value,
-| 		id.increment_value AS increment_value
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -120,6 +132,8 @@
 < column "default_object_id" "INT"
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_hidden" "BIT"
 < row
 : string
 | dbo
@@ -143,6 +157,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -166,6 +182,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -189,6 +207,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -212,6 +232,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -235,6 +257,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -258,6 +282,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -282,6 +308,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -306,6 +334,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -329,6 +359,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -352,6 +384,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -375,6 +409,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -398,6 +434,8 @@
 : int64 1141579105
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -421,6 +459,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -444,6 +484,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -468,6 +510,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -492,6 +536,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -516,6 +562,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -540,6 +588,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -565,6 +615,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -588,6 +640,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -612,6 +666,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -635,6 +691,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -658,6 +716,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -681,6 +741,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -704,6 +766,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -1943,6 +2007,142 @@
 : null
 > query
 |
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'geo') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| PK__mixed_in__standin4
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| UQ__mixed_in__standin5
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| idx_name
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| idx_status_created
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| idx_name_status
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| idx_columnstore
+: string
+| COLUMNSTORE
+: string
+| COLUMNSTORE
+< row
+: string
+| dbo
+: string
+| spatial_computed
+: string
+| PK__spatial___standin6
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| spatial_computed
+: string
+| idx_area
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| spatial_computed
+: string
+| idx_center
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| spatial_edge_cases
+: string
+| PK__spatial___standin2
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| geo
+: string
+| locations
+: string
+| PK__location__standin1
+: string
+| NONE
+: string
+| NONE
+> query
+|
 | 	SELECT 
 | 		p.major_id AS object_id,
 | 		CAST(p.[value] AS nvarchar(4000)) AS comment
@@ -2122,6 +2322,27 @@
 < row
 : int64 1189579276
 : int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
 > query
 |
 | 		SELECT
@@ -2425,6 +2646,16 @@
 : string
 | geo
 > query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+> query
 |
 | 	SELECT
 | 		p.major_id AS object_id,
@@ -2469,7 +2700,9 @@
 | 		c.is_identity,
 | 		c.default_object_id,
 | 		id.seed_value AS seed_value,
-| 		id.increment_value AS increment_value
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -2498,6 +2731,8 @@
 < column "default_object_id" "INT"
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_hidden" "BIT"
 < row
 : string
 | dbo
@@ -2521,6 +2756,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -2544,6 +2781,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -2567,6 +2806,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -2590,6 +2831,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -2613,6 +2856,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -2636,6 +2881,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -2660,6 +2907,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -2683,6 +2932,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -2706,6 +2957,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -2729,6 +2982,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -2752,6 +3007,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -3520,6 +3777,43 @@
 : null
 > query
 |
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'geo') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| spatial_edge_cases
+: string
+| PK__spatial___standin2
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| geo
+: string
+| locations
+: string
+| PK__location__standin1
+: string
+| NONE
+: string
+| NONE
+> query
+|
 | 	SELECT 
 | 		p.major_id AS object_id,
 | 		CAST(p.[value] AS nvarchar(4000)) AS comment
@@ -3669,6 +3963,27 @@
 < row
 : int64 997578592
 : int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
 > query
 |
 | 		SELECT
@@ -3965,6 +4280,16 @@
 : string
 | geo
 > query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+> query
 |
 | 	SELECT
 | 		p.major_id AS object_id,
@@ -4009,7 +4334,9 @@
 | 		c.is_identity,
 | 		c.default_object_id,
 | 		id.seed_value AS seed_value,
-| 		id.increment_value AS increment_value
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -4038,6 +4365,8 @@
 < column "default_object_id" "INT"
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_hidden" "BIT"
 < row
 : string
 | geo
@@ -4061,6 +4390,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -4085,6 +4416,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -4108,6 +4441,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -4131,6 +4466,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -4154,6 +4491,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -4177,6 +4516,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -4658,6 +4999,32 @@
 : null
 > query
 |
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'geo') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| geo
+: string
+| locations
+: string
+| PK__location__standin1
+: string
+| NONE
+: string
+| NONE
+> query
+|
 | 	SELECT 
 | 		p.major_id AS object_id,
 | 		CAST(p.[value] AS nvarchar(4000)) AS comment
@@ -4792,6 +5159,27 @@
 < row
 : int64 901578250
 : int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
 > query
 |
 | 		SELECT
@@ -5063,6 +5451,16 @@
 : string
 | geo
 > query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+> query
 |
 | 	SELECT
 | 		p.major_id AS object_id,
@@ -5113,7 +5511,9 @@
 | 		c.is_identity,
 | 		c.default_object_id,
 | 		id.seed_value AS seed_value,
-| 		id.increment_value AS increment_value
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -5142,6 +5542,8 @@
 < column "default_object_id" "INT"
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_hidden" "BIT"
 < row
 : string
 | dbo
@@ -5165,6 +5567,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5188,6 +5592,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5211,6 +5617,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5234,6 +5642,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5257,6 +5667,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5280,6 +5692,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5304,6 +5718,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5328,6 +5744,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5351,6 +5769,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5374,6 +5794,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5397,6 +5819,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -5420,6 +5844,8 @@
 : int64 1141579105
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -5443,6 +5869,8 @@
 : int64 0
 : int64 1
 : int64 1
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -5467,6 +5895,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -5490,6 +5920,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -5513,6 +5945,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -5536,6 +5970,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | geo
@@ -5559,6 +5995,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -6655,6 +7093,109 @@
 : null
 > query
 |
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'geo') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| PK__mixed_in__standin4
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| UQ__mixed_in__standin5
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| idx_name
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| idx_status_created
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| idx_name_status
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| mixed_indexes
+: string
+| idx_columnstore
+: string
+| COLUMNSTORE
+: string
+| COLUMNSTORE
+< row
+: string
+| dbo
+: string
+| spatial_edge_cases
+: string
+| PK__spatial___standin2
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| geo
+: string
+| locations
+: string
+| PK__location__standin1
+: string
+| NONE
+: string
+| NONE
+> query
+|
 | 	SELECT 
 | 		p.major_id AS object_id,
 | 		CAST(p.[value] AS nvarchar(4000)) AS comment
@@ -6819,6 +7360,27 @@
 < row
 : int64 1093578934
 : int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
 > query
 |
 | 		SELECT

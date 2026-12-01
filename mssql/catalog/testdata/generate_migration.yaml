@@ -3052,7 +3052,7 @@
     CREATE CLUSTERED INDEX [idx_products_history_period] ON [tracking].[products_history] ([valid_to], [valid_from]);
 
     ALTER TABLE [tracking].[products] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [tracking].[products_history]));
-  expected: |+
+  expected: |
     CREATE TABLE [tracking].[products_history] (
       [id] INT NOT NULL,
       [name] NVARCHAR(100) NOT NULL,
@@ -3064,7 +3064,15 @@
     CREATE CLUSTERED INDEX [idx_products_history_period] ON [tracking].[products_history] ([valid_to], [valid_from]);
     ALTER TABLE [tracking].[products] ADD [valid_from] DATETIME2 NOT NULL;
     ALTER TABLE [tracking].[products] ADD [valid_to] DATETIME2 NOT NULL;
+    GO
+    ALTER TABLE [tracking].[products] ADD PERIOD FOR SYSTEM_TIME ([valid_from], [valid_to]);
+    GO
+    ALTER TABLE [tracking].[products] ALTER COLUMN [valid_from] ADD HIDDEN;
+    ALTER TABLE [tracking].[products] ALTER COLUMN [valid_to] ADD HIDDEN;
 
+    GO
+    ALTER TABLE [tracking].[products] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [tracking].[products_history]));
+    GO
 - description: Reverse of table and column comments - dropping extended properties
   oldSchema: |
     CREATE SCHEMA [app];

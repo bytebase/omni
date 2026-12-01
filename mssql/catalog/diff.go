@@ -191,9 +191,51 @@ func Diff(from, to *Catalog) *SchemaDiff {
 		}
 		compareSchemaObjects(diff, name, oldSchema, newSchema, collation)
 	}
+	keepImpliedHistoryTables(diff, from, to)
 
 	sortDiff(diff)
 	return diff
+}
+
+// keepImpliedHistoryTables keeps the history table of a table the target
+// still versions with it, though the target does not state the history table
+// itself, as a desired state that only names it in HISTORY_TABLE does not:
+// dropping it would lose the history.
+func keepImpliedHistoryTables(diff *SchemaDiff, from, to *Catalog) {
+	implied := make(map[string]bool)
+	impliedSchemas := make(map[string]bool)
+	for _, schema := range to.schemas {
+		for _, table := range schema.Tables {
+			if historySchema, historyTable := impliedHistoryTable(from, to, schema.Name, table); historyTable != "" {
+				implied[strings.ToLower(historySchema+"."+historyTable)] = true
+				impliedSchemas[strings.ToLower(historySchema)] = true
+			}
+		}
+	}
+	diff.Tables = slices.DeleteFunc(diff.Tables, func(tableDiff *TableDiffEntry) bool {
+		return tableDiff.Action == DiffDrop && implied[strings.ToLower(tableDiff.SchemaName+"."+tableDiff.TableName)]
+	})
+	diff.Schemas = slices.DeleteFunc(diff.Schemas, func(schemaDiff *SchemaDiffEntry) bool {
+		return schemaDiff.Action == DiffDrop && impliedSchemas[strings.ToLower(schemaDiff.SchemaName)]
+	})
+}
+
+// impliedHistoryTable returns the history table of a target table that the
+// target versions with it but does not state, or "".
+func impliedHistoryTable(from, to *Catalog, schemaName string, table *metadata.TableMetadata) (string, string) {
+	period := table.GetSystemTime()
+	if !period.GetSystemVersioning() {
+		return "", ""
+	}
+	historySchema, historyTable := period.HistorySchema, period.HistoryTable
+	if historyTable == "" {
+		source := from.GetTable(schemaName, table.Name).GetSystemTime()
+		historySchema, historyTable = source.GetHistorySchema(), source.GetHistoryTable()
+	}
+	if historyTable == "" || to.GetTable(historySchema, historyTable) != nil || from.GetTable(historySchema, historyTable) == nil {
+		return "", ""
+	}
+	return historySchema, historyTable
 }
 
 func peerSchema(target, peer *Catalog, name string) *metadata.SchemaMetadata {
@@ -419,13 +461,40 @@ func compareTableDetails(schemaName, tableName string, oldTable, newTable *metad
 		tableDiff.Triggers = changes
 		hasChanges = true
 	}
-	if oldTable.Comment != newTable.Comment {
+	if oldTable.Comment != newTable.Comment || oldTable.DataCompression != newTable.DataCompression {
+		hasChanges = true
+	}
+	if !periodsEqual(oldTable.SystemTime, newTable.SystemTime) || !versioningEqual(oldTable.SystemTime, newTable.SystemTime) {
 		hasChanges = true
 	}
 	if !hasChanges {
 		return nil
 	}
 	return tableDiff
+}
+
+// periodsEqual compares two tables' PERIOD FOR SYSTEM_TIME columns.
+func periodsEqual(a, b *metadata.SystemTimeMetadata) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return strings.EqualFold(a.StartColumn, b.StartColumn) && strings.EqualFold(a.EndColumn, b.EndColumn)
+}
+
+// versioningEqual compares two tables' SYSTEM_VERSIONING. A history table
+// left unnamed, which the server names itself, matches any.
+func versioningEqual(a, b *metadata.SystemTimeMetadata) bool {
+	if a.GetSystemVersioning() != b.GetSystemVersioning() {
+		return false
+	}
+	if !a.GetSystemVersioning() {
+		return true
+	}
+	if a.HistoryTable != "" && b.HistoryTable != "" &&
+		(!strings.EqualFold(a.HistorySchema, b.HistorySchema) || !strings.EqualFold(a.HistoryTable, b.HistoryTable)) {
+		return false
+	}
+	return strings.EqualFold(a.HistoryRetentionPeriod, b.HistoryRetentionPeriod)
 }
 
 func compareColumns(oldTable, newTable *metadata.TableMetadata, collation string) []*ColumnDiffEntry {
@@ -527,7 +596,7 @@ func columnsEqual(a, b *metadata.ColumnMetadata, collation string) bool {
 	if (a.Srid == nil) != (b.Srid == nil) || a.GetSrid() != b.GetSrid() {
 		return false
 	}
-	return a.IsInvisible == b.IsInvisible
+	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse
 }
 
 func typesEqual(a, b string) bool {
@@ -668,6 +737,9 @@ func compareIndexes(oldTable, newTable *metadata.TableMetadata) []*IndexDiffEntr
 				&IndexDiffEntry{Action: DiffDrop, OldIndex: oldIndex},
 				&IndexDiffEntry{Action: DiffCreate, NewIndex: newIndex},
 			)
+		} else if !strings.EqualFold(oldIndex.DataCompression, newIndex.DataCompression) {
+			// A rebuild changes the compression in place.
+			changes = append(changes, &IndexDiffEntry{Action: DiffAlter, OldIndex: oldIndex, NewIndex: newIndex})
 		}
 	}
 	return changes
@@ -684,7 +756,7 @@ func viewIndexListsEqual(a, b []*metadata.IndexMetadata) bool {
 	}
 	for _, index := range b {
 		old, ok := byName[strings.ToLower(index.Name)]
-		if !ok || !indexesEqual(old, index) {
+		if !ok || !indexesEqual(old, index) || !strings.EqualFold(old.DataCompression, index.DataCompression) {
 			return false
 		}
 	}
@@ -694,6 +766,10 @@ func viewIndexListsEqual(a, b []*metadata.IndexMetadata) bool {
 func indexesEqual(a, b *metadata.IndexMetadata) bool {
 	if !indexTypesEqual(a, b) || a.Unique != b.Unique || a.Primary != b.Primary || a.IsConstraint != b.IsConstraint {
 		return false
+	}
+	// A clustered columnstore index names no columns; a sync lists them all.
+	if strings.EqualFold(a.Type, "CLUSTERED COLUMNSTORE") {
+		return true
 	}
 	if len(a.Expressions) != len(b.Expressions) {
 		return false

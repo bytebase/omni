@@ -55,17 +55,13 @@ type Catalog struct {
 	// altered it, which SQL Server keeps until the view is altered or
 	// refreshed.
 	viewColumns map[*metadata.ViewMetadata][]qcol
-	// fromMetadata is set once a synced snapshot is loaded, which records
-	// neither full-text indexes, HIDDEN columns, nor system versioning, so
-	// the checks that read them are inconclusive.
+	// fromMetadata is set once a synced snapshot is loaded, which records no
+	// full-text indexes and may predate system versioning, so the checks that
+	// read them are inconclusive.
 	fromMetadata bool
-	// fulltextTables and hiddenColumns record what Exec ran: the tables
-	// with a full-text index, and the HIDDEN columns. Both are keyed by the
-	// object, which a rename or schema transfer keeps.
-	fulltextTables        map[*metadata.TableMetadata]bool
-	hiddenColumns         map[*metadata.ColumnMetadata]bool
-	systemTimeTables      map[tableKey][2]string
-	systemVersionedTables map[tableKey]bool
+	// fulltextTables records the tables Exec gave a full-text index, keyed by
+	// the object, which a rename or schema transfer keeps.
+	fulltextTables map[*metadata.TableMetadata]bool
 	// partitionFunctions holds, lower-cased, the partition functions Exec
 	// created. A synced snapshot records none, so a catalog loaded from
 	// one does not read it.
@@ -80,13 +76,11 @@ type tableKey struct {
 // New returns an empty catalog.
 func New() *Catalog {
 	return &Catalog{
-		defaultSchema:         defaultSchema,
-		schemaByName:          make(map[string]*metadata.SchemaMetadata),
-		schemasByFold:         make(map[string][]*metadata.SchemaMetadata),
-		tableByName:           make(map[tableKey]*metadata.TableMetadata),
-		databaseByName:        make(map[string]*Catalog),
-		systemTimeTables:      make(map[tableKey][2]string),
-		systemVersionedTables: make(map[tableKey]bool),
+		defaultSchema:  defaultSchema,
+		schemaByName:   make(map[string]*metadata.SchemaMetadata),
+		schemasByFold:  make(map[string][]*metadata.SchemaMetadata),
+		tableByName:    make(map[tableKey]*metadata.TableMetadata),
+		databaseByName: make(map[string]*Catalog),
 	}
 }
 
@@ -287,8 +281,6 @@ func (c *Catalog) loadPrimaryMetadata(meta *metadata.DatabaseSchemaMetadata, dat
 	c.schemaByName = make(map[string]*metadata.SchemaMetadata)
 	c.schemasByFold = make(map[string][]*metadata.SchemaMetadata)
 	c.tableByName = make(map[tableKey]*metadata.TableMetadata)
-	c.systemTimeTables = make(map[tableKey][2]string)
-	c.systemVersionedTables = make(map[tableKey]bool)
 	c.partitionFunctions = nil
 	for _, schema := range meta.GetSchemas() {
 		c.addSchema(cloneSchema(schema))
@@ -559,17 +551,11 @@ func (c *Catalog) execStatement(node ast.Node, source string) error {
 
 func (c *Catalog) extractColumn(n *ast.ColumnDef, table *metadata.TableMetadata, schemaName, source string) {
 	column := &metadata.ColumnMetadata{
-		Name:     n.Name,
-		Position: int32(len(table.Columns) + 1),
-		Nullable: true,
-	}
-	// HIDDEN is kept by the column itself, so it goes when the column or
-	// its table does, and follows a rename.
-	if n.Hidden {
-		if c.hiddenColumns == nil {
-			c.hiddenColumns = map[*metadata.ColumnMetadata]bool{}
-		}
-		c.hiddenColumns[column] = true
+		Name:        n.Name,
+		Position:    int32(len(table.Columns) + 1),
+		Nullable:    true,
+		IsInvisible: n.Hidden,
+		IsSparse:    n.Sparse,
 	}
 	if n.Computed != nil {
 		expression := strings.TrimSpace(nodeText(n.Computed.Expr, source))
@@ -846,13 +832,14 @@ func (c *Catalog) constraintIndexMetadata(n *ast.ConstraintDef, prefix string, c
 		name = constraintName(prefix, c.indexCounter)
 	}
 	index := &metadata.IndexMetadata{
-		Name:         name,
-		Primary:      primary,
-		Unique:       true,
-		IsConstraint: true,
-		Expressions:  []string{},
-		Descending:   []bool{},
-		Type:         indexType(false, n.Clustered),
+		Name:            name,
+		Primary:         primary,
+		Unique:          true,
+		IsConstraint:    true,
+		Expressions:     []string{},
+		Descending:      []bool{},
+		Type:            indexType(false, n.Clustered),
+		DataCompression: dataCompressionOption(n.IndexOptions),
 	}
 	for _, column := range columns {
 		index.Expressions = append(index.Expressions, column)
@@ -866,12 +853,13 @@ func (c *Catalog) constraintIndexMetadata(n *ast.ConstraintDef, prefix string, c
 
 func inlineIndexMetadata(n *ast.InlineIndexDef, source string) *metadata.IndexMetadata {
 	index := &metadata.IndexMetadata{
-		Name:         n.Name,
-		Unique:       n.Unique,
-		Type:         indexType(n.Columnstore, n.Clustered),
-		Expressions:  []string{},
-		Descending:   []bool{},
-		IsConstraint: false,
+		Name:            n.Name,
+		Unique:          n.Unique,
+		Type:            indexType(n.Columnstore, n.Clustered),
+		Expressions:     []string{},
+		Descending:      []bool{},
+		IsConstraint:    false,
+		DataCompression: dataCompressionOption(n.Options),
 	}
 	if n.Hash {
 		index.Type = "NONCLUSTERED HASH" // sys.indexes.type_desc

@@ -113,3 +113,32 @@ GO
 
 CREATE SYNONYM app.syn_accounts FOR app.accounts;
 GO
+
+CREATE TABLE app.prices_history (
+	id INT NOT NULL,
+	amount DECIMAL(10, 2) NOT NULL,
+	valid_from DATETIME2(3) NOT NULL,
+	valid_to DATETIME2(3) NOT NULL
+);
+GO
+
+CREATE CLUSTERED INDEX ix_prices_history ON app.prices_history (valid_to, valid_from) WITH (DATA_COMPRESSION = PAGE);
+GO
+
+CREATE TABLE app.prices (
+	id INT NOT NULL CONSTRAINT pk_prices PRIMARY KEY CLUSTERED WITH (DATA_COMPRESSION = ROW),
+	amount DECIMAL(10, 2) NOT NULL,
+	valid_from DATETIME2(3) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+	valid_to DATETIME2(3) GENERATED ALWAYS AS ROW END NOT NULL,
+	PERIOD FOR SYSTEM_TIME (valid_from, valid_to)
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = app.prices_history, HISTORY_RETENTION_PERIOD = 6 MONTHS));
+GO
+
+CREATE INDEX ix_prices_amount ON app.prices (amount) WITH (DATA_COMPRESSION = PAGE);
+GO
+
+CREATE TABLE app.events (id INT NULL, note VARCHAR(20) SPARSE NULL);
+GO
+
+CREATE TABLE app.event_archive (id INT NULL) WITH (DATA_COMPRESSION = PAGE);
+GO

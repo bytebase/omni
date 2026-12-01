@@ -2386,3 +2386,246 @@ func TestAliasTypedColumnHasNoCollate(t *testing.T) {
 	require.Contains(t, sql, "[z] [s].[zip] NULL")
 	require.NotContains(t, sql, "COLLATE")
 }
+
+func TestTemporalTableReadsIntoMetadata(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[t] (
+    [id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY WITH (DATA_COMPRESSION = ROW),
+    [s] DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL,
+    [e] DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL,
+    [n] INT SPARSE NULL,
+    PERIOD FOR SYSTEM_TIME ([s], [e])
+) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [h].[t_history], HISTORY_RETENTION_PERIOD = 6 MONTHS));
+CREATE TABLE [dbo].[heap] ([id] INT NULL) WITH (DATA_COMPRESSION = PAGE);
+CREATE INDEX [IX_heap] ON [dbo].[heap] ([id]) WITH (DATA_COMPRESSION = PAGE);`)
+	require.NoError(t, err)
+	table := c.GetTable("dbo", "t")
+	require.True(t, proto.Equal(&metadata.SystemTimeMetadata{
+		StartColumn: "s", EndColumn: "e", SystemVersioning: true,
+		HistorySchema: "h", HistoryTable: "t_history", HistoryRetentionPeriod: "6 MONTH",
+	}, table.SystemTime), "%v", table.SystemTime)
+	require.True(t, table.Columns[1].IsInvisible)
+	require.False(t, table.Columns[2].IsInvisible)
+	require.True(t, table.Columns[3].IsSparse)
+	require.Equal(t, "ROW", table.Indexes[0].DataCompression)
+	heap := c.GetTable("dbo", "heap")
+	require.Equal(t, "PAGE", heap.DataCompression)
+	require.Equal(t, "PAGE", heap.Indexes[0].DataCompression)
+
+	results, err := c.Exec(`ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = OFF);
+ALTER TABLE [dbo].[t] ALTER COLUMN [s] DROP HIDDEN;
+ALTER TABLE [dbo].[t] ALTER COLUMN [n] DROP SPARSE;
+ALTER INDEX [PK_t] ON [dbo].[t] REBUILD WITH (DATA_COMPRESSION = NONE);
+ALTER TABLE [dbo].[heap] REBUILD WITH (DATA_COMPRESSION = ROW);
+ALTER INDEX [IX_heap] ON [dbo].[heap] REBUILD PARTITION = ALL WITH (DATA_COMPRESSION = ROW);`, nil)
+	require.NoError(t, err)
+	for _, result := range results {
+		require.NoError(t, result.Error, result.SQL)
+	}
+	table = c.GetTable("dbo", "t")
+	require.True(t, proto.Equal(&metadata.SystemTimeMetadata{StartColumn: "s", EndColumn: "e"}, table.SystemTime), "%v", table.SystemTime)
+	require.False(t, table.Columns[1].IsInvisible)
+	require.False(t, table.Columns[3].IsSparse)
+	require.Empty(t, table.Indexes[0].DataCompression)
+	require.Equal(t, "ROW", c.GetTable("dbo", "heap").DataCompression)
+	require.Equal(t, "ROW", c.GetTable("dbo", "heap").Indexes[0].DataCompression)
+}
+
+func TestReadsSystemTime(t *testing.T) {
+	for _, definition := range []string{
+		"SELECT 1 FROM t FOR SYSTEM_TIME ALL",
+		"SELECT 1 FROM t for\n\tsystem_time ALL",
+		"SELECT 1 FROM t FOR /* as of */ SYSTEM_TIME ALL",
+		"SELECT 1 FROM t FOR -- history\nSYSTEM_TIME ALL",
+	} {
+		require.True(t, readsSystemTime(definition), definition)
+	}
+	require.False(t, readsSystemTime("SELECT 1 FROM t FOR XML PATH"))
+}
+
+func TestDefinitionVersionsBeforeTemporalFunction(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[t_history] ([id] int NOT NULL, [s] datetime2(7) NOT NULL, [e] datetime2(7) NOT NULL);
+CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));
+GO
+CREATE FUNCTION [dbo].[versions]() RETURNS int WITH SCHEMABINDING AS BEGIN RETURN (SELECT COUNT(*) FROM [dbo].[t] FOR SYSTEM_TIME ALL) END
+GO
+CREATE TABLE [dbo].[u] ([id] int NOT NULL, [v] int NOT NULL CONSTRAINT [DF_u_v] DEFAULT ([dbo].[versions]()));`)
+	require.NoError(t, err)
+	def, err := c.Definition(DefinitionOptions{})
+	require.NoError(t, err)
+	versioning := strings.Index(def, "SET (SYSTEM_VERSIONING = ON")
+	require.NotEqual(t, -1, versioning, def)
+	require.Less(t, versioning, strings.Index(def, "CREATE FUNCTION [dbo].[versions]"), def)
+	require.Equal(t, 1, strings.Count(def, "SYSTEM_VERSIONING = ON"), def)
+}
+
+func TestMigrationVersionsBeforeTemporalFunction(t *testing.T) {
+	to, err := LoadSQL(`CREATE TABLE [dbo].[t_history] ([id] int NOT NULL, [s] datetime2(7) NOT NULL, [e] datetime2(7) NOT NULL);
+CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));
+GO
+CREATE FUNCTION [dbo].[versions]() RETURNS int WITH SCHEMABINDING AS BEGIN RETURN (SELECT COUNT(*) FROM [dbo].[t] FOR SYSTEM_TIME ALL) END
+GO
+CREATE TABLE [dbo].[u] ([id] int NOT NULL, [v] int NOT NULL CONSTRAINT [DF_u_v] DEFAULT ([dbo].[versions]()));`)
+	require.NoError(t, err)
+	from := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "dbo"}}})
+	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+	versioning := strings.Index(sql, "SET (SYSTEM_VERSIONING = ON")
+	require.NotEqual(t, -1, versioning, sql)
+	require.Less(t, versioning, strings.Index(sql, "CREATE FUNCTION [dbo].[versions]"), sql)
+	require.Equal(t, 1, strings.Count(sql, "SYSTEM_VERSIONING = ON"), sql)
+
+	// An existing table's versioning is off while such a function would be
+	// created ahead of the tables.
+	from, err = LoadSQL(`CREATE TABLE [dbo].[t_history] ([id] int NOT NULL, [s] datetime2(7) NOT NULL, [e] datetime2(7) NOT NULL);
+CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));`)
+	require.NoError(t, err)
+	to, err = LoadSQL(`CREATE TABLE [dbo].[t_history] ([id] int NOT NULL, [s] datetime2(7) NOT NULL, [e] datetime2(7) NOT NULL);
+CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));
+CREATE INDEX [IX_t_s] ON [dbo].[t] ([s]);
+GO
+CREATE FUNCTION [dbo].[versions]() RETURNS int WITH SCHEMABINDING AS BEGIN RETURN (SELECT COUNT(*) FROM [dbo].[t] FOR SYSTEM_TIME ALL) END
+GO
+CREATE TABLE [dbo].[u] ([id] int NOT NULL, [v] int NOT NULL CONSTRAINT [DF_u_v] DEFAULT ([dbo].[versions]()));`)
+	require.NoError(t, err)
+	sql = GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.True(t, strings.HasPrefix(sql, "-- UNSUPPORTED: function [dbo].[versions] reads a table FOR SYSTEM_TIME"), sql)
+}
+
+func TestClusteredIndexTakesHeapCompression(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE [dbo].[inherits] ([id] INT NOT NULL) WITH (DATA_COMPRESSION = PAGE);
+CREATE TABLE [dbo].[states] ([id] INT NOT NULL) WITH (DATA_COMPRESSION = PAGE);`)
+	require.NoError(t, err)
+	results, err := c.Exec(`CREATE CLUSTERED INDEX [CX_inherits] ON [dbo].[inherits] ([id]);
+ALTER TABLE [dbo].[states] ADD CONSTRAINT [PK_states] PRIMARY KEY CLUSTERED ([id]) WITH (DATA_COMPRESSION = NONE);`, nil)
+	require.NoError(t, err)
+	for _, result := range results {
+		require.NoError(t, result.Error, result.SQL)
+	}
+	inherits, states := c.GetTable("dbo", "inherits"), c.GetTable("dbo", "states")
+	require.Empty(t, inherits.DataCompression)
+	require.Equal(t, "PAGE", inherits.Indexes[0].DataCompression)
+	require.Empty(t, states.DataCompression)
+	require.Empty(t, states.Indexes[0].DataCompression)
+
+	results, err = c.Exec(`DROP INDEX [CX_inherits] ON [dbo].[inherits];
+ALTER INDEX ALL ON [dbo].[states] REBUILD WITH (DATA_COMPRESSION = ROW);`, nil)
+	require.NoError(t, err)
+	for _, result := range results {
+		require.NoError(t, result.Error, result.SQL)
+	}
+	require.Equal(t, "PAGE", c.GetTable("dbo", "inherits").DataCompression)
+	require.Equal(t, "ROW", c.GetTable("dbo", "states").Indexes[0].DataCompression)
+}
+
+func TestSystemVersionedTableRefusesDropAndTruncate(t *testing.T) {
+	c := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "dbo",
+		Tables: []*metadata.TableMetadata{{
+			Name: "t",
+			Columns: []*metadata.ColumnMetadata{
+				{Name: "id", Type: "int"},
+				{Name: "s", Type: "datetime2(7)"},
+				{Name: "e", Type: "datetime2(7)"},
+			},
+			Indexes:    []*metadata.IndexMetadata{{Name: "PK_t", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}}},
+			SystemTime: &metadata.SystemTimeMetadata{StartColumn: "s", EndColumn: "e", SystemVersioning: true, HistorySchema: "dbo", HistoryTable: "t_history"},
+		}},
+	}}})
+	for _, statement := range []string{"DROP TABLE [dbo].[t];", "TRUNCATE TABLE [dbo].[t];", "ALTER TABLE [dbo].[t] DROP PERIOD FOR SYSTEM_TIME;"} {
+		results, err := c.Exec(statement, nil)
+		require.NoError(t, err)
+		require.Error(t, results[0].Error, statement)
+	}
+}
+
+func TestMigrationTurnsSystemVersioningOffAroundChanges(t *testing.T) {
+	table := func(retention string, columns ...string) *Catalog {
+		t.Helper()
+		var main, history []*metadata.ColumnMetadata
+		for _, name := range append([]string{"id"}, columns...) {
+			main = append(main, &metadata.ColumnMetadata{Name: name, Type: "int"})
+			history = append(history, &metadata.ColumnMetadata{Name: name, Type: "int"})
+		}
+		for _, name := range []string{"s", "e"} {
+			main = append(main, &metadata.ColumnMetadata{Name: name, Type: "datetime2(7)", IsInvisible: true})
+			history = append(history, &metadata.ColumnMetadata{Name: name, Type: "datetime2(7)"})
+		}
+		return loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Name: "dbo",
+			Tables: []*metadata.TableMetadata{
+				{
+					Name:       "t",
+					Columns:    main,
+					Indexes:    []*metadata.IndexMetadata{{Name: "PK_t", Type: "CLUSTERED", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}}},
+					SystemTime: &metadata.SystemTimeMetadata{StartColumn: "s", EndColumn: "e", SystemVersioning: true, HistorySchema: "dbo", HistoryTable: "t_history", HistoryRetentionPeriod: retention},
+				},
+				{Name: "t_history", Columns: history},
+			},
+		}}})
+	}
+	from, to := table(""), table("", "n")
+	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.Equal(t, `ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = OFF);
+GO
+
+ALTER TABLE [dbo].[t] ADD [n] int NOT NULL;
+
+ALTER TABLE [dbo].[t_history] ADD [n] int NOT NULL;
+
+GO
+ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));
+GO
+`, sql)
+
+	// A target that names no history table keeps the source's.
+	unnamed := table("", "n")
+	unnamed.GetTable("dbo", "t").SystemTime.HistoryTable = ""
+	sql = GenerateMigration(from, unnamed, Diff(from, unnamed)).SQL()
+	require.Contains(t, sql, "ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));")
+
+	from, to = table(""), table("3 DAY")
+	sql = GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.Contains(t, sql, "ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = OFF);")
+	require.Contains(t, sql, "ALTER TABLE [dbo].[t] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history], HISTORY_RETENTION_PERIOD = 3 DAY));")
+
+	sql = GenerateMigration(from, from, Diff(from, from)).SQL()
+	require.Empty(t, sql)
+
+	// A desired state that names the history table only in HISTORY_TABLE
+	// keeps it.
+	declared, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));`)
+	require.NoError(t, err)
+	require.Empty(t, GenerateMigration(from, declared, Diff(from, declared)).SQL())
+	withColumn, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, [n] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));`)
+	require.NoError(t, err)
+	require.Equal(t, "-- UNSUPPORTED: the columns of [dbo].[t] change, but the target does not state its history table, whose columns must change with them; state the history table in the target.\n",
+		GenerateMigration(from, withColumn, Diff(from, withColumn)).SQL())
+
+	// A history table in a schema the target leaves out keeps its schema.
+	audited := loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{
+		{Name: "audit", Tables: []*metadata.TableMetadata{{Name: "t_history", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "s", Type: "datetime2(7)"}, {Name: "e", Type: "datetime2(7)"}}}}},
+		{Name: "dbo", Tables: []*metadata.TableMetadata{{
+			Name:       "t",
+			Columns:    []*metadata.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "s", Type: "datetime2(7)"}, {Name: "e", Type: "datetime2(7)"}},
+			Indexes:    []*metadata.IndexMetadata{{Name: "PK_t", Type: "CLUSTERED", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}}},
+			SystemTime: &metadata.SystemTimeMetadata{StartColumn: "s", EndColumn: "e", SystemVersioning: true, HistorySchema: "audit", HistoryTable: "t_history"},
+		}}},
+	}})
+	unnamedHistory, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON);`)
+	require.NoError(t, err)
+	require.Empty(t, GenerateMigration(audited, unnamedHistory, Diff(audited, unnamedHistory)).SQL())
+
+	// SQL Server refuses to turn versioning off under a schema-bound reader
+	// of the table FOR SYSTEM_TIME.
+	for _, c := range []*Catalog{from, to} {
+		c.GetSchema("dbo").Views = []*metadata.ViewMetadata{{Name: "v", Definition: "CREATE VIEW [dbo].[v] WITH SCHEMABINDING AS SELECT [id] FROM [dbo].[t] FOR SYSTEM_TIME ALL"}}
+	}
+	sql = GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.Equal(t, "-- UNSUPPORTED: schema-bound [dbo].[v] reads a table FOR SYSTEM_TIME whose versioning the migration turns off; drop it first and recreate it after, manually.\n", sql)
+}

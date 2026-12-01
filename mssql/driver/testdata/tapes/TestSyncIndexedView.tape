@@ -32,6 +32,16 @@
 : string
 | dbo
 > query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+> query
 |
 | 	SELECT
 | 		p.major_id AS object_id,
@@ -76,7 +86,9 @@
 | 		c.is_identity,
 | 		c.default_object_id,
 | 		id.seed_value AS seed_value,
-| 		id.increment_value AS increment_value
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_hidden AS is_hidden
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -105,6 +117,8 @@
 < column "default_object_id" "INT"
 < column "seed_value" "SQL_VARIANT"
 < column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_hidden" "BIT"
 < row
 : string
 | dbo
@@ -128,6 +142,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -151,6 +167,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -174,6 +192,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -197,6 +217,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -220,6 +242,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -243,6 +267,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -492,6 +518,54 @@
 < column "allow_page_locks" "INT"
 > query
 |
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| orders
+: string
+| PK__orders__standin1
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| v_customer_totals
+: string
+| UX_v_customer_totals
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dbo
+: string
+| v_customer_totals
+: string
+| IX_v_customer_totals_count
+: string
+| NONE
+: string
+| NONE
+> query
+|
 | 	SELECT 
 | 		p.major_id AS object_id,
 | 		CAST(p.[value] AS nvarchar(4000)) AS comment
@@ -626,6 +700,27 @@
 < row
 : int64 901578250
 : int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
 > query
 |
 | 		SELECT
