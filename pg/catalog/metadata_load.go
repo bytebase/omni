@@ -81,9 +81,40 @@ func (c *Catalog) LoadMetadata(ctx context.Context, meta *metadata.DatabaseSchem
 	}
 	if opts.Full {
 		c.linkForeignWrapperFuncDeps()
+		c.installMetadataPolicies(meta, report)
 		c.installMetadataComments(meta)
 	}
 	return report, nil
+}
+
+// installMetadataPolicies creates the tables' policies once every object their
+// expressions can read exists, and reports each it cannot create as missing.
+func (c *Catalog) installMetadataPolicies(meta *metadata.DatabaseSchemaMetadata, report *LoadMetadataReport) {
+	for _, s := range meta.GetSchemas() {
+		for _, t := range s.GetTables() {
+			for _, p := range t.GetPolicies() {
+				key := "pol:" + s.GetName() + "." + t.GetName() + "." + p.GetName()
+				stmt, err := parseStatement[*nodes.CreatePolicyStmt](policyDefinition(s.GetName(), t.GetName(), p))
+				if err == nil {
+					err = c.CreatePolicy(stmt)
+				}
+				if err != nil {
+					report.Missing[key] = err
+					continue
+				}
+				if p.GetComment() == "" {
+					continue
+				}
+				if rel := c.GetRelation(s.GetName(), t.GetName()); rel != nil {
+					for _, installed := range c.policiesByRel[rel.OID] {
+						if installed.Name == p.GetName() {
+							c.comments[commentKey{ObjType: 'p', ObjOID: installed.OID}] = p.GetComment()
+						}
+					}
+				}
+			}
+		}
+	}
 }
 
 func (c *Catalog) installForeignWrappersAndServers(meta *metadata.DatabaseSchemaMetadata) {
@@ -922,6 +953,10 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 			return err
 		}
 		c.hideColumns(o)
+		if rel := c.GetRelation(o.schema, o.name); rel != nil {
+			rel.RowSecurity = o.table.GetRowLevelSecurity()
+			rel.ForceRowSecurity = o.table.GetForceRowLevelSecurity()
+		}
 		if o.external != nil {
 			if rel := c.GetRelation(o.schema, o.name); rel != nil && rel.RelKind == 'f' {
 				rel.ForeignServer = o.external.GetExternalServerName()
@@ -1151,8 +1186,12 @@ func metadataSequenceStmt(schema string, seq *metadata.SequenceMetadata) *nodes.
 		opts = append(opts, &nodes.DefElem{Defname: "as", Arg: tn})
 	}
 	opts = append(opts, sequenceOptions(seq)...)
+	persistence := byte('p')
+	if seq.GetUnlogged() {
+		persistence = 'u'
+	}
 	stmt := &nodes.CreateSeqStmt{
-		Sequence: &nodes.RangeVar{Schemaname: schema, Relname: seq.GetName(), Relpersistence: 'p'},
+		Sequence: &nodes.RangeVar{Schemaname: schema, Relname: seq.GetName(), Relpersistence: persistence},
 	}
 	if len(opts) > 0 {
 		stmt.Options = &nodes.List{Items: opts}
@@ -1222,8 +1261,12 @@ func metadataTableStmt(o *metadataObject, full bool) (*nodes.CreateStmt, error) 
 		}
 		items = append(items, def)
 	}
+	persistence := byte('p')
+	if t.GetUnlogged() {
+		persistence = 'u'
+	}
 	stmt := &nodes.CreateStmt{
-		Relation:  &nodes.RangeVar{Schemaname: schema, Relname: t.GetName(), Relpersistence: 'p'},
+		Relation:  &nodes.RangeVar{Schemaname: schema, Relname: t.GetName(), Relpersistence: persistence},
 		TableElts: &nodes.List{Items: items},
 	}
 	if o.partitionKey != "" {

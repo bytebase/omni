@@ -902,3 +902,120 @@ func TestUserDatabases(t *testing.T) {
 		t.Errorf("userDatabases on Neon = %v", got)
 	}
 }
+
+// TestSyncedRowSecurityMigrates migrates between two synced schemas that differ
+// in row-level security, policies and persistence, through the metadata
+// migration and through SDL, applies each migration on the server, and holds
+// the result to the target: a field the sync drops would leave a difference
+// the migration cannot see.
+func TestSyncedRowSecurityMigrates(t *testing.T) {
+	ctx := context.Background()
+	changed := rowSecuritySchema + rowSecurityChange
+	for _, role := range []string{"pg16", testcontainer.Default} {
+		t.Run(role, func(t *testing.T) {
+			for _, dir := range []struct{ name, from, to string }{
+				{"forward", rowSecuritySchema, changed},
+				{"reverse", changed, rowSecuritySchema},
+			} {
+				target := syncSetup(t, role, "omni_rls_"+dir.name+"_target", dir.to)
+				migrations := map[string]func(from *metadatapb.DatabaseSchemaMetadata) (string, error){
+					"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+						return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
+					},
+					"sdl": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+						source, err := sdlDefinition(from)
+						if err != nil {
+							return "", err
+						}
+						want, err := sdlDefinition(target.meta)
+						if err != nil {
+							return "", err
+						}
+						plan, err := catalog.BuildSDLMigrationPlan(source, want, catalog.SDLMigrationOptions{})
+						if err != nil {
+							return "", err
+						}
+						return plan.SQL(), nil
+					},
+				}
+				for _, kind := range []string{"metadata", "sdl"} {
+					source := syncSetup(t, role, "omni_rls_"+dir.name+"_"+kind, dir.from)
+					migration, err := migrations[kind](source.meta)
+					if err != nil {
+						t.Fatalf("%s %s: %v", dir.name, kind, err)
+					}
+					if _, err := source.db.ExecContext(ctx, migration); err != nil {
+						t.Fatalf("%s %s migration failed: %v\n%s", dir.name, kind, err, migration)
+					}
+					migrated, err := source.SyncDatabase(ctx)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if diff := restoreDiff(target.meta, migrated); diff != "" {
+						t.Errorf("%s %s migration leaves the database different from its target (-target +migrated):\n%s", dir.name, kind, diff)
+					}
+				}
+			}
+		})
+	}
+}
+
+// syncSetup runs setup in a database of its own on the server of role and
+// returns a driver on it with the database's metadata.
+func syncSetup(t *testing.T, role, name, setup string) struct {
+	*Driver
+	meta *metadatapb.DatabaseSchemaMetadata
+} {
+	t.Helper()
+	d := &Driver{db: testcontainer.OpenDatabaseNumberingOIDs(t, role, name), databaseName: name}
+	t.Cleanup(func() { d.db.Close() })
+	mustExec(t, d.db, setup)
+	m, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return struct {
+		*Driver
+		meta *metadatapb.DatabaseSchemaMetadata
+	}{d, m}
+}
+
+// rowSecuritySchema and rowSecurityChange are the two sides
+// TestSyncedRowSecurityMigrates migrates between. The policies call a function
+// outside the search path, which a migration must name with its schema.
+const rowSecuritySchema = `
+CREATE SCHEMA rls;
+CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$;
+CREATE TABLE rls.lookup (k text PRIMARY KEY);
+CREATE TABLE rls.secrets (id int PRIMARY KEY, owner_name text, body text);
+ALTER TABLE rls.secrets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rls.secrets FORCE ROW LEVEL SECURITY;
+CREATE POLICY p_read ON rls.secrets FOR SELECT TO pg_monitor, PUBLIC USING (owner_name = current_user);
+CREATE POLICY p_write ON rls.secrets AS RESTRICTIVE FOR INSERT WITH CHECK (rls.allowed(body));
+CREATE POLICY "p upd" ON rls.secrets FOR UPDATE USING (id > 0) WITH CHECK (id > 1);
+COMMENT ON POLICY p_read ON rls.secrets IS 'owner''s rows';
+CREATE TABLE rls.only_enabled (id int);
+ALTER TABLE rls.only_enabled ENABLE ROW LEVEL SECURITY;
+CREATE UNLOGGED TABLE rls.cache (k text PRIMARY KEY, n serial);
+CREATE TABLE rls.parted (id int, d date) PARTITION BY RANGE (d);
+ALTER TABLE rls.parted ENABLE ROW LEVEL SECURITY;
+CREATE POLICY parted_p ON rls.parted USING (id > 0);
+CREATE TABLE rls.parted_2025 PARTITION OF rls.parted FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+`
+
+const rowSecurityChange = `
+ALTER TABLE rls.only_enabled DISABLE ROW LEVEL SECURITY;
+ALTER TABLE rls.secrets NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE rls.lookup ENABLE ROW LEVEL SECURITY;
+DROP POLICY "p upd" ON rls.secrets;
+ALTER POLICY p_read ON rls.secrets TO pg_monitor USING (owner_name = session_user);
+DROP POLICY p_write ON rls.secrets;
+CREATE POLICY p_write ON rls.secrets FOR INSERT TO pg_monitor WITH CHECK (rls.allowed(body));
+CREATE POLICY lookup_p ON rls.lookup AS RESTRICTIVE USING (rls.allowed(k));
+COMMENT ON POLICY p_read ON rls.secrets IS 'mine';
+ALTER TABLE rls.cache SET LOGGED;
+ALTER TABLE rls.lookup SET UNLOGGED;
+CREATE UNLOGGED TABLE rls.fresh (id serial PRIMARY KEY, note text);
+ALTER TABLE rls.fresh ENABLE ROW LEVEL SECURITY;
+CREATE POLICY fresh_p ON rls.fresh FOR SELECT USING (rls.allowed(note));
+`

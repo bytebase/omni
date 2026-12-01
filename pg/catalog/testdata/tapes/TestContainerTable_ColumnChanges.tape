@@ -9822,6 +9822,10 @@
 |
 < ok 0 -
 > exec
+| SET search_path TO "test_31", public;
+| ALTER TABLE "t1" SET LOGGED
+< ok 0 -
+> exec
 | SET search_path TO "test_32", public;
 |
 | CREATE TABLE t1 (

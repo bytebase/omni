@@ -8285,3 +8285,60 @@ func TestRebuiltTableKeepsNotValidCheck(t *testing.T) {
 	require.Contains(t, sql, "PARTITION BY RANGE")
 	require.Contains(t, sql, "ADD CONSTRAINT t_a_check CHECK ((a > 0)) NOT VALID")
 }
+
+// rowSecurityMetadata is a table, in a schema off the search path, whose
+// persistence, row-level security and policies the tests below change.
+func rowSecurityMetadata(secured bool) *metadatapb.DatabaseSchemaMetadata {
+	table := &metadatapb.TableMetadata{
+		Name: "secrets",
+		Columns: []*metadatapb.ColumnMetadata{
+			{Name: "id", Type: "integer", Position: 1},
+			{Name: "body", Type: "text", Position: 2, Nullable: true},
+		},
+	}
+	if secured {
+		table.Unlogged = true
+		table.RowLevelSecurity = true
+		table.ForceRowLevelSecurity = true
+		table.Policies = []*metadatapb.PolicyMetadata{
+			{Name: "p_read", Command: "SELECT", Roles: []string{"public"}, UsingExpression: "(id > 0)", Comment: "it's mine"},
+			{Name: "p write", Restrictive: true, Command: "INSERT", Roles: []string{"app", "Mixed \"Role\""}, CheckExpression: "rls.allowed(body)"},
+		}
+	}
+	return &metadatapb.DatabaseSchemaMetadata{
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Name:   "rls",
+			Tables: []*metadatapb.TableMetadata{table},
+			Functions: []*metadatapb.FunctionMetadata{{
+				Name:       "allowed",
+				Signature:  "allowed(n text)",
+				Definition: "CREATE FUNCTION rls.allowed(n text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT n <> 'x' $$",
+			}},
+		}},
+	}
+}
+
+func TestMetadataMigrationCarriesRowSecurity(t *testing.T) {
+	plain, secured := rowSecurityMetadata(false), rowSecurityMetadata(true)
+
+	forward, err := testMetadataMigration(plain, secured)
+	require.NoError(t, err)
+	require.Equal(t, `ALTER TABLE "rls"."secrets" SET UNLOGGED;
+ALTER TABLE "rls"."secrets" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "rls"."secrets" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "p write" ON "rls"."secrets" AS RESTRICTIVE FOR INSERT TO "app", "Mixed ""Role""" WITH CHECK (rls.allowed(body));
+CREATE POLICY "p_read" ON "rls"."secrets" FOR SELECT TO PUBLIC USING ((id > 0));
+COMMENT ON POLICY "p_read" ON "rls"."secrets" IS 'it''s mine'`, forward)
+
+	reverse, err := testMetadataMigration(secured, plain)
+	require.NoError(t, err)
+	require.Equal(t, `DROP POLICY "p write" ON "rls"."secrets";
+DROP POLICY "p_read" ON "rls"."secrets";
+ALTER TABLE "rls"."secrets" SET LOGGED;
+ALTER TABLE "rls"."secrets" DISABLE ROW LEVEL SECURITY;
+ALTER TABLE "rls"."secrets" NO FORCE ROW LEVEL SECURITY`, reverse)
+
+	same, err := testMetadataMigration(secured, rowSecurityMetadata(true))
+	require.NoError(t, err)
+	require.Empty(t, same)
+}

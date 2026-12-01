@@ -440,6 +440,9 @@ message SequenceMetadata {
 
   // Whether the sequence is sharded (Oracle SHARD).
   bool sharded = 19;
+
+  // PostgreSQL CREATE UNLOGGED SEQUENCE (PostgreSQL 15 and later).
+  bool unlogged = 20;
 }
 
 message TriggerMetadata {
@@ -672,6 +675,16 @@ message TableMetadata {
   // SYSTEM_TIME period is not recorded here: it follows from the columns
   // generated AS ROW START and AS ROW END.
   PeriodMetadata application_period = 40;
+
+  // PostgreSQL CREATE UNLOGGED TABLE.
+  bool unlogged = 41;
+
+  // PostgreSQL ENABLE ROW LEVEL SECURITY and FORCE ROW LEVEL SECURITY.
+  bool row_level_security = 42;
+  bool force_row_level_security = 43;
+
+  // The row-level security policies on the table (PostgreSQL specific).
+  repeated PolicyMetadata policies = 44;
 }
 
 // PeriodMetadata is a period a table declares over two of its columns.
@@ -684,6 +697,26 @@ message PeriodMetadata {
 
   // The column holding the period's end.
   string end_column = 3;
+}
+
+// PolicyMetadata is a PostgreSQL row-level security policy (CREATE POLICY).
+message PolicyMetadata {
+  string name = 1;
+
+  // Whether the policy is AS RESTRICTIVE rather than PERMISSIVE.
+  bool restrictive = 2;
+
+  // The command the policy applies to: ALL, SELECT, INSERT, UPDATE or DELETE.
+  string command = 3;
+
+  // The roles the policy applies to, in the server's order; "public" is PUBLIC.
+  repeated string roles = 4;
+
+  // The USING and WITH CHECK expressions as pg_get_expr states them, or empty.
+  string using_expression = 5;
+  string check_expression = 6;
+
+  string comment = 7;
 }
 
 message CheckConstraintMetadata {

@@ -1575,6 +1575,10 @@ func modifyRelation(result *metadatapb.DatabaseSchemaMetadata, sm *metadatapb.Sc
 		applyConstraintDiffs(tbl, catBefore, cat, rel)
 		applyTriggerDiffs(&tbl.Triggers, cat, rel)
 		applyRuleDiffs(&tbl.Rules, cat, rel)
+		applyPolicyDiffs(tbl, cat, rel)
+		tbl.Unlogged = rel.To.Persistence == 'u'
+		tbl.RowLevelSecurity = rel.To.RowSecurity
+		tbl.ForceRowLevelSecurity = rel.To.ForceRowSecurity
 		if (rel.From != nil && rel.From.OwnerName != rel.To.OwnerName) ||
 			(rel.To.OwnerExplicit && tbl.Owner != rel.To.OwnerName) ||
 			(rel.To.OwnerName != "" && rel.To.OwnerName != "postgres" && tbl.Owner != rel.To.OwnerName) {
@@ -2466,6 +2470,7 @@ func sequenceToProto(cat *Catalog, seq *Sequence) *metadatapb.SequenceMetadata {
 		Increment: fmt.Sprintf("%d", seq.Increment),
 		Cycle:     seq.Cycle,
 		CacheSize: fmt.Sprintf("%d", seq.CacheValue),
+		Unlogged:  seq.Persistence == 'u',
 	}
 	if seq.OwnerRelOID != 0 {
 		if ownerRel := cat.GetRelationByOID(seq.OwnerRelOID); ownerRel != nil {
@@ -3095,8 +3100,11 @@ func relationToTableProto(c *Catalog, rel *Relation) *metadatapb.TableMetadata {
 		owner = rel.OwnerName
 	}
 	table := &metadatapb.TableMetadata{
-		Name:  rel.Name,
-		Owner: owner,
+		Name:                  rel.Name,
+		Owner:                 owner,
+		Unlogged:              rel.Persistence == 'u',
+		RowLevelSecurity:      rel.RowSecurity,
+		ForceRowLevelSecurity: rel.ForceRowSecurity,
 	}
 
 	for _, col := range rel.Columns {
@@ -3133,8 +3141,32 @@ func relationToTableProto(c *Catalog, rel *Relation) *metadatapb.TableMetadata {
 		}
 		table.Rules = rulesToProto(c, rel.Schema.Name, rel)
 	}
+	for _, p := range c.policiesByRel[rel.OID] {
+		table.Policies = append(table.Policies, policyToProto(c, p))
+	}
 
 	return table
+}
+
+func policyToProto(c *Catalog, p *Policy) *metadatapb.PolicyMetadata {
+	return &metadatapb.PolicyMetadata{
+		Name:            p.Name,
+		Restrictive:     !p.Permissive,
+		Command:         strings.ToUpper(cmp.Or(p.CmdType, "all")),
+		Roles:           slices.Clone(p.Roles),
+		UsingExpression: p.UsingExpr,
+		CheckExpression: p.CheckExpr,
+		Comment:         c.comments[commentKey{ObjType: 'p', ObjOID: p.OID}],
+	}
+}
+
+func applyPolicyDiffs(tbl *metadatapb.TableMetadata, cat *Catalog, rel RelationDiffEntry) {
+	for _, pd := range rel.Policies {
+		tbl.Policies = slices.DeleteFunc(tbl.Policies, func(p *metadatapb.PolicyMetadata) bool { return p.Name == pd.Name })
+		if pd.Action != DiffDrop && pd.To != nil {
+			tbl.Policies = append(tbl.Policies, policyToProto(cat, pd.To))
+		}
+	}
 }
 
 // relationToViewProto converts an omni Relation (view) to a metadatapb.ViewMetadata.
@@ -3502,6 +3534,22 @@ func applyCommentDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 				continue
 			}
 			setTriggerCommentInSchema(sm, tableName, trigName, c.To)
+		case 'p':
+			schemaName, tableName, policyName, ok := commentParts3(c)
+			if !ok {
+				continue
+			}
+			sm := findSchema(result, schemaName)
+			if sm == nil {
+				continue
+			}
+			if tbl := findTable(sm, tableName); tbl != nil {
+				for _, p := range tbl.Policies {
+					if p.Name == policyName {
+						p.Comment = c.To
+					}
+				}
+			}
 		case 'f':
 			schemaName, identity, ok := commentParts2(c)
 			if !ok {

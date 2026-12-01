@@ -96,6 +96,24 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					ops = append(ops, ownerOp)
 				}
 			}
+			fromPers, toPers := normalizeRelPersistence(entry.From.Persistence), normalizeRelPersistence(entry.To.Persistence)
+			if fromPers != toPers && fromPers != 't' && toPers != 't' && !tableRebuilt(from, to, entry.From, entry.To) {
+				mode := "LOGGED"
+				if toPers == 'u' {
+					mode = "UNLOGGED"
+				}
+				ops = append(ops, MigrationOp{
+					Type:          OpAlterTable,
+					SchemaName:    entry.SchemaName,
+					ObjectName:    entry.Name,
+					SQL:           fmt.Sprintf("ALTER TABLE %s SET %s", formatRelationTargetName(entry.SchemaName, entry.To), mode),
+					Transactional: true,
+					Phase:         PhaseMain,
+					ObjType:       'r',
+					ObjOID:        entry.To.OID,
+					Priority:      PriorityTable,
+				})
+			}
 
 		case DiffDrop:
 			if entry.From == nil {

@@ -134,6 +134,15 @@ CREATE SEQUENCE "audit"."big_seq"
 	CACHE 1
 	NO CYCLE;
 
+CREATE SEQUENCE "audit"."scratch_id_seq"
+    AS integer
+	START WITH 1
+	INCREMENT BY 1
+	MINVALUE 1
+	MAXVALUE 2147483647
+	CACHE 1
+	NO CYCLE;
+
 CREATE SEQUENCE "public"."plain_a_seq"
     AS integer
 	START WITH 1
@@ -587,9 +596,12 @@ END
 $function$
 ;
 
-CREATE TABLE "audit"."scratch" (
-    "note" text
+CREATE UNLOGGED TABLE "audit"."scratch" (
+    "note" text,
+    "id" integer DEFAULT nextval('audit.scratch_id_seq'::regclass) NOT NULL
 );
+
+ALTER SEQUENCE "audit"."scratch_id_seq" OWNED BY "audit"."scratch"."id";
 
 ALTER TABLE "audit"."scratch" OWNER TO "postgres";
 
@@ -690,6 +702,18 @@ ALTER TABLE "app"."ref_source"
     REFERENCES "app"."ref_target" ("a", "b")
     MATCH FULL
     ON DELETE SET DEFAULT;
+
+ALTER TABLE "app"."customer" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "app"."customer" FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY "customer edit" ON "app"."customer" AS RESTRICTIVE FOR UPDATE TO PUBLIC USING (flag) WITH CHECK ((length(name) > 0));
+
+CREATE POLICY "customer_insert" ON "app"."customer" FOR INSERT TO "pg_monitor" WITH CHECK ((mood <> 'sad'::app.mood));
+
+CREATE POLICY "customer_self" ON "app"."customer" TO PUBLIC USING ((name = CURRENT_USER));
+
+COMMENT ON POLICY "customer_self" ON "app"."customer" IS 'one''s own row';
 
 CREATE EVENT TRIGGER "corpus_ddl" ON ddl_command_end
   WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')

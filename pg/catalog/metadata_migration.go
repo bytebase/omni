@@ -5061,6 +5061,11 @@ func snapshotObjectsWithParents(meta *metadatapb.DatabaseSchemaMetadata) (map[st
 			objects[relKey] = def
 			addTableParts(objects, parents, qualified(t.GetName()), relKey, def)
 			addRelBehavior(t.GetName(), t.GetTriggers(), t.GetRules())
+			for _, p := range t.GetPolicies() {
+				key := "pol:" + qualified(t.GetName()) + "." + p.GetName()
+				objects[key] = p
+				parents[key] = relKey
+			}
 			forEachPartitionWithSchema(t.GetPartitions(), schema, func(p *metadatapb.TablePartitionMetadata, partitionSchema string) {
 				partition := partitionSchema + "." + p.GetName()
 				partKey := "rel:" + partition

@@ -67,6 +67,16 @@ func LoadSDL(sql string) (*Catalog, error) {
 	// reference servers managed outside the SDL snapshot during load.
 	c.allowImplicitForeignServer = true
 	defer func() { c.allowImplicitForeignServer = false }()
+	// Roles are cluster objects SDL cannot declare, so a policy's roles are taken as given.
+	for _, stmt := range ordered {
+		if p, ok := stmt.(*nodes.CreatePolicyStmt); ok {
+			for _, role := range c.extractPolicyRoles(p.Roles) {
+				if role != "public" {
+					c.roles[role] = true
+				}
+			}
+		}
+	}
 	for _, stmt := range ordered {
 		// Before executing a CompositeTypeStmt, remove its shell type so
 		// DefineRelation does not see a conflicting type name.

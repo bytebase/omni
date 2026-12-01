@@ -2887,3 +2887,33 @@ func TestApplyDiffToMetadataRound23Fixes(t *testing.T) {
 	require.Len(t, gucRes, 1)
 	require.Error(t, gucRes[0].Error)
 }
+
+func TestWalkThroughAppliesRowSecurity(t *testing.T) {
+	meta := rowSecurityMetadata(true)
+	before := New()
+	_, err := before.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	after := before.Clone()
+	results, err := after.Exec(`
+		ALTER TABLE rls.secrets SET LOGGED;
+		ALTER TABLE rls.secrets NO FORCE ROW LEVEL SECURITY;
+		DROP POLICY p_read ON rls.secrets;
+		ALTER POLICY "p write" ON rls.secrets TO PUBLIC;
+		CREATE POLICY p_new ON rls.secrets FOR DELETE USING (id > 9);
+		COMMENT ON POLICY p_new ON rls.secrets IS 'new';
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+
+	table := ApplyDiffToMetadata(meta, before, after, Diff(before, after)).Schemas[0].Tables[0]
+	require.False(t, table.Unlogged)
+	require.True(t, table.RowLevelSecurity)
+	require.False(t, table.ForceRowLevelSecurity)
+	require.Len(t, table.Policies, 2)
+	require.Equal(t, "p write", table.Policies[0].Name)
+	require.Equal(t, []string{"public"}, table.Policies[0].Roles)
+	require.True(t, table.Policies[0].Restrictive)
+	require.Equal(t, &metadatapb.PolicyMetadata{Name: "p_new", Command: "DELETE", Roles: []string{"public"}, UsingExpression: "(id > 9)", Comment: "new"}, table.Policies[1])
+}

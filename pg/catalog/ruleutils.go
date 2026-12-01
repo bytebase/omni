@@ -2820,11 +2820,41 @@ func (d *deparseCtx) generateRelationName(rte *RangeTableEntry) string {
 	return quoteIdentifier(relName)
 }
 
-// generateFuncName generates a function name for deparse.
+// generateFuncName generates a function name for deparse, qualifying a user
+// function the search path does not find first by its name.
 //
 // pg: src/backend/utils/adt/ruleutils.c — generate_function_name
 func (d *deparseCtx) generateFuncName(f *FuncCallExpr) string {
+	if up := d.catalog.userProcs[f.FuncOID]; up != nil && up.Schema != nil && !d.catalog.functionNameIsVisible(up) {
+		return quoteIdentifier(up.Schema.Name) + "." + quoteIdentifier(f.FuncName)
+	}
 	return quoteIdentifier(f.FuncName)
+}
+
+// functionNameIsVisible reports whether up's schema is the first in the search
+// path to hold a function of its name. It ignores argument types, so it can
+// qualify a name the server would leave bare, never the reverse.
+//
+// pg: src/backend/catalog/namespace.c — FunctionIsVisibleExt
+func (c *Catalog) functionNameIsVisible(up *UserProc) bool {
+	for _, nsOID := range c.searchPathWithCatalog() {
+		if nsOID == up.Schema.OID {
+			return true
+		}
+		for _, p := range c.procByName[up.Name] {
+			if c.procNamespace(p.OID) == nsOID {
+				return false
+			}
+		}
+	}
+	return false
+}
+
+func (c *Catalog) procNamespace(oid uint32) uint32 {
+	if up := c.userProcs[oid]; up != nil && up.Schema != nil {
+		return up.Schema.OID
+	}
+	return PGCatalogNamespace
 }
 
 // generateOpName generates an operator name for deparse.

@@ -119,7 +119,12 @@ CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer
     FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION app.touch();
 COMMENT ON TRIGGER customer_touch ON app.customer IS 'keeps updated_at';
 ALTER TABLE app.customer ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.customer FORCE ROW LEVEL SECURITY;
 CREATE POLICY customer_self ON app.customer USING (name = current_user);
+CREATE POLICY "customer edit" ON app.customer AS RESTRICTIVE FOR UPDATE TO pg_monitor, PUBLIC
+    USING (flag) WITH CHECK (length(name) > 0);
+CREATE POLICY customer_insert ON app.customer FOR INSERT TO pg_monitor WITH CHECK (mood <> 'sad');
+COMMENT ON POLICY customer_self ON app.customer IS 'one''s own row';
 
 CREATE TABLE app.orders (
     id bigserial,
@@ -146,7 +151,7 @@ CREATE TABLE app.ref_source (
 
 CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
 CREATE TABLE public.plain (a serial, b text);
-CREATE UNLOGGED TABLE audit.scratch (note text);
+CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 
 -- Inheritance.
 CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
