@@ -30,6 +30,7 @@ const (
 	viewHeader            = "-- View structure for "
 	functionHeader        = "-- Function structure for "
 	procedureHeader       = "-- Procedure structure for "
+	packageHeader         = "-- Package structure for "
 	triggerHeader         = "-- Trigger structure for "
 	eventHeader           = "-- Event structure for "
 	setCharacterSetClient = "SET character_set_client = "
@@ -121,10 +122,11 @@ func DatabaseDefinition(meta *metadata.DatabaseSchemaMetadata, opts DefinitionOp
 		}
 	}
 
-	// Construct functions before views: CREATE VIEW checks that the functions it calls
-	// exist, while a function body is checked only when it runs. Each function sets
-	// the session it was created under, and the views after it take the script's.
-	if len(schema.Functions) > 0 {
+	// Construct functions and packages before views: CREATE VIEW checks that the
+	// functions it calls exist, while a routine body is checked only when it runs.
+	// Each sets the session it was created under, and the views after take the script's.
+	routines := len(schema.Functions) + len(schema.Packages)
+	if routines > 0 {
 		if _, err := buf.WriteString(saveSessionStmt); err != nil {
 			return "", err
 		}
@@ -134,7 +136,12 @@ func DatabaseDefinition(meta *metadata.DatabaseSchemaMetadata, opts DefinitionOp
 			return "", err
 		}
 	}
-	if len(schema.Functions) > 0 {
+	for _, pkg := range schema.Packages {
+		if err := writePackage(&buf, pkg); err != nil {
+			return "", err
+		}
+	}
+	if routines > 0 {
 		if _, err := buf.WriteString(restoreSessionStmt); err != nil {
 			return "", err
 		}
@@ -418,6 +425,33 @@ func writeProcedure(out io.Writer, procedure *metadata.ProcedureMetadata) error 
 	}
 
 	_, err := io.WriteString(out, "\n")
+	return err
+}
+
+// writePackage writes a package's specification and then its body, each under
+// the session it was created under.
+func writePackage(out io.Writer, pkg *metadata.PackageMetadata) error {
+	header := emptyCommentLine + packageHeader + quoteIdent(pkg.Name) + "\n" + emptyCommentLine
+	if _, err := io.WriteString(out, header); err != nil {
+		return err
+	}
+	if err := writePackageStatement(out, pkg.CharacterSetClient, pkg.CollationConnection, pkg.SqlMode, pkg.Definition); err != nil {
+		return err
+	}
+	if body := pkg.GetBody(); body.GetDefinition() != "" {
+		if err := writePackageStatement(out, body.CharacterSetClient, body.CollationConnection, body.SqlMode, body.Definition); err != nil {
+			return err
+		}
+	}
+	_, err := io.WriteString(out, "\n")
+	return err
+}
+
+func writePackageStatement(out io.Writer, characterSetClient, collationConnection, sqlMode, statement string) error {
+	if err := writeAdditionalEventsIfSet(out, characterSetClient, characterSetClient, collationConnection, sqlMode); err != nil {
+		return err
+	}
+	_, err := io.WriteString(out, delimiterDoubleSemi+statement+";;\n"+delimiterSemi)
 	return err
 }
 

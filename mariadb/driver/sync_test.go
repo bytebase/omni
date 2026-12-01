@@ -302,3 +302,20 @@ func TestSetColumnMetadataDefaultKeepsStringLiteralsQuoted(t *testing.T) {
 		t.Errorf("datetime(6) default=%q onUpdate=%q", dt.Default, dt.OnUpdate)
 	}
 }
+
+func TestWithoutDefiner(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"CREATE DEFINER=`root`@`%` PROCEDURE `p`() SELECT 1", "CREATE PROCEDURE `p`() SELECT 1"},
+		{"CREATE DEFINER=`root`@`localhost` AGGREGATE FUNCTION `f`(x INT) RETURNS INT", "CREATE AGGREGATE FUNCTION `f`(x INT) RETURNS INT"},
+		{`CREATE DEFINER="root"@"%" PACKAGE "pkg" AS`, `CREATE PACKAGE "pkg" AS`},
+		{"CREATE DEFINER=`a PACKAGE b`@`%` PACKAGE BODY `pkg` END", "CREATE PACKAGE BODY `pkg` END"},
+		{"CREATE DEFINER=`a``b`@`h` PROCEDURE p() BEGIN END", "CREATE PROCEDURE p() BEGIN END"},
+		{"CREATE DEFINER=`role_x` FUNCTION f() RETURNS INT RETURN 1", "CREATE FUNCTION f() RETURNS INT RETURN 1"},
+		{"CREATE PROCEDURE p() BEGIN END", "CREATE PROCEDURE p() BEGIN END"},
+		{"CREATE DEFINER=`unterminated", "CREATE DEFINER=`unterminated"},
+	} {
+		if got := withoutDefiner(tc.in); got != tc.want {
+			t.Errorf("withoutDefiner(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
