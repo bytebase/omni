@@ -183,6 +183,9 @@ func splitBatches(script string) []string {
 // deterministic name order. What Diff compares is written, so the catalog is
 // held to all of it. System-generated constraint names (is_system_named = 1)
 // are omitted so unnamed constraints stay deterministic across recordings.
+// A disabled constraint keeps even a made-up name, which its NOCHECK
+// CONSTRAINT names on the ADD's line, so loadSimulationForms keeps the two
+// together when it defers a FOREIGN KEY.
 const simulationFormsQuery = `WITH key_cols AS (
 	SELECT i.object_id, i.index_id,
 		STRING_AGG(CAST(QUOTENAME(c2.name) + CASE WHEN ic2.is_descending_key = 1 THEN N' DESC' ELSE N' ASC' END AS NVARCHAR(MAX)), N', ')
@@ -254,6 +257,8 @@ tbl_cols AS (
 						+ CASE WHEN ic.object_id IS NOT NULL THEN
 							N' IDENTITY(' + CAST(ic.seed_value AS NVARCHAR(40)) + N',' + CAST(ic.increment_value AS NVARCHAR(40)) + N')'
 							ELSE N'' END
+						+ CASE WHEN c.is_sparse = 1 THEN N' SPARSE' ELSE N'' END
+						+ CASE WHEN c.is_rowguidcol = 1 THEN N' ROWGUIDCOL' ELSE N'' END
 						+ CASE WHEN c.is_nullable = 0 THEN N' NOT NULL' ELSE N' NULL' END
 						+ CASE WHEN dc.object_id IS NOT NULL THEN
 							CASE WHEN dc.is_system_named = 0 THEN N' CONSTRAINT ' + QUOTENAME(dc.name) ELSE N'' END
@@ -294,9 +299,13 @@ tbl_cks AS (
 	SELECT ck.parent_object_id AS object_id,
 		STRING_AGG(
 			CAST(
-				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' ADD '
-				+ CASE WHEN ck.is_system_named = 0 THEN N'CONSTRAINT ' + QUOTENAME(ck.name) + N' ' ELSE N'' END
-				+ N'CHECK ' + ck.definition + N';' + CHAR(10)
+				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name)
+				+ CASE WHEN ck.is_not_trusted = 1 THEN N' WITH NOCHECK' ELSE N'' END + N' ADD '
+				+ CASE WHEN ck.is_system_named = 0 OR ck.is_disabled = 1 THEN N'CONSTRAINT ' + QUOTENAME(ck.name) + N' ' ELSE N'' END
+				+ N'CHECK ' + CASE WHEN ck.is_not_for_replication = 1 THEN N'NOT FOR REPLICATION ' ELSE N'' END
+				+ ck.definition + N';'
+				+ CASE WHEN ck.is_disabled = 1 THEN N' ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' NOCHECK CONSTRAINT ' + QUOTENAME(ck.name) + N';' ELSE N'' END
+				+ CHAR(10)
 			AS NVARCHAR(MAX)),
 			N''
 		) WITHIN GROUP (ORDER BY ck.is_system_named, CASE WHEN ck.is_system_named = 0 THEN ck.name ELSE N'' END, ck.definition) AS text
@@ -308,14 +317,18 @@ tbl_fks AS (
 	SELECT fk.parent_object_id AS object_id,
 		STRING_AGG(
 			CAST(
-				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' ADD '
-				+ CASE WHEN fk.is_system_named = 0 THEN N'CONSTRAINT ' + QUOTENAME(fk.name) + N' ' ELSE N'' END
+				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name)
+				+ CASE WHEN fk.is_not_trusted = 1 THEN N' WITH NOCHECK' ELSE N'' END + N' ADD '
+				+ CASE WHEN fk.is_system_named = 0 OR fk.is_disabled = 1 THEN N'CONSTRAINT ' + QUOTENAME(fk.name) + N' ' ELSE N'' END
 				+ N'FOREIGN KEY (' + ISNULL(fpc.cols, N'') + N') REFERENCES '
 				+ QUOTENAME(OBJECT_SCHEMA_NAME(fk.referenced_object_id)) + N'.' + QUOTENAME(OBJECT_NAME(fk.referenced_object_id))
 				+ N' (' + ISNULL(frc.cols, N'') + N')'
 				+ CASE fk.delete_referential_action WHEN 1 THEN N' ON DELETE CASCADE' WHEN 2 THEN N' ON DELETE SET NULL' WHEN 3 THEN N' ON DELETE SET DEFAULT' ELSE N'' END
 				+ CASE fk.update_referential_action WHEN 1 THEN N' ON UPDATE CASCADE' WHEN 2 THEN N' ON UPDATE SET NULL' WHEN 3 THEN N' ON UPDATE SET DEFAULT' ELSE N'' END
-				+ N';' + CHAR(10)
+				+ CASE WHEN fk.is_not_for_replication = 1 THEN N' NOT FOR REPLICATION' ELSE N'' END
+				+ N';'
+				+ CASE WHEN fk.is_disabled = 1 THEN N' ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' NOCHECK CONSTRAINT ' + QUOTENAME(fk.name) + N';' ELSE N'' END
+				+ CHAR(10)
 			AS NVARCHAR(MAX)),
 			N''
 		) WITHIN GROUP (ORDER BY fk.is_system_named, CASE WHEN fk.is_system_named = 0 THEN fk.name ELSE N'' END, fk.object_id) AS text
@@ -503,21 +516,6 @@ func simulationOmni(fx simulate.Fixture, statement string, engine simulate.Answe
 	want, err := loadSimulationForms(engine.Forms)
 	if err != nil {
 		return simulate.Omni{Why: fmt.Sprintf("the catalog does not load what SQL Server stores: %v", err)}
-	}
-	// SQL Server's forms state no SPARSE, ROWGUIDCOL, NOT FOR REPLICATION or
-	// disabled and untrusted constraints, so the comparison leaves them out.
-	for _, schema := range c.schemas {
-		for _, table := range schema.Tables {
-			for _, column := range table.Columns {
-				column.IsSparse, column.IsRowguidcol = false, false
-			}
-			for _, check := range table.CheckConstraints {
-				check.NotEnforced, check.NotValidated, check.NotForReplication = false, false, false
-			}
-			for _, fk := range table.ForeignKeys {
-				fk.NotEnforced, fk.NotValidated, fk.NotForReplication = false, false, false
-			}
-		}
 	}
 	there := Diff(c, want)
 	back := Diff(want, c)
