@@ -83,6 +83,7 @@ func (r renderer) writeSchemaObjectsSDL(buf *strings.Builder, schema *metadatapb
 }
 
 func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *metadatapb.TableMetadata) {
+	r.sequences[schema+"\x00"+table.Name] = true
 	columns, primary, checks := tableShape(table)
 	fmt.Fprintf(buf, "CREATE TABLE %s.%s (", quoteIdent(schema), quoteIdent(table.Name))
 	first := true

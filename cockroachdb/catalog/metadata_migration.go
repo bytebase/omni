@@ -854,7 +854,15 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 	alter := func(phase int, typ MigrationOpType, object, sql string) {
 		d.add(phase, MigrationOp{Type: typ, SchemaName: schema, ObjectName: object, ParentObject: new.Name, SQL: "ALTER TABLE " + name + " " + sql})
 	}
-	families, err := familyChanges(oldColumns, newColumns, tableFamilies(old, oldColumns), tableFamilies(new, newColumns))
+	// A column of a primary key that changes is dropped after the columns
+	// are added, so its family is still there for them.
+	late := make(map[string]bool)
+	if oldPrimary != nil && (newPrimary == nil || primaryKeyClause(oldPrimary) != primaryKeyClause(newPrimary)) {
+		for _, column := range oldPrimary.Expressions {
+			late[column] = findColumnIn(newColumns, column) == nil
+		}
+	}
+	families, err := familyChanges(oldColumns, newColumns, late, tableFamilies(old, oldColumns), tableFamilies(new, newColumns))
 	if err != nil {
 		return fmt.Errorf("table %s.%s: %w", schema, new.Name, err)
 	}
@@ -1238,7 +1246,7 @@ func identityChanges(old, new *metadatapb.SequenceMetadata) string {
 // takes a column no clause places. CockroachDB cannot move a column to
 // another family, rename a family or reorder families, so a target that
 // does is refused.
-func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, oldFamilies, newFamilies []*metadatapb.ColumnFamilyMetadata) (map[string]string, error) {
+func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, late map[string]bool, oldFamilies, newFamilies []*metadatapb.ColumnFamilyMetadata) (map[string]string, error) {
 	familyOf := func(families []*metadatapb.ColumnFamilyMetadata) map[string]string {
 		of := make(map[string]string)
 		for _, family := range families {
@@ -1249,19 +1257,24 @@ func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, oldFamil
 		return of
 	}
 	oldOf, newOf := familyOf(oldFamilies), familyOf(newFamilies)
-	// The families left once the dropped columns go: CockroachDB drops a
-	// family other than the first with its last column.
+	// The families there when the columns are added: CockroachDB drops a
+	// family other than the first with its last column, and the columns
+	// dropped late are still there. kept are the families that stay after.
 	var current []string
+	kept := make(map[string]bool)
 	for i, family := range oldFamilies {
-		if i == 0 {
-			current = append(current, family.Name)
-			continue
-		}
+		present := i == 0
 		for _, column := range family.Columns {
 			if findColumnIn(newColumns, column) != nil {
-				current = append(current, family.Name)
-				break
+				kept[family.Name] = true
 			}
+			present = present || kept[family.Name] || late[column]
+		}
+		if present {
+			current = append(current, family.Name)
+		}
+		if i == 0 {
+			kept[family.Name] = true
 		}
 	}
 	clauses := make(map[string]string)
@@ -1280,7 +1293,9 @@ func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, oldFamil
 		case i > 0:
 			clauses[column.Name] = " FAMILY " + quoteIdent(family)
 		}
+		kept[family] = true
 	}
+	current = slices.DeleteFunc(current, func(family string) bool { return !kept[family] })
 	var target []string
 	for i, family := range newFamilies {
 		if i == 0 || len(family.Columns) > 0 {

@@ -632,3 +632,36 @@ func TestDefinitionOrdersSequenceViews(t *testing.T) {
 	require.Less(t, strings.Index(def, `CREATE TABLE "public"."z"`), strings.Index(def, `CREATE VIEW "public"."a"`), def)
 	require.Less(t, strings.Index(def, `CREATE TABLE "public"."z"`), strings.Index(def, `CREATE MATERIALIZED VIEW "public"."b"`), def)
 }
+
+// TestSDLRenamesIdentitySequencesPastTables names an identity's sequence in
+// SDL past a table written before it, and the SDL loads back.
+func TestSDLRenamesIdentitySequencesPastTables(t *testing.T) {
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables: []*metadata.TableMetadata{
+			{Name: "t_id_seq", Columns: []*metadata.ColumnMetadata{{Name: "x", Type: "bigint", Nullable: true}}},
+			{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}},
+		},
+		Sequences: []*metadata.SequenceMetadata{{Name: "numbers", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "t", OwnerColumn: "id"}},
+	}}}
+	sdl, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	require.Contains(t, sdl, `ALTER SEQUENCE "public"."t_id_seq1" RENAME TO "public"."numbers";`)
+	_, err = catalog.LoadSDL(sdl)
+	require.NoError(t, err)
+}
+
+// TestMetadataMigrationFamilyOfLateKeyColumn adds a column to the family a
+// replaced key's column still holds, since that column goes after the new key.
+func TestMetadataMigrationFamilyOfLateKeyColumn(t *testing.T) {
+	table := func(other string, key string) *metadata.DatabaseSchemaMetadata {
+		return &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{Name: "public", Tables: []*metadata.TableMetadata{{
+			Name:           "t",
+			Columns:        []*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}, {Name: other, Type: "bigint"}},
+			Indexes:        []*metadata.IndexMetadata{{Name: "t_pkey", Primary: true, Unique: true, Expressions: []string{key}, Definition: "CREATE UNIQUE INDEX t_pkey ON db.public.t USING btree (" + key + " ASC)"}},
+			ColumnFamilies: []*metadata.ColumnFamilyMetadata{{Name: "f1", Columns: []string{"id"}}, {Name: "f2", Columns: []string{other}}},
+		}}}}}
+	}
+	migration, err := catalog.MetadataMigration(table("a", "a"), table("b", "id"), catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ADD COLUMN "b" bigint NOT NULL FAMILY "f2"`)
+}
