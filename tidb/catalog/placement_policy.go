@@ -1,8 +1,6 @@
 package catalog
 
 import (
-	"fmt"
-
 	nodes "github.com/bytebase/omni/tidb/ast"
 )
 
@@ -89,12 +87,9 @@ func (c *Catalog) dropPlacementPolicy(stmt *nodes.DropPlacementPolicyStmt) error
 		}
 		return errUnknownPlacementPolicy(stmt.Name)
 	}
-	// TiDB rejects DROP when any database or table still references
-	// the policy (error 8241 "Placement policy 'X' is still in use by X").
-	// The catalog mirrors TiDB's execution-time validation since it
-	// has both the database and table reference info indexed.
-	if ref := c.findPolicyReference(stmt.Name); ref != "" {
-		return errPlacementPolicyInUse(stmt.Name, ref)
+	// TiDB rejects DROP when anything still references the policy.
+	if c.policyInUse(stmt.Name) {
+		return errPlacementPolicyInUse(stmt.Name)
 	}
 	delete(c.placementPolicies, key)
 	return nil
@@ -123,36 +118,35 @@ func (c *Catalog) alterRange(stmt *nodes.AlterRangeStmt) error {
 	return nil
 }
 
-// findPolicyReference returns a human-readable description of the
-// first range, database or table referencing the named policy, or "" if
-// there are no references. Case-insensitive comparison matches
-// TiDB's CIStr policy-name convention.
-func (c *Catalog) findPolicyReference(name string) string {
+// policyInUse reports whether a range, database, table or partition names
+// the policy. Case-insensitive comparison matches TiDB's CIStr policy-name
+// convention.
+func (c *Catalog) policyInUse(name string) bool {
 	target := toLower(name)
 	for _, key := range []string{"global", "meta"} {
 		if policy, ok := c.rangePolicies[key]; ok && toLower(policy) == target {
-			return fmt.Sprintf("range %q", key)
+			return true
 		}
 	}
 	for _, db := range c.databases {
 		if toLower(db.PlacementPolicy) == target {
-			return fmt.Sprintf("database %q", db.Name)
+			return true
 		}
 		for _, t := range db.Tables {
 			if toLower(t.PlacementPolicy) == target {
-				return fmt.Sprintf("table %q.%q", db.Name, t.Name)
+				return true
 			}
 			if t.Partitioning == nil {
 				continue
 			}
 			for _, pd := range t.Partitioning.Partitions {
 				if toLower(pd.PlacementPolicy) == target {
-					return fmt.Sprintf("partition %q of table %q.%q", pd.Name, db.Name, t.Name)
+					return true
 				}
 			}
 		}
 	}
-	return ""
+	return false
 }
 
 // validatePolicyRef returns an error if the named policy is not

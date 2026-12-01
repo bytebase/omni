@@ -42,14 +42,18 @@ func TestCompatibility(t *testing.T) {
 // says which name it refused. Without that, asking omni the name would count as
 // a rejection and the rows would read as a regression.
 func omniVerdict(sql string) string {
-	if _, err := Parse(sql); err != nil {
-		var pe *ParseError
-		if errors.As(err, &pe) && pe.Code != 0 {
-			return compat.Accept
-		}
+	if _, err := Parse(sql); err != nil && !readWhole(err) {
 		return compat.Reject
 	}
 	return compat.Accept
+}
+
+// readWhole reports a refusal with a code of its own that the server makes once
+// it has read the statement, as a name it looks up. A code of
+// routineParserCodes is a grammar action's refusal, which stops the parse.
+func readWhole(err error) bool {
+	var pe *ParseError
+	return errors.As(err, &pe) && pe.Code != 0 && !routineParserCodes[uint16(pe.Code)]
 }
 
 // compatPrepareTimeout bounds one PREPARE, so a statement the server hangs on

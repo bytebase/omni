@@ -91,7 +91,10 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 		if err := rows.Scan(&payload); err != nil {
 			return "", err
 		}
-		// A table's payload holds its comments after its CREATE TABLE.
+		// A table's payload holds its comments after its CREATE TABLE. A
+		// first family that lost its columns is left out, as CREATE TABLE
+		// refuses one stated empty.
+		payload, _ = withoutEmptyFamily(payload)
 		var ast tree.Statement
 		stmts, err := crparser.Parse(payload)
 		if err == nil && len(stmts) > 0 {

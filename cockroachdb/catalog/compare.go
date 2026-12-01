@@ -9,6 +9,7 @@ import (
 
 	crparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
 	plpgsqlparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/plpgsql/parser"
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/plpgsqltree"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/types"
 
@@ -277,36 +278,52 @@ func (v literalCastStripper) VisitPre(expr tree.Expr) (bool, tree.Expr) {
 		}
 		return true, &cmp
 	case *tree.FuncExpr:
-		// nextval, currval and setval take their sequence as a REGCLASS,
-		// which CockroachDB writes on the name it stores.
-		name, ok := e.Func.FunctionReference.(*tree.UnresolvedName)
-		if !ok || len(e.Exprs) == 0 {
-			break
-		}
-		switch strings.ToLower(name.Parts[0]) {
-		case "nextval", "currval", "setval":
-		default:
-			return true, expr
-		}
-		arg := unparen(e.Exprs[0])
-		if cast, ok := arg.(*tree.CastExpr); ok && isLiteral(unparen(cast.Expr)) && strings.EqualFold(cast.Type.SQLString(), "REGCLASS") {
-			arg = unparen(cast.Expr)
-		}
-		literal, ok := arg.(*tree.StrVal)
-		if !ok {
-			break
-		}
-		// CockroachDB stores the name it resolved, in its schema:
-		// nextval('s') as nextval('public.s'::REGCLASS).
-		if sequence, err := crparser.ParseQualifiedTableName(literal.RawString()); err == nil {
-			literal = tree.NewStrVal(tree.NameString(schemaOf(sequence)) + "." + tree.NameString(string(sequence.ObjectName)))
-		}
-		call := *e
-		call.Exprs = append(tree.Exprs{literal}, e.Exprs[1:]...)
-		return true, &call
+		return true, sequenceCall(e)
 	}
 	return true, expr
 }
+
+// sequenceCall is a call of nextval, currval or setval with its sequence
+// named as CockroachDB stores it, which resolves the name in its schema and
+// casts it to REGCLASS: nextval('s') as nextval('public.s'::REGCLASS). Both
+// read nextval('public.s'). Any other call is returned as it is.
+func sequenceCall(e *tree.FuncExpr) tree.Expr {
+	name, ok := e.Func.FunctionReference.(*tree.UnresolvedName)
+	if !ok || len(e.Exprs) == 0 {
+		return e
+	}
+	switch strings.ToLower(name.Parts[0]) {
+	case "nextval", "currval", "setval":
+	default:
+		return e
+	}
+	arg := unparen(e.Exprs[0])
+	if cast, ok := arg.(*tree.CastExpr); ok && isLiteral(unparen(cast.Expr)) && strings.EqualFold(cast.Type.SQLString(), "REGCLASS") {
+		arg = unparen(cast.Expr)
+	}
+	literal, ok := arg.(*tree.StrVal)
+	if !ok {
+		return e
+	}
+	if sequence, err := crparser.ParseQualifiedTableName(literal.RawString()); err == nil {
+		literal = tree.NewStrVal(tree.NameString(schemaOf(sequence)) + "." + tree.NameString(string(sequence.ObjectName)))
+	}
+	call := *e
+	call.Exprs = append(tree.Exprs{literal}, e.Exprs[1:]...)
+	return &call
+}
+
+// sequenceArgs is a visitor applying sequenceCall to a routine body.
+type sequenceArgs struct{}
+
+func (sequenceArgs) VisitPre(expr tree.Expr) (bool, tree.Expr) {
+	if e, ok := expr.(*tree.FuncExpr); ok {
+		return true, sequenceCall(e)
+	}
+	return true, expr
+}
+
+func (sequenceArgs) VisitPost(expr tree.Expr) tree.Expr { return expr }
 
 func (v literalCastStripper) VisitPost(expr tree.Expr) tree.Expr {
 	switch e := expr.(type) {
@@ -553,7 +570,8 @@ func bodyKey(body string, language tree.RoutineLanguage) string {
 		}
 		parts := make([]string, len(stmts))
 		for i, s := range stmts {
-			parts[i] = tree.AsString(s.AST)
+			stmt, _ := tree.WalkStmt(sequenceArgs{}, s.AST)
+			parts[i] = tree.AsString(stmt)
 		}
 		return withoutAnnotations(strings.Join(parts, "; "))
 	case "plpgsql":
@@ -561,7 +579,7 @@ func bodyKey(body string, language tree.RoutineLanguage) string {
 		if err != nil {
 			return body
 		}
-		return tree.AsString(block.AST)
+		return tree.AsString(plpgsqltree.Walk(&plpgsqltree.SQLStmtVisitor{Visitor: sequenceArgs{}}, block.AST))
 	}
 	return body
 }

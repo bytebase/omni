@@ -641,3 +641,31 @@ ALTER SEQUENCE app.t_id_seq RENAME TO numbers`)
 		}
 	}
 }
+
+// TestSDLRoutineSequenceNames compares a routine body's sequence as v25.2.3
+// stores it: nextval('s') in a SQL or PL/pgSQL body reads back as
+// nextval('public.s'::REGCLASS).
+func TestSDLRoutineSequenceNames(t *testing.T) {
+	for name, pair := range map[string][2]string{
+		"sql": {
+			"CREATE SEQUENCE public.s; CREATE FUNCTION public.f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT nextval('public.s'::REGCLASS); SELECT currval('public.s'::REGCLASS) $$;",
+			"CREATE SEQUENCE s; CREATE FUNCTION f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT nextval('s'); SELECT currval('db.public.s') $$;",
+		},
+		"plpgsql": {
+			"CREATE SEQUENCE public.s; CREATE FUNCTION public.f() RETURNS INT8 LANGUAGE plpgsql AS $$ BEGIN RETURN nextval('public.s'::REGCLASS); END $$;",
+			"CREATE SEQUENCE s; CREATE FUNCTION f() RETURNS INT8 LANGUAGE plpgsql AS $$ BEGIN RETURN nextval('s'); END $$;",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			plan, err := catalog.BuildSDLMigrationPlan(pair[0], pair[1], catalog.SDLMigrationOptions{})
+			require.NoError(t, err)
+			require.Nil(t, plan, "%v", plan.SQL())
+		})
+	}
+	plan, err := catalog.BuildSDLMigrationPlan(
+		"CREATE SEQUENCE public.s; CREATE SEQUENCE public.t; CREATE FUNCTION public.f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT nextval('public.s'::REGCLASS) $$;",
+		"CREATE SEQUENCE public.s; CREATE SEQUENCE public.t; CREATE FUNCTION public.f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT nextval('t') $$;",
+		catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.NotNil(t, plan)
+}

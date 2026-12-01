@@ -83,6 +83,10 @@
 | CREATE MATERIALIZED VIEW app.order_totals AS
 |     SELECT customer_id, sum(amount) AS total FROM app.orders GROUP BY customer_id;
 |
+| -- The first family outlives its last column.
+| CREATE TABLE app.emptied (id INT8, gone STRING, kept STRING, FAMILY "First" (gone), FAMILY rest (id, kept), PRIMARY KEY (id));
+| ALTER TABLE app.emptied DROP COLUMN gone;
+|
 | INSERT INTO app.customer (id, alt_id, email, name, mood, balance, ratio, small, created) VALUES
 |     (1, 11, 'one@example.com', 'one', 'happy', 10.50, 1.5, 1, '2024-01-01 00:00:00+00'),
 |     (2, 12, 'two@example.com', 'two', 'sad', 20.25, 2.5, 2, '2024-01-02 00:00:00+00');
@@ -703,6 +707,66 @@
 : string
 | app
 : string
+| emptied
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| app
+: string
+| emptied
+: string
+| kept
+: string
+| text
+: null
+: null
+: null
+: int64 3
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| app
+: string
 | order_totals
 : string
 | customer_id
@@ -1225,6 +1289,19 @@
 < column "create_nofks" "TEXT"
 < row
 : string
+| app
+: string
+| emptied
+: string
+| CREATE TABLE app.emptied (
+| 	id INT8 NOT NULL,
+| 	kept STRING NULL,
+| 	CONSTRAINT emptied_pkey PRIMARY KEY (id ASC),
+| 	FAMILY "First" (),
+| 	FAMILY rest (id, kept)
+| )
+< row
+: string
 | audit
 : string
 | sessions
@@ -1310,6 +1387,20 @@
 | CREATE UNIQUE INDEX customer_pkey ON omni_testsyncdatabase.app.customer USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX customer_pkey ON app.customer (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| app
+: string
+| emptied
+: string
+| emptied_pkey
+: string
+| CREATE UNIQUE INDEX emptied_pkey ON omni_testsyncdatabase.app.emptied USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX emptied_pkey ON app.emptied (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -1559,6 +1650,14 @@
 : int64 0
 : string
 | a customer
+: null
+< row
+: string
+| app
+: string
+| emptied
+: int64 0
+: null
 : null
 < row
 : string

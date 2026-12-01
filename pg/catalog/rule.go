@@ -7233,8 +7233,9 @@ func (c *Catalog) bindRegclassLiteral(b *ruleBindings, arg nodes.Node) error {
 	if na, ok := arg.(*nodes.NamedArgExpr); ok && na != nil {
 		arg = na.Arg
 	}
+	// A cast to another type is converted when the call runs, not bound.
 	for {
-		if tc, ok := arg.(*nodes.TypeCast); ok && tc != nil {
+		if tc, ok := arg.(*nodes.TypeCast); ok && tc != nil && isRegclassTypeName(tc.TypeName) {
 			arg = tc.Arg
 			continue
 		}
@@ -7294,6 +7295,14 @@ func (c *Catalog) bindRegclassLiteral(b *ruleBindings, arg nodes.Node) error {
 		return errUndefinedTable(raw)
 	}
 	return nil
+}
+
+func isRegclassTypeName(tn *nodes.TypeName) bool {
+	if tn == nil || tn.ArrayBounds != nil {
+		return false
+	}
+	schema, name := typeNameParts(tn)
+	return name == "regclass" && (schema == "" || schema == "pg_catalog")
 }
 
 func (c *Catalog) findRegclassIndex(schemaName, idxName string) *Index {
@@ -7445,7 +7454,16 @@ func (d *ruleDeparser) resolveJoinUsingColName(uc ruleJoinUsingCol) string {
 	return uc.name
 }
 
+// deparseBoundRegclassLiteral prints a literal bound to a regclass argument
+// as get_const_expr prints the regclass constant parse analysis makes of it.
 func (d *ruleDeparser) deparseBoundRegclassLiteral(n nodes.Node) string {
+	if name := d.boundRegclassName(n); name != "" {
+		return name + "::regclass"
+	}
+	return ""
+}
+
+func (d *ruleDeparser) boundRegclassName(n nodes.Node) string {
 	if d.cat == nil || d.b == nil || d.b.regclassByNode == nil || n == nil {
 		return ""
 	}
@@ -9555,6 +9573,11 @@ func (d *ruleDeparser) deparseExpr(n nodes.Node) string {
 		return "*"
 
 	case *nodes.TypeCast:
+		// Parse analysis folds a cast of a bound literal to regclass into
+		// the constant.
+		if isRegclassTypeName(v.TypeName) && d.boundRegclassName(v.Arg) != "" {
+			return d.deparseExpr(v.Arg)
+		}
 		return fmt.Sprintf("(%s)::%s", d.deparseExpr(v.Arg), d.deparseTypeName(v.TypeName))
 
 	case *nodes.CollateClause:

@@ -322,3 +322,24 @@ func TestCalledSequences(t *testing.T) {
 		}
 	}
 }
+
+// TestWithoutEmptyFamily reads the empty first family SHOW CREATE states on
+// v25.2.3, which its own CREATE TABLE refuses (42601).
+func TestWithoutEmptyFamily(t *testing.T) {
+	for statement, want := range map[string][2]string{
+		"CREATE TABLE public.fam (\n\tid INT8 NOT NULL,\n\tb STRING NULL,\n\tCONSTRAINT fam_pkey PRIMARY KEY (id ASC),\n\tFAMILY f0 (),\n\tFAMILY f1 (id, b)\n);": {
+			"CREATE TABLE public.fam (\n\tid INT8 NOT NULL,\n\tb STRING NULL,\n\tCONSTRAINT fam_pkey PRIMARY KEY (id ASC),\n\tFAMILY f1 (id, b)\n);", "f0",
+		},
+		"CREATE TABLE public.\"Fam Q\" (\n\tid INT8 NOT NULL,\n\tCONSTRAINT \"Fam Q_pkey\" PRIMARY KEY (id ASC),\n\tFAMILY \"First \"\"Fam\" (),\n\tFAMILY f1 (id)\n)": {
+			"CREATE TABLE public.\"Fam Q\" (\n\tid INT8 NOT NULL,\n\tCONSTRAINT \"Fam Q_pkey\" PRIMARY KEY (id ASC),\n\tFAMILY f1 (id)\n)", `First "Fam`,
+		},
+		"CREATE TABLE public.t (\n\tid INT8 NOT NULL,\n\tCONSTRAINT t_pkey PRIMARY KEY (id ASC),\n\tFAMILY f0 (id)\n)": {
+			"CREATE TABLE public.t (\n\tid INT8 NOT NULL,\n\tCONSTRAINT t_pkey PRIMARY KEY (id ASC),\n\tFAMILY f0 (id)\n)", "",
+		},
+	} {
+		got, name := withoutEmptyFamily(statement)
+		if got != want[0] || name != want[1] {
+			t.Errorf("withoutEmptyFamily(%q) = %q, %q; want %q, %q", statement, got, name, want[0], want[1])
+		}
+	}
+}

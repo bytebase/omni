@@ -34,9 +34,9 @@ func (p *Parser) refuseTriggerRowRead(qualifier string, pos int) error {
 	}
 	switch {
 	case strings.EqualFold(qualifier, "NEW") && p.routine.triggerEvent == "DELETE":
-		return &ParseError{Message: "There is no NEW row in on DELETE trigger", Position: pos}
+		return &ParseError{Message: "There is no NEW row in on DELETE trigger", Position: pos, Code: 1363}
 	case strings.EqualFold(qualifier, "OLD") && p.routine.triggerEvent == "INSERT":
-		return &ParseError{Message: "There is no OLD row in on INSERT trigger", Position: pos}
+		return &ParseError{Message: "There is no OLD row in on INSERT trigger", Position: pos, Code: 1363}
 	}
 	return nil
 }
@@ -48,10 +48,13 @@ func (p *Parser) refuseTriggerRowWrite(qualifier string, pos int) error {
 		return nil
 	}
 	if strings.EqualFold(qualifier, "NEW") && p.routine.triggerEvent == "DELETE" {
-		return &ParseError{Message: "There is no NEW row in on DELETE trigger", Position: pos}
+		return &ParseError{Message: "There is no NEW row in on DELETE trigger", Position: pos, Code: 1363}
 	}
-	if strings.EqualFold(qualifier, "OLD") || p.routine.triggerTiming == "AFTER" {
-		return &ParseError{Message: "Updating of " + strings.ToUpper(qualifier) + " row is not allowed in trigger", Position: pos}
+	if strings.EqualFold(qualifier, "OLD") {
+		return &ParseError{Message: "Updating of OLD row is not allowed in trigger", Position: pos, Code: 1362}
+	}
+	if p.routine.triggerTiming == "AFTER" {
+		return &ParseError{Message: "Updating of NEW row is not allowed in after trigger", Position: pos, Code: 1362}
 	}
 	return nil
 }
@@ -71,7 +74,11 @@ func (p *Parser) refuseResultSet(stmt nodes.Node, pos int) error {
 		returns = !selectHasInto(s)
 	}
 	if returns {
-		return &ParseError{Message: "Not allowed to return a result set from a function or trigger", Position: pos}
+		what := "trigger"
+		if p.routine.function {
+			what = "function"
+		}
+		return &ParseError{Message: "Not allowed to return a result set from a " + what, Position: pos, Code: 1415}
 	}
 	return nil
 }

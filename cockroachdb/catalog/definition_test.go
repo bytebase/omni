@@ -109,6 +109,10 @@ func TestMetadataMigrationRefuses(t *testing.T) {
 		"rename-family": func(s *metadata.SchemaMetadata) {
 			s.Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "f", Columns: []string{"id", "qty"}}}
 		},
+		// v25.2.3 answers 0A000 on a table holding rows.
+		"add-identity": func(s *metadata.SchemaMetadata) {
+			s.Tables[0].Columns = append(s.Tables[0].Columns, &metadata.ColumnMetadata{Name: "n", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT})
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			source := snapshotOf("db")
@@ -925,4 +929,20 @@ func TestMultiFileDefinitionNamesIdentityBeforeLaterOwnedSequences(t *testing.T)
 	require.Contains(t, all.String(), `ALTER SEQUENCE "public"."a_id_seq" RENAME TO "public"."numbers";`)
 	_, err = catalog.LoadSDL(all.String())
 	require.NoError(t, err)
+}
+
+// TestDefinitionLeavesOutEmptyFamily renders the first family a sync keeps
+// once it has lost its columns as no clause: v25.2.3 refuses FAMILY f0 ()
+// (42601).
+func TestDefinitionLeavesOutEmptyFamily(t *testing.T) {
+	meta := snapshotOf("db")
+	meta.Schemas[0].Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "f0"}, {Name: "f1", Columns: []string{"id", "qty"}}}
+	for _, sdl := range []bool{false, true} {
+		def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: sdl})
+		require.NoError(t, err)
+		require.NotContains(t, def, `"f0"`)
+		require.Contains(t, def, `FAMILY "f1" ("id", "qty")`)
+		_, err = catalog.LoadSDL(def)
+		require.NoError(t, err)
+	}
 }

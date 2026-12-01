@@ -5046,7 +5046,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 		mig120 := GenerateMigration(c120From, c120To, Diff(c120From, c120To))
 		sql120 := mig120.SQL()
 		for _, wantSubstr := range []string{
-			"nextval('seq_r18_new')",
+			"nextval('seq_r18_new'::regclass)",
 			"SELECT t1_r18.b AS a FROM t1_r18",
 			"USING (id) AS ju",
 			"WHERE CURRENT OF cur_r18",

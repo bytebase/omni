@@ -1,9 +1,6 @@
 package parser
 
-import (
-	"errors"
-	"testing"
-)
+import "testing"
 
 // parseRefusalForms records what MySQL 8.0 reads while it parses: whether each statement
 // gets through the parser, which is a syntax error's 1064, or a code the parser's actions
@@ -2346,12 +2343,7 @@ func TestParseRefusalForms(t *testing.T) {
 	for _, c := range parseRefusalForms {
 		t.Run(c.sql, func(t *testing.T) {
 			_, err := Parse(c.sql)
-			read := err == nil
-			var pe *ParseError
-			if errors.As(err, &pe) && pe.Code != 0 {
-				read = true
-			}
-			if read != c.accept {
+			if read := err == nil || readWhole(err); read != c.accept {
 				t.Errorf("Parse(%q) error = %v, want accept=%v", c.sql, err, c.accept)
 			}
 		})

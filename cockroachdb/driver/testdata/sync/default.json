@@ -159,6 +159,49 @@
           ]
         },
         {
+          "name": "emptied",
+          "columns": [
+            {
+              "name": "id",
+              "position": 1,
+              "type": "bigint"
+            },
+            {
+              "name": "kept",
+              "position": 3,
+              "nullable": true,
+              "type": "text"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "emptied_pkey",
+              "expressions": [
+                "id"
+              ],
+              "descending": [
+                false
+              ],
+              "type": "btree",
+              "unique": true,
+              "primary": true,
+              "definition": "CREATE UNIQUE INDEX emptied_pkey ON omni_testsyncdatabase.app.emptied USING btree (id ASC)"
+            }
+          ],
+          "columnFamilies": [
+            {
+              "name": "First"
+            },
+            {
+              "name": "rest",
+              "columns": [
+                "id",
+                "kept"
+              ]
+            }
+          ]
+        },
+        {
           "name": "orders",
           "columns": [
             {

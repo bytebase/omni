@@ -851,11 +851,15 @@ func getCreateTableClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Col
 		if err := rows.Scan(&schemaName, &tableName, &statement); err != nil {
 			return nil, err
 		}
+		statement, empty := withoutEmptyFamily(statement)
 		stmts, err := crparser.Parse(statement)
 		if err != nil {
 			return nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
 		}
 		key := tableKey{Schema: schemaName, Table: tableName}
+		if empty != "" {
+			families[key] = append(families[key], &metadatapb.ColumnFamilyMetadata{Name: empty})
+		}
 		for _, stmt := range stmts {
 			create, ok := stmt.AST.(*tree.CreateTable)
 			if !ok {
@@ -883,6 +887,25 @@ func getCreateTableClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Col
 		}
 	}
 	return families, rows.Err()
+}
+
+// emptyFamily matches the clause SHOW CREATE states for a table's first
+// family once it has lost its last column, which CockroachDB keeps but does not
+// parse: FAMILY f0 (). Only the first family outlives its columns.
+var emptyFamily = regexp.MustCompile(`,\n\tFAMILY ("(?:[^"]|"")*"|[^\s"(]+) \(\)`)
+
+// withoutEmptyFamily returns a SHOW CREATE TABLE answer without its empty
+// family's clause, and that family's name.
+func withoutEmptyFamily(statement string) (string, string) {
+	match := emptyFamily.FindStringSubmatchIndex(statement)
+	if match == nil {
+		return statement, ""
+	}
+	name := statement[match[2]:match[3]]
+	if unquoted, ok := strings.CutPrefix(name, `"`); ok {
+		name = strings.ReplaceAll(strings.TrimSuffix(unquoted, `"`), `""`, `"`)
+	}
+	return statement[:match[0]] + statement[match[1]:], name
 }
 
 var listMaterializedViewQuery = `
