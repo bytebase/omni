@@ -275,13 +275,19 @@ func dumpCreateSchemas(ctx context.Context, txn *sql.Tx) (string, error) {
 func orderRenames(renames [][2]string, taken func(string) bool) [][2]string {
 	var ordered [][2]string
 	pending := slices.Clone(renames)
+	// An aside name is free of the namespace and of every name a rename of
+	// the batch holds or takes.
+	used := func(name string) bool {
+		return taken(name) || slices.ContainsFunc(renames, func(r [2]string) bool { return r[0] == name || r[1] == name }) ||
+			slices.ContainsFunc(ordered, func(r [2]string) bool { return r[1] == name })
+	}
 	for len(pending) > 0 {
 		i := slices.IndexFunc(pending, func(p [2]string) bool {
 			return !slices.ContainsFunc(pending, func(q [2]string) bool { return q[0] == p[1] })
 		})
 		if i < 0 {
 			aside := pending[0][0] + "_renaming"
-			for n := 1; taken(aside); n++ {
+			for n := 1; used(aside); n++ {
 				aside = pending[0][0] + "_renaming" + strconv.Itoa(n)
 			}
 			ordered = append(ordered, [2]string{pending[0][0], aside})

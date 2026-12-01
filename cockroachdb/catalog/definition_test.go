@@ -438,17 +438,20 @@ func TestDefinitionOrdersIdentityRenames(t *testing.T) {
 	columns := []*metadata.ColumnMetadata{
 		{Name: "a", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
 		{Name: "b", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
+		{Name: "c", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
 	}
 	for _, tc := range []struct {
-		a, b string
-		want []string
+		a, b, c string
+		want    []string
 	}{
-		{"t_b_seq", "custom", []string{`"t_b_seq" RENAME TO "public"."custom"`, `"t_a_seq" RENAME TO "public"."t_b_seq"`}},
-		{"t_b_seq", "t_a_seq", []string{`"t_a_seq" RENAME TO "public"."t_a_seq_renaming"`, `"t_b_seq" RENAME TO "public"."t_a_seq"`, `"t_a_seq_renaming" RENAME TO "public"."t_b_seq"`}},
+		{"t_b_seq", "custom", "t_c_seq", []string{`"t_b_seq" RENAME TO "public"."custom"`, `"t_a_seq" RENAME TO "public"."t_b_seq"`}},
+		{"t_b_seq", "t_a_seq", "t_c_seq", []string{`"t_a_seq" RENAME TO "public"."t_a_seq_renaming"`, `"t_b_seq" RENAME TO "public"."t_a_seq"`, `"t_a_seq_renaming" RENAME TO "public"."t_b_seq"`}},
+		// The aside name passes over a name the batch renames to.
+		{"t_b_seq", "t_a_seq", "t_a_seq_renaming", []string{`"t_a_seq" RENAME TO "public"."t_a_seq_renaming1"`, `"t_a_seq_renaming1" RENAME TO "public"."t_b_seq"`}},
 	} {
 		meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Name: "public", Tables: []*metadata.TableMetadata{{Name: "t", Columns: columns}},
-			Sequences: []*metadata.SequenceMetadata{sequence(tc.a, "a"), sequence(tc.b, "b")},
+			Sequences: []*metadata.SequenceMetadata{sequence(tc.a, "a"), sequence(tc.b, "b"), sequence(tc.c, "c")},
 		}}}
 		def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
 		require.NoError(t, err)
