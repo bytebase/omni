@@ -372,6 +372,15 @@ shop.dbo.tickets	shop.dbo.tickets	engine	shop	shop.dbo	tables	SELECT $IDENTITY F
 ticket_no	ticket_no	engine	shop	shop.dbo	results	SELECT x.ticket_no FROM (SELECT IDENTITYCOL FROM tickets) x
 shop.dbo.tickets.ticket_no	shop.dbo.tickets.ticket_no	engine	shop	shop.dbo	lineage	SELECT x.ticket_no FROM (SELECT IDENTITYCOL FROM tickets) x
 shop.dbo.tickets	shop.dbo.tickets	engine	shop	shop.dbo	tables	SELECT x.ticket_no FROM (SELECT IDENTITYCOL FROM tickets) x
+device_guid, id	device_guid, id	engine	shop	shop.dbo	results	SELECT $ROWGUID, id FROM devices
+shop.dbo.devices.device_guid | shop.dbo.devices.id	shop.dbo.devices.device_guid | shop.dbo.devices.id	engine	shop	shop.dbo	lineage	SELECT $ROWGUID, id FROM devices
+shop.dbo.devices	shop.dbo.devices	engine	shop	shop.dbo	tables	SELECT $ROWGUID, id FROM devices
+device_guid	device_guid	engine	shop	shop.dbo	results	SELECT d.ROWGUIDCOL FROM devices d JOIN tickets t ON t.ticket_no = d.id
+shop.dbo.devices.device_guid	shop.dbo.devices.device_guid	engine	shop	shop.dbo	lineage	SELECT d.ROWGUIDCOL FROM devices d JOIN tickets t ON t.ticket_no = d.id
+shop.dbo.devices, shop.dbo.tickets	shop.dbo.devices, shop.dbo.tickets	engine	shop	shop.dbo	tables	SELECT d.ROWGUIDCOL FROM devices d JOIN tickets t ON t.ticket_no = d.id
+device_guid	device_guid	engine	shop	shop.dbo	results	SELECT x.device_guid FROM (SELECT $ROWGUID FROM devices) x
+shop.dbo.devices.device_guid	shop.dbo.devices.device_guid	engine	shop	shop.dbo	lineage	SELECT x.device_guid FROM (SELECT $ROWGUID FROM devices) x
+shop.dbo.devices	shop.dbo.devices	engine	shop	shop.dbo	tables	SELECT x.device_guid FROM (SELECT $ROWGUID FROM devices) x
 error:207	error:207	engine	shop	shop.dbo	results	SELECT nope FROM orders
 error:207	error:207	engine	shop	shop.dbo	lineage	SELECT nope FROM orders
 error:207	error:207	engine	shop	shop.dbo	tables	SELECT nope FROM orders

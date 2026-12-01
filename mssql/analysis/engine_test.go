@@ -622,6 +622,10 @@ func TestEngineBackupsCompareTheUseDatabaseByTheRequestsCaseSensitivity(t *testi
 	if _, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "db", BackupDatabase: "bbdataarchive", CaseSensitive: true}, script); err == nil {
 		t.Fatal("a case-sensitive USE of another database must fail")
 	}
+	listed := analysis.Catalog{ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"db", "DB"}, nil }}
+	if _, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "db", BackupDatabase: "bbdataarchive", Catalog: listed}, script); err == nil {
+		t.Fatal("a USE of a database named exactly DB must fail")
+	}
 }
 
 // commentedName holds every character a backup comment's statement escapes.

@@ -21,6 +21,7 @@ var extractorTestMetadata = []*metadatapb.DatabaseSchemaMetadata{
 				{Name: "t2", Columns: columns("a", "b")},
 				{Name: "ident_t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", IsIdentity: true}, {Name: "payload"}}},
 				{Name: "ident_t2", Columns: []*metadatapb.ColumnMetadata{{Name: "seq", IsIdentity: true}, {Name: "v"}}},
+				{Name: "guid_t", Columns: []*metadatapb.ColumnMetadata{{Name: "id"}, {Name: "guid", IsRowguidcol: true}}},
 				{Name: "bare_edge"},
 				{Name: "weird", Columns: columns("$node_id", "IDENTITYCOL")},
 			},

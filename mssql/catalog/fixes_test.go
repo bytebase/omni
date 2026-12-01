@@ -62,6 +62,21 @@ EXEC sp_addextendedproperty 'MS_Description', N'procedure note', 'SCHEMA', 'dbo'
 	}
 }
 
+func TestDefinitionReplacesDefaultSchemaComment(t *testing.T) {
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{
+		{Name: "dbo", Comment: "default note", Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "int", Nullable: true}}}}},
+		{Name: "app", Comment: "app note"},
+	}}
+	def, err := DatabaseDefinition(meta, DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, def, "IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 3 AND major_id = SCHEMA_ID(N'dbo') AND name = N'MS_Description')\n    EXEC sp_dropextendedproperty 'MS_Description', 'SCHEMA', 'dbo';\nGO\n\nEXEC sp_addextendedproperty 'MS_Description', N'default note', 'SCHEMA', 'dbo';")
+	require.Equal(t, 1, strings.Count(def, "IF EXISTS"))
+	c, err := LoadSQL(def)
+	require.NoError(t, err)
+	require.Equal(t, "default note", c.GetSchema("dbo").Comment)
+	require.Equal(t, "app note", c.GetSchema("app").Comment)
+}
+
 func TestDefinitionSkipsCommentsWithoutADefinition(t *testing.T) {
 	placeholder := func(kind, name string) string {
 		return "/* Definition of " + kind + " dbo." + name + " is encrypted. */"

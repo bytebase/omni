@@ -152,6 +152,9 @@ SELECT x.id FROM (SELECT (id) FROM orders) x
 SELECT IDENTITYCOL, subject FROM tickets
 SELECT $IDENTITY FROM tickets t
 SELECT x.ticket_no FROM (SELECT IDENTITYCOL FROM tickets) x
+SELECT $ROWGUID, id FROM devices
+SELECT d.ROWGUIDCOL FROM devices d JOIN tickets t ON t.ticket_no = d.id
+SELECT x.device_guid FROM (SELECT $ROWGUID FROM devices) x
 
 -- Queries SQL Server refuses.
 SELECT nope FROM orders

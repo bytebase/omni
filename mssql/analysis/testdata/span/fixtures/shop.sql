@@ -26,6 +26,7 @@ CREATE TABLE hr.employees (id int, name nvarchar(50), salary decimal(10,2), mana
 CREATE TABLE hr.departments (id int, name nvarchar(50))
 CREATE TABLE hr.customers (id int, nickname nvarchar(20))
 CREATE TABLE dbo.tickets (ticket_no int IDENTITY(1, 1), subject nvarchar(50))
+CREATE TABLE dbo.devices (id int, device_guid uniqueidentifier ROWGUIDCOL)
 GO
 CREATE VIEW dbo.order_totals AS SELECT o.id, o.customer_id, o.amount * 1.1 AS gross, c.name AS customer_name FROM dbo.orders AS o JOIN dbo.customers AS c ON c.id = o.customer_id
 GO

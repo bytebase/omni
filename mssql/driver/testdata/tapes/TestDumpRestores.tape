@@ -131,6 +131,9 @@
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'dump''s objects', @level0type = N'SCHEMA', @level0name = N'dump';
 < ok 2 -
 > exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'the default schema', @level0type = N'SCHEMA', @level0name = N'dbo';
+< ok 2 -
+> exec
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'parent key', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'PK_parents';
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'unique name', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'UQ_parents_name';
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'no debt', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'TABLE', @level1name = N'parents', @level2type = N'CONSTRAINT', @level2name = N'CK_parents_balance';
@@ -198,7 +201,8 @@
 < row
 : string
 | dbo
-: null
+: string
+| the default schema
 < row
 : string
 | dump
@@ -2595,6 +2599,13 @@
 | DROP SCHEMA IF EXISTS [dump];
 < ok 0 -
 > exec
+| IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 3 AND major_id = SCHEMA_ID(N'dbo') AND name = N'MS_Description')
+|     EXEC sp_dropextendedproperty 'MS_Description', 'SCHEMA', 'dbo';
+< ok 2 -
+> exec
+| EXEC sp_addextendedproperty 'MS_Description', N'the default schema', 'SCHEMA', 'dbo';
+< ok 2 -
+> exec
 | CREATE SCHEMA [dump];
 < ok 0 -
 > exec
@@ -2808,7 +2819,8 @@
 < row
 : string
 | dbo
-: null
+: string
+| the default schema
 < row
 : string
 | dump

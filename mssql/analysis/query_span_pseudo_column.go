@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/ast"
 )
 
@@ -16,6 +17,9 @@ const (
 	// pseudoColumnIdentity is $IDENTITY / IDENTITYCOL: the engine resolves it
 	// to the table's single IDENTITY-property column at bind time.
 	pseudoColumnIdentity
+	// pseudoColumnRowguid is $ROWGUID / ROWGUIDCOL, the table's single
+	// ROWGUIDCOL column.
+	pseudoColumnRowguid
 	// pseudoColumnGraph is $node_id / $edge_id / $from_id / $to_id on graph
 	// tables. The backing engine columns are auto-generated and not present in
 	// the synced catalog.
@@ -26,12 +30,11 @@ func classifyPseudoColumn(name string) pseudoColumnKind {
 	switch strings.ToLower(name) {
 	case "$identity", "identitycol":
 		return pseudoColumnIdentity
+	case "$rowguid", "rowguidcol":
+		return pseudoColumnRowguid
 	case "$node_id", "$edge_id", "$from_id", "$to_id":
 		return pseudoColumnGraph
 	default:
-		// $ROWGUID / ROWGUIDCOL deliberately unhandled: the synced catalog has
-		// no rowguid flag yet, so they keep today's fail-closed resolution
-		// error until metadata support lands.
 		return pseudoColumnNone
 	}
 }
@@ -40,9 +43,9 @@ func classifyPseudoColumn(name string) pseudoColumnKind {
 // lineage. handled is false when v is not a (supported) pseudo-column and the
 // ordinary resolution path should run.
 //
-//   - $IDENTITY / IDENTITYCOL map precisely to the in-scope table's column
-//     with ColumnMetadata.IsIdentity, so masking rules on the identity column
-//     apply to the pseudo-column reference too.
+//   - $IDENTITY / IDENTITYCOL and $ROWGUID / ROWGUIDCOL map precisely to the
+//     in-scope table's column with ColumnMetadata.IsIdentity or IsRowguidcol,
+//     so masking rules on that column apply to the pseudo-column reference too.
 //   - Graph pseudo-columns get table-level lineage (the union of the table's
 //     columns): $from_id/$to_id encode the identity of referenced node rows,
 //     so empty lineage would fail open in scenarios where relationships
@@ -68,7 +71,10 @@ func (q *querySpanExtractor) resolvePseudoColumnRef(v *ast.ColumnRef) (QuerySpan
 	sources := q.pseudoColumnCandidateSources(v)
 	switch kind {
 	case pseudoColumnIdentity:
-		r, err := q.resolveIdentityPseudoColumn(v, sources)
+		r, err := q.resolveFlaggedPseudoColumn(v, sources, "identity", (*metadata.ColumnMetadata).GetIsIdentity)
+		return r, true, err
+	case pseudoColumnRowguid:
+		r, err := q.resolveFlaggedPseudoColumn(v, sources, "ROWGUIDCOL", (*metadata.ColumnMetadata).GetIsRowguidcol)
 		return r, true, err
 	case pseudoColumnGraph:
 		r, err := q.resolveGraphPseudoColumn(v, sources)
@@ -123,36 +129,35 @@ func (q *querySpanExtractor) pseudoColumnCandidateSources(v *ast.ColumnRef) []ta
 	return result
 }
 
-func (q *querySpanExtractor) resolveIdentityPseudoColumn(v *ast.ColumnRef, sources []tableSource) (QuerySpanResult, error) {
-	type match struct {
-		column QuerySpanResult
-	}
-	var matches []match
+// resolveFlaggedPseudoColumn resolves a pseudo-column to the one column in
+// scope whose metadata has flag set; a table has at most one such column.
+func (q *querySpanExtractor) resolveFlaggedPseudoColumn(v *ast.ColumnRef, sources []tableSource, kind string, flag func(*metadata.ColumnMetadata) bool) (QuerySpanResult, error) {
+	var matches []QuerySpanResult
 	for _, ts := range sources {
 		for _, column := range ts.GetQuerySpanResult() {
-			if q.isIdentityColumnResult(column) {
-				matches = append(matches, match{column: column})
-				break // a table has at most one identity column
+			if q.isFlaggedColumnResult(column, flag) {
+				matches = append(matches, column)
+				break
 			}
 		}
 	}
 	switch len(matches) {
 	case 0:
-		return QuerySpanResult{}, fmt.Errorf("no identity column found in scope for %q", v.Column)
+		return QuerySpanResult{}, fmt.Errorf("no %s column found in scope for %q", kind, v.Column)
 	case 1:
-		r := matches[0].column
+		r := matches[0]
 		r.IsPlainField = true
 		return r, nil
 	default:
-		return QuerySpanResult{}, fmt.Errorf("ambiguous %q: multiple tables in scope have an identity column", v.Column)
+		return QuerySpanResult{}, fmt.Errorf("ambiguous %q: %d tables in scope have a %s column", v.Column, len(matches), kind)
 	}
 }
 
-// isIdentityColumnResult reports whether a table-source column is backed by
-// exactly one physical column whose metadata has IsIdentity. The lookup goes
+// isFlaggedColumnResult reports whether a table-source column is backed by
+// exactly one physical column whose metadata has flag set. The lookup goes
 // through the column's source resource rather than the table source itself so
 // aliased tables (wrapped as PseudoTable) resolve too.
-func (q *querySpanExtractor) isIdentityColumnResult(column QuerySpanResult) bool {
+func (q *querySpanExtractor) isFlaggedColumnResult(column QuerySpanResult, flag func(*metadata.ColumnMetadata) bool) bool {
 	if !column.IsPlainField || len(column.SourceColumns) != 1 {
 		return false
 	}
@@ -174,7 +179,7 @@ func (q *querySpanExtractor) isIdentityColumnResult(column QuerySpanResult) bool
 		}
 		for _, columnMeta := range tableMeta.GetColumns() {
 			if q.isIdentifierEqual(columnMeta.Name, resource.Column) {
-				return columnMeta.IsIdentity
+				return flag(columnMeta)
 			}
 		}
 	}

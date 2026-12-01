@@ -38,6 +38,12 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 			fmt.Fprintf(&buf, "CREATE SCHEMA %s;\nGO\n\n", quote(schema.Name))
 		}
 		if schema.Comment != "" {
+			if schema.Name == defaultSchema {
+				// dbo already exists where the script runs and can carry a
+				// comment (one model's dbo passes to every new database), which
+				// sp_addextendedproperty refuses to add again (15233).
+				fmt.Fprintf(&buf, "IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 3 AND major_id = SCHEMA_ID(N'%s') AND name = N'MS_Description')\n    %s;\nGO\n\n", literal(schema.Name), generateSchemaCommentSQL("DROP", schema.Name, ""))
+			}
 			fmt.Fprintf(&buf, "%s;\nGO\n\n", generateSchemaCommentSQL("ADD", schema.Name, schema.Comment))
 		}
 	}
