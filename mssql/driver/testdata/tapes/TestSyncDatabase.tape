@@ -155,20 +155,40 @@
 > exec
 | CREATE TABLE app.event_archive (id INT NULL) WITH (DATA_COMPRESSION = PAGE);
 < ok 0 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'application objects', @level0type = N'SCHEMA', @level0name = N'app';
+< ok 2 -
+> exec
+| CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
+| BEGIN
+| 	SET NOCOUNT ON;
+| END;
+< ok 0 -
+> exec
+| DISABLE TRIGGER app.trg_orders_off ON app.orders;
+< ok 0 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'kept while disabled', @level0type = N'SCHEMA', @level0name = N'app', @level1type = N'TABLE', @level1name = N'orders', @level2type = N'TRIGGER', @level2name = N'trg_orders_off';
+< ok 2 -
 > begin
 < ok
 > query
 |
-| 		SELECT schema_name FROM INFORMATION_SCHEMA.SCHEMATA
-| 		WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
 < result
 < column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
 < row
 : string
 | app
+: string
+| application objects
 < row
 : string
 | dbo
+: null
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
@@ -2000,6 +2020,10 @@
 : int64 1141579105
 : string
 | order sequence
+< row
+: int64 1397580017
+: string
+| kept while disabled
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
@@ -2365,10 +2389,14 @@
 | 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
 | 	FROM sys.extended_properties ep
 | 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
-| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_disabled = 0 AND is_ms_shipped = 0)
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1397580017
+: string
+| kept while disabled
 > query
 |
 | SELECT
@@ -2388,12 +2416,13 @@
 | ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
-| so.type AS objectType
+| so.type AS objectType,
+| st.is_disabled
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
 | JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
-| WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
 | ORDER BY st.name;
 |
 < result
@@ -2405,6 +2434,7 @@
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
+< column "is_disabled" "BIT"
 < row
 : int64 1237579447
 : string
@@ -2424,6 +2454,7 @@
 | app
 : string
 | V 
+: bool false
 < row
 : int64 1285579618
 : string
@@ -2443,6 +2474,27 @@
 | app
 : string
 | U 
+: bool false
+< row
+: int64 1397580017
+: string
+| trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
+: string
+| CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
+| BEGIN
+| 	SET NOCOUNT ON;
+| END;
+: string
+| orders
+: string
+| app
+: string
+| U 
+: bool true
 > query
 |
 | 		SELECT

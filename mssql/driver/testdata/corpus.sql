@@ -152,3 +152,18 @@ GO
 
 CREATE TABLE app.event_archive (id INT NULL) WITH (DATA_COMPRESSION = PAGE);
 GO
+
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'application objects', @level0type = N'SCHEMA', @level0name = N'app';
+GO
+
+CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
+BEGIN
+	SET NOCOUNT ON;
+END;
+GO
+
+DISABLE TRIGGER app.trg_orders_off ON app.orders;
+GO
+
+EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'kept while disabled', @level0type = N'SCHEMA', @level0name = N'app', @level1type = N'TABLE', @level1name = N'orders', @level2type = N'TRIGGER', @level2name = N'trg_orders_off';
+GO

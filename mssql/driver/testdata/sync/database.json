@@ -306,6 +306,14 @@
               "event":  "INSERT",
               "timing":  "AFTER",
               "body":  "CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS\nBEGIN\n\tUPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);\nEND;"
+            },
+            {
+              "name":  "trg_orders_off",
+              "event":  "DELETE",
+              "timing":  "AFTER",
+              "body":  "CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS\nBEGIN\n\tSET NOCOUNT ON;\nEND;",
+              "comment":  "kept while disabled",
+              "disabled":  true
             }
           ]
         },
@@ -487,6 +495,7 @@
           "comment":  "order sequence"
         }
       ],
+      "comment":  "application objects",
       "synonyms":  [
         {
           "name":  "syn_accounts",

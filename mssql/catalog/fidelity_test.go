@@ -254,6 +254,47 @@ ALTER TABLE [fid_state].[kids] WITH NOCHECK ADD [d] INT NULL CONSTRAINT [CK_kids
 GO
 `,
 		},
+		{
+			name: "comments-disabled-triggers",
+			sql: `CREATE SCHEMA [fid_cmt];
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'schema''s note', 'SCHEMA', 'fid_cmt';
+GO
+CREATE TABLE [fid_cmt].[parents] ([id] INT NOT NULL CONSTRAINT [PK_parents] PRIMARY KEY, [code] INT NULL CONSTRAINT [UQ_parents_code] UNIQUE);
+GO
+CREATE TABLE [fid_cmt].[kids] (
+    [id] INT NOT NULL,
+    [parent_id] INT NULL CONSTRAINT [FK_kids_parents] FOREIGN KEY REFERENCES [fid_cmt].[parents] ([id]),
+    [n] INT NULL CONSTRAINT [CK_kids_n] CHECK ([n] > 0)
+);
+GO
+CREATE INDEX [IX_kids_n] ON [fid_cmt].[kids] ([n]);
+GO
+CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+GO
+CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+GO
+DISABLE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids];
+GO
+CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+GO
+CREATE UNIQUE CLUSTERED INDEX [UX_v] ON [fid_cmt].[v] ([id]);
+GO
+CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
+GO
+DISABLE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v];
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'pk', 'SCHEMA', 'fid_cmt', 'TABLE', 'parents', 'CONSTRAINT', 'PK_parents';
+EXEC sp_addextendedproperty 'MS_Description', N'unique', 'SCHEMA', 'fid_cmt', 'TABLE', 'parents', 'CONSTRAINT', 'UQ_parents_code';
+EXEC sp_addextendedproperty 'MS_Description', N'fk', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'CONSTRAINT', 'FK_kids_parents';
+EXEC sp_addextendedproperty 'MS_Description', N'check', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'CONSTRAINT', 'CK_kids_n';
+EXEC sp_addextendedproperty 'MS_Description', N'index', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'INDEX', 'IX_kids_n';
+EXEC sp_addextendedproperty 'MS_Description', N'trigger', 'SCHEMA', 'fid_cmt', 'TABLE', 'kids', 'TRIGGER', 'tr_kids_off';
+EXEC sp_addextendedproperty 'MS_Description', N'view index', 'SCHEMA', 'fid_cmt', 'VIEW', 'v', 'INDEX', 'UX_v';
+EXEC sp_addextendedproperty 'MS_Description', N'view trigger', 'SCHEMA', 'fid_cmt', 'VIEW', 'v', 'TRIGGER', 'tr_v';
+GO
+`,
+		},
 	}
 }
 
@@ -1171,6 +1212,103 @@ GO
 	}
 	require.Equal(t, "a note", comment["CK_kids_a"])
 	require.Equal(t, "b note", comment["FK_kids_b"])
+}
+
+// TestCommentAndTriggerStateMigrationFidelity changes comments on schemas,
+// keys, indexes, constraints and triggers in place, keeps them on constraints
+// and indexes the migration rebuilds, and enables and disables triggers.
+func TestCommentAndTriggerStateMigrationFidelity(t *testing.T) {
+	const source = `CREATE SCHEMA [fid_ct];
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'schema', 'SCHEMA', 'fid_ct';
+GO
+CREATE SCHEMA [fid_ct_b];
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'schema b', 'SCHEMA', 'fid_ct_b';
+GO
+CREATE TABLE [fid_ct].[parent] ([id] INT NOT NULL CONSTRAINT [PK_parent] PRIMARY KEY);
+GO
+CREATE TABLE [fid_ct].[child] ([id] INT NOT NULL CONSTRAINT [PK_child] PRIMARY KEY, [pid] INT NULL CONSTRAINT [FK_child_parent] FOREIGN KEY REFERENCES [fid_ct].[parent] ([id]), [v] INT NULL CONSTRAINT [CK_child_v] CHECK ([v] > 0), [w] INT NULL CONSTRAINT [CK_child_w] CHECK ([w] > 0), [x] INT NULL);
+GO
+CREATE INDEX [IX_child_x] ON [fid_ct].[child] ([x]);
+GO
+CREATE INDEX [IX_child_v] ON [fid_ct].[child] ([v]);
+GO
+CREATE TRIGGER [fid_ct].[tr_on] ON [fid_ct].[child] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+GO
+CREATE TRIGGER [fid_ct].[tr_off] ON [fid_ct].[child] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+GO
+DISABLE TRIGGER [fid_ct].[tr_off] ON [fid_ct].[child];
+GO
+CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child] AFTER DELETE AS BEGIN SET NOCOUNT ON; END;
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'parent pk', 'SCHEMA', 'fid_ct', 'TABLE', 'parent', 'CONSTRAINT', 'PK_parent';
+EXEC sp_addextendedproperty 'MS_Description', N'child pk', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'CONSTRAINT', 'PK_child';
+EXEC sp_addextendedproperty 'MS_Description', N'fk', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'CONSTRAINT', 'FK_child_parent';
+EXEC sp_addextendedproperty 'MS_Description', N'ck v', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'CONSTRAINT', 'CK_child_v';
+EXEC sp_addextendedproperty 'MS_Description', N'ck w', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'CONSTRAINT', 'CK_child_w';
+EXEC sp_addextendedproperty 'MS_Description', N'ix x', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'INDEX', 'IX_child_x';
+EXEC sp_addextendedproperty 'MS_Description', N'ix v', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'INDEX', 'IX_child_v';
+EXEC sp_addextendedproperty 'MS_Description', N'tr on', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'TRIGGER', 'tr_on';
+EXEC sp_addextendedproperty 'MS_Description', N'tr body', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'TRIGGER', 'tr_body';
+GO
+`
+	// The parent's key changes type, so the foreign key referencing it is
+	// rebuilt; [v] changes type, so its check and index are rebuilt; the body
+	// of tr_body changes, so it is recreated.
+	columnChangeFidelity(t, source, `CREATE SCHEMA [fid_ct];
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'schema changed', 'SCHEMA', 'fid_ct';
+GO
+CREATE SCHEMA [fid_ct_b];
+GO
+CREATE SCHEMA [fid_ct_c];
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'schema c', 'SCHEMA', 'fid_ct_c';
+GO
+CREATE TABLE [fid_ct].[parent] ([id] BIGINT NOT NULL CONSTRAINT [PK_parent] PRIMARY KEY);
+GO
+CREATE TABLE [fid_ct].[child] ([id] INT NOT NULL CONSTRAINT [PK_child] PRIMARY KEY, [pid] BIGINT NULL CONSTRAINT [FK_child_parent] FOREIGN KEY REFERENCES [fid_ct].[parent] ([id]), [v] BIGINT NULL CONSTRAINT [CK_child_v] CHECK ([v] > 0), [w] INT NULL CONSTRAINT [CK_child_w] CHECK ([w] > 0), [x] INT NULL);
+GO
+ALTER TABLE [fid_ct].[child] NOCHECK CONSTRAINT [CK_child_w];
+GO
+CREATE INDEX [IX_child_x] ON [fid_ct].[child] ([x]);
+GO
+CREATE INDEX [IX_child_v] ON [fid_ct].[child] ([v]);
+GO
+CREATE TRIGGER [fid_ct].[tr_on] ON [fid_ct].[child] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+GO
+ALTER TABLE [fid_ct].[child] DISABLE TRIGGER [tr_on];
+GO
+CREATE TRIGGER [fid_ct].[tr_off] ON [fid_ct].[child] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
+GO
+CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child] AFTER DELETE AS BEGIN SET NOCOUNT ON; SELECT 1; END;
+GO
+DISABLE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child];
+GO
+CREATE TABLE [fid_ct_c].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [k] INT NULL CONSTRAINT [CK_t_k] CHECK ([k] > 0));
+GO
+CREATE INDEX [IX_t_k] ON [fid_ct_c].[t] ([k]);
+GO
+CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+GO
+DISABLE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t];
+GO
+EXEC sp_addextendedproperty 'MS_Description', N'parent pk', 'SCHEMA', 'fid_ct', 'TABLE', 'parent', 'CONSTRAINT', 'PK_parent';
+EXEC sp_addextendedproperty 'MS_Description', N'fk', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'CONSTRAINT', 'FK_child_parent';
+EXEC sp_addextendedproperty 'MS_Description', N'ck v', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'CONSTRAINT', 'CK_child_v';
+EXEC sp_addextendedproperty 'MS_Description', N'ck w changed', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'CONSTRAINT', 'CK_child_w';
+EXEC sp_addextendedproperty 'MS_Description', N'ix x changed', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'INDEX', 'IX_child_x';
+EXEC sp_addextendedproperty 'MS_Description', N'ix v', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'INDEX', 'IX_child_v';
+EXEC sp_addextendedproperty 'MS_Description', N'tr on changed', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'TRIGGER', 'tr_on';
+EXEC sp_addextendedproperty 'MS_Description', N'tr off', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'TRIGGER', 'tr_off';
+EXEC sp_addextendedproperty 'MS_Description', N'tr body', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'TRIGGER', 'tr_body';
+EXEC sp_addextendedproperty 'MS_Description', N't pk', 'SCHEMA', 'fid_ct_c', 'TABLE', 't', 'CONSTRAINT', 'PK_t';
+EXEC sp_addextendedproperty 'MS_Description', N't ck', 'SCHEMA', 'fid_ct_c', 'TABLE', 't', 'CONSTRAINT', 'CK_t_k';
+EXEC sp_addextendedproperty 'MS_Description', N't ix', 'SCHEMA', 'fid_ct_c', 'TABLE', 't', 'INDEX', 'IX_t_k';
+EXEC sp_addextendedproperty 'MS_Description', N't tr', 'SCHEMA', 'fid_ct_c', 'TABLE', 't', 'TRIGGER', 'tr_t';
+GO
+`)
 }
 
 // TestSequenceRestartFidelity migrates a used sequence to a new START WITH or

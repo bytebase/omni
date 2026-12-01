@@ -189,6 +189,14 @@ func Diff(from, to *Catalog) *SchemaDiff {
 			addNewSchemaObjects(diff, name, newSchema)
 			continue
 		}
+		if oldSchema.Comment != newSchema.Comment {
+			diff.Schemas = append(diff.Schemas, &SchemaDiffEntry{
+				Action:     DiffAlter,
+				SchemaName: name,
+				OldSchema:  oldSchema,
+				NewSchema:  newSchema,
+			})
+		}
 		compareSchemaObjects(diff, name, oldSchema, newSchema, collation)
 	}
 	keepImpliedHistoryTables(diff, from, to)
@@ -737,8 +745,9 @@ func compareIndexes(oldTable, newTable *metadata.TableMetadata) []*IndexDiffEntr
 				&IndexDiffEntry{Action: DiffDrop, OldIndex: oldIndex},
 				&IndexDiffEntry{Action: DiffCreate, NewIndex: newIndex},
 			)
-		} else if !strings.EqualFold(oldIndex.DataCompression, newIndex.DataCompression) {
-			// A rebuild changes the compression in place.
+		} else if !strings.EqualFold(oldIndex.DataCompression, newIndex.DataCompression) || oldIndex.Comment != newIndex.Comment {
+			// A rebuild changes the compression in place, and a comment changes
+			// by itself.
 			changes = append(changes, &IndexDiffEntry{Action: DiffAlter, OldIndex: oldIndex, NewIndex: newIndex})
 		}
 	}
@@ -756,7 +765,7 @@ func viewIndexListsEqual(a, b []*metadata.IndexMetadata) bool {
 	}
 	for _, index := range b {
 		old, ok := byName[strings.ToLower(index.Name)]
-		if !ok || !indexesEqual(old, index) || !strings.EqualFold(old.DataCompression, index.DataCompression) {
+		if !ok || !indexesEqual(old, index) || !strings.EqualFold(old.DataCompression, index.DataCompression) || old.Comment != index.Comment {
 			return false
 		}
 	}
@@ -967,7 +976,7 @@ func compareForeignKeys(oldFKs, newFKs []*metadata.ForeignKeyMetadata) []*Foreig
 				&ForeignKeyDiffEntry{Action: DiffDrop, OldForeignKey: oldFK},
 				&ForeignKeyDiffEntry{Action: DiffCreate, NewForeignKey: newFK},
 			)
-		case oldFK.NotEnforced != newFK.NotEnforced || oldFK.NotValidated != newFK.NotValidated:
+		case oldFK.NotEnforced != newFK.NotEnforced || oldFK.NotValidated != newFK.NotValidated || oldFK.Comment != newFK.Comment:
 			changes = append(changes, &ForeignKeyDiffEntry{Action: DiffAlter, OldForeignKey: oldFK, NewForeignKey: newFK})
 		}
 	}
@@ -1012,7 +1021,7 @@ func compareCheckConstraints(oldChecks, newChecks []*metadata.CheckConstraintMet
 				&CheckConstraintDiffEntry{Action: DiffDrop, OldCheckConstraint: oldCheck},
 				&CheckConstraintDiffEntry{Action: DiffCreate, NewCheckConstraint: newCheck},
 			)
-		case oldCheck.NotEnforced != newCheck.NotEnforced || oldCheck.NotValidated != newCheck.NotValidated:
+		case oldCheck.NotEnforced != newCheck.NotEnforced || oldCheck.NotValidated != newCheck.NotValidated || oldCheck.Comment != newCheck.Comment:
 			changes = append(changes, &CheckConstraintDiffEntry{Action: DiffAlter, OldCheckConstraint: oldCheck, NewCheckConstraint: newCheck})
 		}
 	}
@@ -1046,11 +1055,15 @@ func compareTriggers(oldTriggers, newTriggers []*metadata.TriggerMetadata) []*Tr
 			changes = append(changes, &TriggerDiffEntry{Action: DiffCreate, NewTrigger: newTrigger})
 			continue
 		}
-		if !triggersEqual(oldTrigger, newTrigger) {
+		switch {
+		case !triggersEqual(oldTrigger, newTrigger):
 			changes = append(changes,
 				&TriggerDiffEntry{Action: DiffDrop, OldTrigger: oldTrigger},
 				&TriggerDiffEntry{Action: DiffCreate, NewTrigger: newTrigger},
 			)
+		case !triggerStatesEqual(oldTrigger, newTrigger):
+			// Enabling, disabling or commenting a trigger keeps it.
+			changes = append(changes, &TriggerDiffEntry{Action: DiffAlter, OldTrigger: oldTrigger, NewTrigger: newTrigger})
 		}
 	}
 	return changes
@@ -1067,6 +1080,10 @@ func triggersEqual(a, b *metadata.TriggerMetadata) bool {
 		return true
 	}
 	return normalizeTriggerBody(a.Body) == normalizeTriggerBody(b.Body)
+}
+
+func triggerStatesEqual(a, b *metadata.TriggerMetadata) bool {
+	return a.GetDisabled() == b.GetDisabled() && a.GetComment() == b.GetComment()
 }
 
 // normalizeTriggerBody is Bytebase's whitespace- and case-insensitive trigger
@@ -1107,7 +1124,7 @@ func triggerListsEqual(a, b []*metadata.TriggerMetadata) bool {
 		return false
 	}
 	for i := range a {
-		if !triggersEqual(a[i], b[i]) {
+		if !triggersEqual(a[i], b[i]) || !triggerStatesEqual(a[i], b[i]) {
 			return false
 		}
 	}

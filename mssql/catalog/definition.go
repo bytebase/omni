@@ -37,6 +37,9 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 		if schema.Name != defaultSchema {
 			fmt.Fprintf(&buf, "CREATE SCHEMA %s;\nGO\n\n", quote(schema.Name))
 		}
+		if schema.Comment != "" {
+			fmt.Fprintf(&buf, "%s;\nGO\n\n", generateSchemaCommentSQL("ADD", schema.Name, schema.Comment))
+		}
 	}
 
 	writeSynonyms(&buf, to.Schemas)
@@ -638,6 +641,7 @@ func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.Sc
 	for _, dc := range deferredChecks {
 		out.WriteString(addCheckSQL(dc.schema, dc.table, dc.check))
 		out.WriteString("\n")
+		writeChildComment(out, dc.schema, "TABLE", dc.table, "CONSTRAINT", dc.check.Name, dc.check.Comment)
 		lastWasFunction = false
 	}
 	if fkCyclic {
@@ -818,6 +822,7 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 				}
 				body := qualifyTriggerDefinition(creationDefinition(trigger.Body), schema.Name, table.Name, false)
 				writeModuleBatch(out, body)
+				writeTriggerState(out, schema.Name, "TABLE", table.Name, trigger, "\n")
 			}
 		}
 		for _, view := range schema.Views {
@@ -830,6 +835,7 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 				}
 				body := qualifyTriggerDefinition(creationDefinition(trigger.Body), schema.Name, view.Name, false)
 				writeModuleBatch(out, body)
+				writeTriggerState(out, schema.Name, "VIEW", view.Name, trigger, "\n")
 			}
 		}
 	}
@@ -1080,11 +1086,31 @@ func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *meta
 		}
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateColumnCommentSQL("ADD", schemaName, table.Name, column.Name, column.Comment))
 	}
+	for _, index := range table.Indexes {
+		writeChildComment(out, schemaName, "TABLE", table.Name, indexCommentType(index), index.Name, index.Comment)
+	}
+	for _, check := range table.CheckConstraints {
+		if !omitCheckNames[check.Name] {
+			writeChildComment(out, schemaName, "TABLE", table.Name, "CONSTRAINT", check.Name, check.Comment)
+		}
+	}
+	if includeForeignKeys {
+		for _, fk := range table.ForeignKeys {
+			writeChildComment(out, schemaName, "TABLE", table.Name, "CONSTRAINT", fk.Name, fk.Comment)
+		}
+	}
+}
+
+func writeChildComment(out *strings.Builder, schemaName, parentType, parentName, childType, childName, comment string) {
+	if comment != "" {
+		fmt.Fprintf(out, "%s;\nGO\n\n", generateChildCommentSQL("ADD", schemaName, parentType, parentName, childType, childName, comment))
+	}
 }
 
 func writeDeferredForeignKey(out *strings.Builder, schemaName, tableName string, fk *metadata.ForeignKeyMetadata) {
 	out.WriteString(addForeignKeySQL(schemaName, tableName, fk))
 	out.WriteString("\n")
+	writeChildComment(out, schemaName, "TABLE", tableName, "CONSTRAINT", fk.Name, fk.Comment)
 }
 
 func writeXMLIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
@@ -1490,6 +1516,9 @@ func writeView(out *strings.Builder, schemaName string, view *metadata.ViewMetad
 		}
 		// A CREATE VIEW after these must start its own batch.
 		out.WriteString("GO\n\n")
+		for _, index := range view.Indexes {
+			writeChildComment(out, schemaName, "VIEW", view.Name, indexCommentType(index), index.Name, index.Comment)
+		}
 	}
 	if view.Comment != "" {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateViewCommentSQL("ADD", schemaName, view.Name, view.Comment))

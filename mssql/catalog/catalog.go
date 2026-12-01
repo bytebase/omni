@@ -527,6 +527,8 @@ func (c *Catalog) execStatement(node ast.Node, source string) error {
 		return c.execAlterSequence(n, source)
 	case *ast.CreateTriggerStmt:
 		return c.execCreateOrAlterTrigger(n, source)
+	case *ast.EnableDisableTriggerStmt:
+		c.execEnableDisableTrigger(n)
 	case *ast.CreateSynonymStmt:
 		return c.execCreateSynonym(n)
 	case *ast.CreatePartitionFunctionStmt:
@@ -695,15 +697,28 @@ func (c *Catalog) extractTableConstraint(n *ast.ConstraintDef, table *metadata.T
 	}
 }
 
+// extendedPropertyParams are the parameters of sp_addextendedproperty and
+// sp_updateextendedproperty in positional order; sp_dropextendedproperty
+// takes them without @value.
+var extendedPropertyParams = []string{"name", "value", "level0type", "level0name", "level1type", "level1name", "level2type", "level2name"}
+
+// execExtendedProperty applies the MS_Description an extended property
+// procedure adds, updates or drops on a schema, an object in it, or a column,
+// constraint, index or trigger of a table or view.
 func (c *Catalog) execExtendedProperty(n *ast.ExecStmt, source string) {
-	if n.Name == nil || !strings.EqualFold(n.Name.Object, "sp_addextendedproperty") {
+	if n.Name == nil || n.Args == nil {
 		return
 	}
-	if n.Args == nil {
+	params := extendedPropertyParams
+	switch strings.ToLower(n.Name.Object) {
+	case "sp_addextendedproperty", "sp_updateextendedproperty":
+	case "sp_dropextendedproperty":
+		params = slices.Delete(slices.Clone(params), 1, 2)
+	default:
 		return
 	}
-	named := make(map[string]string)
-	var positional []string
+	args := make(map[string]string)
+	position := 0
 	for _, item := range n.Args.Items {
 		arg, ok := item.(*ast.ExecArg)
 		if !ok || arg.Value == nil {
@@ -717,70 +732,40 @@ func (c *Catalog) execExtendedProperty(n *ast.ExecStmt, source string) {
 			value = nodeText(v, source)
 		}
 		if arg.Name != "" {
-			named[strings.ToLower(strings.TrimPrefix(arg.Name, "@"))] = value
+			args[strings.ToLower(strings.TrimPrefix(arg.Name, "@"))] = value
 			continue
 		}
-		positional = append(positional, value)
+		if position < len(params) {
+			args[params[position]] = value
+		}
+		position++
 	}
-	var name, comment, schemaName, tableName, columnName, objectType string
-	if len(named) > 0 {
-		name = named["name"]
-		comment = named["value"]
-		schemaName = named["schema"]
-		if schemaName == "" {
-			schemaName = named["level0name"]
-		}
-		tableName = named["table"]
-		if tableName == "" {
-			tableName = named["level1name"]
-		}
-		objectType = named["table"]
-		if objectType == "" {
-			objectType = named["level1type"]
-		}
-		columnName = named["column"]
-		if columnName == "" {
-			columnName = named["level2name"]
-		}
-	} else {
-		if len(positional) < 6 {
-			return
-		}
-		name = positional[0]
-		comment = positional[1]
-		for i := 2; i < len(positional)-1; i += 2 {
-			switch strings.ToUpper(positional[i]) {
-			case "SCHEMA":
-				schemaName = positional[i+1]
-			case "TABLE", "VIEW", "FUNCTION", "PROCEDURE", "SEQUENCE":
-				objectType = strings.ToUpper(positional[i])
-				tableName = positional[i+1]
-			case "COLUMN":
-				columnName = positional[i+1]
-			}
-		}
-	}
-	if !strings.EqualFold(name, "MS_Description") || schemaName == "" || tableName == "" {
+	if !strings.EqualFold(args["name"], "MS_Description") || !strings.EqualFold(args["level0type"], "SCHEMA") || args["level0name"] == "" {
 		return
 	}
-	c.applyCommentForType(schemaName, objectType, tableName, columnName, comment)
+	c.applyCommentForType(args["level0name"], strings.ToUpper(args["level1type"]), args["level1name"], strings.ToUpper(args["level2type"]), args["level2name"], args["value"])
 }
 
-func (c *Catalog) applyCommentForType(schemaName, objectType, objectName, columnName, comment string) {
+func (c *Catalog) applyCommentForType(schemaName, objectType, objectName, childType, childName, comment string) {
 	if objectType == "" {
-		objectType = "TABLE"
-	}
-	switch strings.ToUpper(objectType) {
-	case "TABLE":
-		c.applyComment(schemaName, objectName, columnName, comment)
-	case "VIEW":
 		if schema := c.GetSchema(schemaName); schema != nil {
-			for _, view := range schema.Views {
-				if strings.EqualFold(view.Name, objectName) {
-					view.Comment = comment
-					return
-				}
-			}
+			schema.Comment = comment
+		}
+		return
+	}
+	if objectName == "" {
+		return
+	}
+	if childType != "" {
+		c.applyChildComment(schemaName, objectType, objectName, childType, childName, comment)
+		return
+	}
+	switch objectType {
+	case "TABLE":
+		c.applyComment(schemaName, objectName, "", comment)
+	case "VIEW":
+		if view := c.GetView(schemaName, objectName); view != nil {
+			view.Comment = comment
 		}
 	case "FUNCTION":
 		if schema := c.GetSchema(schemaName); schema != nil {
@@ -807,6 +792,74 @@ func (c *Catalog) applyCommentForType(schemaName, objectType, objectName, column
 					sequence.Comment = comment
 					return
 				}
+			}
+		}
+	}
+}
+
+// applyChildComment comments a table's column, constraint, index or trigger,
+// or a view's index or trigger. A key's comment is on its constraint, as the
+// sync reads it.
+func (c *Catalog) applyChildComment(schemaName, objectType, objectName, childType, childName, comment string) {
+	var indexes []*metadata.IndexMetadata
+	var triggers []*metadata.TriggerMetadata
+	var table *metadata.TableMetadata
+	switch objectType {
+	case "TABLE":
+		if childType == "COLUMN" {
+			if childName != "" {
+				c.applyComment(schemaName, objectName, childName, comment)
+			}
+			return
+		}
+		if table = c.GetTable(schemaName, objectName); table == nil {
+			return
+		}
+		indexes, triggers = table.Indexes, table.Triggers
+	case "VIEW":
+		view := c.GetView(schemaName, objectName)
+		if view == nil {
+			return
+		}
+		indexes, triggers = view.Indexes, view.Triggers
+	default:
+		return
+	}
+	switch childType {
+	case "CONSTRAINT":
+		if table == nil {
+			return
+		}
+		for _, check := range table.CheckConstraints {
+			if strings.EqualFold(check.Name, childName) {
+				check.Comment = comment
+				return
+			}
+		}
+		for _, fk := range table.ForeignKeys {
+			if strings.EqualFold(fk.Name, childName) {
+				fk.Comment = comment
+				return
+			}
+		}
+		for _, index := range indexes {
+			if index.IsConstraint && strings.EqualFold(index.Name, childName) {
+				index.Comment = comment
+				return
+			}
+		}
+	case "INDEX":
+		for _, index := range indexes {
+			if !index.IsConstraint && strings.EqualFold(index.Name, childName) {
+				index.Comment = comment
+				return
+			}
+		}
+	case "TRIGGER":
+		for _, trigger := range triggers {
+			if strings.EqualFold(trigger.Name, childName) {
+				trigger.Comment = comment
+				return
 			}
 		}
 	}

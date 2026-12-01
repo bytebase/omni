@@ -2220,6 +2220,39 @@ func (c *Catalog) execCreateOrAlterTrigger(n *ast.CreateTriggerStmt, source stri
 	return nil
 }
 
+// execEnableDisableTrigger enables or disables DML triggers on a table or
+// view. The parser joins a schema-qualified trigger name with a dot.
+func (c *Catalog) execEnableDisableTrigger(n *ast.EnableDisableTriggerStmt) {
+	if n.OnObject == nil {
+		return
+	}
+	schemaName, parentName := tableRefSchemaObject(n.OnObject, c.defaultSchema)
+	names := make(map[string]bool)
+	if n.Triggers != nil {
+		for _, item := range n.Triggers.Items {
+			if s, ok := item.(*ast.String); ok {
+				names[strings.ToLower(s.Str)] = true
+				if _, name, ok := strings.Cut(s.Str, "."); ok {
+					names[strings.ToLower(name)] = true
+				}
+			}
+		}
+	}
+	if table := c.GetTable(schemaName, parentName); table != nil {
+		setTriggersDisabled(table.Triggers, n.TriggerAll, names, !n.Enable)
+	} else if view := c.GetView(schemaName, parentName); view != nil {
+		setTriggersDisabled(view.Triggers, n.TriggerAll, names, !n.Enable)
+	}
+}
+
+func setTriggersDisabled(triggers []*metadata.TriggerMetadata, all bool, names map[string]bool, disabled bool) {
+	for _, trigger := range triggers {
+		if all || names[strings.ToLower(trigger.Name)] {
+			trigger.Disabled = disabled
+		}
+	}
+}
+
 // triggerVerb is the verb of a trigger statement, for a message.
 func triggerVerb(n *ast.CreateTriggerStmt, source string) string {
 	if isPureAlterStmt(n, source) {
@@ -2926,6 +2959,18 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 				fk.NotEnforced, fk.NotValidated = constraintChecked(action, fk.NotEnforced, fk.NotValidated, fk.NotForReplication)
 			}
 		}
+		return nil
+
+	case ast.ATEnableTrigger, ast.ATDisableTrigger:
+		names := make(map[string]bool)
+		if action.Names != nil {
+			for _, item := range action.Names.Items {
+				if s, ok := item.(*ast.String); ok {
+					names[strings.ToLower(s.Str)] = true
+				}
+			}
+		}
+		setTriggersDisabled(table.Triggers, action.All, names, action.Type == ast.ATDisableTrigger)
 		return nil
 
 	case ast.ATRebuild:
