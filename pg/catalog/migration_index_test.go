@@ -328,19 +328,53 @@ func TestMigrationIndexStorageParameters(t *testing.T) {
 
 // TestMigrationNewPartitionIndexStorageParameters sets the storage parameters
 // of a new partition's copy of its parent's key, which the partition takes
-// from the parent's.
+// from the parent's as they are before the parent's own change.
 func TestMigrationNewPartitionIndexStorageParameters(t *testing.T) {
-	parent := "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id);"
-	from, err := LoadSQL(parent)
+	for _, tt := range []struct{ name, to, want string }{
+		{"own options", "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id);" +
+			"CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER INDEX p1_pkey SET (fillfactor = 60)",
+			"ALTER INDEX public.p1_pkey SET (fillfactor='60')"},
+		{"the parent's new options", "CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 80)) PARTITION BY RANGE (id);" +
+			"CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10)",
+			"ALTER INDEX public.p1_pkey SET (fillfactor='80')"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			from, err := LoadSQL("CREATE TABLE p (id int PRIMARY KEY WITH (fillfactor = 90)) PARTITION BY RANGE (id)")
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQL(tt.to)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := strings.Join(opsSQL(GenerateMigration(from, to, Diff(from, to))), "\n")
+			if !strings.Contains(got, tt.want) || strings.Contains(got, "ALTER INDEX public.p_pkey") {
+				t.Errorf("migration does not set the new partition's key options alone:\n%s", got)
+			}
+		})
+	}
+}
+
+// TestMigrationPartitionedIndexStorageParameters leaves a partitioned index's
+// storage parameters as they are: PostgreSQL refuses ALTER INDEX ... SET on
+// one, and its partitions' indexes are altered on their own.
+func TestMigrationPartitionedIndexStorageParameters(t *testing.T) {
+	from, err := LoadSQL(`CREATE TABLE p (id int) PARTITION BY RANGE (id);
+		CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);
+		CREATE INDEX p_id ON p (id) WITH (fillfactor = 90)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	to, err := LoadSQL(parent + "CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER INDEX p1_pkey SET (fillfactor = 60)")
+	to, err := LoadSQL(`CREATE TABLE p (id int) PARTITION BY RANGE (id);
+		CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);
+		CREATE INDEX p_id ON p (id) WITH (fillfactor = 80);
+		ALTER INDEX p1_id_idx SET (fillfactor = 70)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := strings.Join(opsSQL(GenerateMigration(from, to, Diff(from, to))), "\n")
-	if !strings.Contains(got, "ALTER INDEX public.p1_pkey SET (fillfactor='60')") {
-		t.Errorf("migration does not set the new partition's key options:\n%s", got)
+	got := opsSQL(GenerateMigration(from, to, Diff(from, to)))
+	want := []string{"ALTER INDEX public.p1_id_idx SET (fillfactor='70')"}
+	if !slices.Equal(got, want) {
+		t.Errorf("migration:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

@@ -29,7 +29,7 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						// attached.
 						if idx.ConstraintOID != 0 || !created[idx.ParentIndexOID] {
 							if parent := to.indexes[idx.ParentIndexOID]; parent != nil {
-								ops = append(ops, relOptionOps("INDEX", formatIndexTargetName(relEntry.SchemaName, idx), relEntry.SchemaName, idx.Name, 'i', idx.OID, PriorityIndex, parent.Options, idx.Options)...)
+								ops = append(ops, relOptionOps("INDEX", formatIndexTargetName(relEntry.SchemaName, idx), relEntry.SchemaName, idx.Name, 'i', idx.OID, PriorityIndex, inheritedIndexOptions(from, to, parent), idx.Options)...)
 							}
 							continue
 						}
@@ -126,10 +126,15 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				case DiffModify:
 					idxFrom := idxEntry.From
 					idxTo := idxEntry.To
+					// PostgreSQL sets no storage parameter on a partitioned index,
+					// so a migration leaves them as they are.
+					optionsAlterable := relEntry.To.RelKind != 'p'
 					if idxFrom.ConstraintOID != 0 || idxTo.ConstraintOID != 0 {
 						if idxFrom.ConstraintOID != 0 && idxTo.ConstraintOID != 0 && !recreatedConIdxOIDs[idxTo.OID] && !indexesStructurallyChanged(from, to, idxFrom, idxTo) {
 							renameOps = append(renameOps, buildIndexColumnRenameOps(relEntry.SchemaName, idxTo, effectiveIndexColumnNames(from, idxFrom), effectiveIndexColumnNames(to, idxTo))...)
-							ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+							if optionsAlterable {
+								ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+							}
 						}
 						continue
 					}
@@ -138,13 +143,17 @@ func generateIndexDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 							attachOps = append(attachOps, attachIndexOp(to, relEntry.SchemaName, idxTo))
 						}
 						if !indexesChanged(from, to, idxFrom, idxTo) {
-							ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+							if optionsAlterable {
+								ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+							}
 							continue
 						}
 					}
 					if !indexesStructurallyChanged(from, to, idxFrom, idxTo) {
 						renameOps = append(renameOps, buildIndexColumnRenameOps(relEntry.SchemaName, idxTo, effectiveIndexColumnNames(from, idxFrom), effectiveIndexColumnNames(to, idxTo))...)
-						ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+						if optionsAlterable {
+							ops = append(ops, indexOptionOps(relEntry.SchemaName, idxFrom, idxTo)...)
+						}
 						continue
 					}
 					// Indexes cannot be structurally ALTERed — DROP + CREATE.
@@ -247,6 +256,19 @@ func isTempIndex(schemaName string, idx *Index) bool {
 		}
 	}
 	return false
+}
+
+// inheritedIndexOptions returns the storage parameters a new partition's copy
+// of parent starts with: those parent had before the migration, which does
+// not change a partitioned index's, or its new ones when the migration
+// creates it.
+func inheritedIndexOptions(from, to *Catalog, parent *Index) []string {
+	if schema := from.schemaByName[parent.Schema.Name]; schema != nil {
+		if old := schema.Indexes[parent.Name]; old != nil && !indexesStructurallyChanged(from, to, old, parent) {
+			return old.Options
+		}
+	}
+	return parent.Options
 }
 
 // indexOptionOps resets and sets the storage parameters that differ between
