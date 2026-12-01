@@ -288,4 +288,32 @@ func TestDefinitionOrdersIdentityOwners(t *testing.T) {
 	migration, err := catalog.MetadataMigration(&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public"}}}, meta, catalog.MetadataMigrationOptions{})
 	require.NoError(t, err)
 	require.Less(t, strings.Index(migration, `CREATE TABLE "public"."z"`), strings.Index(migration, `CREATE TABLE "public"."a"`), migration)
+
+	// A kept table's default waits for the new table that creates its sequence.
+	kept := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public", Tables: []*metadata.TableMetadata{
+		{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}}},
+	}}}}
+	meta.Schemas[0].Tables[0].Columns = meta.Schemas[0].Tables[0].Columns[:1]
+	migration, err = catalog.MetadataMigration(kept, meta, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(migration, `CREATE TABLE "public"."z"`), strings.Index(migration, `SET DEFAULT nextval`), migration)
+}
+
+// TestDefinitionRenamesIdentitySequencesInOrder names each identity's
+// sequence from the sequences that exist when its table is created: a's
+// identity takes a_id_seq although z's sequence holds that name in the end.
+func TestDefinitionRenamesIdentitySequencesInOrder(t *testing.T) {
+	sequence := func(name, table string) *metadata.SequenceMetadata {
+		return &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: table, OwnerColumn: "id"}
+	}
+	identity := []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:      "public",
+		Tables:    []*metadata.TableMetadata{{Name: "a", Columns: identity}, {Name: "z", Columns: identity}},
+		Sequences: []*metadata.SequenceMetadata{sequence("custom", "a"), sequence("a_id_seq", "z")},
+	}}}
+	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, def, `ALTER SEQUENCE "public"."a_id_seq" RENAME TO "public"."custom";`)
+	require.Contains(t, def, `ALTER SEQUENCE "public"."z_id_seq" RENAME TO "public"."a_id_seq";`)
 }

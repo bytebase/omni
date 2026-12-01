@@ -149,6 +149,7 @@ CREATE TABLE fid_ident.tickets (
 ALTER SEQUENCE fid_ident.tickets_seat_seq RENAME TO fid_ident.seat_numbers;
 CREATE TABLE fid_ident.a_uses (id INT8 PRIMARY KEY DEFAULT nextval('fid_ident.tickets_id_seq'), seat INT8 DEFAULT nextval('fid_ident.seat_numbers'));
 CREATE TABLE fid_ident.keyless (a INT8, b STRING, FAMILY (a), FAMILY (b));
+CREATE TABLE fid_ident.key_alone (rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(), b INT8, PRIMARY KEY (rowid), FAMILY f0 (rowid), FAMILY f1 (b));
 CREATE TABLE fid_ident.named_one (id INT8 PRIMARY KEY, v INT8, FAMILY solo (id, v));
 CREATE TABLE fid_ident.late (id INT8 PRIMARY KEY, a INT8, FAMILY f1 (id), FAMILY f2 (a));
 ALTER TABLE fid_ident.late ADD COLUMN b INT8;

@@ -48,17 +48,17 @@ func (d *Driver) Dump(ctx context.Context, w io.Writer, _ *metadatapb.DatabaseSc
 	return err
 }
 
-// listSequencesQuery reads the database's sequences and, for one an identity
-// column owns, the column and its table.
-const listSequencesQuery = `
-SELECT n.nspname, s.relname, COALESCE(t.relname, ''), COALESCE(a.attname, '')
-FROM pg_catalog.pg_class s
+// listIdentitySequencesQuery reads the sequences identity columns own, with
+// their columns and tables, in the order the columns are declared.
+const listIdentitySequencesQuery = `
+SELECT n.nspname, s.relname, t.relname, a.attname
+FROM pg_catalog.pg_depend d
+JOIN pg_catalog.pg_class s ON s.oid = d.objid AND s.relkind = 'S'
 JOIN pg_catalog.pg_namespace n ON n.oid = s.relnamespace
-LEFT JOIN pg_catalog.pg_depend d ON d.objid = s.oid AND d.deptype = 'a'
-LEFT JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid AND a.attidentity IN ('a', 'd')
-LEFT JOIN pg_catalog.pg_class t ON t.oid = a.attrelid
-WHERE s.relkind = 'S'
-ORDER BY n.nspname, s.relname;`
+JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+JOIN pg_catalog.pg_class t ON t.oid = a.attrelid
+WHERE d.deptype = 'a' AND a.attidentity IN ('a', 'd')
+ORDER BY n.nspname, t.relname, a.attnum;`
 
 // identitySequence is a sequence an identity column owns.
 type identitySequence struct {
@@ -66,7 +66,7 @@ type identitySequence struct {
 }
 
 func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
-	sequences, identities, err := listSequences(ctx, txn)
+	identities, err := listIdentitySequences(ctx, txn)
 	if err != nil {
 		return "", err
 	}
@@ -98,22 +98,33 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 
 	sb := &strings.Builder{}
 	written := make(map[int]bool)
+	// The sequences the script has created so far, as schema.name.
+	sequences := make(map[string]bool)
 	write := func(i int) {
 		written[i] = true
 		_, _ = sb.WriteString(payloads[i])
 		_, _ = sb.WriteString("\n\n")
-		create, ok := asts[i].(*tree.CreateTable)
-		if !ok {
-			return
-		}
-		// An identity's sequence renamed since its table was created is
-		// renamed again from the name CREATE TABLE gives it.
-		for _, identity := range identities {
-			if identity.schema != create.Table.Schema() || identity.table != create.Table.Object() {
-				continue
+		switch n := asts[i].(type) {
+		case *tree.CreateSequence:
+			sequences[n.Name.Schema()+"."+n.Name.Object()] = true
+		case *tree.CreateTable:
+			// An identity's sequence renamed since its table was created is
+			// renamed again from the name CREATE TABLE gives it.
+			var renamed [][2]string
+			for _, identity := range identities {
+				if identity.schema != n.Table.Schema() || identity.table != n.Table.Object() {
+					continue
+				}
+				created := createdSequenceName(identity, sequences)
+				sequences[identity.schema+"."+created] = true
+				if created != identity.name {
+					fmt.Fprintf(sb, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", tree.NameString(identity.schema), tree.NameString(created), tree.NameString(identity.schema), tree.NameString(identity.name))
+					renamed = append(renamed, [2]string{identity.schema + "." + created, identity.schema + "." + identity.name})
+				}
 			}
-			if created := createdSequenceName(identity, sequences); created != identity.name {
-				fmt.Fprintf(sb, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", tree.NameString(identity.schema), tree.NameString(created), tree.NameString(identity.schema), tree.NameString(identity.name))
+			for _, rename := range renamed {
+				delete(sequences, rename[0])
+				sequences[rename[1]] = true
 			}
 		}
 	}
@@ -140,35 +151,31 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	return sb.String(), nil
 }
 
-// listSequences returns the database's sequences, as schema.name, and those
-// identity columns own.
-func listSequences(ctx context.Context, txn *sql.Tx) (map[string]bool, []identitySequence, error) {
-	rows, err := txn.QueryContext(ctx, listSequencesQuery)
+// listIdentitySequences returns the sequences identity columns own.
+func listIdentitySequences(ctx context.Context, txn *sql.Tx) ([]identitySequence, error) {
+	rows, err := txn.QueryContext(ctx, listIdentitySequencesQuery)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	defer rows.Close()
-	sequences := make(map[string]bool)
 	var identities []identitySequence
 	for rows.Next() {
 		var i identitySequence
 		if err := rows.Scan(&i.schema, &i.name, &i.table, &i.column); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
-		sequences[i.schema+"."+i.name] = true
-		if i.column != "" {
-			identities = append(identities, i)
-		}
+		identities = append(identities, i)
 	}
-	return sequences, identities, rows.Err()
+	return identities, rows.Err()
 }
 
 // createdSequenceName is the name CREATE TABLE gives an identity column's
-// sequence: <table>_<column>_seq, numbered past a name another sequence holds.
+// sequence: <table>_<column>_seq, numbered past a name a sequence that exists
+// holds.
 func createdSequenceName(i identitySequence, sequences map[string]bool) string {
 	base := i.table + "_" + i.column + "_seq"
 	name := base
-	for n := 1; name != i.name && sequences[i.schema+"."+name]; n++ {
+	for n := 1; sequences[i.schema+"."+name]; n++ {
 		name = base + strconv.Itoa(n)
 	}
 	return name

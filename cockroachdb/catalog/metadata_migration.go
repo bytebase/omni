@@ -202,6 +202,9 @@ type differ struct {
 	// droppedSequences holds the schema-qualified names of the sequences
 	// the target removes.
 	droppedSequences map[string]bool
+	// newIdentities holds the schema-qualified names of the sequences of the
+	// identities the target adds, which their columns create.
+	newIdentities map[string]bool
 }
 
 func (d *differ) add(phase int, op MigrationOp) {
@@ -454,6 +457,21 @@ func (d *differ) diffSequences() {
 	// An identity column's sequence comes and goes with its identity, and
 	// the column states its options.
 	d.droppedSequences = make(map[string]bool)
+	d.newIdentities = make(map[string]bool)
+	for _, schema := range d.to.schemas {
+		for _, sequence := range schema.Sequences {
+			if !isIdentitySequence(schema, sequence) {
+				continue
+			}
+			var old *metadatapb.ColumnMetadata
+			if table := d.from.table(schema.Name, sequence.OwnerTable); table != nil {
+				old = findColumn(table, sequence.OwnerColumn)
+			}
+			if old == nil || old.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+				d.newIdentities[schema.Name+"."+sequence.Name] = true
+			}
+		}
+	}
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
 			if isIdentitySequence(schema, sequence) {
@@ -877,23 +895,29 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 	}
 	for _, column := range newColumns {
 		oldColumn := findColumnIn(oldColumns, column.Name)
-		// A default that calls a routine the target adds waits for it.
+		// A default that calls a routine or an identity's sequence the target
+		// adds waits for it.
 		defaultPhase := phaseAlterTables
 		for _, name := range calledFunctions(column.Default) {
 			if d.newRoutines[name] || d.droppedRoutines[name] {
 				defaultPhase = phaseLateColumns
 			}
 		}
+		newIdentity := slices.ContainsFunc(usedSequences(column.Default), func(name string) bool { return d.newIdentities[name] })
+		if newIdentity {
+			defaultPhase = phaseLateColumns
+		}
 		if oldColumn == nil {
 			var buf strings.Builder
-			if !d.callsRoutine(column.Default) {
+			if !d.callsRoutine(column.Default) && !newIdentity {
 				d.r.writeColumnDefinition(&buf, schema, new.Name, column)
 				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
 				continue
 			}
-			// CockroachDB takes no routine in an ADD COLUMN default, so the
-			// column is added bare, before any new routine that reads it, and
-			// the default is set once its routine exists. Rows already there
+			// CockroachDB takes no routine in an ADD COLUMN default, and a new
+			// identity's sequence may not exist yet, so the column is added
+			// bare, before any new routine that reads it, and the default is
+			// set once its routine or sequence exists. Rows already there
 			// get the default as ADD COLUMN would give it, before NOT NULL.
 			bare := proto.CloneOf(column)
 			bare.Default, bare.Nullable = "", true
@@ -1677,6 +1701,14 @@ func findFunction(schema *metadatapb.SchemaMetadata, identity string) *metadatap
 // and replaces the routines whose definition changes.
 func (d *differ) createObjects() {
 	r := d.r
+	// The identities of kept tables hold their sequences' names already.
+	for _, schema := range d.from.schemas {
+		for _, sequence := range schema.Sequences {
+			if isIdentitySequence(schema, sequence) {
+				r.sequences[schema.Name+"\x00"+sequence.Name] = true
+			}
+		}
+	}
 	var schemas []*metadatapb.SchemaMetadata
 	for _, schema := range d.to.schemas {
 		old := d.from.byName[schema.Name]

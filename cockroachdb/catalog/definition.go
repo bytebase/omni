@@ -199,7 +199,9 @@ type renderer struct {
 	// identities maps an identity column, by identityKey, to the sequence it
 	// owns, whose options its GENERATED AS IDENTITY states.
 	identities map[string]*metadatapb.SequenceMetadata
-	// sequences holds every sequence, as schema\x00name.
+	// sequences holds the sequences that exist where the next table is
+	// written, as schema\x00name: every one no identity owns, and those of
+	// the identities written so far.
 	sequences map[string]bool
 }
 
@@ -212,9 +214,10 @@ func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer
 			r.userTypes[schema.Name+"."+t.name()] = quoteIdent(schema.Name) + "." + quoteIdent(t.name())
 		}
 		for _, sequence := range schema.Sequences {
-			r.sequences[schema.Name+"\x00"+sequence.Name] = true
 			key := identityKey(schema.Name, sequence.OwnerTable, sequence.OwnerColumn)
-			if _, ok := r.identities[key]; !ok && isIdentitySequence(schema, sequence) {
+			if !isIdentitySequence(schema, sequence) {
+				r.sequences[schema.Name+"\x00"+sequence.Name] = true
+			} else if _, ok := r.identities[key]; !ok {
 				r.identities[key] = sequence
 			}
 		}
@@ -294,12 +297,12 @@ func createdIdentitySequence(column *metadatapb.ColumnMetadata, sequence *metada
 }
 
 // createdSequenceName is the name CREATE TABLE gives the sequence of an
-// identity column: <table>_<column>_seq, numbered past a name another sequence
-// holds.
-func (r renderer) createdSequenceName(schema, table, column, own string) string {
+// identity column: <table>_<column>_seq, numbered past a name a sequence that
+// exists holds.
+func (r renderer) createdSequenceName(schema, table, column string) string {
 	base := table + "_" + column + "_seq"
 	name := base
-	for n := 1; name != own && r.sequences[schema+"\x00"+name]; n++ {
+	for n := 1; r.sequences[schema+"\x00"+name]; n++ {
 		name = base + strconv.Itoa(n)
 	}
 	return name
@@ -577,14 +580,22 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 	buf.WriteString(";\n\n")
 	// An identity's sequence renamed since its table was created is renamed
 	// again from the name CREATE TABLE gives it.
+	var renamed []string
 	for _, column := range columns {
 		sequence := r.identities[identityKey(schema, table.Name, column.Name)]
 		if sequence == nil {
 			continue
 		}
-		if created := r.createdSequenceName(schema, table.Name, column.Name, sequence.Name); created != sequence.Name {
+		created := r.createdSequenceName(schema, table.Name, column.Name)
+		r.sequences[schema+"\x00"+created] = true
+		if created != sequence.Name {
 			fmt.Fprintf(buf, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", quoteIdent(schema), quoteIdent(created), quoteIdent(schema), quoteIdent(sequence.Name))
+			renamed = append(renamed, created, sequence.Name)
 		}
+	}
+	for i := 0; i < len(renamed); i += 2 {
+		delete(r.sequences, schema+"\x00"+renamed[i])
+		r.sequences[schema+"\x00"+renamed[i+1]] = true
 	}
 	if table.Owner != "" {
 		fmt.Fprintf(buf, "ALTER TABLE %s.%s OWNER TO %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(table.Owner))
@@ -634,7 +645,7 @@ func tableShape(table *metadatapb.TableMetadata) ([]*metadatapb.ColumnMetadata, 
 	implicit := ""
 	if primary != nil && len(primary.Expressions) == 1 {
 		for _, column := range table.Columns {
-			if column.Name == primary.Expressions[0] && isImplicitRowID(column) {
+			if column.Name == primary.Expressions[0] && isImplicitRowID(column) && !holdsFirstFamily(table, column.Name) {
 				implicit = column.Name
 				primary = nil
 				break
@@ -659,6 +670,21 @@ func tableShape(table *metadatapb.TableMetadata) ([]*metadatapb.ColumnMetadata, 
 		}
 	}
 	return columns, primary, checks
+}
+
+// holdsFirstFamily reports whether the hidden key is the only column of the
+// table's first family besides shard columns. Left out, it would leave the
+// family empty, and a definition without the family puts the key elsewhere.
+func holdsFirstFamily(table *metadatapb.TableMetadata, key string) bool {
+	if len(table.ColumnFamilies) == 0 {
+		return false
+	}
+	for _, name := range table.ColumnFamilies[0].Columns {
+		if column := findColumn(table, name); name != key && (column == nil || !isShardColumn(column)) {
+			return false
+		}
+	}
+	return true
 }
 
 // isImplicitRowID reports whether column is the hidden key CockroachDB gives a

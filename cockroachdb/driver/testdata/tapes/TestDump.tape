@@ -1133,37 +1133,19 @@
 | CREATE SCHEMA public;
 > query
 |
-| SELECT n.nspname, s.relname, COALESCE(t.relname, ''), COALESCE(a.attname, '')
-| FROM pg_catalog.pg_class s
+| SELECT n.nspname, s.relname, t.relname, a.attname
+| FROM pg_catalog.pg_depend d
+| JOIN pg_catalog.pg_class s ON s.oid = d.objid AND s.relkind = 'S'
 | JOIN pg_catalog.pg_namespace n ON n.oid = s.relnamespace
-| LEFT JOIN pg_catalog.pg_depend d ON d.objid = s.oid AND d.deptype = 'a'
-| LEFT JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid AND a.attidentity IN ('a', 'd')
-| LEFT JOIN pg_catalog.pg_class t ON t.oid = a.attrelid
-| WHERE s.relkind = 'S'
-| ORDER BY n.nspname, s.relname;
+| JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+| JOIN pg_catalog.pg_class t ON t.oid = a.attrelid
+| WHERE d.deptype = 'a' AND a.attidentity IN ('a', 'd')
+| ORDER BY n.nspname, t.relname, a.attnum;
 < result
 < column "nspname" "NAME"
 < column "relname" "NAME"
-< column "coalesce" "NAME"
-< column "coalesce" "NAME"
-< row
-: string
-| app
-: string
-| counter
-: string
-|
-: string
-|
-< row
-: string
-| app
-: string
-| seat_numbers
-: string
-| ticket
-: string
-| seat
+< column "relname" "NAME"
+< column "attname" "NAME"
 < row
 : string
 | app
@@ -1173,6 +1155,15 @@
 | ticket
 : string
 | id
+< row
+: string
+| app
+: string
+| seat_numbers
+: string
+| ticket
+: string
+| seat
 > query
 | SELECT create_statement FROM [SHOW CREATE ALL TABLES];
 < result

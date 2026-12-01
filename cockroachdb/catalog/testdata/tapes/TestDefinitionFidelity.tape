@@ -7809,6 +7809,9 @@
 | CREATE TABLE fid_ident.keyless (a INT8, b STRING, FAMILY (a), FAMILY (b));
 < ok 0 -
 > exec
+| CREATE TABLE fid_ident.key_alone (rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(), b INT8, PRIMARY KEY (rowid), FAMILY f0 (rowid), FAMILY f1 (b));
+< ok 0 -
+> exec
 | CREATE TABLE fid_ident.named_one (id INT8 PRIMARY KEY, v INT8, FAMILY solo (id, v));
 < ok 0 -
 > exec
@@ -7982,6 +7985,67 @@
 : int64 2
 : string
 | nextval('fid_ident.seat_numbers'::REGCLASS)
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_ident
+: string
+| key_alone
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_ident
+: string
+| key_alone
+: string
+| b
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
 : string
 | YES
 : null
@@ -8466,6 +8530,19 @@
 : string
 | fid_ident
 : string
+| key_alone
+: string
+| CREATE TABLE fid_ident.key_alone (
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	b INT8 NULL,
+| 	CONSTRAINT key_alone_pkey PRIMARY KEY (rowid ASC),
+| 	FAMILY f0 (rowid),
+| 	FAMILY f1 (b)
+| )
+< row
+: string
+| fid_ident
+: string
 | keyless
 : string
 | CREATE TABLE fid_ident.keyless (
@@ -8556,6 +8633,20 @@
 | CREATE UNIQUE INDEX a_uses_pkey ON omni_testdefinitionfidelity.fid_ident.a_uses USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX a_uses_pkey ON fid_ident.a_uses (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_ident
+: string
+| key_alone
+: string
+| key_alone_pkey
+: string
+| CREATE UNIQUE INDEX key_alone_pkey ON omni_testdefinitionfidelity.fid_ident.key_alone USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX key_alone_pkey ON fid_ident.key_alone (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -8700,6 +8791,14 @@
 | fid_ident
 : string
 | a_uses
+: int64 0
+: null
+: null
+< row
+: string
+| fid_ident
+: string
+| key_alone
 : int64 0
 : null
 : null
@@ -8989,6 +9088,15 @@
 | SET default_tablespace = '';
 < ok 0 -
 > exec
+| CREATE TABLE "fid_ident"."key_alone" (
+|     "rowid" bigint NOT VISIBLE DEFAULT unique_rowid() NOT NULL,
+|     "b" bigint,
+|     CONSTRAINT "key_alone_pkey" PRIMARY KEY (rowid ASC),
+|     FAMILY "f0" ("rowid"),
+|     FAMILY "f1" ("b")
+| );
+< ok 0 -
+> exec
 | CREATE TABLE "fid_ident"."keyless" (
 |     "a" bigint,
 |     "b" text,
@@ -9198,6 +9306,67 @@
 : int64 2
 : string
 | nextval('fid_ident.seat_numbers'::REGCLASS)
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_ident
+: string
+| key_alone
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_ident
+: string
+| key_alone
+: string
+| b
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
 : string
 | YES
 : null
@@ -9682,6 +9851,19 @@
 : string
 | fid_ident
 : string
+| key_alone
+: string
+| CREATE TABLE fid_ident.key_alone (
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	b INT8 NULL,
+| 	CONSTRAINT key_alone_pkey PRIMARY KEY (rowid ASC),
+| 	FAMILY f0 (rowid),
+| 	FAMILY f1 (b)
+| )
+< row
+: string
+| fid_ident
+: string
 | keyless
 : string
 | CREATE TABLE fid_ident.keyless (
@@ -9772,6 +9954,20 @@
 | CREATE UNIQUE INDEX a_uses_pkey ON omni_testdefinitionfidelity.fid_ident.a_uses USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX a_uses_pkey ON fid_ident.a_uses (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_ident
+: string
+| key_alone
+: string
+| key_alone_pkey
+: string
+| CREATE UNIQUE INDEX key_alone_pkey ON omni_testdefinitionfidelity.fid_ident.key_alone USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX key_alone_pkey ON fid_ident.key_alone (rowid ASC)
 : string
 | PRIMARY KEY
 : null
@@ -9916,6 +10112,14 @@
 | fid_ident
 : string
 | a_uses
+: int64 0
+: null
+: null
+< row
+: string
+| fid_ident
+: string
+| key_alone
 : int64 0
 : null
 : null
