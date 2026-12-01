@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -511,5 +512,29 @@ func TestTriggerGenerate_SDLTriggerOrder(t *testing.T) {
 	}
 	if got := plan(ba, dump("a", "x", "b")); !slices.Equal(got, want) {
 		t.Errorf("dump b, a -> a, b:\ngot  %q\nwant %q", got, want)
+	}
+}
+
+// TestLoadSDL_TriggerOrderNamesNoPeer checks that an SDL trigger whose FOLLOWS or PRECEDES
+// names no trigger of its table, timing and event fails as the server does, wherever the SDL
+// lists the trigger it names.
+func TestLoadSDL_TriggerOrderNamesNoPeer(t *testing.T) {
+	for _, tc := range []struct {
+		sdl  string
+		code int
+	}{
+		{"CREATE TRIGGER b BEFORE INSERT ON t FOR EACH ROW FOLLOWS a SET @b = 1;\nCREATE TRIGGER a BEFORE INSERT ON t FOR EACH ROW SET @a = 1;", 0},
+		{"CREATE TRIGGER b BEFORE INSERT ON t FOR EACH ROW FOLLOWS z SET @b = 1;", 3011},
+		{"CREATE TRIGGER b BEFORE INSERT ON t FOR EACH ROW PRECEDES z SET @b = 1;", 3011},
+		{"CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW SET @a = 1;\nCREATE TRIGGER b BEFORE INSERT ON t FOR EACH ROW FOLLOWS a SET @b = 1;", 3011},
+	} {
+		_, err := LoadSDL("CREATE DATABASE d;\nUSE d;\nCREATE TABLE t (id INT PRIMARY KEY);\n" + tc.sdl)
+		code := 0
+		if catErr := (*Error)(nil); errors.As(err, &catErr) {
+			code = catErr.Code
+		}
+		if code != tc.code || (err != nil && code == 0) {
+			t.Errorf("%s: got %v, want code %d", tc.sdl, err, tc.code)
+		}
 	}
 }

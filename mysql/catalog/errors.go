@@ -63,6 +63,7 @@ const (
 	ErrDupProcedure                      = 1304
 	ErrNoSuchTrigger                     = 1360
 	ErrDupTrigger                        = 1359
+	ErrReferencedTriggerNotFound         = 3011
 	ErrNoSuchEvent                       = 1539
 	ErrTriggerInWrongSchema              = 1435
 	ErrDupEvent                          = 1537
@@ -664,6 +665,11 @@ func errNoSuchProcedure(db, name string) error {
 func errDupTrigger(name string) error {
 	return &Error{Code: ErrDupTrigger, SQLState: sqlState(ErrDupTrigger),
 		Message: fmt.Sprintf("Trigger already exists")}
+}
+
+func errReferencedTriggerNotFound(name string) error {
+	return &Error{Code: ErrReferencedTriggerNotFound, SQLState: sqlState(ErrReferencedTriggerNotFound),
+		Message: fmt.Sprintf("Referenced trigger '%s' for the given action time and event type does not exist.", name)}
 }
 
 func errNoSuchTrigger(db, name string) error {

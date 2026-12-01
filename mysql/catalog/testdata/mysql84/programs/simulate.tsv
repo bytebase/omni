@@ -497,3 +497,13 @@ ok:04fc9be5a860	ok:04fc9be5a860	engine	one_table@missing	event:create	CREATE EVE
 ok:a97b45e8a426	ok:a97b45e8a426	engine	one_table@missing	event:create	CREATE EVENT nightly ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DO BEGIN DELETE FROM t; INSERT INTO t VALUES (1, 1, 1); END
 ok:691a6f6c5528	ok:691a6f6c5528	engine	one_table@missing	event:create	CREATE EVENT nightly ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE ON SLAVE DO COMMIT
 ok:691a6f6c5528	ok:691a6f6c5528	engine	one_table@missing	event:create	CREATE EVENT nightly ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' DISABLE ON REPLICA DO COMMIT
+ok:6a3cc41ffbec	ok:6a3cc41ffbec	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS utf8mb4 SET NEW.c = 2
+ok:6a3cc41ffbec	ok:6a3cc41ffbec	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW PRECEDES utf8mb4 SET NEW.c = 2
+ok:6a3cc41ffbec	ok:6a3cc41ffbec	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS UTF8MB4 SET NEW.c = 2
+3011	3011	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2
+3011	3011	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW PRECEDES nope SET NEW.c = 2
+3011	3011	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr2 SET NEW.c = 2
+3011	3011	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 BEFORE UPDATE ON t FOR EACH ROW FOLLOWS utf8mb4 SET NEW.c = 2
+3011	3011	engine	objects@trigger	trigger:order	CREATE TRIGGER tr2 AFTER INSERT ON t FOR EACH ROW PRECEDES utf8mb4 SET @c = 2
+1359	1359	engine	objects@trigger	trigger:order	CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2
+ok:c56d144ed865	ok:c56d144ed865	engine	objects@trigger	trigger:order	CREATE TRIGGER IF NOT EXISTS utf8mb4 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2

@@ -60,6 +60,12 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt) error {
 	if err := validateTriggerBody(stmt.Timing, stmt.Event, stmt.BodyText); err != nil {
 		return err
 	}
+	// FOLLOWS and PRECEDES name a trigger of the same table, timing and event: mysql:8.0.46
+	// answers 3011 for any other, after it has checked the body.
+	if o := stmt.Order; o != nil && !slices.ContainsFunc(triggerGroupPeers(db, tableName, stmt.Timing, stmt.Event),
+		func(peer *Trigger) bool { return strings.EqualFold(peer.Name, o.TriggerName) }) {
+		return errReferencedTriggerNotFound(o.TriggerName)
+	}
 
 	trigger := &Trigger{
 		Name:                name,
