@@ -19,11 +19,13 @@ package catalog
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 
 	"slices"
 	"strings"
 
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
+	"google.golang.org/protobuf/proto"
 
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -88,7 +90,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			continue
 		}
 		for _, sequence := range schema.Sequences {
-			if sequence.SkipDump {
+			if sequence.SkipDump || isIdentitySequence(schema, sequence) {
 				continue
 			}
 			writeCreateSequence(&buf, schema.Name, sequence)
@@ -106,7 +108,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	r.writeObjects(&buf, schemas)
 	for _, schema := range schemas {
 		for _, sequence := range schema.Sequences {
-			if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" {
+			if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
 				writeAlterSequenceOwnedBy(&buf, schema.Name, sequence)
 			}
 		}
@@ -125,13 +127,13 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	r := newRenderer("", []*metadatapb.SchemaMetadata{schema})
 	r.writeTypes(&buf, collectTypes([]*metadatapb.SchemaMetadata{schema}, false))
 	for _, sequence := range schema.Sequences {
-		if !sequence.SkipDump {
+		if !sequence.SkipDump && !isIdentitySequence(schema, sequence) {
 			writeCreateSequence(&buf, schema.Name, sequence)
 		}
 	}
 	r.writeObjects(&buf, []*metadatapb.SchemaMetadata{schema})
 	for _, sequence := range schema.Sequences {
-		if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" {
+		if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
 			writeAlterSequenceOwnedBy(&buf, schema.Name, sequence)
 		}
 	}
@@ -142,9 +144,10 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 // TableDefinition renders one table, its indexes and its foreign keys.
 func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
 	var buf strings.Builder
-	renderer{}.writeTable(&buf, schema, table)
+	owner := &metadatapb.SchemaMetadata{Name: schema, Tables: []*metadatapb.TableMetadata{table}, Sequences: sequences}
+	newRenderer("", []*metadatapb.SchemaMetadata{owner}).writeTable(&buf, schema, table)
 	for _, sequence := range sequences {
-		if sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" {
+		if sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" && !isIdentitySequence(owner, sequence) {
 			writeAlterSequenceOwnedBy(&buf, schema, sequence)
 		}
 	}
@@ -193,16 +196,163 @@ type renderer struct {
 	// userTypes maps an enum or composite type as the sync states a column
 	// of it, schema and name unquoted, to the name a definition writes.
 	userTypes map[string]string
+	// identities maps an identity column, by identityKey, to the sequence it
+	// owns, whose options its GENERATED AS IDENTITY states.
+	identities map[string]*metadatapb.SequenceMetadata
 }
 
+// newRenderer builds the renderer of schemas. Where two schemas hold the same
+// identity column, as a migration's target and source do, the first wins.
 func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer {
-	r := renderer{database: database, userTypes: make(map[string]string)}
+	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata)}
 	for _, schema := range schemas {
 		for _, t := range collectTypes([]*metadatapb.SchemaMetadata{schema}, false) {
 			r.userTypes[schema.Name+"."+t.name()] = quoteIdent(schema.Name) + "." + quoteIdent(t.name())
 		}
+		for _, sequence := range schema.Sequences {
+			key := identityKey(schema.Name, sequence.OwnerTable, sequence.OwnerColumn)
+			if _, ok := r.identities[key]; !ok && isIdentitySequence(schema, sequence) {
+				r.identities[key] = sequence
+			}
+		}
 	}
 	return r
+}
+
+func identityKey(schema, table, column string) string {
+	return schema + "\x00" + table + "\x00" + column
+}
+
+// isIdentitySequence reports whether sequence is the one an identity column
+// of schema owns. The column's GENERATED AS IDENTITY creates and drops it.
+func isIdentitySequence(schema *metadatapb.SchemaMetadata, sequence *metadatapb.SequenceMetadata) bool {
+	if sequence.OwnerTable == "" || sequence.OwnerColumn == "" {
+		return false
+	}
+	table := schemaTable(schema, sequence.OwnerTable)
+	if table == nil {
+		return false
+	}
+	column := findColumn(table, sequence.OwnerColumn)
+	return column != nil && column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
+}
+
+// identityOptions writes the options of an identity column's sequence that
+// differ from those CREATE TABLE derives for it, in parentheses.
+func identityOptions(column *metadatapb.ColumnMetadata, sequence *metadatapb.SequenceMetadata) string {
+	if sequence == nil {
+		return ""
+	}
+	sequence = createdIdentitySequence(column, sequence)
+	derived := &metadatapb.SequenceMetadata{DataType: sequence.DataType, Increment: sequence.Increment}
+	_ = applySequenceOptions(derived, nil, true)
+	// The derived start follows the bounds the sequence states.
+	start := &metadatapb.SequenceMetadata{DataType: sequence.DataType, Increment: sequence.Increment, MinValue: sequence.MinValue, MaxValue: sequence.MaxValue}
+	_ = applySequenceOptions(start, nil, true)
+	var options []string
+	for _, option := range [][3]string{
+		{"START WITH", sequence.Start, start.Start},
+		{"INCREMENT BY", derived.Increment, "1"},
+		{"MINVALUE", sequence.MinValue, derived.MinValue},
+		{"MAXVALUE", sequence.MaxValue, derived.MaxValue},
+		{"CACHE", cacheSize(sequence.CacheSize), "1"},
+	} {
+		if option[1] != option[2] {
+			options = append(options, option[0]+" "+option[1])
+		}
+	}
+	if sequence.Cycle {
+		options = append(options, "CYCLE")
+	}
+	if len(options) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(options, " ") + ")"
+}
+
+// createdIdentitySequence is an identity column's sequence as CREATE TABLE
+// makes it: of the column's integer type. ALTER TABLE makes it INT8 whatever
+// the column's type, so a bound at INT8's limit is the column type's.
+func createdIdentitySequence(column *metadatapb.ColumnMetadata, sequence *metadatapb.SequenceMetadata) *metadatapb.SequenceMetadata {
+	typ := identityType(column.Type)
+	if sequence.DataType == typ {
+		return sequence
+	}
+	created := proto.CloneOf(sequence)
+	created.DataType = typ
+	from, to := sequenceLimit(sequence.DataType), sequenceLimit(typ)
+	if created.MinValue == strconv.FormatInt(-from-1, 10) {
+		created.MinValue = strconv.FormatInt(-to-1, 10)
+	}
+	if created.MaxValue == strconv.FormatInt(from, 10) {
+		created.MaxValue = strconv.FormatInt(to, 10)
+	}
+	return created
+}
+
+// identityType is the type of the sequence CREATE TABLE makes for an identity
+// column of the integer type typ, as the sync or SDL states it.
+func identityType(typ string) string {
+	switch strings.ToUpper(typ) {
+	case "SMALLINT", "INT2":
+		return "INT2"
+	case "INTEGER", "INT4":
+		return "INT4"
+	}
+	return "INT8"
+}
+
+func identityGeneration(column *metadatapb.ColumnMetadata) string {
+	if column.IdentityGeneration == metadatapb.ColumnMetadata_ALWAYS {
+		return "ALWAYS"
+	}
+	return "BY DEFAULT"
+}
+
+// tableFamilies returns the column families of a table over columns, the
+// columns CREATE TABLE declares: one family named primary when the table
+// states none, and every column no family names in the first family, where
+// CockroachDB puts it.
+func tableFamilies(table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata) []*metadatapb.ColumnFamilyMetadata {
+	declared := make(map[string]bool)
+	for _, column := range columns {
+		declared[column.Name] = true
+	}
+	families := []*metadatapb.ColumnFamilyMetadata{{Name: "primary"}}
+	if len(table.ColumnFamilies) > 0 {
+		families = nil
+		for _, family := range table.ColumnFamilies {
+			f := &metadatapb.ColumnFamilyMetadata{Name: family.Name}
+			for _, column := range family.Columns {
+				if declared[column] {
+					f.Columns = append(f.Columns, column)
+					delete(declared, column)
+				}
+			}
+			families = append(families, f)
+		}
+	}
+	for _, column := range columns {
+		if declared[column.Name] {
+			families[0].Columns = append(families[0].Columns, column.Name)
+		}
+	}
+	return families
+}
+
+// familyClauses returns the FAMILY clauses of a CREATE TABLE declaring
+// columns, none for a table with one family named primary.
+func familyClauses(table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata) []string {
+	if len(table.ColumnFamilies) == 0 {
+		return nil
+	}
+	var clauses []string
+	for _, family := range tableFamilies(table, columns) {
+		if len(family.Columns) > 0 {
+			clauses = append(clauses, fmt.Sprintf("FAMILY %s (%s)", quoteIdent(family.Name), quoteList(family.Columns)))
+		}
+	}
+	return clauses
 }
 
 // typeName returns a synced column type as a definition writes it. The sync
@@ -389,7 +539,7 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 // comments, and its secondary indexes.
 func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadatapb.TableMetadata) {
 	columns, primary, checks := tableShape(table)
-	r.writeCreateTable(buf, schema, table.Name, columns, primary, checks)
+	r.writeCreateTable(buf, schema, table, columns, primary, checks)
 	writeStorageParams(buf, table)
 	buf.WriteString(";\n\n")
 	if table.Owner != "" {
@@ -483,8 +633,8 @@ func isShardColumn(column *metadatapb.ColumnMetadata) bool {
 	return column.IsInvisible && strings.HasPrefix(column.Name, "crdb_internal_")
 }
 
-func (r renderer) writeCreateTable(buf *strings.Builder, schema, table string, columns []*metadatapb.ColumnMetadata, primary *metadatapb.IndexMetadata, checks []*metadatapb.CheckConstraintMetadata) {
-	fmt.Fprintf(buf, "CREATE TABLE %s.%s (", quoteIdent(schema), quoteIdent(table))
+func (r renderer) writeCreateTable(buf *strings.Builder, schema string, table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata, primary *metadatapb.IndexMetadata, checks []*metadatapb.CheckConstraintMetadata) {
+	fmt.Fprintf(buf, "CREATE TABLE %s.%s (", quoteIdent(schema), quoteIdent(table.Name))
 	first := true
 	sep := func() {
 		if first {
@@ -496,7 +646,7 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema, table string, c
 	}
 	for _, column := range columns {
 		sep()
-		r.writeColumnDefinition(buf, column)
+		r.writeColumnDefinition(buf, schema, table.Name, column)
 	}
 	if primary != nil {
 		sep()
@@ -506,10 +656,14 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema, table string, c
 		sep()
 		fmt.Fprintf(buf, "CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression)
 	}
+	for _, family := range familyClauses(table, columns) {
+		sep()
+		buf.WriteString(family)
+	}
 	buf.WriteString("\n)")
 }
 
-func (r renderer) writeColumnDefinition(buf *strings.Builder, column *metadatapb.ColumnMetadata) {
+func (r renderer) writeColumnDefinition(buf *strings.Builder, schema, table string, column *metadatapb.ColumnMetadata) {
 	fmt.Fprintf(buf, "%s %s", quoteIdent(column.Name), r.typeName(column.Type))
 	if column.Collation != "" {
 		fmt.Fprintf(buf, " COLLATE %s", quoteIdent(column.Collation))
@@ -517,7 +671,9 @@ func (r renderer) writeColumnDefinition(buf *strings.Builder, column *metadatapb
 	if column.IsInvisible {
 		buf.WriteString(" NOT VISIBLE")
 	}
-	if column.Generation != nil {
+	if column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+		fmt.Fprintf(buf, " GENERATED %s AS IDENTITY%s", identityGeneration(column), identityOptions(column, r.identities[identityKey(schema, table, column.Name)]))
+	} else if column.Generation != nil {
 		storage := "STORED"
 		if column.Generation.Type == metadatapb.GenerationMetadata_TYPE_VIRTUAL {
 			storage = "VIRTUAL"

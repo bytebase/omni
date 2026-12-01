@@ -435,6 +435,11 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 		}
 		return nil
 	case nodes.ATPartitionBy:
+		if cmd.PartitionBy != nil {
+			if err := c.validatePartitionPolicies(cmd.PartitionBy.Partitions); err != nil {
+				return err
+			}
+		}
 		return validateRepartition(tbl, cmd.PartitionBy)
 	case nodes.ATSetTiFlashReplica:
 		// SET HYPO TIFLASH REPLICA pins a hypothetical replica for the
@@ -500,6 +505,28 @@ func (c *Catalog) execAlterCmd(db *Database, tbl *Table, cmd *nodes.AlterTableCm
 					Message:  "unknown partition option",
 				}
 			}
+		}
+		var partition *PartitionDefInfo
+		if tbl.Partitioning != nil {
+			for _, pd := range tbl.Partitioning.Partitions {
+				if strings.EqualFold(pd.Name, cmd.PartitionNames[0]) {
+					partition = pd
+				}
+			}
+		}
+		for _, opt := range cmd.PartitionOptions {
+			if opt == nil {
+				continue
+			}
+			// v8.5.5 answers an unknown partition (1735) before an unknown
+			// policy (8239).
+			if partition == nil {
+				return errUnknownPartition(cmd.PartitionNames[0], tbl.Name)
+			}
+			if err := c.validatePolicyRef(opt.Value); err != nil {
+				return err
+			}
+			partition.PlacementPolicy = resolvePolicyRef(opt.Value)
 		}
 		return nil
 	case nodes.ATAddStatistics, nodes.ATDropStatistics:
@@ -2037,6 +2064,11 @@ func (c *Catalog) alterAddPartition(tbl *Table, cmd *nodes.AlterTableCmd) error 
 				pdi.Engine = opt.Value
 			case "comment":
 				pdi.Comment = opt.Value
+			case "placement policy":
+				if err := c.validatePolicyRef(opt.Value); err != nil {
+					return err
+				}
+				pdi.PlacementPolicy = resolvePolicyRef(opt.Value)
 			}
 		}
 		toAdd = append(toAdd, pdi)
@@ -2290,6 +2322,11 @@ func (c *Catalog) alterReorganizePartition(tbl *Table, cmd *nodes.AlterTableCmd)
 				pdi.Engine = opt.Value
 			case "comment":
 				pdi.Comment = opt.Value
+			case "placement policy":
+				if err := c.validatePolicyRef(opt.Value); err != nil {
+					return err
+				}
+				pdi.PlacementPolicy = resolvePolicyRef(opt.Value)
 			}
 		}
 		newParts = append(newParts, pdi)

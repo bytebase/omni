@@ -264,7 +264,6 @@ func TestAlterTableNoEffectClauses(t *testing.T) {
 		"ALTER TABLE t ATTRIBUTES = DEFAULT",
 		"ALTER TABLE t ANALYZE PARTITION p0 WITH 4 BUCKETS",
 		"ALTER TABLE t PARTITION p0 ATTRIBUTES = 'k=v'",
-		"ALTER TABLE t PARTITION p0 PLACEMENT POLICY = x",
 		"ALTER TABLE t LAST PARTITION LESS THAN (1000)",
 		"ALTER TABLE t FIRST PARTITION LESS THAN (1)",
 	} {
@@ -276,6 +275,35 @@ func TestAlterTableNoEffectClauses(t *testing.T) {
 				t.Errorf("%q changed the table:\nbefore:\n%s\nafter:\n%s", sql, before, after)
 			}
 		})
+	}
+}
+
+// TestAlterTablePartitionPlacement: a partition's PLACEMENT POLICY is its own,
+// which SHOW CREATE TABLE writes, and DEFAULT returns it to its table's. The
+// policy and the partition must exist (8239, 1735).
+func TestAlterTablePartitionPlacement(t *testing.T) {
+	c := newCatalogWithTable(t, "(a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20))")
+	execAll(t, c, "CREATE PLACEMENT POLICY x FOLLOWERS=1; ALTER TABLE t PARTITION p1 PLACEMENT POLICY = x;")
+	if ddl := c.ShowCreateTable("d", "t"); !strings.Contains(ddl, "PARTITION `p1` VALUES LESS THAN (20) /*T![placement] PLACEMENT POLICY=`x` */") {
+		t.Errorf("the partition's policy is not written:\n%s", ddl)
+	}
+	execAll(t, c, "ALTER TABLE t PARTITION p1 PLACEMENT POLICY = DEFAULT;")
+	if ddl := c.ShowCreateTable("d", "t"); strings.Contains(ddl, "PLACEMENT") {
+		t.Errorf("DEFAULT left a policy:\n%s", ddl)
+	}
+	for sql, code := range map[string]int{
+		"ALTER TABLE t PARTITION p1 PLACEMENT POLICY = missing;": ErrPlacementPolicyMissing,
+		"ALTER TABLE t PARTITION p9 PLACEMENT POLICY = x;":       1735,
+		"ALTER TABLE t PARTITION p9 PLACEMENT POLICY = missing;": 1735,
+	} {
+		results, err := c.Exec(sql, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var e *Error
+		if !errors.As(results[0].Error, &e) || e.Code != code {
+			t.Errorf("%s: error %v, want %d", sql, results[0].Error, code)
+		}
 	}
 }
 

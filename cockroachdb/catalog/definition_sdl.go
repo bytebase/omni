@@ -38,7 +38,7 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) string {
 			continue
 		}
 		for _, sequence := range schema.Sequences {
-			if !sequence.SkipDump {
+			if !sequence.SkipDump && !isIdentitySequence(schema, sequence) {
 				writeSequenceSDL(&buf, schema.Name, sequence)
 			}
 		}
@@ -61,7 +61,7 @@ func (r renderer) writeSchemaObjectsSDL(buf *strings.Builder, schema *metadatapb
 		}
 	}
 	for _, sequence := range schema.Sequences {
-		if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" {
+		if !sequence.SkipDump && sequence.OwnerTable != "" && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
 			writeAlterSequenceOwnedBy(buf, schema.Name, sequence)
 		}
 	}
@@ -96,7 +96,7 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 	}
 	for _, column := range columns {
 		sep()
-		r.writeColumnDefinition(buf, column)
+		r.writeColumnDefinition(buf, schema, table.Name, column)
 	}
 	if primary != nil {
 		sep()
@@ -119,6 +119,10 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 		if fk.OnUpdate != "" && fk.OnUpdate != "NO ACTION" {
 			buf.WriteString(" ON UPDATE " + fk.OnUpdate)
 		}
+	}
+	for _, family := range familyClauses(table, columns) {
+		sep()
+		buf.WriteString(family)
 	}
 	buf.WriteString("\n)")
 	writeStorageParams(buf, table)
@@ -219,7 +223,7 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 			add(fmt.Sprintf("schemas/%s/tables/%s.sql", schema.Name, table.Name), func(buf *strings.Builder) {
 				r.writeTableSDL(buf, schema.Name, table)
 				for _, sequence := range schema.Sequences {
-					if !sequence.SkipDump && sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" {
+					if !sequence.SkipDump && sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
 						writeSequenceSDL(buf, schema.Name, sequence)
 						writeAlterSequenceOwnedBy(buf, schema.Name, sequence)
 					}

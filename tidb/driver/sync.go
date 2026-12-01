@@ -405,12 +405,12 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		return nil, err
 	}
 
-	partitionTables, err := d.listPartitionTables(ctx, d.databaseName)
+	hasPlacementPolicy := supportsPlacementPolicy(version)
+	partitionTables, err := d.listPartitionTables(ctx, d.databaseName, hasPlacementPolicy)
 	if err != nil {
 		return nil, err
 	}
 
-	hasPlacementPolicy := supportsPlacementPolicy(version)
 	tableQuery := `
 		SELECT
 			TABLE_NAME,
@@ -617,8 +617,12 @@ func setColumnMetadataDefault(column *metadatapb.ColumnMetadata, defaultStr sql.
 	}
 }
 
-func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (map[string][]*metadatapb.TablePartitionMetadata, error) {
-	const query = `
+func (d *Driver) listPartitionTables(ctx context.Context, databaseName string, hasPlacementPolicy bool) (map[string][]*metadatapb.TablePartitionMetadata, error) {
+	placementPolicy := "''"
+	if hasPlacementPolicy {
+		placementPolicy = "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')"
+	}
+	query := `
 		SELECT
 			TABLE_NAME,
 			PARTITION_NAME,
@@ -628,7 +632,8 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 			PARTITION_EXPRESSION,
 			SUBPARTITION_EXPRESSION,
 			PARTITION_DESCRIPTION,
-			PARTITION_COMMENT
+			PARTITION_COMMENT,
+			` + placementPolicy + `
 		FROM INFORMATION_SCHEMA.PARTITIONS
 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
@@ -647,7 +652,7 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 	result := make(map[string][]*metadatapb.TablePartitionMetadata)
 
 	for rows.Next() {
-		var tableName, partitionName, partitionMethod string
+		var tableName, partitionName, partitionMethod, partitionPlacementPolicy string
 		var subpartitionName, subpartitionMethod, subpartitionExpression, partitionExpression, partitionDescription, partitionComment sql.NullString
 		if err := rows.Scan(
 			&tableName,
@@ -659,6 +664,7 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 			&subpartitionExpression,
 			&partitionDescription,
 			&partitionComment,
+			&partitionPlacementPolicy,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan row: %w", err)
 		}
@@ -669,12 +675,13 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 				continue
 			}
 			partition := &metadatapb.TablePartitionMetadata{
-				Name:          partitionName,
-				Type:          tp,
-				Expression:    partitionExpression.String,
-				Value:         partitionDescription.String,
-				Comment:       partitionComment.String,
-				Subpartitions: []*metadatapb.TablePartitionMetadata{},
+				Name:            partitionName,
+				Type:            tp,
+				Expression:      partitionExpression.String,
+				Value:           partitionDescription.String,
+				Comment:         partitionComment.String,
+				PlacementPolicy: partitionPlacementPolicy,
+				Subpartitions:   []*metadatapb.TablePartitionMetadata{},
 			}
 			partitionMap[pk] = len(result[tableName])
 			result[tableName] = append(result[tableName], partition)

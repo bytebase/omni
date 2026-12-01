@@ -100,6 +100,12 @@ func TestMetadataMigrationRefuses(t *testing.T) {
 		"drop-primary-key": func(s *metadata.SchemaMetadata) {
 			s.Tables[0].Indexes = s.Tables[0].Indexes[1:]
 		},
+		"move-to-another-family": func(s *metadata.SchemaMetadata) {
+			s.Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "primary", Columns: []string{"id"}}, {Name: "f", Columns: []string{"qty"}}}
+		},
+		"rename-family": func(s *metadata.SchemaMetadata) {
+			s.Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "f", Columns: []string{"id", "qty"}}}
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			source := snapshotOf("db")

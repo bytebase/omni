@@ -451,10 +451,15 @@ func (d *differ) alterEnum(schema string, old, new *metadatapb.EnumTypeMetadata)
 }
 
 func (d *differ) diffSequences() {
+	// An identity column's sequence comes and goes with its identity, and
+	// the column states its options.
 	d.droppedSequences = make(map[string]bool)
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
-			if findSequence(d.to.byName[schema.Name], sequence.Name) == nil {
+			if isIdentitySequence(schema, sequence) {
+				continue
+			}
+			if target := findSequence(d.to.byName[schema.Name], sequence.Name); target == nil || isIdentitySequence(d.to.byName[schema.Name], target) {
 				d.droppedSequences[schema.Name+"."+sequence.Name] = true
 				// IF EXISTS: dropping the column or table that owns a
 				// sequence drops the sequence with it.
@@ -465,7 +470,13 @@ func (d *differ) diffSequences() {
 	}
 	for _, schema := range d.to.schemas {
 		for _, sequence := range schema.Sequences {
+			if isIdentitySequence(schema, sequence) {
+				continue
+			}
 			old := findSequence(d.from.byName[schema.Name], sequence.Name)
+			if old != nil && isIdentitySequence(d.from.byName[schema.Name], old) {
+				old = nil
+			}
 			name := quoteIdent(schema.Name) + "." + quoteIdent(sequence.Name)
 			oldOwner, newOwner := "", ""
 			if old != nil && old.OwnerTable != "" && old.OwnerColumn != "" {
@@ -809,6 +820,10 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 	alter := func(phase int, typ MigrationOpType, object, sql string) {
 		d.add(phase, MigrationOp{Type: typ, SchemaName: schema, ObjectName: object, ParentObject: new.Name, SQL: "ALTER TABLE " + name + " " + sql})
 	}
+	families, err := familyChanges(oldColumns, newColumns, tableFamilies(old, oldColumns), tableFamilies(new, newColumns))
+	if err != nil {
+		return fmt.Errorf("table %s.%s: %w", schema, new.Name, err)
+	}
 
 	// Checks and indexes that go or change are dropped before the columns
 	// they read, and so are those reading a column whose type changes, which
@@ -872,8 +887,8 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		if oldColumn == nil {
 			var buf strings.Builder
 			if !d.callsRoutine(column.Default) {
-				d.r.writeColumnDefinition(&buf, column)
-				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String())
+				d.r.writeColumnDefinition(&buf, schema, new.Name, column)
+				alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
 				continue
 			}
 			// CockroachDB takes no routine in an ADD COLUMN default, so the
@@ -882,8 +897,8 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			// get the default as ADD COLUMN would give it, before NOT NULL.
 			bare := proto.CloneOf(column)
 			bare.Default, bare.Nullable = "", true
-			d.r.writeColumnDefinition(&buf, bare)
-			alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String())
+			d.r.writeColumnDefinition(&buf, schema, new.Name, bare)
+			alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
 			// The default, backfill and NOT NULL wait for every routine to be
 			// created or replaced, so the backfill runs the target's routine;
 			// a primary key on this column waits for them.
@@ -952,6 +967,28 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET NOT VISIBLE")
 			} else {
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET VISIBLE")
+			}
+		}
+		// An identity goes before the column takes a default or NULL, and
+		// comes after it loses them.
+		oldSequence := identitySequence(d.from, schema, new.Name, oldColumn)
+		newSequence := identitySequence(d.to, schema, new.Name, column)
+		if oldSequence != nil && newSequence != nil {
+			oldSequence, newSequence = createdIdentitySequence(oldColumn, oldSequence), createdIdentitySequence(column, newSequence)
+		}
+		switch {
+		case oldColumn.IdentityGeneration == column.IdentityGeneration:
+			if changes := identityChanges(oldSequence, newSequence); changes != "" {
+				alter(phaseAlterTables, OpAlterColumn, column.Name, col+changes)
+			}
+		case column.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
+			alter(phaseDetachDefaults, OpAlterColumn, column.Name, col+"DROP IDENTITY")
+		case oldColumn.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
+			alter(phaseAlterTables, OpAlterColumn, column.Name, fmt.Sprintf("%sADD GENERATED %s AS IDENTITY%s", col, identityGeneration(column), identityOptions(column, newSequence)))
+		default:
+			alter(phaseAlterTables, OpAlterColumn, column.Name, col+"SET GENERATED "+identityGeneration(column))
+			if changes := identityChanges(oldSequence, newSequence); changes != "" {
+				alter(phaseAlterTables, OpAlterColumn, column.Name, col+changes)
 			}
 		}
 	}
@@ -1023,6 +1060,105 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		}
 	}
 	return nil
+}
+
+// identitySequence returns the sequence an identity column of a table of side
+// owns, or nil.
+func identitySequence(side *snapshot, schema, table string, column *metadatapb.ColumnMetadata) *metadatapb.SequenceMetadata {
+	if column.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+		return nil
+	}
+	for _, sequence := range side.byName[schema].GetSequences() {
+		if sequence.OwnerTable == table && sequence.OwnerColumn == column.Name {
+			return sequence
+		}
+	}
+	return nil
+}
+
+// identityChanges returns the SET clauses of ALTER COLUMN that move an
+// identity's sequence from old to new options, or "" when either is missing
+// or none changes.
+func identityChanges(old, new *metadatapb.SequenceMetadata) string {
+	if old == nil || new == nil {
+		return ""
+	}
+	var clauses []string
+	for _, c := range [][3]string{
+		{"INCREMENT BY", old.Increment, new.Increment},
+		{"MINVALUE", old.MinValue, new.MinValue},
+		{"MAXVALUE", old.MaxValue, new.MaxValue},
+		{"START WITH", old.Start, new.Start},
+		{"CACHE", cacheSize(old.CacheSize), cacheSize(new.CacheSize)},
+	} {
+		if c[1] != c[2] && c[2] != "" {
+			clauses = append(clauses, "SET "+c[0]+" "+c[2])
+		}
+	}
+	if old.Cycle != new.Cycle {
+		if new.Cycle {
+			clauses = append(clauses, "SET CYCLE")
+		} else {
+			clauses = append(clauses, "SET NO CYCLE")
+		}
+	}
+	return strings.Join(clauses, " ")
+}
+
+// familyChanges returns, for each column the target adds, the FAMILY or
+// CREATE FAMILY clause of its ADD COLUMN; none for the first family, which
+// takes a column no clause places. CockroachDB cannot move a column to
+// another family, rename a family or reorder families, so a target that
+// does is refused.
+func familyChanges(oldColumns, newColumns []*metadatapb.ColumnMetadata, oldFamilies, newFamilies []*metadatapb.ColumnFamilyMetadata) (map[string]string, error) {
+	familyOf := func(families []*metadatapb.ColumnFamilyMetadata) map[string]string {
+		of := make(map[string]string)
+		for _, family := range families {
+			for _, column := range family.Columns {
+				of[column] = family.Name
+			}
+		}
+		return of
+	}
+	oldOf, newOf := familyOf(oldFamilies), familyOf(newFamilies)
+	// The families left once the dropped columns go: CockroachDB drops a
+	// family with its last column.
+	var current []string
+	for _, family := range oldFamilies {
+		for _, column := range family.Columns {
+			if findColumnIn(newColumns, column) != nil {
+				current = append(current, family.Name)
+				break
+			}
+		}
+	}
+	clauses := make(map[string]string)
+	for _, column := range newColumns {
+		family := newOf[column.Name]
+		if findColumnIn(oldColumns, column.Name) != nil {
+			if oldOf[column.Name] != family {
+				return nil, fmt.Errorf("column %s moves from family %s to family %s, which CockroachDB cannot do", column.Name, oldOf[column.Name], family)
+			}
+			continue
+		}
+		switch i := slices.Index(current, family); {
+		case i < 0:
+			clauses[column.Name] = " CREATE FAMILY " + quoteIdent(family)
+			current = append(current, family)
+		case i > 0:
+			clauses[column.Name] = " FAMILY " + quoteIdent(family)
+		}
+	}
+	var target []string
+	for _, family := range newFamilies {
+		if len(family.Columns) > 0 {
+			target = append(target, family.Name)
+		}
+	}
+	if !slices.Equal(current, target) {
+		return nil, fmt.Errorf("column families change from (%s) to (%s), which CockroachDB cannot do", strings.Join(current, ", "), strings.Join(target, ", "))
+	}
+	return clauses, nil
 }
 
 func boolOrder(b bool) int {

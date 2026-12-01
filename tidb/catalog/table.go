@@ -87,11 +87,14 @@ type PartitionInfo struct {
 
 // PartitionDefInfo holds a single partition definition.
 type PartitionDefInfo struct {
-	Name          string
-	ValueExpr     string // "LESS THAN (...)" or "IN (...)" or ""
-	Engine        string // ENGINE option for this partition
-	Comment       string // COMMENT option for this partition
-	SubPartitions []*SubPartitionDefInfo
+	Name      string
+	ValueExpr string // "LESS THAN (...)" or "IN (...)" or ""
+	Engine    string // ENGINE option for this partition
+	Comment   string // COMMENT option for this partition
+	// PlacementPolicy is the partition's own PLACEMENT POLICY, "" when it
+	// follows its table's.
+	PlacementPolicy string
+	SubPartitions   []*SubPartitionDefInfo
 }
 
 // SubPartitionDefInfo holds a single subpartition definition.

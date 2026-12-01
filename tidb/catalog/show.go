@@ -647,7 +647,7 @@ func showPartitioning(pi *PartitionInfo) string {
 	if pi.Type == "HASH" || pi.Type == "KEY" {
 		defaults := true
 		for i, pd := range pi.Partitions {
-			if pd.Name != fmt.Sprintf("p%d", i) || pd.Comment != "" {
+			if pd.Name != fmt.Sprintf("p%d", i) || pd.Comment != "" || pd.PlacementPolicy != "" {
 				defaults = false
 				break
 			}
@@ -717,6 +717,9 @@ func showPartitionDefinition(pi *PartitionInfo, pd *PartitionDefInfo) string {
 	}
 	if pd.Comment != "" {
 		fmt.Fprintf(&b, " COMMENT '%s'", outputFormat(pd.Comment))
+	}
+	if pd.PlacementPolicy != "" {
+		fmt.Fprintf(&b, " /*T![placement] PLACEMENT POLICY=%s */", quoteIdent(pd.PlacementPolicy))
 	}
 	return b.String()
 }

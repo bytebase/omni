@@ -91,8 +91,9 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get columns from database %q: %w", d.databaseName, err)
 	}
-	if err := getColumnOnUpdates(txn, columnMap); err != nil {
-		return nil, fmt.Errorf("failed to get column ON UPDATE expressions from database %q: %w", d.databaseName, err)
+	familyMap, err := getCreateTableClauses(txn, columnMap)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get column ON UPDATE expressions and families from database %q: %w", d.databaseName, err)
 	}
 	indexMap, err := getIndexes(txn)
 	if err != nil {
@@ -150,6 +151,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	for _, schemaName := range schemas {
 		tables := tableMap[schemaName]
 		for _, table := range tables {
+			table.ColumnFamilies = familyMap[tableKey{Schema: schemaName, Table: table.Name}]
 			if isAtLeastPG10 {
 				table.Partitions = warpTablePartitions(tablePartitionMap, schemaName, table.Name)
 			}
@@ -655,7 +657,8 @@ SELECT
 	pg_catalog.col_description(c.oid, cols.ordinal_position::int) as column_comment,
 	cols.is_hidden,
 	cols.generation_expression,
-	(SELECT a.attgenerated FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attname = cols.column_name) AS attgenerated
+	(SELECT a.attgenerated FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attname = cols.column_name) AS attgenerated,
+	(SELECT a.attidentity FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attname = cols.column_name) AS attidentity
 FROM INFORMATION_SCHEMA.COLUMNS AS cols
 LEFT JOIN pg_namespace n ON n.nspname = cols.table_schema
 LEFT JOIN pg_class c ON c.relname = cols.table_name AND c.relnamespace = n.oid AND c.relkind IN ('r', 'v', 'm', 'p', 'f')` + fmt.Sprintf(`
@@ -676,8 +679,8 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 		var characterMaxLength, defaultStr, collation, udtSchema, udtName, comment sql.NullString
 		var numericPrecision, numericScale sql.NullInt64
 		var hidden string
-		var generation, generated sql.NullString
-		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &column.Position, &defaultStr, &nullable, &collation, &udtSchema, &udtName, &comment, &hidden, &generation, &generated); err != nil {
+		var generation, generated, identity sql.NullString
+		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &column.Position, &defaultStr, &nullable, &collation, &udtSchema, &udtName, &comment, &hidden, &generation, &generated, &identity); err != nil {
 			return nil, err
 		}
 		// A computed column states its expression apart from its default;
@@ -692,9 +695,17 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 		// A hidden column, such as the rowid CockroachDB adds to a table with
 		// no primary key, is one * leaves out.
 		column.IsInvisible = hidden == "YES"
-		if defaultStr.Valid {
-			// Store in Default field (migration from DefaultExpression to Default)
-			column.Default = defaultStr.String
+		// An identity column states its sequence's nextval as its default;
+		// the identity, with its owned sequence, stands for it.
+		switch identity.String {
+		case "a":
+			column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
+		case "d":
+			column.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+		default:
+			if defaultStr.Valid {
+				column.Default = defaultStr.String
+			}
 		}
 		isNullBool, err := convertYesNo(nullable)
 		if err != nil {
@@ -738,51 +749,63 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 	return columnsMap, nil
 }
 
-// listOnUpdateQuery reads the CREATE TABLE of each table that may have a
-// column with ON UPDATE, which no catalog column states. create_nofks leaves
-// out foreign keys, whose ON UPDATE is an action.
-var listOnUpdateQuery = `
+// listCreateTableClausesQuery reads the CREATE TABLE of each table that may
+// have a column with ON UPDATE or more than the one family named primary,
+// which no catalog table states. create_nofks leaves out foreign keys, whose
+// ON UPDATE is an action.
+var listCreateTableClausesQuery = `
 SELECT schema_name, descriptor_name, create_nofks
 FROM crdb_internal.create_statements
-WHERE database_name = current_database() AND descriptor_type = 'table' AND create_nofks LIKE '%ON UPDATE%'
+WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
 ORDER BY schema_name, descriptor_name;`
 
-// getColumnOnUpdates sets each column's ON UPDATE expression from its table's
-// CREATE TABLE.
-func getColumnOnUpdates(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) error {
-	rows, err := txn.Query(listOnUpdateQuery)
+// getCreateTableClauses sets each column's ON UPDATE expression from its
+// table's CREATE TABLE, and returns each table's column families as it
+// states them.
+func getCreateTableClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[tableKey][]*metadatapb.ColumnFamilyMetadata, error) {
+	rows, err := txn.Query(listCreateTableClausesQuery)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
+	families := make(map[tableKey][]*metadatapb.ColumnFamilyMetadata)
 	for rows.Next() {
 		var schemaName, tableName, statement string
 		if err := rows.Scan(&schemaName, &tableName, &statement); err != nil {
-			return err
+			return nil, err
 		}
 		stmts, err := crparser.Parse(statement)
 		if err != nil {
-			return fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
+			return nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
 		}
+		key := tableKey{Schema: schemaName, Table: tableName}
 		for _, stmt := range stmts {
 			create, ok := stmt.AST.(*tree.CreateTable)
 			if !ok {
 				continue
 			}
 			for _, def := range create.Defs {
-				column, ok := def.(*tree.ColumnTableDef)
-				if !ok || column.OnUpdateExpr.Expr == nil {
-					continue
-				}
-				for _, c := range columnMap[tableKey{Schema: schemaName, Table: tableName}] {
-					if c.Name == string(column.Name) {
-						c.OnUpdate = tree.AsString(column.OnUpdateExpr.Expr)
+				switch d := def.(type) {
+				case *tree.FamilyTableDef:
+					family := &metadatapb.ColumnFamilyMetadata{Name: string(d.Name)}
+					for _, column := range d.Columns {
+						family.Columns = append(family.Columns, string(column))
+					}
+					families[key] = append(families[key], family)
+				case *tree.ColumnTableDef:
+					if d.OnUpdateExpr.Expr == nil {
+						continue
+					}
+					for _, c := range columnMap[key] {
+						if c.Name == string(d.Name) {
+							c.OnUpdate = tree.AsString(d.OnUpdateExpr.Expr)
+						}
 					}
 				}
 			}
 		}
 	}
-	return rows.Err()
+	return families, rows.Err()
 }
 
 var listMaterializedViewQuery = `

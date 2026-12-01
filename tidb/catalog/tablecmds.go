@@ -839,6 +839,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 		if err := checkPartitionDefinitions(tbl, stmt.Partitions); err != nil {
 			return err
 		}
+		if err := c.validatePartitionPolicies(stmt.Partitions.Partitions); err != nil {
+			return err
+		}
 		if err := validateCreateTableUniqueKeys(tbl, stmt.Partitions); err != nil {
 			return err
 		}
@@ -1071,8 +1074,11 @@ func buildPartitionInfo(pc *nodes.PartitionClause) *PartitionInfo {
 			pdi.ValueExpr = partitionValueToString(pd.Values, pc.Type)
 		}
 		for _, opt := range pd.Options {
-			if toLower(opt.Name) == "comment" {
+			switch toLower(opt.Name) {
+			case "comment":
 				pdi.Comment = opt.Value
+			case "placement policy":
+				pdi.PlacementPolicy = resolvePolicyRef(opt.Value)
 			}
 		}
 		pi.Partitions = append(pi.Partitions, pdi)

@@ -946,7 +946,8 @@
 | 			PARTITION_EXPRESSION,
 | 			SUBPARTITION_EXPRESSION,
 | 			PARTITION_DESCRIPTION,
-| 			PARTITION_COMMENT
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
 | 		FROM INFORMATION_SCHEMA.PARTITIONS
 | 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
 | 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
@@ -963,6 +964,7 @@
 < column "SUBPARTITION_EXPRESSION" "TEXT"
 < column "PARTITION_DESCRIPTION" "TEXT"
 < column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | metrics_range
@@ -979,6 +981,8 @@
 | 100
 : bytes
 | first
+: bytes
+|
 < row
 : bytes
 | metrics_range
@@ -995,6 +999,8 @@
 | MAXVALUE
 : bytes
 | last
+: bytes
+|
 < row
 : bytes
 | metrics_shard
@@ -1011,6 +1017,8 @@
 | 10
 : bytes
 | first tenth
+: bytes
+|
 < row
 : bytes
 | metrics_shard
@@ -1027,6 +1035,8 @@
 | 20
 : bytes
 |
+: bytes
+|
 < row
 : bytes
 | metrics_shard
@@ -1041,6 +1051,8 @@
 : null
 : bytes
 | 30
+: bytes
+|
 : bytes
 |
 > query
@@ -2343,7 +2355,8 @@
 | 			PARTITION_EXPRESSION,
 | 			SUBPARTITION_EXPRESSION,
 | 			PARTITION_DESCRIPTION,
-| 			PARTITION_COMMENT
+| 			PARTITION_COMMENT,
+| 			IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')
 | 		FROM INFORMATION_SCHEMA.PARTITIONS
 | 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
 | 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
@@ -2360,6 +2373,7 @@
 < column "SUBPARTITION_EXPRESSION" "TEXT"
 < column "PARTITION_DESCRIPTION" "TEXT"
 < column "PARTITION_COMMENT" "VARCHAR"
+< column "IFNULL(TIDB_PLACEMENT_POLICY_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
 | metrics_range
@@ -2376,6 +2390,8 @@
 | 100
 : bytes
 | first
+: bytes
+|
 < row
 : bytes
 | metrics_range
@@ -2392,6 +2408,8 @@
 | MAXVALUE
 : bytes
 | last
+: bytes
+|
 < row
 : bytes
 | metrics_shard
@@ -2408,6 +2426,8 @@
 | 10
 : bytes
 | first tenth
+: bytes
+|
 < row
 : bytes
 | metrics_shard
@@ -2424,6 +2444,8 @@
 | 20
 : bytes
 |
+: bytes
+|
 < row
 : bytes
 | metrics_shard
@@ -2438,6 +2460,8 @@
 : null
 : bytes
 | 30
+: bytes
+|
 : bytes
 |
 > query

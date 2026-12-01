@@ -98,7 +98,8 @@
 | 	pg_catalog.col_description(c.oid, cols.ordinal_position::int) as column_comment,
 | 	cols.is_hidden,
 | 	cols.generation_expression,
-| 	(SELECT a.attgenerated FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attname = cols.column_name) AS attgenerated
+| 	(SELECT a.attgenerated FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attname = cols.column_name) AS attgenerated,
+| 	(SELECT a.attidentity FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attname = cols.column_name) AS attidentity
 | FROM INFORMATION_SCHEMA.COLUMNS AS cols
 | LEFT JOIN pg_namespace n ON n.nspname = cols.table_schema
 | LEFT JOIN pg_class c ON c.relname = cols.table_name AND c.relnamespace = n.oid AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
@@ -122,6 +123,7 @@
 < column "is_hidden" "TEXT"
 < column "generation_expression" "TEXT"
 < column "attgenerated" "CHAR"
+< column "attidentity" "CHAR"
 < row
 : string
 | app
@@ -146,6 +148,8 @@
 : null
 : string
 | NO
+: string
+|
 : string
 |
 : string
@@ -175,6 +179,8 @@
 : null
 : string
 | YES
+: string
+|
 : string
 |
 : string
@@ -207,6 +213,8 @@
 |
 : string
 |
+: string
+|
 < row
 : string
 | app
@@ -232,6 +240,8 @@
 : null
 : string
 | YES
+: string
+|
 : string
 |
 : string
@@ -264,6 +274,8 @@
 |
 : string
 |
+: string
+|
 < row
 : string
 | app
@@ -289,6 +301,8 @@
 : null
 : string
 | YES
+: string
+|
 : string
 |
 : string
@@ -321,6 +335,8 @@
 |
 : string
 |
+: string
+|
 < row
 : string
 | app
@@ -345,6 +361,8 @@
 : null
 : string
 | NO
+: string
+|
 : string
 |
 : string
@@ -377,6 +395,8 @@
 |
 : string
 |
+: string
+|
 < row
 : string
 | sales.eu
@@ -401,6 +421,8 @@
 : null
 : string
 | NO
+: string
+|
 : string
 |
 : string
@@ -433,6 +455,8 @@
 |
 : string
 |
+: string
+|
 < row
 : string
 | sales.eu
@@ -461,11 +485,13 @@
 |
 : string
 |
+: string
+|
 > query
 |
 | SELECT schema_name, descriptor_name, create_nofks
 | FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND create_nofks LIKE '%ON UPDATE%'
+| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"

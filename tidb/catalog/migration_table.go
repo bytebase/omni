@@ -427,9 +427,39 @@ func (g *generator) alterTable(e *TableDiffEntry) {
 		// Unchanged, or removed in dropTableParts.
 	case from.Partitioning != nil && addsUniqueKey(e) && !appendsPartitions(from.Partitioning, to.Partitioning):
 		g.add(OpAlterTable, to, alterTable(to, partitionChange(nil, to.Partitioning)), "")
+	case from.Partitioning != nil && showPartitioning(withoutPlacement(from.Partitioning)) == showPartitioning(withoutPlacement(to.Partitioning)):
+		g.alterPartitionPlacements(to, from.Partitioning.Partitions, to.Partitioning.Partitions)
 	default:
 		g.add(OpAlterTable, to, alterTable(to, partitionChange(from.Partitioning, to.Partitioning)), "")
+		if from.Partitioning != nil && appendsPartitions(from.Partitioning, to.Partitioning) {
+			g.alterPartitionPlacements(to, from.Partitioning.Partitions, to.Partitioning.Partitions)
+		}
 	}
+}
+
+// alterPartitionPlacements sets the placement policy of each partition kept
+// in place whose policy changes, which needs no reorganizing of its rows.
+func (g *generator) alterPartitionPlacements(to *Table, from, kept []*PartitionDefInfo) {
+	for i, pd := range from {
+		if strings.EqualFold(pd.PlacementPolicy, kept[i].PlacementPolicy) {
+			continue
+		}
+		policy := "DEFAULT"
+		if kept[i].PlacementPolicy != "" {
+			policy = quoteIdent(kept[i].PlacementPolicy)
+		}
+		g.add(OpAlterTable, to, alterTable(to, "PARTITION "+quoteIdent(kept[i].Name)+" PLACEMENT POLICY="+policy), "")
+	}
+}
+
+// withoutPlacement is a partitioning without its partitions' placement
+// policies, which TiDB changes in place.
+func withoutPlacement(pi *PartitionInfo) *PartitionInfo {
+	bare := clonePartitionInfo(pi)
+	for _, pd := range bare.Partitions {
+		pd.PlacementPolicy = ""
+	}
+	return bare
 }
 
 // checkDefinition is a check as DDL writes it. SHOW CREATE TABLE puts the
@@ -740,7 +770,7 @@ func appendsPartitions(from, to *PartitionInfo) bool {
 	}
 	head := *to
 	head.Partitions = to.Partitions[:len(from.Partitions)]
-	return showPartitioning(from) == showPartitioning(&head)
+	return showPartitioning(withoutPlacement(from)) == showPartitioning(withoutPlacement(&head))
 }
 
 // sortedTables lists a catalog's base tables by database and name.

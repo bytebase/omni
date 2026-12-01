@@ -169,6 +169,21 @@ func (c *Catalog) validatePolicyRef(name string) error {
 	return nil
 }
 
+// validatePartitionPolicies holds the placement policy each partition names
+// to one the catalog has.
+func (c *Catalog) validatePartitionPolicies(defs []*nodes.PartitionDef) error {
+	for _, pd := range defs {
+		for _, opt := range pd.Options {
+			if toLower(opt.Name) == "placement policy" {
+				if err := c.validatePolicyRef(opt.Value); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
 // isDefaultPolicyName reports whether the given policy reference is
 // the special-cased "default" sentinel (case-insensitive). Callers
 // must treat this as a clear-policy operation, not a named reference.
