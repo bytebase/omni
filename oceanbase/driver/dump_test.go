@@ -500,6 +500,32 @@ CREATE MATERIALIZED VIEW mv_join AS SELECT id FROM v_join;`
 }
 
 // triggerOrders lists each table's triggers in synced order as "name timing event".
+func TestDumpRestoresStorageOptions(t *testing.T) {
+	const setup = `CREATE TABLE t_storage (id INT PRIMARY KEY, a INT, KEY ia (a)) BLOCK_SIZE = 32768 USE_BLOOM_FILTER = TRUE TABLET_SIZE = 268435456 PCTFREE = 20;
+
+CREATE TABLE t_ignored (id INT PRIMARY KEY) REPLICA_NUM = 3 ENABLE_MACRO_BLOCK_BLOOM_FILTER = TRUE;
+
+CREATE TABLE t_default (id INT PRIMARY KEY) BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0;`
+	source, restored, err := dumpAndRestore(t, "omni_ob_storage_roundtrip", setup)
+	if err != nil {
+		t.Fatalf("restoring OceanBase dump: %v", err)
+	}
+	options := map[string]string{}
+	for _, tbl := range source.Schemas[0].Tables {
+		options[tbl.Name] = tbl.CreateOptions
+	}
+	if diff := cmp.Diff(map[string]string{
+		"t_storage": "block_size=32768 use_bloom_filter=TRUE tablet_size=268435456 pctfree=20",
+		"t_ignored": "",
+		"t_default": "",
+	}, options); diff != "" {
+		t.Errorf("create options (-want +got):\n%s", diff)
+	}
+	if diff := restoreDiff(source, restored); diff != "" {
+		t.Errorf("restored OceanBase database differs from source (-source +restored):\n%s", diff)
+	}
+}
+
 func triggerOrders(meta *metadatapb.DatabaseSchemaMetadata) []string {
 	var out []string
 	for _, tbl := range meta.Schemas[0].Tables {
