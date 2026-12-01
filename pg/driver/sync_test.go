@@ -1028,14 +1028,22 @@ CREATE POLICY fresh_p ON rls.fresh FOR SELECT USING (rls.allowed(note));
 // an index's and a key constraint's) and in which constraints are
 // DEFERRABLE, through the metadata migration, through SDL, and through SDL
 // to the schema's own DDL. Each migration must leave the server as the target
-// is, and a second migration to the target must find nothing to do.
+// is, and a second migration to the target must find nothing to do. SDL
+// states a partition's key through its parent's, so only the metadata
+// migration carries the storage parameters of a partition's copy of it.
 func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 	ctx := context.Background()
 	for _, role := range []string{"pg16", testcontainer.Default} {
 		t.Run(role, func(t *testing.T) {
-			for _, dir := range []struct{ name, from, to string }{
-				{"forward", storageSchema, storageChanged},
-				{"reverse", storageChanged, storageSchema},
+			all := []string{"metadata", "sdl", "ddl"}
+			for _, dir := range []struct {
+				name, from, to string
+				kinds          []string
+			}{
+				{"forward", storageSchema, storageChanged, all},
+				{"reverse", storageChanged, storageSchema, all},
+				{"keyed_forward", keyedSchema, keyedSchema + keyedChange, []string{"metadata"}},
+				{"keyed_reverse", keyedSchema + keyedChange, keyedSchema, []string{"metadata"}},
 			} {
 				target := syncSetup(t, role, "omni_storage_"+dir.name+"_target", dir.to)
 				want, err := sdlDefinition(target.meta)
@@ -1044,10 +1052,12 @@ func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 				}
 				// The DDL leaves the public schema's comment as the server made it.
 				ddl := "COMMENT ON SCHEMA public IS 'standard public schema';\n" + dir.to
-				if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
-					t.Fatal(err)
-				} else if plan != nil && plan.SQL() != "" {
-					t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
+				if len(dir.kinds) == len(all) {
+					if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
+						t.Fatal(err)
+					} else if plan != nil && plan.SQL() != "" {
+						t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
+					}
 				}
 				sdlTo := func(target string) func(*metadatapb.DatabaseSchemaMetadata) (string, error) {
 					return func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
@@ -1069,7 +1079,7 @@ func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 					"sdl": sdlTo(want),
 					"ddl": sdlTo(ddl),
 				}
-				for _, kind := range []string{"metadata", "sdl", "ddl"} {
+				for _, kind := range dir.kinds {
 					source := syncSetup(t, role, "omni_storage_"+dir.name+"_"+kind, dir.from)
 					migration, err := migrations[kind](source.meta)
 					if err != nil {
@@ -1140,4 +1150,15 @@ CREATE TABLE st.grow (id int, body text) WITH (toast.autovacuum_enabled = false)
 CREATE TABLE st.fresh (id int PRIMARY KEY WITH (fillfactor = 85) DEFERRABLE, body text) WITH (toast.autovacuum_enabled = false, fillfactor = 75);
 CREATE INDEX fresh_body ON st.fresh (body) WITH (fillfactor = 65);
 CREATE CONSTRAINT TRIGGER child_check AFTER INSERT ON st.child DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION st.noop();
+`
+
+// keyedSchema is a partitioned table whose partition's copy of the primary
+// key keyedChange gives storage parameters of its own.
+const keyedSchema = `
+CREATE SCHEMA st;
+CREATE TABLE st.keyed (id int PRIMARY KEY) PARTITION BY RANGE (id);
+CREATE TABLE st.keyed_1 PARTITION OF st.keyed FOR VALUES FROM (0) TO (10);
+`
+
+const keyedChange = `ALTER INDEX st.keyed_1_pkey SET (fillfactor = 60);
 `

@@ -15,9 +15,7 @@ func diffIndexes(from, to *Catalog, fromRelOID, toRelOID uint32) []IndexDiffEntr
 	fromConIdxMap := make(map[string]*Index)
 	for _, idx := range from.IndexesOf(fromRelOID) {
 		if idx.ConstraintOID != 0 {
-			if idx.ParentIndexOID == 0 {
-				fromConIdxMap[idx.Name] = idx
-			}
+			fromConIdxMap[idx.Name] = idx
 			continue
 		}
 		fromMap[idx.Name] = idx
@@ -26,9 +24,7 @@ func diffIndexes(from, to *Catalog, fromRelOID, toRelOID uint32) []IndexDiffEntr
 	toConIdxMap := make(map[string]*Index)
 	for _, idx := range to.IndexesOf(toRelOID) {
 		if idx.ConstraintOID != 0 {
-			if idx.ParentIndexOID == 0 {
-				toConIdxMap[idx.Name] = idx
-			}
+			toConIdxMap[idx.Name] = idx
 			continue
 		}
 		toMap[idx.Name] = idx
@@ -79,14 +75,15 @@ func diffIndexes(from, to *Catalog, fromRelOID, toRelOID uint32) []IndexDiffEntr
 
 	// Constraint-backed indexes: surface an in-place column rename or storage
 	// parameter change when the backing index itself was not structurally
-	// changed.
+	// changed. A partition's copy of its parent's key renames with the
+	// parent's, but its storage parameters are its own.
 	for name, toIdx := range toConIdxMap {
 		fromIdx, ok := fromConIdxMap[name]
 		if !ok {
 			continue
 		}
-		if !indexesStructurallyChanged(from, to, fromIdx, toIdx) &&
-			(!stringSliceEqual(effectiveIndexColumnNames(from, fromIdx), effectiveIndexColumnNames(to, toIdx)) || !relOptionsEqual(fromIdx.Options, toIdx.Options)) {
+		renamed := toIdx.ParentIndexOID == 0 && !stringSliceEqual(effectiveIndexColumnNames(from, fromIdx), effectiveIndexColumnNames(to, toIdx))
+		if !indexesStructurallyChanged(from, to, fromIdx, toIdx) && (renamed || !relOptionsEqual(fromIdx.Options, toIdx.Options)) {
 			result = append(result, IndexDiffEntry{
 				Action: DiffModify,
 				Name:   name,
