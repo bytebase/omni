@@ -1229,15 +1229,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -2592,15 +2595,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -4225,15 +4231,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -5978,15 +5987,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -7938,15 +7950,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -10034,15 +10049,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -12278,15 +12296,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -14652,15 +14673,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -17234,15 +17258,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -19947,15 +19974,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -22970,15 +23000,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -26126,15 +26159,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -30217,15 +30253,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec
@@ -34423,15 +34462,18 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 > query
-| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
 < result
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< column "" "INT"
 < row
 : string
 | dbo
 : string
 | SQL_Latin1_General_CP1_CI_AS
+: int64 1
 > commit
 < ok
 > exec

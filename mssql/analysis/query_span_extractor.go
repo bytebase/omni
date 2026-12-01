@@ -18,6 +18,9 @@ type querySpanExtractor struct {
 	defaultDatabase     string
 	defaultSchema       string
 	ignoreCaseSensitive bool
+	// ignoreServerCase matches the names the server's collation compares
+	// case-insensitively: databases, temp tables and table variables.
+	ignoreServerCase bool
 
 	catalog Catalog
 	// tempTables is the batch's temp tables and table variables, shared with
@@ -44,7 +47,7 @@ type querySpanExtractor struct {
 	setOption *ast.SetOptionStmt
 }
 
-func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog Catalog, tempTables map[string]*TempTable, ignoreCaseSensitive bool) *querySpanExtractor {
+func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog Catalog, tempTables map[string]*TempTable, ignoreCaseSensitive, ignoreServerCase bool) *querySpanExtractor {
 	if defaultSchema == "" {
 		// Fall back to the default schema `dbo`.
 		// Reference: https://learn.microsoft.com/en-us/sql/relational-databases/security/authentication-access/ownership-and-user-schema-separation#the-dbo-schema
@@ -56,13 +59,14 @@ func newQuerySpanExtractor(defaultDatabase string, defaultSchema string, catalog
 		catalog:             catalog,
 		tempTables:          tempTables,
 		ignoreCaseSensitive: ignoreCaseSensitive,
+		ignoreServerCase:    ignoreServerCase,
 		predicateColumns:    make(ColumnSet),
 	}
 }
 
 func (q *querySpanExtractor) findTempTable(rawName string) (*TempTable, bool) {
 	for name, tempTable := range q.tempTables {
-		if q.isIdentifierEqual(rawName, name) {
+		if q.isServerNameEqual(rawName, name) {
 			return tempTable, true
 		}
 	}
@@ -237,7 +241,7 @@ func (q *querySpanExtractor) findRelation(database, schema, name string) (*catal
 		return nil, fmt.Errorf("failed to list databases: %v", err)
 	}
 	for _, databaseName := range allDatabases {
-		if database != "" && !q.isIdentifierEqual(database, databaseName) {
+		if database != "" && !q.isServerNameEqual(database, databaseName) {
 			continue
 		}
 		databaseMeta, err := q.catalog.GetDatabase(databaseName)
@@ -322,10 +326,10 @@ func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out ColumnSet, s
 		if !ok {
 			continue
 		}
-		viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, q.ignoreCaseSensitive)
+		viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, q.ignoreCaseSensitive, q.ignoreServerCase)
 		for t := range viewQ.collectAccessTables(cv.Query) {
 			t, tRel := viewQ.resolveAccessTable(t)
-			if !isSystemResource(t, q.ignoreCaseSensitive) {
+			if !isSystemResource(t, q.ignoreServerCase) {
 				out[t] = true
 			}
 			viewQ.addViewReads(tRel, out, seen)
@@ -368,7 +372,7 @@ func (q *querySpanExtractor) getColumnsFromCreateView(definition string, viewDat
 		}
 	}
 
-	newQ := newQuerySpanExtractor(viewDatabaseName, viewSchemaName, q.catalog, q.tempTables, q.ignoreCaseSensitive)
+	newQ := newQuerySpanExtractor(viewDatabaseName, viewSchemaName, q.catalog, q.tempTables, q.ignoreCaseSensitive, q.ignoreServerCase)
 	newQ.source = definition
 	newQ.viewResolutionStack = cloneViewResolutionStack(q.viewResolutionStack)
 	newQ.viewResolutionStack[key] = true
@@ -432,7 +436,7 @@ func (q *querySpanExtractor) tsqlGetAllFieldsOfTableInFromOrOuterCTE(normalizedD
 	}
 
 	for _, tableSource := range q.tableSourcesFrom {
-		if mask&maskDatabaseName != 0 && !q.isIdentifierEqual(normalizedDatabaseName, tableSource.GetDatabaseName()) {
+		if mask&maskDatabaseName != 0 && !q.isServerNameEqual(normalizedDatabaseName, tableSource.GetDatabaseName()) {
 			continue
 		}
 		if mask&maskSchemaName != 0 && !q.isIdentifierEqual(normalizedSchemaName, tableSource.GetSchemaName()) {
@@ -498,7 +502,7 @@ func (q *querySpanExtractor) tsqlIsFieldSensitive(normalizedDatabaseName string,
 		foundFrom tableSource
 	)
 	for _, tableSource := range q.tableSourcesFrom {
-		if mask&maskDatabaseName != 0 && !q.isIdentifierEqual(normalizedDatabaseName, tableSource.GetDatabaseName()) {
+		if mask&maskDatabaseName != 0 && !q.isServerNameEqual(normalizedDatabaseName, tableSource.GetDatabaseName()) {
 			continue
 		}
 		if mask&maskSchemaName != 0 && !q.isIdentifierEqual(normalizedSchemaName, tableSource.GetSchemaName()) {
@@ -525,7 +529,7 @@ func (q *querySpanExtractor) tsqlIsFieldSensitive(normalizedDatabaseName string,
 
 	for i := len(q.outerTableSources) - 1; i >= 0; i-- {
 		tableSource := q.outerTableSources[i]
-		if mask&maskDatabaseName != 0 && !q.isIdentifierEqual(normalizedDatabaseName, tableSource.GetDatabaseName()) {
+		if mask&maskDatabaseName != 0 && !q.isServerNameEqual(normalizedDatabaseName, tableSource.GetDatabaseName()) {
 			continue
 		}
 		if mask&maskSchemaName != 0 && !q.isIdentifierEqual(normalizedSchemaName, tableSource.GetSchemaName()) {
@@ -562,7 +566,15 @@ func (e *ambiguousColumnError) Error() string {
 
 // isIdentifierEqual compares identifiers using the extractor's case sensitivity flag.
 func (q *querySpanExtractor) isIdentifierEqual(a, b string) bool {
-	if !q.ignoreCaseSensitive {
+	return identifierEqual(a, b, q.ignoreCaseSensitive)
+}
+
+func (q *querySpanExtractor) isServerNameEqual(a, b string) bool {
+	return identifierEqual(a, b, q.ignoreServerCase)
+}
+
+func identifierEqual(a, b string, ignoreCase bool) bool {
+	if !ignoreCase {
 		return a == b
 	}
 	if len(a) != len(b) {
@@ -673,7 +685,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 
 	accessTables := q.collectAccessTables(root)
-	allSystems, mixed := isMixedQuery(accessTables, q.ignoreCaseSensitive)
+	allSystems, mixed := isMixedQuery(accessTables, q.ignoreServerCase)
 	if mixed {
 		return nil, ErrMixUserSystemTables
 	}
@@ -1173,6 +1185,7 @@ func (q *querySpanExtractor) extractCTEBody(cteName string, body *ast.SelectStmt
 			defaultDatabase:     q.defaultDatabase,
 			defaultSchema:       q.defaultSchema,
 			ignoreCaseSensitive: q.ignoreCaseSensitive,
+			ignoreServerCase:    q.ignoreServerCase,
 			catalog:             q.catalog,
 			tempTables:          q.tempTables,
 			ctes:                append([]*pseudoTable{}, q.ctes...),
@@ -1901,6 +1914,7 @@ func (q *querySpanExtractor) cloneForSubquery() *querySpanExtractor {
 		defaultDatabase:     q.defaultDatabase,
 		defaultSchema:       q.defaultSchema,
 		ignoreCaseSensitive: q.ignoreCaseSensitive,
+		ignoreServerCase:    q.ignoreServerCase,
 		catalog:             q.catalog,
 		tempTables:          q.tempTables,
 		ctes:                append([]*pseudoTable{}, q.ctes...),

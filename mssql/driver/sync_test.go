@@ -886,6 +886,28 @@ EXECUTE AS USER = 'app_user';
 	}
 }
 
+func TestSyncCaseSensitiveNames(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	metadata, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metadata.CaseSensitiveNames {
+		t.Fatalf("CaseSensitiveNames under %s = true, want false", metadata.Collation)
+	}
+	for _, collation := range []string{"Latin1_General_100_CS_AS", "Latin1_General_BIN2", "SQL_Latin1_General_CP1_CI_AS"} {
+		execCorpus(t, d.db, "ALTER DATABASE CURRENT COLLATE "+collation)
+		metadata, err := d.SyncDatabase(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := !strings.Contains(collation, "_CI_"); metadata.CaseSensitiveNames != want {
+			t.Errorf("CaseSensitiveNames under %s = %v, want %v", collation, metadata.CaseSensitiveNames, want)
+		}
+	}
+}
+
 // TestSyncIndexedView pins that an indexed view's indexes are synced onto the
 // view: its unique clustered index and a nonclustered index after it.
 func TestSyncIndexedView(t *testing.T) {

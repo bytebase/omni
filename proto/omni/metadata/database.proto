@@ -72,6 +72,11 @@ message DatabaseSchemaMetadata {
 
   // TiDB database-level TIFLASH LOCATION LABELS list.
   repeated string tiflash_location_labels = 18;
+
+  // Whether the database compares the names in it (schemas, tables, columns)
+  // case-sensitively, for an engine where each database decides that: SQL
+  // Server, by its catalog collation. Other engines leave it false.
+  bool case_sensitive_names = 19;
 }
 
 // ForeignDataWrapperMetadata is a foreign data wrapper the database declares

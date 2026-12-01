@@ -124,10 +124,14 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	}
 	// Changes run as the user that syncs, so this is where their unqualified
 	// names land. The database's collation is what a character column written
-	// without COLLATE takes, so a diff can compare such a column exactly.
+	// without COLLATE takes, so a diff can compare such a column exactly. Names
+	// compare by the catalog's collation instead, which on Azure SQL Database is
+	// SQL_Latin1_General_CP1_CI_AS by default whatever the database's is.
 	var defaultSchema string
 	var collation sql.NullString
-	if err := txn.QueryRow("SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation'))").Scan(&defaultSchema, &collation); err != nil {
+	var caseInsensitiveNames sql.NullInt32
+	if err := txn.QueryRow(`SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1`).Scan(&defaultSchema, &collation, &caseInsensitiveNames); err != nil {
 		return nil, fmt.Errorf("failed to get the default schema of database %q: %w", databaseName, err)
 	}
 	for schemaName, tables := range tableMap {
@@ -152,9 +156,10 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	}
 
 	databaseMetadata := &metadatapb.DatabaseSchemaMetadata{
-		Name:          databaseName,
-		DefaultSchema: defaultSchema,
-		Collation:     collation.String,
+		Name:               databaseName,
+		DefaultSchema:      defaultSchema,
+		Collation:          collation.String,
+		CaseSensitiveNames: caseInsensitiveNames.Valid && caseInsensitiveNames.Int32 == 0,
 	}
 	for _, schemaName := range schemaNames {
 		databaseMetadata.Schemas = append(databaseMetadata.Schemas, &metadatapb.SchemaMetadata{

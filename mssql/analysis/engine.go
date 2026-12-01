@@ -154,10 +154,19 @@ var _ analysis.QuerySpanResolver = Engine
 // options a statement declares hold for the ones after it. A span leaves out
 // Untraced.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	caseSensitiveNames := false
+	if get := request.Catalog.GetDatabase; get != nil && request.DefaultDatabase != "" {
+		database, err := get(ctx, request.DefaultDatabase)
+		if err != nil {
+			return nil, err
+		}
+		caseSensitiveNames = database != nil && database.Metadata.GetCaseSensitiveNames()
+	}
 	opts := ResolveOptions{
 		DefaultDatabase:     request.DefaultDatabase,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
+		CaseSensitiveNames:  caseSensitiveNames,
 		Catalog:             spanCatalog(ctx, request.Catalog),
 		TempTables:          map[string]*TempTable{},
 		PlanOutput:          map[string]bool{},
@@ -191,7 +200,7 @@ func spanCatalog(ctx context.Context, catalog analysis.Catalog) Catalog {
 			if err != nil || database == nil {
 				return nil, err
 			}
-			return lookupDatabase{database.Lookup(false)}, nil
+			return lookupDatabase{database.Lookup(database.Metadata.GetCaseSensitiveNames())}, nil
 		}
 	}
 	return c

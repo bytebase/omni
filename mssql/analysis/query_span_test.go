@@ -394,7 +394,7 @@ func TestResolveQuerySpanErrors(t *testing.T) {
 		t.Errorf("cycle: got %v", err)
 	}
 	var typeNotSupported *TypeNotSupportedError
-	_, err = newQuerySpanExtractor("db", "", testCatalog(), nil, false).resolveExpressionNode(&ast.WindowDef{})
+	_, err = newQuerySpanExtractor("db", "", testCatalog(), nil, false, false).resolveExpressionNode(&ast.WindowDef{})
 	if !errors.As(err, &typeNotSupported) || typeNotSupported.Type != "*ast.WindowDef" {
 		t.Errorf("unmodeled expression: got %v", err)
 	}

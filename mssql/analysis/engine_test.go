@@ -328,6 +328,65 @@ func TestEngineQuerySpansCarryTheBatchStateAcrossStatements(t *testing.T) {
 	}
 }
 
+func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
+	table := func(name, column string) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: name, Columns: []*metadata.ColumnMetadata{{Name: column, Type: "int"}}}
+	}
+	databases := map[string]*metadata.DatabaseSchemaMetadata{
+		"csdb": {Name: "csdb", CaseSensitiveNames: true, Schemas: []*metadata.SchemaMetadata{
+			{Name: "dbo", Tables: []*metadata.TableMetadata{table("T", "pub"), table("t", "secret")}},
+		}},
+		"cidb": {Name: "cidb", Schemas: []*metadata.SchemaMetadata{
+			{Name: "dbo", Tables: []*metadata.TableMetadata{table("t", "secret")}},
+		}},
+	}
+	catalog := analysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"cidb", "csdb"}, nil },
+		GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+			db := databases[name]
+			if db == nil {
+				return nil, nil
+			}
+			return &analysis.Database{Name: name, Metadata: db, ObjectCaseSensitive: db.CaseSensitiveNames}, nil
+		},
+	}
+	// SQL Server's server collation here is case-insensitive, so database,
+	// temp table and table variable names fold in csdb too.
+	for _, tc := range []struct {
+		database, statement string
+		want                string
+	}{
+		{"csdb", "SELECT * FROM dbo.t", "csdb.dbo.t.secret"},
+		{"csdb", "SELECT * FROM dbo.T", "csdb.dbo.T.pub"},
+		{"csdb", "SELECT * FROM CSDB.dbo.t", "csdb.dbo.t.secret"},
+		{"csdb", "SELECT * FROM DBO.t", "not found"},
+		{"csdb", "SELECT t.secret FROM dbo.t", "csdb.dbo.t.secret"},
+		{"cidb", "SELECT * FROM DBO.T", "cidb.dbo.t.secret"},
+	} {
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: tc.database, IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: tc.statement}})
+		if err != nil {
+			t.Fatalf("%s in %s: %v", tc.statement, tc.database, err)
+		}
+		got := "not found"
+		if spans[0].NotFoundError == nil {
+			var columns []string
+			for _, result := range spans[0].Results {
+				for c := range result.SourceColumns {
+					columns = append(columns, c.Database+"."+c.Schema+"."+c.Table+"."+c.Column)
+				}
+			}
+			got = strings.Join(columns, ",")
+		}
+		if got != tc.want {
+			t.Errorf("%s in %s reads %s, want %s", tc.statement, tc.database, got, tc.want)
+		}
+	}
+	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: "CREATE TABLE #T (c INT);"}, {Text: "SELECT c FROM #t;"}})
+	if err != nil || len(spans[1].Results) != 1 || spans[1].Results[0].Name != "c" {
+		t.Fatalf("temp table read in csdb = %+v, %v", spans[1], err)
+	}
+}
+
 func TestEngineQuerySpansReturnTheParsersError(t *testing.T) {
 	_, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: mssqlSpanCatalog()}, []analysis.QuerySpanStatement{{Text: "SELECT * FROM", Start: analysis.Position{Line: 3, Column: 1}}})
 	var parseErr *parser.ParseError

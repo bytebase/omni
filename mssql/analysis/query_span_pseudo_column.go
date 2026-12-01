@@ -101,7 +101,7 @@ func (q *querySpanExtractor) pseudoColumnCandidateSources(v *ast.ColumnRef) []ta
 		if v.Schema != "" && !q.isIdentifierEqual(v.Schema, ts.GetSchemaName()) {
 			return false
 		}
-		if v.Database != "" && !q.isIdentifierEqual(v.Database, ts.GetDatabaseName()) {
+		if v.Database != "" && !q.isServerNameEqual(v.Database, ts.GetDatabaseName()) {
 			return false
 		}
 		return true
