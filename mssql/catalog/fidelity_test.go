@@ -1172,3 +1172,78 @@ GO
 	require.Equal(t, "a note", comment["CK_kids_a"])
 	require.Equal(t, "b note", comment["FK_kids_b"])
 }
+
+// TestSequenceRestartFidelity migrates a used sequence to a new START WITH or
+// range: it restarts only while behind the new start, so a sequence ahead of
+// it is never rewound, and one past a new far bound is the server's to refuse.
+func TestSequenceRestartFidelity(t *testing.T) {
+	db := testcontainer.Open(t)
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name, before, after string
+		next                int64
+		refused             string
+	}{
+		{name: "unused", before: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1;", after: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 10 MINVALUE 10;", next: 10},
+		{name: "behind new start", before: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1;\nGO\nSELECT NEXT VALUE FOR [dbo].[s];\nGO\nSELECT NEXT VALUE FOR [dbo].[s];", after: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 10;", next: 10},
+		{name: "ahead of new start", before: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1000;\nGO\nSELECT NEXT VALUE FOR [dbo].[s];", after: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1 INCREMENT BY 2;", next: 1002},
+		{name: "descending", before: "CREATE SEQUENCE [dbo].[s] AS int START WITH -1 INCREMENT BY -1 MAXVALUE -1;\nGO\nSELECT NEXT VALUE FOR [dbo].[s];", after: "CREATE SEQUENCE [dbo].[s] AS int START WITH -10 INCREMENT BY -1 MAXVALUE -10;", next: -10},
+		{name: "past new MAXVALUE", before: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 50 MAXVALUE 100;", after: "CREATE SEQUENCE [dbo].[s] AS bigint START WITH 1 MAXVALUE 20;", refused: "must be between the minimum and maximum value"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			execScript(t, db, "DROP SEQUENCE IF EXISTS [dbo].[s];\nGO\n"+tc.before+"\nGO\n")
+			stored, err := driver.SyncDatabase(ctx, db, testcontainer.Database(t))
+			require.NoError(t, err)
+			from := catalog.New()
+			require.NoError(t, from.LoadMetadata(ctx, stored))
+			to, err := catalog.LoadSQL(tc.after)
+			require.NoError(t, err)
+			plan := catalog.GenerateMigration(from, to, catalog.Diff(from, to)).SQL()
+			for _, batch := range strings.Split(plan, "\nGO\n") {
+				if strings.TrimSpace(batch) == "" {
+					continue
+				}
+				if _, err = db.ExecContext(ctx, batch); err != nil {
+					break
+				}
+			}
+			if tc.refused != "" {
+				require.ErrorContains(t, err, tc.refused, plan)
+				return
+			}
+			require.NoError(t, err, plan)
+			var next int64
+			require.NoError(t, db.QueryRowContext(ctx, "SELECT CAST(NEXT VALUE FOR [dbo].[s] AS bigint)").Scan(&next))
+			require.Equal(t, tc.next, next, plan)
+		})
+	}
+
+	// Between the check and the restart, NEXT VALUE FOR waits for the migration's transaction.
+	t.Run("restart holds next value", func(t *testing.T) {
+		execScript(t, db, "DROP SEQUENCE IF EXISTS [dbo].[s];\nGO\nCREATE SEQUENCE [dbo].[s] AS bigint START WITH 1;\nGO\n")
+		stored, err := driver.SyncDatabase(ctx, db, testcontainer.Database(t))
+		require.NoError(t, err)
+		from := catalog.New()
+		require.NoError(t, from.LoadMetadata(ctx, stored))
+		to, err := catalog.LoadSQL("CREATE SEQUENCE [dbo].[s] AS bigint START WITH 10;")
+		require.NoError(t, err)
+		plan := catalog.GenerateMigration(from, to, catalog.Diff(from, to)).SQL()
+		lock, _, ok := strings.Cut(plan, "IF (")
+		require.True(t, ok, plan)
+		// Each connection of a test's tape is a pool of one session.
+		migrating, other := testcontainer.Open(t), testcontainer.Open(t)
+		// Resolving the name would itself wait for the lock, so the id is read first.
+		var id int64
+		require.NoError(t, other.QueryRowContext(ctx, "SELECT OBJECT_ID(N'[dbo].[s]')").Scan(&id))
+		_, err = migrating.ExecContext(ctx, lock)
+		require.NoError(t, err, lock)
+		// NEXT VALUE FOR waits for a schema stability lock, which Sch-M excludes.
+		var mode string
+		err = other.QueryRowContext(ctx, fmt.Sprintf(`SELECT request_mode FROM sys.dm_tran_locks
+WHERE resource_type = 'OBJECT' AND resource_associated_entity_id = %d AND request_session_id <> @@SPID`, id)).Scan(&mode)
+		_, rollbackErr := migrating.ExecContext(ctx, "ROLLBACK TRANSACTION")
+		require.NoError(t, rollbackErr)
+		require.NoError(t, err, lock)
+		require.Equal(t, "Sch-M", mode, lock)
+	})
+}

@@ -449,11 +449,17 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	if oldCol.Identity != 0 && newCol.Identity != 0 {
 		fromRel, toRel := from.GetRelation(schemaName, relName), to.GetRelation(schemaName, relName)
 		if fromRel != nil && toRel != nil && identityOptionsChanged(from, to, fromRel, toRel, oldCol, newCol) {
+			x, y := from.identitySequenceOf(fromRel, oldCol.AttNum), to.identitySequenceOf(toRel, newCol.AttNum)
+			sets := identitySequenceAlterations(x, y)
+			advance, restart := sequenceRangeAdvance(formatSequenceTargetName(schemaName, x), x, y)
+			if restart != "" {
+				sets += " " + restart
+			}
 			ops = append(ops, MigrationOp{
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,
 				ObjectName:    relName,
-				SQL:           fmt.Sprintf("%s %s", colRef, identitySequenceAlterations(from.identitySequenceOf(fromRel, oldCol.AttNum), to.identitySequenceOf(toRel, newCol.AttNum))),
+				SQL:           fmt.Sprintf("%s%s %s", advance, colRef, sets),
 				Transactional: true,
 			})
 		}

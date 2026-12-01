@@ -358,7 +358,33 @@ func formatAlterSequence(fromCat, toCat *Catalog, schemaName string, from, to *S
 		return ""
 	}
 
-	return fmt.Sprintf("ALTER SEQUENCE %s\n    %s",
-		formatSequenceTargetName(schemaName, to),
-		strings.Join(clauses, "\n    "))
+	target := formatSequenceTargetName(schemaName, to)
+	advance, restart := sequenceRangeAdvance(target, from, to)
+	if restart != "" {
+		clauses = append(clauses, restart)
+	}
+	return fmt.Sprintf("%sALTER SEQUENCE %s\n    %s", advance, target, strings.Join(clauses, "\n    "))
+}
+
+// sequenceRangeAdvance moves a sequence behind its new near bound (an ascending one's MINVALUE,
+// a descending one's MAXVALUE) forward to it, since PostgreSQL refuses a range that excludes the
+// current value; moving forward never repeats a value. It returns statements to run first, or a
+// RESTART clause when no old value is in the new range. A current value past the far bound is
+// left for the server to refuse.
+//
+// The first statement changes nothing but takes the lock ALTER SEQUENCE holds to the end of the
+// transaction, which blocks nextval, so no value is handed out between the check and setval.
+func sequenceRangeAdvance(target string, from, to *Sequence) (advance, restart string) {
+	bound, raised, past := to.MinValue, to.MinValue > from.MinValue, "<"
+	if to.Increment < 0 {
+		bound, raised, past = to.MaxValue, to.MaxValue < from.MaxValue, ">"
+	}
+	switch {
+	case !raised:
+		return "", ""
+	case bound < from.MinValue || bound > from.MaxValue:
+		return "", fmt.Sprintf("RESTART WITH %d", bound)
+	}
+	return fmt.Sprintf("ALTER SEQUENCE %s INCREMENT BY %d;\nSELECT setval(%s, %d, false) FROM %s WHERE last_value %s %d;\n",
+		target, from.Increment, singleQuote(target), bound, target, past, bound), ""
 }

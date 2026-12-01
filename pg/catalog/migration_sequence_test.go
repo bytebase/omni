@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -260,4 +261,89 @@ ALTER SEQUENCE "public"."s" OWNED BY "public"."t"."id"`,
 			}
 		})
 	}
+}
+
+// TestContainerSequenceRangeMigration applies plans that move a used sequence's range on
+// PostgreSQL 17: a sequence moves forward to a raised near bound, and a current value past a
+// lowered far bound is the server's to refuse.
+func TestContainerSequenceRangeMigration(t *testing.T) {
+	o := startPGContainer(t)
+	for _, tc := range []struct {
+		name, before, use, after, next string
+		refused                        string
+	}{
+		{name: "unused raised MINVALUE", before: "CREATE SEQUENCE s;", after: "CREATE SEQUENCE s MINVALUE 10;", next: "s:10"},
+		{name: "used raised MINVALUE", before: "CREATE SEQUENCE s;", use: "SELECT nextval('s') FROM generate_series(1, 3);", after: "CREATE SEQUENCE s MINVALUE 10;", next: "s:10"},
+		{name: "used past raised MINVALUE", before: "CREATE SEQUENCE s;", use: "SELECT nextval('s') FROM generate_series(1, 20);", after: "CREATE SEQUENCE s MINVALUE 10;", next: "s:21"},
+		{name: "descending lowered MAXVALUE", before: "CREATE SEQUENCE s INCREMENT -1;", use: "SELECT nextval('s') FROM generate_series(1, 3);", after: "CREATE SEQUENCE s INCREMENT -1 MAXVALUE -10;", next: "s:-10"},
+		{name: "disjoint range", before: "CREATE SEQUENCE s MAXVALUE 5;", use: "SELECT nextval('s') FROM generate_series(1, 2);", after: "CREATE SEQUENCE s MINVALUE 10 MAXVALUE 20;", next: "s:10"},
+		{name: "ascending to descending", before: "CREATE SEQUENCE s;", use: "SELECT nextval('s') FROM generate_series(1, 3);", after: "CREATE SEQUENCE s INCREMENT -1;", next: "s:-1"},
+		{name: "identity raised MINVALUE", before: "CREATE TABLE t (id int GENERATED ALWAYS AS IDENTITY, v int);", use: "INSERT INTO t (v) VALUES (1), (2);", after: "CREATE TABLE t (id int GENERATED ALWAYS AS IDENTITY (MINVALUE 10), v int);", next: "t_id_seq:10"},
+		{name: "identity disjoint range", before: "CREATE TABLE t (id int GENERATED ALWAYS AS IDENTITY (MAXVALUE 5), v int);", use: "INSERT INTO t (v) VALUES (1);", after: "CREATE TABLE t (id int GENERATED ALWAYS AS IDENTITY (MINVALUE 10 MAXVALUE 20), v int);", next: "t_id_seq:10"},
+		{name: "used past lowered MAXVALUE", before: "CREATE SEQUENCE s MAXVALUE 100;", use: "SELECT setval('s', 50);", after: "CREATE SEQUENCE s MAXVALUE 20;", refused: "RESTART value (50) cannot be greater than MAXVALUE (20)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			schema := o.freshSchema(t)
+			o.execInSchema(t, schema, tc.before+tc.use)
+			from, err := LoadSQL(tc.before)
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQL(tc.after)
+			if err != nil {
+				t.Fatal(err)
+			}
+			migration := strings.ReplaceAll(GenerateMigration(from, to, Diff(from, to)).SQL(), `"public".`, "")
+			migration = strings.ReplaceAll(migration, "public.", "")
+			_, err = o.db.ExecContext(o.ctx, fmt.Sprintf("SET search_path TO %q;\n%s", schema, migration))
+			if tc.refused != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.refused) {
+					t.Fatalf("got %v, want the server to refuse with %q\n%s", err, tc.refused, migration)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("%v\n%s", err, migration)
+			}
+			seq, want, _ := strings.Cut(tc.next, ":")
+			var got string
+			if err := o.db.QueryRowContext(o.ctx, fmt.Sprintf("SELECT nextval('%s.%s')::text", schema, seq)).Scan(&got); err != nil {
+				t.Fatal(err)
+			}
+			if got != want {
+				t.Errorf("next value %s, want %s\n%s", got, want, migration)
+			}
+		})
+	}
+
+	// Between the check and setval, nextval waits for the migration's transaction.
+	t.Run("advance holds nextval", func(t *testing.T) {
+		schema := o.freshSchema(t)
+		o.execInSchema(t, schema, "CREATE SEQUENCE s;")
+		from, err := LoadSQL("CREATE SEQUENCE s;")
+		if err != nil {
+			t.Fatal(err)
+		}
+		to, err := LoadSQL("CREATE SEQUENCE s MINVALUE 10;")
+		if err != nil {
+			t.Fatal(err)
+		}
+		migration := strings.ReplaceAll(GenerateMigration(from, to, Diff(from, to)).SQL(), `"public".`, "")
+		check, _, ok := strings.Cut(migration, "\nALTER SEQUENCE \"s\"\n")
+		if !ok {
+			t.Fatalf("no ALTER after the advance:\n%s", migration)
+		}
+		// Each connection of a test's tape is a pool of one session.
+		migrating, other := startPGContainer(t).db, startPGContainer(t).db
+		if _, err := migrating.ExecContext(o.ctx, fmt.Sprintf("BEGIN;\nSET LOCAL search_path TO %q;\n%s", schema, check)); err != nil {
+			t.Fatalf("%v\n%s", err, check)
+		}
+		_, err = other.ExecContext(o.ctx, fmt.Sprintf("SET lock_timeout = '100ms';\nSELECT nextval('%s.s')", schema))
+		if _, rollbackErr := migrating.ExecContext(o.ctx, "ROLLBACK"); rollbackErr != nil {
+			t.Fatal(rollbackErr)
+		}
+		if err == nil || !strings.Contains(err.Error(), "lock timeout") {
+			t.Fatalf("nextval during the advance: got %v, want a lock timeout\n%s", err, check)
+		}
+	})
 }
