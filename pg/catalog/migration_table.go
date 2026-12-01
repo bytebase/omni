@@ -52,6 +52,7 @@ func buildTableOwnerOp(schemaName, tableName string, rel *Relation) (MigrationOp
 // generateTableDDL produces CREATE TABLE and DROP TABLE operations from the diff.
 func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	var ops []MigrationOp
+	var persistence []RelationDiffEntry
 
 	for _, entry := range diff.Relations {
 		switch entry.Action {
@@ -96,23 +97,8 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					ops = append(ops, ownerOp)
 				}
 			}
-			fromPers, toPers := normalizeRelPersistence(entry.From.Persistence), normalizeRelPersistence(entry.To.Persistence)
-			if fromPers != toPers && fromPers != 't' && toPers != 't' && !tableRebuilt(from, to, entry.From, entry.To) {
-				mode := "LOGGED"
-				if toPers == 'u' {
-					mode = "UNLOGGED"
-				}
-				ops = append(ops, MigrationOp{
-					Type:          OpAlterTable,
-					SchemaName:    entry.SchemaName,
-					ObjectName:    entry.Name,
-					SQL:           fmt.Sprintf("ALTER TABLE %s SET %s", formatRelationTargetName(entry.SchemaName, entry.To), mode),
-					Transactional: true,
-					Phase:         PhaseMain,
-					ObjType:       'r',
-					ObjOID:        entry.To.OID,
-					Priority:      PriorityTable,
-				})
+			if persistenceChanged(from, to, entry) {
+				persistence = append(persistence, entry)
 			}
 
 		case DiffDrop:
@@ -155,6 +141,74 @@ func generateTableDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 		return ops[i].ObjectName < ops[j].ObjectName
 	})
 
+	return append(ops, persistenceOps(to, persistence)...)
+}
+
+func persistenceChanged(from, to *Catalog, entry RelationDiffEntry) bool {
+	fromPers, toPers := normalizeRelPersistence(entry.From.Persistence), normalizeRelPersistence(entry.To.Persistence)
+	return fromPers != toPers && fromPers != 't' && toPers != 't' && !tableRebuilt(from, to, entry.From, entry.To)
+}
+
+// persistenceOps sets each table's new persistence in an order the server
+// accepts across foreign keys between them: a table turns unlogged after the
+// tables that reference it, and logged after the tables it references.
+func persistenceOps(to *Catalog, entries []RelationDiffEntry) []MigrationOp {
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].SchemaName != entries[j].SchemaName {
+			return entries[i].SchemaName < entries[j].SchemaName
+		}
+		return entries[i].Name < entries[j].Name
+	})
+	byOID := make(map[uint32]int, len(entries))
+	for i, e := range entries {
+		byOID[e.To.OID] = i
+	}
+	// before[i] lists the entries that must change ahead of entry i.
+	before := make([][]int, len(entries))
+	for i, e := range entries {
+		for _, con := range to.consByRel[e.To.OID] {
+			j, ok := byOID[con.FRelOID]
+			if con.Type != ConstraintFK || !ok || j == i || normalizeRelPersistence(entries[j].To.Persistence) != normalizeRelPersistence(e.To.Persistence) {
+				continue
+			}
+			if e.To.Persistence == 'u' {
+				before[j] = append(before[j], i)
+			} else {
+				before[i] = append(before[i], j)
+			}
+		}
+	}
+	var ops []MigrationOp
+	visited := make([]bool, len(entries))
+	var visit func(i int)
+	visit = func(i int) {
+		if visited[i] {
+			return
+		}
+		visited[i] = true
+		for _, j := range before[i] {
+			visit(j)
+		}
+		e := entries[i]
+		mode := "LOGGED"
+		if e.To.Persistence == 'u' {
+			mode = "UNLOGGED"
+		}
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterTable,
+			SchemaName:    e.SchemaName,
+			ObjectName:    e.Name,
+			SQL:           fmt.Sprintf("ALTER TABLE %s SET %s", formatRelationTargetName(e.SchemaName, e.To), mode),
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       'r',
+			ObjOID:        e.To.OID,
+			Priority:      PriorityTable,
+		})
+	}
+	for i := range entries {
+		visit(i)
+	}
 	return ops
 }
 

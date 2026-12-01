@@ -8342,3 +8342,36 @@ ALTER TABLE "rls"."secrets" NO FORCE ROW LEVEL SECURITY`, reverse)
 	require.NoError(t, err)
 	require.Empty(t, same)
 }
+
+// TestMetadataMigrationOrdersPersistenceAcrossForeignKeys holds the order the
+// server needs: a referenced table turns unlogged after the tables that
+// reference it, and logged before them.
+func TestMetadataMigrationOrdersPersistenceAcrossForeignKeys(t *testing.T) {
+	meta := func(unlogged bool) *metadatapb.DatabaseSchemaMetadata {
+		return &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+			Name: "public",
+			Tables: []*metadatapb.TableMetadata{
+				{
+					Name:     "a_parent",
+					Unlogged: unlogged,
+					Columns:  []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Position: 1}},
+					Indexes:  []*metadatapb.IndexMetadata{{Name: "a_parent_pkey", Expressions: []string{"id"}, Unique: true, Primary: true, IsConstraint: true}},
+				},
+				{
+					Name:        "z_child",
+					Unlogged:    unlogged,
+					Columns:     []*metadatapb.ColumnMetadata{{Name: "parent_id", Type: "integer", Position: 1, Nullable: true}},
+					ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Name: "z_child_fk", Columns: []string{"parent_id"}, ReferencedSchema: "public", ReferencedTable: "a_parent", ReferencedColumns: []string{"id"}}},
+				},
+			},
+		}}}
+	}
+	unlogged, err := testMetadataMigration(meta(false), meta(true))
+	require.NoError(t, err)
+	require.Equal(t, `ALTER TABLE "public"."z_child" SET UNLOGGED;
+ALTER TABLE "public"."a_parent" SET UNLOGGED`, unlogged)
+	logged, err := testMetadataMigration(meta(true), meta(false))
+	require.NoError(t, err)
+	require.Equal(t, `ALTER TABLE "public"."a_parent" SET LOGGED;
+ALTER TABLE "public"."z_child" SET LOGGED`, logged)
+}
