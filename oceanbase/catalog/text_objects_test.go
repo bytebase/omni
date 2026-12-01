@@ -90,3 +90,11 @@ func TestTextProgramSignatureAndBackslashes(t *testing.T) {
 		t.Errorf("an SDL that splits otherwise than the server loaded")
 	}
 }
+
+func TestLoadSDLParsesBackslashesInIdentifiers(t *testing.T) {
+	// The splitter reads "a\" on into the next statements, which the server ends after it.
+	if _, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES';\n" +
+		"CREATE PROCEDURE p() SELECT 1 AS \"a\\\";\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err == nil {
+		t.Errorf("an SDL that splits otherwise than the server loaded")
+	}
+}

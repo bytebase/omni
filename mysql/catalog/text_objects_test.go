@@ -131,3 +131,19 @@ func TestTextProgramSignatureAndBackslashes(t *testing.T) {
 		t.Errorf("an SDL that splits otherwise than the server loaded")
 	}
 }
+
+func TestLoadSDLReadsTextProgramsBeforeViews(t *testing.T) {
+	// The splitter reads "a\" on into the next statements, which the server ends after it.
+	if _, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES';\n" +
+		"CREATE PROCEDURE p() SELECT 1 AS \"a\\\";\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err == nil {
+		t.Errorf("an SDL that splits otherwise than the server loaded")
+	}
+	c, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES';\n" +
+		"CREATE FUNCTION \"f\"() RETURNS INT DETERMINISTIC RETURN 1;\nSET sql_mode = DEFAULT;\nCREATE VIEW v AS SELECT f() AS x;\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cols := c.DatabaseMetadata("app").GetSchemas()[0].GetViews()[0].GetColumns(); len(cols) != 1 || cols[0].GetType() != "int" {
+		t.Errorf("v's columns = %v", cols)
+	}
+}
