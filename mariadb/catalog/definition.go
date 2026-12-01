@@ -1575,7 +1575,7 @@ func writeAdditionalEventsIfSet(out io.Writer, characterSetClient, characterSetR
 //     aware and the routine/trigger/event differs ignore DEFINER).
 //
 // Emission order is dependency-safe so every CREATE resolves against objects loaded
-// before it: tables → functions → procedures → views → triggers → events. Functions
+// before it: tables → functions → procedures → packages → views → triggers → events. Functions
 // precede views/triggers because a view or trigger body may call a stored function;
 // triggers and events follow their tables because the omni loader requires a
 // trigger's owning table (and any table an event/trigger body touches) to exist.
@@ -1626,7 +1626,7 @@ func getSDLFormat(meta *metadata.DatabaseSchemaMetadata) (string, error) {
 	}
 	slices.SortFunc(functions, func(a, b *metadata.FunctionMetadata) int { return cmp.Compare(a.Name, b.Name) })
 	for _, function := range functions {
-		if err := writeRoutineSDL(&buf, function.Definition); err != nil {
+		if err := writeRoutineSDL(&buf, function.Definition, function.SqlMode); err != nil {
 			return "", err
 		}
 	}
@@ -1640,7 +1640,13 @@ func getSDLFormat(meta *metadata.DatabaseSchemaMetadata) (string, error) {
 	}
 	slices.SortFunc(procedures, func(a, b *metadata.ProcedureMetadata) int { return cmp.Compare(a.Name, b.Name) })
 	for _, procedure := range procedures {
-		if err := writeRoutineSDL(&buf, procedure.Definition); err != nil {
+		if err := writeRoutineSDL(&buf, procedure.Definition, procedure.SqlMode); err != nil {
+			return "", err
+		}
+	}
+
+	for _, pkg := range sortedPackages(schema) {
+		if err := writePackageSDL(&buf, pkg); err != nil {
 			return "", err
 		}
 	}
@@ -1818,15 +1824,52 @@ func stripBodyQualifier(body, dbName, functionDB string) string {
 // do not need DELIMITER wrapping, and omni's routine differ compares the body byte for
 // byte after trimming — reformatting would phantom-diff. A leading DEFINER, if one
 // somehow survives, is stripped to match omni's DEFINER-agnostic routine identity.
-func writeRoutineSDL(buf *strings.Builder, definition string) error {
+// A routine whose sql_mode reads as text is framed by that sql_mode, which
+// LoadSDL follows, and the default after it.
+func writeRoutineSDL(buf *strings.Builder, definition, sqlMode string) error {
+	if !sqlModeReadsAsText(sqlMode) {
+		sqlMode = ""
+	}
+	return writeStoredProgramSDL(buf, definition, sqlMode)
+}
+
+// writeStoredProgramSDL emits a stored program's CREATE, unless sqlMode is
+// empty framed by that sql_mode and the default after it, and delimited by
+// delimitedText where the mode reads as text.
+func writeStoredProgramSDL(buf *strings.Builder, definition, sqlMode string) error {
 	def := strings.TrimSpace(stripLeadingDefiner(definition))
 	if def == "" {
 		return nil
 	}
-	if _, err := fmt.Fprintf(buf, "%s;\n\n", def); err != nil {
+	stmt := def + ";\n\n"
+	if sqlModeReadsAsText(sqlMode) {
+		stmt = delimitedText(def) + "\n"
+	}
+	if sqlMode != "" {
+		stmt = "SET sql_mode = " + quoteStringLiteral(sqlMode) + ";\n\n" + stmt + "SET sql_mode = DEFAULT;\n\n"
+	}
+	_, err := buf.WriteString(stmt)
+	return err
+}
+
+// writePackageSDL emits a package's specification and then its body, each
+// framed by the sql_mode it records: a package is held as text, so the mode is
+// all that keeps what its text means when the SDL recreates it.
+func writePackageSDL(buf *strings.Builder, pkg *metadata.PackageMetadata) error {
+	if err := writeStoredProgramSDL(buf, pkg.Definition, pkg.SqlMode); err != nil {
 		return err
 	}
+	if body := pkg.Body; body != nil {
+		return writeStoredProgramSDL(buf, body.Definition, body.SqlMode)
+	}
 	return nil
+}
+
+// sortedPackages returns the schema's packages sorted by name.
+func sortedPackages(schema *metadata.SchemaMetadata) []*metadata.PackageMetadata {
+	packages := slices.Clone(schema.Packages)
+	slices.SortFunc(packages, func(a, b *metadata.PackageMetadata) int { return cmp.Compare(a.Name, b.Name) })
+	return packages
 }
 
 // writeTriggerSDL constructs a canonical CREATE TRIGGER from the trigger's metadata.

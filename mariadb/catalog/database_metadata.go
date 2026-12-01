@@ -171,6 +171,10 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 		schemaMeta.Procedures = append(schemaMeta.Procedures, procMeta)
 	}
 
+	for _, key := range sortedMapKeys(db.Packages) {
+		schemaMeta.Packages = append(schemaMeta.Packages, packageMetadata(db.Packages[key], db.Collation))
+	}
+
 	for _, eName := range sortedMapKeys(db.Events) {
 		e := db.Events[eName]
 		if e == nil {
@@ -3287,4 +3291,19 @@ func defaultSystemTimePartitions(n int) []*PartitionDefInfo {
 	}
 	defs[n-1] = &PartitionDefInfo{Name: "pn", SystemTime: "CURRENT"}
 	return defs
+}
+
+// packageMetadata is a package as sync reports it.
+func packageMetadata(p *Package, collation string) *metadata.PackageMetadata {
+	meta := &metadata.PackageMetadata{Name: p.Name, Definition: p.Spec.Definition, DatabaseCollation: collation}
+	if p.Spec.HasSessionContext {
+		meta.SqlMode, meta.CharacterSetClient, meta.CollationConnection = p.Spec.SQLMode, p.Spec.CharacterSetClient, p.Spec.CollationConnection
+	}
+	if b := p.Body; b != nil {
+		meta.Body = &metadata.PackageBodyMetadata{Definition: b.Definition}
+		if b.HasSessionContext {
+			meta.Body.SqlMode, meta.Body.CharacterSetClient, meta.Body.CollationConnection = b.SQLMode, b.CharacterSetClient, b.CollationConnection
+		}
+	}
+	return meta
 }

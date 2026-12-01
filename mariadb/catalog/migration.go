@@ -59,6 +59,8 @@ const (
 	OpDropFunction    MigrationOpType = "DropFunction"
 	OpCreateProcedure MigrationOpType = "CreateProcedure"
 	OpDropProcedure   MigrationOpType = "DropProcedure"
+	OpCreatePackage   MigrationOpType = "CreatePackage" // a specification or a body
+	OpDropPackage     MigrationOpType = "DropPackage"   // a package or its body
 	OpCreateTrigger   MigrationOpType = "CreateTrigger"
 	OpDropTrigger     MigrationOpType = "DropTrigger"
 	OpCreateEvent     MigrationOpType = "CreateEvent"
@@ -237,6 +239,7 @@ func GenerateMigrationWithNormalizer(from, to *Catalog, diff *SchemaDiff, n *Nor
 	ops = append(ops, generateCheckDDL(from, to, diff, n)...)
 	ops = append(ops, generateViewDDL(from, to, diff, n)...)
 	ops = append(ops, generateRoutineDDL(from, to, diff, n)...)
+	ops = append(ops, generatePackageDDL(diff)...)
 	ops = append(ops, generateTriggerDDL(from, to, diff, n)...)
 	ops = append(ops, generateEventDDL(from, to, diff, n)...)
 	ops = append(ops, generatePartitionDDL(from, to, diff, n)...)

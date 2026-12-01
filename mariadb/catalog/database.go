@@ -13,6 +13,7 @@ type Database struct {
 	Triggers   map[string]*Trigger  // lowered name -> trigger
 	Events     map[string]*Event    // lowered name -> event
 	Sequences  map[string]*Sequence // lowered name -> sequence
+	Packages   map[string]*Package  // lowered name -> package
 	// version is the release of the catalog that holds the database.
 	version Version
 }
@@ -28,6 +29,7 @@ func newDatabase(name, charset, collation string) *Database {
 		Procedures: make(map[string]*Routine),
 		Triggers:   make(map[string]*Trigger),
 		Events:     make(map[string]*Event),
+		Packages:   make(map[string]*Package),
 		Sequences:  make(map[string]*Sequence),
 	}
 }

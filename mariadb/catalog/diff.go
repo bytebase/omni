@@ -117,6 +117,16 @@ type RoutineDiffEntry struct {
 	To          *Routine
 }
 
+// PackageDiffEntry describes a package change: of its specification, its body,
+// or both.
+type PackageDiffEntry struct {
+	Action   DiffAction
+	Database string
+	Name     string
+	From     *Package
+	To       *Package
+}
+
 // TriggerDiffEntry describes a trigger change.
 type TriggerDiffEntry struct {
 	Action   DiffAction
@@ -146,6 +156,7 @@ type SchemaDiff struct {
 	Views      []ViewDiffEntry
 	Functions  []RoutineDiffEntry
 	Procedures []RoutineDiffEntry
+	Packages   []PackageDiffEntry
 	Triggers   []TriggerDiffEntry
 	Events     []EventDiffEntry
 	Sequences  []SequenceDiffEntry
@@ -158,6 +169,7 @@ func (d *SchemaDiff) IsEmpty() bool {
 		len(d.Views) == 0 &&
 		len(d.Functions) == 0 &&
 		len(d.Procedures) == 0 &&
+		len(d.Packages) == 0 &&
 		len(d.Triggers) == 0 &&
 		len(d.Events) == 0 &&
 		len(d.Sequences) == 0
@@ -189,6 +201,7 @@ func DiffWithNormalizer(from, to *Catalog, n *Normalizer) *SchemaDiff {
 		Views:      diffViews(from, to, n),
 		Functions:  diffFunctions(from, to, n),
 		Procedures: diffProcedures(from, to, n),
+		Packages:   diffPackages(from, to),
 		Triggers:   diffTriggers(from, to, n),
 		Events:     diffEvents(from, to, n),
 		Sequences:  diffSequences(from, to),

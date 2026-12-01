@@ -506,6 +506,95 @@ func TestPackagesRoundTrip(t *testing.T) {
 	}
 }
 
+// TestPackagesMigrate migrates a database to packages and to routines of sql_mode ORACLE, by
+// their synced snapshots and declaratively by their SDL, and holds the synced schema to plan
+// nothing against its own SDL.
+func TestPackagesMigrate(t *testing.T) {
+	const dbName = "omni_packages_migrate"
+	const from = "SET sql_mode = ORACLE;\n\n" +
+		"CREATE FUNCTION fo(a INT) RETURN INT AS BEGIN RETURN a; END;\n\n" +
+		"CREATE PACKAGE pkg AS\n  FUNCTION f1(a INT) RETURN INT;\nEND;\n\n" +
+		"CREATE PACKAGE BODY pkg AS\n  FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a; END;\nEND;\n\n" +
+		"CREATE PACKAGE gone AS\n  PROCEDURE p;\nEND;\n\n" +
+		"SET sql_mode = DEFAULT;\n\n" +
+		"CREATE PACKAGE native FUNCTION f(a INT) RETURNS INT;\nEND;"
+	const to = "SET sql_mode = ORACLE;\n\n" +
+		"CREATE FUNCTION fo(a INT) RETURN INT AS BEGIN RETURN a + 1; END;\n\n" +
+		"CREATE PROCEDURE po(a INT) AS n INT := a; BEGIN n := n + 1; END;\n\n" +
+		"CREATE PACKAGE pkg AS\n  FUNCTION f1(a INT) RETURN INT;\n  PROCEDURE p1;\nEND;\n\n" +
+		"CREATE PACKAGE BODY pkg AS\n  cnt INT := 0;\n  FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;\n" +
+		"  PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;\nEND;\n\n" +
+		"SET sql_mode = DEFAULT;\n\n" +
+		"CREATE PACKAGE native COMMENT 'kept' SQL SECURITY INVOKER\n  FUNCTION f(a INT) RETURNS INT;\nEND;\n\n" +
+		"CREATE PACKAGE BODY native\n  DECLARE n INT DEFAULT 1;\n  FUNCTION f(a INT) RETURNS INT BEGIN RETURN a + n; END;\nEND;\n\n" +
+		"CREATE VIEW v_native AS SELECT native.f(1) AS x;"
+	role := testcontainer.MariaDB114
+	ctx := context.Background()
+	sync := func(script string) (*Driver, *metadatapb.DatabaseSchemaMetadata) {
+		t.Helper()
+		d := openTestDriver(t, role, dbName)
+		execCorpus(t, d.db, script)
+		meta, err := d.SyncDatabase(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d, meta
+	}
+	sdl := func(meta *metadatapb.DatabaseSchemaMetadata) *catalog.Catalog {
+		t.Helper()
+		text, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := catalog.LoadSDL("CREATE DATABASE " + dbName + " COLLATE " + meta.Collation + ";\nUSE " + dbName + ";\n" + text)
+		if err != nil {
+			t.Fatalf("loading the SDL: %v\n%s", err, text)
+		}
+		return c
+	}
+	synced := func(meta *metadatapb.DatabaseSchemaMetadata) *catalog.Catalog {
+		t.Helper()
+		c := catalog.New()
+		report, err := c.LoadMetadataInto(ctx, meta, dbName)
+		if err != nil || len(report.Missing)+len(report.Degraded) > 0 {
+			t.Fatalf("loading the snapshot: %v %v %v", err, report.Missing, report.Degraded)
+		}
+		return c
+	}
+	plan := func(from, to *catalog.Catalog) string {
+		return catalog.GenerateMigration(from, to, catalog.Diff(from, to)).SQL()
+	}
+
+	_, target := sync(to)
+	var got []string
+	for _, pkg := range target.Schemas[0].Packages {
+		got = append(got, pkg.Name)
+	}
+	if want := []string{"native", "pkg"}; !slices.Equal(got, want) {
+		t.Fatalf("synced packages = %q, want %q", got, want)
+	}
+	if p := plan(synced(target), sdl(target)); p != "" {
+		t.Errorf("the synced schema plans against its SDL:\n%s", p)
+	}
+	for _, declarative := range []bool{false, true} {
+		d, current := sync(from)
+		migration := plan(synced(current), synced(target))
+		if declarative {
+			migration = plan(sdl(current), sdl(target))
+		}
+		if _, err := d.Execute(ctx, migration, driver.ExecuteOptions{Transaction: driver.AutoCommit}); err != nil {
+			t.Fatalf("declarative %v: applying the migration: %v\n%s", declarative, err, migration)
+		}
+		migrated, err := d.SyncDatabase(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if diff := restoreDiff(target, migrated); diff != "" {
+			t.Errorf("declarative %v: migrated database differs from target (-target +migrated):\n%s\nplan:\n%s", declarative, diff, migration)
+		}
+	}
+}
+
 func TestSystemTimeAutoPartitions(t *testing.T) {
 	const dbName = "omni_auto_partitions"
 	const declared = "CREATE TABLE grown (id INT) WITH SYSTEM VERSIONING\n" +
