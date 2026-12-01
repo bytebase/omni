@@ -50,14 +50,17 @@ func (d *Driver) Dump(ctx context.Context, w io.Writer, _ *metadatapb.DatabaseSc
 }
 
 // listIdentitySequencesQuery reads the sequences identity columns own, with
-// their columns and tables, in the order the columns are declared.
+// their columns and tables and the columns' defaults, in the order the columns
+// are declared.
 const listIdentitySequencesQuery = `
-SELECT n.nspname, s.relname, t.relname, a.attname
+SELECT n.nspname, s.relname, t.relname, a.attname, COALESCE(cols.column_default, '')
 FROM pg_catalog.pg_depend d
 JOIN pg_catalog.pg_class s ON s.oid = d.objid AND s.relkind = 'S'
 JOIN pg_catalog.pg_namespace n ON n.oid = s.relnamespace
 JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
 JOIN pg_catalog.pg_class t ON t.oid = a.attrelid
+JOIN pg_catalog.pg_namespace tn ON tn.oid = t.relnamespace
+LEFT JOIN information_schema.columns cols ON cols.table_schema = tn.nspname AND cols.table_name = t.relname AND cols.column_name = a.attname
 WHERE d.deptype = 'a' AND a.attidentity IN ('a', 'd')
 ORDER BY n.nspname, t.relname, a.attnum;`
 
@@ -223,8 +226,14 @@ func listIdentitySequences(ctx context.Context, txn *sql.Tx) ([]identitySequence
 	var identities []identitySequence
 	for rows.Next() {
 		var i identitySequence
-		if err := rows.Scan(&i.schema, &i.name, &i.table, &i.column); err != nil {
+		var columnDefault string
+		if err := rows.Scan(&i.schema, &i.name, &i.table, &i.column, &columnDefault); err != nil {
 			return nil, err
+		}
+		// Another sequence OWNED BY the identity column is no identity's;
+		// the column's nextval names its own.
+		if !strings.Contains(columnDefault, "'"+tree.NameString(i.schema)+"."+tree.NameString(i.name)+"'") {
+			continue
 		}
 		identities = append(identities, i)
 	}

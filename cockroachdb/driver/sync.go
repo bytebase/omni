@@ -22,6 +22,11 @@ type tableKey struct {
 	Table  string
 }
 
+type columnKey struct {
+	tableKey
+	column string
+}
+
 // SyncInstance reads the server version, its databases other than the
 // system ones, and its roles.
 func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
@@ -87,7 +92,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get schemas from database %q: %w", d.databaseName, err)
 	}
-	columnMap, err := getTableColumns(txn)
+	columnMap, identityDefaults, err := getTableColumns(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get columns from database %q: %w", d.databaseName, err)
 	}
@@ -129,6 +134,17 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	sequenceMap, err := getSequences(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get sequences from database %q: %w", d.databaseName, err)
+	}
+	// Another sequence OWNED BY an identity column is no identity's, and the
+	// metadata cannot tell it from the identity's, so it is synced unowned;
+	// CockroachDB's SHOW CREATE ALL TABLES leaves its OWNED BY out too.
+	for schemaName, sequences := range sequenceMap {
+		for _, sequence := range sequences {
+			columnDefault, ok := identityDefaults[columnKey{tableKey{Schema: schemaName, Table: sequence.OwnerTable}, sequence.OwnerColumn}]
+			if ok && !strings.Contains(columnDefault, "'"+tree.NameString(schemaName)+"."+tree.NameString(sequence.Name)+"'") {
+				sequence.OwnerTable, sequence.OwnerColumn = "", ""
+			}
+		}
 	}
 	enumMap, err := getEnumTypes(txn)
 	if err != nil {
@@ -666,11 +682,12 @@ WHERE cols.table_schema NOT IN (%s)
 ORDER BY cols.table_schema, cols.table_name, cols.ordinal_position;`, crrawanalysis.SystemSchemaWhereClause)
 
 // getTableColumns gets the columns of a table.
-func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, error) {
+func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, map[columnKey]string, error) {
 	columnsMap := make(map[tableKey][]*metadatapb.ColumnMetadata)
+	identityDefaults := make(map[columnKey]string)
 	rows, err := txn.Query(listColumnQuery)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
@@ -681,7 +698,7 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 		var hidden string
 		var generation, generated, identity sql.NullString
 		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &column.Position, &defaultStr, &nullable, &collation, &udtSchema, &udtName, &comment, &hidden, &generation, &generated, &identity); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		// A computed column states its expression apart from its default;
 		// pg_attribute.attgenerated tells a stored one ('s') from a virtual
@@ -698,10 +715,12 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 		// An identity column states its sequence's nextval as its default;
 		// the identity, with its owned sequence, stands for it.
 		switch identity.String {
-		case "a":
-			column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
-		case "d":
+		case "a", "d":
 			column.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+			if identity.String == "a" {
+				column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
+			}
+			identityDefaults[columnKey{tableKey{Schema: schemaName, Table: tableName}, column.Name}] = defaultStr.String
 		default:
 			if defaultStr.Valid {
 				column.Default = defaultStr.String
@@ -709,7 +728,7 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 		}
 		isNullBool, err := convertYesNo(nullable)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		column.Nullable = isNullBool
 		switch column.Type {
@@ -743,10 +762,10 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 		columnsMap[key] = append(columnsMap[key], column)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return columnsMap, nil
+	return columnsMap, identityDefaults, nil
 }
 
 // listCreateTableClausesQuery reads the CREATE TABLE of each table that may

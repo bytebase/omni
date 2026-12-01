@@ -35,6 +35,8 @@ CREATE TABLE app.ticket (
     FAMILY cold (body)
 );
 COMMENT ON TABLE app.ticket IS 'a ticket';
+-- A sequence OWNED BY an identity column besides the identity's own.
+CREATE SEQUENCE app.extra OWNED BY app.ticket.id;
 -- A renamed identity sequence, called by a table created before its own.
 ALTER SEQUENCE app.ticket_seat_seq RENAME TO app.seat_numbers;
 ALTER TABLE app.ticket_use ALTER COLUMN seat SET DEFAULT nextval('app.seat_numbers');
