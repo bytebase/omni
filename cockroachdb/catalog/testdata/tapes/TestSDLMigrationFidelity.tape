@@ -7823,6 +7823,9 @@
 | CREATE TABLE fid_v.grow (id INT8 PRIMARY KEY, s INT8 DEFAULT fid_v.seven(), e INT8 NOT NULL DEFAULT fid_v.eight(), z INT8 NOT NULL DEFAULT fid_v.nine());
 < ok 0 -
 > exec
+| CREATE MATERIALIZED VIEW fid_v.grown AS SELECT id, s FROM fid_v.grow;
+< ok 0 -
+> exec
 | CREATE FUNCTION fid_v.next_id() RETURNS INT8 LANGUAGE SQL VOLATILE AS $$ SELECT unique_rowid() $$;
 < ok 0 -
 > exec
@@ -8200,6 +8203,97 @@
 : null
 : string
 | NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_v
+: string
+| grown
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_v
+: string
+| grown
+: string
+| s
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_v
+: string
+| grown
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
 : string
 |
 : string
@@ -9058,6 +9152,20 @@
 : string
 | fid_v
 : string
+| grown
+: string
+| grown_pkey
+: string
+| CREATE UNIQUE INDEX grown_pkey ON omni_testsdlmigrationfidelity.fid_v.grown USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX grown_pkey ON fid_v.grown (rowid ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_v
+: string
 | items
 : string
 | items_pkey
@@ -9590,6 +9698,14 @@
 : string
 | fid_v
 : string
+| grown
+: string
+| SELECT id, s FROM omni_testsdlmigrationfidelity.fid_v.grow
+: null
+< row
+: string
+| fid_v
+: string
 | m_named
 : string
 | SELECT id FROM omni_testsdlmigrationfidelity.fid_v.items
@@ -9623,6 +9739,29 @@
 | 	  		AND pg_rewrite.ev_type = '1'
 | 	  	ORDER BY 1,2,3;
 | 	
+: string
+| fid_v
+: string
+| grown
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_v
+: string
+| grow
+: string
+| id
+< row
+: string
+| fid_v
+: string
+| grow
+: string
+| s
+> query ^
 : string
 | fid_v
 : string
@@ -12775,6 +12914,10 @@
 | 	AS $$ SELECT max(x) FROM fid_v.ab $$;
 < ok 0 -
 > exec
+| CREATE MATERIALIZED VIEW "fid_v"."grown" ("id", "s") AS 
+| SELECT id, s FROM fid_v.grow;
+< ok 0 -
+> exec
 | CREATE FUNCTION fid_v.count_old()
 | 	RETURNS INT8
 | 	LANGUAGE SQL
@@ -12882,11 +13025,18 @@
 | ALTER TABLE "fid_v"."puse" ALTER COLUMN "v" SET DEFAULT fid_v.pf();
 < ok 0 -
 > exec
+| REFRESH MATERIALIZED VIEW "fid_v"."grown";
+< ok 0 -
+> exec
 | ALTER TABLE "fid_v"."puse" ADD CONSTRAINT "puse_v_check" CHECK ((v >= (fid_v.pf() - 1000)));
 < ok 0 -
 > exec
 | CREATE INDEX totals_total_idx ON fid_v.totals (total ASC);
 < ok 0 -
+> query
+| SELECT id FROM fid_v.grown WHERE s IS NULL
+< result
+< column "id" "INT8"
 > query
 | SHOW CLUSTER SETTING version;
 < result
@@ -13238,6 +13388,97 @@
 : null
 : string
 | NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_v
+: string
+| grown
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_v
+: string
+| grown
+: string
+| s
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_v
+: string
+| grown
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
 : string
 |
 : string
@@ -14096,6 +14337,20 @@
 : string
 | fid_v
 : string
+| grown
+: string
+| grown_pkey
+: string
+| CREATE UNIQUE INDEX grown_pkey ON omni_testsdlmigrationfidelity.fid_v.grown USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX grown_pkey ON fid_v.grown (rowid ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_v
+: string
 | items
 : string
 | items_pkey
@@ -14628,6 +14883,14 @@
 : string
 | fid_v
 : string
+| grown
+: string
+| SELECT id, s FROM omni_testsdlmigrationfidelity.fid_v.grow
+: null
+< row
+: string
+| fid_v
+: string
 | m_named
 : string
 | SELECT id FROM omni_testsdlmigrationfidelity.fid_v.items
@@ -14661,6 +14924,29 @@
 | 	  		AND pg_rewrite.ev_type = '1'
 | 	  	ORDER BY 1,2,3;
 | 	
+: string
+| fid_v
+: string
+| grown
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_v
+: string
+| grow
+: string
+| id
+< row
+: string
+| fid_v
+: string
+| grow
+: string
+| s
+> query ^
 : string
 | fid_v
 : string
@@ -21908,6 +22194,12 @@
 > exec
 | CREATE MATERIALIZED VIEW fid_s.filled_m AS SELECT id, m FROM fid_s.filled_v;
 < ok 0 -
+> exec
+| CREATE MATERIALIZED VIEW fid_s.inverse AS SELECT id, 1000 // COALESCE(n, 0) AS q FROM fid_s.filled;
+< ok 0 -
+> exec
+| CREATE TABLE fid_s.ttl_new (id INT8 PRIMARY KEY, n INT8 DEFAULT nextval('fid_s.n_seq')) WITH (ttl_expire_after = '3 days');
+< ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
 < result
@@ -22451,6 +22743,97 @@
 : string
 | fid_s
 : string
+| inverse
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| inverse
+: string
+| q
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| inverse
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
 | touched
 : string
 | id
@@ -22569,6 +22952,98 @@
 |
 : string
 |
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: string
+| nextval('fid_s.n_seq'::REGCLASS)
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| crdb_internal_expiration
+: string
+| timestamp with time zone
+: null
+: null
+: null
+: int64 3
+: string
+| current_timestamp() + '3 days'
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| timestamptz
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
 > query
 |
 | SELECT schema_name, descriptor_name, create_nofks
@@ -22591,6 +23066,18 @@
 | 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
 | 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| CREATE TABLE fid_s.ttl_new (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT ttl_new_pkey PRIMARY KEY (id ASC)
 | ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
 > query
 |
@@ -22689,6 +23176,20 @@
 : string
 | fid_s
 : string
+| inverse
+: string
+| inverse_pkey
+: string
+| CREATE UNIQUE INDEX inverse_pkey ON omni_testsdlmigrationfidelity.fid_s.inverse USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX inverse_pkey ON fid_s.inverse (rowid ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
 | touched
 : string
 | touched_pkey
@@ -22696,6 +23197,20 @@
 | CREATE UNIQUE INDEX touched_pkey ON omni_testsdlmigrationfidelity.fid_s.touched USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX touched_pkey ON fid_s.touched (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| ttl_new_pkey
+: string
+| CREATE UNIQUE INDEX ttl_new_pkey ON omni_testsdlmigrationfidelity.fid_s.ttl_new USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX ttl_new_pkey ON fid_s.ttl_new (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -22800,6 +23315,15 @@
 | fid_s
 : string
 | touched
+: int64 0
+: null
+: string
+| ttl='on', ttl_expire_after='3 days':::INTERVAL
+< row
+: string
+| fid_s
+: string
+| ttl_new
 : int64 0
 : null
 : string
@@ -22927,6 +23451,14 @@
 : string
 | SELECT id, n FROM omni_testsdlmigrationfidelity.fid_s.filled
 : null
+< row
+: string
+| fid_s
+: string
+| inverse
+: string
+| SELECT id, 1000 // COALESCE(n, 0) AS q FROM omni_testsdlmigrationfidelity.fid_s.filled
+: null
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -22975,6 +23507,29 @@
 | fid_s
 : string
 | filled_n
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| id
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| n
+> query ^
+: string
+| fid_s
+: string
+| inverse
 < result
 < column "source_schema" "NAME"
 < column "source_table" "NAME"
@@ -23148,6 +23703,12 @@
 > exec
 | INSERT INTO fid_s.touched (id, u, crdb_internal_expiration) VALUES (1, 1, '2999-01-01'), (2, 2, '2999-01-01');
 < ok 2 -
+> exec
+| CREATE TABLE fid_s.ttl_new (id INT8 PRIMARY KEY);
+< ok 0 -
+> exec
+| INSERT INTO fid_s.ttl_new VALUES (1);
+< ok 1 -
 > query
 | SHOW CLUSTER SETTING version;
 < result
@@ -23412,6 +23973,36 @@
 |
 : string
 |
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
 > query
 |
 | SELECT schema_name, descriptor_name, create_nofks
@@ -23497,6 +24088,20 @@
 | CREATE UNIQUE INDEX touched_pkey ON omni_testsdlmigrationfidelity.fid_s.touched USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX touched_pkey ON fid_s.touched (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| ttl_new_pkey
+: string
+| CREATE UNIQUE INDEX ttl_new_pkey ON omni_testsdlmigrationfidelity.fid_s.ttl_new USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX ttl_new_pkey ON fid_s.ttl_new (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -23605,6 +24210,14 @@
 : null
 : string
 | ttl='on', ttl_expire_after='3 days':::INTERVAL
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: int64 0
+: null
+: null
 > query
 |
 | SELECT
@@ -23790,24 +24403,6 @@
 | ALTER TABLE "fid_s"."filled" ADD COLUMN "k" INT8;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_s"."empty" ADD COLUMN "n" INT8;
-< ok 0 -
-> exec
-| ALTER TABLE "fid_s"."touched" ADD COLUMN "n" INT8;
-< ok 0 -
-> exec
-| CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 
-| SELECT id, n FROM fid_s.filled;
-< ok 0 -
-> exec
-| CREATE VIEW "fid_s"."filled_v" ("id", "m") AS 
-| SELECT id, m FROM fid_s.filled;
-< ok 0 -
-> exec
-| CREATE MATERIALIZED VIEW "fid_s"."filled_m" ("id", "m") AS 
-| SELECT id, m FROM fid_s.filled_v;
-< ok 0 -
-> exec
 | ALTER TABLE "fid_s"."filled" ALTER COLUMN "n" SET DEFAULT nextval('fid_s.n_seq');
 < ok 0 -
 > exec
@@ -23832,6 +24427,9 @@
 | ALTER TABLE "fid_s"."filled" ALTER COLUMN "k" SET NOT NULL;
 < ok 0 -
 > exec
+| ALTER TABLE "fid_s"."empty" ADD COLUMN "n" INT8;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_s"."empty" ALTER COLUMN "n" SET DEFAULT nextval('fid_s.n_seq');
 < ok 0 -
 > exec
@@ -23841,16 +24439,41 @@
 | ALTER TABLE "fid_s"."empty" ALTER COLUMN "n" SET NOT NULL;
 < ok 0 -
 > exec
+| ALTER TABLE "fid_s"."touched" ADD COLUMN "n" INT8;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_s"."touched" ALTER COLUMN "n" SET DEFAULT nextval('fid_s.n_seq');
 < ok 0 -
 > exec
 | UPDATE "fid_s"."touched" SET "n" = nextval('fid_s.n_seq'), "u" = "u", crdb_internal_expiration = crdb_internal_expiration WHERE "n" IS NULL;
 < ok 2 -
 > exec
-| REFRESH MATERIALIZED VIEW "fid_s"."filled_n";
+| ALTER TABLE "fid_s"."ttl_new" ADD COLUMN "n" INT8;
 < ok 0 -
 > exec
-| REFRESH MATERIALIZED VIEW "fid_s"."filled_m";
+| ALTER TABLE "fid_s"."ttl_new" ALTER COLUMN "n" SET DEFAULT nextval('fid_s.n_seq');
+< ok 0 -
+> exec
+| UPDATE "fid_s"."ttl_new" SET "n" = nextval('fid_s.n_seq') WHERE "n" IS NULL;
+< ok 1 -
+> exec
+| ALTER TABLE "fid_s"."ttl_new" SET (ttl = 'on', ttl_expire_after = '3 days');
+< ok 0 -
+> exec
+| CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 
+| SELECT id, n FROM fid_s.filled;
+< ok 0 -
+> exec
+| CREATE VIEW "fid_s"."filled_v" ("id", "m") AS 
+| SELECT id, m FROM fid_s.filled;
+< ok 0 -
+> exec
+| CREATE MATERIALIZED VIEW "fid_s"."filled_m" ("id", "m") AS 
+| SELECT id, m FROM fid_s.filled_v;
+< ok 0 -
+> exec
+| CREATE MATERIALIZED VIEW "fid_s"."inverse" ("id", "q") AS 
+| SELECT id, 1000 // COALESCE(n, 0) AS q FROM fid_s.filled;
 < ok 0 -
 > exec
 | CREATE UNIQUE INDEX filled_k_key ON fid_s.filled (k ASC);
@@ -24410,6 +25033,97 @@
 : string
 | fid_s
 : string
+| inverse
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| inverse
+: string
+| q
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| inverse
+: string
+| rowid
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 3
+: string
+| unique_rowid()
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
 | touched
 : string
 | id
@@ -24528,6 +25242,98 @@
 |
 : string
 |
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| id
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: string
+| nextval('fid_s.n_seq'::REGCLASS)
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| crdb_internal_expiration
+: string
+| timestamp with time zone
+: null
+: null
+: null
+: int64 3
+: string
+| current_timestamp() + '3 days'
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| timestamptz
+: null
+: string
+| YES
+: string
+|
+: string
+|
+: string
+|
 > query
 |
 | SELECT schema_name, descriptor_name, create_nofks
@@ -24550,6 +25356,18 @@
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
 | 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
 | 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| CREATE TABLE fid_s.ttl_new (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT ttl_new_pkey PRIMARY KEY (id ASC)
 | ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
 > query
 |
@@ -24648,6 +25466,20 @@
 : string
 | fid_s
 : string
+| inverse
+: string
+| inverse_pkey
+: string
+| CREATE UNIQUE INDEX inverse_pkey ON omni_testsdlmigrationfidelity.fid_s.inverse USING btree (rowid ASC)
+: string
+| CREATE UNIQUE INDEX inverse_pkey ON fid_s.inverse (rowid ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
 | touched
 : string
 | touched_pkey
@@ -24655,6 +25487,20 @@
 | CREATE UNIQUE INDEX touched_pkey ON omni_testsdlmigrationfidelity.fid_s.touched USING btree (id ASC)
 : string
 | CREATE UNIQUE INDEX touched_pkey ON fid_s.touched (id ASC)
+: string
+| PRIMARY KEY
+: null
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| ttl_new_pkey
+: string
+| CREATE UNIQUE INDEX ttl_new_pkey ON omni_testsdlmigrationfidelity.fid_s.ttl_new USING btree (id ASC)
+: string
+| CREATE UNIQUE INDEX ttl_new_pkey ON fid_s.ttl_new (id ASC)
 : string
 | PRIMARY KEY
 : null
@@ -24759,6 +25605,15 @@
 | fid_s
 : string
 | touched
+: int64 0
+: null
+: string
+| ttl='on', ttl_expire_after='3 days':::INTERVAL
+< row
+: string
+| fid_s
+: string
+| ttl_new
 : int64 0
 : null
 : string
@@ -24886,6 +25741,14 @@
 : string
 | SELECT id, n FROM omni_testsdlmigrationfidelity.fid_s.filled
 : null
+< row
+: string
+| fid_s
+: string
+| inverse
+: string
+| SELECT id, 1000 // COALESCE(n, 0) AS q FROM omni_testsdlmigrationfidelity.fid_s.filled
+: null
 > query
 |
 | 		SELECT source_ns.nspname as source_schema,
@@ -24934,6 +25797,29 @@
 | fid_s
 : string
 | filled_n
+< result
+< column "source_schema" "NAME"
+< column "source_table" "NAME"
+< column "column_name" "NAME"
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| id
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| n
+> query ^
+: string
+| fid_s
+: string
+| inverse
 < result
 < column "source_schema" "NAME"
 < column "source_table" "NAME"

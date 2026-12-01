@@ -195,7 +195,7 @@ type differ struct {
 	// created again rather than replaced in place.
 	recreated map[string]bool
 	// backfilled holds the tables, by object ID, whose new columns an UPDATE
-	// fills after the column is added.
+	// fills after views are created.
 	backfilled map[string]bool
 	// r renders the target's objects; its types are both sides'.
 	r renderer
@@ -894,6 +894,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 	// in place.
 	// A computed column goes before the columns its expression reads.
 	var afterKey, relaxAfterKey []string
+	var backfills []*metadatapb.ColumnMetadata
 	keyPhase := phaseAlterTables
 	dropOrder := slices.Clone(oldColumns)
 	slices.SortStableFunc(dropOrder, func(a, b *metadatapb.ColumnMetadata) int {
@@ -971,41 +972,28 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			}
 			// CockroachDB takes no routine in an ADD COLUMN default, and on a
 			// table holding rows no sequence call either (0A000 on v25.2.3),
-			// so the column is added bare, before any new routine that reads
-			// it, and the default is set once its routine or sequence exists.
-			// Rows already there get the default as ADD COLUMN would give it,
-			// before NOT NULL.
+			// so the column is added bare and filled as ADD COLUMN would
+			// fill it, before NOT NULL.
 			bare := proto.CloneOf(added)
 			bare.Default, bare.Nullable = "", true
 			d.r.writeColumnDefinition(&buf, schema, new.Name, bare)
 			alter(phaseAlterTables, OpAddColumn, column.Name, "ADD COLUMN "+buf.String()+families[column.Name])
-			// The default, backfill and NOT NULL wait for every routine to be
-			// created or replaced, so the backfill runs the target's routine;
-			// a primary key on this column waits for them.
+			if !d.callsRoutine(column.Default) && !newIdentity {
+				// Before views are created, once every column exists.
+				backfills = append(backfills, column)
+				continue
+			}
+			// A new routine or identity sequence exists only once objects are
+			// created, so the backfill waits for them and runs the target's
+			// routine; a primary key on this column waits too.
 			if slices.Contains(newPrimary.GetExpressions(), column.Name) {
 				keyPhase = phaseLateColumns
 			}
-			alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET DEFAULT "+defaultExpression(column.Default))
-			// Assigning a column to itself keeps its ON UPDATE from firing,
-			// row-level TTL's expiration column included.
-			assignments := []string{fmt.Sprintf("%s = %s", quoteIdent(column.Name), defaultExpression(column.Default))}
-			for _, other := range newColumns {
-				if other.OnUpdate != "" && other.Name != column.Name {
-					assignments = append(assignments, fmt.Sprintf("%s = %s", quoteIdent(other.Name), quoteIdent(other.Name)))
-				}
-			}
-			if params, _ := storageParams(new.CreateOptions); slices.ContainsFunc(params, func(param tree.StorageParam) bool { return param.Key == "ttl_expire_after" }) {
-				assignments = append(assignments, "crdb_internal_expiration = crdb_internal_expiration")
-			}
-			d.add(phaseLateColumns, MigrationOp{Type: OpAlterTable, SchemaName: schema, ObjectName: column.Name, ParentObject: new.Name,
-				SQL: fmt.Sprintf("UPDATE %s SET %s WHERE %s IS NULL", name, strings.Join(assignments, ", "), quoteIdent(column.Name))})
+			d.backfill(phaseLateColumns, schema, new, newColumns, column, new.CreateOptions)
 			if d.backfilled == nil {
 				d.backfilled = make(map[string]bool)
 			}
 			d.backfilled[getObjectID(schema, new.Name)] = true
-			if !column.Nullable {
-				alter(phaseLateColumns, OpAlterColumn, column.Name, "ALTER COLUMN "+quoteIdent(column.Name)+" SET NOT NULL")
-			}
 			continue
 		}
 		col := "ALTER COLUMN " + quoteIdent(column.Name) + " "
@@ -1101,6 +1089,11 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		}
 	}
 
+	for _, column := range backfills {
+		// Storage parameters change after this, so the expiration column is
+		// the source's.
+		d.backfill(phaseAlterTables, schema, new, newColumns, column, old.CreateOptions)
+	}
 	if oldKey != newKey {
 		switch {
 		case newPrimary == nil:
@@ -2006,6 +1999,32 @@ func (d *differ) createObjects() {
 	}
 	for _, deferred := range r.flushDefaults() {
 		d.add(phaseCreateObjects, MigrationOp{Type: OpAlterColumn, SchemaName: deferred.schema, ObjectName: deferred.column, ParentObject: deferred.table, SQL: deferred.sql})
+	}
+}
+
+// backfill sets a column's default, fills the rows already there with it and
+// sets NOT NULL. Every other column with an ON UPDATE is assigned to itself
+// so that it does not fire, and so is row-level TTL's expiration column when
+// options, the table's options when the backfill runs, set ttl_expire_after.
+func (d *differ) backfill(phase int, schema string, table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata, column *metadatapb.ColumnMetadata, options string) {
+	name := quoteIdent(column.Name)
+	add := func(typ MigrationOpType, sql string) {
+		d.add(phase, MigrationOp{Type: typ, SchemaName: schema, ObjectName: column.Name, ParentObject: table.Name, SQL: sql})
+	}
+	tableName := quoteIdent(schema) + "." + quoteIdent(table.Name)
+	add(OpAlterColumn, "ALTER TABLE "+tableName+" ALTER COLUMN "+name+" SET DEFAULT "+defaultExpression(column.Default))
+	assignments := []string{name + " = " + defaultExpression(column.Default)}
+	for _, other := range columns {
+		if other.OnUpdate != "" && other.Name != column.Name {
+			assignments = append(assignments, quoteIdent(other.Name)+" = "+quoteIdent(other.Name))
+		}
+	}
+	if params, _ := storageParams(options); slices.ContainsFunc(params, func(param tree.StorageParam) bool { return param.Key == "ttl_expire_after" }) {
+		assignments = append(assignments, "crdb_internal_expiration = crdb_internal_expiration")
+	}
+	add(OpAlterTable, fmt.Sprintf("UPDATE %s SET %s WHERE %s IS NULL", tableName, strings.Join(assignments, ", "), name))
+	if !column.Nullable {
+		add(OpAlterColumn, "ALTER TABLE "+tableName+" ALTER COLUMN "+name+" SET NOT NULL")
 	}
 }
 

@@ -212,6 +212,7 @@ CREATE FUNCTION fid_v.seven() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 7 $$;
 CREATE FUNCTION fid_v.eight() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 8 $$;
 CREATE FUNCTION fid_v.nine() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 10 $$;
 CREATE TABLE fid_v.grow (id INT8 PRIMARY KEY, s INT8 DEFAULT fid_v.seven(), e INT8 NOT NULL DEFAULT fid_v.eight(), z INT8 NOT NULL DEFAULT fid_v.nine());
+CREATE MATERIALIZED VIEW fid_v.grown AS SELECT id, s FROM fid_v.grow;
 CREATE FUNCTION fid_v.next_id() RETURNS INT8 LANGUAGE SQL VOLATILE AS $$ SELECT unique_rowid() $$;
 CREATE TABLE fid_v.keyed (id INT8 NOT NULL, n INT8 NOT NULL DEFAULT fid_v.next_id(), CONSTRAINT keyed_pkey PRIMARY KEY (n));
 CREATE FUNCTION fid_v.pdef(n INT8 DEFAULT 0) RETURNS INT8 LANGUAGE SQL AS $$ SELECT n $$;
@@ -222,6 +223,7 @@ ALTER TABLE fid_v.items ADD COLUMN doubled DECIMAL AS (price * 2) VIRTUAL;
 CREATE TABLE fid_v.scored (id INT8 PRIMARY KEY, score INT8 DEFAULT fid_v.add(1, 2));
 CREATE VIEW fid_v.cheap AS SELECT p.id FROM fid_v.priced AS p JOIN fid_v.items AS i ON i.id = p.id;
 `,
+			unchanged: []string{"SELECT id FROM fid_v.grown WHERE s IS NULL"},
 		},
 		{
 			name: "identity-families",
@@ -295,6 +297,8 @@ INSERT INTO fid_s.filled VALUES (1), (2);
 CREATE TABLE fid_s.empty (id INT8 PRIMARY KEY);
 CREATE TABLE fid_s.touched (id INT8 PRIMARY KEY, u INT8 ON UPDATE 0) WITH (ttl_expire_after = '3 days');
 INSERT INTO fid_s.touched (id, u, crdb_internal_expiration) VALUES (1, 1, '2999-01-01'), (2, 2, '2999-01-01');
+CREATE TABLE fid_s.ttl_new (id INT8 PRIMARY KEY);
+INSERT INTO fid_s.ttl_new VALUES (1);
 `,
 			target: `CREATE SCHEMA fid_s;
 CREATE SEQUENCE fid_s.n_seq;
@@ -311,6 +315,8 @@ CREATE TABLE fid_s.touched (id INT8 PRIMARY KEY, u INT8 ON UPDATE 0, n INT8 DEFA
 CREATE MATERIALIZED VIEW fid_s.filled_n AS SELECT id, n FROM fid_s.filled;
 CREATE VIEW fid_s.filled_v AS SELECT id, m FROM fid_s.filled;
 CREATE MATERIALIZED VIEW fid_s.filled_m AS SELECT id, m FROM fid_s.filled_v;
+CREATE MATERIALIZED VIEW fid_s.inverse AS SELECT id, 1000 // COALESCE(n, 0) AS q FROM fid_s.filled;
+CREATE TABLE fid_s.ttl_new (id INT8 PRIMARY KEY, n INT8 DEFAULT nextval('fid_s.n_seq')) WITH (ttl_expire_after = '3 days');
 `,
 			unchanged: []string{
 				"SELECT id FROM fid_s.filled_n WHERE n IS NULL",
