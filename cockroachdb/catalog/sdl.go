@@ -722,8 +722,9 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 		c.Default = sdlExpr(column.DefaultExpr.Expr)
 	}
 	if column.GeneratedIdentity.IsGeneratedAsIdentity {
-		if err := l.addIdentity(schema, table, c, column); err != nil {
-			return err
+		always := column.GeneratedIdentity.GeneratedAsIdentityType == tree.GeneratedAlways
+		if err := l.addIdentity(schema, table, c, always, column.GeneratedIdentity.SeqOptions, identityType(c.Type)); err != nil {
+			return fmt.Errorf("column %s: %w", column.Name, err)
 		}
 	}
 	if column.OnUpdateExpr.Expr != nil {
@@ -779,11 +780,12 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 
 // addIdentity makes c an identity column and adds the sequence CockroachDB
 // creates for it, named <table>_<column>_seq with a number after it where the
-// name is taken, of the column's integer type.
-func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, c *metadatapb.ColumnMetadata, column *tree.ColumnTableDef) error {
-	c.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
-	if column.GeneratedIdentity.GeneratedAsIdentityType == tree.GeneratedByDefault {
-		c.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+// name is taken, of dataType: the column's integer type in CREATE TABLE,
+// INT8 in ALTER TABLE.
+func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, c *metadatapb.ColumnMetadata, always bool, options tree.SequenceOptions, dataType string) error {
+	c.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+	if always {
+		c.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
 	}
 	c.Nullable = false
 	s := l.schema(schema)
@@ -791,9 +793,9 @@ func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, 
 	for n := 1; findSequence(s, name) != nil; n++ {
 		name = fmt.Sprintf("%s_%s_seq%d", table.Name, c.Name, n)
 	}
-	sequence := &metadatapb.SequenceMetadata{Name: name, DataType: identityType(c.Type), OwnerTable: table.Name, OwnerColumn: c.Name}
-	if err := applySequenceOptions(sequence, column.GeneratedIdentity.SeqOptions, true); err != nil {
-		return fmt.Errorf("column %s: %w", column.Name, err)
+	sequence := &metadatapb.SequenceMetadata{Name: name, DataType: dataType, OwnerTable: table.Name, OwnerColumn: c.Name}
+	if err := applySequenceOptions(sequence, options, true); err != nil {
+		return err
 	}
 	s.Sequences = append(s.Sequences, sequence)
 	return nil

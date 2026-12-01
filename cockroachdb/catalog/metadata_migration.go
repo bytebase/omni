@@ -1748,7 +1748,7 @@ func (d *differ) createObjects() {
 	// The identities of kept tables hold their sequences' names already.
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
-			if isIdentitySequence(schema, sequence) {
+			if isIdentitySequence(schema, sequence) && !d.droppedSequences[schema.Name+"."+sequence.Name] {
 				r.sequences[schema.Name+"\x00"+sequence.Name] = true
 			}
 		}

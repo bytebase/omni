@@ -369,3 +369,21 @@ func TestMetadataMigrationKeepsFirstFamily(t *testing.T) {
 	require.Contains(t, migration, `ADD COLUMN "amount" INT4`)
 	require.NotContains(t, migration, "FAMILY")
 }
+
+// TestMetadataMigrationFreesDroppedIdentityNames names a new table's identity
+// sequence past only the sequences that outlive the drops: z's sequence,
+// renamed t_id_seq, goes with z before t is created.
+func TestMetadataMigrationFreesDroppedIdentityNames(t *testing.T) {
+	identityTable := func(name, sequence string) *metadata.SchemaMetadata {
+		return &metadata.SchemaMetadata{Name: "public",
+			Tables:    []*metadata.TableMetadata{{Name: name, Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}}},
+			Sequences: []*metadata.SequenceMetadata{{Name: sequence, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: name, OwnerColumn: "id"}},
+		}
+	}
+	migration, err := catalog.MetadataMigration(
+		&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{identityTable("z", "t_id_seq")}},
+		&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{identityTable("t", "numbers")}},
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_id_seq" RENAME TO "public"."numbers"`)
+}

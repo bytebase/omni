@@ -104,17 +104,15 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	written := make(map[int]bool)
 	// The sequences the script has created so far, as schema.name.
 	sequences := make(map[string]bool)
+	// The defaults taken out of a CREATE TABLE are set once every table
+	// exists.
+	var deferred []string
 	write := func(i int) {
 		written[i] = true
 		payload, defaults := deferIdentityDefaults(payloads[i], parsed[i], identities, sequences)
+		deferred = append(deferred, defaults...)
 		_, _ = sb.WriteString(payload)
 		_, _ = sb.WriteString("\n\n")
-		defer func() {
-			for _, d := range defaults {
-				_, _ = sb.WriteString(d)
-				_, _ = sb.WriteString("\n\n")
-			}
-		}()
 		switch n := asts[i].(type) {
 		case *tree.CreateSequence:
 			sequences[n.Name.Schema()+"."+n.Name.Object()] = true
@@ -159,13 +157,17 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 		}
 		write(i)
 	}
+	for _, d := range deferred {
+		_, _ = sb.WriteString(d)
+		_, _ = sb.WriteString("\n\n")
+	}
 	return sb.String(), nil
 }
 
 // deferIdentityDefaults takes out of a CREATE TABLE payload each column
 // default that calls an identity's sequence not created yet, its own table's
 // or one whose table comes later, and returns them as ALTER TABLE ... SET
-// DEFAULT for after the table.
+// DEFAULT.
 func deferIdentityDefaults(payload string, stmts statements.Statements, identities []identitySequence, sequences map[string]bool) (string, []string) {
 	if len(stmts) == 0 {
 		return payload, nil

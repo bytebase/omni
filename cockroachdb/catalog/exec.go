@@ -3396,6 +3396,58 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 			return err
 		}
 		return addColumnFamily(table, def)
+	case *tree.AlterTableAddIdentity:
+		col, err := column(cmd.Column)
+		if err != nil {
+			return err
+		}
+		switch {
+		case col.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED:
+			return refuse("55000", "column %q of relation %q is already an identity column", col.Name, table.Name)
+		case col.Default != "":
+			return refuse("55000", "column %q of relation %q already has a default value", col.Name, table.Name)
+		case col.Nullable:
+			return refuse("55000", "column %q of relation %q must be declared NOT NULL before identity can be added", col.Name, table.Name)
+		}
+		var always bool
+		var options tree.SequenceOptions
+		switch q := cmd.Qualification.(type) {
+		case *tree.GeneratedAlwaysAsIdentity:
+			always, options = true, q.SeqOptions
+		case *tree.GeneratedByDefAsIdentity:
+			options = q.SeqOptions
+		}
+		// ALTER TABLE gives the sequence INT8 whatever the column's type.
+		return c.l.addIdentity(schema, table, col, always, options, "INT8")
+	case *tree.AlterTableSetIdentity, *tree.AlterTableIdentity, *tree.AlterTableDropIdentity:
+		col, err := column(cmd.(tree.ColumnMutationCmd).GetColumn())
+		if err != nil {
+			return err
+		}
+		if col.IdentityGeneration == metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED {
+			if drop, ok := cmd.(*tree.AlterTableDropIdentity); ok && drop.IfExists {
+				return nil
+			}
+			return refuse("55000", "column %q of relation %q is not an identity column", col.Name, table.Name)
+		}
+		s := c.l.schema(schema)
+		owned := func(sequence *metadatapb.SequenceMetadata) bool {
+			return sequence.OwnerTable == table.Name && sequence.OwnerColumn == col.Name
+		}
+		switch cmd := cmd.(type) {
+		case *tree.AlterTableSetIdentity:
+			col.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+			if cmd.GeneratedAsIdentityType == tree.GeneratedAlways {
+				col.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
+			}
+		case *tree.AlterTableIdentity:
+			if i := slices.IndexFunc(s.Sequences, owned); i >= 0 {
+				return applySequenceOptions(s.Sequences[i], cmd.SeqOptions, false)
+			}
+		case *tree.AlterTableDropIdentity:
+			col.IdentityGeneration = metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
+			s.Sequences = slices.DeleteFunc(s.Sequences, owned)
+		}
 	case *tree.AlterTableAddConstraint:
 		name := constraintDefName(cmd.ConstraintDef)
 		if _, unique := cmd.ConstraintDef.(*tree.UniqueConstraintTableDef); unique && name != "" && slices.ContainsFunc(table.Indexes, func(i *metadatapb.IndexMetadata) bool { return i.Name == name }) {
