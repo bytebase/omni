@@ -1170,7 +1170,9 @@ func (d *differ) addIdentitySequence(schema, table, column string, sequence *met
 // the kept identities' sequences, renamed by then.
 func (d *differ) createdSequenceName(schema, table, column string) string {
 	taken := func(name string) bool {
-		if d.addedIdentities[schema+"."+name] || d.from.table(schema, name) != nil || d.to.table(schema, name) != nil || findView(d.to.byName[schema], name) != nil || findMaterializedView(d.to.byName[schema], name) != nil {
+		kept := !d.rebuilt[getObjectID(schema, name)] && (findView(d.from.byName[schema], name) != nil && findView(d.to.byName[schema], name) != nil ||
+			findMaterializedView(d.from.byName[schema], name) != nil && findMaterializedView(d.to.byName[schema], name) != nil)
+		if d.addedIdentities[schema+"."+name] || d.from.table(schema, name) != nil && d.to.table(schema, name) != nil || kept {
 			return true
 		}
 		if sequence := findSequence(d.from.byName[schema], name); sequence != nil && !isIdentitySequence(d.from.byName[schema], sequence) && !d.droppedSequences[schema+"."+name] {
@@ -1650,7 +1652,14 @@ func routineSequences(definition string) []string {
 			sequences = append(sequences, usedSequences(tree.AsString(param.DefaultVal))...)
 		}
 	}
-	tokens, _ := crparser.Tokens(routineBody(definition))
+	return append(sequences, sequenceCalls(routineBody(definition))...)
+}
+
+// sequenceCalls returns the sequences, schema-qualified, that the nextval
+// and currval calls of SQL text name.
+func sequenceCalls(text string) []string {
+	var sequences []string
+	tokens, _ := crparser.Tokens(text)
 	for i := 0; i+2 < len(tokens); i++ {
 		if (strings.EqualFold(tokens[i].Str, "nextval") || strings.EqualFold(tokens[i].Str, "currval")) && tokens[i+1].Str == "(" {
 			if name, err := crparser.ParseQualifiedTableName(tokens[i+2].Str); err == nil {

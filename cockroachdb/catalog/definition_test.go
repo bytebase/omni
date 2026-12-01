@@ -592,6 +592,14 @@ func TestMetadataMigrationIdentitySequenceNames(t *testing.T) {
 	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_a_seq" RENAME TO "public"."t_b_seq"`)
 	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_b_seq1" RENAME TO "public"."custom"`)
 
+	// A table the migration drops frees its name first.
+	migration, err = catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{notNull("id")}}, {Name: "t_id_seq", Columns: []*metadata.ColumnMetadata{notNull("x")}}}}),
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("t")}, Sequences: []*metadata.SequenceMetadata{sequence("numbers", "t")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_id_seq" RENAME TO "public"."numbers"`)
+
 	// Another identity's sequence taking the name does not keep a's alive.
 	migration, err = catalog.MetadataMigration(
 		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("a"), plain("b", calls)}, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "a")}}),
@@ -599,4 +607,19 @@ func TestMetadataMigrationIdentitySequenceNames(t *testing.T) {
 		catalog.MetadataMigrationOptions{})
 	require.NoError(t, err)
 	require.Less(t, strings.Index(migration, `"b" DROP DEFAULT`), strings.Index(migration, `DROP TABLE "public"."a"`), migration)
+}
+
+// TestDefinitionOrdersSequenceViews creates a view calling an identity's
+// sequence after the table that creates the sequence.
+func TestDefinitionOrdersSequenceViews(t *testing.T) {
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+		Tables:            []*metadata.TableMetadata{{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}}},
+		Views:             []*metadata.ViewMetadata{{Name: "a", Definition: "SELECT nextval('public.z_id_seq'::REGCLASS) AS n"}},
+		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "b", Definition: "SELECT nextval('public.z_id_seq'::REGCLASS) AS n"}},
+		Sequences:         []*metadata.SequenceMetadata{{Name: "z_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "z", OwnerColumn: "id"}},
+	}}}
+	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(def, `CREATE TABLE "public"."z"`), strings.Index(def, `CREATE VIEW "public"."a"`), def)
+	require.Less(t, strings.Index(def, `CREATE TABLE "public"."z"`), strings.Index(def, `CREATE MATERIALIZED VIEW "public"."b"`), def)
 }

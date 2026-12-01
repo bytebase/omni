@@ -573,6 +573,11 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 			for _, dependency := range view.DependencyColumns {
 				graph.AddEdge(getObjectID(dependency.Schema, dependency.Table), id)
 			}
+			for _, sequence := range sequenceCalls(view.Definition) {
+				if owner, ok := identityOwners[sequence]; ok {
+					graph.AddEdge(owner, id)
+				}
+			}
 			// The sync states a dependency per column read, so a relation the
 			// query reads without naming a column comes from the query.
 			for _, relation := range queryRelations(view.Definition) {
@@ -588,6 +593,11 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 			graph.AddNode(id)
 			for _, dependency := range view.DependencyColumns {
 				graph.AddEdge(getObjectID(dependency.Schema, dependency.Table), id)
+			}
+			for _, sequence := range sequenceCalls(view.Definition) {
+				if owner, ok := identityOwners[sequence]; ok {
+					graph.AddEdge(owner, id)
+				}
 			}
 			// The sync states a dependency per column read, so a relation the
 			// query reads without naming a column comes from the query.
