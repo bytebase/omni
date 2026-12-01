@@ -23,6 +23,7 @@ func TestStatementShape(t *testing.T) {
 		{"UPDATE t SET v = 1 WHERE id = @1", "UPDATE t SET v = 1 WHERE id = @2"},
 		{`UPDATE t SET v = 1 WHERE "a" = 1`, `UPDATE t SET v = 1 WHERE "b" = 1`},
 		{"UPDATE t SET v = v--1", "UPDATE t SET v = v"},
+		{"UPDATE t SET v = 1 /*!80400 + 1 */ WHERE id = 1", "UPDATE t SET v = 1 /*!80400 + 1 WHERE id = 1 */"},
 		{"UPDATE /*+ MAX_EXECUTION_TIME(1) */ t SET v = 1", "UPDATE /*+ MAX_EXECUTION_TIME(2) */ t SET v = 1"},
 		{"UPDATE t SET v = 1 /*!80000 WHERE id = 1 */", "UPDATE t SET v = 1 /*!99999 WHERE id = 1 */"},
 	}

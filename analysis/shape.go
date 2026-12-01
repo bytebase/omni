@@ -14,8 +14,8 @@ type ShapeToken struct {
 // spaces, with each literal written as ?, so statements share a shape exactly when they differ only
 // in literals, spacing, and comments. A run of comments between tokens keeps its text when it holds
 // an optimizer hint, such as /*+ ... */ or Oracle's --+ ..., or a MySQL, MariaDB, or TiDB
-// executable comment opener, such as /*!80000, /*M!100100, or /*T![feature], because those change
-// how the statement runs.
+// executable comment opener, such as /*!80000, /*M!100100, or /*T![feature], or the */ that closes
+// one, because those change how the statement runs.
 func StatementShape(statement string, tokens []ShapeToken) string {
 	var b strings.Builder
 	write := func(text string) {
@@ -24,12 +24,22 @@ func StatementShape(statement string, tokens []ShapeToken) string {
 		}
 		b.WriteString(text)
 	}
+	// executable holds while an executable comment the shape kept the opener of is open.
+	executable := false
 	writeGap := func(gap string) {
+		keep := executable && strings.Contains(gap, "*/")
+		opener := -1
 		for _, marker := range []string{"/*+", "--+", "/*!", "/*M!", "/*T!"} {
-			if strings.Contains(gap, marker) {
-				write(strings.TrimSpace(gap))
-				return
+			if i := strings.LastIndex(gap, marker); i >= 0 {
+				keep = true
+				if marker != "/*+" && marker != "--+" {
+					opener = max(opener, i)
+				}
 			}
+		}
+		if keep {
+			write(strings.TrimSpace(gap))
+			executable = opener > strings.LastIndex(gap, "*/") || executable && !strings.Contains(gap, "*/")
 		}
 	}
 	end := 0
