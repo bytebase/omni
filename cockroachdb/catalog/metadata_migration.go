@@ -837,8 +837,9 @@ func (d *differ) addForeignKey(schema, table string, fk *metadatapb.ForeignKeyMe
 // keys and comments from old to new.
 func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) error {
 	name := fmt.Sprintf("%s.%s", quoteIdent(schema), quoteIdent(new.Name))
-	oldColumns, oldPrimary, oldChecks := tableShape(old)
-	newColumns, newPrimary, newChecks := tableShape(new)
+	keepKey := holdsFirstFamily(old) || holdsFirstFamily(new)
+	oldColumns, oldPrimary, oldChecks := tableShapeKeeping(old, keepKey)
+	newColumns, newPrimary, newChecks := tableShapeKeeping(new, keepKey)
 	alter := func(phase int, typ MigrationOpType, object, sql string) {
 		d.add(phase, MigrationOp{Type: typ, SchemaName: schema, ObjectName: object, ParentObject: new.Name, SQL: "ALTER TABLE " + name + " " + sql})
 	}
@@ -1745,7 +1746,12 @@ func findFunction(schema *metadatapb.SchemaMetadata, identity string) *metadatap
 // and replaces the routines whose definition changes.
 func (d *differ) createObjects() {
 	r := d.r
-	// The identities of kept tables hold their sequences' names already.
+	// The sequences the migration drops are gone, and the identities of kept
+	// tables hold their sequences' names already.
+	for name := range d.droppedSequences {
+		schema, sequence, _ := strings.Cut(name, ".")
+		delete(r.sequences, schema+"\x00"+sequence)
+	}
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
 			if isIdentitySequence(schema, sequence) && !d.droppedSequences[schema.Name+"."+sequence.Name] {

@@ -3445,6 +3445,13 @@ func (c *Catalog) alterTableCmd(schema string, table *metadatapb.TableMetadata, 
 				return applySequenceOptions(s.Sequences[i], cmd.SeqOptions, false)
 			}
 		case *tree.AlterTableDropIdentity:
+			// The sequence goes with the identity, which v25.2.3 refuses
+			// while a default calls it.
+			for _, sequence := range s.Sequences {
+				if owned(sequence) && len(c.sequenceUsers(schema, sequence.Name)) > 0 {
+					return refuse(codeDependentObjects, "cannot drop table %s because other objects depend on it", table.Name)
+				}
+			}
 			col.IdentityGeneration = metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED
 			s.Sequences = slices.DeleteFunc(s.Sequences, owned)
 		}

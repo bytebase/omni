@@ -387,3 +387,43 @@ func TestMetadataMigrationFreesDroppedIdentityNames(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_id_seq" RENAME TO "public"."numbers"`)
 }
+
+// TestMetadataMigrationKeepsHiddenKey compares a keyless table on the same
+// terms on both sides when its hidden key comes to hold the first family
+// alone: only the dropped column changes.
+func TestMetadataMigrationKeepsHiddenKey(t *testing.T) {
+	keyless := func(columns ...string) *metadata.DatabaseSchemaMetadata {
+		table := &metadata.TableMetadata{Name: "t", Indexes: []*metadata.IndexMetadata{{Name: "t_pkey", Primary: true, Unique: true, Expressions: []string{"rowid"}, Definition: "CREATE UNIQUE INDEX t_pkey ON db.public.t USING btree (rowid ASC)"}}}
+		for _, column := range columns {
+			table.Columns = append(table.Columns, &metadata.ColumnMetadata{Name: column, Type: "bigint", Nullable: true})
+		}
+		table.Columns = append(table.Columns, &metadata.ColumnMetadata{Name: "rowid", Type: "bigint", Default: "unique_rowid()", IsInvisible: true})
+		table.ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "f0", Columns: append(columns[:len(columns)-1:len(columns)-1], "rowid")}, {Name: "f1", Columns: []string{"b"}}}
+		return &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{Name: "public", Tables: []*metadata.TableMetadata{table}}}}
+	}
+	migration, err := catalog.MetadataMigration(keyless("a", "b"), keyless("b"), catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Equal(t, `ALTER TABLE "public"."t" DROP COLUMN "a"`, migration)
+}
+
+// TestMetadataMigrationFreesDroppedSequenceNames names a new table's identity
+// sequence past the sequences that outlive the drops: the standalone
+// t_id_seq the target removes is gone before t is created.
+func TestMetadataMigrationFreesDroppedSequenceNames(t *testing.T) {
+	sequence := func(name, owner string) *metadata.SequenceMetadata {
+		s := &metadata.SequenceMetadata{Name: name, DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807"}
+		if owner != "" {
+			s.OwnerTable, s.OwnerColumn = owner, "id"
+		}
+		return s
+	}
+	migration, err := catalog.MetadataMigration(
+		&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public", Sequences: []*metadata.SequenceMetadata{sequence("t_id_seq", "")}}}},
+		&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public",
+			Tables:    []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}}},
+			Sequences: []*metadata.SequenceMetadata{sequence("numbers", "t")},
+		}}},
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `ALTER SEQUENCE "public"."t_id_seq" RENAME TO "public"."numbers"`)
+}

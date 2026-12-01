@@ -664,6 +664,12 @@ func (r renderer) writeIndexes(buf *strings.Builder, schema, table string, index
 // table created without one, and the hidden shard column of a hash-sharded
 // index with the check that bounds it, which the index creates again.
 func tableShape(table *metadatapb.TableMetadata) ([]*metadatapb.ColumnMetadata, *metadatapb.IndexMetadata, []*metadatapb.CheckConstraintMetadata) {
+	return tableShapeKeeping(table, holdsFirstFamily(table))
+}
+
+// tableShapeKeeping is tableShape keeping the hidden key with keepKey, as a
+// migration does on both sides when either needs it.
+func tableShapeKeeping(table *metadatapb.TableMetadata, keepKey bool) ([]*metadatapb.ColumnMetadata, *metadatapb.IndexMetadata, []*metadatapb.CheckConstraintMetadata) {
 	var primary *metadatapb.IndexMetadata
 	for _, index := range table.Indexes {
 		if index.Primary {
@@ -674,7 +680,7 @@ func tableShape(table *metadatapb.TableMetadata) ([]*metadatapb.ColumnMetadata, 
 	implicit := ""
 	if primary != nil && len(primary.Expressions) == 1 {
 		for _, column := range table.Columns {
-			if column.Name == primary.Expressions[0] && isImplicitRowID(column) && !holdsFirstFamily(table, column.Name) {
+			if column.Name == primary.Expressions[0] && isImplicitRowID(column) && !keepKey {
 				implicit = column.Name
 				primary = nil
 				break
@@ -704,12 +710,12 @@ func tableShape(table *metadatapb.TableMetadata) ([]*metadatapb.ColumnMetadata, 
 // holdsFirstFamily reports whether the hidden key is the only column of the
 // table's first family besides shard columns. Left out, it would leave the
 // family empty, and a definition without the family puts the key elsewhere.
-func holdsFirstFamily(table *metadatapb.TableMetadata, key string) bool {
+func holdsFirstFamily(table *metadatapb.TableMetadata) bool {
 	if len(table.ColumnFamilies) == 0 {
 		return false
 	}
 	for _, name := range table.ColumnFamilies[0].Columns {
-		if column := findColumn(table, name); name != key && (column == nil || !isShardColumn(column)) {
+		if column := findColumn(table, name); column == nil || !isImplicitRowID(column) && !isShardColumn(column) {
 			return false
 		}
 	}

@@ -184,7 +184,7 @@ func deferIdentityDefaults(payload string, stmts statements.Statements, identiti
 		}
 		expr := tree.AsString(column.DefaultExpr.Expr)
 		if !slices.ContainsFunc(identities, func(i identitySequence) bool {
-			return !sequences[i.schema+"."+i.name] && strings.Contains(expr, "'"+i.schema+"."+i.name+"'")
+			return !sequences[i.schema+"."+i.name] && strings.Contains(expr, "'"+tree.NameString(i.schema)+"."+tree.NameString(i.name)+"'")
 		}) {
 			continue
 		}
