@@ -488,6 +488,13 @@ func queryReferencesTempRelation(c *Catalog, q *Query) bool {
 				return true
 			}
 		}
+		for _, row := range rte.ValuesLists {
+			for _, e := range row {
+				if exprHasTemp(e) {
+					return true
+				}
+			}
+		}
 		if rte.TableFunc != nil {
 			if exprHasTemp(rte.TableFunc.DocExpr) || exprHasTemp(rte.TableFunc.RowExpr) {
 				return true
@@ -751,6 +758,12 @@ func (w *viewDepWalker) query(q *Query) {
 		case RTEFunction:
 			for _, fe := range rte.FuncExprs {
 				w.expr(fe)
+			}
+		case RTEValues:
+			for _, row := range rte.ValuesLists {
+				for _, e := range row {
+					w.expr(e)
+				}
 			}
 		case RTETableFunc:
 			if rte.TableFunc != nil {

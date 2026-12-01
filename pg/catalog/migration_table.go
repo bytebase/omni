@@ -370,6 +370,35 @@ func identitySequenceOptions(c *Catalog, rel *Relation, col *Column) string {
 	return " (" + strings.Join(opts, " ") + ")"
 }
 
+// identitySequenceAlterations returns the SET clauses that give one identity
+// column's sequence the other's options, or "" when they agree.
+func identitySequenceAlterations(x, y *Sequence) string {
+	var sets []string
+	if x.Increment != y.Increment {
+		sets = append(sets, fmt.Sprintf("SET INCREMENT BY %d", y.Increment))
+	}
+	if x.MinValue != y.MinValue {
+		sets = append(sets, fmt.Sprintf("SET MINVALUE %d", y.MinValue))
+	}
+	if x.MaxValue != y.MaxValue {
+		sets = append(sets, fmt.Sprintf("SET MAXVALUE %d", y.MaxValue))
+	}
+	if x.Start != y.Start {
+		sets = append(sets, fmt.Sprintf("SET START WITH %d", y.Start))
+	}
+	if x.CacheValue != y.CacheValue {
+		sets = append(sets, fmt.Sprintf("SET CACHE %d", y.CacheValue))
+	}
+	if x.Cycle != y.Cycle {
+		if y.Cycle {
+			sets = append(sets, "SET CYCLE")
+		} else {
+			sets = append(sets, "SET NO CYCLE")
+		}
+	}
+	return strings.Join(sets, " ")
+}
+
 // detectSerialType checks if a column should be output as serial/bigserial/smallserial.
 // A serial column has a nextval default on the sequence it owns, named as
 // serial would name it (sequenceManagedByColumn).

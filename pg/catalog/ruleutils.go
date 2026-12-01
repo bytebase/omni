@@ -174,6 +174,16 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 		d.buf.WriteByte(' ')
 	}
 
+	if rte := simpleValuesRTE(query); rte != nil {
+		d.getValuesDef(rte.ValuesLists)
+		d.getSelectTail(query)
+		if d.prettyIndent {
+			d.indentLevel -= prettyIndentStd
+		}
+		d.query = savedQuery
+		return
+	}
+
 	d.buf.WriteString("SELECT")
 
 	if query.Distinct {
@@ -251,6 +261,20 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 		d.buf.WriteByte(')')
 	}
 
+	d.getSelectTail(query)
+
+	if d.prettyIndent {
+		d.indentLevel -= prettyIndentStd
+	}
+
+	d.query = savedQuery
+}
+
+// getSelectTail deparses a query's ORDER BY, OFFSET, LIMIT and locking
+// clauses.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_select_query_def
+func (d *deparseCtx) getSelectTail(query *Query) {
 	// ORDER BY.
 	//
 	// pg: src/backend/utils/adt/ruleutils.c — get_rule_orderby
@@ -293,12 +317,47 @@ func (d *deparseCtx) getBasicSelectQuery(query *Query) {
 	for _, lc := range query.LockingClauses {
 		d.getLockingClause(lc)
 	}
+}
 
-	if d.prettyIndent {
-		d.indentLevel -= prettyIndentStd
+// simpleValuesRTE returns the VALUES list a query reads as its only FROM item
+// under the column names it was given, which then prints as the VALUES alone.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_simple_values_rte
+func simpleValuesRTE(query *Query) *RangeTableEntry {
+	if len(query.RangeTable) != 1 || query.RangeTable[0].Kind != RTEValues || query.JoinTree == nil || len(query.JoinTree.FromList) != 1 {
+		return nil
 	}
+	rte := query.RangeTable[0]
+	var names []string
+	for _, te := range query.TargetList {
+		if !te.ResJunk {
+			names = append(names, te.ResName)
+		}
+	}
+	if !slices.Equal(names, rte.ColNames) {
+		return nil
+	}
+	return rte
+}
 
-	d.query = savedQuery
+// getValuesDef deparses the rows of a VALUES list.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_values_def
+func (d *deparseCtx) getValuesDef(rows [][]AnalyzedExpr) {
+	d.buf.WriteString("VALUES ")
+	for i, row := range rows {
+		if i > 0 {
+			d.buf.WriteString(", ")
+		}
+		d.buf.WriteByte('(')
+		for j, expr := range row {
+			if j > 0 {
+				d.buf.WriteByte(',')
+			}
+			d.getRuleExpr(expr, false)
+		}
+		d.buf.WriteByte(')')
+	}
 }
 
 // getSetOpQuery deparses a UNION/INTERSECT/EXCEPT query.
@@ -744,6 +803,13 @@ func (d *deparseCtx) getFromClauseItem(jn JoinNode, query *Query) {
 					d.writeColumnAliasList(rte.ColNames)
 				}
 			}
+		case RTEValues:
+			// Only a VALUES query whose columns were renamed reads its list
+			// as a FROM item.
+			d.buf.WriteByte('(')
+			d.getValuesDef(rte.ValuesLists)
+			d.buf.WriteString(") ")
+			d.buf.WriteString(quoteIdentifier(d.rteRefName(query, rte)))
 		case RTECTE:
 			d.buf.WriteString(quoteIdentifier(rte.CTEName))
 			if rte.Alias != "" && (rte.Alias != rte.CTEName || rte.aliasColumns > 0) {

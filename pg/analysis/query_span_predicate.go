@@ -108,6 +108,11 @@ func (e *querySpanExtractor) collectPredicateColumnsInStack(queryStack []*catalo
 				e.collectConditionColumns(queryStack, col.DefaultExpr, visited)
 			}
 		}
+		for _, row := range rte.ValuesLists {
+			for _, expr := range row {
+				e.collectConditionColumns(queryStack, expr, visited)
+			}
+		}
 		for _, expr := range rte.FuncExprs {
 			// A function in FROM returns the rows its arguments and the
 			// conditions in its body ask for.

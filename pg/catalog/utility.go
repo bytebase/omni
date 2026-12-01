@@ -672,6 +672,11 @@ func collectQueryParamTypes(q *Query, paramTypes []uint32, fixedParams ...bool) 
 		for _, fe := range rte.FuncExprs {
 			scanExpr(fe)
 		}
+		for _, row := range rte.ValuesLists {
+			for _, e := range row {
+				scanExpr(e)
+			}
+		}
 		if rte.Tablesample != nil {
 			for _, a := range rte.Tablesample.Args {
 				scanExpr(a)

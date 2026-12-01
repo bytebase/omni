@@ -304,6 +304,11 @@ func (c *Catalog) analyzeSimpleSelect(stmt *nodes.SelectStmt, opts AnalyzeOption
 			q.JoinTree.FromList = append(q.JoinTree.FromList, jn)
 		}
 	}
+	if stmt.ValuesLists != nil {
+		if err := ac.transformValuesClause(stmt.ValuesLists); err != nil {
+			return nil, err
+		}
+	}
 
 	// 2. Process SELECT target list.
 	if stmt.TargetList != nil {
@@ -1255,6 +1260,107 @@ func (ac *analyzeCtx) transformRangeSubselect(rs *nodes.RangeSubselect) (JoinNod
 	ac.query.RangeTable = append(ac.query.RangeTable, rte)
 
 	return &RangeTableRef{RTIndex: rtIdx}, nil
+}
+
+// transformValuesClause analyzes a VALUES list as the query's only FROM item,
+// whose columns column1, column2, ... take each column's common type, and
+// makes the target list read them.
+//
+// pg: src/backend/parser/analyze.c — transformValuesClause
+func (ac *analyzeCtx) transformValuesClause(lists *nodes.List) error {
+	var rows [][]AnalyzedExpr
+	for _, item := range lists.Items {
+		list, ok := item.(*nodes.List)
+		if !ok {
+			return fmt.Errorf("VALUES row is not a list")
+		}
+		row := make([]AnalyzedExpr, 0, len(list.Items))
+		for _, e := range list.Items {
+			expr, err := ac.transformExpr(e)
+			if err != nil {
+				return err
+			}
+			row = append(row, expr)
+		}
+		if len(rows) > 0 && len(row) != len(rows[0]) {
+			return &Error{Code: CodeSyntaxError, Message: "VALUES lists must all be the same length"}
+		}
+		rows = append(rows, row)
+	}
+	if len(rows) == 0 {
+		return fmt.Errorf("VALUES has no rows")
+	}
+
+	n := len(rows[0])
+	rte := &RangeTableEntry{
+		Kind:          RTEValues,
+		ERef:          "*VALUES*",
+		ColNames:      make([]string, n),
+		ColTypes:      make([]uint32, n),
+		ColTypMods:    make([]int32, n),
+		ColCollations: make([]uint32, n),
+		ValuesLists:   rows,
+	}
+	column := make([]AnalyzedExpr, len(rows))
+	for i := range n {
+		for r := range rows {
+			column[r] = rows[r][i]
+		}
+		common, err := ac.catalog.selectCommonType(column, "VALUES")
+		if err != nil {
+			return err
+		}
+		// As for a set operation, an unknown literal takes the common type
+		// and other inputs are left as written, which is how they print.
+		typmod := column[0].exprTypMod()
+		for r, expr := range column {
+			src := expr.exprType()
+			if src != common || expr.exprTypMod() != typmod {
+				typmod = -1
+			}
+			coerced, err := ac.catalog.coerceToTargetType(expr, src, common, 'i')
+			if err != nil {
+				return err
+			}
+			if src == UNKNOWNOID {
+				rows[r][i] = coerced
+			}
+		}
+		var coll uint32
+		if ac.catalog.typeCollation(common) != 0 {
+			win, conflict := rows[0][i], false
+			coll = win.exprCollation()
+			for r := 1; r < len(rows) && !conflict; r++ {
+				coll, conflict, err = ac.catalog.setOpCollation(win, rows[r][i], true)
+				if err != nil {
+					return err
+				}
+				if coll != win.exprCollation() {
+					win = rows[r][i]
+				}
+			}
+			if coll == 0 && !conflict {
+				coll = ac.catalog.typeCollation(common)
+			}
+		}
+		rte.ColNames[i] = fmt.Sprintf("column%d", i+1)
+		rte.ColTypes[i] = common
+		rte.ColTypMods[i] = typmod
+		rte.ColCollations[i] = coll
+	}
+
+	q := ac.query
+	rtIdx := len(q.RangeTable)
+	q.RangeTable = append(q.RangeTable, rte)
+	q.JoinTree = &JoinTree{FromList: []JoinNode{&RangeTableRef{RTIndex: rtIdx}}}
+	for i := range n {
+		q.TargetList = append(q.TargetList, &TargetEntry{
+			Expr:    makeRTEColumnVar(rtIdx, rte, i),
+			ResNo:   int16(i + 1),
+			ResName: rte.ColNames[i],
+		})
+	}
+	return nil
 }
 
 // applyColumnAliases renames the first columns of a FROM item to the names
@@ -3966,6 +4072,11 @@ func (ac *analyzeCtx) analyzeSubSelectWithOptions(stmt *nodes.SelectStmt, disall
 				q.JoinTree = &JoinTree{}
 			}
 			q.JoinTree.FromList = append(q.JoinTree.FromList, jn)
+		}
+	}
+	if stmt.ValuesLists != nil {
+		if err := subAc.transformValuesClause(stmt.ValuesLists); err != nil {
+			return nil, err
 		}
 	}
 

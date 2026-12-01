@@ -982,6 +982,16 @@ func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.
 			e.walkExprWithVisited(effectiveStack, rte.JoinAliasVars[colIdx], result, visited)
 		}
 
+	case catalog.RTEValues:
+		// A column reads its expression in every row.
+		for _, row := range rte.ValuesLists {
+			for i, expr := range row {
+				if v.AttNum == 0 || i == colIdx {
+					e.walkExprWithVisited(effectiveStack, expr, result, visited)
+				}
+			}
+		}
+
 	case catalog.RTETableFunc:
 		if rte.TableFunc != nil {
 			e.walkExprWithVisited(effectiveStack, rte.TableFunc.DocExpr, result, visited)

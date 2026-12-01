@@ -430,6 +430,21 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 		}
 	}
 
+	// --- SET GENERATED of a kept identity ---
+	if oldCol.Identity != 0 && newCol.Identity != 0 && oldCol.Identity != newCol.Identity {
+		when := "ALWAYS"
+		if newCol.Identity == 'd' {
+			when = "BY DEFAULT"
+		}
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterColumn,
+			SchemaName:    schemaName,
+			ObjectName:    relName,
+			SQL:           fmt.Sprintf("%s SET GENERATED %s", colRef, when),
+			Transactional: true,
+		})
+	}
+
 	oldStor := columnExplicitStorage(from, oldCol)
 	newStor := columnExplicitStorage(to, newCol)
 	if oldStor != newStor || (alterTypeEmitted && newStor != "") {

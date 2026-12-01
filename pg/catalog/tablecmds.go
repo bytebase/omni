@@ -2033,12 +2033,23 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		return nil // column not found in partition (shouldn't happen for valid partition)
 	}
 
-	partIdxName := fmt.Sprintf("%s_%s_idx", partition.Name, idx.Name)
-	if idx.IsPrimary {
+	// The clone is named as an index nobody named, from its column names.
+	// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt
+	// pg: src/backend/commands/indexcmds.c — ChooseIndexName
+	con := c.constraints[idx.ConstraintOID]
+	var partIdxName string
+	switch {
+	case idx.IsPrimary:
 		partIdxName = makePGObjectName(partition.Name, "", "pkey")
+	case con != nil && con.Type == ConstraintExclude:
+		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "excl")
+	case con != nil:
+		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "key")
+	default:
+		partIdxName = makePGObjectName(partition.Name, strings.Join(idx.ColumnNames, "_"), "idx")
 	}
 	// Ensure uniqueness against schema relation/index/sequence names and
-	// partition constraint names (for PK indexes that name the PK constraint).
+	// partition constraint names (for constraint indexes that name theirs).
 	nameInUse := func(name string) bool {
 		if _, exists := schema.Indexes[name]; exists {
 			return true
@@ -2049,9 +2060,9 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 		if _, exists := schema.Sequences[name]; exists {
 			return true
 		}
-		if idx.IsPrimary {
-			for _, con := range c.consByRel[partition.OID] {
-				if con.Name == name {
+		if con != nil {
+			for _, other := range c.consByRel[partition.OID] {
+				if other.Name == name {
 					return true
 				}
 			}
@@ -2121,14 +2132,10 @@ func (c *Catalog) cloneIndexToPartition(schema *Schema, parent, partition *Relat
 				partConAttnums = partAttnums
 			}
 
-			partConName := fmt.Sprintf("%s_%s", partition.Name, parentCon.Name)
-			if parentCon.Type == ConstraintPK {
-				partConName = partIdxName
-			}
-
+			// The constraint takes its index's name.
 			partCon := &Constraint{
 				OID:            conOID,
-				Name:           partConName,
+				Name:           partIdxName,
 				Type:           parentCon.Type,
 				RelOID:         partition.OID,
 				Namespace:      schema.OID,
