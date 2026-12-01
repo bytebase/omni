@@ -39,6 +39,12 @@ func TestSameParsedExpression(t *testing.T) {
 		{"(NOT [b] like 'x')", "b LIKE 'x'", false},
 		{"(suser_sname())", "CURRENT_USER", false},
 		{"([a]>(0))", "a >", false},
+		{"([a]>(0))", "[A] > 0", false},
+		{"([a]>(0))", "A > 0", false},
+		{"([dbo].[f]([a])>(0))", "dbo.F(a) > 0", false},
+		{"(CONVERT([dbo].[t],[a])>(0))", "CAST(a AS dbo.T) > 0", false},
+		{"(len([b])>(0))", "LEN(b) > 0", true},
+		{"(CONVERT([bigint],[a])>(0))", "CAST(a AS BIGINT) > 0", true},
 	} {
 		require.Equal(t, c.same, expressionsEqual(c.stored, c.written), "%s vs %s", c.stored, c.written)
 	}

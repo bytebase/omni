@@ -11,8 +11,9 @@ import (
 // sameParsedExpression reports whether two expressions parse to the same
 // tree once SQL Server's stored rewriting is undone, so a written
 // CHECK (a BETWEEN 1 AND 10) matches the stored ([a]>=(1) AND [a]<=(10)).
-// Parentheses, identifier quoting and case are ignored; string literals are
-// compared exactly. Text either side cannot parse is never the same.
+// Parentheses, identifier quoting and the case of keywords, built-in
+// functions and built-in types are ignored; names and string literals are
+// compared as written. Text either side cannot parse is never the same.
 func sameParsedExpression(a, b string) bool {
 	x, y := parseExpression("SELECT 1 WHERE "+a), parseExpression("SELECT 1 WHERE "+b)
 	if x == nil || y == nil {
@@ -73,8 +74,9 @@ func parseExpression(sql string) ast.Node {
 // canonicalExpr rewrites a freshly parsed tree, in place, into the form SQL
 // Server stores: BETWEEN and IN become comparisons (IN's in reverse order, as
 // the server writes them), NOT LIKE becomes NOT over LIKE, CAST becomes
-// CONVERT, IIF becomes CASE and a niladic keyword becomes its function. It drops parentheses and unary plus, zeroes
-// positions, and folds the case of every name.
+// CONVERT, IIF becomes CASE and a niladic keyword becomes its function. It
+// drops parentheses and unary plus, zeroes positions, and folds case where
+// SQL Server ignores it.
 func canonicalExpr(n ast.Node) ast.Node {
 	switch v := n.(type) {
 	case *ast.ParenExpr:
@@ -115,10 +117,17 @@ func canonicalExpr(n ast.Node) ast.Node {
 	case *ast.CastExpr:
 		return canonicalExpr(&ast.ConvertExpr{DataType: v.DataType, Expr: v.Expr})
 	case *ast.FuncCallExpr:
-		if name := v.Name; name != nil && name.Schema == "" && v.Args == nil {
-			if stored, ok := niladicFunctions[strings.ToLower(name.Object)]; ok {
+		// A built-in function is never schema-qualified, and a user-defined
+		// scalar function always is; only a built-in's name ignores case.
+		if name := v.Name; name != nil && name.Schema == "" && name.Database == "" && name.Server == "" {
+			name.Object = strings.ToLower(name.Object)
+			if stored, ok := niladicFunctions[name.Object]; ok && v.Args == nil {
 				name.Object = stored
 			}
+		}
+	case *ast.DataType:
+		if name := strings.ToLower(v.Name); v.Schema == "" && isBuiltinSQLServerType(strings.ReplaceAll(name, " ", "")) {
+			v.Name = name
 		}
 	case *ast.IifExpr:
 		return canonicalExpr(&ast.CaseExpr{
@@ -129,7 +138,7 @@ func canonicalExpr(n ast.Node) ast.Node {
 	if n == nil || reflect.ValueOf(n).IsNil() {
 		return n
 	}
-	canonicalFields(reflect.ValueOf(n).Elem(), isStringLiteral(n))
+	canonicalFields(reflect.ValueOf(n).Elem(), keepsCase(n))
 	return n
 }
 
@@ -150,9 +159,16 @@ func negate(e ast.ExprNode, not bool) ast.ExprNode {
 	return &ast.UnaryExpr{Op: ast.UnaryNot, Operand: e}
 }
 
-func isStringLiteral(n ast.Node) bool {
-	l, ok := n.(*ast.Literal)
-	return ok && l.Type == ast.LitString
+// keepsCase reports whether n's strings are compared as written: a string
+// literal's, and names, which a case-sensitive database tells apart.
+func keepsCase(n ast.Node) bool {
+	switch v := n.(type) {
+	case *ast.Literal:
+		return v.Type == ast.LitString
+	case *ast.ColumnRef, *ast.TableRef, *ast.DataType:
+		return true
+	}
+	return false
 }
 
 var (
