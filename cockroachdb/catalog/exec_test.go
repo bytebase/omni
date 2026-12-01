@@ -626,9 +626,14 @@ ALTER TABLE t RENAME COLUMN a TO aa`)
     FAMILY "g" ("aa", "d"),
     FAMILY "h" ("e")
 )`)
+	// A family goes with its last column.
+	c, err = execLast(t, "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a)); ALTER TABLE t DROP COLUMN a; ALTER TABLE t ADD COLUMN b INT8 CREATE FAMILY g")
+	require.NoError(t, err)
+	require.Equal(t, []string{"b"}, c.Metadata().Schemas[0].Tables[0].ColumnFamilies[1].Columns)
 	for script, message := range map[string]string{
-		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a)); ALTER TABLE t ADD COLUMN b INT8 FAMILY nope":     `unknown family "nope"`,
-		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a)); ALTER TABLE t ADD COLUMN c INT8 CREATE FAMILY g": `family "g" already exists`,
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a)); ALTER TABLE t ADD COLUMN b INT8 FAMILY nope":                           `unknown family "nope"`,
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a)); ALTER TABLE t ADD COLUMN c INT8 CREATE FAMILY g":                       `family "g" already exists`,
+		"CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, FAMILY f (id), FAMILY g (a)); ALTER TABLE t DROP COLUMN a; ALTER TABLE t ADD COLUMN b INT8 FAMILY g": `unknown family "g"`,
 	} {
 		_, err := execLast(t, script)
 		require.Equal(t, "XXUUU", code(err), script)

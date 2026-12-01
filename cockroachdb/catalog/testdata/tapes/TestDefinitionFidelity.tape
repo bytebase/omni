@@ -7800,7 +7800,10 @@
 | );
 < ok 0 -
 > exec
-| CREATE TABLE fid_ident.a_uses (id INT8 PRIMARY KEY DEFAULT nextval('fid_ident.tickets_id_seq'));
+| ALTER SEQUENCE fid_ident.tickets_seat_seq RENAME TO fid_ident.seat_numbers;
+< ok 0 -
+> exec
+| CREATE TABLE fid_ident.a_uses (id INT8 PRIMARY KEY DEFAULT nextval('fid_ident.tickets_id_seq'), seat INT8 DEFAULT nextval('fid_ident.seat_numbers'));
 < ok 0 -
 > exec
 | CREATE TABLE fid_ident.keyless (a INT8, b STRING, FAMILY (a), FAMILY (b));
@@ -7950,6 +7953,37 @@
 | nextval('fid_ident.tickets_id_seq'::REGCLASS)
 : string
 | NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_ident
+: string
+| a_uses
+: string
+| seat
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: string
+| nextval('fid_ident.seat_numbers'::REGCLASS)
+: string
+| YES
 : null
 : string
 | pg_catalog
@@ -8310,7 +8344,7 @@
 : int64 0
 : int64 2
 : string
-| nextval('fid_ident.tickets_seat_seq'::REGCLASS)
+| nextval('fid_ident.seat_numbers'::REGCLASS)
 : string
 | NO
 : null
@@ -8807,6 +8841,29 @@
 : string
 | fid_ident
 : string
+| seat_numbers
+: string
+| INT4
+: string
+| 1
+: string
+| 1
+: string
+| 2147483647
+: string
+| 1
+: string
+| NO
+: string
+| tickets
+: string
+| seat
+: string
+| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
+< row
+: string
+| fid_ident
+: string
 | tickets_down_seq
 : string
 | INT2
@@ -8849,29 +8906,6 @@
 | id
 : string
 | CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
-< row
-: string
-| fid_ident
-: string
-| tickets_seat_seq
-: string
-| INT4
-: string
-| 1
-: string
-| 1
-: string
-| 2147483647
-: string
-| 1
-: string
-| NO
-: string
-| tickets
-: string
-| seat
-: string
-| CREATE SEQUENCE fid_ident.tickets_seat_seq AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -8996,8 +9030,12 @@
 | );
 < ok 0 -
 > exec
+| ALTER SEQUENCE "fid_ident"."tickets_seat_seq" RENAME TO "fid_ident"."seat_numbers";
+< ok 0 -
+> exec
 | CREATE TABLE "fid_ident"."a_uses" (
 |     "id" bigint DEFAULT nextval('fid_ident.tickets_id_seq'::REGCLASS) NOT NULL,
+|     "seat" bigint DEFAULT nextval('fid_ident.seat_numbers'::REGCLASS),
 |     CONSTRAINT "a_uses_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
@@ -9131,6 +9169,37 @@
 | nextval('fid_ident.tickets_id_seq'::REGCLASS)
 : string
 | NO
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+: string
+| NO
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| fid_ident
+: string
+| a_uses
+: string
+| seat
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: string
+| nextval('fid_ident.seat_numbers'::REGCLASS)
+: string
+| YES
 : null
 : string
 | pg_catalog
@@ -9491,7 +9560,7 @@
 : int64 0
 : int64 2
 : string
-| nextval('fid_ident.tickets_seat_seq'::REGCLASS)
+| nextval('fid_ident.seat_numbers'::REGCLASS)
 : string
 | NO
 : null
@@ -9988,6 +10057,29 @@
 : string
 | fid_ident
 : string
+| seat_numbers
+: string
+| INT4
+: string
+| 1
+: string
+| 1
+: string
+| 2147483647
+: string
+| 1
+: string
+| NO
+: string
+| tickets
+: string
+| seat
+: string
+| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
+< row
+: string
+| fid_ident
+: string
 | tickets_down_seq
 : string
 | INT2
@@ -10030,29 +10122,6 @@
 | id
 : string
 | CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
-< row
-: string
-| fid_ident
-: string
-| tickets_seat_seq
-: string
-| INT4
-: string
-| 1
-: string
-| 1
-: string
-| 2147483647
-: string
-| 1
-: string
-| NO
-: string
-| tickets
-: string
-| seat
-: string
-| CREATE SEQUENCE fid_ident.tickets_seat_seq AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d

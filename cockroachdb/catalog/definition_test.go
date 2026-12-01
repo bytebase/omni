@@ -264,18 +264,28 @@ func TestRoutineAndRelationIDsStayApart(t *testing.T) {
 }
 
 // TestDefinitionOrdersIdentityOwners creates an identity column's table before
-// a default that calls its sequence, since the table creates the sequence.
+// a default that calls its sequence, in a definition and in a migration, since
+// the table creates the sequence, and renames a sequence renamed since.
 func TestDefinitionOrdersIdentityOwners(t *testing.T) {
 	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "public",
 		Tables: []*metadata.TableMetadata{
-			{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", Default: "nextval('public.z_id_seq'::REGCLASS)"}}},
-			{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}}},
+			{Name: "a", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", Default: "nextval('public.z_id_seq'::REGCLASS)"}, {Name: "n", Type: "bigint", Default: "nextval('public.numbers'::REGCLASS)"}}},
+			{Name: "z", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT}, {Name: "n", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_ALWAYS}}},
 		},
-		Sequences: []*metadata.SequenceMetadata{{Name: "z_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "z", OwnerColumn: "id"}},
+		Sequences: []*metadata.SequenceMetadata{
+			{Name: "numbers", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "z", OwnerColumn: "n"},
+			{Name: "z_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: "z", OwnerColumn: "id"},
+		},
 	}}}
 	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
 	require.NoError(t, err)
 	require.NotContains(t, def, "CREATE SEQUENCE")
 	require.Less(t, strings.Index(def, `CREATE TABLE "public"."z"`), strings.Index(def, `CREATE TABLE "public"."a"`), def)
+	require.Contains(t, def, `ALTER SEQUENCE "public"."z_n_seq" RENAME TO "public"."numbers";`)
+	require.NotContains(t, def, `"z_id_seq" RENAME`)
+
+	migration, err := catalog.MetadataMigration(&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public"}}}, meta, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(migration, `CREATE TABLE "public"."z"`), strings.Index(migration, `CREATE TABLE "public"."a"`), migration)
 }

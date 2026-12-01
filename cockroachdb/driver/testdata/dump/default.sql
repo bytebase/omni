@@ -38,6 +38,14 @@ CREATE TABLE app.ticket (
 	FAMILY cold (body)
 );
 
+ALTER SEQUENCE app.ticket_seat_seq RENAME TO app.seat_numbers;
+
+CREATE TABLE app.ticket_use (
+	id INT8 NOT NULL,
+	seat INT8 NULL DEFAULT nextval('app.seat_numbers'::REGCLASS),
+	CONSTRAINT ticket_use_pkey PRIMARY KEY (id ASC)
+);
+
 ALTER TABLE app.child ADD CONSTRAINT child_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES app.parent(id) ON DELETE CASCADE ON UPDATE RESTRICT;
 
 -- Validate foreign key constraints. These can fail if there was unvalidated data during the SHOW CREATE ALL TABLES

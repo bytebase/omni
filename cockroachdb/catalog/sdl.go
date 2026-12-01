@@ -246,6 +246,20 @@ func (l *sdlLoader) load(stmt tree.Statement) error {
 			return err
 		}
 		s.Sequences = append(s.Sequences, sequence)
+	case *tree.RenameTable:
+		if !n.IsSequence {
+			return fmt.Errorf("%s is not a schema definition statement", stmt.StatementTag())
+		}
+		from, to := n.Name.ToTableName(), n.NewName.ToTableName()
+		s := l.schema(schemaOf(&from))
+		sequence := findSequence(s, string(from.ObjectName))
+		if sequence == nil {
+			return fmt.Errorf("sequence %s is not created", from.String())
+		}
+		if schemaOf(&to) != s.Name || findSequence(s, string(to.ObjectName)) != nil || schemaTable(s, string(to.ObjectName)) != nil {
+			return fmt.Errorf("sequence %s cannot be renamed to %s", from.String(), to.String())
+		}
+		sequence.Name = string(to.ObjectName)
 	case *tree.AlterSequence:
 		s := l.schema(n.Name.Schema())
 		sequence := findSequence(s, n.Name.Object())

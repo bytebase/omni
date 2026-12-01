@@ -199,17 +199,20 @@ type renderer struct {
 	// identities maps an identity column, by identityKey, to the sequence it
 	// owns, whose options its GENERATED AS IDENTITY states.
 	identities map[string]*metadatapb.SequenceMetadata
+	// sequences holds every sequence, as schema\x00name.
+	sequences map[string]bool
 }
 
 // newRenderer builds the renderer of schemas. Where two schemas hold the same
 // identity column, as a migration's target and source do, the first wins.
 func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer {
-	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata)}
+	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata), sequences: make(map[string]bool)}
 	for _, schema := range schemas {
 		for _, t := range collectTypes([]*metadatapb.SchemaMetadata{schema}, false) {
 			r.userTypes[schema.Name+"."+t.name()] = quoteIdent(schema.Name) + "." + quoteIdent(t.name())
 		}
 		for _, sequence := range schema.Sequences {
+			r.sequences[schema.Name+"\x00"+sequence.Name] = true
 			key := identityKey(schema.Name, sequence.OwnerTable, sequence.OwnerColumn)
 			if _, ok := r.identities[key]; !ok && isIdentitySequence(schema, sequence) {
 				r.identities[key] = sequence
@@ -288,6 +291,18 @@ func createdIdentitySequence(column *metadatapb.ColumnMetadata, sequence *metada
 		created.MaxValue = strconv.FormatInt(to, 10)
 	}
 	return created
+}
+
+// createdSequenceName is the name CREATE TABLE gives the sequence of an
+// identity column: <table>_<column>_seq, numbered past a name another sequence
+// holds.
+func (r renderer) createdSequenceName(schema, table, column, own string) string {
+	base := table + "_" + column + "_seq"
+	name := base
+	for n := 1; name != own && r.sequences[schema+"\x00"+name]; n++ {
+		name = base + strconv.Itoa(n)
+	}
+	return name
 }
 
 // identityType is the type of the sequence CREATE TABLE makes for an identity
@@ -560,6 +575,17 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 	r.writeCreateTable(buf, schema, table, columns, primary, checks)
 	writeStorageParams(buf, table)
 	buf.WriteString(";\n\n")
+	// An identity's sequence renamed since its table was created is renamed
+	// again from the name CREATE TABLE gives it.
+	for _, column := range columns {
+		sequence := r.identities[identityKey(schema, table.Name, column.Name)]
+		if sequence == nil {
+			continue
+		}
+		if created := r.createdSequenceName(schema, table.Name, column.Name, sequence.Name); created != sequence.Name {
+			fmt.Fprintf(buf, "ALTER SEQUENCE %s.%s RENAME TO %s.%s;\n\n", quoteIdent(schema), quoteIdent(created), quoteIdent(schema), quoteIdent(sequence.Name))
+		}
+	}
 	if table.Owner != "" {
 		fmt.Fprintf(buf, "ALTER TABLE %s.%s OWNER TO %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), quoteIdent(table.Owner))
 	}

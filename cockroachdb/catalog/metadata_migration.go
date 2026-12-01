@@ -1680,7 +1680,9 @@ func (d *differ) createObjects() {
 	var schemas []*metadatapb.SchemaMetadata
 	for _, schema := range d.to.schemas {
 		old := d.from.byName[schema.Name]
-		subset := &metadatapb.SchemaMetadata{Name: schema.Name}
+		// The sequences let what calls a new table's identity sequence follow
+		// the table.
+		subset := &metadatapb.SchemaMetadata{Name: schema.Name, Sequences: schema.Sequences}
 		for _, table := range schema.Tables {
 			if d.from.table(schema.Name, table.Name) == nil {
 				subset.Tables = append(subset.Tables, table)

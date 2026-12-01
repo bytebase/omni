@@ -3821,6 +3821,14 @@ func (c *Catalog) dropColumn(schema string, table *metadatapb.TableMetadata, nam
 		}
 	}
 	table.Columns = slices.DeleteFunc(table.Columns, func(x *metadatapb.ColumnMetadata) bool { return x.Name == name })
+	// A family other than the first goes with its last column.
+	for i, family := range table.ColumnFamilies {
+		family.Columns = slices.DeleteFunc(family.Columns, func(column string) bool { return column == name })
+		if i > 0 && len(family.Columns) == 0 {
+			table.ColumnFamilies[i] = nil
+		}
+	}
+	table.ColumnFamilies = slices.DeleteFunc(table.ColumnFamilies, func(family *metadatapb.ColumnFamilyMetadata) bool { return family == nil })
 	for i, column := range table.Columns {
 		column.Position = int32(i + 1)
 	}
