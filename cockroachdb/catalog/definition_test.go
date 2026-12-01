@@ -499,6 +499,15 @@ func TestMetadataMigrationOrdersKeptIdentityRenames(t *testing.T) {
 	require.Equal(t, `ALTER SEQUENCE "public"."t_b_seq" RENAME TO "public"."custom";
 ALTER SEQUENCE "public"."t_a_seq" RENAME TO "public"."t_b_seq"`, migration)
 
+	// A swap moves one aside to a name no relation holds.
+	from, to := snapshot("t_a_seq", "t_b_seq"), snapshot("t_b_seq", "t_a_seq")
+	for _, meta := range []*metadata.DatabaseSchemaMetadata{from, to} {
+		meta.Schemas[0].Views = []*metadata.ViewMetadata{{Name: "t_a_seq_renaming", Definition: "SELECT 1 AS n"}}
+	}
+	migration, err = catalog.MetadataMigration(from, to, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Contains(t, migration, `"t_a_seq" RENAME TO "public"."t_a_seq_renaming1"`)
+
 	// The first family outlives its last column.
 	source, target := snapshotOf("db"), snapshotOf("db")
 	source.Schemas[0].Tables[0].ColumnFamilies = []*metadata.ColumnFamilyMetadata{{Name: "f0", Columns: []string{"qty"}}, {Name: "f1", Columns: []string{"id"}}}

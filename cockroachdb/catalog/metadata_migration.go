@@ -1131,8 +1131,13 @@ func identitySequence(side *snapshot, schema, table string, column *metadatapb.C
 func (d *differ) renameKeptIdentities() {
 	for _, schema := range slices.Sorted(maps.Keys(d.keptRenames)) {
 		taken := func(name string) bool {
-			return findSequence(d.from.byName[schema], name) != nil || findSequence(d.to.byName[schema], name) != nil ||
-				d.from.table(schema, name) != nil || d.to.table(schema, name) != nil
+			for _, side := range []*snapshot{d.from, d.to} {
+				s := side.byName[schema]
+				if findSequence(s, name) != nil || side.table(schema, name) != nil || findView(s, name) != nil || findMaterializedView(s, name) != nil {
+					return true
+				}
+			}
+			return false
 		}
 		for _, rename := range orderRenames(d.keptRenames[schema], taken) {
 			d.add(phaseDropSequences, MigrationOp{Type: OpAlterSequence, SchemaName: schema, ObjectName: rename[1],
