@@ -77,7 +77,16 @@ CREATE TABLE dbo.t (id int NOT NULL, ph phone, fax dbo.Phone NULL, n Note);`)
 	execExpectOK(t, c, `CREATE TYPE dbo.[int] FROM varchar(20); CREATE TABLE dbo.w (v int, a dbo.[int])`)
 	require.Equal(t, "int", c.GetTable("dbo", "w").Columns[0].Type)
 	require.Equal(t, "[dbo].[int]", c.GetTable("dbo", "w").Columns[1].Type)
+	execExpectOK(t, c, `CREATE TYPE dbo.Keys AS TABLE (PRIMARY KEY (id), id int)`)
+	require.False(t, userDefinedTypeByName(schema, "Keys").Columns[0].Nullable)
+
 	execExpectOK(t, c, `CREATE SCHEMA s`)
+	// An unqualified type is the default schema's, then dbo's.
+	c.SetDefaultSchema("s")
+	execExpectOK(t, c, `CREATE TABLE s.t (v Note)`)
+	require.Equal(t, "[dbo].[Note]", c.GetTable("s", "t").Columns[0].Type)
+	c.SetDefaultSchema("dbo")
+	execExpectOK(t, c, `DROP TABLE s.t`)
 	execExpectOK(t, c, `CREATE TYPE s.Code FROM char(3)`)
 	execExpectCode(t, c, `DROP SCHEMA s`, ErrDropSchemaNotEmpty)
 }

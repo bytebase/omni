@@ -49,11 +49,27 @@ func userDefinedTypeRef(columnType, defaultSchema string) (string, string, bool)
 
 // resolveUserDefinedType returns the user-defined type dt names, or nil.
 func (c *Catalog) resolveUserDefinedType(dt *ast.DataType) *metadata.UserDefinedTypeMetadata {
-	// An unqualified name resolves to a system type before the schema's.
+	_, userType := c.resolveUserDefinedTypeSchema(dt)
+	return userType
+}
+
+// resolveUserDefinedTypeSchema also returns the type's schema. An unqualified
+// name is a system type first, then a type in the default schema, then in dbo.
+func (c *Catalog) resolveUserDefinedTypeSchema(dt *ast.DataType) (*metadata.SchemaMetadata, *metadata.UserDefinedTypeMetadata) {
 	if dt == nil || (dt.Schema == "" && isValidDataType(dt, false)) {
-		return nil
+		return nil, nil
 	}
-	return userDefinedTypeByName(c.GetSchema(normalizeOrDefault(dt.Schema, c.defaultSchema)), dt.Name)
+	schemaNames := []string{dt.Schema}
+	if dt.Schema == "" {
+		schemaNames = []string{c.defaultSchema, defaultSchema}
+	}
+	for _, schemaName := range schemaNames {
+		schema := c.GetSchema(schemaName)
+		if userType := userDefinedTypeByName(schema, dt.Name); userType != nil {
+			return schema, userType
+		}
+	}
+	return nil, nil
 }
 
 // validDataType is isValidDataType, also accepting a user-defined type the
@@ -84,8 +100,8 @@ func (c *Catalog) sequenceBoundsType(dataType string) string {
 // columnTypeText is a column's type as written, or, for a user-defined type
 // the catalog holds, its schema-qualified name as a sync reports it.
 func (c *Catalog) columnTypeText(dt *ast.DataType, source string) string {
-	if userType := c.resolveUserDefinedType(dt); userType != nil {
-		return quote(c.GetSchema(normalizeOrDefault(dt.Schema, c.defaultSchema)).Name) + "." + quote(userType.Name)
+	if schema, userType := c.resolveUserDefinedTypeSchema(dt); userType != nil {
+		return quote(schema.Name) + "." + quote(userType.Name)
 	}
 	return nodeText(dt, source)
 }
@@ -165,6 +181,14 @@ func (c *Catalog) tableTypeMetadata(n *ast.CreateTypeStmt, schemaName, source st
 		}
 	}
 	for _, index := range table.Indexes {
+		if index.Primary {
+			// A key written before its columns leaves them for this pass.
+			for _, name := range index.Expressions {
+				if column := columnByName(table, name); column != nil {
+					column.Nullable = false
+				}
+			}
+		}
 		if index.IsConstraint {
 			index.Name = ""
 		}
