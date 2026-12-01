@@ -405,7 +405,12 @@ func (c *Catalog) Clone() *Catalog {
 			copy(cp.Roles, p.Roles)
 		}
 		clone.policies[oid] = &cp
-		clone.policiesByRel[cp.RelOID] = append(clone.policiesByRel[cp.RelOID], &cp)
+	}
+	// A table's policies keep their order, which the metadata lists them in.
+	for relOID, policies := range c.policiesByRel {
+		for _, p := range policies {
+			clone.policiesByRel[relOID] = append(clone.policiesByRel[relOID], clone.policies[p.OID])
+		}
 	}
 
 	// --- Inheritance entries: copy slice (value types) ---

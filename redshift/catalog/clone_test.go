@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"testing"
 
 	nodes "github.com/bytebase/omni/redshift/ast"
@@ -513,5 +514,31 @@ func TestCloneExecIsolation(t *testing.T) {
 	if len(orig.ConstraintsOf(origChild.OID)) != origChildConCount {
 		t.Errorf("original child constraints changed: got %d, want %d",
 			len(orig.ConstraintsOf(origChild.OID)), origChildConCount)
+	}
+}
+
+func TestCloneKeepsPolicyOrder(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`CREATE TABLE t (id int);
+CREATE POLICY p5 ON t USING (id > 5);
+CREATE POLICY p1 ON t USING (id > 1);
+CREATE POLICY p4 ON t USING (id > 4);
+CREATE POLICY p2 ON t USING (id > 2);
+CREATE POLICY p3 ON t USING (id > 3);`, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range results {
+		if r.Error != nil {
+			t.Fatal(r.Error)
+		}
+	}
+	rel := c.GetRelation("public", "t")
+	var names []string
+	for _, p := range c.Clone().policiesByRel[rel.OID] {
+		names = append(names, p.Name)
+	}
+	if got := strings.Join(names, ","); got != "p5,p1,p4,p2,p3" {
+		t.Fatalf("cloned policies = %s, want p5,p1,p4,p2,p3", got)
 	}
 }
