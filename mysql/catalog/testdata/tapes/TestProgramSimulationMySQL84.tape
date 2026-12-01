@@ -14175,3 +14175,445 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS utf8mb4 SET NEW.c = 2
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "ENUM" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int NOT NULL,
+|   `c` int DEFAULT NULL,
+|   PRIMARY KEY (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| TRIGGER
+: bytes
+| tr2
+< row
+: bytes
+| TRIGGER
+: bytes
+| utf8mb4
+> query
+| SHOW CREATE TRIGGER `tr2`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "TIMESTAMP" precision 0 scale 0
+< row
+: bytes
+| tr2
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER `tr2` BEFORE INSERT ON `t` FOR EACH ROW SET NEW.c = 2
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 2026-01-01 00:00:00.00
+> query
+| SHOW CREATE TRIGGER `utf8mb4`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "TIMESTAMP" precision 0 scale 0
+< row
+: bytes
+| utf8mb4
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER `utf8mb4` BEFORE INSERT ON `t` FOR EACH ROW SET NEW.c = 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 2026-01-01 00:00:00.00
+> query
+| SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW PRECEDES utf8mb4 SET NEW.c = 2
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "ENUM" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int NOT NULL,
+|   `c` int DEFAULT NULL,
+|   PRIMARY KEY (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| TRIGGER
+: bytes
+| tr2
+< row
+: bytes
+| TRIGGER
+: bytes
+| utf8mb4
+> query
+| SHOW CREATE TRIGGER `tr2`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "TIMESTAMP" precision 0 scale 0
+< row
+: bytes
+| tr2
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER `tr2` BEFORE INSERT ON `t` FOR EACH ROW SET NEW.c = 2
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 2026-01-01 00:00:00.00
+> query
+| SHOW CREATE TRIGGER `utf8mb4`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "TIMESTAMP" precision 0 scale 0
+< row
+: bytes
+| utf8mb4
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER `utf8mb4` BEFORE INSERT ON `t` FOR EACH ROW SET NEW.c = 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 2026-01-01 00:00:00.00
+> query
+| SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS UTF8MB4 SET NEW.c = 2
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "ENUM" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int NOT NULL,
+|   `c` int DEFAULT NULL,
+|   PRIMARY KEY (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| TRIGGER
+: bytes
+| tr2
+< row
+: bytes
+| TRIGGER
+: bytes
+| utf8mb4
+> query
+| SHOW CREATE TRIGGER `tr2`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "TIMESTAMP" precision 0 scale 0
+< row
+: bytes
+| tr2
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER `tr2` BEFORE INSERT ON `t` FOR EACH ROW SET NEW.c = 2
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 2026-01-01 00:00:00.00
+> query
+| SHOW CREATE TRIGGER `utf8mb4`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "TIMESTAMP" precision 0 scale 0
+< row
+: bytes
+| utf8mb4
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER `utf8mb4` BEFORE INSERT ON `t` FOR EACH ROW SET NEW.c = 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 2026-01-01 00:00:00.00
+> query
+| SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2
+< error
+| 3011 HY000 Referenced trigger 'nope' for the given action time and event type does not exist.
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW PRECEDES nope SET NEW.c = 2
+< error
+| 3011 HY000 Referenced trigger 'nope' for the given action time and event type does not exist.
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr2 SET NEW.c = 2
+< error
+| 3011 HY000 Referenced trigger 'tr2' for the given action time and event type does not exist.
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 BEFORE UPDATE ON t FOR EACH ROW FOLLOWS utf8mb4 SET NEW.c = 2
+< error
+| 3011 HY000 Referenced trigger 'utf8mb4' for the given action time and event type does not exist.
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER tr2 AFTER INSERT ON t FOR EACH ROW PRECEDES utf8mb4 SET @c = 2
+< error
+| 3011 HY000 Referenced trigger 'utf8mb4' for the given action time and event type does not exist.
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2
+< error
+| 1359 HY000 Trigger already exists
+> exec
+| DROP DATABASE IF EXISTS omni_t_simulation; CREATE DATABASE omni_t_simulation; USE omni_t_simulation; CREATE TABLE t (b INT PRIMARY KEY, c INT);
+| CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW SET NEW.c = 1
+< ok 0 0
+> exec
+| CREATE TRIGGER IF NOT EXISTS utf8mb4 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2
+< ok 0 0
+> query
+| SHOW FULL TABLES
+< result
+< column "Tables_in_omni_t_simulation" "VARCHAR" "string"
+< column "Table_type" "ENUM" "string"
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+> query
+| SHOW CREATE TABLE `t`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `b` int NOT NULL,
+|   `c` int DEFAULT NULL,
+|   PRIMARY KEY (`b`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
+| SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME
+< result
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
+> query
+| SELECT 'TRIGGER', TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME
+< result
+< column "TRIGGER" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< row
+: bytes
+| TRIGGER
+: bytes
+| utf8mb4
+> query
+| SHOW CREATE TRIGGER `utf8mb4`
+< result
+< column "Trigger" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "SQL Original Statement" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< column "Created" "TIMESTAMP" precision 0 scale 0
+< row
+: bytes
+| utf8mb4
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| CREATE DEFINER=`root`@`%` TRIGGER `utf8mb4` BEFORE INSERT ON `t` FOR EACH ROW SET NEW.c = 1
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 2026-01-01 00:00:00.00
+> query
+| SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = DATABASE() ORDER BY EVENT_NAME
+< result
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"

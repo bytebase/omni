@@ -34,14 +34,16 @@ func TestWalkSimulation(t *testing.T) {
 		// parser plugin, 3548 an SRID). 2 the walk doesn't judge: the row
 		// size (1118) and what an engine supports (1178).
 		{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 97.6, 3081},
-		// The 36 refusals the walk misses, none of which a schema shows: 9
+		// The 41 refusals the walk misses: 9
 		// drop a function the sync can't rule out: unqualified, a loadable
 		// one of the name would go, and qualified, it is another database's
 		// (1305). 2 are 8.0-only: mysql:8.0.46 answers 1064 to DISABLE ON
 		// REPLICA, which 8.4 adds. 25 give a routine's parameter, return or
 		// variable type COLLATE utf8mb4, an unknown collation the parser
-		// refuses (1273), which reaches the review as a syntax finding.
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 88.8, 287},
+		// refuses (1273), which reaches the review as a syntax finding. 5
+		// name in FOLLOWS or PRECEDES a trigger not of the statement's
+		// table, timing and event (3011), which the walk doesn't track.
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 87.9, 298},
 		// compat.tsv's queries in a view on one_table@column. The 13
 		// refusals the walk misses: 4 are syntax findings (1273, 1064), and
 		// 9 call a function a loadable one of the name or another database
@@ -52,7 +54,7 @@ func TestWalkSimulation(t *testing.T) {
 		{"mysql84", filepath.Join("..", "catalog", "testdata", "mysql84", "simulate.tsv"), 97.4, 3082},
 		// The programs and queries rows on mysql:8.4.13, which refuses the
 		// same rows as 8.0.
-		{"mysql84_programs", filepath.Join("..", "catalog", "testdata", "mysql84", "programs", "simulate.tsv"), 89.4, 287},
+		{"mysql84_programs", filepath.Join("..", "catalog", "testdata", "mysql84", "programs", "simulate.tsv"), 88.4, 298},
 		{"mysql84_queries", filepath.Join("..", "catalog", "testdata", "mysql84", "queries", "simulate.tsv"), 94.4, 222},
 	} {
 		t.Run(suite.name, func(t *testing.T) {

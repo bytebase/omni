@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/enginetest/simulate"
@@ -67,7 +68,7 @@ func TestProgramSimulationMySQL84(t *testing.T) {
 		Pins:     testcontainer.Pins,
 		PinRole:  testcontainer.MySQL84,
 		Fixtures: filepath.Join("testdata", "fixtures"),
-		Rows:     append(rows, eventRows...),
+		Rows:     slices.Concat(rows, eventRows, triggerOrderRows),
 		Omni:     programSimulationOmniAt(MySQL84),
 		Engine:   programSimulationEngineOn(testcontainer.MySQL84),
 	})

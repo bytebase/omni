@@ -12,8 +12,9 @@ import (
 // parsed from, which SHOW CREATE TRIGGER echoes; it is empty where the caller
 // has no script, as DefineTrigger does for a synced trigger. A synced trigger,
 // and one a declarative schema states, is installed as the server holds it:
-// its table may have lost a column it reads since it was made, and the trigger
-// it follows may be installed after it, so neither is checked.
+// its table may have lost a column it reads since it was made, so that is not
+// checked. The trigger it follows is, outside synced metadata, since the SDL
+// loader creates it first.
 func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt, source string) error {
 	// A trigger lives with its table. Its database is the one its name is qualified with, or the
 	// current one, and an unqualified table is looked up in it: with `a` current,
@@ -64,7 +65,7 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt, source string) er
 	}
 	// FOLLOWS and PRECEDES name a trigger of the same table, time and event
 	// (4031, ER_REFERENCED_TRG_DOES_NOT_EXIST, mariadb:11.8.8).
-	if o := stmt.Order; o != nil && authored {
+	if o := stmt.Order; o != nil && source != "" {
 		ref := db.Triggers[toLower(o.TriggerName)]
 		if ref == nil || toLower(ref.Table) != toLower(tableName) ||
 			!strings.EqualFold(ref.Timing, stmt.Timing) || !strings.EqualFold(ref.Event, stmt.Event) {

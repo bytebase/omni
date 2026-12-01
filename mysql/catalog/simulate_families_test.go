@@ -419,6 +419,23 @@ var eventRows = families(map[string][]familyRow{
 	},
 })
 
+// triggerOrderRows are TestProgramSimulation's FOLLOWS and PRECEDES rows: the trigger
+// they name must be one of the same table, timing and event.
+var triggerOrderRows = families(map[string][]familyRow{
+	"objects@trigger": {
+		{"trigger:order", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS utf8mb4 SET NEW.c = 2"},
+		{"trigger:order", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW PRECEDES utf8mb4 SET NEW.c = 2"},
+		{"trigger:order", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS UTF8MB4 SET NEW.c = 2"},
+		{"trigger:order", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2"},
+		{"trigger:order", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW PRECEDES nope SET NEW.c = 2"},
+		{"trigger:order", "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr2 SET NEW.c = 2"},
+		{"trigger:order", "CREATE TRIGGER tr2 BEFORE UPDATE ON t FOR EACH ROW FOLLOWS utf8mb4 SET NEW.c = 2"},
+		{"trigger:order", "CREATE TRIGGER tr2 AFTER INSERT ON t FOR EACH ROW PRECEDES utf8mb4 SET @c = 2"},
+		{"trigger:order", "CREATE TRIGGER utf8mb4 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2"},
+		{"trigger:order", "CREATE TRIGGER IF NOT EXISTS utf8mb4 BEFORE INSERT ON t FOR EACH ROW FOLLOWS nope SET NEW.c = 2"},
+	},
+})
+
 type familyRow struct{ label, statement string }
 
 // families flattens rows by fixture into simulate's generated rows, fixtures in
