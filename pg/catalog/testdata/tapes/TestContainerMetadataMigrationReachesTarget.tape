@@ -231,6 +231,8 @@
 < ok 0 -
 > exec
 | ALTER TABLE public.ib ALTER COLUMN id SET GENERATED ALWAYS;
+| ALTER TABLE public.ib ALTER COLUMN id SET INCREMENT BY 5;
+| SELECT setval('"public"."ib_id_seq"', 1, false) FROM "public"."ib_id_seq" WHERE last_value < 1;
 | ALTER TABLE public.ib ALTER COLUMN id SET INCREMENT BY 2 SET MINVALUE 1 SET MAXVALUE 2147483647 SET START WITH 10 SET CACHE 1 SET NO CYCLE
 < ok 0 -
 > query

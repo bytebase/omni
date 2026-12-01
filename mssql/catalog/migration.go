@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -797,47 +798,66 @@ func appendMigrationDirection(buf *strings.Builder, descending []bool, index int
 
 // generateAlterSequence emits the options ALTER SEQUENCE can change. A type
 // change is not alterable in SQL Server, so it is recreated instead.
+//
+// A new START WITH, or a new range, takes RESTART WITH only while the sequence
+// is behind the new start: SQL Server keeps no start but the one RESTART sets,
+// and refuses a range that excludes the current value (11704). A sequence
+// ahead of it keeps its value, so no value is handed out twice; one past the
+// new far bound is left for the server to refuse. The check runs in a
+// transaction after an ALTER that changes nothing, whose lock holds NEXT VALUE
+// FOR off until the restart is done. The unconditional ALTER after it is the
+// one a catalog replaying the plan applies.
 func generateAlterSequence(diff *SequenceDiffEntry) string {
 	oldSequence, newSequence := diff.OldSequence, diff.NewSequence
-	var buf strings.Builder
+	name := fmt.Sprintf("%s.%s", quote(diff.SchemaName), quote(diff.SequenceName))
 	if !typesEqual(oldSequence.DataType, newSequence.DataType) {
-		fmt.Fprintf(&buf, "-- UNSUPPORTED: sequence %s.%s data type change requires recreating it; current position would be lost.\n",
-			quote(diff.SchemaName), quote(diff.SequenceName))
-		return buf.String()
+		return fmt.Sprintf("-- UNSUPPORTED: sequence %s data type change requires recreating it; current position would be lost.\n", name)
 	}
-	fmt.Fprintf(&buf, "ALTER SEQUENCE %s.%s", quote(diff.SchemaName), quote(diff.SequenceName))
-	if newSequence.Start != "" && newSequence.Start != oldSequence.Start {
-		fmt.Fprintf(&buf, " RESTART WITH %s", newSequence.Start)
-	}
+	var options strings.Builder
 	if newSequence.Increment != "" {
-		fmt.Fprintf(&buf, " INCREMENT BY %s", newSequence.Increment)
+		fmt.Fprintf(&options, " INCREMENT BY %s", newSequence.Increment)
 	} else if oldSequence.Increment != "" {
-		buf.WriteString(" INCREMENT BY 1")
+		options.WriteString(" INCREMENT BY 1")
 	}
 	if newSequence.MinValue != "" {
-		fmt.Fprintf(&buf, " MINVALUE %s", newSequence.MinValue)
+		fmt.Fprintf(&options, " MINVALUE %s", newSequence.MinValue)
 	} else if oldSequence.MinValue != "" {
-		buf.WriteString(" NO MINVALUE")
+		options.WriteString(" NO MINVALUE")
 	}
 	if newSequence.MaxValue != "" {
-		fmt.Fprintf(&buf, " MAXVALUE %s", newSequence.MaxValue)
+		fmt.Fprintf(&options, " MAXVALUE %s", newSequence.MaxValue)
 	} else if oldSequence.MaxValue != "" {
-		buf.WriteString(" NO MAXVALUE")
+		options.WriteString(" NO MAXVALUE")
 	}
 	if newSequence.Cycle {
-		buf.WriteString(" CYCLE")
+		options.WriteString(" CYCLE")
 	} else {
-		buf.WriteString(" NO CYCLE")
+		options.WriteString(" NO CYCLE")
 	}
 	if newSequence.CacheSize != "" {
 		if newSequence.CacheSize == "NO CACHE" {
-			buf.WriteString(" NO CACHE")
+			options.WriteString(" NO CACHE")
 		} else {
-			fmt.Fprintf(&buf, " CACHE %s", newSequence.CacheSize)
+			fmt.Fprintf(&options, " CACHE %s", newSequence.CacheSize)
 		}
 	}
-	buf.WriteString(";\nGO\n")
-	return buf.String()
+	start := newSequence.Start
+	if start == "" || start == oldSequence.Start && newSequence.MinValue == oldSequence.MinValue && newSequence.MaxValue == oldSequence.MaxValue {
+		return fmt.Sprintf("ALTER SEQUENCE %s%s;\nGO\n", name, options.String())
+	}
+	descending := strings.HasPrefix(strings.TrimSpace(newSequence.Increment), "-")
+	if descending != strings.HasPrefix(strings.TrimSpace(oldSequence.Increment), "-") {
+		// Turned around, the sequence would reach values it handed out from wherever it is.
+		return fmt.Sprintf("ALTER SEQUENCE %s RESTART WITH %s%s;\nGO\n", name, start, options.String())
+	}
+	behind := "<"
+	if descending {
+		behind = ">"
+	}
+	return fmt.Sprintf("BEGIN TRANSACTION;\nALTER SEQUENCE %s INCREMENT BY %s;\n"+
+		"IF (SELECT CAST(current_value AS decimal(38, 0)) FROM sys.sequences WHERE object_id = OBJECT_ID(N'%s')) %s %s\n"+
+		"    ALTER SEQUENCE %s RESTART WITH %s%s;\nALTER SEQUENCE %s%s;\nCOMMIT TRANSACTION;\nGO\n",
+		name, cmp.Or(oldSequence.Increment, "1"), strings.ReplaceAll(name, "'", "''"), behind, start, name, start, options.String(), name, options.String())
 }
 
 func generateCreateSynonym(schemaName string, synonym *metadata.SynonymMetadata) string {
