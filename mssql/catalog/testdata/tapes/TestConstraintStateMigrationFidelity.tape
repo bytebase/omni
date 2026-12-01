@@ -29,8 +29,14 @@
 | INSERT INTO [fid_cs].[kids] ([id], [a], [b]) VALUES (1, -1, -1);
 < ok 1 -
 > exec
-| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b] > 0), CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]);
+| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b] > 0), CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]), CONSTRAINT [CK_kids_d] CHECK ([b] < -5);
 < ok 0 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'a note', @level0type = N'SCHEMA', @level0name = N'fid_cs', @level1type = N'TABLE', @level1name = N'kids', @level2type = N'CONSTRAINT', @level2name = N'CK_kids_a';
+< ok 2 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'b note', @level0type = N'SCHEMA', @level0name = N'fid_cs', @level1type = N'TABLE', @level1name = N'kids', @level2type = N'CONSTRAINT', @level2name = N'FK_kids_b';
+< ok 2 -
 > begin
 < ok
 > query
@@ -573,6 +579,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1061578820
+: string
+| b note
 > query
 |
 | 	SELECT
@@ -686,6 +696,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1013578649
+: string
+| a note
 > query
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -759,6 +773,16 @@
 : bool false
 : bool false
 : bool false
+< row
+: int64 933578364
+: string
+| CK_kids_d
+: int64 1077578877
+: string
+| ([b]<(-5))
+: bool false
+: bool true
+: bool false
 > query
 |
 | 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -801,6 +825,14 @@
 < result
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
+< row
+: int64 1013578649
+: string
+| a note
+< row
+: int64 1061578820
+: string
+| b note
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
@@ -1099,6 +1131,9 @@
 | ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [CK_kids_b], [FK_kids_b];
 < ok 0 -
 > exec
+| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_d] CHECK NOT FOR REPLICATION ([b] < -5);
+< ok 0 -
+> exec
 | CREATE TABLE [fid_cs].[fresh] ([id] INT NOT NULL, [p] INT NULL, [g] UNIQUEIDENTIFIER ROWGUIDCOL NULL);
 < ok 0 -
 > exec
@@ -1110,6 +1145,12 @@
 > exec
 | ALTER TABLE [fid_cs].[fresh] NOCHECK CONSTRAINT [CK_fresh_disabled];
 < ok 0 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'a note', @level0type = N'SCHEMA', @level0name = N'fid_cs', @level1type = N'TABLE', @level1name = N'kids', @level2type = N'CONSTRAINT', @level2name = N'CK_kids_a';
+< ok 2 -
+> exec
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'b note', @level0type = N'SCHEMA', @level0name = N'fid_cs', @level1type = N'TABLE', @level1name = N'kids', @level2type = N'CONSTRAINT', @level2name = N'FK_kids_b';
+< ok 2 -
 > begin
 < ok
 > query
@@ -1160,7 +1201,7 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1141579105
+: int64 1157579162
 : string
 | (newid())
 : string
@@ -1225,7 +1266,7 @@
 | fid_cs
 : string
 | parents
-: int64 1077578877
+: int64 1093578934
 : int64 1
 : string
 | id
@@ -1251,7 +1292,7 @@
 | fid_cs
 : string
 | kids
-: int64 1109578991
+: int64 1125579048
 : int64 1
 : string
 | id
@@ -1277,7 +1318,7 @@
 | fid_cs
 : string
 | kids
-: int64 1109578991
+: int64 1125579048
 : int64 2
 : string
 | a
@@ -1303,7 +1344,7 @@
 | fid_cs
 : string
 | kids
-: int64 1109578991
+: int64 1125579048
 : int64 3
 : string
 | b
@@ -1329,7 +1370,7 @@
 | fid_cs
 : string
 | kids
-: int64 1109578991
+: int64 1125579048
 : int64 4
 : string
 | c
@@ -1355,7 +1396,7 @@
 | fid_cs
 : string
 | kids
-: int64 1109578991
+: int64 1125579048
 : int64 5
 : string
 | g
@@ -1370,7 +1411,7 @@
 : null
 : bool false
 : bool false
-: int64 1141579105
+: int64 1157579162
 : null
 : null
 : bool false
@@ -1381,7 +1422,7 @@
 | fid_cs
 : string
 | kids
-: int64 1109578991
+: int64 1125579048
 : int64 6
 : string
 | h
@@ -1407,7 +1448,7 @@
 | fid_cs
 : string
 | fresh
-: int64 1253579504
+: int64 1285579618
 : int64 1
 : string
 | id
@@ -1433,7 +1474,7 @@
 | fid_cs
 : string
 | fresh
-: int64 1253579504
+: int64 1285579618
 : int64 2
 : string
 | p
@@ -1459,7 +1500,7 @@
 | fid_cs
 : string
 | fresh
-: int64 1253579504
+: int64 1285579618
 : int64 3
 : string
 | g
@@ -1741,6 +1782,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1253579504
+: string
+| b note
 > query
 |
 | 	SELECT
@@ -1785,7 +1830,7 @@
 | fid_cs
 : string
 | kids
-: int64 1173579219
+: int64 1189579276
 : string
 | FK_kids_c
 : string
@@ -1806,7 +1851,7 @@
 | fid_cs
 : string
 | kids
-: int64 1205579333
+: int64 1221579390
 : string
 | FK_kids_a
 : string
@@ -1827,7 +1872,7 @@
 | fid_cs
 : string
 | kids
-: int64 1237579447
+: int64 1253579504
 : string
 | FK_kids_b
 : string
@@ -1848,7 +1893,7 @@
 | fid_cs
 : string
 | fresh
-: int64 1285579618
+: int64 1317579732
 : string
 | FK_fresh_untrusted
 : string
@@ -1875,6 +1920,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1205579333
+: string
+| a note
 > query
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -1887,19 +1936,19 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1077578877
+: int64 1093578934
 : string
 | fid_cs
 : string
 | parents
 < row
-: int64 1109578991
+: int64 1125579048
 : string
 | fid_cs
 : string
 | kids
 < row
-: int64 1253579504
+: int64 1285579618
 : string
 | fid_cs
 : string
@@ -1925,50 +1974,60 @@
 < column "is_not_trusted" "BIT"
 < column "is_not_for_replication" "BIT"
 < row
-: int64 1109578991
+: int64 1125579048
 : string
 | CK_kids_a
-: int64 1189579276
+: int64 1205579333
 : string
 | ([a]>(0))
 : bool false
 : bool true
 : bool false
 < row
-: int64 1109578991
+: int64 1125579048
 : string
 | CK_kids_b
-: int64 1221579390
+: int64 1237579447
 : string
 | ([b]>(0))
 : bool true
 : bool true
 : bool false
 < row
-: int64 1109578991
+: int64 1125579048
 : string
 | CK_kids_c
-: int64 1157579162
+: int64 1173579219
 : string
 | ([c]>(0))
 : bool false
 : bool true
 : bool true
 < row
-: int64 1253579504
+: int64 1125579048
+: string
+| CK_kids_d
+: int64 1269579561
+: string
+| ([b]<(-5))
+: bool false
+: bool true
+: bool true
+< row
+: int64 1285579618
 : string
 | CK_fresh_disabled
-: int64 1301579675
+: int64 1333579789
 : string
 | ([id]<(10))
 : bool true
 : bool true
 : bool false
 < row
-: int64 1253579504
+: int64 1285579618
 : string
 | CK_fresh_untrusted
-: int64 1269579561
+: int64 1301579675
 : string
 | ([id]>(0))
 : bool false
@@ -1997,19 +2056,19 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1077578877
+: int64 1093578934
 : string
 | fid_cs
 : string
 | parents
 < row
-: int64 1109578991
+: int64 1125579048
 : string
 | fid_cs
 : string
 | kids
 < row
-: int64 1253579504
+: int64 1285579618
 : string
 | fid_cs
 : string
@@ -2022,6 +2081,14 @@
 < result
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
+< row
+: int64 1205579333
+: string
+| a note
+< row
+: int64 1253579504
+: string
+| b note
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
@@ -2034,13 +2101,13 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1077578877
+: int64 1093578934
 : int64 0
 < row
-: int64 1109578991
+: int64 1125579048
 : int64 0
 < row
-: int64 1253579504
+: int64 1285579618
 : int64 0
 > query
 |
@@ -2076,19 +2143,19 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1253579504
+: int64 1285579618
 : string
 | fid_cs
 : string
 | fresh
 < row
-: int64 1109578991
+: int64 1125579048
 : string
 | fid_cs
 : string
 | kids
 < row
-: int64 1077578877
+: int64 1093578934
 : string
 | fid_cs
 : string
@@ -2331,21 +2398,20 @@
 | INSERT INTO [fid_cs].[kids] ([id], [a], [b]) VALUES (1, -1, -1);
 < ok 1 -
 > exec
-| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b] > 0), CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]);
+| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b] > 0), CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]), CONSTRAINT [CK_kids_d] CHECK ([b] < -5);
 < ok 0 -
 > exec
-| ALTER TABLE [fid_cs].[kids] DROP CONSTRAINT [FK_kids_a];
-< ok 0 -
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'a note', @level0type = N'SCHEMA', @level0name = N'fid_cs', @level1type = N'TABLE', @level1name = N'kids', @level2type = N'CONSTRAINT', @level2name = N'CK_kids_a';
+< ok 2 -
 > exec
-| ALTER TABLE [fid_cs].[kids] DROP CONSTRAINT [FK_kids_b];
-< ok 0 -
+| EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'b note', @level0type = N'SCHEMA', @level0name = N'fid_cs', @level1type = N'TABLE', @level1name = N'kids', @level2type = N'CONSTRAINT', @level2name = N'FK_kids_b';
+< ok 2 -
 > exec
 | ALTER TABLE [fid_cs].[kids] DROP CONSTRAINT [FK_kids_c];
 < ok 0 -
 > exec
-| ALTER TABLE [fid_cs].[kids] DROP CONSTRAINT [CK_kids_a];
-| ALTER TABLE [fid_cs].[kids] DROP CONSTRAINT [CK_kids_b];
 | ALTER TABLE [fid_cs].[kids] DROP CONSTRAINT [CK_kids_c];
+| ALTER TABLE [fid_cs].[kids] DROP CONSTRAINT [CK_kids_d];
 |
 | CREATE TABLE [fid_cs].[fresh] (
 |   [id] int NOT NULL,
@@ -2357,16 +2423,17 @@
 | ALTER TABLE [fid_cs].[fresh] WITH NOCHECK ADD CONSTRAINT [CK_fresh_untrusted] CHECK ([id]>(0));
 | ALTER TABLE [fid_cs].[kids] ALTER COLUMN [g] DROP ROWGUIDCOL;
 | ALTER TABLE [fid_cs].[kids] ALTER COLUMN [h] ADD ROWGUIDCOL;
-| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_a] CHECK ([a]>(0));
-| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_b] CHECK ([b]>(0));
-| ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [CK_kids_b];
-| ALTER TABLE [fid_cs].[kids] ADD CONSTRAINT [CK_kids_c] CHECK NOT FOR REPLICATION ([c]>(0));
+| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_c] CHECK NOT FOR REPLICATION ([c]>(0));
+| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [CK_kids_d] CHECK NOT FOR REPLICATION ([b]<(-5));
 |
 | ALTER TABLE [fid_cs].[fresh] WITH NOCHECK ADD CONSTRAINT [FK_fresh_untrusted] FOREIGN KEY ([p]) REFERENCES [fid_cs].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
-| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_a] FOREIGN KEY ([a]) REFERENCES [fid_cs].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
-| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_b] FOREIGN KEY ([b]) REFERENCES [fid_cs].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
+| ALTER TABLE [fid_cs].[kids] WITH NOCHECK ADD CONSTRAINT [FK_kids_c] FOREIGN KEY ([c]) REFERENCES [fid_cs].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION NOT FOR REPLICATION;
+| ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [CK_kids_a];
+| ALTER TABLE [fid_cs].[kids] WITH NOCHECK CHECK CONSTRAINT [CK_kids_a];
+| ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [CK_kids_b];
+| ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [FK_kids_a];
+| ALTER TABLE [fid_cs].[kids] WITH NOCHECK CHECK CONSTRAINT [FK_kids_a];
 | ALTER TABLE [fid_cs].[kids] NOCHECK CONSTRAINT [FK_kids_b];
-| ALTER TABLE [fid_cs].[kids] ADD CONSTRAINT [FK_kids_c] FOREIGN KEY ([c]) REFERENCES [fid_cs].[parents] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION NOT FOR REPLICATION;
 < ok 0 -
 > begin
 < ok
@@ -2418,7 +2485,7 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1381579960
+: int64 1413580074
 : string
 | (newid())
 : string
@@ -2483,32 +2550,6 @@
 | fid_cs
 : string
 | parents
-: int64 1317579732
-: int64 1
-: string
-| id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-< row
-: string
-| fid_cs
-: string
-| kids
 : int64 1349579846
 : int64 1
 : string
@@ -2535,7 +2576,33 @@
 | fid_cs
 : string
 | kids
-: int64 1349579846
+: int64 1381579960
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_cs
+: string
+| kids
+: int64 1381579960
 : int64 2
 : string
 | a
@@ -2561,7 +2628,7 @@
 | fid_cs
 : string
 | kids
-: int64 1349579846
+: int64 1381579960
 : int64 3
 : string
 | b
@@ -2587,7 +2654,7 @@
 | fid_cs
 : string
 | kids
-: int64 1349579846
+: int64 1381579960
 : int64 4
 : string
 | c
@@ -2613,7 +2680,7 @@
 | fid_cs
 : string
 | kids
-: int64 1349579846
+: int64 1381579960
 : int64 5
 : string
 | g
@@ -2628,7 +2695,7 @@
 : null
 : bool false
 : bool false
-: int64 1381579960
+: int64 1413580074
 : null
 : null
 : bool false
@@ -2639,7 +2706,7 @@
 | fid_cs
 : string
 | kids
-: int64 1349579846
+: int64 1381579960
 : int64 6
 : string
 | h
@@ -2665,7 +2732,7 @@
 | fid_cs
 : string
 | fresh
-: int64 1493580359
+: int64 1541580530
 : int64 1
 : string
 | id
@@ -2691,7 +2758,7 @@
 | fid_cs
 : string
 | fresh
-: int64 1493580359
+: int64 1541580530
 : int64 2
 : string
 | p
@@ -2717,7 +2784,7 @@
 | fid_cs
 : string
 | fresh
-: int64 1493580359
+: int64 1541580530
 : int64 3
 : string
 | g
@@ -2999,6 +3066,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1509580416
+: string
+| b note
 > query
 |
 | 	SELECT
@@ -3043,7 +3114,7 @@
 | fid_cs
 : string
 | kids
-: int64 1605580758
+: int64 1477580302
 : string
 | FK_kids_a
 : string
@@ -3064,7 +3135,7 @@
 | fid_cs
 : string
 | kids
-: int64 1621580815
+: int64 1509580416
 : string
 | FK_kids_b
 : string
@@ -3106,7 +3177,7 @@
 | fid_cs
 : string
 | fresh
-: int64 1589580701
+: int64 1621580815
 : string
 | FK_fresh_untrusted
 : string
@@ -3133,6 +3204,10 @@
 < result
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
+< row
+: int64 1461580245
+: string
+| a note
 > query
 |
 | 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
@@ -3145,19 +3220,19 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1317579732
+: int64 1349579846
 : string
 | fid_cs
 : string
 | parents
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | fid_cs
 : string
 | kids
 < row
-: int64 1493580359
+: int64 1541580530
 : string
 | fid_cs
 : string
@@ -3183,50 +3258,60 @@
 < column "is_not_trusted" "BIT"
 < column "is_not_for_replication" "BIT"
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | CK_kids_a
-: int64 1541580530
+: int64 1461580245
 : string
 | ([a]>(0))
 : bool false
 : bool true
 : bool false
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | CK_kids_b
-: int64 1557580587
+: int64 1493580359
 : string
 | ([b]>(0))
 : bool true
 : bool true
 : bool false
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | CK_kids_c
-: int64 1573580644
+: int64 1589580701
 : string
 | ([c]>(0))
 : bool false
 : bool true
 : bool true
 < row
-: int64 1493580359
+: int64 1381579960
+: string
+| CK_kids_d
+: int64 1605580758
+: string
+| ([b]<(-5))
+: bool false
+: bool true
+: bool true
+< row
+: int64 1541580530
 : string
 | CK_fresh_disabled
-: int64 1509580416
+: int64 1557580587
 : string
 | ([id]<(10))
 : bool true
 : bool true
 : bool false
 < row
-: int64 1493580359
+: int64 1541580530
 : string
 | CK_fresh_untrusted
-: int64 1525580473
+: int64 1573580644
 : string
 | ([id]>(0))
 : bool false
@@ -3255,19 +3340,19 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1317579732
+: int64 1349579846
 : string
 | fid_cs
 : string
 | parents
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | fid_cs
 : string
 | kids
 < row
-: int64 1493580359
+: int64 1541580530
 : string
 | fid_cs
 : string
@@ -3280,6 +3365,14 @@
 < result
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
+< row
+: int64 1461580245
+: string
+| a note
+< row
+: int64 1509580416
+: string
+| b note
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
@@ -3292,13 +3385,13 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1317579732
+: int64 1349579846
 : int64 0
 < row
-: int64 1349579846
+: int64 1381579960
 : int64 1
 < row
-: int64 1493580359
+: int64 1541580530
 : int64 0
 > query
 |
@@ -3334,19 +3427,19 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1493580359
+: int64 1541580530
 : string
 | fid_cs
 : string
 | fresh
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | fid_cs
 : string
 | kids
 < row
-: int64 1317579732
+: int64 1349579846
 : string
 | fid_cs
 : string

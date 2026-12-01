@@ -710,10 +710,14 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		if deferredTableCheckKeys[checkKey(ref.schema, ref.table, ref.check.Name)] {
 			continue
 		}
-		if !allFunctionsRecreated(allFunctionCreates, ref.functions) || !checkExistsUnchangedInTarget(to, diff, ref.schema, ref.table, ref.check.Name) {
+		if !allFunctionsRecreated(allFunctionCreates, ref.functions) {
 			continue
 		}
-		buf.WriteString(addCheckSQL(ref.schema, ref.table, ref.check))
+		target := checkUnchangedInTarget(to, diff, ref.schema, ref.table, ref.check.Name)
+		if target == nil {
+			continue
+		}
+		buf.WriteString(addCheckSQL(ref.schema, ref.table, target))
 		restoredConstraint = true
 	}
 	for _, ref := range deferredTableDefaults {
@@ -724,6 +728,25 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	for _, ref := range deferredTableChecks {
 		buf.WriteString(addCheckSQL(ref.schema, ref.table, ref.check))
 		restoredConstraint = true
+	}
+	// A constraint whose definition is unchanged changes state in place, after
+	// every constraint dropped for a function is back, and keeps its comment.
+	for _, tableDiff := range diff.Tables {
+		if tableDiff.Action != DiffAlter {
+			continue
+		}
+		for _, checkDiff := range tableDiff.Checks {
+			if check := checkDiff.NewCheckConstraint; checkDiff.Action == DiffAlter {
+				buf.WriteString(constraintStateSQL(tableDiff.SchemaName, tableDiff.TableName, check.Name, check.NotEnforced, check.NotValidated, check.NotForReplication))
+				restoredConstraint = true
+			}
+		}
+		for _, fkDiff := range tableDiff.ForeignKeys {
+			if fk := fkDiff.NewForeignKey; fkDiff.Action == DiffAlter {
+				buf.WriteString(constraintStateSQL(tableDiff.SchemaName, tableDiff.TableName, fk.Name, fk.NotEnforced, fk.NotValidated, fk.NotForReplication))
+				restoredConstraint = true
+			}
+		}
 	}
 	if restoredConstraint {
 		buf.WriteString("GO\n")
@@ -890,8 +913,9 @@ func inboundForeignKeys(from *Catalog, diff *SchemaDiff) []foreignKeyRef {
 				replaced[tableID] = true
 			}
 			for _, fkDiff := range tableDiff.ForeignKeys {
-				name := fkDiffName(fkDiff)
-				explicit[tableID+"."+name] = true
+				if fkDiff.Action != DiffAlter {
+					explicit[tableID+"."+fkDiffName(fkDiff)] = true
+				}
 			}
 		}
 	}
@@ -1498,31 +1522,33 @@ func allFunctionsRecreated(creates []*FunctionDiffEntry, required []string) bool
 	return true
 }
 
-func checkExistsUnchangedInTarget(to *Catalog, diff *SchemaDiff, schemaName, tableName, constraintName string) bool {
+// checkUnchangedInTarget is the target's check constraint of that name when
+// the diff neither drops nor redefines it, so a restore keeps its state.
+func checkUnchangedInTarget(to *Catalog, diff *SchemaDiff, schemaName, tableName, constraintName string) *metadata.CheckConstraintMetadata {
 	if to == nil {
-		return false
+		return nil
 	}
 	for _, tableDiff := range diff.Tables {
 		if !strings.EqualFold(tableDiff.SchemaName, schemaName) || !strings.EqualFold(tableDiff.TableName, tableName) {
 			continue
 		}
 		if tableDiff.Action == DiffDrop {
-			return false
+			return nil
 		}
 		if checkChangeScheduled(tableDiff, constraintName) {
-			return false
+			return nil
 		}
 	}
 	table := to.GetTable(schemaName, tableName)
 	if table == nil {
-		return false
+		return nil
 	}
 	for _, check := range table.CheckConstraints {
 		if strings.EqualFold(check.Name, constraintName) {
-			return true
+			return check
 		}
 	}
-	return false
+	return nil
 }
 
 // rebuiltSchemaBoundDependencies finds unchanged schema-bound functions and
@@ -3229,7 +3255,7 @@ func indexUsesColumn(index *metadata.IndexMetadata, name string) bool {
 
 func checkChangeScheduled(table *TableDiffEntry, name string) bool {
 	for _, checkDiff := range table.Checks {
-		if checkDiffName(checkDiff) == name {
+		if checkDiff.Action != DiffAlter && checkDiffName(checkDiff) == name {
 			return true
 		}
 	}

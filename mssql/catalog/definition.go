@@ -1225,13 +1225,13 @@ func checkClause(check *metadata.CheckConstraintMetadata) string {
 }
 
 // addConstraintSQL adds a CHECK or FOREIGN KEY constraint, clause, in the
-// state the server holds it. One the server does not enforce or trust is added
-// WITH NOCHECK, which leaves the rows a table holds unchecked, and one it does
-// not enforce is then disabled.
-func addConstraintSQL(schemaName, tableName, name, clause string, notEnforced, notValidated bool) string {
+// state the server holds it. One the server does not enforce or trust, NOT FOR
+// REPLICATION ones among them, is added WITH NOCHECK, which leaves the rows a
+// table holds unchecked, and one it does not enforce is then disabled.
+func addConstraintSQL(schemaName, tableName, name, clause string, notEnforced, notValidated, notForReplication bool) string {
 	table := quote(schemaName) + "." + quote(tableName)
 	with := ""
-	if notEnforced || notValidated {
+	if notEnforced || notValidated || notForReplication {
 		with = "WITH NOCHECK "
 	}
 	statements := fmt.Sprintf("ALTER TABLE %s %sADD CONSTRAINT %s %s;\n", table, with, quote(name), clause)
@@ -1242,11 +1242,28 @@ func addConstraintSQL(schemaName, tableName, name, clause string, notEnforced, n
 }
 
 func addCheckSQL(schemaName, tableName string, check *metadata.CheckConstraintMetadata) string {
-	return addConstraintSQL(schemaName, tableName, check.Name, checkClause(check), check.NotEnforced, check.NotValidated)
+	return addConstraintSQL(schemaName, tableName, check.Name, checkClause(check), check.NotEnforced, check.NotValidated, check.NotForReplication)
 }
 
 func addForeignKeySQL(schemaName, tableName string, fk *metadata.ForeignKeyMetadata) string {
-	return addConstraintSQL(schemaName, tableName, fk.Name, foreignKeyClause(fk), fk.NotEnforced, fk.NotValidated)
+	return addConstraintSQL(schemaName, tableName, fk.Name, foreignKeyClause(fk), fk.NotEnforced, fk.NotValidated, fk.NotForReplication)
+}
+
+// constraintStateSQL sets an existing CHECK or FOREIGN KEY constraint to the
+// state the server holds it in, whatever its state before. Enabling one checks
+// the rows the table holds only WITH CHECK, which a NOT FOR REPLICATION
+// constraint, never trusted, does not need.
+func constraintStateSQL(schemaName, tableName, name string, notEnforced, notValidated, notForReplication bool) string {
+	table := quote(schemaName) + "." + quote(tableName)
+	switch {
+	case notEnforced:
+		return fmt.Sprintf("ALTER TABLE %s NOCHECK CONSTRAINT %s;\n", table, quote(name))
+	case notValidated:
+		return fmt.Sprintf("ALTER TABLE %s NOCHECK CONSTRAINT %s;\nALTER TABLE %s WITH NOCHECK CHECK CONSTRAINT %s;\n", table, quote(name), table, quote(name))
+	case notForReplication:
+		return fmt.Sprintf("ALTER TABLE %s WITH NOCHECK CHECK CONSTRAINT %s;\n", table, quote(name))
+	}
+	return fmt.Sprintf("ALTER TABLE %s WITH CHECK CHECK CONSTRAINT %s;\n", table, quote(name))
 }
 
 // checkExpression keeps exactly the parentheses T-SQL requires around a CHECK

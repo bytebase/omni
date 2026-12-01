@@ -2902,16 +2902,12 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if action.Names == nil {
 			return nil
 		}
-		all := false
+		all := action.All
 		names := make(map[string]bool)
 		for _, item := range action.Names.Items {
 			s, ok := item.(*ast.String)
-			if !ok {
+			if !ok || all {
 				continue
-			}
-			if strings.EqualFold(s.Str, "ALL") {
-				all = true
-				break
 			}
 			if hasCheckOrFKConstraint(table, s.Str) {
 				names[strings.ToLower(s.Str)] = true

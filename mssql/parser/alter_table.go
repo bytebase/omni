@@ -758,11 +758,11 @@ func (p *Parser) parseAlterTableCheckConstraint(withCheck string, isCheck bool) 
 	if _, err := p.expect(kwCONSTRAINT); err != nil {
 		return nil, err
 	}
-	names, err := p.parseAlterTableAllOrNames()
+	var err error
+	action.Names, action.All, err = p.parseAlterTableAllOrNames()
 	if err != nil {
 		return nil, err
 	}
-	action.Names = names
 
 	action.Loc.End = p.prevEnd()
 	return action, nil
@@ -814,11 +814,11 @@ func (p *Parser) parseAlterTableEnableDisableTrigger(loc int, enable bool) (*nod
 	}
 
 	// ALL or trigger_name list (alterTableTriggerModificationStatement)
-	names, err := p.parseAlterTableAllOrNames()
+	var err error
+	action.Names, action.All, err = p.parseAlterTableAllOrNames()
 	if err != nil {
 		return nil, err
 	}
-	action.Names = names
 
 	action.Loc.End = p.prevEnd()
 	return action, nil
@@ -1163,22 +1163,22 @@ func (p *Parser) parseAlterColumnTypeOptions(col *nodes.ColumnDef) error {
 }
 
 // parseAlterTableAllOrNames parses ALL or a list of one or more names, as
-// CHECK CONSTRAINT and ENABLE TRIGGER take.
-func (p *Parser) parseAlterTableAllOrNames() (*nodes.List, error) {
+// CHECK CONSTRAINT and ENABLE TRIGGER take, and reports the keyword ALL.
+func (p *Parser) parseAlterTableAllOrNames() (*nodes.List, bool, error) {
 	if p.cur.Type == kwALL {
 		p.advance()
-		return &nodes.List{Items: []nodes.Node{&nodes.String{Str: "ALL"}}}, nil
+		return &nodes.List{Items: []nodes.Node{&nodes.String{Str: "ALL"}}}, true, nil
 	}
 	var names []nodes.Node
 	for {
 		name, ok := p.parseIdentifier()
 		if !ok {
-			return nil, p.syntaxErrorAtCur()
+			return nil, false, p.syntaxErrorAtCur()
 		}
 		names = append(names, &nodes.String{Str: name})
 		if _, ok := p.match(','); !ok {
 			break
 		}
 	}
-	return &nodes.List{Items: names}, nil
+	return &nodes.List{Items: names}, false, nil
 }

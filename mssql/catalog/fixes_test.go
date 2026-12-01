@@ -2700,13 +2700,16 @@ ALTER TABLE [dbo].[t] ALTER COLUMN [h] ADD ROWGUIDCOL;`, nil)
 	require.False(t, table.Columns[3].IsRowguidcol)
 	require.True(t, table.Columns[4].IsRowguidcol)
 
-	c, err = LoadSQL(`CREATE TABLE [dbo].[t] ([id] INT NOT NULL CONSTRAINT [CK_t] CHECK ([id] > 0));
+	c, err = LoadSQL(`CREATE TABLE [dbo].[t] ([id] INT NOT NULL CONSTRAINT [CK_t] CHECK ([id] > 0), CONSTRAINT [ALL] CHECK ([id] < 9));
 ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [CK_t];
-ALTER TABLE [dbo].[t] CHECK CONSTRAINT [CK_t];`)
+ALTER TABLE [dbo].[t] CHECK CONSTRAINT [CK_t];
+ALTER TABLE [dbo].[t] NOCHECK CONSTRAINT [ALL];`)
 	require.NoError(t, err)
-	check := c.GetTable("dbo", "t").CheckConstraints[0]
-	require.False(t, check.NotEnforced)
-	require.True(t, check.NotValidated)
+	ckList := c.GetTable("dbo", "t").CheckConstraints
+	require.False(t, ckList[0].NotEnforced)
+	require.True(t, ckList[0].NotValidated)
+	// [ALL] names a constraint, not every one.
+	require.True(t, ckList[1].NotEnforced)
 }
 
 func TestRowguidcolRefusals(t *testing.T) {
