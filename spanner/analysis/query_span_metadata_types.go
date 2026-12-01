@@ -24,7 +24,7 @@ type ResolveOptions struct {
 	IgnoreWrittenDatabase bool
 
 	// SchemaScopedMetadata looks tables up under the metadata schema named by
-	// the reference (case-SENSITIVE, "" = default schema) within the default
+	// the reference (case-insensitive, "" = default schema) within the default
 	// database — the Spanner named-schema model. BigQuery instead resolves the
 	// written dataset as the DATABASE and uses its single unnamed schema.
 	SchemaScopedMetadata bool

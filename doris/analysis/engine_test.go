@@ -9,6 +9,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/ast"
 	"github.com/bytebase/omni/doris/parser"
+	"github.com/bytebase/omni/metadata"
 )
 
 func TestEngineSplitKeepsSemicolonsAndEmptySegments(t *testing.T) {
@@ -140,6 +141,41 @@ func TestEngineQuerySpansFoldSystemDatabasesOnlyWhenIgnoringCase(t *testing.T) {
 		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", IgnoreCaseSensitive: ignore}, []analysis.QuerySpanStatement{{Text: "SELECT * FROM MYSQL.user"}})
 		if err != nil || spans[0].Type != want {
 			t.Fatalf("ignore case %v: spans = %+v, err = %v", ignore, spans, err)
+		}
+	}
+}
+
+func TestEngineQuerySpansNameTablesAsTheCatalogWhenIgnoringCase(t *testing.T) {
+	db := &metadata.DatabaseSchemaMetadata{Name: "Db1", Schemas: []*metadata.SchemaMetadata{{
+		Tables: []*metadata.TableMetadata{{Name: "Orders"}, {Name: "orders"}, {Name: "Items"}},
+		Views:  []*metadata.ViewMetadata{{Name: "Totals"}},
+	}}}
+	catalog := analysis.Catalog{GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+		if name != "Db1" {
+			return nil, nil
+		}
+		return &analysis.Database{Name: name, Metadata: db}, nil
+	}}
+	for _, c := range []struct {
+		statement, database, written, canonical string
+	}{
+		{"SELECT * FROM ITEMS", "Db1", "ITEMS", "Items"},
+		{"SELECT * FROM Db1.totals", "Db1", "totals", "Totals"},
+		{"SELECT * FROM orders", "Db1", "orders", "orders"},
+		{"SELECT * FROM Orders", "Db1", "Orders", "Orders"},
+		{"SELECT * FROM missing", "Db1", "missing", "missing"},
+		// Database names stay case-sensitive.
+		{"SELECT * FROM DB1.ITEMS", "DB1", "ITEMS", "ITEMS"},
+	} {
+		for ignore, table := range map[bool]string{false: c.written, true: c.canonical} {
+			spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "Db1", IgnoreCaseSensitive: ignore, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: c.statement}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := analysis.ColumnResource{Database: c.database, Table: table}
+			if len(spans[0].SourceColumns) != 1 || !spans[0].SourceColumns[want] {
+				t.Errorf("%q, ignore case %v: SourceColumns = %v, want %v", c.statement, ignore, spans[0].SourceColumns, want)
+			}
 		}
 	}
 }

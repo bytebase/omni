@@ -101,6 +101,9 @@ SELECT m.camelCol FROM MIXEDCASE m
 SELECT * FROM MixedCase
 SELECT `customers`.`name` FROM `customers`
 SELECT customers.name FROM customers
+SELECT Region, goal FROM SALES.targets
+SELECT t.Goal FROM Sales.Targets AS t
+SELECT * FROM SALES.RegionGoals
 
 -- Aliases that shadow table names.
 SELECT Orders.Name FROM Customers AS Orders
