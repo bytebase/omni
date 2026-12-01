@@ -245,7 +245,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 
 	// When type changes and the old column has a default, we must drop the
 	// default first, then change the type, then re-set the new default.
-	needDefaultSandwich := typeChanged && oldCol.HasDefault && oldCol.Default != ""
+	needDefaultSandwich := typeChanged && oldCol.HasDefault && oldCol.Default != "" && oldCol.Generated == 0 && newCol.Generated == 0
 
 	// When type changes, find CHECK constraints on the table that reference
 	// the column. PG requires dropping CHECK constraints before ALTER TYPE.

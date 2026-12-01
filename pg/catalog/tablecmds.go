@@ -508,10 +508,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				seqName := fmt.Sprintf("%s_%s_seq", relName, cd.Name)
 				cd.Type = TypeName{Name: colTypeName, TypeMod: -1}
 				cd.NotNull = true
-				cd.Default = fmt.Sprintf("nextval('%s'::regclass)", seqName)
+				seqRef := quoteIdentifier(seqName)
 				if !slices.Contains(c.searchPathWithCatalog(), schema.OID) {
-					cd.Default = fmt.Sprintf("nextval('%s'::regclass)", strings.ReplaceAll(quoteIdentifier(schema.Name)+"."+quoteIdentifier(seqName), "'", "''"))
+					seqRef = quoteIdentifier(schema.Name) + "." + seqRef
 				}
+				cd.Default = fmt.Sprintf("nextval('%s'::regclass)", strings.ReplaceAll(seqRef, "'", "''"))
 				serials = append(serials, serialInfo{colIdx: i, seqName: seqName, typeOID: seqTypeOID})
 			}
 		}

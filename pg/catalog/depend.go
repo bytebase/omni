@@ -274,6 +274,12 @@ func (c *Catalog) walkExprRefsWithRel(expr AnalyzedExpr, relOID uint32, refs *[]
 				for _, te := range v.SubQuery.TargetList {
 					c.walkExprRefsWithRel(te.Expr, relOID, refs, seen)
 				}
+				// pg: find_expr_references_walker — Query case records each RTE_RELATION.
+				for _, rte := range v.SubQuery.RangeTable {
+					if rte.Kind == RTERelation {
+						addRef('r', rte.RelOID, 0)
+					}
+				}
 			}
 			return false
 		}
@@ -322,7 +328,10 @@ func (c *Catalog) nextvalSequenceOID(fn *FuncCallExpr) uint32 {
 	if constArg == nil || constArg.Value == "" || constArg.TypeOID != REGCLASSOID {
 		return 0
 	}
-	schemaName, seqName := splitRegclassName(constArg.Value)
+	schemaName, seqName, ok := regclassName(constArg.Value)
+	if !ok {
+		return 0
+	}
 	seq, err := c.findSequence(schemaName, seqName)
 	if err != nil {
 		return 0
@@ -341,11 +350,4 @@ func unwrapConstExpr(expr AnalyzedExpr) *ConstExpr {
 	default:
 		return nil
 	}
-}
-
-func splitRegclassName(name string) (string, string) {
-	if idx := strings.LastIndexByte(name, '.'); idx >= 0 {
-		return name[:idx], name[idx+1:]
-	}
-	return "", name
 }
