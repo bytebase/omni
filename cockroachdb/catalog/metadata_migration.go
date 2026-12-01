@@ -1507,7 +1507,7 @@ func (d *differ) diffViews() {
 			id := getObjectID(schema.Name, view.Name)
 			if d.rebuilt[id] || findView(d.to.byName[schema.Name], view.Name) == nil {
 				d.addDrop(id, MigrationOp{Type: OpDropView, SchemaName: schema.Name, ObjectName: view.Name,
-					SQL: fmt.Sprintf("DROP VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, append(viewReads(view.Definition, view.DependencyColumns), d.identityOwners(view.Definition)...))
+					SQL: fmt.Sprintf("DROP VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, append(viewReads(view.Definition, view.DependencyColumns), d.identityOwners(sequenceCalls(view.Definition))...))
 			}
 		}
 		for _, view := range schema.MaterializedViews {
@@ -1515,7 +1515,7 @@ func (d *differ) diffViews() {
 			target := findMaterializedView(d.to.byName[schema.Name], view.Name)
 			if d.rebuilt[id] || target == nil {
 				d.addDrop(id, MigrationOp{Type: OpDropView, SchemaName: schema.Name, ObjectName: view.Name,
-					SQL: fmt.Sprintf("DROP MATERIALIZED VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, append(viewReads(view.Definition, view.DependencyColumns), d.identityOwners(view.Definition)...))
+					SQL: fmt.Sprintf("DROP MATERIALIZED VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, append(viewReads(view.Definition, view.DependencyColumns), d.identityOwners(sequenceCalls(view.Definition))...))
 				continue
 			}
 			d.diffIndexes(schema.Name, target.Name, materializedViewIndexes(view), materializedViewIndexes(target), nil)
@@ -1524,10 +1524,9 @@ func (d *differ) diffViews() {
 }
 
 // identityOwners returns the source tables, by object ID, whose identity
-// sequences a query calls: a table dropped takes its sequence along, so the
-// query goes first.
-func (d *differ) identityOwners(query string) []string {
-	called := sequenceCalls(query)
+// sequences are among called: a table dropped takes its sequence along, so
+// what calls it goes first.
+func (d *differ) identityOwners(called []string) []string {
 	var owners []string
 	for _, schema := range d.from.schemas {
 		for _, sequence := range schema.Sequences {
@@ -1789,7 +1788,7 @@ func (d *differ) diffRoutines() {
 			if d.recreated[id] {
 				typ = OpAlterFunction
 			}
-			reads := routineRelations(function.Definition)
+			reads := append(routineRelations(function.Definition), d.identityOwners(routineSequences(function.Definition))...)
 			// A call to the routine itself resolves to its own node, which
 			// orderDrops ignores; one to another overload of its name stays.
 			for _, call := range routineCalls(function.Definition) {

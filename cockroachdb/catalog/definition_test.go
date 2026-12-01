@@ -617,6 +617,15 @@ func TestMetadataMigrationIdentitySequenceNames(t *testing.T) {
 		require.Less(t, strings.Index(migration, order[i-1]), strings.Index(migration, order[i]), migration)
 	}
 
+	// So does a routine calling it, recreated around the replacement.
+	routine := []*metadata.FunctionMetadata{{Name: "f", Signature: "f()", Definition: "CREATE FUNCTION public.f()\n\tRETURNS INT8\n\tLANGUAGE SQL\n\tAS $$\n\tSELECT nextval('public.a_id_seq'::REGCLASS);\n$$"}}
+	migration, err = catalog.MetadataMigration(
+		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{identity("a")}, Functions: routine, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "a")}}),
+		db(&metadata.SchemaMetadata{Functions: routine, Sequences: []*metadata.SequenceMetadata{sequence("a_id_seq", "")}}),
+		catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(migration, `DROP FUNCTION "public".`), strings.Index(migration, `DROP TABLE "public"."a"`), migration)
+
 	// A table the migration drops frees its name first.
 	migration, err = catalog.MetadataMigration(
 		db(&metadata.SchemaMetadata{Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{notNull("id")}}, {Name: "t_id_seq", Columns: []*metadata.ColumnMetadata{notNull("x")}}}}),
