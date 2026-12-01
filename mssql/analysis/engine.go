@@ -154,10 +154,19 @@ var _ analysis.QuerySpanResolver = Engine
 // options a statement declares hold for the ones after it. A span leaves out
 // Untraced.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	caseSensitiveNames := false
+	if get := request.Catalog.GetDatabase; get != nil && request.DefaultDatabase != "" {
+		database, err := get(ctx, request.DefaultDatabase)
+		if err != nil {
+			return nil, err
+		}
+		caseSensitiveNames = database != nil && database.Metadata.GetCaseSensitiveNames()
+	}
 	opts := ResolveOptions{
 		DefaultDatabase:     request.DefaultDatabase,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
+		CaseSensitiveNames:  caseSensitiveNames,
 		Catalog:             spanCatalog(ctx, request.Catalog),
 		TempTables:          map[string]*TempTable{},
 		PlanOutput:          map[string]bool{},
@@ -186,12 +195,21 @@ func spanCatalog(ctx context.Context, catalog analysis.Catalog) Catalog {
 		c.ListDatabaseNames = func() ([]string, error) { return list(ctx) }
 	}
 	if get := catalog.GetDatabase; get != nil {
+		// A database whose catalog collation is case-sensitive is indexed by
+		// its names as written, whatever ObjectCaseSensitive the caller set.
+		caseSensitive := map[*analysis.Database]*analysis.Lookup{}
 		c.GetDatabase = func(name string) (Database, error) {
 			database, err := get(ctx, name)
 			if err != nil || database == nil {
 				return nil, err
 			}
-			return lookupDatabase{database.Lookup(false)}, nil
+			if !database.Metadata.GetCaseSensitiveNames() {
+				return lookupDatabase{lookup: database.Lookup(false)}, nil
+			}
+			if caseSensitive[database] == nil {
+				caseSensitive[database] = analysis.NewLookup(database.Metadata, true, true)
+			}
+			return lookupDatabase{lookup: caseSensitive[database], caseSensitive: true}, nil
 		}
 	}
 	return c
@@ -199,7 +217,14 @@ func spanCatalog(ctx context.Context, catalog analysis.Catalog) Catalog {
 
 // lookupDatabase is a synced database's Database, through the caller's name
 // matching.
-type lookupDatabase struct{ lookup *analysis.Lookup }
+type lookupDatabase struct {
+	lookup        *analysis.Lookup
+	caseSensitive bool
+}
+
+// CaseSensitiveNames reports whether the database's catalog collation is
+// case-sensitive.
+func (d lookupDatabase) CaseSensitiveNames() bool { return d.caseSensitive }
 
 func (d lookupDatabase) ListSchemaNames() []string { return d.lookup.ListSchemaNames() }
 

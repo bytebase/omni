@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -325,6 +326,108 @@ func TestEngineQuerySpansCarryTheBatchStateAcrossStatements(t *testing.T) {
 	}
 	if spans := mssqlQuerySpans(t, "", "SELECT id FROM t;"); spans[0].Type != Select || spans[0].ExplainAnalyze {
 		t.Fatalf("a new script starts with no plan option on: %+v", spans[0])
+	}
+}
+
+func TestEngineQuerySpansFollowTheDefaultDatabasesNameCase(t *testing.T) {
+	table := func(name string, columns ...string) *metadata.TableMetadata {
+		t := &metadata.TableMetadata{Name: name}
+		for _, column := range columns {
+			t.Columns = append(t.Columns, &metadata.ColumnMetadata{Name: column, Type: "int"})
+		}
+		return t
+	}
+	databases := map[string]*metadata.DatabaseSchemaMetadata{
+		"csdb": {Name: "csdb", CaseSensitiveNames: true, Schemas: []*metadata.SchemaMetadata{
+			{Name: "dbo", Tables: []*metadata.TableMetadata{table("T", "pub"), table("t", "secret")}},
+		}},
+		"cidb": {Name: "cidb", Schemas: []*metadata.SchemaMetadata{
+			{Name: "dbo", Tables: []*metadata.TableMetadata{table("t", "secret"), table("u", "C"), table("p", "Region", "Amount", "Status")}, Views: []*metadata.ViewMetadata{
+				{Name: "v", Definition: "CREATE VIEW dbo.v AS SELECT secret AS A, secret + 1 AS B FROM dbo.t"},
+			}},
+		}},
+	}
+	catalog := analysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"cidb", "csdb"}, nil },
+		GetDatabase: func(_ context.Context, name string) (*analysis.Database, error) {
+			db := databases[name]
+			if db == nil {
+				return nil, nil
+			}
+			return &analysis.Database{Name: name, Metadata: db}, nil
+		},
+	}
+	// SQL Server's server collation here is case-insensitive, so database,
+	// temp table and table variable names fold in csdb too.
+	for _, tc := range []struct {
+		database, statement string
+		want                string
+	}{
+		{"csdb", "SELECT * FROM dbo.t", "csdb.dbo.t.secret"},
+		{"csdb", "SELECT * FROM dbo.T", "csdb.dbo.T.pub"},
+		{"csdb", "SELECT * FROM CSDB.dbo.t", "csdb.dbo.t.secret"},
+		{"csdb", "SELECT * FROM DBO.t", "not found"},
+		{"csdb", "SELECT t.secret FROM dbo.t", "csdb.dbo.t.secret"},
+		{"cidb", "SELECT * FROM DBO.T", "cidb.dbo.t.secret"},
+		{"csdb", "SELECT * FROM cidb.DBO.T", "cidb.dbo.t.secret"},
+		{"cidb", "SELECT * FROM csdb.dbo.t", "csdb.dbo.t.secret"},
+		{"cidb", "SELECT * FROM csdb.DBO.t", "not found"},
+		{"csdb", "SELECT c FROM cidb.dbo.u", "cidb.dbo.u.C"},
+		{"csdb", "SELECT x.c FROM cidb.dbo.u AS x", "cidb.dbo.u.C"},
+		{"csdb", "SELECT T.secret FROM cidb.DBO.T", "cidb.dbo.t.secret"},
+		{"csdb", "SELECT a FROM cidb.dbo.V", "cidb.dbo.t.secret"},
+		{"csdb", "SELECT b FROM cidb.dbo.v", "cidb.dbo.t.secret"},
+		{"csdb", "SELECT * FROM cidb.dbo.p PIVOT (SUM(amount) FOR status IN ([new])) x", "cidb.dbo.p.Region,cidb.dbo.p.Amount+cidb.dbo.p.Status"},
+		{"csdb", "SELECT * FROM cidb.dbo.p UNPIVOT (v FOR k IN (amount, status)) x", "cidb.dbo.p.Region,cidb.dbo.p.Amount+cidb.dbo.p.Status,"},
+	} {
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: tc.database, IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: tc.statement}})
+		if err != nil {
+			t.Fatalf("%s in %s: %v", tc.statement, tc.database, err)
+		}
+		got := "not found"
+		if spans[0].NotFoundError == nil {
+			var results []string
+			for _, result := range spans[0].Results {
+				var sources []string
+				for c := range result.SourceColumns {
+					sources = append(sources, c.Database+"."+c.Schema+"."+c.Table+"."+c.Column)
+				}
+				slices.Sort(sources)
+				results = append(results, strings.Join(sources, "+"))
+			}
+			got = strings.Join(results, ",")
+		}
+		if got != tc.want {
+			t.Errorf("%s in %s reads %s, want %s", tc.statement, tc.database, got, tc.want)
+		}
+	}
+	// tempdb holds temp tables and table variables, so their names and their
+	// columns' fold too, but an alias of one does not.
+	batch := []analysis.QuerySpanStatement{{Text: "CREATE TABLE #T (C INT);"}, {Text: "DECLARE @V TABLE (C INT);"}}
+	reads := []string{"SELECT c FROM #t;", "SELECT #t.c FROM #T;", "SELECT #t.* FROM #T;", "SELECT c FROM #T AS X;", "SELECT c FROM @V;"}
+	for _, text := range reads {
+		batch = append(batch, analysis.QuerySpanStatement{Text: text})
+	}
+	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, batch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, text := range reads {
+		if span := spans[i+2]; len(span.Results) != 1 || len(span.Results[0].SourceColumns) != 1 {
+			t.Errorf("%s in csdb = %+v", text, span)
+		}
+	}
+	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{batch[0], {Text: "SELECT x.C FROM #T AS X;"}}); err == nil {
+		t.Error("SELECT x.C FROM #T AS X in csdb resolved, want SQL Server's unbound identifier")
+	}
+	for _, text := range []string{"SELECT X.c FROM cidb.dbo.u AS x", "SELECT c FROM (SELECT C FROM cidb.dbo.u) s"} {
+		if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: text}}); err == nil {
+			t.Errorf("%s in csdb resolved, want SQL Server's unbound identifier", text)
+		}
+	}
+	spans, err = Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "csdb", IgnoreCaseSensitive: true, Catalog: catalog}, []analysis.QuerySpanStatement{{Text: "CREATE TABLE #U (C INT, D INT);"}, {Text: "WITH x AS (SELECT C AS A, D AS a FROM #U) SELECT a FROM x;"}})
+	if err != nil || len(spans[1].Results) != 1 || !spans[1].Results[0].SourceColumns[analysis.ColumnResource{Table: "#U", Column: "D"}] {
+		t.Fatalf("a derived alias of a temp table column in csdb = %+v, %v", spans[1], err)
 	}
 }
 

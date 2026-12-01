@@ -397,8 +397,12 @@ type DatabaseSchemaMetadata struct {
 	TiflashReplica int32 `protobuf:"varint,17,opt,name=tiflash_replica,json=tiflashReplica,proto3" json:"tiflash_replica,omitempty"`
 	// TiDB database-level TIFLASH LOCATION LABELS list.
 	TiflashLocationLabels []string `protobuf:"bytes,18,rep,name=tiflash_location_labels,json=tiflashLocationLabels,proto3" json:"tiflash_location_labels,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Whether the database compares the names in it (schemas, tables, columns)
+	// case-sensitively, for an engine where each database decides that: SQL
+	// Server, by its catalog collation. Other engines leave it false.
+	CaseSensitiveNames bool `protobuf:"varint,19,opt,name=case_sensitive_names,json=caseSensitiveNames,proto3" json:"case_sensitive_names,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *DatabaseSchemaMetadata) Reset() {
@@ -555,6 +559,13 @@ func (x *DatabaseSchemaMetadata) GetTiflashLocationLabels() []string {
 		return x.TiflashLocationLabels
 	}
 	return nil
+}
+
+func (x *DatabaseSchemaMetadata) GetCaseSensitiveNames() bool {
+	if x != nil {
+		return x.CaseSensitiveNames
+	}
+	return false
 }
 
 // ForeignDataWrapperMetadata is a foreign data wrapper the database declares
@@ -6106,7 +6117,7 @@ var File_omni_metadata_database_proto protoreflect.FileDescriptor
 
 const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
-	"\x1comni/metadata/database.proto\x12\romni.metadata\"\xaa\a\n" +
+	"\x1comni/metadata/database.proto\x12\romni.metadata\"\xdc\a\n" +
 	"\x16DatabaseSchemaMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
 	"\aschemas\x18\x02 \x03(\v2\x1d.omni.metadata.SchemaMetadataR\aschemas\x12#\n" +
@@ -6129,7 +6140,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x15foreign_data_wrappers\x18\x0f \x03(\v2).omni.metadata.ForeignDataWrapperMetadataR\x13foreignDataWrappers\x12)\n" +
 	"\x10placement_policy\x18\x10 \x01(\tR\x0fplacementPolicy\x12'\n" +
 	"\x0ftiflash_replica\x18\x11 \x01(\x05R\x0etiflashReplica\x126\n" +
-	"\x17tiflash_location_labels\x18\x12 \x03(\tR\x15tiflashLocationLabels\"\x82\x01\n" +
+	"\x17tiflash_location_labels\x18\x12 \x03(\tR\x15tiflashLocationLabels\x120\n" +
+	"\x14case_sensitive_names\x18\x13 \x01(\bR\x12caseSensitiveNames\"\x82\x01\n" +
 	"\x1aForeignDataWrapperMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\ahandler\x18\x02 \x01(\tR\ahandler\x12\x1c\n" +
