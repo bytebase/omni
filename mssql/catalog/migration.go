@@ -1080,6 +1080,12 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			}
 			fmt.Fprintf(&buf, "ALTER TABLE %s.%s REBUILD WITH (DATA_COMPRESSION = %s);\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName), compression)
 		}
+		// A clustered index dropped here leaves a heap with its compression
+		// until the target's clustered index is created after the columns.
+		if old := clusteredIndex(tableDiff.OldTable); decompress && old != nil && old.DataCompression != "" && clusteredIndex(tableDiff.NewTable) != nil &&
+			(indexDropScheduled(tableDiff, old.Name) || containsString(rebuiltIndexes, old.Name)) && gainsSparse(tableDiff) {
+			fmt.Fprintf(&buf, "ALTER TABLE %s.%s REBUILD WITH (DATA_COMPRESSION = NONE);\n", quote(tableDiff.SchemaName), quote(tableDiff.TableName))
+		}
 	}
 	before := buf.Len()
 	rebuildStorage(true)
@@ -3317,6 +3323,25 @@ func statedBaseCompression(tableDiff *TableDiffEntry, index *metadata.IndexMetad
 	stated := proto.Clone(index).(*metadata.IndexMetadata)
 	stated.DataCompression = "NONE"
 	return stated
+}
+
+func indexDropScheduled(tableDiff *TableDiffEntry, name string) bool {
+	for _, indexDiff := range tableDiff.Indexes {
+		if indexDiff.Action == DiffDrop && indexDiff.OldIndex.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// gainsSparse reports whether the altered table gets a SPARSE column.
+func gainsSparse(tableDiff *TableDiffEntry) bool {
+	for _, colDiff := range tableDiff.Columns {
+		if colDiff.NewColumn != nil && colDiff.NewColumn.IsSparse && (colDiff.OldColumn == nil || !colDiff.OldColumn.IsSparse) {
+			return true
+		}
+	}
+	return false
 }
 
 // periodRebuilt reports whether the migration adds the altered table's

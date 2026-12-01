@@ -191,9 +191,37 @@ func Diff(from, to *Catalog) *SchemaDiff {
 		}
 		compareSchemaObjects(diff, name, oldSchema, newSchema, collation)
 	}
+	keepImpliedHistoryTables(diff, from, to)
 
 	sortDiff(diff)
 	return diff
+}
+
+// keepImpliedHistoryTables keeps the history table of a table the target
+// still versions with it, though the target does not state the history table
+// itself, as a desired state that only names it in HISTORY_TABLE does not:
+// dropping it would lose the history.
+func keepImpliedHistoryTables(diff *SchemaDiff, from, to *Catalog) {
+	implied := make(map[string]bool)
+	for _, schema := range to.schemas {
+		for _, table := range schema.Tables {
+			period := table.GetSystemTime()
+			if !period.GetSystemVersioning() {
+				continue
+			}
+			historySchema, historyTable := period.HistorySchema, period.HistoryTable
+			if historyTable == "" {
+				source := from.GetTable(schema.Name, table.Name).GetSystemTime()
+				historySchema, historyTable = source.GetHistorySchema(), source.GetHistoryTable()
+			}
+			if historyTable != "" {
+				implied[strings.ToLower(historySchema+"."+historyTable)] = true
+			}
+		}
+	}
+	diff.Tables = slices.DeleteFunc(diff.Tables, func(tableDiff *TableDiffEntry) bool {
+		return tableDiff.Action == DiffDrop && implied[strings.ToLower(tableDiff.SchemaName+"."+tableDiff.TableName)]
+	})
 }
 
 func peerSchema(target, peer *Catalog, name string) *metadata.SchemaMetadata {

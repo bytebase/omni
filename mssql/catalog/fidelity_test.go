@@ -976,6 +976,10 @@ CREATE TABLE [fid_sc].[pack] ([id] INT NULL, [s] INT SPARSE NULL);
 GO
 CREATE TABLE [fid_sc].[to_columnstore] ([id] INT NULL) WITH (DATA_COMPRESSION = PAGE);
 GO
+CREATE TABLE [fid_sc].[recluster] ([id] INT NOT NULL, [n] INT NULL);
+GO
+CREATE CLUSTERED INDEX [CX_recluster_id] ON [fid_sc].[recluster] ([id]) WITH (DATA_COMPRESSION = PAGE);
+GO
 `, `CREATE SCHEMA [fid_sc];
 GO
 CREATE TABLE [fid_sc].[sparse] ([id] INT NOT NULL CONSTRAINT [PK_sparse] PRIMARY KEY, [a] INT NULL, [b] INT SPARSE NULL, [c] BIGINT SPARSE NULL, [d] INT SPARSE NULL);
@@ -1003,6 +1007,10 @@ GO
 CREATE TABLE [fid_sc].[to_columnstore] ([id] INT NULL);
 GO
 CREATE CLUSTERED COLUMNSTORE INDEX [CCI_to_columnstore] ON [fid_sc].[to_columnstore];
+GO
+CREATE TABLE [fid_sc].[recluster] ([id] INT NOT NULL, [n] INT NULL, [s] INT SPARSE NULL);
+GO
+CREATE CLUSTERED INDEX [CX_recluster_n] ON [fid_sc].[recluster] ([n]);
 GO
 `)
 }

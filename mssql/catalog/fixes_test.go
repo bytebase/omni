@@ -2530,6 +2530,13 @@ GO
 	sql = GenerateMigration(from, from, Diff(from, from)).SQL()
 	require.Empty(t, sql)
 
+	// A desired state that names the history table only in HISTORY_TABLE
+	// keeps it.
+	declared, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START HIDDEN NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END HIDDEN NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));`)
+	require.NoError(t, err)
+	require.Empty(t, GenerateMigration(from, declared, Diff(from, declared)).SQL())
+
 	// SQL Server refuses to turn versioning off under a schema-bound reader
 	// of the table FOR SYSTEM_TIME.
 	for _, c := range []*Catalog{from, to} {
