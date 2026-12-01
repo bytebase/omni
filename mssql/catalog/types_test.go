@@ -172,6 +172,11 @@ GO` + tail)
 	from = collated("[dbo].[Phone]", "SQL_Latin1_General_CP1_CI_AS", &metadata.UserDefinedTypeMetadata{Name: "Phone", BaseType: "varchar(20)", Nullable: true})
 	to = collated("varchar(20)", "Latin1_General_100_BIN2")
 	require.Contains(t, GenerateMigration(from, to, Diff(from, to)).SQL(), "ALTER COLUMN [ph] varchar(20) COLLATE Latin1_General_100_BIN2 NOT NULL;")
+	// One written without COLLATE keeps the database's, so it needs no
+	// second ALTER COLUMN.
+	to, err = LoadSQL(`CREATE TABLE dbo.t (ph varchar(20) NOT NULL)`)
+	require.NoError(t, err)
+	require.Equal(t, 1, strings.Count(GenerateMigration(from, to, Diff(from, to)).SQL(), "ALTER COLUMN"))
 
 	// ALTER SEQUENCE cannot change a sequence's type.
 	from, err = LoadSQL(`CREATE TYPE dbo.Ticket FROM int NOT NULL;
@@ -194,6 +199,19 @@ CREATE SEQUENCE dbo.s AS dbo.Ticket;`)
 	}
 	from, to = skipped("varchar(20)"), skipped("varchar(40)")
 	require.Contains(t, GenerateMigration(from, to, Diff(from, to)).SQL(), "-- UNSUPPORTED: table [dbo].[t]")
+
+	// Nor alter a column a schema-bound view reads.
+	from, err = LoadSQL(`CREATE TYPE dbo.Code FROM varchar(20) NOT NULL;
+GO
+CREATE TABLE dbo.t (id int NOT NULL, c dbo.Code);
+GO
+CREATE VIEW dbo.v WITH SCHEMABINDING AS SELECT c FROM dbo.t;`)
+	require.NoError(t, err)
+	to, err = LoadSQL(`CREATE TABLE dbo.t (id int NOT NULL, c varchar(20) NOT NULL);
+GO
+CREATE VIEW dbo.v WITH SCHEMABINDING AS SELECT c FROM dbo.t;`)
+	require.NoError(t, err)
+	require.Contains(t, GenerateMigration(from, to, Diff(from, to)).SQL(), "-- UNSUPPORTED: column [dbo].[t].[c] is of a type the migration drops or replaces, and schema-bound [v] reads it")
 
 	// A sequence of an alias type takes its range from the base type, which a
 	// sync states.

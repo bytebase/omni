@@ -491,9 +491,10 @@ type typeRebuild struct {
 	// drops lists table types first, as their columns may be of an alias
 	// type, and creates lists them last.
 	drops, creates []*UserDefinedTypeDiffEntry
-	// blocking names a kept object of such a type the migration cannot move
-	// off it: a sequence, whose type ALTER SEQUENCE cannot change and whose
-	// value recreating would lose, or a table or routine marked SkipDump.
+	// blocking says why the migration cannot move a kept object off such a
+	// type: a sequence's type ALTER SEQUENCE cannot change, a table or
+	// routine marked SkipDump is left alone, and a column a schema-bound
+	// module or a computed column reads cannot be altered.
 	blocking string
 }
 
@@ -556,7 +557,7 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 			}
 			if table.GetSkipDump() {
 				if plan.blocking == "" && slices.ContainsFunc(table.Columns, func(column *metadata.ColumnMetadata) bool { return usesGone(column.Type) != nil }) {
-					plan.blocking = "table " + quote(schema.Name) + "." + quote(table.Name)
+					plan.blocking = usesGoneMessage("table " + quote(schema.Name) + "." + quote(table.Name))
 				}
 				continue
 			}
@@ -570,11 +571,14 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 				if column.Nullable {
 					nullability = " NULL"
 				}
-				collation := ""
+				collate := ""
 				if column.Collation != "" {
-					collation = " COLLATE " + column.Collation
+					collate = " COLLATE " + column.Collation
 				}
-				plan.earlyAlters = append(plan.earlyAlters, fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s %s%s%s;\n", quote(schema.Name), quote(table.Name), quote(column.Name), oldType.BaseType, collation, nullability))
+				if reader := columnReader(from, schema.Name, table, column.Name); reader != "" && plan.blocking == "" {
+					plan.blocking = fmt.Sprintf("column %s.%s.%s is of a type the migration drops or replaces, and %s reads it; drop it and recreate it after, manually.", quote(schema.Name), quote(table.Name), quote(column.Name), reader)
+				}
+				plan.earlyAlters = append(plan.earlyAlters, fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s %s%s%s;\n", quote(schema.Name), quote(table.Name), quote(column.Name), oldType.BaseType, collate, nullability))
 				moved := proto.CloneOf(column)
 				moved.Type = oldType.BaseType
 				out.Tables = withColumnChange(out.Tables, schema.Name, table, target, moved, newColumn, collation)
@@ -590,7 +594,7 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 	for _, schema := range from.schemas {
 		for _, sequence := range schema.Sequences {
 			if !droppedSequences[typeKey(schema.Name, sequence.Name)] && usesGone(sequence.DataType) != nil && plan.blocking == "" {
-				plan.blocking = "sequence " + quote(schema.Name) + "." + quote(sequence.Name)
+				plan.blocking = usesGoneMessage("sequence " + quote(schema.Name) + "." + quote(sequence.Name))
 			}
 		}
 	}
@@ -615,7 +619,7 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 			}
 			if procedure.SkipDump {
 				if plan.blocking == "" {
-					plan.blocking = "procedure " + quote(schema.Name) + "." + quote(procedure.Name)
+					plan.blocking = usesGoneMessage("procedure " + quote(schema.Name) + "." + quote(procedure.Name))
 				}
 				continue
 			}
@@ -631,7 +635,7 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 			}
 			if function.GetSkipDump() {
 				if plan.blocking == "" {
-					plan.blocking = "function " + quote(schema.Name) + "." + quote(function.Name)
+					plan.blocking = usesGoneMessage("function " + quote(schema.Name) + "." + quote(function.Name))
 				}
 				continue
 			}
@@ -654,6 +658,24 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 		}
 	}
 	return &out, plan
+}
+
+func usesGoneMessage(object string) string {
+	return object + " uses a type the migration drops or replaces and cannot be changed with it; change it manually."
+}
+
+// columnReader names a schema-bound module or a computed column that reads
+// the column, which SQL Server refuses ALTER COLUMN under, or returns "".
+func columnReader(c *Catalog, schemaName string, table *metadata.TableMetadata, columnName string) string {
+	if consumer, bound := schemaBoundColumnConsumer(c, schemaName, table.Name, columnName); bound {
+		return "schema-bound " + quote(consumer)
+	}
+	for _, column := range table.Columns {
+		if isComputedColumnType(column.Type) && strings.Contains(strings.ToLower(column.Type), strings.ToLower(columnName)) {
+			return "computed column " + quote(column.Name)
+		}
+	}
+	return ""
 }
 
 // withColumnChange records that a kept column changes from oldColumn to

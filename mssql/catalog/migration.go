@@ -51,7 +51,7 @@ func (p *MigrationPlan) IsEmpty() bool { return p.SQL() == "" }
 func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	diff, types := planUserDefinedTypes(from, to, diff)
 	if blocking := types.blocking; blocking != "" {
-		text := fmt.Sprintf("-- UNSUPPORTED: %s uses a type the migration drops or replaces and cannot be changed with it; change it manually.\n", blocking)
+		text := "-- UNSUPPORTED: " + blocking + "\n"
 		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
 	}
 	if view := blockingSchemaBoundView(from, to, diff); view != "" {
