@@ -259,14 +259,15 @@ func (c connector) Connect(ctx context.Context) (sqldriver.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
+	wrapped := &recoveringConn{clientConn: conn.(clientConn)}
 	if c.currentSchema == "" {
-		return conn, nil
+		return wrapped, nil
 	}
-	if _, err := conn.(sqldriver.ExecerContext).ExecContext(ctx, fmt.Sprintf("ALTER SESSION SET CURRENT_SCHEMA = %s", quoteIdent(c.currentSchema)), nil); err != nil {
+	if _, err := wrapped.ExecContext(ctx, fmt.Sprintf("ALTER SESSION SET CURRENT_SCHEMA = %s", quoteIdent(c.currentSchema)), nil); err != nil {
 		_ = conn.Close()
 		return nil, fmt.Errorf("failed to set current schema to %q: %w", c.currentSchema, err)
 	}
-	return conn, nil
+	return wrapped, nil
 }
 
 func (c connector) Driver() sqldriver.Driver { return c.drv }

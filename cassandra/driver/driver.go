@@ -19,12 +19,12 @@
 // net.Dialer, so an SSH tunnel or a cloud connector reaches the cluster.
 //
 // Config.Params, Config.ApplicationName, Config.ReadOnly, Config.EngineVersion
-// and QueryOptions' Schema, Explain, ExplainFormat and MaskingEnabled do
-// nothing. gocql takes no connection string this driver fills, and Cassandra
-// has no application name, no read-only session, no EXPLAIN, no per-session
-// schema and no masking to withhold. ExecuteOptions' transaction settings and
-// MaxRetries do nothing either: Cassandra has no multi-statement transaction
-// and no lock timeout to retry.
+// and QueryOptions' Schema, ExplainFormat and MaskingEnabled do nothing, and
+// Explain is refused. gocql takes no connection string this driver fills, and
+// Cassandra has no application name, no read-only session, no EXPLAIN, no
+// per-session schema and no masking to withhold. ExecuteOptions' transaction
+// settings and MaxRetries do nothing either: Cassandra has no multi-statement
+// transaction and no lock timeout to retry.
 //
 // QueryOptions.Limit is a page size: it caps a statement at that many rows and
 // a statement that returns more is read page by page until it reaches the
@@ -87,8 +87,7 @@ type Driver struct {
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
 // plans in, in the order a caller offers them. It returns none: Cassandra
-// states no plan, and Session.Query runs a statement whatever Explain says, so
-// a caller must not ask for one.
+// states no plan, and Session.Query refuses Explain.
 func ExplainFormats() []string {
 	return nil
 }
