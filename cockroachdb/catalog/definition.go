@@ -315,6 +315,13 @@ func createdIdentitySequence(column *metadatapb.ColumnMetadata, sequence *metada
 	if maximum, err := strconv.ParseInt(created.MaxValue, 10, 64); err == nil && maximum > limit {
 		created.MaxValue = strconv.FormatInt(limit, 10)
 	}
+	if start, err := strconv.ParseInt(created.Start, 10, 64); err == nil {
+		if start > limit {
+			created.Start = created.MaxValue
+		} else if start < -limit-1 {
+			created.Start = created.MinValue
+		}
+	}
 	return created
 }
 

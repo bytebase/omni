@@ -223,12 +223,19 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 				continue
 			}
 			add(fmt.Sprintf("schemas/%s/tables/%s.sql", schema.Name, table.Name), func(buf *strings.Builder) {
-				r.writeTableSDL(buf, schema.Name, table)
+				// The table's owned sequences come first, holding their names
+				// before its identities' sequences are named, and take their
+				// owner after it.
+				var owned []*metadatapb.SequenceMetadata
 				for _, sequence := range schema.Sequences {
 					if !sequence.SkipDump && sequence.OwnerTable == table.Name && sequence.OwnerColumn != "" && !isIdentitySequence(schema, sequence) {
+						owned = append(owned, sequence)
 						writeSequenceSDL(buf, schema.Name, sequence)
-						writeAlterSequenceOwnedBy(buf, schema.Name, sequence)
 					}
+				}
+				r.writeTableSDL(buf, schema.Name, table)
+				for _, sequence := range owned {
+					writeAlterSequenceOwnedBy(buf, schema.Name, sequence)
 				}
 			})
 		}
