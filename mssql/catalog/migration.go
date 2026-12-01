@@ -385,6 +385,10 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	for id := range deferredFuncCreates {
 		delete(tableFunctions, id)
 	}
+	if function := temporalTableFunction(from, to, diff, allFunctionCreates, tableFunctions); function != "" {
+		text := fmt.Sprintf("-- UNSUPPORTED: function %s reads a table FOR SYSTEM_TIME while the migration has its versioning off, and a table needs the function first; apply this change manually.\n", function)
+		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
+	}
 	var deferredTableChecks []functionCheckRef
 	deferredTableCheckKeys := make(map[string]bool)
 	var deferredTableDefaults []functionDefaultRef
@@ -3325,6 +3329,26 @@ func blockingImpliedHistory(from, to *Catalog, diff *SchemaDiff) string {
 		}
 		if _, history := impliedHistoryTable(from, to, tableDiff.SchemaName, tableDiff.NewTable); history != "" {
 			return quote(tableDiff.SchemaName) + "." + quote(tableDiff.TableName)
+		}
+	}
+	return ""
+}
+
+// temporalTableFunction returns a function created ahead of the tables that
+// reads FOR SYSTEM_TIME an existing table whose versioning is off by then.
+func temporalTableFunction(from, to *Catalog, diff *SchemaDiff, creates []*FunctionDiffEntry, tableFunctions map[string]bool) string {
+	if from == nil || to == nil {
+		return ""
+	}
+	off := versioningOffTables(from, to, diff)
+	for _, funcDiff := range creates {
+		if !tableFunctions[objectID(funcDiff.SchemaName, funcDiff.FunctionName)] || !readsSystemTime(funcDiff.NewFunction.GetDefinition()) {
+			continue
+		}
+		for _, table := range off {
+			if definitionReferencesTable(funcDiff.NewFunction.Definition, funcDiff.SchemaName, table.schema, table.table.Name) {
+				return quote(funcDiff.SchemaName) + "." + quote(funcDiff.FunctionName)
+			}
 		}
 	}
 	return ""

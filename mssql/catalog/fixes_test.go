@@ -2474,6 +2474,24 @@ CREATE TABLE [dbo].[u] ([id] int NOT NULL, [v] int NOT NULL CONSTRAINT [DF_u_v] 
 	require.NotEqual(t, -1, versioning, sql)
 	require.Less(t, versioning, strings.Index(sql, "CREATE FUNCTION [dbo].[versions]"), sql)
 	require.Equal(t, 1, strings.Count(sql, "SYSTEM_VERSIONING = ON"), sql)
+
+	// An existing table's versioning is off while such a function would be
+	// created ahead of the tables.
+	from, err = LoadSQL(`CREATE TABLE [dbo].[t_history] ([id] int NOT NULL, [s] datetime2(7) NOT NULL, [e] datetime2(7) NOT NULL);
+CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));`)
+	require.NoError(t, err)
+	to, err = LoadSQL(`CREATE TABLE [dbo].[t_history] ([id] int NOT NULL, [s] datetime2(7) NOT NULL, [e] datetime2(7) NOT NULL);
+CREATE TABLE [dbo].[t] ([id] int NOT NULL, [s] datetime2(7) GENERATED ALWAYS AS ROW START NOT NULL, [e] datetime2(7) GENERATED ALWAYS AS ROW END NOT NULL,
+    CONSTRAINT [PK_t] PRIMARY KEY CLUSTERED ([id]), PERIOD FOR SYSTEM_TIME ([s], [e])) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [dbo].[t_history]));
+CREATE INDEX [IX_t_s] ON [dbo].[t] ([s]);
+GO
+CREATE FUNCTION [dbo].[versions]() RETURNS int WITH SCHEMABINDING AS BEGIN RETURN (SELECT COUNT(*) FROM [dbo].[t] FOR SYSTEM_TIME ALL) END
+GO
+CREATE TABLE [dbo].[u] ([id] int NOT NULL, [v] int NOT NULL CONSTRAINT [DF_u_v] DEFAULT ([dbo].[versions]()));`)
+	require.NoError(t, err)
+	sql = GenerateMigration(from, to, Diff(from, to)).SQL()
+	require.True(t, strings.HasPrefix(sql, "-- UNSUPPORTED: function [dbo].[versions] reads a table FOR SYSTEM_TIME"), sql)
 }
 
 func TestClusteredIndexTakesHeapCompression(t *testing.T) {
