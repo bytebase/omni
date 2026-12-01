@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -316,4 +317,16 @@ func TestSDLNameResolution(t *testing.T) {
 			t.Fatalf("expected public.t in declared set")
 		}
 	})
+}
+
+func TestLoadSDLTakesPolicyRolesAsGiven(t *testing.T) {
+	c, err := LoadSDL(`CREATE TABLE public.t (id int);
+CREATE POLICY p ON public.t TO app_reader, "Mixed ""Role""" USING (id > 0);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel := c.GetRelation("public", "t")
+	if got := c.policiesByRel[rel.OID]; len(got) != 1 || !slices.Equal(got[0].Roles, []string{"app_reader", `Mixed "Role"`}) {
+		t.Fatalf("policies = %+v", got)
+	}
 }

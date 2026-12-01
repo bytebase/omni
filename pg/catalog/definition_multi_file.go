@@ -244,6 +244,9 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 			if err := writeTriggersSDL(&buf, schemaName, table); err != nil {
 				return nil, fmt.Errorf("failed to generate triggers SDL for %s.%s: %w", schemaName, table.Name, err)
 			}
+			if err := writeRowSecurity(&buf, schemaName, table); err != nil {
+				return nil, fmt.Errorf("failed to generate row-level security SDL for %s.%s: %w", schemaName, table.Name, err)
+			}
 
 			// Write trigger comments if present. Skip when the table has no
 			// column metadata — its triggers were not emitted.

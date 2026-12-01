@@ -672,6 +672,37 @@
               "body":  "CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch()",
               "comment":  "keeps updated_at"
             }
+          ],
+          "rowLevelSecurity":  true,
+          "forceRowLevelSecurity":  true,
+          "policies":  [
+            {
+              "name":  "customer edit",
+              "restrictive":  true,
+              "command":  "UPDATE",
+              "roles":  [
+                "public"
+              ],
+              "usingExpression":  "flag",
+              "checkExpression":  "(length(name) > 0)"
+            },
+            {
+              "name":  "customer_insert",
+              "command":  "INSERT",
+              "roles":  [
+                "pg_monitor"
+              ],
+              "checkExpression":  "(mood <> 'sad'::app.mood)"
+            },
+            {
+              "name":  "customer_self",
+              "command":  "ALL",
+              "roles":  [
+                "public"
+              ],
+              "usingExpression":  "(name = CURRENT_USER)",
+              "comment":  "one's own row"
+            }
           ]
         },
         {
@@ -1763,10 +1794,17 @@
               "position":  1,
               "nullable":  true,
               "type":  "text"
+            },
+            {
+              "name":  "id",
+              "position":  2,
+              "default":  "nextval('audit.scratch_id_seq'::regclass)",
+              "type":  "integer"
             }
           ],
           "dataSize":  "16384",
-          "owner":  "postgres"
+          "owner":  "postgres",
+          "unlogged":  true
         }
       ],
       "externalTables":  [
@@ -1808,6 +1846,17 @@
           "maxValue":  "9223372036854775807",
           "increment":  "1",
           "cacheSize":  "1"
+        },
+        {
+          "name":  "scratch_id_seq",
+          "dataType":  "integer",
+          "start":  "1",
+          "minValue":  "1",
+          "maxValue":  "2147483647",
+          "increment":  "1",
+          "cacheSize":  "1",
+          "ownerTable":  "scratch",
+          "ownerColumn":  "id"
         }
       ],
       "owner":  "postgres"

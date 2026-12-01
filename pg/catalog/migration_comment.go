@@ -44,6 +44,10 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			if _, found := constraintTypeOf(to, entry); entry.ObjType == 'c' && !found {
 				continue
 			}
+			// So does dropping a policy.
+			if entry.ObjType == 'p' && !policyExists(to, entry) {
+				continue
+			}
 			sql := formatCommentEntrySQL(from, entry, "")
 			if sql != "" {
 				ops = append(ops, MigrationOp{
@@ -70,6 +74,24 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 func commentOnForeignKey(to *Catalog, entry CommentDiffEntry) bool {
 	conType, found := constraintTypeOf(to, entry)
 	return found && conType == ConstraintFK
+}
+
+// policyExists reports whether c holds the policy a comment entry names.
+func policyExists(c *Catalog, entry CommentDiffEntry) bool {
+	schemaName, relName, policyName, ok := commentParts3(entry)
+	if !ok {
+		return false
+	}
+	rel := c.GetRelation(schemaName, relName)
+	if rel == nil {
+		return false
+	}
+	for _, p := range c.policiesByRel[rel.OID] {
+		if p.Name == policyName {
+			return true
+		}
+	}
+	return false
 }
 
 // constraintTypeOf finds the table constraint a comment entry names in c.

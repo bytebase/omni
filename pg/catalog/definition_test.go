@@ -1536,3 +1536,41 @@ func TestDatabaseDefinitionKeepsOpclassSchema(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, result, `USING GIN (v "ext"."gin_trgm_ops");`)
 }
+
+func TestDatabaseDefinitionWritesRowSecurity(t *testing.T) {
+	meta := rowSecurityMetadata(true)
+	meta.Schemas[0].Sequences = []*metadatapb.SequenceMetadata{{Name: "s", DataType: "bigint", Start: "1", MinValue: "1", MaxValue: "9", Increment: "1", CacheSize: "1", Unlogged: true}}
+	policies := `ALTER TABLE "rls"."secrets" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "rls"."secrets" FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY "p_read" ON "rls"."secrets" FOR SELECT TO PUBLIC USING ((id > 0));
+
+COMMENT ON POLICY "p_read" ON "rls"."secrets" IS 'it''s mine';
+
+CREATE POLICY "p write" ON "rls"."secrets" AS RESTRICTIVE FOR INSERT TO "app", "Mixed ""Role""" WITH CHECK (rls.allowed(body));
+`
+	dump, err := DatabaseDefinition(meta, DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, dump, `CREATE UNLOGGED TABLE "rls"."secrets" (`)
+	require.Contains(t, dump, `CREATE UNLOGGED SEQUENCE "rls"."s"`)
+	require.Contains(t, dump, policies)
+
+	sdl, err := DatabaseDefinition(meta, DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	require.Contains(t, sdl, `CREATE UNLOGGED TABLE "rls"."secrets" (`)
+	require.Contains(t, sdl, `CREATE UNLOGGED SEQUENCE "rls"."s"`)
+	require.Contains(t, sdl, policies)
+	loaded, err := LoadSDL(sdl)
+	require.NoError(t, err)
+	rel := loaded.GetRelation("rls", "secrets")
+	require.NotNil(t, rel)
+	require.Equal(t, byte('u'), rel.Persistence)
+	require.True(t, rel.RowSecurity)
+	require.True(t, rel.ForceRowSecurity)
+	require.Len(t, loaded.policiesByRel[rel.OID], 2)
+
+	table, err := TableDefinition("rls", meta.Schemas[0].Tables[0], nil)
+	require.NoError(t, err)
+	require.Contains(t, table, policies)
+}

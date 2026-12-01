@@ -315,6 +315,10 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 				return "", err
 			}
 
+			if err := writeRowSecurity(&buf, schema.Name, table); err != nil {
+				return "", err
+			}
+
 			// Write trigger comments if present. Skip when the table has no
 			// column metadata — its triggers were not emitted.
 			if !tableMissingColumnMetadata(table) {
@@ -710,7 +714,11 @@ func writeColumnSDL(out io.Writer, column *metadatapb.ColumnMetadata, tableName 
 }
 
 func writeCreateTableSDL(out io.Writer, schemaName string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata, tablesMissingColumns map[string]bool) error {
-	if _, err := io.WriteString(out, `CREATE TABLE "`); err != nil {
+	create := `CREATE TABLE "`
+	if table.Unlogged {
+		create = `CREATE UNLOGGED TABLE "`
+	}
+	if _, err := io.WriteString(out, create); err != nil {
 		return err
 	}
 
@@ -1163,8 +1171,11 @@ func writeFunctionSDL(out io.Writer, _ string, function *metadatapb.FunctionMeta
 }
 
 func writeSequenceSDL(out io.Writer, schemaName string, sequence *metadatapb.SequenceMetadata) error {
-	// Write CREATE SEQUENCE statement with schema and name
-	if _, err := fmt.Fprintf(out, "CREATE SEQUENCE \"%s\".\"%s\"", schemaName, sequence.Name); err != nil {
+	create := "CREATE SEQUENCE"
+	if sequence.Unlogged {
+		create = "CREATE UNLOGGED SEQUENCE"
+	}
+	if _, err := fmt.Fprintf(out, "%s \"%s\".\"%s\"", create, schemaName, sequence.Name); err != nil {
 		return err
 	}
 

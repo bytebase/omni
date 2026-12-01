@@ -576,12 +576,42 @@
 < column "oid" "OID"
 > query
 |
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid) AS comment,
-| 		tbl.tableowner
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -598,6 +628,9 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
 < row
 : int64 4294967297
 : string
@@ -610,6 +643,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967298
 : string
@@ -622,6 +658,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 > query
 |
 | SELECT
@@ -830,7 +869,8 @@
 | 		s.cycle,
 | 		s.cache_size,
 | 		s.last_value,
-| 		pg_catalog.obj_description(pc.oid) as sequence_comment
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
 | 	FROM pg_sequences s
 | 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 | 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -851,6 +891,7 @@
 < column "cache_size" "INT8"
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description

@@ -757,7 +757,10 @@ func getListTableQuery(isAtLeastPG10 bool) string {
 		pg_indexes_size(pc.oid),
 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 		obj_description(pc.oid) AS comment,
-		tbl.tableowner
+		tbl.tableowner,
+		pc.relpersistence = 'u',
+		pc.relrowsecurity,
+		pc.relforcerowsecurity
 	FROM pg_catalog.pg_tables tbl
 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')` + fmt.Sprintf(`
@@ -786,6 +789,10 @@ func getTables(
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to get foreign tables: %w", err)
 	}
+	policiesMap, err := getPolicies(txn)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("failed to get policies: %w", err)
+	}
 
 	tableMap := make(map[string][]*metadatapb.TableMetadata)
 	tableOidMap := make(map[int]*tableKeyWithColumns)
@@ -805,7 +812,7 @@ func getTables(
 		var schemaName string
 		var dataSize, indexSize sql.NullInt64
 		var comment sql.NullString
-		if err := rows.Scan(&oid, &schemaName, &table.Name, &dataSize, &indexSize, &table.RowCount, &comment, &table.Owner); err != nil {
+		if err := rows.Scan(&oid, &schemaName, &table.Name, &dataSize, &indexSize, &table.RowCount, &comment, &table.Owner, &table.Unlogged, &table.RowLevelSecurity, &table.ForceRowLevelSecurity); err != nil {
 			return nil, nil, nil, err
 		}
 		if !dataSize.Valid || !indexSize.Valid {
@@ -829,6 +836,7 @@ func getTables(
 		table.Triggers = triggerMap[key]
 		table.CheckConstraints = checksMap[key]
 		table.ExcludeConstraints = excludesMap[key]
+		table.Policies = policiesMap[key]
 
 		tableMap[schemaName] = append(tableMap[schemaName], table)
 		tableOidMap[oid] = &tableKeyWithColumns{Schema: schemaName, Table: table.Name, Columns: table.Columns}
@@ -838,6 +846,50 @@ func getTables(
 	}
 
 	return tableMap, foreignTablesMap, tableOidMap, nil
+}
+
+var listPolicyQuery = `
+SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+	pg_catalog.array_to_json(ARRAY(
+		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+FROM pg_catalog.pg_policy pol
+	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace` + fmt.Sprintf(`
+WHERE n.nspname NOT IN (%s)
+	AND n.nspname NOT LIKE 'pg_temp%%'
+	AND n.nspname NOT LIKE 'pg_toast%%'
+ORDER BY n.nspname, c.relname, pol.polname;`, pganalysis.SystemSchemaWhereClause)
+
+// getPolicies reads the row-level security policies of every table.
+func getPolicies(txn *sql.Tx) (map[tableKey][]*metadatapb.PolicyMetadata, error) {
+	rows, err := txn.Query(listPolicyQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	policies := make(map[tableKey][]*metadatapb.PolicyMetadata)
+	for rows.Next() {
+		var schemaName, tableName, rolesJSON string
+		policy := &metadatapb.PolicyMetadata{}
+		if err := rows.Scan(&schemaName, &tableName, &policy.Name, &policy.Restrictive, &policy.Command, &rolesJSON, &policy.UsingExpression, &policy.CheckExpression, &policy.Comment); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(rolesJSON), &policy.Roles); err != nil {
+			return nil, fmt.Errorf("policy %q on %q.%q roles: %w", policy.Name, schemaName, tableName, err)
+		}
+		key := tableKey{Schema: schemaName, Table: tableName}
+		policies[key] = append(policies[key], policy)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return policies, nil
 }
 
 func getForeignTables(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, checksMap map[tableKey][]*metadatapb.CheckConstraintMetadata, triggerMap map[tableKey][]*metadatapb.TriggerMetadata, extensionDepend map[int]bool) (map[string][]*metadatapb.ExternalTableMetadata, map[int]*tableKeyWithColumns, error) {
@@ -1864,7 +1916,8 @@ func getSequences(txn *sql.Tx, tableOidMap map[int]*tableKeyWithColumns, extensi
 		s.cycle,
 		s.cache_size,
 		s.last_value,
-		pg_catalog.obj_description(pc.oid) as sequence_comment
+		pg_catalog.obj_description(pc.oid) as sequence_comment,
+		pc.relpersistence = 'u'
 	FROM pg_sequences s
 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -1883,9 +1936,9 @@ func getSequences(txn *sql.Tx, tableOidMap map[int]*tableKeyWithColumns, extensi
 		var schemaName, sequenceName, dataType string
 		var startValue, minValue, maxValue, incrementBy, cacheSize int64
 		var comment sql.NullString
-		var cycle bool
+		var cycle, unlogged bool
 		var lastValue sql.NullInt64
-		if err := rows.Scan(&oid, &schemaName, &sequenceName, &dataType, &startValue, &minValue, &maxValue, &incrementBy, &cycle, &cacheSize, &lastValue, &comment); err != nil {
+		if err := rows.Scan(&oid, &schemaName, &sequenceName, &dataType, &startValue, &minValue, &maxValue, &incrementBy, &cycle, &cacheSize, &lastValue, &comment, &unlogged); err != nil {
 			return nil, err
 		}
 		skipDump := false
@@ -1912,6 +1965,7 @@ func getSequences(txn *sql.Tx, tableOidMap map[int]*tableKeyWithColumns, extensi
 			LastValue: lastValueStr,
 			Comment:   sequenceComment,
 			SkipDump:  skipDump,
+			Unlogged:  unlogged,
 		}
 		if columnOidKey, ok := sequenceOwnerMap[oid]; ok {
 			if tableKey, ok := tableOidMap[columnOidKey.TableOid]; ok {

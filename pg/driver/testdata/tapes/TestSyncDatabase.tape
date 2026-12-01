@@ -129,7 +129,12 @@
 |     FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION app.touch();
 | COMMENT ON TRIGGER customer_touch ON app.customer IS 'keeps updated_at';
 | ALTER TABLE app.customer ENABLE ROW LEVEL SECURITY;
+| ALTER TABLE app.customer FORCE ROW LEVEL SECURITY;
 | CREATE POLICY customer_self ON app.customer USING (name = current_user);
+| CREATE POLICY "customer edit" ON app.customer AS RESTRICTIVE FOR UPDATE TO pg_monitor, PUBLIC
+|     USING (flag) WITH CHECK (length(name) > 0);
+| CREATE POLICY customer_insert ON app.customer FOR INSERT TO pg_monitor WITH CHECK (mood <> 'sad');
+| COMMENT ON POLICY customer_self ON app.customer IS 'one''s own row';
 |
 | CREATE TABLE app.orders (
 |     id bigserial,
@@ -156,7 +161,7 @@
 |
 | CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
-| CREATE UNLOGGED TABLE audit.scratch (note text);
+| CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
@@ -4975,6 +4980,37 @@
 | []
 < row
 : string
+| audit
+: string
+| scratch
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: string
+| nextval('audit.scratch_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
 | public
 : string
 | a_count
@@ -6209,12 +6245,96 @@
 : int64 4294967804
 > query
 |
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer edit
+: bool true
+: string
+| UPDATE
+: string
+| ["public"]
+: string
+| flag
+: string
+| (length(name) > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_insert
+: bool false
+: string
+| INSERT
+: string
+| ["pg_monitor"]
+: string
+|
+: string
+| (mood <> 'sad'::app.mood)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_self
+: bool false
+: string
+| ALL
+: string
+| ["public"]
+: string
+| (name = CURRENT_USER)
+: string
+|
+: string
+| one's own row
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid) AS comment,
-| 		tbl.tableowner
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -6231,6 +6351,9 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
 < row
 : int64 4294967805
 : string
@@ -6243,6 +6366,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967806
 : string
@@ -6255,6 +6381,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967807
 : string
@@ -6267,6 +6396,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967808
 : string
@@ -6279,6 +6411,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967809
 : string
@@ -6291,6 +6426,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967810
 : string
@@ -6303,6 +6441,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967811
 : string
@@ -6316,6 +6457,9 @@
 | who buys
 : string
 | corpus_owner
+: bool false
+: bool true
+: bool true
 < row
 : int64 4294967812
 : string
@@ -6328,6 +6472,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967813
 : string
@@ -6340,6 +6487,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967814
 : string
@@ -6352,6 +6502,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967815
 : string
@@ -6364,6 +6517,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967816
 : string
@@ -6376,6 +6532,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967817
 : string
@@ -6388,6 +6547,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967818
 : string
@@ -6400,6 +6562,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967819
 : string
@@ -6412,6 +6577,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967820
 : string
@@ -6424,6 +6592,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967821
 : string
@@ -6436,6 +6607,9 @@
 : null
 : string
 | postgres
+: bool true
+: bool false
+: bool false
 < row
 : int64 4294967822
 : string
@@ -6448,6 +6622,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967823
 : string
@@ -6460,6 +6637,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 > query
 |
 | SELECT
@@ -13047,10 +13227,14 @@
 : int64 1
 < row
 : int64 4294967849
-: int64 4294967818
+: int64 4294967821
 : int64 2
 < row
 : int64 4294967850
+: int64 4294967818
+: int64 2
+< row
+: int64 4294967851
 : int64 4294967820
 : int64 1
 > query
@@ -13067,7 +13251,8 @@
 | 		s.cycle,
 | 		s.cache_size,
 | 		s.last_value,
-| 		pg_catalog.obj_description(pc.oid) as sequence_comment
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
 | 	FROM pg_sequences s
 | 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 | 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -13088,8 +13273,9 @@
 < column "cache_size" "INT8"
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -13105,6 +13291,7 @@
 : null
 : string
 | counts by five
+: bool false
 < row
 : int64 4294967846
 : string
@@ -13121,6 +13308,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967845
 : string
@@ -13137,6 +13325,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967847
 : string
@@ -13153,6 +13342,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967844
 : string
@@ -13169,8 +13359,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -13185,8 +13376,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -13201,8 +13393,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | audit
 : string
@@ -13217,6 +13410,24 @@
 : int64 1
 : null
 : null
+: bool false
+< row
+: int64 4294967849
+: string
+| audit
+: string
+| scratch_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool true
 < row
 : int64 4294967848
 : string
@@ -13233,6 +13444,7 @@
 : int64 1
 : null
 : null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -13314,7 +13526,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -13324,7 +13536,7 @@
 : string
 | how it feels
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -13334,7 +13546,7 @@
 : string
 | how it feels
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -13344,7 +13556,7 @@
 : string
 | how it feels
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | public
 : string
@@ -13396,8 +13608,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967855
 : int64 4294967856
+: int64 4294967857
 : string
 | app
 : string
@@ -13413,8 +13625,8 @@
 : string
 | street line
 < row
-: int64 4294967855
 : int64 4294967856
+: int64 4294967857
 : string
 | app
 : string
@@ -13428,8 +13640,8 @@
 : null
 : null
 < row
-: int64 4294967855
 : int64 4294967856
+: int64 4294967857
 : string
 | app
 : string
@@ -13443,8 +13655,8 @@
 : null
 : null
 < row
-: int64 4294967857
 : int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -13457,8 +13669,8 @@
 : null
 : null
 < row
-: int64 4294967857
 : int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -13471,8 +13683,8 @@
 : null
 : null
 < row
-: int64 4294967859
 : int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -13515,7 +13727,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967861
+: int64 4294967862
 : string
 | app
 : string
@@ -13567,7 +13779,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967862
+: int64 4294967863
 : string
 | app
 : string
@@ -13606,7 +13818,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967863
+: int64 4294967864
 : string
 | corpus_ddl
 : string
@@ -13622,7 +13834,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967864
+: int64 4294967865
 : string
 | corpus_drop
 : string
@@ -13805,7 +14017,12 @@
 |     FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION app.touch();
 | COMMENT ON TRIGGER customer_touch ON app.customer IS 'keeps updated_at';
 | ALTER TABLE app.customer ENABLE ROW LEVEL SECURITY;
+| ALTER TABLE app.customer FORCE ROW LEVEL SECURITY;
 | CREATE POLICY customer_self ON app.customer USING (name = current_user);
+| CREATE POLICY "customer edit" ON app.customer AS RESTRICTIVE FOR UPDATE TO pg_monitor, PUBLIC
+|     USING (flag) WITH CHECK (length(name) > 0);
+| CREATE POLICY customer_insert ON app.customer FOR INSERT TO pg_monitor WITH CHECK (mood <> 'sad');
+| COMMENT ON POLICY customer_self ON app.customer IS 'one''s own row';
 |
 | CREATE TABLE app.orders (
 |     id bigserial,
@@ -13832,7 +14049,7 @@
 |
 | CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
-| CREATE UNLOGGED TABLE audit.scratch (note text);
+| CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
@@ -18599,6 +18816,37 @@
 | []
 < row
 : string
+| audit
+: string
+| scratch
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: string
+| nextval('audit.scratch_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
 | public
 : string
 | a_count
@@ -19833,12 +20081,96 @@
 : int64 4294967778
 > query
 |
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer edit
+: bool true
+: string
+| UPDATE
+: string
+| ["public"]
+: string
+| flag
+: string
+| (length(name) > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_insert
+: bool false
+: string
+| INSERT
+: string
+| ["pg_monitor"]
+: string
+|
+: string
+| (mood <> 'sad'::app.mood)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_self
+: bool false
+: string
+| ALL
+: string
+| ["public"]
+: string
+| (name = CURRENT_USER)
+: string
+|
+: string
+| one's own row
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid) AS comment,
-| 		tbl.tableowner
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -19855,6 +20187,9 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
 < row
 : int64 4294967779
 : string
@@ -19867,6 +20202,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967780
 : string
@@ -19879,6 +20217,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967781
 : string
@@ -19891,6 +20232,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967782
 : string
@@ -19903,6 +20247,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967783
 : string
@@ -19915,6 +20262,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967784
 : string
@@ -19927,6 +20277,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967785
 : string
@@ -19940,6 +20293,9 @@
 | who buys
 : string
 | corpus_owner
+: bool false
+: bool true
+: bool true
 < row
 : int64 4294967786
 : string
@@ -19952,6 +20308,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967787
 : string
@@ -19964,6 +20323,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967788
 : string
@@ -19976,6 +20338,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967789
 : string
@@ -19988,6 +20353,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967790
 : string
@@ -20000,6 +20368,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967791
 : string
@@ -20012,6 +20383,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967792
 : string
@@ -20024,6 +20398,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967793
 : string
@@ -20036,6 +20413,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967794
 : string
@@ -20048,6 +20428,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967795
 : string
@@ -20060,6 +20443,9 @@
 : null
 : string
 | postgres
+: bool true
+: bool false
+: bool false
 < row
 : int64 4294967796
 : string
@@ -20072,6 +20458,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967797
 : string
@@ -20084,6 +20473,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 > query
 |
 | SELECT
@@ -26613,10 +27005,14 @@
 : int64 1
 < row
 : int64 4294967820
-: int64 4294967792
+: int64 4294967795
 : int64 2
 < row
 : int64 4294967821
+: int64 4294967792
+: int64 2
+< row
+: int64 4294967822
 : int64 4294967794
 : int64 1
 > query
@@ -26633,7 +27029,8 @@
 | 		s.cycle,
 | 		s.cache_size,
 | 		s.last_value,
-| 		pg_catalog.obj_description(pc.oid) as sequence_comment
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
 | 	FROM pg_sequences s
 | 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 | 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -26654,8 +27051,9 @@
 < column "cache_size" "INT8"
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
 < row
-: int64 4294967822
+: int64 4294967823
 : string
 | app
 : string
@@ -26671,6 +27069,7 @@
 : null
 : string
 | counts by five
+: bool false
 < row
 : int64 4294967817
 : string
@@ -26687,6 +27086,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967816
 : string
@@ -26703,6 +27103,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967818
 : string
@@ -26719,6 +27120,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967815
 : string
@@ -26735,8 +27137,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | app
 : string
@@ -26751,8 +27154,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967821
+: int64 4294967822
 : string
 | app
 : string
@@ -26767,8 +27171,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | audit
 : string
@@ -26783,6 +27188,24 @@
 : int64 1
 : null
 : null
+: bool false
+< row
+: int64 4294967820
+: string
+| audit
+: string
+| scratch_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 < row
 : int64 4294967819
 : string
@@ -26799,6 +27222,7 @@
 : int64 1
 : null
 : null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -26880,7 +27304,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -26890,7 +27314,7 @@
 : string
 | how it feels
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -26900,7 +27324,7 @@
 : string
 | how it feels
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -26910,7 +27334,7 @@
 : string
 | how it feels
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | public
 : string
@@ -26962,8 +27386,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967826
 : int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -26979,8 +27403,8 @@
 : string
 | street line
 < row
-: int64 4294967826
 : int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -26994,8 +27418,8 @@
 : null
 : null
 < row
-: int64 4294967826
 : int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -27009,8 +27433,8 @@
 : null
 : null
 < row
-: int64 4294967828
 : int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -27023,8 +27447,8 @@
 : null
 : null
 < row
-: int64 4294967828
 : int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -27037,8 +27461,8 @@
 : null
 : null
 < row
-: int64 4294967830
 : int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -27081,7 +27505,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -27135,7 +27559,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -27173,7 +27597,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | corpus_ddl
 : string
@@ -27189,7 +27613,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | corpus_drop
 : string
@@ -27372,7 +27796,12 @@
 |     FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION app.touch();
 | COMMENT ON TRIGGER customer_touch ON app.customer IS 'keeps updated_at';
 | ALTER TABLE app.customer ENABLE ROW LEVEL SECURITY;
+| ALTER TABLE app.customer FORCE ROW LEVEL SECURITY;
 | CREATE POLICY customer_self ON app.customer USING (name = current_user);
+| CREATE POLICY "customer edit" ON app.customer AS RESTRICTIVE FOR UPDATE TO pg_monitor, PUBLIC
+|     USING (flag) WITH CHECK (length(name) > 0);
+| CREATE POLICY customer_insert ON app.customer FOR INSERT TO pg_monitor WITH CHECK (mood <> 'sad');
+| COMMENT ON POLICY customer_self ON app.customer IS 'one''s own row';
 |
 | CREATE TABLE app.orders (
 |     id bigserial,
@@ -27399,7 +27828,7 @@
 |
 | CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
-| CREATE UNLOGGED TABLE audit.scratch (note text);
+| CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
@@ -32170,6 +32599,37 @@
 | []
 < row
 : string
+| audit
+: string
+| scratch
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: string
+| nextval('audit.scratch_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
 | public
 : string
 | a_count
@@ -33404,12 +33864,96 @@
 : int64 4294967780
 > query
 |
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer edit
+: bool true
+: string
+| UPDATE
+: string
+| ["public"]
+: string
+| flag
+: string
+| (length(name) > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_insert
+: bool false
+: string
+| INSERT
+: string
+| ["pg_monitor"]
+: string
+|
+: string
+| (mood <> 'sad'::app.mood)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_self
+: bool false
+: string
+| ALL
+: string
+| ["public"]
+: string
+| (name = CURRENT_USER)
+: string
+|
+: string
+| one's own row
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid) AS comment,
-| 		tbl.tableowner
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -33426,6 +33970,9 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
 < row
 : int64 4294967781
 : string
@@ -33438,6 +33985,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967782
 : string
@@ -33450,6 +34000,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967783
 : string
@@ -33462,6 +34015,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967784
 : string
@@ -33474,6 +34030,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967785
 : string
@@ -33486,6 +34045,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967786
 : string
@@ -33498,6 +34060,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967787
 : string
@@ -33511,6 +34076,9 @@
 | who buys
 : string
 | corpus_owner
+: bool false
+: bool true
+: bool true
 < row
 : int64 4294967788
 : string
@@ -33523,6 +34091,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967789
 : string
@@ -33535,6 +34106,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967790
 : string
@@ -33547,6 +34121,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967791
 : string
@@ -33559,6 +34136,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967792
 : string
@@ -33571,6 +34151,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967793
 : string
@@ -33583,6 +34166,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967794
 : string
@@ -33595,6 +34181,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967795
 : string
@@ -33607,6 +34196,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967796
 : string
@@ -33619,6 +34211,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967797
 : string
@@ -33631,6 +34226,9 @@
 : null
 : string
 | postgres
+: bool true
+: bool false
+: bool false
 < row
 : int64 4294967798
 : string
@@ -33643,6 +34241,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967799
 : string
@@ -33655,6 +34256,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 > query
 |
 | SELECT
@@ -40216,10 +40820,14 @@
 : int64 1
 < row
 : int64 4294967822
-: int64 4294967794
+: int64 4294967797
 : int64 2
 < row
 : int64 4294967823
+: int64 4294967794
+: int64 2
+< row
+: int64 4294967824
 : int64 4294967796
 : int64 1
 > query
@@ -40236,7 +40844,8 @@
 | 		s.cycle,
 | 		s.cache_size,
 | 		s.last_value,
-| 		pg_catalog.obj_description(pc.oid) as sequence_comment
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
 | 	FROM pg_sequences s
 | 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 | 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -40257,8 +40866,9 @@
 < column "cache_size" "INT8"
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -40274,6 +40884,7 @@
 : null
 : string
 | counts by five
+: bool false
 < row
 : int64 4294967819
 : string
@@ -40290,6 +40901,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967818
 : string
@@ -40306,6 +40918,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967820
 : string
@@ -40322,6 +40935,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967817
 : string
@@ -40338,8 +40952,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967822
+: int64 4294967823
 : string
 | app
 : string
@@ -40354,8 +40969,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | app
 : string
@@ -40370,8 +40986,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | audit
 : string
@@ -40386,6 +41003,24 @@
 : int64 1
 : null
 : null
+: bool false
+< row
+: int64 4294967822
+: string
+| audit
+: string
+| scratch_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 < row
 : int64 4294967821
 : string
@@ -40402,6 +41037,7 @@
 : int64 1
 : null
 : null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -40483,7 +41119,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -40493,7 +41129,7 @@
 : string
 | how it feels
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -40503,7 +41139,7 @@
 : string
 | how it feels
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -40513,7 +41149,7 @@
 : string
 | how it feels
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | public
 : string
@@ -40565,8 +41201,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967828
 : int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -40582,8 +41218,8 @@
 : string
 | street line
 < row
-: int64 4294967828
 : int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -40597,8 +41233,8 @@
 : null
 : null
 < row
-: int64 4294967828
 : int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -40612,8 +41248,8 @@
 : null
 : null
 < row
-: int64 4294967830
 : int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -40626,8 +41262,8 @@
 : null
 : null
 < row
-: int64 4294967830
 : int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -40640,8 +41276,8 @@
 : null
 : null
 < row
-: int64 4294967832
 : int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -40684,7 +41320,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -40738,7 +41374,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -40776,7 +41412,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | corpus_ddl
 : string
@@ -40792,7 +41428,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | corpus_drop
 : string
@@ -40975,7 +41611,12 @@
 |     FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION app.touch();
 | COMMENT ON TRIGGER customer_touch ON app.customer IS 'keeps updated_at';
 | ALTER TABLE app.customer ENABLE ROW LEVEL SECURITY;
+| ALTER TABLE app.customer FORCE ROW LEVEL SECURITY;
 | CREATE POLICY customer_self ON app.customer USING (name = current_user);
+| CREATE POLICY "customer edit" ON app.customer AS RESTRICTIVE FOR UPDATE TO pg_monitor, PUBLIC
+|     USING (flag) WITH CHECK (length(name) > 0);
+| CREATE POLICY customer_insert ON app.customer FOR INSERT TO pg_monitor WITH CHECK (mood <> 'sad');
+| COMMENT ON POLICY customer_self ON app.customer IS 'one''s own row';
 |
 | CREATE TABLE app.orders (
 |     id bigserial,
@@ -41002,7 +41643,7 @@
 |
 | CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
-| CREATE UNLOGGED TABLE audit.scratch (note text);
+| CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
@@ -45777,6 +46418,37 @@
 | []
 < row
 : string
+| audit
+: string
+| scratch
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: string
+| nextval('audit.scratch_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
 | public
 : string
 | a_count
@@ -47011,12 +47683,96 @@
 : int64 4294967782
 > query
 |
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer edit
+: bool true
+: string
+| UPDATE
+: string
+| ["public"]
+: string
+| flag
+: string
+| (length(name) > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_insert
+: bool false
+: string
+| INSERT
+: string
+| ["pg_monitor"]
+: string
+|
+: string
+| (mood <> 'sad'::app.mood)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_self
+: bool false
+: string
+| ALL
+: string
+| ["public"]
+: string
+| (name = CURRENT_USER)
+: string
+|
+: string
+| one's own row
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid) AS comment,
-| 		tbl.tableowner
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -47033,6 +47789,9 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
 < row
 : int64 4294967783
 : string
@@ -47045,6 +47804,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967784
 : string
@@ -47057,6 +47819,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967785
 : string
@@ -47069,6 +47834,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967786
 : string
@@ -47081,6 +47849,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967787
 : string
@@ -47093,6 +47864,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967788
 : string
@@ -47105,6 +47879,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967789
 : string
@@ -47118,6 +47895,9 @@
 | who buys
 : string
 | corpus_owner
+: bool false
+: bool true
+: bool true
 < row
 : int64 4294967790
 : string
@@ -47130,6 +47910,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967791
 : string
@@ -47142,6 +47925,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967792
 : string
@@ -47154,6 +47940,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967793
 : string
@@ -47166,6 +47955,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967794
 : string
@@ -47178,6 +47970,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967795
 : string
@@ -47190,6 +47985,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967796
 : string
@@ -47202,6 +48000,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967797
 : string
@@ -47214,6 +48015,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967798
 : string
@@ -47226,6 +48030,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967799
 : string
@@ -47238,6 +48045,9 @@
 : null
 : string
 | postgres
+: bool true
+: bool false
+: bool false
 < row
 : int64 4294967800
 : string
@@ -47250,6 +48060,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967801
 : string
@@ -47262,6 +48075,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 > query
 |
 | SELECT
@@ -53693,10 +54509,14 @@
 : int64 1
 < row
 : int64 4294967827
-: int64 4294967796
+: int64 4294967799
 : int64 2
 < row
 : int64 4294967828
+: int64 4294967796
+: int64 2
+< row
+: int64 4294967829
 : int64 4294967798
 : int64 1
 > query
@@ -53713,7 +54533,8 @@
 | 		s.cycle,
 | 		s.cache_size,
 | 		s.last_value,
-| 		pg_catalog.obj_description(pc.oid) as sequence_comment
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
 | 	FROM pg_sequences s
 | 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 | 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -53734,8 +54555,9 @@
 < column "cache_size" "INT8"
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -53751,6 +54573,7 @@
 : null
 : string
 | counts by five
+: bool false
 < row
 : int64 4294967824
 : string
@@ -53767,6 +54590,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967823
 : string
@@ -53783,6 +54607,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967825
 : string
@@ -53799,6 +54624,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967822
 : string
@@ -53815,8 +54641,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -53831,8 +54658,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -53847,8 +54675,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | audit
 : string
@@ -53863,6 +54692,24 @@
 : int64 1
 : null
 : null
+: bool false
+< row
+: int64 4294967827
+: string
+| audit
+: string
+| scratch_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool false
 < row
 : int64 4294967826
 : string
@@ -53879,6 +54726,7 @@
 : int64 1
 : null
 : null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -53960,7 +54808,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -53970,7 +54818,7 @@
 : string
 | how it feels
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -53980,7 +54828,7 @@
 : string
 | how it feels
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -53990,7 +54838,7 @@
 : string
 | how it feels
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | public
 : string
@@ -54042,8 +54890,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967833
 : int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -54059,8 +54907,8 @@
 : string
 | street line
 < row
-: int64 4294967833
 : int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -54074,8 +54922,8 @@
 : null
 : null
 < row
-: int64 4294967833
 : int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -54089,8 +54937,8 @@
 : null
 : null
 < row
-: int64 4294967835
 : int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -54103,8 +54951,8 @@
 : null
 : null
 < row
-: int64 4294967835
 : int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -54117,8 +54965,8 @@
 : null
 : null
 < row
-: int64 4294967837
 : int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -54161,7 +55009,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -54215,7 +55063,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -54254,7 +55102,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | corpus_ddl
 : string
@@ -54270,7 +55118,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | corpus_drop
 : string
@@ -54453,7 +55301,12 @@
 |     FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION app.touch();
 | COMMENT ON TRIGGER customer_touch ON app.customer IS 'keeps updated_at';
 | ALTER TABLE app.customer ENABLE ROW LEVEL SECURITY;
+| ALTER TABLE app.customer FORCE ROW LEVEL SECURITY;
 | CREATE POLICY customer_self ON app.customer USING (name = current_user);
+| CREATE POLICY "customer edit" ON app.customer AS RESTRICTIVE FOR UPDATE TO pg_monitor, PUBLIC
+|     USING (flag) WITH CHECK (length(name) > 0);
+| CREATE POLICY customer_insert ON app.customer FOR INSERT TO pg_monitor WITH CHECK (mood <> 'sad');
+| COMMENT ON POLICY customer_self ON app.customer IS 'one''s own row';
 |
 | CREATE TABLE app.orders (
 |     id bigserial,
@@ -54480,7 +55333,7 @@
 |
 | CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
-| CREATE UNLOGGED TABLE audit.scratch (note text);
+| CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
@@ -59279,6 +60132,37 @@
 | []
 < row
 : string
+| audit
+: string
+| scratch
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: string
+| nextval('audit.scratch_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
 | public
 : string
 | a_count
@@ -60513,12 +61397,96 @@
 : int64 4294967794
 > query
 |
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer edit
+: bool true
+: string
+| UPDATE
+: string
+| ["public"]
+: string
+| flag
+: string
+| (length(name) > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_insert
+: bool false
+: string
+| INSERT
+: string
+| ["pg_monitor"]
+: string
+|
+: string
+| (mood <> 'sad'::app.mood)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_self
+: bool false
+: string
+| ALL
+: string
+| ["public"]
+: string
+| (name = CURRENT_USER)
+: string
+|
+: string
+| one's own row
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid) AS comment,
-| 		tbl.tableowner
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -60535,6 +61503,9 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
 < row
 : int64 4294967795
 : string
@@ -60547,6 +61518,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967796
 : string
@@ -60559,6 +61533,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967797
 : string
@@ -60571,6 +61548,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967798
 : string
@@ -60583,6 +61563,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967799
 : string
@@ -60595,6 +61578,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967800
 : string
@@ -60607,6 +61593,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967801
 : string
@@ -60620,6 +61609,9 @@
 | who buys
 : string
 | corpus_owner
+: bool false
+: bool true
+: bool true
 < row
 : int64 4294967802
 : string
@@ -60632,6 +61624,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967803
 : string
@@ -60644,6 +61639,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967804
 : string
@@ -60656,6 +61654,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967805
 : string
@@ -60668,6 +61669,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967806
 : string
@@ -60680,6 +61684,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967807
 : string
@@ -60692,6 +61699,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967808
 : string
@@ -60704,6 +61714,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967809
 : string
@@ -60716,6 +61729,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967810
 : string
@@ -60728,6 +61744,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967811
 : string
@@ -60740,6 +61759,9 @@
 : null
 : string
 | postgres
+: bool true
+: bool false
+: bool false
 < row
 : int64 4294967812
 : string
@@ -60752,6 +61774,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967813
 : string
@@ -60764,6 +61789,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 > query
 |
 | SELECT
@@ -67351,10 +68379,14 @@
 : int64 1
 < row
 : int64 4294967839
-: int64 4294967808
+: int64 4294967811
 : int64 2
 < row
 : int64 4294967840
+: int64 4294967808
+: int64 2
+< row
+: int64 4294967841
 : int64 4294967810
 : int64 1
 > query
@@ -67371,7 +68403,8 @@
 | 		s.cycle,
 | 		s.cache_size,
 | 		s.last_value,
-| 		pg_catalog.obj_description(pc.oid) as sequence_comment
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
 | 	FROM pg_sequences s
 | 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 | 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -67392,8 +68425,9 @@
 < column "cache_size" "INT8"
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -67409,6 +68443,7 @@
 : null
 : string
 | counts by five
+: bool false
 < row
 : int64 4294967836
 : string
@@ -67425,6 +68460,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967835
 : string
@@ -67441,6 +68477,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967837
 : string
@@ -67457,6 +68494,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967834
 : string
@@ -67473,8 +68511,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -67489,8 +68528,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -67505,8 +68545,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | audit
 : string
@@ -67521,6 +68562,24 @@
 : int64 1
 : null
 : null
+: bool false
+< row
+: int64 4294967839
+: string
+| audit
+: string
+| scratch_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool true
 < row
 : int64 4294967838
 : string
@@ -67537,6 +68596,7 @@
 : int64 1
 : null
 : null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -67618,7 +68678,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -67628,7 +68688,7 @@
 : string
 | how it feels
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -67638,7 +68698,7 @@
 : string
 | how it feels
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -67648,7 +68708,7 @@
 : string
 | how it feels
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | public
 : string
@@ -67700,8 +68760,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -67717,8 +68777,8 @@
 : string
 | street line
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -67732,8 +68792,8 @@
 : null
 : null
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -67747,8 +68807,8 @@
 : null
 : null
 < row
-: int64 4294967847
 : int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -67761,8 +68821,8 @@
 : null
 : null
 < row
-: int64 4294967847
 : int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -67775,8 +68835,8 @@
 : null
 : null
 < row
-: int64 4294967849
 : int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -67819,7 +68879,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -67871,7 +68931,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -67910,7 +68970,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | corpus_ddl
 : string
@@ -67926,7 +68986,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | corpus_drop
 : string
@@ -68109,7 +69169,12 @@
 |     FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION app.touch();
 | COMMENT ON TRIGGER customer_touch ON app.customer IS 'keeps updated_at';
 | ALTER TABLE app.customer ENABLE ROW LEVEL SECURITY;
+| ALTER TABLE app.customer FORCE ROW LEVEL SECURITY;
 | CREATE POLICY customer_self ON app.customer USING (name = current_user);
+| CREATE POLICY "customer edit" ON app.customer AS RESTRICTIVE FOR UPDATE TO pg_monitor, PUBLIC
+|     USING (flag) WITH CHECK (length(name) > 0);
+| CREATE POLICY customer_insert ON app.customer FOR INSERT TO pg_monitor WITH CHECK (mood <> 'sad');
+| COMMENT ON POLICY customer_self ON app.customer IS 'one''s own row';
 |
 | CREATE TABLE app.orders (
 |     id bigserial,
@@ -68136,7 +69201,7 @@
 |
 | CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
-| CREATE UNLOGGED TABLE audit.scratch (note text);
+| CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
@@ -72935,6 +74000,37 @@
 | []
 < row
 : string
+| audit
+: string
+| scratch
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: string
+| nextval('audit.scratch_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
 | public
 : string
 | a_count
@@ -74169,12 +75265,96 @@
 : int64 4294967794
 > query
 |
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer edit
+: bool true
+: string
+| UPDATE
+: string
+| ["public"]
+: string
+| flag
+: string
+| (length(name) > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_insert
+: bool false
+: string
+| INSERT
+: string
+| ["pg_monitor"]
+: string
+|
+: string
+| (mood <> 'sad'::app.mood)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_self
+: bool false
+: string
+| ALL
+: string
+| ["public"]
+: string
+| (name = CURRENT_USER)
+: string
+|
+: string
+| one's own row
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid) AS comment,
-| 		tbl.tableowner
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -74191,6 +75371,9 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
 < row
 : int64 4294967795
 : string
@@ -74203,6 +75386,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967796
 : string
@@ -74215,6 +75401,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967797
 : string
@@ -74227,6 +75416,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967798
 : string
@@ -74239,6 +75431,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967799
 : string
@@ -74251,6 +75446,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967800
 : string
@@ -74263,6 +75461,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967801
 : string
@@ -74276,6 +75477,9 @@
 | who buys
 : string
 | corpus_owner
+: bool false
+: bool true
+: bool true
 < row
 : int64 4294967802
 : string
@@ -74288,6 +75492,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967803
 : string
@@ -74300,6 +75507,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967804
 : string
@@ -74312,6 +75522,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967805
 : string
@@ -74324,6 +75537,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967806
 : string
@@ -74336,6 +75552,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967807
 : string
@@ -74348,6 +75567,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967808
 : string
@@ -74360,6 +75582,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967809
 : string
@@ -74372,6 +75597,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967810
 : string
@@ -74384,6 +75612,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967811
 : string
@@ -74396,6 +75627,9 @@
 : null
 : string
 | postgres
+: bool true
+: bool false
+: bool false
 < row
 : int64 4294967812
 : string
@@ -74408,6 +75642,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967813
 : string
@@ -74420,6 +75657,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 > query
 |
 | SELECT
@@ -81007,10 +82247,14 @@
 : int64 1
 < row
 : int64 4294967839
-: int64 4294967808
+: int64 4294967811
 : int64 2
 < row
 : int64 4294967840
+: int64 4294967808
+: int64 2
+< row
+: int64 4294967841
 : int64 4294967810
 : int64 1
 > query
@@ -81027,7 +82271,8 @@
 | 		s.cycle,
 | 		s.cache_size,
 | 		s.last_value,
-| 		pg_catalog.obj_description(pc.oid) as sequence_comment
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
 | 	FROM pg_sequences s
 | 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 | 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -81048,8 +82293,9 @@
 < column "cache_size" "INT8"
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -81065,6 +82311,7 @@
 : null
 : string
 | counts by five
+: bool false
 < row
 : int64 4294967836
 : string
@@ -81081,6 +82328,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967835
 : string
@@ -81097,6 +82345,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967837
 : string
@@ -81113,6 +82362,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967834
 : string
@@ -81129,8 +82379,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -81145,8 +82396,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -81161,8 +82413,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | audit
 : string
@@ -81177,6 +82430,24 @@
 : int64 1
 : null
 : null
+: bool false
+< row
+: int64 4294967839
+: string
+| audit
+: string
+| scratch_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool true
 < row
 : int64 4294967838
 : string
@@ -81193,6 +82464,7 @@
 : int64 1
 : null
 : null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -81274,7 +82546,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -81284,7 +82556,7 @@
 : string
 | how it feels
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -81294,7 +82566,7 @@
 : string
 | how it feels
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -81304,7 +82576,7 @@
 : string
 | how it feels
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | public
 : string
@@ -81356,8 +82628,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -81373,8 +82645,8 @@
 : string
 | street line
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -81388,8 +82660,8 @@
 : null
 : null
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -81403,8 +82675,8 @@
 : null
 : null
 < row
-: int64 4294967847
 : int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -81417,8 +82689,8 @@
 : null
 : null
 < row
-: int64 4294967847
 : int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -81431,8 +82703,8 @@
 : null
 : null
 < row
-: int64 4294967849
 : int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -81475,7 +82747,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -81527,7 +82799,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -81566,7 +82838,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | corpus_ddl
 : string
@@ -81582,7 +82854,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | corpus_drop
 : string
@@ -81765,7 +83037,12 @@
 |     FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION app.touch();
 | COMMENT ON TRIGGER customer_touch ON app.customer IS 'keeps updated_at';
 | ALTER TABLE app.customer ENABLE ROW LEVEL SECURITY;
+| ALTER TABLE app.customer FORCE ROW LEVEL SECURITY;
 | CREATE POLICY customer_self ON app.customer USING (name = current_user);
+| CREATE POLICY "customer edit" ON app.customer AS RESTRICTIVE FOR UPDATE TO pg_monitor, PUBLIC
+|     USING (flag) WITH CHECK (length(name) > 0);
+| CREATE POLICY customer_insert ON app.customer FOR INSERT TO pg_monitor WITH CHECK (mood <> 'sad');
+| COMMENT ON POLICY customer_self ON app.customer IS 'one''s own row';
 |
 | CREATE TABLE app.orders (
 |     id bigserial,
@@ -81792,7 +83069,7 @@
 |
 | CREATE TABLE "Mixed Case"."Table" ("Id" int PRIMARY KEY, "Value" text);
 | CREATE TABLE public.plain (a serial, b text);
-| CREATE UNLOGGED TABLE audit.scratch (note text);
+| CREATE UNLOGGED TABLE audit.scratch (note text, id serial);
 |
 | -- Inheritance.
 | CREATE TABLE app.animal (name text, legs int CHECK (legs >= 0));
@@ -86659,6 +87936,37 @@
 | []
 < row
 : string
+| audit
+: string
+| scratch
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: string
+| nextval('audit.scratch_id_seq'::regclass)
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+< row
+: string
 | public
 : string
 | a_count
@@ -87893,12 +89201,96 @@
 : int64 4294967828
 > query
 |
+| SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
+| 	CASE pol.polcmd WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+| 	pg_catalog.array_to_json(ARRAY(
+| 		SELECT CASE WHEN r.oid = 0 THEN 'public' ELSE pg_catalog.pg_get_userbyid(r.oid)::text END
+| 		FROM pg_catalog.unnest(pol.polroles) WITH ORDINALITY AS r(oid, ord) ORDER BY r.ord))::text,
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polqual, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid), ''),
+| 	COALESCE(pg_catalog.obj_description(pol.oid, 'pg_policy'), '')
+| FROM pg_catalog.pg_policy pol
+| 	JOIN pg_catalog.pg_class c ON c.oid = pol.polrelid
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
+| 	AND n.nspname NOT LIKE 'pg_temp%'
+| 	AND n.nspname NOT LIKE 'pg_toast%'
+| ORDER BY n.nspname, c.relname, pol.polname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "polname" "NAME"
+< column "?column?" "BOOL"
+< column "case" "TEXT"
+< column "array_to_json" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer edit
+: bool true
+: string
+| UPDATE
+: string
+| ["public"]
+: string
+| flag
+: string
+| (length(name) > 0)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_insert
+: bool false
+: string
+| INSERT
+: string
+| ["pg_monitor"]
+: string
+|
+: string
+| (mood <> 'sad'::app.mood)
+: string
+|
+< row
+: string
+| app
+: string
+| customer
+: string
+| customer_self
+: bool false
+: string
+| ALL
+: string
+| ["public"]
+: string
+| (name = CURRENT_USER)
+: string
+|
+: string
+| one's own row
+> query
+|
 | 	SELECT pc.oid, tbl.schemaname, tbl.tablename,
 | 		pg_table_size(pc.oid),
 | 		pg_indexes_size(pc.oid),
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid) AS comment,
-| 		tbl.tableowner
+| 		tbl.tableowner,
+| 		pc.relpersistence = 'u',
+| 		pc.relrowsecurity,
+| 		pc.relforcerowsecurity
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -87915,6 +89307,9 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "tableowner" "NAME"
+< column "?column?" "BOOL"
+< column "relrowsecurity" "BOOL"
+< column "relforcerowsecurity" "BOOL"
 < row
 : int64 4294967829
 : string
@@ -87927,6 +89322,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967830
 : string
@@ -87939,6 +89337,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967831
 : string
@@ -87951,6 +89352,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967832
 : string
@@ -87963,6 +89367,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967833
 : string
@@ -87975,6 +89382,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967834
 : string
@@ -87987,6 +89397,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967835
 : string
@@ -88000,6 +89413,9 @@
 | who buys
 : string
 | corpus_owner
+: bool false
+: bool true
+: bool true
 < row
 : int64 4294967836
 : string
@@ -88012,6 +89428,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967837
 : string
@@ -88024,6 +89443,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967838
 : string
@@ -88036,6 +89458,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967839
 : string
@@ -88048,6 +89473,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967840
 : string
@@ -88060,6 +89488,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967841
 : string
@@ -88072,6 +89503,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967842
 : string
@@ -88084,6 +89518,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967843
 : string
@@ -88096,6 +89533,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967844
 : string
@@ -88108,6 +89548,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967845
 : string
@@ -88120,6 +89563,9 @@
 : null
 : string
 | postgres
+: bool true
+: bool false
+: bool false
 < row
 : int64 4294967846
 : string
@@ -88132,6 +89578,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 < row
 : int64 4294967847
 : string
@@ -88144,6 +89593,9 @@
 : null
 : string
 | postgres
+: bool false
+: bool false
+: bool false
 > query
 |
 | SELECT
@@ -95129,10 +96581,14 @@
 : int64 1
 < row
 : int64 4294967873
-: int64 4294967842
+: int64 4294967845
 : int64 2
 < row
 : int64 4294967874
+: int64 4294967842
+: int64 2
+< row
+: int64 4294967875
 : int64 4294967844
 : int64 1
 > query
@@ -95149,7 +96605,8 @@
 | 		s.cycle,
 | 		s.cache_size,
 | 		s.last_value,
-| 		pg_catalog.obj_description(pc.oid) as sequence_comment
+| 		pg_catalog.obj_description(pc.oid) as sequence_comment,
+| 		pc.relpersistence = 'u'
 | 	FROM pg_sequences s
 | 		LEFT JOIN pg_namespace n ON n.nspname = s.schemaname
 | 		LEFT JOIN pg_class pc ON pc.relname = s.sequencename AND pc.relnamespace = n.oid AND pc.relkind = 'S'
@@ -95170,8 +96627,9 @@
 < column "cache_size" "INT8"
 < column "last_value" "INT8"
 < column "sequence_comment" "TEXT"
+< column "?column?" "BOOL"
 < row
-: int64 4294967875
+: int64 4294967876
 : string
 | app
 : string
@@ -95187,6 +96645,7 @@
 : null
 : string
 | counts by five
+: bool false
 < row
 : int64 4294967870
 : string
@@ -95203,6 +96662,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967869
 : string
@@ -95219,6 +96679,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967871
 : string
@@ -95235,6 +96696,7 @@
 : int64 1
 : null
 : null
+: bool false
 < row
 : int64 4294967868
 : string
@@ -95251,8 +96713,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967873
+: int64 4294967874
 : string
 | app
 : string
@@ -95267,8 +96730,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967874
+: int64 4294967875
 : string
 | app
 : string
@@ -95283,8 +96747,9 @@
 : int64 1
 : null
 : null
+: bool false
 < row
-: int64 4294967876
+: int64 4294967877
 : string
 | audit
 : string
@@ -95299,6 +96764,24 @@
 : int64 1
 : null
 : null
+: bool false
+< row
+: int64 4294967873
+: string
+| audit
+: string
+| scratch_id_seq
+: string
+| integer
+: int64 1
+: int64 1
+: int64 2147483647
+: int64 1
+: bool false
+: int64 1
+: null
+: null
+: bool true
 < row
 : int64 4294967872
 : string
@@ -95315,6 +96798,7 @@
 : int64 1
 : null
 : null
+: bool false
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description
@@ -95396,7 +96880,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967877
+: int64 4294967878
 : string
 | app
 : string
@@ -95406,7 +96890,7 @@
 : string
 | how it feels
 < row
-: int64 4294967877
+: int64 4294967878
 : string
 | app
 : string
@@ -95416,7 +96900,7 @@
 : string
 | how it feels
 < row
-: int64 4294967877
+: int64 4294967878
 : string
 | app
 : string
@@ -95426,7 +96910,7 @@
 : string
 | how it feels
 < row
-: int64 4294967878
+: int64 4294967879
 : string
 | public
 : string
@@ -95478,8 +96962,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967879
 : int64 4294967880
+: int64 4294967881
 : string
 | app
 : string
@@ -95495,8 +96979,8 @@
 : string
 | street line
 < row
-: int64 4294967879
 : int64 4294967880
+: int64 4294967881
 : string
 | app
 : string
@@ -95510,8 +96994,8 @@
 : null
 : null
 < row
-: int64 4294967879
 : int64 4294967880
+: int64 4294967881
 : string
 | app
 : string
@@ -95525,8 +97009,8 @@
 : null
 : null
 < row
-: int64 4294967881
 : int64 4294967882
+: int64 4294967883
 : string
 | app
 : string
@@ -95539,8 +97023,8 @@
 : null
 : null
 < row
-: int64 4294967881
 : int64 4294967882
+: int64 4294967883
 : string
 | app
 : string
@@ -95553,8 +97037,8 @@
 : null
 : null
 < row
-: int64 4294967883
 : int64 4294967884
+: int64 4294967885
 : string
 | app
 : string
@@ -95597,7 +97081,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967885
+: int64 4294967886
 : string
 | app
 : string
@@ -95649,7 +97133,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967886
+: int64 4294967887
 : string
 | app
 : string
@@ -95688,7 +97172,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967887
+: int64 4294967888
 : string
 | corpus_ddl
 : string
@@ -95704,7 +97188,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967888
+: int64 4294967889
 : string
 | corpus_drop
 : string

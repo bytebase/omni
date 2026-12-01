@@ -431,6 +431,13 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 		}
 	}
 
+	// Construct row-level security, whose policies can read any table or function.
+	for _, schema := range metadata.Schemas {
+		if err := writeSchemaRowSecurity(&buf, schema); err != nil {
+			return "", err
+		}
+	}
+
 	// Construct event triggers (last, as they depend on functions).
 	for _, eventTrigger := range metadata.EventTriggers {
 		if eventTrigger.SkipDump {
@@ -637,6 +644,9 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	if err := writeSchemaForeignKeys(&buf, schema, collectTables([]*metadatapb.SchemaMetadata{schema}, tableMissingColumnMetadata)); err != nil {
 		return "", err
 	}
+	if err := writeSchemaRowSecurity(&buf, schema); err != nil {
+		return "", err
+	}
 
 	return buf.String(), nil
 }
@@ -671,6 +681,9 @@ func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences [
 		if err := writeForeignKey(&buf, schema, table.Name, fk); err != nil {
 			return "", err
 		}
+	}
+	if err := writeRowSecurity(&buf, schema, table); err != nil {
+		return "", err
 	}
 	return buf.String(), nil
 }
@@ -2058,7 +2071,11 @@ func writeColumnIdentityGeneration(out io.Writer, schema string, generationTypes
 }
 
 func writeCreateSequence(out io.Writer, schema string, sequence *metadatapb.SequenceMetadata) error {
-	if _, err := io.WriteString(out, `CREATE SEQUENCE "`); err != nil {
+	create := `CREATE SEQUENCE "`
+	if sequence.Unlogged {
+		create = `CREATE UNLOGGED SEQUENCE "`
+	}
+	if _, err := io.WriteString(out, create); err != nil {
 		return err
 	}
 	if _, err := io.WriteString(out, schema); err != nil {
@@ -2903,8 +2920,12 @@ func writeColumnDefinition(out io.Writer, column *metadatapb.ColumnMetadata) err
 	return nil
 }
 
-func writeCreateTable(out io.Writer, schema string, tableName string, columns []*metadatapb.ColumnMetadata, checks []*metadatapb.CheckConstraintMetadata, excludes []*metadatapb.ExcludeConstraintMetadata) error {
-	if _, err := io.WriteString(out, `CREATE TABLE "`); err != nil {
+func writeCreateTable(out io.Writer, schema string, tableName string, unlogged bool, columns []*metadatapb.ColumnMetadata, checks []*metadatapb.CheckConstraintMetadata, excludes []*metadatapb.ExcludeConstraintMetadata) error {
+	create := `CREATE TABLE "`
+	if unlogged {
+		create = `CREATE UNLOGGED TABLE "`
+	}
+	if _, err := io.WriteString(out, create); err != nil {
 		return err
 	}
 
@@ -3207,12 +3228,89 @@ func writeSchemaForeignKeys(out io.Writer, schema *metadatapb.SchemaMetadata, ta
 	return nil
 }
 
+func writeSchemaRowSecurity(out io.Writer, schema *metadatapb.SchemaMetadata) error {
+	for _, table := range schema.Tables {
+		if table.SkipDump {
+			continue
+		}
+		if err := writeRowSecurity(out, schema.Name, table); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// writeRowSecurity writes a table's ENABLE and FORCE ROW LEVEL SECURITY and its
+// policies, in the form both the restore script and SDL take.
+func writeRowSecurity(out io.Writer, schema string, table *metadatapb.TableMetadata) error {
+	qualified := fmt.Sprintf(`"%s"."%s"`, escapeIdentifier(schema), escapeIdentifier(table.Name))
+	if table.RowLevelSecurity {
+		if _, err := fmt.Fprintf(out, "ALTER TABLE %s ENABLE ROW LEVEL SECURITY;\n\n", qualified); err != nil {
+			return err
+		}
+	}
+	if table.ForceRowLevelSecurity {
+		if _, err := fmt.Fprintf(out, "ALTER TABLE %s FORCE ROW LEVEL SECURITY;\n\n", qualified); err != nil {
+			return err
+		}
+	}
+	// Policy expressions can name columns absent from the dump.
+	if tableMissingColumnMetadata(table) {
+		return nil
+	}
+	for _, policy := range table.Policies {
+		var b strings.Builder
+		b.WriteString(policyDefinition(schema, table.Name, policy))
+		b.WriteString(";\n\n")
+		if policy.Comment != "" {
+			fmt.Fprintf(&b, "COMMENT ON POLICY \"%s\" ON %s IS '%s';\n\n", escapeIdentifier(policy.Name), qualified, escapeSingleQuote(policy.Comment))
+		}
+		if _, err := io.WriteString(out, b.String()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// policyDefinition is the CREATE POLICY statement, without its semicolon, that
+// creates policy on schema.table.
+func policyDefinition(schema, table string, policy *metadatapb.PolicyMetadata) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `CREATE POLICY "%s" ON "%s"."%s"`, escapeIdentifier(policy.Name), escapeIdentifier(schema), escapeIdentifier(table))
+	if policy.Restrictive {
+		b.WriteString(" AS RESTRICTIVE")
+	}
+	if policy.Command != "" && !strings.EqualFold(policy.Command, "ALL") {
+		b.WriteString(" FOR ")
+		b.WriteString(strings.ToUpper(policy.Command))
+	}
+	for i, role := range policy.Roles {
+		if i == 0 {
+			b.WriteString(" TO ")
+		} else {
+			b.WriteString(", ")
+		}
+		if role == "public" {
+			b.WriteString("PUBLIC")
+		} else {
+			fmt.Fprintf(&b, `"%s"`, escapeIdentifier(role))
+		}
+	}
+	if policy.UsingExpression != "" {
+		fmt.Fprintf(&b, " USING (%s)", policy.UsingExpression)
+	}
+	if policy.CheckExpression != "" {
+		fmt.Fprintf(&b, " WITH CHECK (%s)", policy.CheckExpression)
+	}
+	return b.String()
+}
+
 func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata) error {
 	if tableMissingColumnMetadata(table) {
 		// Emit a bare CREATE TABLE so the table still exists on replay, and
 		// skip constraints, indexes, partitions, and sequence ownership —
 		// they all reference columns absent from the dump.
-		if err := writeCreateTable(out, schema, table.Name, nil, nil, nil); err != nil {
+		if err := writeCreateTable(out, schema, table.Name, table.Unlogged, nil, nil, nil); err != nil {
 			return err
 		}
 		if _, err := io.WriteString(out, ";\n\n"); err != nil {
@@ -3226,7 +3324,7 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 
 	generationTypes, identitySequences, nonIdentitySequences := splitSequencesByIdentityOrNot(table, sequences)
 
-	if err := writeCreateTable(out, schema, table.Name, table.Columns, table.CheckConstraints, table.ExcludeConstraints); err != nil {
+	if err := writeCreateTable(out, schema, table.Name, table.Unlogged, table.Columns, table.CheckConstraints, table.ExcludeConstraints); err != nil {
 		return err
 	}
 
@@ -4040,7 +4138,7 @@ func writeAttachPartition(out io.Writer, parentSchema string, tableName string, 
 
 func writePartitionTable(out io.Writer, parentSchema string, columns []*metadatapb.ColumnMetadata, partition *metadatapb.TablePartitionMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata) error {
 	schema := partitionSchemaName(parentSchema, partition)
-	if err := writeCreateTable(out, schema, partition.Name, columns, partition.CheckConstraints, partition.ExcludeConstraints); err != nil {
+	if err := writeCreateTable(out, schema, partition.Name, false, columns, partition.CheckConstraints, partition.ExcludeConstraints); err != nil {
 		return err
 	}
 
