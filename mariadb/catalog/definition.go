@@ -1827,12 +1827,21 @@ func stripBodyQualifier(body, dbName, functionDB string) string {
 // A routine whose sql_mode reads as text is framed by that sql_mode, which
 // LoadSDL follows, and the default after it.
 func writeRoutineSDL(buf *strings.Builder, definition, sqlMode string) error {
+	if !sqlModeReadsAsText(sqlMode) {
+		sqlMode = ""
+	}
+	return writeStoredProgramSDL(buf, definition, sqlMode)
+}
+
+// writeStoredProgramSDL emits a stored program's CREATE, framed by sqlMode and
+// the default after it unless sqlMode is empty.
+func writeStoredProgramSDL(buf *strings.Builder, definition, sqlMode string) error {
 	def := strings.TrimSpace(stripLeadingDefiner(definition))
 	if def == "" {
 		return nil
 	}
 	format := "%s;\n\n"
-	if sqlModeReadsAsText(sqlMode) {
+	if sqlMode != "" {
 		format = "SET sql_mode = " + quoteStringLiteral(sqlMode) + ";\n\n%s;\n\nSET sql_mode = DEFAULT;\n\n"
 	}
 	if _, err := fmt.Fprintf(buf, format, def); err != nil {
@@ -1842,13 +1851,14 @@ func writeRoutineSDL(buf *strings.Builder, definition, sqlMode string) error {
 }
 
 // writePackageSDL emits a package's specification and then its body, each
-// framed as writeRoutineSDL frames a routine.
+// framed by the sql_mode it records: a package is held as text, so the mode is
+// all that keeps what its text means when the SDL recreates it.
 func writePackageSDL(buf *strings.Builder, pkg *metadata.PackageMetadata) error {
-	if err := writeRoutineSDL(buf, pkg.Definition, pkg.SqlMode); err != nil {
+	if err := writeStoredProgramSDL(buf, pkg.Definition, pkg.SqlMode); err != nil {
 		return err
 	}
 	if body := pkg.Body; body != nil {
-		return writeRoutineSDL(buf, body.Definition, body.SqlMode)
+		return writeStoredProgramSDL(buf, body.Definition, body.SqlMode)
 	}
 	return nil
 }

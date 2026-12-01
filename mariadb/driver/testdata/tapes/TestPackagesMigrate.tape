@@ -2547,6 +2547,14 @@
 < ok 0 0
 > exec
 |
+| SET @saved_sql_mode = @@sql_mode;
+< ok 0 0
+> exec
+|
+| SET sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
+< ok 0 0
+> exec
+|
 | CREATE PACKAGE `native`    SQL SECURITY INVOKER
 |     COMMENT 'kept'
 |  FUNCTION f(a INT) RETURNS INT;
@@ -2554,9 +2562,25 @@
 < ok 0 0
 > exec
 |
+| SET sql_mode = @saved_sql_mode;
+< ok 0 0
+> exec
+|
+| SET @saved_sql_mode = @@sql_mode;
+< ok 0 0
+> exec
+|
+| SET sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION';
+< ok 0 0
+> exec
+|
 | CREATE PACKAGE BODY `native` DECLARE n INT DEFAULT 1;
 |   FUNCTION f(a INT) RETURNS INT BEGIN RETURN a + n; END;
 | END;
+< ok 0 0
+> exec
+|
+| SET sql_mode = @saved_sql_mode;
 < ok 0 0
 > exec
 |

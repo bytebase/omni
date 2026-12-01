@@ -59,13 +59,16 @@ func textDefinition(definition string) string {
 }
 
 // defineRoutineText installs a function or procedure held as text.
-func (c *Catalog) defineRoutineText(db *Database, name string, isProcedure, orReplace bool, definition string, ctx *SessionContext) error {
+func (c *Catalog) defineRoutineText(db *Database, name string, isProcedure bool, h createHeader, definition string, ctx *SessionContext) error {
 	routines := db.Functions
 	if isProcedure {
 		routines = db.Procedures
 	}
 	key := toLower(name)
-	if _, exists := routines[key]; exists && !orReplace {
+	if _, exists := routines[key]; exists && !h.orReplace {
+		if h.ifNotExists {
+			return nil
+		}
 		if isProcedure {
 			return errDupProcedure(name)
 		}
@@ -88,8 +91,9 @@ func (c *Catalog) defineRoutineText(db *Database, name string, isProcedure, orRe
 
 // definePackageText installs a package's specification or body. A body needs
 // its specification (1305), and a second specification or body of a name is
-// refused unless it replaces the first (1304), as on mariadb:11.4.13.
-func (c *Catalog) definePackageText(db *Database, name string, body, orReplace bool, definition string, ctx *SessionContext) error {
+// refused unless it replaces the first or IF NOT EXISTS keeps it (1304), as on
+// mariadb:11.4.13.
+func (c *Catalog) definePackageText(db *Database, name string, body bool, h createHeader, definition string, ctx *SessionContext) error {
 	key := toLower(name)
 	pkg := db.Packages[key]
 	part := &PackagePart{Definition: textDefinition(definition)}
@@ -104,7 +108,10 @@ func (c *Catalog) definePackageText(db *Database, name string, body, orReplace b
 	switch {
 	case body && pkg == nil:
 		return &Error{Code: ErrNoSuchFunction, SQLState: sqlState(ErrNoSuchFunction), Message: "PACKAGE " + db.Name + "." + name + " does not exist"}
-	case body && pkg.Body != nil && !orReplace, !body && pkg != nil && !orReplace:
+	case (body && pkg.Body != nil || !body && pkg != nil) && !h.orReplace:
+		if h.ifNotExists {
+			return nil
+		}
 		return &Error{Code: ErrDupFunction, SQLState: sqlState(ErrDupFunction), Message: kind + " " + name + " already exists"}
 	case body:
 		pkg.Body = part
@@ -123,6 +130,7 @@ type createHeader struct {
 	isPackage   bool
 	isBody      bool
 	orReplace   bool
+	ifNotExists bool
 	schema      string
 	name        string
 }
@@ -173,8 +181,11 @@ func scanCreateHeader(text string) (h createHeader, ok bool) {
 	default:
 		return h, false
 	}
-	if s.word("IF") && !(s.word("NOT") && s.word("EXISTS")) {
-		return h, false
+	if s.word("IF") {
+		if !s.word("NOT") || !s.word("EXISTS") {
+			return h, false
+		}
+		h.ifNotExists = true
 	}
 	name, ok := s.ident()
 	if !ok {
@@ -367,7 +378,7 @@ func (c *Catalog) installSDLText(t sdlText) error {
 		ctx = &SessionContext{SQLMode: t.sqlMode}
 	}
 	if t.header.isPackage {
-		return c.definePackageText(db, t.header.name, t.header.isBody, t.header.orReplace, t.text, ctx)
+		return c.definePackageText(db, t.header.name, t.header.isBody, t.header, t.text, ctx)
 	}
-	return c.defineRoutineText(db, t.header.name, t.header.isProcedure, t.header.orReplace, t.text, ctx)
+	return c.defineRoutineText(db, t.header.name, t.header.isProcedure, t.header, t.text, ctx)
 }

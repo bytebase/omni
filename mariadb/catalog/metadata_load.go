@@ -371,7 +371,7 @@ func (c *Catalog) installMetadataObject(o *metadataObject) error {
 		return nil
 	case metadataFunction:
 		if sqlModeReadsAsText(o.function.GetSqlMode()) {
-			return c.defineRoutineText(c.GetDatabase(c.CurrentDatabase()), o.name, false, false, o.function.GetDefinition(), nil)
+			return c.defineRoutineText(c.GetDatabase(c.CurrentDatabase()), o.name, false, createHeader{}, o.function.GetDefinition(), nil)
 		}
 		stmt, err := parseRoutine(o.function.GetDefinition(), false)
 		if err != nil {
@@ -380,7 +380,7 @@ func (c *Catalog) installMetadataObject(o *metadataObject) error {
 		return c.DefineFunction(stmt)
 	case metadataProcedure:
 		if sqlModeReadsAsText(o.procedure.GetSqlMode()) {
-			return c.defineRoutineText(c.GetDatabase(c.CurrentDatabase()), o.name, true, false, o.procedure.GetDefinition(), nil)
+			return c.defineRoutineText(c.GetDatabase(c.CurrentDatabase()), o.name, true, createHeader{}, o.procedure.GetDefinition(), nil)
 		}
 		stmt, err := parseRoutine(o.procedure.GetDefinition(), true)
 		if err != nil {
@@ -390,11 +390,11 @@ func (c *Catalog) installMetadataObject(o *metadataObject) error {
 	case metadataPackage:
 		db := c.GetDatabase(c.CurrentDatabase())
 		spec := packagePartContext(o.pkg.GetSqlMode(), o.pkg.GetCharacterSetClient(), o.pkg.GetCollationConnection())
-		if err := c.definePackageText(db, o.name, false, false, o.pkg.GetDefinition(), spec); err != nil {
+		if err := c.definePackageText(db, o.name, false, createHeader{}, o.pkg.GetDefinition(), spec); err != nil {
 			return err
 		}
 		if body := o.pkg.GetBody(); body != nil {
-			return c.definePackageText(db, o.name, true, false, body.GetDefinition(), packagePartContext(body.GetSqlMode(), body.GetCharacterSetClient(), body.GetCollationConnection()))
+			return c.definePackageText(db, o.name, true, createHeader{}, body.GetDefinition(), packagePartContext(body.GetSqlMode(), body.GetCharacterSetClient(), body.GetCollationConnection()))
 		}
 		return nil
 	case metadataTrigger:

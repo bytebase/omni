@@ -15,7 +15,7 @@ func TestScanCreateHeader(t *testing.T) {
 		"/* c */ CREATE FUNCTION \"fo\"(a INT) RETURN INT AS BEGIN RETURN a; END":               {start: 8, name: "fo"},
 		"CREATE OR REPLACE DEFINER=\"a b\"@\"%\" PROCEDURE \"d\".\"p\"\"q\" AS BEGIN NULL; END": {isProcedure: true, orReplace: true, schema: "d", name: "p\"q"},
 		"CREATE DEFINER = CURRENT_USER() AGGREGATE FUNCTION f() RETURNS INT BEGIN END":          {name: "f"},
-		"create package if not exists `pkg` as procedure p; end":                                {isPackage: true, name: "pkg"},
+		"create package if not exists `pkg` as procedure p; end":                                {isPackage: true, ifNotExists: true, name: "pkg"},
 		"CREATE PACKAGE BODY body_of AS END":                                                    {isPackage: true, isBody: true, name: "body_of"},
 	} {
 		if got, ok := scanCreateHeader(text); !ok || got != want {
@@ -113,6 +113,21 @@ func TestLoadSDLHoldsPackagesAndOracleRoutinesAsText(t *testing.T) {
 	plan := GenerateMigration(synced, changed, Diff(synced, changed)).SQL()
 	if !strings.Contains(plan, "DROP FUNCTION `app`.`fo`") || !strings.Contains(plan, "SET sql_mode = 'ORACLE'") {
 		t.Errorf("a changed sql_mode plans:\n%s", plan)
+	}
+}
+
+func TestLoadSDLKeepsTextHeldProgramsIfNotExists(t *testing.T) {
+	c, err := LoadSDL(dbDDL + "CREATE PACKAGE p COMMENT 'first' END; CREATE PACKAGE IF NOT EXISTS p END;\n" +
+		"SET sql_mode = ORACLE; CREATE PROCEDURE q AS BEGIN NULL; END; CREATE PROCEDURE IF NOT EXISTS q AS BEGIN q; END;")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := c.GetDatabase("app")
+	if p := db.Packages["p"]; !strings.Contains(p.Spec.Definition, "first") {
+		t.Errorf("p = %q", p.Spec.Definition)
+	}
+	if q := db.Procedures["q"]; !strings.Contains(q.Definition, "NULL") {
+		t.Errorf("q = %q", q.Definition)
 	}
 }
 
