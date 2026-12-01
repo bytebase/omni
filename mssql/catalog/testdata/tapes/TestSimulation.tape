@@ -112,6 +112,8 @@
 | 						+ CASE WHEN ic.object_id IS NOT NULL THEN
 | 							N' IDENTITY(' + CAST(ic.seed_value AS NVARCHAR(40)) + N',' + CAST(ic.increment_value AS NVARCHAR(40)) + N')'
 | 							ELSE N'' END
+| 						+ CASE WHEN c.is_sparse = 1 THEN N' SPARSE' ELSE N'' END
+| 						+ CASE WHEN c.is_rowguidcol = 1 THEN N' ROWGUIDCOL' ELSE N'' END
 | 						+ CASE WHEN c.is_nullable = 0 THEN N' NOT NULL' ELSE N' NULL' END
 | 						+ CASE WHEN dc.object_id IS NOT NULL THEN
 | 							CASE WHEN dc.is_system_named = 0 THEN N' CONSTRAINT ' + QUOTENAME(dc.name) ELSE N'' END
@@ -152,9 +154,13 @@
 | 	SELECT ck.parent_object_id AS object_id,
 | 		STRING_AGG(
 | 			CAST(
-| 				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' ADD '
-| 				+ CASE WHEN ck.is_system_named = 0 THEN N'CONSTRAINT ' + QUOTENAME(ck.name) + N' ' ELSE N'' END
-| 				+ N'CHECK ' + ck.definition + N';' + CHAR(10)
+| 				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name)
+| 				+ CASE WHEN ck.is_not_trusted = 1 THEN N' WITH NOCHECK' ELSE N'' END + N' ADD '
+| 				+ CASE WHEN ck.is_system_named = 0 OR ck.is_disabled = 1 THEN N'CONSTRAINT ' + QUOTENAME(ck.name) + N' ' ELSE N'' END
+| 				+ N'CHECK ' + CASE WHEN ck.is_not_for_replication = 1 THEN N'NOT FOR REPLICATION ' ELSE N'' END
+| 				+ ck.definition + N';'
+| 				+ CASE WHEN ck.is_disabled = 1 THEN N' ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' NOCHECK CONSTRAINT ' + QUOTENAME(ck.name) + N';' ELSE N'' END
+| 				+ CHAR(10)
 | 			AS NVARCHAR(MAX)),
 | 			N''
 | 		) WITHIN GROUP (ORDER BY ck.is_system_named, CASE WHEN ck.is_system_named = 0 THEN ck.name ELSE N'' END, ck.definition) AS text
@@ -166,14 +172,18 @@
 | 	SELECT fk.parent_object_id AS object_id,
 | 		STRING_AGG(
 | 			CAST(
-| 				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' ADD '
-| 				+ CASE WHEN fk.is_system_named = 0 THEN N'CONSTRAINT ' + QUOTENAME(fk.name) + N' ' ELSE N'' END
+| 				N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name)
+| 				+ CASE WHEN fk.is_not_trusted = 1 THEN N' WITH NOCHECK' ELSE N'' END + N' ADD '
+| 				+ CASE WHEN fk.is_system_named = 0 OR fk.is_disabled = 1 THEN N'CONSTRAINT ' + QUOTENAME(fk.name) + N' ' ELSE N'' END
 | 				+ N'FOREIGN KEY (' + ISNULL(fpc.cols, N'') + N') REFERENCES '
 | 				+ QUOTENAME(OBJECT_SCHEMA_NAME(fk.referenced_object_id)) + N'.' + QUOTENAME(OBJECT_NAME(fk.referenced_object_id))
 | 				+ N' (' + ISNULL(frc.cols, N'') + N')'
 | 				+ CASE fk.delete_referential_action WHEN 1 THEN N' ON DELETE CASCADE' WHEN 2 THEN N' ON DELETE SET NULL' WHEN 3 THEN N' ON DELETE SET DEFAULT' ELSE N'' END
 | 				+ CASE fk.update_referential_action WHEN 1 THEN N' ON UPDATE CASCADE' WHEN 2 THEN N' ON UPDATE SET NULL' WHEN 3 THEN N' ON UPDATE SET DEFAULT' ELSE N'' END
-| 				+ N';' + CHAR(10)
+| 				+ CASE WHEN fk.is_not_for_replication = 1 THEN N' NOT FOR REPLICATION' ELSE N'' END
+| 				+ N';'
+| 				+ CASE WHEN fk.is_disabled = 1 THEN N' ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N'.' + QUOTENAME(t.name) + N' NOCHECK CONSTRAINT ' + QUOTENAME(fk.name) + N';' ELSE N'' END
+| 				+ CHAR(10)
 | 			AS NVARCHAR(MAX)),
 | 			N''
 | 		) WITHIN GROUP (ORDER BY fk.is_system_named, CASE WHEN fk.is_system_named = 0 THEN fk.name ELSE N'' END, fk.object_id) AS text
@@ -10310,7 +10320,7 @@
 : string
 | CREATE TABLE [dbo].[a] ([b] int NOT NULL, [c] int NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
-| ALTER TABLE [dbo].[a] ADD CHECK ((1)=(1));
+| ALTER TABLE [dbo].[a] WITH NOCHECK ADD CHECK NOT FOR REPLICATION ((1)=(1));
 | CREATE NONCLUSTERED INDEX [a_d_idx] ON [dbo].[a] ([d] ASC);
 |
 > exec
@@ -15191,7 +15201,7 @@
 : string
 | dbo.a
 : string
-| CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int NULL, [d] int NULL);
+| CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int SPARSE NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
 | CREATE NONCLUSTERED INDEX [a_d_idx] ON [dbo].[a] ([d] ASC);
 |
@@ -16115,7 +16125,7 @@
 : string
 | CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
-| ALTER TABLE [dbo].[a] ADD CHECK ((1)=(1));
+| ALTER TABLE [dbo].[a] WITH NOCHECK ADD CHECK NOT FOR REPLICATION ((1)=(1));
 | CREATE NONCLUSTERED INDEX [a_d_idx] ON [dbo].[a] ([d] ASC);
 |
 > exec
@@ -21084,7 +21094,7 @@
 : string
 | dbo.a
 : string
-| CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int NULL, [d] int NULL);
+| CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int SPARSE NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
 | CREATE NONCLUSTERED INDEX [a] ON [dbo].[a] ([d] ASC);
 |
@@ -22008,7 +22018,7 @@
 : string
 | CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
-| ALTER TABLE [dbo].[a] ADD CHECK ((1)=(1));
+| ALTER TABLE [dbo].[a] WITH NOCHECK ADD CHECK NOT FOR REPLICATION ((1)=(1));
 | CREATE NONCLUSTERED INDEX [a] ON [dbo].[a] ([d] ASC);
 |
 > exec
@@ -30364,7 +30374,7 @@
 | CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [a_chk] CHECK ([d]>(0));
-| ALTER TABLE [dbo].[a] ADD CONSTRAINT [FK_a_p] FOREIGN KEY ([a]) REFERENCES [dbo].[p] ([b]);
+| ALTER TABLE [dbo].[a] WITH NOCHECK ADD CONSTRAINT [FK_a_p] FOREIGN KEY ([a]) REFERENCES [dbo].[p] ([b]); ALTER TABLE [dbo].[a] NOCHECK CONSTRAINT [FK_a_p];
 |
 < row
 : string
@@ -30374,7 +30384,7 @@
 : string
 | CREATE TABLE [dbo].[ch] ([b] int NOT NULL, [a_b] int NULL);
 | ALTER TABLE [dbo].[ch] ADD CONSTRAINT [PK_ch] PRIMARY KEY CLUSTERED ([b] ASC);
-| ALTER TABLE [dbo].[ch] ADD CONSTRAINT [FK_ch_a] FOREIGN KEY ([a_b]) REFERENCES [dbo].[a] ([b]);
+| ALTER TABLE [dbo].[ch] WITH NOCHECK ADD CONSTRAINT [FK_ch_a] FOREIGN KEY ([a_b]) REFERENCES [dbo].[a] ([b]); ALTER TABLE [dbo].[ch] NOCHECK CONSTRAINT [FK_ch_a];
 |
 < row
 : string
@@ -33508,8 +33518,8 @@
 : string
 | CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
-| ALTER TABLE [dbo].[a] ADD CONSTRAINT [a_chk] CHECK ([d]>(0));
-| ALTER TABLE [dbo].[a] ADD CONSTRAINT [FK_a_p] FOREIGN KEY ([a]) REFERENCES [dbo].[p] ([b]);
+| ALTER TABLE [dbo].[a] WITH NOCHECK ADD CONSTRAINT [a_chk] CHECK ([d]>(0)); ALTER TABLE [dbo].[a] NOCHECK CONSTRAINT [a_chk];
+| ALTER TABLE [dbo].[a] WITH NOCHECK ADD CONSTRAINT [FK_a_p] FOREIGN KEY ([a]) REFERENCES [dbo].[p] ([b]); ALTER TABLE [dbo].[a] NOCHECK CONSTRAINT [FK_a_p];
 |
 < row
 : string
@@ -33738,7 +33748,7 @@
 : string
 | dbo.a
 : string
-| CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int NULL, [d] int NULL);
+| CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int SPARSE NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [a_chk] CHECK ([d]>(0));
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [FK_a_p] FOREIGN KEY ([a]) REFERENCES [dbo].[p] ([b]);
@@ -34875,7 +34885,7 @@
 | CREATE TABLE [dbo].[a] ([b] int NOT NULL, [a] int NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [a_chk] CHECK ([d]>(0));
-| ALTER TABLE [dbo].[a] ADD CHECK ((1)=(1));
+| ALTER TABLE [dbo].[a] WITH NOCHECK ADD CHECK NOT FOR REPLICATION ((1)=(1));
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [FK_a_p] FOREIGN KEY ([a]) REFERENCES [dbo].[p] ([b]);
 |
 < row
@@ -41907,7 +41917,7 @@
 : string
 | CREATE TABLE [dbo].[a] ([b] int NOT NULL, [c] int NULL, [d] int NULL);
 | ALTER TABLE [dbo].[a] ADD CONSTRAINT [PK_a] PRIMARY KEY CLUSTERED ([b] ASC);
-| ALTER TABLE [dbo].[a] ADD CHECK ((1)=(1));
+| ALTER TABLE [dbo].[a] WITH NOCHECK ADD CHECK NOT FOR REPLICATION ((1)=(1));
 |
 > exec
 | EXEC [dbo].[_sim_reset]

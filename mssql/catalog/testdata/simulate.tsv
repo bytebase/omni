@@ -1,4 +1,4 @@
-# pin: default mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04 sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718 16.0.4305.5
+# pin: simulate mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04 sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718 16.0.4305.5 judge:1
 # columns: omni, expected, source, fixture, rule, statement
 ok:5f95cba3694d	ok:5f95cba3694d	engine	one_table@missing	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	102	engine	one_table@missing	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
@@ -698,7 +698,7 @@ ok:6c971c3a9d9f	ok:6c971c3a9d9f	engine	one_table@table	tableConstraint(uniqueTab
 13930	13930	engine	one_table@table	graphConnectionConstraint(On_Delete_deleteUpdateAction)?/On_Delete_deleteUpdateAction+deleteUpdateAction/NO_ACTION	ALTER TABLE a ADD CONNECTION(a TO a) ON DELETE NO ACTION
 13930	13930	engine	one_table@table	graphConnectionFromNodeToNodeList(Comma_graphConnectionFromToNodeItem)*/Comma_graphConnectionFromToNodeItem_(Comma_graphConnect~6543ec89	ALTER TABLE a ADD CONNECTION(a TO a, a TO a)
 1769	1769	engine	one_table@table	foreignConstraintColumnsOpt(columnNameList)?/columnNameList	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
-ok:6c971c3a9d9f	ok:6c971c3a9d9f	engine	one_table@table	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
+ok:1585caf126e0	ok:1585caf126e0	engine	one_table@table	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
 33411	33411	engine	one_table@table	stringLiteralOrNull/stringLiteral+stringLiteral/UnicodeStringLiteral	ALTER TABLE a SET(FILETABLE_DIRECTORY = N'a')
 15151	15151	engine	one_table@table	authorizationOpt(authorization)?/authorization	CREATE SCHEMA a AUTHORIZATION a
 15151	15151	engine	one_table@table	seedIncrement/(Minus|Plus)?_integerOrNumeric	ALTER SEQUENCE a CACHE 1
@@ -1045,7 +1045,7 @@ ok:2391e8883445	ok:2391e8883445	engine	one_table@column	alterTableAlterColumnSta
 4926	4926	engine	one_table@column	alterTableAlterColumnStatement(Add|Drop)/Drop	ALTER TABLE a ALTER COLUMN a DROP ROWGUIDCOL
 4991	4991	engine	one_table@column	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/Not_For_Replication	ALTER TABLE a ALTER COLUMN a ADD NOT FOR REPLICATION
 4919	4919	engine	one_table@column	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/PERSISTED	ALTER TABLE a ALTER COLUMN a ADD PERSISTED
-ok:899120d16816	ok:899120d16816	engine	one_table@column	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/SPARSE	ALTER TABLE a ALTER COLUMN a ADD SPARSE
+ok:7d385da69dbf	ok:7d385da69dbf	engine	one_table@column	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/SPARSE	ALTER TABLE a ALTER COLUMN a ADD SPARSE
 16006	16006	engine	one_table@column	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/maskedClause_MASKED	ALTER TABLE a ALTER COLUMN a ADD MASKED WITH(FUNCTION = 'a')
 13735	13735	engine	one_table@column	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/HIDDEN	ALTER TABLE a ALTER COLUMN a ADD HIDDEN
 8168	8168	engine	one_table@column	alterTableDropTableElementStatement(Comma_alterTableDropTableElement)*/Comma_alterTableDropTableElement_(Comma_alterTableDropT~dc90c1bf	ALTER TABLE a DROP a, a
@@ -1105,7 +1105,7 @@ ok:52a4b2c9a386	ok:52a4b2c9a386	engine	one_table@column	columnWithSortOrder(orde
 13930	13930	engine	one_table@column	graphConnectionConstraint(On_Delete_deleteUpdateAction)?/On_Delete_deleteUpdateAction+deleteUpdateAction/NO_ACTION	ALTER TABLE a ADD CONNECTION(a TO a) ON DELETE NO ACTION
 13930	13930	engine	one_table@column	graphConnectionFromNodeToNodeList(Comma_graphConnectionFromToNodeItem)*/Comma_graphConnectionFromToNodeItem_(Comma_graphConnect~6543ec89	ALTER TABLE a ADD CONNECTION(a TO a, a TO a)
 ok:ff598b39c05d	ok:ff598b39c05d	engine	one_table@column	foreignConstraintColumnsOpt(columnNameList)?/columnNameList	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
-ok:34d8ba350b50	ok:34d8ba350b50	engine	one_table@column	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
+ok:564bf79eb7e9	ok:564bf79eb7e9	engine	one_table@column	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
 33411	33411	engine	one_table@column	stringLiteralOrNull/stringLiteral+stringLiteral/UnicodeStringLiteral	ALTER TABLE a SET(FILETABLE_DIRECTORY = N'a')
 15151	15151	engine	one_table@column	authorizationOpt(authorization)?/authorization	CREATE SCHEMA a AUTHORIZATION a
 15151	15151	engine	one_table@column	seedIncrement/(Minus|Plus)?_integerOrNumeric	ALTER SEQUENCE a CACHE 1
@@ -1452,7 +1452,7 @@ ok:aec4ae3e02cf	ok:aec4ae3e02cf	engine	one_table@index	alterTableAlterColumnStat
 4926	4926	engine	one_table@index	alterTableAlterColumnStatement(Add|Drop)/Drop	ALTER TABLE a ALTER COLUMN a DROP ROWGUIDCOL
 4991	4991	engine	one_table@index	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/Not_For_Replication	ALTER TABLE a ALTER COLUMN a ADD NOT FOR REPLICATION
 4919	4919	engine	one_table@index	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/PERSISTED	ALTER TABLE a ALTER COLUMN a ADD PERSISTED
-ok:f5f1edbfebb7	ok:f5f1edbfebb7	engine	one_table@index	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/SPARSE	ALTER TABLE a ALTER COLUMN a ADD SPARSE
+ok:cd7522b8aa65	ok:cd7522b8aa65	engine	one_table@index	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/SPARSE	ALTER TABLE a ALTER COLUMN a ADD SPARSE
 16006	16006	engine	one_table@index	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/maskedClause_MASKED	ALTER TABLE a ALTER COLUMN a ADD MASKED WITH(FUNCTION = 'a')
 13735	13735	engine	one_table@index	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/HIDDEN	ALTER TABLE a ALTER COLUMN a ADD HIDDEN
 8168	8168	engine	one_table@index	alterTableDropTableElementStatement(Comma_alterTableDropTableElement)*/Comma_alterTableDropTableElement_(Comma_alterTableDropT~dc90c1bf	ALTER TABLE a DROP a, a
@@ -1512,7 +1512,7 @@ ok:b33883055a9b	ok:b33883055a9b	engine	one_table@index	columnWithSortOrder(order
 13930	13930	engine	one_table@index	graphConnectionConstraint(On_Delete_deleteUpdateAction)?/On_Delete_deleteUpdateAction+deleteUpdateAction/NO_ACTION	ALTER TABLE a ADD CONNECTION(a TO a) ON DELETE NO ACTION
 13930	13930	engine	one_table@index	graphConnectionFromNodeToNodeList(Comma_graphConnectionFromToNodeItem)*/Comma_graphConnectionFromToNodeItem_(Comma_graphConnect~6543ec89	ALTER TABLE a ADD CONNECTION(a TO a, a TO a)
 ok:a7a4d6c3399e	ok:a7a4d6c3399e	engine	one_table@index	foreignConstraintColumnsOpt(columnNameList)?/columnNameList	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
-ok:d3bb6f6e137e	ok:d3bb6f6e137e	engine	one_table@index	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
+ok:f6069359863a	ok:f6069359863a	engine	one_table@index	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
 33411	33411	engine	one_table@index	stringLiteralOrNull/stringLiteral+stringLiteral/UnicodeStringLiteral	ALTER TABLE a SET(FILETABLE_DIRECTORY = N'a')
 15151	15151	engine	one_table@index	authorizationOpt(authorization)?/authorization	CREATE SCHEMA a AUTHORIZATION a
 15151	15151	engine	one_table@index	seedIncrement/(Minus|Plus)?_integerOrNumeric	ALTER SEQUENCE a CACHE 1
@@ -2069,7 +2069,7 @@ ok:ed0f75d531df	ok:ed0f75d531df	engine	objects@fk	statement/alterTableStatement	
 2727	2727	engine	objects@fk	promotedSelectiveXmlIndexPathInAlter/REMOVE_identifier	ALTER INDEX a ON a FOR(REMOVE a)
 2727	2727	engine	objects@fk	alter2005Statements(alterApplicationRoleStatement_APPLIC~c8ed16c5)/alterIndexStatement	ALTER INDEX a ON a DISABLE
 15151	15151	engine	objects@fk	alter2005Statements(alterApplicationRoleStatement_APPLIC~c8ed16c5)/alterSchemaStatement	ALTER SCHEMA a TRANSFER a
-ok:ed0f75d531df	ok:ed0f75d531df	engine	objects@fk	alterIndexStatement(identifier|All)/All	ALTER INDEX ALL ON a DISABLE
+ok:2c652e98b3c7	ok:2c652e98b3c7	engine	objects@fk	alterIndexStatement(identifier|All)/All	ALTER INDEX ALL ON a DISABLE
 2727	2727	engine	objects@fk	alterIndexStatement(identifier|All)/All!swap	ALTER INDEX ALLOW_CONNECTIONS ON a DISABLE
 2727	2727	engine	objects@fk	alterIndexStatement(Set_indexOptionList|DISABLE|PAUSE|AB~774229a6)/PAUSE	ALTER INDEX a ON a PAUSE
 2727	2727	engine	objects@fk	alterIndexStatement(Set_indexOptionList|DISABLE|PAUSE|AB~774229a6)/ABORT	ALTER INDEX a ON a ABORT
@@ -2251,7 +2251,7 @@ ok:ed0f75d531df	ok:ed0f75d531df	engine	objects@fk	indexOption/ignoreDupKeyIndexO
 3728	3728	engine	objects@fk	alterTableStatement(alterTableAlterColumnStatement|alter~5c4224ef)/alterTableDropTableElementStatement	ALTER TABLE a DROP a
 4955	4955	engine	objects@fk	alterTableStatement(alterTableAlterColumnStatement|alter~5c4224ef)/alterTableSwitchStatement_SWITCH	ALTER TABLE a SWITCH TO a
 ok:ed0f75d531df	ok:ed0f75d531df	engine	objects@fk	alterTableStatement(alterTableAddTableElementStatement|a~953a4042)/alterTableConstraintModificationStatement	ALTER TABLE a CHECK CONSTRAINT ALL
-ok:ed0f75d531df	ok:ed0f75d531df	engine	objects@fk	constraintEnforcement/NoCheck	ALTER TABLE a NOCHECK CONSTRAINT ALL
+ok:3c2c2f360ee2	ok:3c2c2f360ee2	engine	objects@fk	constraintEnforcement/NoCheck	ALTER TABLE a NOCHECK CONSTRAINT ALL
 1921	1921	engine	objects@fk	tableOption/fileStreamOnTableOption_FILESTREAM_ON	ALTER TABLE a SET(FILESTREAM_ON = 'a')
 33411	33411	engine	objects@fk	tableOption/fileTableDirectoryTableOption_FILETABLE_DIRECTORY	ALTER TABLE a SET(FILETABLE_DIRECTORY = 'a')
 13591	13591	engine	objects@fk	tableOption/systemVersioningTableOnOffOption_SYSTEM_VERSIONING	ALTER TABLE a SET(SYSTEM_VERSIONING = OFF)
@@ -2266,7 +2266,7 @@ ok:ed0f75d531df	ok:ed0f75d531df	engine	objects@fk	constraintEnforcement/NoCheck	
 4926	4926	engine	objects@fk	alterTableAlterColumnStatement(Add|Drop)/Drop	ALTER TABLE a ALTER COLUMN a DROP ROWGUIDCOL
 4991	4991	engine	objects@fk	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/Not_For_Replication	ALTER TABLE a ALTER COLUMN a ADD NOT FOR REPLICATION
 4919	4919	engine	objects@fk	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/PERSISTED	ALTER TABLE a ALTER COLUMN a ADD PERSISTED
-ok:ed0f75d531df	ok:ed0f75d531df	engine	objects@fk	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/SPARSE	ALTER TABLE a ALTER COLUMN a ADD SPARSE
+ok:62c56d8a57f0	ok:62c56d8a57f0	engine	objects@fk	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/SPARSE	ALTER TABLE a ALTER COLUMN a ADD SPARSE
 16006	16006	engine	objects@fk	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/maskedClause_MASKED	ALTER TABLE a ALTER COLUMN a ADD MASKED WITH(FUNCTION = 'a')
 13735	13735	engine	objects@fk	alterTableAlterColumnStatement(RowGuidColumn|Not_For_Replication|(P~d671d3f4)/HIDDEN	ALTER TABLE a ALTER COLUMN a ADD HIDDEN
 8168	8168	engine	objects@fk	alterTableDropTableElementStatement(Comma_alterTableDropTableElement)*/Comma_alterTableDropTableElement_(Comma_alterTableDropT~dc90c1bf	ALTER TABLE a DROP a, a
@@ -2326,7 +2326,7 @@ ok:cebc739de3fb	ok:cebc739de3fb	engine	objects@fk	columnWithSortOrder(orderByOpt
 13930	13930	engine	objects@fk	graphConnectionConstraint(On_Delete_deleteUpdateAction)?/On_Delete_deleteUpdateAction+deleteUpdateAction/NO_ACTION	ALTER TABLE a ADD CONNECTION(a TO a) ON DELETE NO ACTION
 13930	13930	engine	objects@fk	graphConnectionFromNodeToNodeList(Comma_graphConnectionFromToNodeItem)*/Comma_graphConnectionFromToNodeItem_(Comma_graphConnect~6543ec89	ALTER TABLE a ADD CONNECTION(a TO a, a TO a)
 ok:91ee95387576	ok:91ee95387576	engine	objects@fk	foreignConstraintColumnsOpt(columnNameList)?/columnNameList	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
-ok:6363ae2043b1	ok:6363ae2043b1	engine	objects@fk	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
+ok:3a5f03a71013	ok:3a5f03a71013	engine	objects@fk	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
 33411	33411	engine	objects@fk	stringLiteralOrNull/stringLiteral+stringLiteral/UnicodeStringLiteral	ALTER TABLE a SET(FILETABLE_DIRECTORY = N'a')
 15151	15151	engine	objects@fk	authorizationOpt(authorization)?/authorization	CREATE SCHEMA a AUTHORIZATION a
 15151	15151	engine	objects@fk	seedIncrement/(Minus|Plus)?_integerOrNumeric	ALTER SEQUENCE a CACHE 1
@@ -2733,7 +2733,7 @@ ok:e26e8eaa6a10	ok:e26e8eaa6a10	engine	objects@schema	tableConstraint(uniqueTabl
 13930	13930	engine	objects@schema	graphConnectionConstraint(On_Delete_deleteUpdateAction)?/On_Delete_deleteUpdateAction+deleteUpdateAction/NO_ACTION	ALTER TABLE a ADD CONNECTION(a TO a) ON DELETE NO ACTION
 13930	13930	engine	objects@schema	graphConnectionFromNodeToNodeList(Comma_graphConnectionFromToNodeItem)*/Comma_graphConnectionFromToNodeItem_(Comma_graphConnect~6543ec89	ALTER TABLE a ADD CONNECTION(a TO a, a TO a)
 1769	1769	engine	objects@schema	foreignConstraintColumnsOpt(columnNameList)?/columnNameList	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
-ok:e26e8eaa6a10	ok:e26e8eaa6a10	engine	objects@schema	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
+ok:db4a1655fd42	ok:db4a1655fd42	engine	objects@schema	checkConstraint/Check_replicationClauseOpt_LeftParenthesis_booleanExpre~2c202bc4+replicationClauseOpt	ALTER TABLE a ADD CHECK NOT FOR REPLICATION(1 = 1)
 33411	33411	engine	objects@schema	stringLiteralOrNull/stringLiteral+stringLiteral/UnicodeStringLiteral	ALTER TABLE a SET(FILETABLE_DIRECTORY = N'a')
 15151	15151	engine	objects@schema	authorizationOpt(authorization)?/authorization	CREATE SCHEMA a AUTHORIZATION a
 15151	15151	engine	objects@schema	seedIncrement/(Minus|Plus)?_integerOrNumeric	ALTER SEQUENCE a CACHE 1
