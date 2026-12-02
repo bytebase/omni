@@ -249,7 +249,7 @@ func oracleBackupCatalog() analysis.Catalog {
 	}}
 }
 
-func oracleBackups(t *testing.T, version any, script string) []analysis.Backup {
+func oracleBackups(t *testing.T, version string, script string) []analysis.Backup {
 	t.Helper()
 	backups, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "db", BackupDatabase: "BBDATAARCHIVE", TablePrefix: "p", Version: version}, script)
 	if err != nil {
@@ -268,7 +268,7 @@ func oracleRestoreRequest(script string, backup analysis.Backup) analysis.Restor
 // The restore quotes only the range's statements on the source table.
 func TestEngineBackupsRoundTripThroughRestoreSQL(t *testing.T) {
 	script := "UPDATE \"t\" SET \"a\" = 1 WHERE \"id\" = 1;\nDELETE FROM \"t1\";\nUPDATE \"t\" SET \"a\" = 2;"
-	backups := oracleBackups(t, nil, script)
+	backups := oracleBackups(t, "", script)
 	if len(backups) != 2 || backups[0].SourceTable != "t" || backups[0].Start != (analysis.Position{Line: 1, Column: 0}) || backups[0].End != (analysis.Position{Line: 3, Column: 21}) {
 		t.Fatalf("backups = %+v", backups)
 	}
@@ -295,7 +295,7 @@ func TestEngineRestoreSQLCoversEveryUpdateOfTheTable(t *testing.T) {
 	}}}
 	// The second UPDATE of t changes the primary key, so t_b keys the MERGE.
 	script := "UPDATE \"t\" SET \"a\" = 1 WHERE \"id\" = 1;\nUPDATE \"t1\" SET \"z\" = 1;\nUPDATE \"t\" SET \"id\" = 5 WHERE \"id\" = 2;"
-	backups := oracleBackups(t, nil, script)
+	backups := oracleBackups(t, "", script)
 	if len(backups) != 2 || backups[0].SourceTable != "t" {
 		t.Fatalf("backups = %+v", backups)
 	}
@@ -319,7 +319,7 @@ func TestEngineBackupsEndAtTheLastCharacterOrAfterAMultiByteOne(t *testing.T) {
 		`DELETE FROM "t" WHERE 2 = a;`: {Line: 1, Column: 26},
 		`DELETE FROM "t" WHERE 2 = 名;`: {Line: 1, Column: 27},
 	} {
-		if backups := oracleBackups(t, nil, script); len(backups) != 1 || backups[0].End != want {
+		if backups := oracleBackups(t, "", script); len(backups) != 1 || backups[0].End != want {
 			t.Fatalf("%s: backups = %+v", script, backups)
 		}
 	}
@@ -327,12 +327,12 @@ func TestEngineBackupsEndAtTheLastCharacterOrAfterAMultiByteOne(t *testing.T) {
 
 func TestEngineBackupsCapTheTableNameByTheVersion(t *testing.T) {
 	script := `UPDATE "` + strings.Repeat("a", 40) + `" SET "a" = 1;`
-	for _, version := range []any{nil, &Version{First: 12, Second: 1}, Version{First: 19}} {
+	for _, version := range []string{"", "12.1.0.2.0", "19c"} {
 		if backups := oracleBackups(t, version, script); len(backups) != 1 || len(backups[0].BackupTable) > 30 {
-			t.Fatalf("version %v: backups = %+v", version, backups)
+			t.Fatalf("version %q: backups = %+v", version, backups)
 		}
 	}
-	if backups := oracleBackups(t, &Version{First: 12, Second: 2}, script); len(backups) != 1 || len(backups[0].BackupTable) <= 30 {
+	if backups := oracleBackups(t, "Oracle Database 12c Release 12.2.0.1.0", script); len(backups) != 1 || len(backups[0].BackupTable) <= 30 {
 		t.Fatalf("12.2: backups = %+v", backups)
 	}
 }

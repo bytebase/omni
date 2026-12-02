@@ -262,11 +262,12 @@ var (
 
 // Backups backs up the script's UPDATE and DELETE statements, whose
 // unqualified tables are in the source database, into the backup database, a
-// schema. A *Version request version caps the backup table names. A backup
+// schema. The release in the request's version caps the backup table names. A backup
 // starts at its first character's 0-based column and ends at its last's, or
 // one column later when that character is multi-byte.
 func (engine) Backups(_ context.Context, request analysis.BackupRequest, script string) ([]analysis.Backup, error) {
-	version, _ := request.Version.(*Version)
+	// An unrecorded or unreadable version caps names as the oldest release does.
+	version, _ := ParseVersion(request.Version)
 	backups, err := TransformDMLToSelect(script, BackupOptions{
 		SourceDatabase: request.SourceDatabase,
 		TargetDatabase: request.BackupDatabase,

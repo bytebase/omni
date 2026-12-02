@@ -115,3 +115,55 @@ func TestParseConnectString(t *testing.T) {
 		}
 	}
 }
+
+func TestConnectTargetReaches(t *testing.T) {
+	endpoints := []Endpoint{{Host: "10.0.0.50", Port: "1521"}, {Host: "rac2-vip", Port: "1522"}}
+	byService := ConnectTarget{Endpoints: endpoints, Service: "FREEPDB1"}
+	bySID := ConnectTarget{Endpoints: endpoints, SID: "FREEPDB1"}
+	domained := ConnectTarget{Endpoints: endpoints, Service: "FREEPDB1.corp.com"}
+	tests := []struct {
+		name                         string
+		target                       ConnectTarget
+		host, port, sid, serviceName string
+		want                         bool
+	}{
+		{"exact", byService, "10.0.0.50", "1521", "", "FREEPDB1", true},
+		{"host case and service case", byService, "RAC2-VIP", "1522", "", "freepdb1", true},
+		{"host with spaces", byService, " 10.0.0.50 ", "1521", "", "FREEPDB1", true},
+		{"sid link, sid connection", bySID, "10.0.0.50", "1521", "freepdb1", "", true},
+		{"sid link, connection with both", bySID, "10.0.0.50", "1521", "FREEPDB1", "OTHER", true},
+		{"service link, connection with both", byService, "10.0.0.50", "1521", "FREEPDB1", "FREEPDB1", false},
+		{"service link, sid connection", byService, "10.0.0.50", "1521", "FREEPDB1", "", false},
+		{"sid link, service connection", bySID, "10.0.0.50", "1521", "", "FREEPDB1", false},
+		{"empty host", byService, "", "1521", "", "FREEPDB1", false},
+		{"empty port", byService, "10.0.0.50", "", "", "FREEPDB1", false},
+		{"host substring", byService, "10.0.0.5", "1521", "", "FREEPDB1", false},
+		{"host superstring", byService, "10.0.0.500", "1521", "", "FREEPDB1", false},
+		{"port of the other address", byService, "10.0.0.50", "1522", "", "FREEPDB1", false},
+		{"service", byService, "10.0.0.50", "1521", "", "OTHER", false},
+		{"service with a domain the link lacks", byService, "10.0.0.50", "1521", "", "FREEPDB1.corp.com", false},
+		{"service without the link's domain", domained, "10.0.0.50", "1521", "", "FREEPDB1", false},
+		{"no service or sid", byService, "10.0.0.50", "1521", "", "", false},
+	}
+	for _, tc := range tests {
+		if got := tc.target.Reaches(tc.host, tc.port, tc.sid, tc.serviceName); got != tc.want {
+			t.Errorf("%s: Reaches = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestParsedConnectStringReaches(t *testing.T) {
+	tests := []struct {
+		connectString                string
+		host, port, sid, serviceName string
+	}{
+		{"rac1,rac2:1522/FREEPDB1?connect_timeout=5", "RAC1", "1522", "", "freepdb1"},
+		{"(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=db)(PORT=1522))(CONNECT_DATA=(SID=orcl)))", "db", "1522", "ORCL", ""},
+	}
+	for _, tc := range tests {
+		target, ok := ParseConnectString(tc.connectString)
+		if !ok || !target.Reaches(tc.host, tc.port, tc.sid, tc.serviceName) {
+			t.Errorf("%q: ok = %v, target %+v does not reach %s:%s", tc.connectString, ok, target, tc.host, tc.port)
+		}
+	}
+}

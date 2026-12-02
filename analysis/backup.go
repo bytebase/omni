@@ -26,8 +26,8 @@ type BackupRequest struct {
 	// driver.Instance.CaseSensitiveDatabaseNames: a database name matches only
 	// as written. Only SQL Server reads it.
 	CaseSensitiveDatabaseNames bool
-	// Version is the server version as the engine's own type, or nil.
-	Version any
+	// Version is the server version the caller last recorded, or empty.
+	Version string
 	Catalog Catalog
 	// ReferencingDatabases lists the databases that may hold a foreign key
 	// into the named one, or is nil to read every database.
