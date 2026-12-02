@@ -6,6 +6,7 @@ import (
 
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/parser"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestStripMatchedOuterParens(t *testing.T) {
@@ -128,7 +129,7 @@ func TestIsBareFunctionCall(t *testing.T) {
 	}
 }
 
-func TestCanonicalizeIndexKeyExpression(t *testing.T) {
+func TestCanonicalIndexKeyExpression(t *testing.T) {
 	cases := []struct {
 		in, want string
 	}{
@@ -179,15 +180,18 @@ func TestCanonicalizeIndexKeyExpression(t *testing.T) {
 		{"(($tag$)$tag$ || name))", "($tag$)$tag$ || name)"},
 		{"(length($$)$$))", "length($$)$$)"},
 
+		{"(\nCASE\n    WHEN a > 0 THEN 1\n    ELSE 2\nEND)", "(\nCASE\n    WHEN a > 0 THEN 1\n    ELSE 2\nEND)"},
+		{"\nCASE\n    WHEN a > 0 THEN 1\n    ELSE 2\nEND", "(CASE\n    WHEN a > 0 THEN 1\n    ELSE 2\nEND)"},
+
 		{"", ""},
 	}
 	for _, c := range cases {
-		got := CanonicalizeIndexKeyExpression(c.in)
+		got := canonicalIndexKeyExpression(c.in)
 		if got != c.want {
-			t.Errorf("CanonicalizeIndexKeyExpression(%q) = %q; want %q", c.in, got, c.want)
+			t.Errorf("canonicalIndexKeyExpression(%q) = %q; want %q", c.in, got, c.want)
 		}
-		if again := CanonicalizeIndexKeyExpression(got); again != got {
-			t.Errorf("CanonicalizeIndexKeyExpression(%q) = %q; not idempotent", got, again)
+		if again := canonicalIndexKeyExpression(got); again != got {
+			t.Errorf("canonicalIndexKeyExpression(%q) = %q; not idempotent", got, again)
 		}
 		if got == "" {
 			continue
@@ -247,7 +251,6 @@ func TestCanonicalizedIndexEmissionParses(t *testing.T) {
 					}},
 				}},
 			}
-			CanonicalizeIndexExpressions(meta)
 			ddl, err := DatabaseDefinition(meta, DefinitionOptions{})
 			if err != nil {
 				t.Fatalf("DatabaseDefinition(stored=%q): %v", stored, err)
@@ -259,58 +262,10 @@ func TestCanonicalizedIndexEmissionParses(t *testing.T) {
 	}
 }
 
-func TestCanonicalizeIndexExpressionsPartitionAndMaterializedView(t *testing.T) {
-	meta := &metadatapb.DatabaseSchemaMetadata{
-		Name: "db",
-		Schemas: []*metadatapb.SchemaMetadata{{
-			Name: "public",
-			Tables: []*metadatapb.TableMetadata{{
-				Name: "t",
-				Partitions: []*metadatapb.TablePartitionMetadata{{
-					Name: "t_p1",
-					Indexes: []*metadatapb.IndexMetadata{{
-						Name:        "partition_idx",
-						Expressions: []string{"payload ->> 'k'::text"},
-					}},
-					Subpartitions: []*metadatapb.TablePartitionMetadata{{
-						Name: "t_p1_sub",
-						Indexes: []*metadatapb.IndexMetadata{{
-							Name:        "subpartition_idx",
-							Expressions: []string{"a + b"},
-						}},
-					}},
-				}},
-			}},
-			MaterializedViews: []*metadatapb.MaterializedViewMetadata{{
-				Name: "mv",
-				Indexes: []*metadatapb.IndexMetadata{{
-					Name:        "mv_idx",
-					Expressions: []string{"lower(name)"},
-				}},
-			}},
-		}},
-	}
-
-	CanonicalizeIndexExpressions(meta)
-
-	got := []string{
-		meta.Schemas[0].Tables[0].Partitions[0].Indexes[0].Expressions[0],
-		meta.Schemas[0].Tables[0].Partitions[0].Subpartitions[0].Indexes[0].Expressions[0],
-		meta.Schemas[0].MaterializedViews[0].Indexes[0].Expressions[0],
-	}
-	want := []string{
-		"(payload ->> 'k'::text)",
-		"(a + b)",
-		"lower(name)",
-	}
-	for i := range got {
-		if got[i] != want[i] {
-			t.Errorf("slot %d: got %q, want %q", i, got[i], want[i])
-		}
-	}
-}
-
-func TestCanonicalizedMultiFileIndexExpressionsParse(t *testing.T) {
+// TestLegacyIndexExpressionsRender renders a snapshot whose expression keys
+// were stored without their parentheses on every relation that holds indexes,
+// through each whole-database renderer.
+func TestLegacyIndexExpressionsRender(t *testing.T) {
 	meta := &metadatapb.DatabaseSchemaMetadata{
 		Name: "db",
 		Schemas: []*metadatapb.SchemaMetadata{{
@@ -335,6 +290,14 @@ func TestCanonicalizedMultiFileIndexExpressionsParse(t *testing.T) {
 						Type:        "btree",
 						Expressions: []string{"a + b"},
 					}},
+					Subpartitions: []*metadatapb.TablePartitionMetadata{{
+						Name: "t_p1_sub",
+						Indexes: []*metadatapb.IndexMetadata{{
+							Name:        "t_p1_sub_legacy_idx",
+							Type:        "btree",
+							Expressions: []string{"a - b"},
+						}},
+					}},
 				}},
 			}},
 			MaterializedViews: []*metadatapb.MaterializedViewMetadata{{
@@ -343,30 +306,52 @@ func TestCanonicalizedMultiFileIndexExpressionsParse(t *testing.T) {
 				Indexes: []*metadatapb.IndexMetadata{{
 					Name:        "mv_legacy_idx",
 					Type:        "btree",
-					Expressions: []string{"payload ->> 'k'::text"},
+					Expressions: []string{"((x * 2))"},
 				}},
 			}},
 		}},
 	}
+	before := proto.Clone(meta)
 
-	CanonicalizeIndexExpressions(meta)
+	plain, err := DatabaseDefinition(meta, DefinitionOptions{})
+	if err != nil {
+		t.Fatalf("DatabaseDefinition: %v", err)
+	}
+	sdl, err := DatabaseDefinition(meta, DefinitionOptions{SDLFormat: true})
+	if err != nil {
+		t.Fatalf("DatabaseDefinition(SDLFormat): %v", err)
+	}
 	files, err := MultiFileDefinition(meta)
 	if err != nil {
 		t.Fatalf("MultiFileDefinition: %v", err)
 	}
-
-	var sawIndex bool
+	var multi strings.Builder
 	for _, f := range files {
-		if !strings.Contains(f.Content, "CREATE INDEX") && !strings.Contains(f.Content, "CREATE UNIQUE INDEX") {
-			continue
+		multi.WriteString(f.Content)
+	}
+	if !proto.Equal(before, meta) {
+		t.Error("rendering mutated its input metadata")
+	}
+
+	for name, ddl := range map[string]string{"plain": plain, "sdl": sdl, "multi-file": multi.String()} {
+		for _, key := range []string{"((payload ->> 'k'::text))", "((x * 2))"} {
+			if !strings.Contains(ddl, key) {
+				t.Errorf("%s: missing key list %s:\n%s", name, key, ddl)
+			}
 		}
-		sawIndex = true
-		if _, err := parser.Parse(f.Content); err != nil {
-			t.Errorf("parse failed for %s:\n%s\nerr: %v", f.Name, f.Content, err)
+		for line := range strings.SplitSeq(ddl, "\n") {
+			if !strings.HasPrefix(strings.TrimSpace(line), "CREATE INDEX") {
+				continue
+			}
+			if _, err := parser.Parse(line); err != nil {
+				t.Errorf("%s: %s does not parse: %v", name, line, err)
+			}
 		}
 	}
-	if !sawIndex {
-		t.Fatal("no CREATE INDEX emitted in multi-file output; test setup is wrong")
+	for _, key := range []string{"((a + b))", "((a - b))"} {
+		if !strings.Contains(plain, key) {
+			t.Errorf("plain: missing partition key list %s:\n%s", key, plain)
+		}
 	}
 }
 

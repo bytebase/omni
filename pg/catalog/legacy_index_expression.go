@@ -4,49 +4,10 @@ import (
 	"regexp"
 	"strings"
 
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/parser"
 )
 
-// CanonicalizeIndexExpressions rewrites every index key expression in meta, on
-// tables, their partitions and subpartitions, and materialized views, with
-// CanonicalizeIndexKeyExpression. It mutates meta in place and is idempotent.
-func CanonicalizeIndexExpressions(meta *metadatapb.DatabaseSchemaMetadata) {
-	if meta == nil {
-		return
-	}
-	for _, s := range meta.GetSchemas() {
-		for _, t := range s.GetTables() {
-			canonicalizeIndexList(t.GetIndexes())
-			for _, p := range t.GetPartitions() {
-				canonicalizePartitionIndexes(p)
-			}
-		}
-		for _, mv := range s.GetMaterializedViews() {
-			canonicalizeIndexList(mv.GetIndexes())
-		}
-	}
-}
-
-func canonicalizePartitionIndexes(p *metadatapb.TablePartitionMetadata) {
-	if p == nil {
-		return
-	}
-	canonicalizeIndexList(p.GetIndexes())
-	for _, sub := range p.GetSubpartitions() {
-		canonicalizePartitionIndexes(sub)
-	}
-}
-
-func canonicalizeIndexList(indexes []*metadatapb.IndexMetadata) {
-	for _, idx := range indexes {
-		for i, expr := range idx.Expressions {
-			idx.Expressions[i] = CanonicalizeIndexKeyExpression(expr)
-		}
-	}
-}
-
-// CanonicalizeIndexKeyExpression returns one index key expression in the shape
+// canonicalIndexKeyExpression returns one index key expression in the shape
 // pg_get_indexdef(oid, col, true) prints, which is an index_elem the renderer
 // can write verbatim into a CREATE INDEX key list:
 //
@@ -56,23 +17,30 @@ func canonicalizeIndexList(indexes []*metadatapb.IndexMetadata) {
 //   - anything else is an a_expr and is wrapped in one pair of parentheses.
 //
 // Redundant outer parentheses are collapsed first, so `((a + b))` and `a + b`
-// both become `(a + b)`. Canonical input round-trips unchanged.
-func CanonicalizeIndexKeyExpression(s string) string {
+// both become `(a + b)`. Canonical input round-trips unchanged. The renderer
+// applies it because an older sync stored expression keys without their outer
+// parentheses (BYT-9261), and such snapshots are still persisted.
+func canonicalIndexKeyExpression(s string) string {
 	s = strings.TrimSpace(s)
+	inner, pairs := s, 0
 	for {
-		stripped, ok := stripMatchedOuterParens(s)
+		stripped, ok := stripMatchedOuterParens(inner)
 		if !ok {
 			break
 		}
-		s = strings.TrimSpace(stripped)
+		inner = strings.TrimSpace(stripped)
+		pairs++
 	}
-	if s == "" {
+	switch {
+	case inner == "" || isBareColumnIdent(inner) || isBareFunctionCall(inner):
+		return inner
+	case pairs == 1:
+		// Keep the text pg_get_indexdef printed, such as the newline it
+		// writes before CASE.
 		return s
+	default:
+		return "(" + inner + ")"
 	}
-	if isBareColumnIdent(s) || isBareFunctionCall(s) {
-		return s
-	}
-	return "(" + s + ")"
 }
 
 // stripMatchedOuterParens returns s without its outermost '(' ')' pair iff
