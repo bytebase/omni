@@ -3,6 +3,7 @@ package analysis
 import (
 	"encoding/json"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -187,4 +188,89 @@ func wildcardMatch(pattern, name string) bool {
 		name = name[i+len(part):]
 	}
 	return strings.HasSuffix(name, last) && len(name) >= len(last)
+}
+
+// ResolveTables places a request's index expressions (RequestAnalysis.Targets)
+// on the tables a sync stores: it returns the tables they read and the names
+// it cannot place, both sorted and distinct. A name it cannot place is one
+// ExpandIndices keeps as written that is no table and no data stream's backing
+// index (an index, alias or data stream created since the sync, a remote or
+// date-math name), or a wildcard that may reach hidden indices, which a sync
+// does not store: any wildcard when expandsHidden (RequestAnalysis.ExpandsHidden),
+// and one starting with ".".
+func ResolveTables(targets [][]string, expandsHidden bool, meta *metadata.DatabaseSchemaMetadata) (tables, unresolved []string) {
+	known := map[string]bool{}
+	for _, schema := range meta.GetSchemas() {
+		for _, table := range schema.GetTables() {
+			known[table.GetName()] = true
+		}
+	}
+	for _, names := range targets {
+		if len(names) == 0 && expandsHidden {
+			unresolved = append(unresolved, "_all")
+		}
+		for i, name := range names {
+			if i > 0 && strings.HasPrefix(name, "-") {
+				continue
+			}
+			wildcard := name == "_all" || strings.Contains(name, "*")
+			if wildcard && (expandsHidden || strings.HasPrefix(name, ".")) {
+				unresolved = append(unresolved, name)
+			}
+		}
+	}
+	for _, name := range ExpandIndices(targets, meta) {
+		if table, ok := IndexTable(name, func(name string) bool { return known[name] }); ok {
+			tables = append(tables, table)
+		} else {
+			unresolved = append(unresolved, name)
+		}
+	}
+	slices.Sort(tables)
+	slices.Sort(unresolved)
+	return slices.Compact(tables), slices.Compact(unresolved)
+}
+
+// IndexTable returns the table an index name reads, where known reports
+// whether a sync stores a table of that name: the name itself, or the data
+// stream whose backing or failure-store index it is.
+func IndexTable(index string, known func(name string) bool) (string, bool) {
+	if known(index) {
+		return index, true
+	}
+	rest, ok := strings.CutPrefix(index, ".ds-")
+	if !ok {
+		rest, ok = strings.CutPrefix(index, ".fs-")
+	}
+	if !ok {
+		return "", false
+	}
+	// .ds-<stream>-<yyyy.MM.dd>-<generation>, or .ds-<stream>-<generation>
+	// before Elasticsearch 7.11.
+	i := strings.LastIndexByte(rest, '-')
+	if i < 0 || !isDigits(rest[i+1:]) {
+		return "", false
+	}
+	rest = rest[:i]
+	if j := strings.LastIndexByte(rest, '-'); j >= 0 && backingIndexDate.MatchString(rest[j+1:]) && known(rest[:j]) {
+		return rest[:j], true
+	}
+	if known(rest) {
+		return rest, true
+	}
+	return "", false
+}
+
+var backingIndexDate = regexp.MustCompile(`^\d{4}\.\d{2}\.\d{2}$`)
+
+func isDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
