@@ -739,6 +739,7 @@ func TestSDLSchemaObjects(t *testing.T) {
 				Indexes: []*metadatapb.IndexMetadata{
 					{Name: "t_pkey", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}, Definition: "CREATE UNIQUE INDEX t_pkey ON app.t USING btree (id);", Comment: "key"},
 					{Name: "t_n", Unique: true, Expressions: []string{"n"}, Definition: "CREATE UNIQUE INDEX t_n ON app.t USING btree (n);", Comment: "unique n"},
+					{Name: "t_ex", IsConstraint: true, Type: "gist", Expressions: []string{"during"}, Definition: "CREATE INDEX t_ex ON app.t USING gist (during);", Comment: "overlap index"},
 				},
 				CheckConstraints:   []*metadatapb.CheckConstraintMetadata{{Name: "t_id", Expression: "(id > 0)", Comment: "positive"}},
 				ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{{Name: "t_ex", Expression: "EXCLUDE USING gist (during WITH &&)", Comment: "no overlap"}},
@@ -773,6 +774,7 @@ func TestSDLSchemaObjects(t *testing.T) {
 			`COMMENT ON CONSTRAINT "t_id" ON "app"."t" IS 'positive';`,
 			`COMMENT ON CONSTRAINT "t_ex" ON "app"."t" IS 'no overlap';`,
 			`COMMENT ON INDEX "app"."t_n" IS 'unique n';`,
+			`COMMENT ON INDEX "app"."t_ex" IS 'overlap index';`,
 			`COMMENT ON COLUMN "app"."v"."id" IS 'view id';`,
 		} {
 			assert.Contains(t, sdl, want)

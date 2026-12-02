@@ -333,7 +333,7 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 			if !tableMissingColumnMetadata(table) {
 				for _, index := range table.Indexes {
 					// A key constraint's comment is the constraint's, written above.
-					if !index.IsConstraint {
+					if !index.Primary && !(index.Unique && index.IsConstraint) {
 						if len(index.Comment) > 0 {
 							if err := writeIndexCommentSDL(&buf, schema.Name, index); err != nil {
 								return "", err

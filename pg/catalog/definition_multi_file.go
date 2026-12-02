@@ -283,7 +283,7 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 			if !tableMissingColumnMetadata(table) {
 				for _, index := range table.Indexes {
 					// A key constraint's comment is the constraint's, written above.
-					if !index.IsConstraint {
+					if !index.Primary && !(index.Unique && index.IsConstraint) {
 						if len(index.Comment) > 0 {
 							if err := writeIndexCommentSDL(&buf, schemaName, index); err != nil {
 								return nil, fmt.Errorf("failed to generate index comment for %s.%s: %w", schemaName, index.Name, err)
