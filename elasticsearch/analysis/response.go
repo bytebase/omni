@@ -366,7 +366,7 @@ func maskHit(hit map[string]any, sortKeys []string, masker DocumentMasker) error
 	}
 	// inner_hits.<name>.hits.hits holds hits of the parent's index. An inner
 	// hit carries a sort only for its own inner_hits sort, which the request
-	// analysis does not read.
+	// analysis blocks rather than reads.
 	groups, ok := hit["inner_hits"].(map[string]any)
 	if !ok {
 		return nil

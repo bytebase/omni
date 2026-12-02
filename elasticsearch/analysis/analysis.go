@@ -43,6 +43,7 @@ const (
 	BlockedFeatureDocvalueFields                        // "docvalue_fields"
 	BlockedFeatureQueryString                           // the q parameter or a query_string query
 	BlockedFeatureUnreadQuery                           // a query whose fields cannot be read
+	BlockedFeatureInnerHitsSort                         // an inner_hits that sets its own sort
 )
 
 // BlockedFeatureNames maps BlockedFeature values to human-readable names.
@@ -55,6 +56,7 @@ var BlockedFeatureNames = map[BlockedFeature]string{
 	BlockedFeatureDocvalueFields:  "docvalue_fields",
 	BlockedFeatureQueryString:     "query strings (the q parameter or query_string)",
 	BlockedFeatureUnreadQuery:     "queries whose fields cannot be read (script, wrapper, retriever, a full-text query over every field or by wildcard, or a clause the masking check does not know)",
+	BlockedFeatureInnerHitsSort:   "inner_hits sorts",
 }
 
 // RequestAnalysis is the result of analysing a single Elasticsearch request.
