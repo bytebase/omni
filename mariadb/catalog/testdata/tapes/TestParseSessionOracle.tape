@@ -411,6 +411,30 @@
 | SET sql_mode = 'ANSI_QUOTES'
 < ok 0 0
 > exec
+|  SET sql_mode = ('')
+< ok 0 0
+> exec
+|  CREATE TABLE t (a INT COMMENT "c")
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE catalog_shared
+< ok 1 0
+> exec
+| CREATE DATABASE catalog_shared
+< ok 1 0
+> exec
+| USE catalog_shared
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
 |  SET sql_mode = ''
 < ok 0 0
 > exec

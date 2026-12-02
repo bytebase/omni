@@ -1182,7 +1182,7 @@ func (p *Parser) atQuotedUserVar() bool {
 // atUserVar reports whether p.cur starts a named user variable, `'@' ident_or_text`:
 // @name or @'name', not @@name.
 func (p *Parser) atUserVar() bool {
-	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' || p.atQuotedUserVar()
+	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc) || p.atQuotedUserVar()
 }
 
 // isVariableRef returns true if the current token is a variable reference.
@@ -1195,7 +1195,8 @@ func (p *Parser) isVariableRef() bool {
 	if p.cur.Type != tokIDENT {
 		return false
 	}
-	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@'
+	// A quoted name that starts with @ is a column.
+	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // indexOf returns the index of the first occurrence of ch in s, or -1.

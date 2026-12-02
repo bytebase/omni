@@ -462,7 +462,7 @@ func (p *Parser) parsePrefixExpr() (nodes.ExprNode, error) {
 // `(@a) := 1` are syntax errors, and so is `@@a := 1`, since the lexer gives a
 // system variable as tokAt2.
 func (p *Parser) atUserVarAssign() bool {
-	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' &&
+	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc) &&
 		p.peekNext().Type == tokAssign
 }
 

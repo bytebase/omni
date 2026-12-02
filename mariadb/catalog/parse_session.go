@@ -80,6 +80,8 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 // value is the sql_mode an expression sets, if the session can tell.
 func (s *parseSession) value(expr nodes.ExprNode) (string, bool) {
 	switch e := expr.(type) {
+	case *nodes.ParenExpr:
+		return s.value(e.Expr)
 	case *nodes.StringLit:
 		return e.Value, len(e.Value) <= maxParseSessionValue
 	case *nodes.ColumnRef:

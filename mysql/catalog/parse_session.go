@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -53,7 +52,7 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 	}
 	// MySQL reads every value as the session was before the statement, and a
 	// statement with an assignment it refuses changes nothing.
-	sqlMode, vars := s.sqlMode, maps.Clone(s.vars)
+	sqlMode, vars := s.sqlMode, map[string]*userVarValue{}
 	scope := setScopeSession
 	for _, a := range set.Assignments {
 		if a.Column == nil {
@@ -61,9 +60,9 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 		}
 		if name, ok := strings.CutPrefix(a.Column.Column, "@"); ok && !strings.HasPrefix(name, "@") {
 			if v, ok := s.value(a.Value); ok {
-				vars[toLower(name)] = v
+				vars[toLower(name)] = &v
 			} else {
-				delete(vars, toLower(name))
+				vars[toLower(name)] = nil
 			}
 			continue
 		}
@@ -85,12 +84,21 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 		}
 		sqlMode = mode
 	}
-	s.sqlMode, s.vars = sqlMode, vars
+	s.sqlMode = sqlMode
+	for name, v := range vars {
+		if v == nil {
+			delete(s.vars, name)
+		} else {
+			s.vars[name] = *v
+		}
+	}
 }
 
 // value is the value an expression sets, if the session can tell.
 func (s *parseSession) value(expr nodes.ExprNode) (userVarValue, bool) {
 	switch e := expr.(type) {
+	case *nodes.ParenExpr:
+		return s.value(e.Expr)
 	case *nodes.StringLit:
 		return userVarValue{kind: userVarString, str: e.Value}, len(e.Value) <= maxParseSessionValue
 	case *nodes.ColumnRef:

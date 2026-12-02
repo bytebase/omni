@@ -1395,7 +1395,8 @@ func (p *Parser) isVariableRef() bool {
 	if p.cur.Type != tokIDENT {
 		return false
 	}
-	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@'
+	// A quoted name that starts with @ is a column.
+	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // indexOf returns the index of the first occurrence of ch in s, or -1.

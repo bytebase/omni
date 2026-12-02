@@ -429,7 +429,7 @@ func (p *Parser) atUserVarAssign() bool {
 		lookahead := *p.lexer
 		return lookahead.NextToken().Type == tokAssign
 	}
-	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' &&
+	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc) &&
 		p.peekNext().Type == tokAssign
 }
 

@@ -26,6 +26,7 @@ var parseSessionScripts = []string{
 	`SET @saved = @@sql_mode; SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT); SET sql_mode = @saved; CREATE TABLE t2 (a INT COMMENT "c");`,
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT); SET sql_mode = DEFAULT; CREATE TABLE "t2" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = "TRADITIONAL"; CREATE TABLE "t" (a INT);`,
+	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = (''); CREATE TABLE t (a INT COMMENT "c");`,
 	`SET sql_mode = 'ANSI_QUOTES,STRICT_TRANS_TABLES'; SET sql_mode = REPLACE(@@sql_mode, 'ANSI_QUOTES', ''); CREATE TABLE "t" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES,BOGUS'; CREATE TABLE "t" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = @never_set; CREATE TABLE "t" (a INT);`,

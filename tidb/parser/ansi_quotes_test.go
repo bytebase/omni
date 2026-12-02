@@ -34,6 +34,16 @@ func TestParseInSessionANSIQuotes(t *testing.T) {
 		t.Errorf(`@"saved" is %#v, want the variable saved`, list.Items[0].(*nodes.SelectStmt).TargetList[0])
 	}
 
+	for _, sql := range []string{`SELECT "@v" FROM t`, "SELECT `@v` FROM t"} {
+		list, err = ParseInSession(sql, &ansiSession{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ref, ok := list.Items[0].(*nodes.SelectStmt).TargetList[0].(*nodes.ColumnRef); !ok || ref.Column != "@v" {
+			t.Errorf("%s reads %#v, want the column @v", sql, list.Items[0].(*nodes.SelectStmt).TargetList[0])
+		}
+	}
+
 	for _, sql := range []string{
 		`CREATE TABLE t (a INT COMMENT "c")`,
 		`CREATE TABLE t (a VARCHAR(1) DEFAULT "x")`,
