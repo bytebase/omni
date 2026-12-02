@@ -744,18 +744,27 @@ func extractRefs(stmt nodes.Node, declared map[string]bool) (refs []string, fkRe
 		addRef("fdw:" + s.Fdwname)
 
 	case *nodes.CreateFdwStmt:
-		// The handler and validator functions.
-		var fr []string
+		// The handler and validator, by the signatures CREATE FOREIGN DATA
+		// WRAPPER requires of them. functionIdentity drops a text[]'s brackets.
 		if s.FuncOptions != nil {
 			for _, item := range s.FuncOptions.Items {
-				if de, ok := item.(*nodes.DefElem); ok {
-					if names, ok := de.Arg.(*nodes.List); ok {
-						fr = append(fr, qualifiedNameFromList(names))
-					}
+				de, ok := item.(*nodes.DefElem)
+				if !ok {
+					continue
+				}
+				names, ok := de.Arg.(*nodes.List)
+				if !ok {
+					continue
+				}
+				switch strings.ToLower(de.Defname) {
+				case "handler":
+					addRef(qualifiedNameFromList(names) + "()")
+				case "validator":
+					addRef(qualifiedNameFromList(names) + "(text,oid)")
+				default:
 				}
 			}
 		}
-		addExprDeps(fr, nil, nil)
 
 	case *nodes.AlterSeqStmt:
 		// OWNED BY: look for "owned_by" in options.
