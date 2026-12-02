@@ -1150,6 +1150,61 @@ func TestSyncedQuotedNamesMigrate(t *testing.T) {
 	}
 }
 
+// TestSyncedDropsAndAddsMigrate migrates between a schema of commented
+// objects and one without them, which adds columns to a kept table and drops
+// composite attributes along with their types. The sequence default is
+// written quoted, which the sync writes unquoted. Each pin is a test of its
+// own so that a recording starts one server at a time.
+func TestSyncedDropsAndAddsMigrate(t *testing.T) {
+	checkSyncedMigrations(t, testcontainer.Default, "omni_drops_adds", droppedObjectsSchema, addedColumnsSchema)
+}
+
+func TestSyncedDropsAndAddsMigratePG16(t *testing.T) {
+	checkSyncedMigrations(t, "pg16", "omni_drops_adds", droppedObjectsSchema, addedColumnsSchema)
+}
+
+const droppedObjectsSchema = `
+CREATE SCHEMA qs;
+CREATE SEQUENCE qs.seq;
+CREATE TABLE qs.t (id int DEFAULT nextval('"qs"."seq"'), note text);
+COMMENT ON COLUMN qs.t.note IS 'column';
+CREATE TYPE qs.mood AS ENUM ('a', 'b');
+CREATE DOMAIN qs.moods AS qs.mood;
+CREATE TYPE qs.pair AS (x int, m qs.mood, ms qs.moods[]);
+CREATE SCHEMA gone;
+COMMENT ON SCHEMA gone IS 'schema';
+CREATE TABLE gone.t (id int);
+COMMENT ON TABLE gone.t IS 'table in a dropped schema';
+CREATE TABLE qs.dropped (id int, note text);
+COMMENT ON TABLE qs.dropped IS 'table';
+COMMENT ON COLUMN qs.dropped.note IS 'column of a dropped table';
+CREATE INDEX dropped_note ON qs.dropped (note);
+COMMENT ON INDEX qs.dropped_note IS 'index';
+CREATE FUNCTION qs.touch() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$;
+COMMENT ON FUNCTION qs.touch() IS 'function';
+CREATE TRIGGER dropped_touch BEFORE INSERT ON qs.dropped FOR EACH ROW EXECUTE FUNCTION qs.touch();
+COMMENT ON TRIGGER dropped_touch ON qs.dropped IS 'trigger';
+CREATE POLICY dropped_p ON qs.dropped USING (id > 0);
+COMMENT ON POLICY dropped_p ON qs.dropped IS 'policy';
+CREATE VIEW qs.v AS SELECT id FROM qs.dropped;
+COMMENT ON VIEW qs.v IS 'view';
+CREATE MATERIALIZED VIEW qs.mv AS SELECT id FROM qs.dropped;
+COMMENT ON MATERIALIZED VIEW qs.mv IS 'materialized view';
+CREATE SEQUENCE qs.seq2;
+COMMENT ON SEQUENCE qs.seq2 IS 'sequence';
+CREATE TYPE qs.kind AS ENUM ('k');
+COMMENT ON TYPE qs.kind IS 'type';
+CREATE DOMAIN qs.pos AS int CONSTRAINT pos_ck CHECK (VALUE > 0);
+COMMENT ON DOMAIN qs.pos IS 'domain';
+`
+
+const addedColumnsSchema = `
+CREATE SCHEMA qs;
+CREATE SEQUENCE qs.seq;
+CREATE TABLE qs.t (id int DEFAULT nextval('"qs"."seq"'), z int, a int, m text);
+CREATE TYPE qs.pair AS (x int);
+`
+
 // quotedNamesChange alters quotedNamesSchema's objects, and adds others of
 // quoted names, for TestSyncedQuotedNamesMigrate.
 const quotedNamesChange = `

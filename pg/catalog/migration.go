@@ -1029,7 +1029,9 @@ func reconcileCanonicalRangeDrops(from *Catalog, ops []MigrationOp) []MigrationO
 
 // typeUsedByKeptColumn reports whether a column of a table or an attribute of
 // a composite type in from has the type, an array of it, or a domain over it,
-// and to still has that column. The relations in dropped keep none.
+// and to still has that column. A composite type's attributes are dropped in
+// PhaseMain, so they count while the type is kept. The relations in dropped
+// keep none.
 func typeUsedByKeptColumn(from, to *Catalog, dropped map[uint32]bool, typ uint32) bool {
 	if typ == 0 {
 		return false
@@ -1043,7 +1045,7 @@ func typeUsedByKeptColumn(from, to *Catalog, dropped map[uint32]bool, typ uint32
 			continue
 		}
 		for _, col := range rel.Columns {
-			if _, kept := toRel.colByName[col.Name]; kept && typeMatchesOrWraps(from, col.TypeOID, typ) {
+			if _, kept := toRel.colByName[col.Name]; (kept || rel.RelKind == 'c') && typeMatchesOrWraps(from, col.TypeOID, typ) {
 				return true
 			}
 		}

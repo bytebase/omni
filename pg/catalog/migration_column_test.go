@@ -343,3 +343,14 @@ CREATE VIEW "public"."v"`) {
 		t.Errorf("got:\n%s", got)
 	}
 }
+
+func TestMigrationAddsColumnsInTargetOrder(t *testing.T) {
+	got := generateMigrationSQL(t, `CREATE TABLE t (id int, b int);`, `CREATE TABLE t (id int, z int, a int, m int);`)
+	want := `ALTER TABLE public.t DROP COLUMN b;
+ALTER TABLE public.t ADD COLUMN z integer;
+ALTER TABLE public.t ADD COLUMN a integer;
+ALTER TABLE public.t ADD COLUMN m integer`
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

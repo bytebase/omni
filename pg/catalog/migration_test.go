@@ -188,3 +188,16 @@ func TestMigrationPlan(t *testing.T) {
 		}
 	})
 }
+
+func TestMigrationDropsAttributeBeforeItsType(t *testing.T) {
+	got := generateMigrationSQL(t,
+		`CREATE TYPE e AS ENUM ('a'); CREATE DOMAIN d AS e; CREATE TYPE c AS (x int, y e, z d[]);`,
+		`CREATE TYPE c AS (x int);`)
+	want := `ALTER TYPE "public"."c" DROP ATTRIBUTE "y";
+ALTER TYPE "public"."c" DROP ATTRIBUTE "z";
+DROP DOMAIN "public"."d";
+DROP TYPE "public"."e"`
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -26,6 +27,10 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				})
 			}
 		case DiffDrop:
+			// Dropping an object drops its comment.
+			if !commentObjectExists(from, to, entry) {
+				continue
+			}
 			sql := formatCommentSQL(from, entry.ObjType, entry.ObjDescription, entry.SubID, "")
 			if sql != "" {
 				ops = append(ops, MigrationOp{
@@ -47,6 +52,82 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	})
 
 	return ops
+}
+
+// commentObjectExists reports whether c holds the object a comment entry
+// names. A column is matched by its name in from, since entries carry its
+// attribute number there.
+func commentObjectExists(from, c *Catalog, entry CommentDiffEntry) bool {
+	if c == nil {
+		return false
+	}
+	parts := strings.SplitN(entry.ObjDescription, ".", 3)
+	var schema *Schema
+	var rel *Relation
+	if len(parts) >= 2 {
+		schema = c.GetSchema(parts[0])
+		rel = c.GetRelation(parts[0], parts[1])
+	}
+	switch entry.ObjType {
+	case 'r':
+		if rel == nil || entry.SubID == 0 {
+			return rel != nil
+		}
+		fromRel := from.GetRelation(parts[0], parts[1])
+		if fromRel == nil {
+			return false
+		}
+		for _, col := range fromRel.Columns {
+			if col.AttNum == entry.SubID {
+				_, ok := rel.colByName[col.Name]
+				return ok
+			}
+		}
+		return false
+	case 'i':
+		return schema != nil && schema.Indexes[parts[1]] != nil
+	case 's':
+		return schema != nil && schema.Sequences[parts[1]] != nil
+	case 't':
+		return schema != nil && c.typeByName[typeKey{ns: schema.OID, name: parts[1]}] != nil
+	case 'n':
+		return c.GetSchema(entry.ObjDescription) != nil
+	case 'f':
+		for _, up := range c.userProcs {
+			if up != nil && funcIdentity(c, up) == entry.ObjDescription {
+				return true
+			}
+		}
+		return false
+	case 'c', 'g', 'p':
+		if rel == nil || len(parts) != 3 {
+			return false
+		}
+		var names []string
+		switch entry.ObjType {
+		case 'c':
+			for _, con := range c.consByRel[rel.OID] {
+				names = append(names, con.Name)
+			}
+		case 'g':
+			for _, trig := range c.triggersByRel[rel.OID] {
+				names = append(names, trig.Name)
+			}
+		default:
+			for _, p := range c.policiesByRel[rel.OID] {
+				names = append(names, p.Name)
+			}
+		}
+		return slices.Contains(names, parts[2])
+	case 'E':
+		for _, evt := range c.eventTriggers {
+			if evt.Name == entry.ObjDescription {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }
 
 // formatCommentSQL generates a COMMENT ON ... IS '...' or COMMENT ON ... IS NULL statement.

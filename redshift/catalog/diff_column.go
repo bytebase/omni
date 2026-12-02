@@ -58,6 +58,22 @@ func diffColumns(from, to *Catalog, fromRel, toRel *Relation) []ColumnDiffEntry 
 		}
 		return result[i].Action < result[j].Action
 	})
+	// ADD COLUMN appends, so added columns keep the target's order among
+	// themselves.
+	var added []int
+	for i, e := range result {
+		if e.Action == DiffAdd {
+			added = append(added, i)
+		}
+	}
+	addedCols := make([]ColumnDiffEntry, len(added))
+	for k, i := range added {
+		addedCols[k] = result[i]
+	}
+	sort.SliceStable(addedCols, func(i, j int) bool { return addedCols[i].To.AttNum < addedCols[j].To.AttNum })
+	for k, i := range added {
+		result[i] = addedCols[k]
+	}
 
 	return result
 }
