@@ -1,19 +1,28 @@
 package driver
 
 import (
+	"cmp"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"database/sql"
 	sqldriver "database/sql/driver"
 	"errors"
 	"io"
 	"maps"
+	"math/big"
 	"net"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
-	"github.com/google/go-cmp/cmp"
+	gocmp "github.com/google/go-cmp/cmp"
 	goora "github.com/sijms/go-ora/v2"
 	"github.com/sijms/go-ora/v2/converters"
 
@@ -146,10 +155,10 @@ func TestConnectionOptions(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			params := maps.Clone(test.params)
 			got := connectionOptions(test.params, test.useTLS)
-			if diff := cmp.Diff(test.want, got); diff != "" {
+			if diff := gocmp.Diff(test.want, got); diff != "" {
 				t.Errorf("options (-want +got):\n%s", diff)
 			}
-			if diff := cmp.Diff(params, test.params); diff != "" {
+			if diff := gocmp.Diff(params, test.params); diff != "" {
 				t.Errorf("connectionOptions changed its input (-before +after):\n%s", diff)
 			}
 		})
@@ -483,4 +492,166 @@ func TestWithoutSQLPlusCommands(t *testing.T) {
 			t.Errorf("withoutSQLPlusCommands(%q) changed the length", tc.script)
 		}
 	}
+}
+
+// TestOpenAppliesTLSConfig holds go-ora to the caller's TLS configuration: it
+// verifies each server it dials against that server's own name, and no
+// parameter turns the caller's TLS off.
+func TestOpenAppliesTLSConfig(t *testing.T) {
+	server, client, pool := tlsPair(t)
+	plain := &tls.Config{Certificates: []tls.Certificate{server}}
+	mutual := &tls.Config{Certificates: []tls.Certificate{server}, ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: pool}
+	const badName = "x509: cannot validate certificate for 127.0.0.1"
+	for _, tc := range []struct {
+		name   string
+		server *tls.Config
+		client *tls.Config
+		host   string
+		// toServer sends the connection to a SERVER address that names localhost.
+		toServer bool
+		params   map[string]string
+		// wantErr is the client's error, and wantServerErr the listener's; empty
+		// means the handshake succeeds.
+		wantErr, wantServerErr string
+		wantPeer               string
+	}{
+		{name: "no TLS", server: plain, wantServerErr: "first record does not look like a TLS handshake"},
+		{name: "no verification", server: plain, client: &tls.Config{InsecureSkipVerify: true}, host: "127.0.0.1"},
+		{name: "a name in the certificate", server: plain, client: &tls.Config{RootCAs: pool}},
+		{name: "a name the certificate does not list", server: plain, client: &tls.Config{RootCAs: pool}, host: "127.0.0.1", wantErr: badName},
+		{name: "an unrelated authority", server: plain, client: &tls.Config{RootCAs: x509.NewCertPool()}, wantErr: "x509: certificate signed by unknown authority"},
+		{name: "a SERVER address", server: plain, client: &tls.Config{RootCAs: pool}, host: "127.0.0.1", toServer: true},
+		{name: "a client certificate", server: mutual, client: &tls.Config{RootCAs: pool, Certificates: []tls.Certificate{client}}, wantPeer: "client"},
+		{name: "no client certificate", server: mutual, client: &tls.Config{RootCAs: pool}, wantServerErr: "client didn't provide a certificate"},
+		{name: "SSL=FALSE", server: plain, client: &tls.Config{RootCAs: pool}, params: map[string]string{"ssl": "FALSE"}},
+		{name: "SSL VERIFY=FALSE", server: plain, client: &tls.Config{RootCAs: pool}, host: "127.0.0.1", params: map[string]string{"SSL VERIFY": "FALSE"}, wantErr: badName},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			port, handshakes := listenTLS(t, tc.server)
+			cfg := omnidriver.Config{Host: cmp.Or(tc.host, "localhost"), Port: port, User: "scott", Password: "tiger", Params: map[string]string{"SERVICE_NAME": "ORCLPDB1"}}
+			maps.Copy(cfg.Params, tc.params)
+			if tc.toServer {
+				cfg.Port = closedPort(t)
+				cfg.Params["SERVER"] = "localhost:" + port
+			}
+			if tc.client != nil {
+				cfg.TLS = func(string) (*tls.Config, error) { return tc.client, nil }
+			}
+			d, err := Open(context.Background(), cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer d.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			// The listener closes the connection after the handshake, so the ping
+			// never succeeds.
+			if err := d.Ping(ctx); err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Errorf("Ping error = %v, want %q", err, tc.wantErr)
+			}
+			select {
+			case got := <-handshakes:
+				if wantFailure := tc.wantErr != "" || tc.wantServerErr != ""; (got.err != nil) != wantFailure {
+					t.Errorf("handshake error = %v, want failure %t", got.err, wantFailure)
+				}
+				if got.err != nil && !strings.Contains(got.err.Error(), tc.wantServerErr) {
+					t.Errorf("handshake error = %v, want %q", got.err, tc.wantServerErr)
+				}
+				if got.peer != tc.wantPeer {
+					t.Errorf("client certificate = %q, want %q", got.peer, tc.wantPeer)
+				}
+			case <-ctx.Done():
+				t.Error("no connection reached the listener")
+			}
+		})
+	}
+}
+
+// tlsPair returns a certificate for localhost, a client certificate, and the
+// pool of the authority that signed both.
+func tlsPair(t *testing.T) (server, client tls.Certificate, pool *x509.CertPool) {
+	t.Helper()
+	issue := func(template, parent *x509.Certificate, parentKey *ecdsa.PrivateKey) tls.Certificate {
+		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		template.SerialNumber = big.NewInt(1)
+		template.NotBefore, template.NotAfter = time.Now().Add(-time.Hour), time.Now().Add(time.Hour)
+		if parent == nil {
+			parent, parentKey = template, key
+		}
+		der, err := x509.CreateCertificate(rand.Reader, template, parent, &key.PublicKey, parentKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		leaf, err := x509.ParseCertificate(der)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key, Leaf: leaf}
+	}
+	ca := issue(&x509.Certificate{Subject: pkix.Name{CommonName: "ca"}, IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign}, nil, nil)
+	caKey := ca.PrivateKey.(*ecdsa.PrivateKey)
+	server = issue(&x509.Certificate{DNSNames: []string{"localhost"}, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}, ca.Leaf, caKey)
+	client = issue(&x509.Certificate{Subject: pkix.Name{CommonName: "client"}, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}, ca.Leaf, caKey)
+	pool = x509.NewCertPool()
+	pool.AddCert(ca.Leaf)
+	return server, client, pool
+}
+
+type tlsHandshake struct {
+	err error
+	// peer is the common name of the client certificate, if one was presented.
+	peer string
+}
+
+// listenTLS stands in for an Oracle TCPS port: it reports each handshake and
+// closes the connection.
+func listenTLS(t *testing.T, config *tls.Config) (port string, handshakes <-chan tlsHandshake) {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	results := make(chan tlsHandshake, 32)
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				tlsConn := tls.Server(conn, config)
+				defer tlsConn.Close()
+				_ = tlsConn.SetDeadline(time.Now().Add(10 * time.Second))
+				result := tlsHandshake{err: tlsConn.Handshake()}
+				if peers := tlsConn.ConnectionState().PeerCertificates; len(peers) > 0 {
+					result.peer = peers[0].Subject.CommonName
+				}
+				select {
+				case results <- result:
+				default:
+				}
+			}()
+		}
+	}()
+	_, port, err = net.SplitHostPort(listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return port, results
+}
+
+// closedPort returns a port nothing listens on.
+func closedPort(t *testing.T) string {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, port, _ := net.SplitHostPort(listener.Addr().String())
+	_ = listener.Close()
+	return port
 }
