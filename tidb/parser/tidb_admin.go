@@ -154,17 +154,17 @@ func (p *Parser) parseGrammarLiteral() (nodes.ExprNode, error) {
 	word := p.cur.Str
 	next := p.peekNext()
 	switch {
-	case strings.EqualFold(word, "n") && next.Type == tokSCONST && next.Loc == p.cur.End:
+	case strings.EqualFold(word, "n") && !p.backtickQuotedAt(p.cur.Loc) && next.Type == tokSCONST && next.Loc == p.cur.End:
 		start := p.pos()
 		p.advance() // consume N
 		tok := p.advance()
 		return &nodes.StringLit{Loc: nodes.Loc{Start: start, End: tok.End}, Value: tok.Str, Charset: "_utf8"}, nil
-	case isCharsetIntroducerWord(word) && next.Type == tokSCONST:
+	case isCharsetIntroducerWord(word) && !p.backtickQuotedAt(p.cur.Loc) && next.Type == tokSCONST:
 		start := p.pos()
 		p.advance() // consume the introducer
 		tok := p.advance()
 		return &nodes.StringLit{Loc: nodes.Loc{Start: start, End: tok.End}, Value: tok.Str, Charset: word}, nil
-	case isCharsetIntroducerWord(word) && (next.Type == tokXCONST || next.Type == tokBCONST):
+	case isCharsetIntroducerWord(word) && !p.backtickQuotedAt(p.cur.Loc) && (next.Type == tokXCONST || next.Type == tokBCONST):
 		p.advance() // consume the introducer
 		return p.parsePrimaryExpr()
 	}

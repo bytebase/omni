@@ -98,7 +98,6 @@ func LoadSQL(sql string) (*Catalog, error) {
 // CHARACTER SET, sql_mode). Variables that affect DDL behavior (foreign_key_checks)
 // update the catalog state.
 func (c *Catalog) execSet(stmt *nodes.SetStmt) error {
-	c.sqlModes.Exec(stmt, "")
 	for _, asgn := range stmt.Assignments {
 		varName, scope := systemVariable(asgn.Column.Column, asgn.Scope)
 		switch varName {
@@ -286,6 +285,7 @@ func (c *Catalog) processUtility(stmt nodes.Node, source string) error {
 	case *nodes.DropEventStmt:
 		return c.dropEvent(s)
 	case *nodes.SetStmt:
+		c.sqlModes.Exec(s, "")
 		return c.execSet(s)
 	case *nodes.CreateBindingStmt, *nodes.DropBindingStmt, *nodes.SetBindingStmt:
 		// A SQL plan binding records a plan for later statements and

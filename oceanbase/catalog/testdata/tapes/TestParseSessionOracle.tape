@@ -434,6 +434,107 @@
 | SET sql_mode = 'ANSI_QUOTES'
 < ok 0 0
 > exec
+|  SET sql_mode = 'a'
+< error
+| 1231 42000 Variable 'sql_mode' can't be set to the value of 'a'
+> exec
+|  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_parse_session
+< ok 1 0
+> exec
+| CREATE DATABASE omni_t_parse_session
+< ok 1 0
+> exec
+| USE omni_t_parse_session
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+|  SET sql_mode = ' traditional'
+< ok 0 0
+> exec
+|  CREATE TABLE "t" (a INT)
+< error
+| 1064 42000 …near '"t" (a INT)' at line 1
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_parse_session
+< ok 0 0
+> exec
+| CREATE DATABASE omni_t_parse_session
+< ok 1 0
+> exec
+| USE omni_t_parse_session
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+|  SET sql_mode = 'traditional '
+< ok 0 0
+> exec
+|  CREATE TABLE "t" (a INT)
+< error
+| 1064 42000 …near '"t" (a INT)' at line 1
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_parse_session
+< ok 0 0
+> exec
+| CREATE DATABASE omni_t_parse_session
+< ok 1 0
+> exec
+| USE omni_t_parse_session
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+|  SET sql_mode = 'traditional , ansi'
+< error
+| 1231 42000 Variable 'sql_mode' can't be set to the value of 'traditional '
+> exec
+|  CREATE TABLE t (a INT COMMENT "c")
+< error
+| 1064 42000 …near '"c")' at line 1
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_t_parse_session
+< ok 0 0
+> exec
+| CREATE DATABASE omni_t_parse_session
+< ok 1 0
+> exec
+| USE omni_t_parse_session
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
 |  SET sql_mode = ''
 < ok 0 0
 > exec

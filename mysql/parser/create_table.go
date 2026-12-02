@@ -792,7 +792,7 @@ func (p *Parser) startsPrefixedLiteral() bool {
 	case kwDATE, kwTIME, kwTIMESTAMP:
 		return next == tokSCONST
 	}
-	return strings.HasPrefix(p.cur.Str, "_") && (next == tokSCONST || next == tokXCONST || next == tokBCONST)
+	return strings.HasPrefix(p.cur.Str, "_") && !p.backtickQuotedAt(p.cur.Loc) && (next == tokSCONST || next == tokXCONST || next == tokBCONST)
 }
 
 // parseReferenceDefinition parses a REFERENCES clause.

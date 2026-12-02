@@ -86,7 +86,7 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 				mode = s.globalSQLMode
 			}
 		}
-		if !ok {
+		if !ok || !validSQLMode(mode) {
 			continue
 		}
 		if session {
@@ -136,4 +136,28 @@ func (s *parseSession) value(expr nodes.ExprNode) (string, bool) {
 		return sb.String(), true
 	}
 	return "", false
+}
+
+// sqlModeNames are the modes TiDB v8.5.5 takes by name; it refuses a SET of any other.
+var sqlModeNames = map[string]bool{
+	"ALLOW_INVALID_DATES": true, "ANSI": true, "ANSI_QUOTES": true, "DB2": true,
+	"ERROR_FOR_DIVISION_BY_ZERO": true, "HIGH_NOT_PRECEDENCE": true, "IGNORE_SPACE": true,
+	"MAXDB": true, "MSSQL": true, "MYSQL323": true, "MYSQL40": true, "NO_AUTO_CREATE_USER": true,
+	"NO_AUTO_VALUE_ON_ZERO": true, "NO_BACKSLASH_ESCAPES": true, "NO_DIR_IN_CREATE": true,
+	"NO_ENGINE_SUBSTITUTION": true, "NO_FIELD_OPTIONS": true, "NO_KEY_OPTIONS": true,
+	"NO_TABLE_OPTIONS": true, "NO_UNSIGNED_SUBTRACTION": true, "NO_ZERO_DATE": true,
+	"NO_ZERO_IN_DATE": true, "NOT_USED": true, "ONLY_FULL_GROUP_BY": true, "ORACLE": true,
+	"PAD_CHAR_TO_FULL_LENGTH": true, "PIPES_AS_CONCAT": true, "POSTGRESQL": true,
+	"REAL_AS_FLOAT": true, "STRICT_ALL_TABLES": true, "STRICT_TRANS_TABLES": true,
+	"TRADITIONAL": true,
+}
+
+// validSQLMode reports whether the server takes mode, a list of mode names.
+func validSQLMode(mode string) bool {
+	for _, name := range strings.Split(mode, ",") {
+		if name != "" && !sqlModeNames[strings.ToUpper(name)] {
+			return false
+		}
+	}
+	return true
 }

@@ -440,6 +440,56 @@
 | SET sql_mode = 'ANSI_QUOTES'
 < ok 0 0
 > exec
+|  SET sql_mode = 'a'
+< error
+| 1105 HY000 ERROR 1231 (42000): Variable 'sql_mode' can't be set to the value of 'A'
+> exec
+|  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS parse_session_oracle
+< ok 0 0
+> exec
+| CREATE DATABASE parse_session_oracle
+< ok 0 0
+> exec
+| USE parse_session_oracle
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+|  SET sql_mode = ' traditional'
+< error
+| 1105 HY000 ERROR 1231 (42000): Variable 'sql_mode' can't be set to the value of ' TRADITIONAL'
+> exec
+|  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS parse_session_oracle
+< ok 0 0
+> exec
+| CREATE DATABASE parse_session_oracle
+< ok 0 0
+> exec
+| USE parse_session_oracle
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
 |  SET sql_mode = ''
 < ok 0 0
 > exec

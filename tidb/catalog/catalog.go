@@ -3,7 +3,8 @@ package catalog
 // Catalog is the in-memory TiDB catalog.
 type Catalog struct {
 	// sqlModes is the session sql_mode as the statements run so far leave it,
-	// which a stored TTL expression is read again under.
+	// which the next Exec parses under and a stored TTL expression is read
+	// again under.
 	sqlModes parseSession
 
 	databases         map[string]*Database        // lowered name -> Database

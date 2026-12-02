@@ -34,6 +34,13 @@ func TestParseInSessionANSIQuotes(t *testing.T) {
 		t.Errorf(`@"saved" is %#v, want the variable saved`, list.Items[0].(*nodes.SelectStmt).TargetList[0])
 	}
 
+	list, err = ParseInSession(`SELECT "_utf8mb4" 'label' FROM t`, &ansiSession{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target := list.Items[0].(*nodes.SelectStmt).TargetList[0]; isStringLit(target) {
+		t.Errorf(`"_utf8mb4" 'label' reads as a string, want the column _utf8mb4`)
+	}
 	for _, sql := range []string{`SELECT "@v" FROM t`, "SELECT `@v` FROM t"} {
 		list, err = ParseInSession(sql, &ansiSession{})
 		if err != nil {

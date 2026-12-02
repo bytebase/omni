@@ -701,7 +701,7 @@ func (p *Parser) parsePrimaryExpr() (nodes.ExprNode, error) {
 		}
 
 		// Charset introducer: _utf8mb4'hello', _latin1'world'
-		if p.cur.Type == tokIDENT && strings.HasPrefix(p.cur.Str, "_") && p.peekNext().Type == tokSCONST {
+		if p.cur.Type == tokIDENT && strings.HasPrefix(p.cur.Str, "_") && !p.backtickQuotedAt(p.cur.Loc) && p.peekNext().Type == tokSCONST {
 			charsetTok := p.advance() // consume the charset identifier
 			strTok := p.advance()     // consume the string literal
 			return &nodes.StringLit{
