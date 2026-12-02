@@ -1,10 +1,15 @@
 package analysis
 
 import (
+	"strings"
+
 	"github.com/bytebase/omni/mongo/ast"
 )
 
-// shapePreservingStages lists pipeline stages that do not change document shape.
+// shapePreservingStages lists pipeline stages that keep each field where the
+// collection holds it. A stage that may write a field computed from the
+// document is shape-preserving only while it does not (derivesField);
+// $geoNear always writes the distance from the document's location.
 var shapePreservingStages = map[string]bool{
 	"$match":           true,
 	"$sort":            true,
@@ -14,7 +19,6 @@ var shapePreservingStages = map[string]bool{
 	"$addFields":       true,
 	"$set":             true,
 	"$unset":           true,
-	"$geoNear":         true,
 	"$setWindowFields": true,
 	"$fill":            true,
 	"$redact":          true,
@@ -56,7 +60,7 @@ func analyzePipelineInto(args []ast.Node, a *StatementAnalysis) {
 			continue
 		}
 
-		if shapePreservingStages[stageName] {
+		if shapePreservingStages[stageName] && !derivesField(stageName, doc.Pairs[0].Value) {
 			if stageName == "$match" {
 				stageVal := doc.Pairs[0].Value
 				if matchDoc, ok := stageVal.(*ast.Document); ok {
@@ -154,4 +158,77 @@ func extractGraphLookup(node ast.Node) *JoinInfo {
 		return &JoinInfo{Collection: from, AsField: as}
 	}
 	return nil
+}
+
+// derivesField reports whether a shape-preserving stage writes a field
+// computed from the document, whose source masking cannot tell.
+func derivesField(stage string, spec ast.Node) bool {
+	switch stage {
+	case "$addFields", "$set":
+		return readsDocument(spec)
+	case "$setWindowFields", "$fill":
+		doc, ok := spec.(*ast.Document)
+		return !ok || readsDocument(field(doc, "output"))
+	}
+	return false
+}
+
+// scoreMetadata names the $meta keywords that return a score rather than a
+// value of the document, such as "indexKey" does.
+var scoreMetadata = map[string]bool{
+	"textScore":         true,
+	"searchScore":       true,
+	"vectorSearchScore": true,
+	"score":             true,
+}
+
+// readsDocument reports whether an expression may read the document it is
+// evaluated on: through a field path or variable, a string starting with
+// "$", $getField, which names a field without one, or $meta other than a
+// score. $literal and $const hold constants, and a projection's $elemMatch
+// holds a query selecting an array element. A value it cannot read, such as a
+// helper that parses text, counts as reading it.
+func readsDocument(node ast.Node) bool {
+	switch n := node.(type) {
+	case nil, *ast.NumberLiteral, *ast.BoolLiteral, *ast.NullLiteral, *ast.RegexLiteral, *ast.Identifier:
+		return false
+	case *ast.StringLiteral:
+		return strings.HasPrefix(n.Value, "$")
+	case *ast.Document:
+		for _, kv := range n.Pairs {
+			switch kv.Key {
+			case "$literal", "$const", "$elemMatch":
+				continue
+			case "$getField":
+				return true
+			case "$meta":
+				if keyword, ok := kv.Value.(*ast.StringLiteral); !ok || !scoreMetadata[keyword.Value] {
+					return true
+				}
+				continue
+			}
+			if readsDocument(kv.Value) {
+				return true
+			}
+		}
+		return false
+	case *ast.Array:
+		for _, element := range n.Elements {
+			if readsDocument(element) {
+				return true
+			}
+		}
+		return false
+	case *ast.HelperCall:
+		if strings.HasPrefix(n.Name, "EJSON.") && n.Name != "EJSON.stringify" {
+			return true
+		}
+		for _, arg := range n.Args {
+			if readsDocument(arg) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }
