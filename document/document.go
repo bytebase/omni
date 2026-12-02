@@ -1,0 +1,120 @@
+// Package document walks the JSON documents a document database (MongoDB,
+// Cosmos DB, Elasticsearch) returns against a Schema that tags the fields to
+// mask. The engines' analysis packages place a result's documents and a
+// request's conditions on it; the caller supplies the schema and the masking.
+package document
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+// Type is what a Schema declares a value to be, as far as a walk reads it.
+type Type int
+
+const (
+	// Other is any type but an object or an array, or none.
+	Other Type = iota
+	// Object is a JSON object.
+	Object
+	// Array is a JSON array.
+	Array
+)
+
+// Schema describes a document's fields and tags those to mask.
+type Schema struct {
+	Type Type
+	// Properties holds an object's fields by name; nil when the schema
+	// declares none.
+	Properties map[string]*Schema
+	// Items describes an array's items; nil when the schema declares none, so
+	// an array is then a list of values of the schema itself.
+	Items *Schema
+	// Tag names how a value is masked, "" for none. A tagged value is masked
+	// whole: no walk enters it.
+	Tag string
+}
+
+// MaskFunc masks a value a schema tags with tag, or reports false and leaves
+// it as it is when tag names no masking.
+type MaskFunc func(tag string, value any) (any, bool, error)
+
+// Tagged reports whether s or any schema below it has a tag.
+func (s *Schema) Tagged() bool {
+	if s == nil {
+		return false
+	}
+	if s.Tag != "" {
+		return true
+	}
+	for _, child := range s.Properties {
+		if child.Tagged() {
+			return true
+		}
+	}
+	return s.Items.Tagged()
+}
+
+// Mask masks value, as encoding/json decodes it into an any, by schema and
+// returns it; objects and arrays are masked in place. A value whose schema is
+// tagged is passed to mask whole, an object's fields by its Properties and an
+// array's items by its Items. An array schema's value that is not an array is
+// one item, as an unwound field holds.
+func Mask(value any, schema *Schema, mask MaskFunc) (any, error) {
+	if schema == nil {
+		return value, nil
+	}
+	if schema.Tag != "" {
+		masked, _, err := mask(schema.Tag, value)
+		return masked, err
+	}
+	if _, ok := value.([]any); !ok && schema.Type == Array {
+		return Mask(value, schema.Items, mask)
+	}
+	switch v := value.(type) {
+	case map[string]any:
+		for key, child := range v {
+			if childSchema, ok := schema.Properties[key]; ok {
+				masked, err := Mask(child, childSchema, mask)
+				if err != nil {
+					return nil, err
+				}
+				v[key] = masked
+			}
+		}
+	case []any:
+		items := schema
+		if schema.Items != nil {
+			items = schema.Items
+		}
+		for i, item := range v {
+			masked, err := Mask(item, items, mask)
+			if err != nil {
+				return nil, err
+			}
+			v[i] = masked
+		}
+	}
+	return value, nil
+}
+
+// MaskJSON decodes text, masks it by schema and encodes it again. It returns
+// text as it is when text is empty or schema is nil.
+func MaskJSON(text string, schema *Schema, mask MaskFunc) (string, error) {
+	if text == "" || schema == nil {
+		return text, nil
+	}
+	var value any
+	if err := json.Unmarshal([]byte(text), &value); err != nil {
+		return "", fmt.Errorf("failed to unmarshal document: %w", err)
+	}
+	masked, err := Mask(value, schema, mask)
+	if err != nil {
+		return "", fmt.Errorf("failed to mask document: %w", err)
+	}
+	out, err := json.Marshal(masked)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal masked document: %w", err)
+	}
+	return string(out), nil
+}
