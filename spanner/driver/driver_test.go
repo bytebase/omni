@@ -421,6 +421,23 @@ func TestCredentialOption(t *testing.T) {
 	a.ErrorContains(err, "failed to parse GCP credential JSON")
 }
 
+// TestClientOptionsSendTheEmulatorNoCredential: the client refuses a credential
+// beside WithoutAuthentication, so the emulator's options leave out the caller's.
+func TestClientOptionsSendTheEmulatorNoCredential(t *testing.T) {
+	credential := `{"type":"service_account","project_id":"p"}`
+	options, err := clientOptions(driver.Config{Password: credential})
+	require.NoError(t, err)
+	require.Len(t, options, 1)
+
+	emulator := map[string]string{ParamEmulator: "true"}
+	options, err = clientOptions(driver.Config{Password: credential, Params: emulator})
+	require.NoError(t, err)
+	// WithoutAuthentication and the plaintext transport.
+	require.Len(t, options, 2)
+	_, err = clientOptions(driver.Config{Password: "not json", Params: emulator})
+	require.NoError(t, err)
+}
+
 // TestEndpoint is the address the client is pointed at: host:port when the caller
 // named a host, and nothing to leave the client's own.
 func TestEndpoint(t *testing.T) {
