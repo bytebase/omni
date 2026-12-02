@@ -69,7 +69,7 @@ type RequestAnalysis struct {
 	// one search or document resolves, as written: the path's
 	// comma-separated target, URL-decoded; a multi-get doc's _index; a
 	// multi-search header's index. An empty expression reads every index.
-	// A write (APIMaskWrite) has none, which ExpandIndices and ResolveTables
+	// A write (APIMaskWrite) has none, which ExpandIndices and resolveTables
 	// read as every index: it may create the index it names, and each
 	// document it answers with names its own _index.
 	// ExpandIndices resolves them against the indices a sync stores.

@@ -1,48 +1,14 @@
 package analysis_test
 
 import (
-	"slices"
+	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/document"
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mongo/analysis"
 )
-
-func TestMaskedReads(t *testing.T) {
-	tests := []struct {
-		statement string
-		maskable  bool
-		want      []analysis.Namespace
-	}{
-		{statement: `db.users.find({name: "a"})`, maskable: true, want: []analysis.Namespace{{Collection: "users"}}},
-		{statement: `db.users.findOne()`, maskable: true, want: []analysis.Namespace{{Collection: "users"}}},
-		{
-			statement: `db.orders.aggregate([{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "u"}}, {$graphLookup: {from: "staff", startWith: "$s", connectFromField: "s", connectToField: "_id", as: "s"}}])`,
-			maskable:  true,
-			want:      []analysis.Namespace{{Collection: "orders"}, {Collection: "users"}, {Collection: "staff"}},
-		},
-		{
-			statement: `db.orders.aggregate([{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "a.b"}}])`,
-			maskable:  true,
-			want:      []analysis.Namespace{{Collection: "orders"}},
-		},
-		{statement: `db.users.aggregate([{$group: {_id: "$email"}}])`},
-		{statement: `db.users.find({}, {leak: "$email"})`},
-		{statement: `db.users.countDocuments({})`},
-		{statement: `db.runCommand({aggregate: "users", pipeline: [], cursor: {}})`},
-	}
-	for _, tc := range tests {
-		t.Run(tc.statement, func(t *testing.T) {
-			a := mustAnalyze(t, tc.statement)
-			if got := a.Maskable(); got != tc.maskable {
-				t.Errorf("Maskable() = %v, want %v", got, tc.maskable)
-			}
-			if got := a.MaskedReads(); !slices.Equal(got, tc.want) {
-				t.Errorf("MaskedReads() = %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
 
 var (
 	plainField  = &document.Schema{}
@@ -57,19 +23,85 @@ var (
 	}}
 )
 
-// schemasOf returns the schemas a statement reads, where only users has one.
-func schemasOf(a *analysis.StatementAnalysis) (*document.Schema, []*document.Schema) {
-	schemaOf := func(collection string) *document.Schema {
-		if collection == "users" {
-			return usersSchema
+// testMasking is the Masking of an instance where users has usersSchema in
+// shop, the current database, and in hr; shop also holds orders, which has no
+// schema, and a view of users.
+func testMasking() *analysis.Masking {
+	return analysis.NewMasking("shop", func(database string) (*document.Database, error) {
+		users := document.Table{Name: "users", Schema: usersSchema}
+		switch database {
+		case "shop":
+			view := &metadata.ViewMetadata{Name: "usersView", Definition: `{"viewOn": "users", "pipeline": []}`}
+			broken := &metadata.ViewMetadata{Name: "broken", Definition: `{}`}
+			return &document.Database{
+				Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Views: []*metadata.ViewMetadata{view, broken}}}},
+				Tables:   []document.Table{users, {Name: "orders"}},
+			}, nil
+		case "hr":
+			return &document.Database{Tables: []document.Table{users}}, nil
+		case "down":
+			return nil, errDown
+		default:
+			return &document.Database{}, nil
 		}
-		return nil
+	})
+}
+
+var errDown = errors.New("down")
+
+func TestMaskingCheckReads(t *testing.T) {
+	users := &analysis.Namespace{Database: "shop", Collection: "users"}
+	unplaced := &analysis.MaskingRefusal{}
+	tests := []struct {
+		statement string
+		want      *analysis.MaskingRefusal
+	}{
+		{statement: `db.users.find({name: "a"}, {name: 1})`},
+		{statement: `db.users.findOne()`},
+		{statement: `db.orders.find()`},
+		{statement: `db.orders.countDocuments({})`},
+		{statement: `db.users.aggregate([{$match: {name: "a"}}, {$set: {tier: 1}}])`},
+		{statement: `db.users.aggregate([{$group: {_id: "$email"}}])`, want: unplaced},
+		{statement: `db.users.aggregate([{$set: {leak: "$email"}}])`, want: unplaced},
+		{statement: `db.users.find({}, {leak: "$email"})`, want: unplaced},
+		{statement: `db.users.countDocuments({})`, want: unplaced},
+		{statement: `db.users.distinct("email")`, want: unplaced},
+		{statement: `db.orders.aggregate([{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "u"}}])`},
+		{statement: `db.orders.aggregate([{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "u"}}, {$graphLookup: {from: "users", startWith: "$s", connectFromField: "s", connectToField: "_id", as: "s"}}])`},
+		{statement: `db.orders.aggregate([{$unionWith: "orders"}])`},
+		{statement: `db.orders.aggregate([{$unionWith: "users"}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.orders.aggregate([{$unionWith: {coll: "users", pipeline: [{$match: {}}]}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.orders.aggregate([{$facet: {a: [{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "u"}}]}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.orders.aggregate([{$lookup: {from: "users", pipeline: [{$match: {}}], as: "u"}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.orders.aggregate([{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "a.b"}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.orders.aggregate([{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "u"}}, {$set: {leak: "$u.email"}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.orders.aggregate([{$lookup: {from: {db: "shop", coll: "users"}, localField: "u", foreignField: "_id", as: "u"}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.orders.aggregate([{$lookup: {from: {db: "hr", coll: "users"}, localField: "u", foreignField: "_id", as: "u"}}])`, want: &analysis.MaskingRefusal{Read: &analysis.Namespace{Database: "hr", Collection: "users"}}},
+		// Masking places the first join's documents but not the second's.
+		{statement: `db.orders.aggregate([{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "u"}}, {$lookup: {from: {db: "shop", coll: "users"}, localField: "v", foreignField: "_id", as: "v"}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.usersView.find()`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.orders.aggregate([{$lookup: {from: "usersView", localField: "u", foreignField: "_id", as: "u"}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.users.aggregate([{$lookup: {from: "usersView", localField: "u", foreignField: "_id", as: "u"}}])`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.broken.find()`, want: &analysis.MaskingRefusal{Read: &analysis.Namespace{Database: "shop", Collection: "broken"}}},
+		{statement: `db.runCommand({aggregate: "orders", pipeline: [{$unionWith: "users"}], cursor: {}})`, want: &analysis.MaskingRefusal{Read: users}},
+		{statement: `db.getSiblingDB("other").users.find()`},
 	}
-	var joined []*document.Schema
-	for _, join := range a.Joins {
-		joined = append(joined, schemaOf(join.Collection))
+	for _, tc := range tests {
+		t.Run(tc.statement, func(t *testing.T) {
+			got, err := testMasking().Check(mustAnalyze(t, tc.statement))
+			if err != nil || !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("Check = %+v, %v; want %+v", got, err, tc.want)
+			}
+		})
 	}
-	return schemaOf(a.Collection), joined
+
+	if got, err := testMasking().Check(nil); got != nil || err != nil {
+		t.Errorf("Check(nil) = %+v, %v", got, err)
+	}
+	_, err := testMasking().Check(mustAnalyze(t, `db.orders.aggregate([{$lookup: {from: {db: "down", coll: "c"}, localField: "u", foreignField: "_id", as: "u"}}])`))
+	if !errors.Is(err, errDown) {
+		t.Errorf("Check of a database that does not load: %v", err)
+	}
 }
 
 func TestResultSchema(t *testing.T) {
@@ -90,7 +122,13 @@ func TestResultSchema(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := document.MaskJSON(doc, join.ResultSchema(tc.source, tc.joined), mask)
+			db := &document.Database{Tables: []document.Table{{Name: "orders", Schema: tc.source}, {Name: "users", Schema: tc.joined[0]}, {Name: "items", Schema: tc.joined[1]}}}
+			masking := analysis.NewMasking("shop", func(string) (*document.Database, error) { return db, nil })
+			schema, err := masking.ResultSchema(join)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := document.MaskJSON(doc, schema, mask)
 			if err != nil || got != tc.want {
 				t.Errorf("masked by ResultSchema = %s, %v; want %s", got, err, tc.want)
 			}
@@ -99,9 +137,15 @@ func TestResultSchema(t *testing.T) {
 	if _, ok := usersSchema.Properties["u"]; ok {
 		t.Error("ResultSchema changed the source schema")
 	}
+
+	for _, a := range []*analysis.StatementAnalysis{nil, mustAnalyze(t, `db.users.countDocuments({})`), mustAnalyze(t, `db.orders.find()`)} {
+		if schema, err := testMasking().ResultSchema(a); schema != nil || err != nil {
+			t.Errorf("ResultSchema of %+v = %v, %v", a, schema, err)
+		}
+	}
 }
 
-func TestMaskedCondition(t *testing.T) {
+func TestMaskingCheckConditions(t *testing.T) {
 	field := func(path string) *analysis.MaskedCondition {
 		return &analysis.MaskedCondition{Path: path, Field: path, Tag: "PII"}
 	}
@@ -134,11 +178,13 @@ func TestMaskedCondition(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {
-			a := mustAnalyze(t, tc.statement)
-			source, joined := schemasOf(a)
-			got := a.MaskedCondition(source, joined)
-			if (got == nil) != (tc.want == nil) || got != nil && *got != *tc.want {
-				t.Errorf("MaskedCondition = %+v, want %+v", got, tc.want)
+			var want *analysis.MaskingRefusal
+			if tc.want != nil {
+				want = &analysis.MaskingRefusal{Condition: tc.want}
+			}
+			got, err := testMasking().Check(mustAnalyze(t, tc.statement))
+			if err != nil || !reflect.DeepEqual(got, want) {
+				t.Errorf("Check = %+v, %v; want %+v", got, err, want)
 			}
 		})
 	}

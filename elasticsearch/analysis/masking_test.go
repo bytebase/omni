@@ -1,12 +1,14 @@
-package analysis_test
+package analysis
 
 import (
+	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/document"
-	"github.com/bytebase/omni/elasticsearch/analysis"
+	"github.com/bytebase/omni/metadata"
 )
 
 // maskingSchema tags email, contact.phone, and the voter of each of votes'
@@ -44,17 +46,17 @@ func TestFieldTag(t *testing.T) {
 		"deeply.nested.path": "",
 		"":                   "",
 	} {
-		if got := analysis.FieldTag(path, maskingSchema()); got != want {
-			t.Errorf("FieldTag(%q) = %q, want %q", path, got, want)
+		if got := fieldTag(path, maskingSchema()); got != want {
+			t.Errorf("fieldTag(%q) = %q, want %q", path, got, want)
 		}
 	}
-	if got := analysis.FieldTag("email", nil); got != "" {
-		t.Errorf("FieldTag with no schema = %q", got)
+	if got := fieldTag("email", nil); got != "" {
+		t.Errorf("fieldTag with no schema = %q", got)
 	}
 }
 
 func TestSchemaMasker(t *testing.T) {
-	masker := analysis.SchemaMasker(maskingSchema(), maskTag)
+	masker := schemaMasker{schema: maskingSchema(), mask: maskTag}
 	source := map[string]any{"email": "a@x", "name": "A", "contact": []any{map[string]any{"phone": "1", "city": "c"}}}
 	want := map[string]any{"email": "***", "name": "A", "contact": []any{map[string]any{"phone": "***", "city": "c"}}}
 	if got, err := masker.Source(source); err != nil || !reflect.DeepEqual(got, want) {
@@ -77,12 +79,12 @@ func TestSchemaMasker(t *testing.T) {
 }
 
 func TestRequestMaskedPredicate(t *testing.T) {
-	a := &analysis.RequestAnalysis{PredicateFields: []string{"name", "contact.phone", "email"}}
-	if field, tag := a.MaskedPredicate(maskingSchema()); field != "contact.phone" || tag != "mask" {
-		t.Errorf("MaskedPredicate = %q, %q", field, tag)
+	a := &RequestAnalysis{PredicateFields: []string{"name", "contact.phone", "email"}}
+	if field, tag := a.maskedPredicate(maskingSchema()); field != "contact.phone" || tag != "mask" {
+		t.Errorf("maskedPredicate = %q, %q", field, tag)
 	}
-	if field, tag := a.MaskedPredicate(nil); field != "" || tag != "" {
-		t.Errorf("MaskedPredicate with no schema = %q, %q", field, tag)
+	if field, tag := a.maskedPredicate(nil); field != "" || tag != "" {
+		t.Errorf("maskedPredicate with no schema = %q, %q", field, tag)
 	}
 }
 
@@ -94,11 +96,184 @@ func TestMaskSourceField(t *testing.T) {
 		{field: "unknown", value: `{"b":1, "a":2}`, want: `{"b":1, "a":2}`},
 	}
 	for _, tc := range tests {
-		if got, err := analysis.MaskSourceField(tc.field, tc.value, maskingSchema(), maskTag); err != nil || got != tc.want {
-			t.Errorf("MaskSourceField(%q) = %s, %v; want %s", tc.field, got, err, tc.want)
+		if got, err := maskSourceField(tc.field, tc.value, maskingSchema(), maskTag); err != nil || got != tc.want {
+			t.Errorf("maskSourceField(%q) = %s, %v; want %s", tc.field, got, err, tc.want)
 		}
 	}
-	if _, err := analysis.MaskSourceField("email", `{`, maskingSchema(), maskTag); err == nil || !strings.HasPrefix(err.Error(), `failed to unmarshal field "email": `) {
+	if _, err := maskSourceField("email", `{`, maskingSchema(), maskTag); err == nil || !strings.HasPrefix(err.Error(), `failed to unmarshal field "email": `) {
 		t.Errorf("unmarshal error = %v", err)
+	}
+}
+
+// testMasking is the Masking of users (masked), orders (not masked) and the
+// data stream logs-app (masked), with the alias people on users and the alias
+// everything on users and orders.
+func testMasking() *Masking {
+	return NewMasking(&document.Database{
+		Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Tables: []*metadata.TableMetadata{{Name: "logs-app"}, {Name: "orders"}, {Name: "users"}},
+			Synonyms: []*metadata.SynonymMetadata{
+				{Name: "everything", TargetName: "orders"},
+				{Name: "everything", TargetName: "users"},
+				{Name: "people", TargetName: "users"},
+			},
+		}}},
+		Tables: []document.Table{
+			{Name: "logs-app", Schema: maskingSchema()},
+			{Name: "orders", Schema: &document.Schema{Properties: map[string]*document.Schema{"email": {}}}},
+			{Name: "users", Schema: maskingSchema()},
+		},
+	})
+}
+
+func TestMaskingCheck(t *testing.T) {
+	const aggs = `{"aggs":{"a":{"terms":{"field":"email"}}}}`
+	aggregations := &MaskingRefusal{Features: []BlockedFeature{BlockedFeatureAggs}}
+	tests := []struct {
+		method, url, body string
+		want              *MaskingRefusal
+	}{
+		{method: "GET", url: "/orders/_search", body: aggs},
+		{method: "GET", url: "/people/_search", body: aggs, want: aggregations},
+		{method: "GET", url: "/user*/_search", body: aggs, want: aggregations},
+		{method: "GET", url: "/orders,users/_search", body: aggs, want: aggregations},
+		{method: "GET", url: "/_search", body: aggs, want: aggregations},
+		{method: "GET", url: "/.ds-logs-app-2026.11.26-000001/_search", body: aggs, want: aggregations},
+		{method: "GET", url: "/orders/_msearch", body: "{\"index\":\"people\"}\n" + aggs, want: aggregations},
+		{method: "GET", url: "/users/_search", body: `{"collapse":{"field":"name","inner_hits":{"name":"i","script_fields":{"x":{"script":"doc['email'].value"}}}}}`, want: &MaskingRefusal{Features: []BlockedFeature{BlockedFeatureScriptFields}}},
+		{method: "POST", url: "/_sql", body: `{"query":"SELECT email FROM users"}`, want: &MaskingRefusal{}},
+		{method: "POST", url: "/_search/scroll", body: `{"scroll_id":"x"}`, want: &MaskingRefusal{}},
+		{method: "GET", url: "/newindex/_search", want: &MaskingRefusal{Unresolved: []string{"newindex"}}},
+		{method: "GET", url: "/.ds-*/_search", want: &MaskingRefusal{Unresolved: []string{".ds-*"}}},
+		{method: "GET", url: "/everything/_source/1", want: &MaskingRefusal{SourceTables: []string{"orders", "users"}}},
+		{method: "GET", url: "/people/_source/1"},
+		{method: "PUT", url: "/newindex/_doc/1", body: `{}`},
+		{method: "PUT", url: "/newindex", body: `{}`},
+		{method: "GET", url: "/orders/_search", body: `{"query":{"term":{"email":"g"}},"sort":{"_script":{"type":"number","script":"0"}}}`},
+		{method: "GET", url: "/people/_search", body: `{"query":{"term":{"email":"g"}}}`, want: &MaskingRefusal{Field: "email", Tag: "mask"}},
+		{method: "GET", url: "/users/_explain/1", body: `{"query":{"range":{"contact.phone":{"gte":"5"}}}}`, want: &MaskingRefusal{Field: "contact.phone", Tag: "mask"}},
+		{method: "GET", url: "/orders/_msearch", body: "{}\n{}\n{\"index\":\"users\"}\n{\"post_filter\":{\"term\":{\"email\":\"g\"}}}", want: &MaskingRefusal{Field: "email", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"sort":{"_script":{"type":"number","script":"doc['email'].value == 'g' ? 1 : 0"}}}`, want: &MaskingRefusal{ScriptSort: true}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.url+tc.body, func(t *testing.T) {
+			if got := testMasking().Check(AnalyzeRequest(tc.method, tc.url, tc.body)); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("Check = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+
+	if got := testMasking().Check(nil); got != nil {
+		t.Errorf("Check(nil) = %+v", got)
+	}
+	unmasked := NewMasking(&document.Database{Tables: []document.Table{{Name: "orders", Schema: &document.Schema{}}}})
+	if got := unmasked.Check(AnalyzeRequest("GET", "/newindex/_search", "")); got != nil {
+		t.Errorf("Check with no tagged field = %+v", got)
+	}
+}
+
+func TestMaskRow(t *testing.T) {
+	tests := []struct {
+		name            string
+		url, body       string
+		columns, values []string
+		want            []string
+		unsynced        bool
+		wantErr         string
+	}{
+		{
+			name:    "hits by their own index",
+			url:     "/orders,users/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"orders","_source":{"email":"o@x"}},{"_index":"users","_source":{"email":"u@x","name":"u"}}]}`},
+			want:    []string{`{"hits":[{"_index":"orders","_source":{"email":"o@x"}},{"_index":"users","_source":{"email":"***","name":"u"}}]}`},
+		},
+		{
+			name:    "hits of a data stream name its backing index",
+			url:     "/logs-app/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":".ds-logs-app-2026.11.26-000001","_source":{"email":"l@x"}}]}`},
+			want:    []string{`{"hits":[{"_index":".ds-logs-app-2026.11.26-000001","_source":{"email":"***"}}]}`},
+		},
+		{
+			name:    "fields, highlight and sort of a hit",
+			url:     "/users/_search",
+			body:    `{"sort":["age","email"]}`,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"users","fields":{"email":["u@x"]},"highlight":{"email":["u"]},"sort":[30,"u@x"]}]}`},
+			want:    []string{`{"hits":[{"_index":"users","fields":{"email":["***"]},"highlight":{"email":["***"]},"sort":[30,"***"]}]}`},
+		},
+		{
+			name:    "a _source read through an alias",
+			url:     "/people/_source/1",
+			columns: []string{"email", "name", "contact", "tags"},
+			values:  []string{`"u@x"`, `"u"`, `{"phone":"1"}`},
+			want:    []string{`"***"`, `"u"`, `{"phone":"***"}`},
+		},
+		{
+			name:    "a _source read of an unmasked table",
+			url:     "/orders/_source/1",
+			columns: []string{"email"},
+			values:  []string{`"o@x"`},
+			want:    []string{`"o@x"`},
+		},
+		{
+			name:    "a _source read of two tables",
+			url:     "/everything/_source/1",
+			columns: []string{"email"},
+			values:  []string{`"u@x"`},
+			wantErr: `a _source read of "orders", "users" cannot be masked`,
+		},
+		{
+			name:     "a hit of an index the sync did not store",
+			url:      "/orders*/_search",
+			columns:  []string{"hits"},
+			values:   []string{`{"hits":[{"_index":"orders-new","_source":{"email":"n@x"}}]}`},
+			unsynced: true,
+			wantErr:  `index "orders-new" is not synced`,
+		},
+		{
+			name:     "a hit that names no index",
+			url:      "/users/_search",
+			columns:  []string{"hits"},
+			values:   []string{`{"hits":[{"_source":{"email":"u@x"}}]}`},
+			unsynced: true,
+			wantErr:  `index "" is not synced`,
+		},
+		{
+			name:    "a script sort",
+			url:     "/users/_search",
+			body:    `{"sort":{"_script":{"type":"string","script":"doc['email'].value"}}}`,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"users","sort":["u@x"]}]}`},
+			wantErr: "failed to mask hit 0: the values of a script sort cannot be masked; sort by fields",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := testMasking().MaskRow(AnalyzeRequest("GET", tc.url, tc.body), tc.columns, tc.values, maskTag)
+			if tc.wantErr != "" {
+				if err == nil || err.Error() != tc.wantErr {
+					t.Fatalf("MaskRow error = %v, want %s", err, tc.wantErr)
+				}
+				var unsynced *UnsyncedIndexError
+				if errors.As(err, &unsynced) != tc.unsynced {
+					t.Errorf("MaskRow error is a %T", err)
+				}
+				return
+			}
+			if err != nil || !slices.Equal(tc.values, tc.want) {
+				t.Errorf("MaskRow = %s, %v; want %s", tc.values, err, tc.want)
+			}
+		})
+	}
+
+	values := []string{`{"hits":[{"_index":"new","_source":{"email":"n@x"}}]}`}
+	unmasked := NewMasking(&document.Database{})
+	if err := unmasked.MaskRow(AnalyzeRequest("GET", "/new/_search", ""), []string{"hits"}, values, maskTag); err != nil {
+		t.Errorf("MaskRow with no tagged field: %v", err)
+	}
+	if err := testMasking().MaskRow(nil, []string{"hits"}, values, maskTag); err != nil {
+		t.Errorf("MaskRow of no request: %v", err)
 	}
 }

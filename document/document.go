@@ -7,6 +7,8 @@ package document
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/bytebase/omni/metadata"
 )
 
 // Type is what a Schema declares a value to be, as far as a walk reads it.
@@ -33,6 +35,31 @@ type Schema struct {
 	// Tag names how a value is masked, "" for none. A tagged value is masked
 	// whole: no walk enters it.
 	Tag string
+}
+
+// Database is what a sync stored of a database, its views among it, and the
+// schemas of its tables (collections, containers or indices). The zero value
+// is a database that is not synced.
+type Database struct {
+	Metadata *metadata.DatabaseSchemaMetadata
+	Tables   []Table
+}
+
+// Table is a table's schema, nil when it has none.
+type Table struct {
+	Name   string
+	Schema *Schema
+}
+
+// Schema returns the schema of the first table of that name, nil when no
+// table has the name.
+func (d *Database) Schema(table string) *Schema {
+	for _, t := range d.Tables {
+		if t.Name == table {
+			return t.Schema
+		}
+	}
+	return nil
 }
 
 // MaskFunc masks a value a schema tags with tag, or reports false and leaves

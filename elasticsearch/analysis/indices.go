@@ -194,7 +194,7 @@ func wildcardMatch(pattern, name string) bool {
 	return strings.HasSuffix(name, last) && len(name) >= len(last)
 }
 
-// ResolveTables places a request's index expressions (RequestAnalysis.Targets)
+// resolveTables places a request's index expressions (RequestAnalysis.Targets)
 // on the tables a sync stores: it returns the tables they read and the names
 // it cannot place, both sorted and distinct. A name it cannot place is one
 // ExpandIndices keeps as written that is no table and no data stream's backing
@@ -202,7 +202,7 @@ func wildcardMatch(pattern, name string) bool {
 // date-math name), or a wildcard that may reach hidden indices, which a sync
 // does not store: any wildcard when expandsHidden (RequestAnalysis.ExpandsHidden),
 // and one starting with ".".
-func ResolveTables(targets [][]string, expandsHidden bool, meta *metadata.DatabaseSchemaMetadata) (tables, unresolved []string) {
+func resolveTables(targets [][]string, expandsHidden bool, meta *metadata.DatabaseSchemaMetadata) (tables, unresolved []string) {
 	known := map[string]bool{}
 	for _, schema := range meta.GetSchemas() {
 		for _, table := range schema.GetTables() {
@@ -224,7 +224,7 @@ func ResolveTables(targets [][]string, expandsHidden bool, meta *metadata.Databa
 		}
 	}
 	for _, name := range ExpandIndices(targets, meta) {
-		if table, ok := IndexTable(name, func(name string) bool { return known[name] }); ok {
+		if table, ok := indexTable(name, func(name string) bool { return known[name] }); ok {
 			tables = append(tables, table)
 		} else {
 			unresolved = append(unresolved, name)
@@ -235,10 +235,10 @@ func ResolveTables(targets [][]string, expandsHidden bool, meta *metadata.Databa
 	return slices.Compact(tables), slices.Compact(unresolved)
 }
 
-// IndexTable returns the table an index name reads, where known reports
+// indexTable returns the table an index name reads, where known reports
 // whether a sync stores a table of that name: the name itself, or the data
 // stream whose backing or failure-store index it is.
-func IndexTable(index string, known func(name string) bool) (string, bool) {
+func indexTable(index string, known func(name string) bool) (string, bool) {
 	if known(index) {
 		return index, true
 	}
