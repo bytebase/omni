@@ -3,10 +3,12 @@ package driver
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -15,6 +17,36 @@ import (
 
 	"github.com/bytebase/omni/driver"
 )
+
+// emulatorKey is the well-known account key every Cosmos DB emulator accepts.
+// https://learn.microsoft.com/en-us/azure/cosmos-db/emulator
+const emulatorKey = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw=="
+
+// emulatorDefaults fills what every emulator answers the same way: the
+// masterkey credential with the well-known key, and TLS that accepts the
+// certificate the emulator signs itself. A value the caller set is kept.
+func emulatorDefaults(cfg driver.Config) driver.Config {
+	params := maps.Clone(cfg.Params)
+	if params == nil {
+		params = map[string]string{}
+	}
+	if params[ParamAuth] == "" {
+		params[ParamAuth] = AuthMasterKey
+	}
+	cfg.Params = params
+	if cfg.Password == "" && strings.EqualFold(params[ParamAuth], AuthMasterKey) {
+		cfg.Password = emulatorKey
+	}
+	if cfg.TLS == nil {
+		cfg.TLS = func(string) (*tls.Config, error) {
+			return &tls.Config{
+				MinVersion:         tls.VersionTLS12,
+				InsecureSkipVerify: true, //nolint:gosec // the emulator signs its certificate itself
+			}, nil
+		}
+	}
+	return cfg
+}
 
 // emulatorRESTClient makes direct REST API calls to the Cosmos DB emulator,
 // bypassing the client's query API for the metadata listings. It reads the

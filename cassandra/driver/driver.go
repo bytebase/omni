@@ -56,6 +56,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -214,10 +215,12 @@ type hostDialer struct {
 
 // DialHost implements gocql.HostDialer.
 func (d *hostDialer) DialHost(ctx context.Context, host *gocql.HostInfo) (*gocql.DialedHost, error) {
-	conn, err := dial(ctx, d.config.Dial, "tcp", host.ConnectAddressAndPort())
+	address := host.ConnectAddressAndPort()
+	conn, err := dial(ctx, d.config.Dial, "tcp", address)
 	if err != nil {
 		return nil, err
 	}
+	conn = withTCPRemoteAddr(conn, address)
 	if d.config.TLS == nil {
 		return &gocql.DialedHost{Conn: conn}, nil
 	}
@@ -230,8 +233,31 @@ func (d *hostDialer) DialHost(ctx context.Context, host *gocql.HostInfo) (*gocql
 		_ = conn.Close()
 		return nil, errors.New("TLS configuration must not be nil")
 	}
-	return gocql.WrapTLS(ctx, conn, host.ConnectAddressAndPort(), tlsConfig)
+	return gocql.WrapTLS(ctx, conn, address, tlsConfig)
 }
+
+// withTCPRemoteAddr makes conn's RemoteAddr a *net.TCPAddr for address: gocql's
+// control connection asserts that type to read the peer's port, and a
+// connection Config.Dial tunneled need not report one.
+func withTCPRemoteAddr(conn net.Conn, address string) net.Conn {
+	if _, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
+		return conn
+	}
+	remote := &net.TCPAddr{}
+	if host, port, err := net.SplitHostPort(address); err == nil {
+		if number, err := strconv.Atoi(port); err == nil {
+			remote = &net.TCPAddr{IP: net.ParseIP(host), Port: number}
+		}
+	}
+	return &tcpAddrConn{Conn: conn, remote: remote}
+}
+
+type tcpAddrConn struct {
+	net.Conn
+	remote *net.TCPAddr
+}
+
+func (c *tcpAddrConn) RemoteAddr() net.Addr { return c.remote }
 
 // hostname is the name a host answers to: the one the server announced, or its
 // address when it announced none.

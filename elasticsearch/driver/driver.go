@@ -16,10 +16,11 @@
 // basic-auth login. Config.TLS makes the endpoint https and answers for its
 // host. Config.Dial opens the endpoint's connection in place of net.Dialer, so
 // an SSH tunnel or a cloud connector reaches it, and TLS is negotiated over
-// what Dial returns. Options.Transport is the caller's own round tripper, which
-// dials for itself (a managed OpenSearch domain's AWS SigV4 signer wraps one);
-// Open refuses it together with Config.Dial, rather than letting one of the two
-// win silently.
+// what Dial returns. Options.SigV4 signs each request with the caller's AWS
+// credentials, as a managed OpenSearch domain requires. Options.Transport is
+// the caller's own round tripper, which dials and signs for itself; Open
+// refuses it together with Config.Dial or Options.SigV4, rather than letting
+// one of the two win silently.
 //
 // Config.Database does nothing: an Elasticsearch cluster is one namespace, and
 // SyncDatabase reads it whole. Config.Params, Config.ApplicationName,
@@ -87,11 +88,12 @@ type Options struct {
 	// (/ _plugins/_security/api/internalusers). The rest of the protocol is
 	// Elasticsearch's.
 	OpenSearch bool
-	// Transport sends every request in place of the default round tripper. A
-	// managed OpenSearch domain signs each request with AWS SigV4, and the
-	// signer needs the caller's credentials and region, so the caller builds
-	// the transport. A transport means https, which such an endpoint requires.
+	// Transport sends every request in place of the default round tripper.
+	// A transport means https.
 	Transport http.RoundTripper
+	// SigV4 signs every request, for a managed OpenSearch domain. It means
+	// https, which such a domain requires.
+	SigV4 *SigV4
 }
 
 // Driver is one open Elasticsearch endpoint.
@@ -124,7 +126,10 @@ func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error
 	if opt.Transport != nil && cfg.Dial != nil {
 		return nil, errors.New("Config.Dial and Options.Transport both open the endpoint's connections: the caller's transport dials, so Config.Dial cannot be honoured")
 	}
-	secure := cfg.TLS != nil || opt.Transport != nil
+	if opt.Transport != nil && opt.SigV4 != nil {
+		return nil, errors.New("Options.Transport and Options.SigV4 both send the endpoint's requests: sign inside the caller's transport, or let the driver build one")
+	}
+	secure := cfg.TLS != nil || opt.Transport != nil || opt.SigV4 != nil
 	base, err := endpoint(cfg.Host, cfg.Port, secure)
 	if err != nil {
 		return nil, err
@@ -145,6 +150,13 @@ func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error
 			DialContext:           cfg.Dial,
 		}
 		httpClient.Transport = transport
+		if opt.SigV4 != nil {
+			signed, err := newSignedTransport(transport, *opt.SigV4)
+			if err != nil {
+				return nil, err
+			}
+			httpClient.Transport = signed
+		}
 	}
 
 	auth := ""
