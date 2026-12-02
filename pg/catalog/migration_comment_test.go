@@ -416,6 +416,7 @@ func TestMigrationClearsCommentOfKeptObject(t *testing.T) {
 	const trigFn = `CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';`
 	for _, tt := range []struct{ name, ddl, comment string }{
 		{"table", `CREATE TABLE t (id int);`, `COMMENT ON TABLE t IS 'x';`},
+		{"table with a period", `CREATE TABLE "t.x" (id int);`, `COMMENT ON TABLE "t.x" IS 'x';`},
 		{"column", `CREATE TABLE t (id int, c int);`, `COMMENT ON COLUMN t.c IS 'x';`},
 		{"view", `CREATE VIEW v AS SELECT 1 AS a;`, `COMMENT ON VIEW v IS 'x';`},
 		{"function", `CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1';`, `COMMENT ON FUNCTION f() IS 'x';`},

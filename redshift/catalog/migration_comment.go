@@ -61,7 +61,13 @@ func commentObjectExists(from, c *Catalog, entry CommentDiffEntry) bool {
 	if c == nil {
 		return false
 	}
-	parts := strings.SplitN(entry.ObjDescription, ".", 3)
+	// A sub-object's description has three parts; any other object's has two,
+	// the second of which may hold a period.
+	n := 2
+	if entry.ObjType == 'c' || entry.ObjType == 'g' || entry.ObjType == 'p' {
+		n = 3
+	}
+	parts := strings.SplitN(entry.ObjDescription, ".", n)
 	var schema *Schema
 	var rel *Relation
 	if len(parts) >= 2 {
