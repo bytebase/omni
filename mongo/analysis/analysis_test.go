@@ -20,15 +20,24 @@ func mustAnalyze(t *testing.T, input string) *analysis.StatementAnalysis {
 	return analysis.Analyze(stmts[0].AST)
 }
 
+// assertPredicateFields checks the paths of a statement's predicates, none of
+// which follows a join.
 func assertPredicateFields(t *testing.T, sa *analysis.StatementAnalysis, want []string) {
 	t.Helper()
 	if sa == nil {
 		t.Fatal("Analyze returned nil")
 	}
-	slices.Sort(want)
-	if !slices.Equal(sa.PredicateFields, want) {
-		t.Errorf("PredicateFields = %v, want %v", sa.PredicateFields, want)
+	if got := unjoinedPredicates(want); !slices.Equal(sa.Predicates, got) {
+		t.Errorf("Predicates = %v, want %v", sa.Predicates, got)
 	}
+}
+
+func unjoinedPredicates(paths []string) []analysis.Predicate {
+	var predicates []analysis.Predicate
+	for _, path := range slices.Sorted(slices.Values(paths)) {
+		predicates = append(predicates, analysis.Predicate{Path: path})
+	}
+	return predicates
 }
 
 func TestOperationIsRead(t *testing.T) {
@@ -257,8 +266,8 @@ func TestPredicateNoArgs(t *testing.T) {
 	if sa == nil {
 		t.Fatal("Analyze returned nil")
 	}
-	if sa.PredicateFields != nil {
-		t.Errorf("PredicateFields = %v, want nil", sa.PredicateFields)
+	if sa.Predicates != nil {
+		t.Errorf("Predicates = %v, want nil", sa.Predicates)
 	}
 }
 
@@ -1091,9 +1100,8 @@ func TestAnalyzeMaskingParity(t *testing.T) {
 				t.Errorf("Collection = %q, want %q", sa.Collection, tc.wantCollection)
 			}
 			if tc.wantPredicates != nil {
-				slices.Sort(tc.wantPredicates)
-				if !slices.Equal(sa.PredicateFields, tc.wantPredicates) {
-					t.Errorf("PredicateFields = %v, want %v", sa.PredicateFields, tc.wantPredicates)
+				if want := unjoinedPredicates(tc.wantPredicates); !slices.Equal(sa.Predicates, want) {
+					t.Errorf("Predicates = %v, want %v", sa.Predicates, want)
 				}
 			}
 			if sa.ShapePreserving != tc.wantShapePres {

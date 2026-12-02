@@ -69,10 +69,19 @@ func (op Operation) String() string {
 
 // StatementAnalysis is the result of analyzing a parsed MongoDB statement.
 type StatementAnalysis struct {
-	Operation       Operation
-	MethodName      string   // original method name (e.g. "countDocuments" when Operation is OpCount)
-	Collection      string   // target collection; empty for db-level/show commands
-	PredicateFields []string // sorted dot-paths from query filter document
+	Operation  Operation
+	MethodName string // original method name (e.g. "countDocuments" when Operation is OpCount)
+	Collection string // target collection; empty for db-level/show commands
+	// Predicates are the fields a read's conditions test: its filter, the
+	// index bounds of a find, and before an aggregate's first unsupported
+	// stage, each $match, window or fill partition and order, and join key.
+	// They are sorted by Path, then Joins.
+	Predicates []Predicate
+	// OpaquePredicate is the operator, stage or variable through which a
+	// condition may test a field Predicates do not name, such as
+	// $where, $text, $jsonSchema, $redact, $function or $$ROOT; "" when there
+	// is none.
+	OpaquePredicate string
 	PipelineStages  []string // aggregate only: stage names in order
 	ShapePreserving bool     // true when all pipeline stages preserve document structure
 	// UnsupportedStage is an aggregate's first stage that is neither
@@ -87,6 +96,16 @@ type StatementAnalysis struct {
 	// aggregate or getSiblingDB chain, classified as a write, still names
 	// what it reads. A write's target is not among them.
 	Reads []Namespace
+}
+
+// Predicate is a field a condition tests.
+type Predicate struct {
+	// Path is the field's dotted path in the document the condition tests.
+	Path string
+	// Joins is how many of the statement's Joins precede the condition; the
+	// document holds the "as" field of each, where a joined collection's
+	// field is, such as the foreignField a $lookup matches.
+	Joins int
 }
 
 // JoinInfo records a join extracted from a $lookup or $graphLookup pipeline stage.
@@ -319,15 +338,14 @@ func analyzeCollection(s *ast.CollectionStatement) *StatementAnalysis {
 	}
 
 	switch s.Method {
-	case "find":
+	case "find", "findOne":
 		a.Operation = OpFind
-		a.PredicateFields = extractPredicateFields(s.Args)
-		if computesProjection(s) {
-			a.UnsupportedStage = "projection"
+		if s.Method == "findOne" {
+			a.Operation = OpFindOne
 		}
-	case "findOne":
-		a.Operation = OpFindOne
-		a.PredicateFields = extractPredicateFields(s.Args)
+		p := newPredicates()
+		p.addFind(s)
+		p.store(a)
 		if computesProjection(s) {
 			a.UnsupportedStage = "projection"
 		}
@@ -360,7 +378,8 @@ func analyzeCollection(s *ast.CollectionStatement) *StatementAnalysis {
 
 	if a.Operation != OpAdmin && hasUnsafeStatementArgs(s) {
 		a.Operation = OpWrite
-		a.PredicateFields = nil
+		a.Predicates = nil
+		a.OpaquePredicate = ""
 		a.ShapePreserving = false
 	}
 
