@@ -613,4 +613,17 @@ CREATE FOREIGN TABLE public.ft (v public.e) SERVER s1;`, `CREATE TABLE public.t 
 	if err == nil || !strings.Contains(err.Error(), "the migration conflicts with") {
 		t.Errorf("dropping a type a kept foreign table uses: err %v", err)
 	}
+
+	// The skipped schemas' replay does not leave the source changed for this one.
+	plan, err = BuildSDLMigrationPlan(`CREATE SCHEMA backup;
+CREATE TABLE backup.b (id int);
+CREATE FOREIGN TABLE public.ft (id int) SERVER s1;`, `CREATE TABLE public.t (id int);`, SDLMigrationOptions{SkipSchemas: []string{"backup"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := plan.SQL(); got != `CREATE TABLE "public"."t" (
+    "id" integer
+)` {
+		t.Errorf("plan with a skipped schema:\n%s", got)
+	}
 }

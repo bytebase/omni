@@ -68,6 +68,11 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 		return nil, err
 	}
 	plan := GenerateMigration(from, to, diff)
+	// validateFilteredPlan replays on from, so the unmanaged-kind replay gets a copy.
+	var source *Catalog
+	if skippedKinds {
+		source = from.Clone()
+	}
 	if len(skipSchemas) > 0 {
 		var kept []MigrationOp
 		skippedAny := false
@@ -89,19 +94,18 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 		return nil, nil
 	}
 	if skippedKinds {
-		if err := validateKeptUnmanagedKinds(from, plan); err != nil {
+		if err := validateKeptUnmanagedKinds(source, plan); err != nil {
 			return nil, err
 		}
 	}
 	return plan, nil
 }
 
-// validateKeptUnmanagedKinds replays plan on a copy of the source, where the
-// objects of the kinds the target leaves alone remain, so a statement they
-// make fail, such as dropping a type a kept foreign table uses, is reported
-// instead of planned.
-func validateKeptUnmanagedKinds(from *Catalog, plan *MigrationPlan) error {
-	c := from.Clone()
+// validateKeptUnmanagedKinds replays plan on c, the source, where the objects
+// of the kinds the target leaves alone remain, so a statement they make fail,
+// such as dropping a type a kept foreign table uses, is reported instead of
+// planned.
+func validateKeptUnmanagedKinds(c *Catalog, plan *MigrationPlan) error {
 	c.allowImplicitForeignServer = true
 	results, err := c.Exec(plan.SQL(), nil)
 	if err == nil {
