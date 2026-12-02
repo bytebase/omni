@@ -182,15 +182,18 @@ func newClient(ctx context.Context, cfg driver.Config) (client, error) {
 }
 
 // clientOptions is the client configuration cfg asks for: the credential, the
-// endpoint, TLS, and the caller's dialer, in that order.
+// endpoint, TLS, and the caller's dialer, in that order. The emulator gets no
+// credential, because the client refuses one beside WithoutAuthentication.
 func clientOptions(cfg driver.Config) ([]option.ClientOption, error) {
 	var options []option.ClientOption
-	credential, err := credentialOption(cfg.Password)
-	if err != nil {
-		return nil, err
-	}
-	if credential != nil {
-		options = append(options, credential)
+	if !isEmulator(cfg) {
+		credential, err := credentialOption(cfg.Password)
+		if err != nil {
+			return nil, err
+		}
+		if credential != nil {
+			options = append(options, credential)
+		}
 	}
 	// An empty host leaves the client's own spanner.googleapis.com:443, which is
 	// how real Spanner is reached.

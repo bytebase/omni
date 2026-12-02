@@ -94,6 +94,49 @@ END update_salary;`, statements[1].Text)
 CREATE TABLE t(id NUMBER)`, statements[2].Text)
 }
 
+// TestSplitKeepsTheFragmentAfterTheLastDelimiter: the fragment goes to the
+// server as its own statement, which reports its error there.
+func TestSplitKeepsTheFragmentAfterTheLastDelimiter(t *testing.T) {
+	statements := filterNonEmpty(SplitStatements("DROP TABLESPACE xxx; CASCADE"))
+	require.Len(t, statements, 2)
+	require.Equal(t, "DROP TABLESPACE xxx", statements[0].Text)
+	require.Equal(t, " CASCADE", statements[1].Text)
+}
+
+func TestSplitDDLTheParserDoesNotModel(t *testing.T) {
+	statement := `SET DEFINE OFF
+CREATE VECTOR INDEX vec_idx ON docs (embedding);
+CREATE JSON RELATIONAL DUALITY VIEW emp_dv AS SELECT employee_id FROM employees;
+CREATE INDEX IDX_SALES_MONTH_YEAR ON SALES_DATA(EXTRACT(YEAR FROM SALE_DATE), EXTRACT(MONTH FROM SALE_DATE));
+CREATE SEQUENCE order_seq START WITH 1 INCREMENT BY 1;
+CREATE TABLE employees (salary NUMBER CHECK (salary > 0 OR salary IS NULL));
+CREATE PACKAGE pkg IS
+  PROCEDURE p;
+END pkg;
+CREATE PACKAGE BODY pkg IS
+  PROCEDURE p IS
+  BEGIN
+    NULL;
+  END p;
+END pkg;
+CREATE FUNCTION calc_bonus(p_start_date DATE)
+RETURN DATE
+IS
+  v_current_date DATE := p_start_date;
+BEGIN
+  RETURN v_current_date;
+END calc_bonus;
+CREATE PROCEDURE update_salary(p_employee_id NUMBER)
+IS
+BEGIN
+  UPDATE employees SET salary = salary + 1 WHERE id = p_employee_id;
+END update_salary;`
+	statements := filterNonEmpty(SplitStatements(statement))
+	require.Len(t, statements, 9)
+	require.Equal(t, "CREATE VECTOR INDEX vec_idx ON docs (embedding)", statements[0].Text)
+	require.Equal(t, "\nCREATE PACKAGE BODY pkg IS\n  PROCEDURE p IS\n  BEGIN\n    NULL;\n  END p;\nEND pkg;", statements[6].Text)
+}
+
 func TestSplitKeepsEmbeddedSourceWhole(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
