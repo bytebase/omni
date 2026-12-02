@@ -1,0 +1,41 @@
+- statement: SELECT * FROM t
+  want:
+    - status: 2
+      code: 203
+      title: STATEMENT_SELECT_NO_SELECT_ALL
+      content: '"SELECT * FROM t" uses SELECT all'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: SELECT a, b FROM t
+- statement: SELECT a, b FROM (SELECT * from t1, t2) t
+  want:
+    - status: 2
+      code: 203
+      title: STATEMENT_SELECT_NO_SELECT_ALL
+      content: '"SELECT * from t1, t2" uses SELECT all'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: INSERT INTO t SELECT * FROM t1
+  want:
+    - status: 2
+      code: 203
+      title: STATEMENT_SELECT_NO_SELECT_ALL
+      content: '"SELECT * FROM t1" uses SELECT all'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: SELECT * FROM t UNION SELECT a FROM t1
+  want:
+    - status: 2
+      code: 203
+      title: STATEMENT_SELECT_NO_SELECT_ALL
+      content: '"SELECT * FROM t" uses SELECT all'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null

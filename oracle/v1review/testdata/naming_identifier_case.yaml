@@ -1,0 +1,153 @@
+- statement: CREATE TABLE "table"(id int, name varchar(255))
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "table" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE tt(id int, name varchar(255))
+- statement: CREATE TABLE "Tt"(id int, name varchar(255))
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "Tt" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: ALTER TABLE tech_book RENAME TO analyze
+- statement: |-
+    create table techBook(id int);
+    ALTER TABLE techBook RENAME TO tech_book_tmp;
+- statement: |-
+    DECLARE
+      "v_Count" NUMBER;
+    BEGIN
+      SELECT COUNT(1) INTO "v_Count" FROM "Tt";
+    END;
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "v_Count" should be upper case
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+- statement: CREATE CLUSTER "MixedCase" (id NUMBER)
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "MixedCase" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE t_order ("id" NUMBER CONSTRAINT "pk_order" PRIMARY KEY, total NUMBER)
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "id" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "pk_order" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: SELECT "id" AS "orderId" FROM "t_order" "o"
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "o" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "orderId" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: ALTER TABLE tech_book RENAME TO "tech_book_tmp"
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "tech_book_tmp" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE "shop".t_order (id NUMBER)
+- statement: CREATE TABLE "123" (id NUMBER)
+- statement: CREATE TABLE "été" (été NUMBER)
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "été" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE VIEW v_order ("id") AS
+      SELECT 1 AS "one" FROM dual
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "id" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "one" should be upper case
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+- statement: EXPLAIN PLAN FOR SELECT 1 AS "one" FROM dual
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "one" should be upper case
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE t1 (id NUMBER);
+    CREATE TABLE t2 (
+      id NUMBER,
+      "createdAt" DATE
+    );
+  want:
+    - status: 2
+      code: 309
+      title: NAMING_IDENTIFIER_CASE
+      content: Identifier "createdAt" should be upper case
+      startposition:
+        line: 4
+        column: 0
+      endposition: null

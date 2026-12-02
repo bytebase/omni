@@ -1,0 +1,70 @@
+- statement: CREATE TABLE book(id int)
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "book" requires columns: created_ts, creator_id, updated_ts, updater_id'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE book(
+                  id int,
+                  creator_id int,
+                  created_ts timestamp,
+                  updater_id int,
+                  updated_ts timestamp)
+- statement: |-
+    ALTER TABLE tech_book ADD COLUMN creator_id int;
+    ALTER TABLE tech_book RENAME COLUMN creator_id TO creator;
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "tech_book" requires columns: creator_id'
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+- statement: |-
+    ALTER TABLE tech_book ADD COLUMN creator_id int;
+    ALTER TABLE tech_book DROP COLUMN creator_id;
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "tech_book" requires columns: creator_id'
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+- statement: ALTER TABLE t DROP COLUMN id, DROP COLUMN creator_id;
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "t" requires columns: creator_id'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "t" requires columns: id'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE t AS SELECT 1 AS a;
+- statement: ALTER VIEW v RENAME COLUMN id TO pk;
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "v" requires columns: id'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null

@@ -1,0 +1,75 @@
+- statement: CREATE TABLE book("id" int)
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "BOOK" requires columns: "created_ts", "creator_id", "updated_ts", "updater_id"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE book(
+                  "id" int,
+                  "creator_id" int,
+                  "created_ts" timestamp,
+                  "updater_id" int,
+                  "updated_ts" timestamp)
+- statement: |-
+    ALTER TABLE tech_book ADD "creator_id" int;
+    ALTER TABLE tech_book RENAME COLUMN "creator_id" TO creator;
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "TECH_BOOK" requires columns: "creator_id"'
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+- statement: |-
+    ALTER TABLE tech_book ADD "creator_id" int;
+    ALTER TABLE tech_book DROP COLUMN "creator_id";
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "TECH_BOOK" requires columns: "creator_id"'
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+- statement: CREATE TABLE book(id int, created_ts int, updated_ts int, creator_id int, updater_id int)
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "BOOK" requires columns: "created_ts", "creator_id", "id", "updated_ts", "updater_id"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE book AS SELECT * FROM tech_book
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "BOOK" requires columns: "created_ts", "creator_id", "id", "updated_ts", "updater_id"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    ALTER TABLE tech_book DROP COLUMN "id";
+
+    ALTER TABLE tech_book RENAME COLUMN "updated_ts" TO "updated_ts";
+    ALTER TABLE tech_book DROP COLUMN id;
+  want:
+    - status: 2
+      code: 401
+      title: COLUMN_REQUIRED
+      content: 'Table "TECH_BOOK" requires columns: "id"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null

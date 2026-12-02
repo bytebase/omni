@@ -1,0 +1,98 @@
+- statement: |-
+    CREATE TABLE t (
+      id INT PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      age INT,
+      address VARCHAR
+    );
+  want:
+    - status: 2
+      code: 402
+      title: COLUMN_NO_NULL
+      content: Column AGE is nullable, which is not allowed.
+      startposition:
+        line: 4
+        column: 0
+      endposition: null
+    - status: 2
+      code: 402
+      title: COLUMN_NO_NULL
+      content: Column ADDRESS is nullable, which is not allowed.
+      startposition:
+        line: 5
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE t (
+      id INT,
+      name VARCHAR(100) NOT NULL,
+      age INT,
+      address VARCHAR,
+      PRIMARY KEY (id, age)
+    )
+  want:
+    - status: 2
+      code: 402
+      title: COLUMN_NO_NULL
+      content: Column ADDRESS is nullable, which is not allowed.
+      startposition:
+        line: 5
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE t (
+      id INT NOT NULL,
+      name VARCHAR(100) NOT NULL,
+      age INT NOT NULL,
+      address VARCHAR NOT NULL
+    );
+- statement: ALTER TABLE a ADD COLUMN age INT;
+  want:
+    - status: 2
+      code: 402
+      title: COLUMN_NO_NULL
+      content: Column AGE is nullable, which is not allowed.
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: ALTER TABLE a ADD COLUMN age INT NOT NULL;
+- statement: ALTER TABLE a ALTER COLUMN age DROP NOT NULL;
+  want:
+    - status: 2
+      code: 402
+      title: COLUMN_NO_NULL
+      content: Column AGE is nullable, which is not allowed.
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE t(
+      a INT,
+      a INT NOT NULL,
+      "b" INT,
+      c INT PRIMARY KEY
+    );
+  want:
+    - status: 2
+      code: 402
+      title: COLUMN_NO_NULL
+      content: Column b is nullable, which is not allowed.
+      startposition:
+        line: 4
+        column: 0
+      endposition: null
+- statement: |-
+    ALTER TABLE t ADD COLUMN x INT;
+    ALTER TABLE t ADD PRIMARY KEY (x);
+  want:
+    - status: 2
+      code: 402
+      title: COLUMN_NO_NULL
+      content: Column X is nullable, which is not allowed.
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE t(a INT) AS SELECT 1;

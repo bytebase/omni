@@ -1,0 +1,183 @@
+- statement: CREATE TABLE book(id int, "creatorId" int)
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."creatorId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE book(id int, qavszgslczmsacubtvyymzhojfytkcmon int)
+- statement: CREATE TABLE book(id int, creator_Id int)
+- statement: CREATE TABLE book(id int, creator_id int)
+- statement: |-
+    CREATE TABLE book(
+      id int,
+      "creatorId" int
+    )
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."creatorId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 3
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE book(id int, creator_id int);
+                ALTER TABLE book ADD COLUMN "creatorId" int
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."creatorId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE book(id int, creator_id int);
+                ALTER TABLE book ADD COLUMN "creator" int
+- statement: |-
+    CREATE TABLE book(id int, creator_id int);
+                ALTER TABLE book RENAME COLUMN creator_id TO "creatorId"
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."creatorId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE book(id int, creator_id int);
+                ALTER TABLE book RENAME COLUMN creator_id TO "creator"
+- statement: |-
+    CREATE TABLE "creatorIds"(
+      id int,
+      "creatorId" int
+    )
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"creatorIds"."creatorId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    -- adds "creatorId"
+    ALTER TABLE book
+      ADD COLUMN "creatorId" int
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."creatorId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE book(
+      id int,
+      "creator""Id" int
+    )
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."creator"Id" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE book(
+      id int,
+      Creator_ID_9 int
+    )
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."creator_id_9" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    CREATE TABLE book(id int);
+    -- rename
+    ALTER TABLE book
+      RENAME COLUMN id TO "bookId"
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."bookId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 4
+        column: 0
+      endposition: null
+- statement: |-
+    ALTER TABLE public.book
+      ADD COLUMN "creatorId" int,
+      ADD "updaterId" int,
+      ADD COLUMN IF NOT EXISTS updater_id int
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."creatorId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."updaterId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 3
+        column: 0
+      endposition: null
+- statement: CREATE TABLE book(id int, aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa int, "数数数数数数数数数数数数数数数数数数数数数数" int)
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book"."数数数数数数数数数数数数数数数数数数数数数" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: ALTER TYPE address ADD ATTRIBUTE "zipCode" text
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"address"."zipCode" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: ALTER VIEW book_view RENAME COLUMN id TO "bookId"
+  want:
+    - status: 2
+      code: 302
+      title: NAMING_COLUMN
+      content: '"book_view"."bookId" mismatches column naming convention, naming format should be "^[a-z]+(_[a-z]+)*$"'
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: ALTER TYPE address RENAME ATTRIBUTE zip TO "zipCode"
+- statement: CREATE TABLE book_copy AS SELECT 1 AS "creatorId"
+- statement: CREATE FOREIGN TABLE remote_book("creatorId" int) SERVER remote
+- statement: CREATE SCHEMA app CREATE TABLE book("creatorId" int)
+- statement: CREATE PROCEDURE rename_it() LANGUAGE SQL BEGIN ATOMIC ALTER TABLE book RENAME COLUMN id TO "bookId"; END
