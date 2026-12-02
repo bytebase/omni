@@ -22,7 +22,6 @@ func TestCorpus(t *testing.T) {
 		Database:            corpusDatabase,
 		ObjectCaseSensitive: true,
 		CurrentDatabase:     "TEST_DB",
-		SearchPath:          func() []string { return nil },
 		PriorBackup:         &v1review.PriorBackupFacts{MaxSize: 2 * 1024 * 1024, Database: "bbdataarchive", DatabaseExists: true},
 	}.Run(t, []v1reviewtest.Rule{
 		{Type: "BUILTIN_PRIOR_BACKUP_CHECK"},

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/pg/parser"
 	"github.com/bytebase/omni/v1review"
@@ -90,4 +91,47 @@ func TestEngineRules(t *testing.T) {
 func sameAdvice(a, b v1review.Advice) bool {
 	return a.Code == b.Code && a.Title == b.Title && a.Content == b.Content && a.Warning == b.Warning &&
 		(a.Start == nil) == (b.Start == nil) && (a.Start == nil || *a.Start == *b.Start)
+}
+
+func TestWhereDisallowFunctionsResolvesSessionUserSearchPath(t *testing.T) {
+	sql := "SELECT * FROM tech_book WHERE UPPER(name) = 'X';"
+	list, err := parser.Parse(sql)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes := []ast.Node(list.Items)
+	table := &metadata.TableMetadata{
+		Name:    "tech_book",
+		Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "integer"}, {Name: "name", Type: "text"}},
+		Indexes: []*metadata.IndexMetadata{{Name: "tech_book_name_idx", Expressions: []string{"name"}}},
+	}
+	for _, tc := range []struct {
+		sessionUser string
+		want        int
+	}{
+		{"alice", 1},
+		{"", 0},
+		{"bob", 0},
+	} {
+		in := &v1review.Input[ast.Node]{
+			Type:  "STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS",
+			Nodes: nodes,
+			DBSchema: &metadata.DatabaseSchemaMetadata{Name: "db", SearchPath: `"$user", public`, Schemas: []*metadata.SchemaMetadata{
+				{Name: "public"},
+				{Name: "alice", Tables: []*metadata.TableMetadata{table}},
+			}},
+			ObjectCaseSensitive: true,
+			SessionUser:         tc.sessionUser,
+		}
+		for _, node := range nodes {
+			in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql})
+		}
+		got, err := Engine.Rules[in.Type](in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != tc.want {
+			t.Errorf("session user %q: advice = %+v, want %d", tc.sessionUser, got, tc.want)
+		}
+	}
 }

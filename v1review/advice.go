@@ -70,9 +70,9 @@ type Input[N any] struct {
 	ObjectCaseSensitive bool
 	// CurrentDatabase is the database the script runs in.
 	CurrentDatabase string
-	// SearchPath returns the PostgreSQL search path of the reviewing user;
-	// only PostgreSQL rules call it.
-	SearchPath func() []string
+	// SessionUser is the user the script runs as; PostgreSQL rules resolve
+	// the synced search path's $user to it.
+	SessionUser string
 	// PriorBackup holds the prior-backup facts, set only for
 	// BUILTIN_PRIOR_BACKUP_CHECK.
 	PriorBackup *PriorBackupFacts
