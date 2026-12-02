@@ -127,6 +127,25 @@ func TestQueryMaxResultBytes(t *testing.T) {
 	require.Len(t, results[0].Rows, 1)
 }
 
+// TestQueryLimit stops reading a statement's rows at the limit, before the byte
+// cap sees the rows past it, and leaves a plan whole.
+func TestQueryLimit(t *testing.T) {
+	d := openTestCorpus(t, "omni_query_limit")
+	sess := openSession(t, d)
+
+	results, err := sess.Query(context.Background(), "SELECT id, body FROM events", driver.QueryOptions{Limit: 1, MaxResultBytes: 40})
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.NoError(t, results[0].Err)
+	require.False(t, results[0].Truncated)
+	require.Len(t, results[0].Rows, 1)
+
+	results, err = sess.Query(context.Background(), "SELECT id, body FROM events", driver.QueryOptions{Limit: 1, Explain: true})
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.Greater(t, len(results[0].Rows), 1)
+}
+
 // TestQueryError reports Hive's answer to a statement that failed on the
 // statement's Result, and ends the script there.
 func TestQueryError(t *testing.T) {

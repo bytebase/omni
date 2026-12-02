@@ -28,8 +28,9 @@ import (
 const aggregateFunctionErrMarker = `unsupported column type "AggregateFunction(`
 
 var (
-	_ driver.Querier = (*Driver)(nil)
-	_ driver.Session = (*session)(nil)
+	_ driver.Querier        = (*Driver)(nil)
+	_ driver.Session        = (*session)(nil)
+	_ driver.SessionChecker = (*session)(nil)
 )
 
 // session is one server session, held on one connection so that what a
@@ -52,11 +53,16 @@ func (s *session) Close() error {
 	return s.conn.Close()
 }
 
-// SessionSurvived reports whether session can still run statements after
+// Usable reports whether the session survived its last Query.
+func (s *session) Usable(ctx context.Context, results []*driver.Result, err error) bool {
+	return err == nil && sessionSurvived(ctx, s, results)
+}
+
+// sessionSurvived reports whether session can still run statements after
 // Query returned results. A server exception leaves the connection in sync
 // but a decode or protocol error leaves it unusable, and the error does not
 // say which, so after a failed statement it asks the server.
-func SessionSurvived(ctx context.Context, session driver.Session, results []*driver.Result) bool {
+func sessionSurvived(ctx context.Context, session driver.Session, results []*driver.Result) bool {
 	if !slices.ContainsFunc(results, func(result *driver.Result) bool { return result.Err != nil }) {
 		return true
 	}

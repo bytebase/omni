@@ -98,10 +98,39 @@ func ExplainFormats() []string {
 	return []string{"TEXT", "JSON"}
 }
 
+// Options are Oracle's own settings for Open.
+type Options struct {
+	// ServiceName and SID name the database. Each yields to a Config.Params
+	// entry naming the same option in any spelling.
+	ServiceName string
+	SID         string
+}
+
+// params is params with the options' service name and SID, unless params names
+// them. go-ora upper-cases option keys, so two spellings of one option would
+// leave the winner to map iteration order.
+func (o Options) params(params map[string]string) map[string]string {
+	merged := make(map[string]string, len(params)+2)
+	named := make(map[string]bool, len(params))
+	for key, value := range params {
+		merged[key] = value
+		named[strings.ToUpper(key)] = true
+	}
+	for option, value := range map[string]string{serviceOption: o.ServiceName, sidOption: o.SID} {
+		if value != "" && !named[option] {
+			merged[option] = value
+		}
+	}
+	return merged
+}
+
 // Open returns a driver for the server, service and schema cfg names. It reaches
 // the server when Config.Database names a schema, so a schema the account cannot
 // switch to fails here rather than at the first statement.
-func Open(ctx context.Context, cfg omnidriver.Config) (*Driver, error) {
+func Open(ctx context.Context, cfg omnidriver.Config, opts ...Options) (*Driver, error) {
+	if len(opts) > 0 {
+		cfg.Params = opts[0].params(cfg.Params)
+	}
 	// A caller-supplied dialer names the server itself, so the endpoint may be
 	// empty; the client still parses a URL, and an unused port satisfies it.
 	port := defaultPort

@@ -29,6 +29,8 @@ func TestEndpoint(t *testing.T) {
 		{name: "default port", host: "es.example.com", want: "http://es.example.com:9200"},
 		{name: "tls", host: "es.example.com", port: "9243", secure: true, want: "https://es.example.com:9243"},
 		{name: "host with a scheme", host: "https://search.example.com", want: "https://search.example.com"},
+		{name: "host with a scheme and the port apart", host: "https://search.example.com", port: "9243", secure: true, want: "https://search.example.com:9243"},
+		{name: "host with a scheme and its own port", host: "https://search.example.com:443", port: "9243", secure: true, want: "https://search.example.com:443"},
 		{name: "host with its own port", host: "es.example.com:9243", port: "9200", want: "http://es.example.com:9243"},
 		{name: "host with its own port under tls", host: "es.example.com:9243", secure: true, want: "https://es.example.com:9243"},
 		{name: "ipv6 literal", host: "::1", port: "9200", want: "http://[::1]:9200"},

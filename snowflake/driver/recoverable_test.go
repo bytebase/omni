@@ -50,14 +50,14 @@ func TestIsRecoverableQueryError(t *testing.T) {
 		{err: context.Canceled, want: false},
 		{err: fmt.Errorf("query: %w", context.DeadlineExceeded), want: false},
 	} {
-		if got := IsRecoverableQueryError(context.Background(), tc.err); got != tc.want {
-			t.Errorf("IsRecoverableQueryError(%v) = %v, want %v", tc.err, got, tc.want)
+		if got := (*session)(nil).Usable(context.Background(), nil, tc.err); got != tc.want {
+			t.Errorf("Usable(%v) = %v, want %v", tc.err, got, tc.want)
 		}
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if IsRecoverableQueryError(ctx, rawError("002043 (02000): SQL compilation error")) {
+	if (*session)(nil).Usable(ctx, nil, rawError("002043 (02000): SQL compilation error")) {
 		t.Error("an error under a canceled context must not keep the session")
 	}
 }

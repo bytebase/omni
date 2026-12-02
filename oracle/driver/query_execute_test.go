@@ -544,7 +544,7 @@ func commandSteps(t *testing.T, script string, responses ...string) []string {
 	var steps []string
 	i := 0
 	for _, statement := range oracleparser.Split(script) {
-		if statement.Empty() {
+		if statement.Empty() || statement.Kind == oracleparser.SegmentSQLPlusCommand {
 			continue
 		}
 		if i >= len(responses) {
@@ -569,9 +569,11 @@ func TestExecute(t *testing.T) {
 	d := openTestDriver(t)
 	execCorpus(t, d.db, querySetup)
 
+	// SQL*Plus commands are skipped, in a script and in a query alike.
 	script := `
 INSERT INTO OMNI_APP.Q (ID, LABEL) VALUES (4, 'd');
 UPDATE OMNI_APP.Q SET LABEL = 'e' WHERE ID = 4;
+PROMPT done
 `
 	log := &stepLogger{}
 	affected, err := d.Execute(ctx, script, omnidriver.ExecuteOptions{Transaction: omnidriver.Transactional, Log: log})
@@ -593,7 +595,7 @@ UPDATE OMNI_APP.Q SET LABEL = 'e' WHERE ID = 4;
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
-	results, err := s.Query(ctx, "SELECT LABEL FROM OMNI_APP.Q WHERE ID = 4", omnidriver.QueryOptions{})
+	results, err := s.Query(ctx, "SELECT LABEL FROM OMNI_APP.Q WHERE ID = 4;\nPROMPT done", omnidriver.QueryOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}

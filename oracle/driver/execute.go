@@ -12,7 +12,8 @@ import (
 
 // Execute runs each statement of script under opts.Transaction and returns the
 // rows they affected in total, reporting each step to opts.Log as it goes.
-// Oracle has no CREATE DATABASE, so opts.CreateDatabase is refused.
+// Oracle has no CREATE DATABASE, so opts.CreateDatabase is refused. SQL*Plus
+// commands in the script are skipped.
 func (d *Driver) Execute(ctx context.Context, script string, opts omnidriver.ExecuteOptions) (int64, error) {
 	if opts.CreateDatabase {
 		return 0, errors.New("create database is not supported for Oracle")
@@ -24,7 +25,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts omnidriver.Exe
 	// Splitting alone is enough: a statement the parser does not know still runs,
 	// as it does in SQL*Plus.
 	var commands []omnidriver.Command
-	for _, statement := range oracleparser.Split(script) {
+	for _, statement := range oracleparser.Split(withoutSQLPlusCommands(script)) {
 		if statement.Empty() {
 			continue
 		}
@@ -154,11 +155,11 @@ func logTransactionControl(log omnidriver.ExecuteLogger, op omnidriver.Transacti
 	}
 }
 
-// WithoutSQLPlusCommands blanks the SQL*Plus commands of a script, which
+// withoutSQLPlusCommands blanks the SQL*Plus commands of a script, which
 // Oracle does not execute over a session. They are blanked rather than
 // removed, so every other statement keeps its byte offsets and a logged range
 // still names the script's own text.
-func WithoutSQLPlusCommands(script string) string {
+func withoutSQLPlusCommands(script string) string {
 	var commands []oracleparser.Segment
 	for _, segment := range oracleparser.Split(script) {
 		if segment.Kind == oracleparser.SegmentSQLPlusCommand {

@@ -8,15 +8,22 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/bytebase/omni/driver"
 	snowflakeparser "github.com/bytebase/omni/snowflake/parser"
 )
 
-// IsRecoverableQueryError reports whether err, returned by Session.Query,
+// Usable reports whether the session is still healthy after a Query. A failed
+// statement's error is on its Result and leaves the session as it was.
+func (*session) Usable(ctx context.Context, _ []*driver.Result, err error) bool {
+	return isRecoverableQueryError(ctx, err)
+}
+
+// isRecoverableQueryError reports whether err, returned by Session.Query,
 // left the session healthy, so later calls on it keep temporary tables and
 // open transactions. Session.Query returns an error of its own only on the
 // parse and explain checks before it touches the connection, and on USE
 // SCHEMA when QueryOptions.Schema is set.
-func IsRecoverableQueryError(ctx context.Context, err error) bool {
+func isRecoverableQueryError(ctx context.Context, err error) bool {
 	if err == nil {
 		return true
 	}

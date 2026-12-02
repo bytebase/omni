@@ -18,11 +18,11 @@ import (
 )
 
 // Query runs each non-empty statement of script in order on the session's
-// connection. Errors wrapping server errors unwrap to the client's own error
+// connection, skipping SQL*Plus commands. Errors wrapping server errors unwrap to the client's own error
 // type. Masking is not applied: an Oracle query result carries no masking
 // request of its own, and the caller masks.
 func (s *session) Query(ctx context.Context, script string, opts omnidriver.QueryOptions) ([]*omnidriver.Result, error) {
-	parsed, err := omnioracle.Parse(script)
+	parsed, err := omnioracle.Parse(withoutSQLPlusCommands(script))
 	if err != nil {
 		return nil, err
 	}

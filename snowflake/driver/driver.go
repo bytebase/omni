@@ -144,11 +144,12 @@ import (
 )
 
 var (
-	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
-	_ driver.Executor = (*Driver)(nil)
+	_ driver.Driver         = (*Driver)(nil)
+	_ driver.Syncer         = (*Driver)(nil)
+	_ driver.Dumper         = (*Driver)(nil)
+	_ driver.Querier        = (*Driver)(nil)
+	_ driver.Executor       = (*Driver)(nil)
+	_ driver.SessionChecker = (*session)(nil)
 )
 
 // The names this driver reads out of driver.Config.Params.

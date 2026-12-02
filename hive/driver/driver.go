@@ -38,9 +38,9 @@
 //     it as Config.Host and Config.Port; its Config.TLS receives that
 //     forwarded host, so it names the server's own host in the tls.Config it
 //     returns.
-//   - QueryOptions.Limit: the driver does not rewrite HiveQL — there is no
-//     hive/parser to place a LIMIT with — and Bytebase never asked for one, so
-//     QueryOptions.MaxResultBytes is the only cap a statement gets.
+//   - QueryOptions.Limit in the statement: the driver does not rewrite HiveQL,
+//     so it stops reading a statement's rows at the limit, and leaves a plan
+//     whole.
 //   - driver.ErrNotFound: gohive v2 renders a failed TStatus as pointer
 //     addresses and keeps the message and Hive's error code in fields of a
 //     type it does not export, so a database that does not exist reaches the

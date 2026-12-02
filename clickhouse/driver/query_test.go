@@ -454,8 +454,8 @@ func TestSessionSurvived(t *testing.T) {
 		{name: "two answers", results: failed, session: &answerSession{results: []*driver.Result{{}, {}}}, asked: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := SessionSurvived(ctx, tc.session, tc.results); got != tc.want {
-				t.Errorf("SessionSurvived = %v, want %v", got, tc.want)
+			if got := sessionSurvived(ctx, tc.session, tc.results); got != tc.want {
+				t.Errorf("sessionSurvived = %v, want %v", got, tc.want)
 			}
 			var want []string
 			if tc.asked {
@@ -482,7 +482,11 @@ func TestSessionSurvivedServerException(t *testing.T) {
 	if err != nil || len(results) != 1 || results[0].Err == nil {
 		t.Fatalf("results = %+v, %v", results, err)
 	}
-	if !SessionSurvived(ctx, session, results) {
-		t.Fatal("SessionSurvived = false after a server exception")
+	checker, ok := session.(driver.SessionChecker)
+	if !ok || !checker.Usable(ctx, results, nil) {
+		t.Fatal("the session is not usable after a server exception")
+	}
+	if checker.Usable(ctx, results, errors.New("failed")) {
+		t.Fatal("the session is usable after Query returned an error")
 	}
 }

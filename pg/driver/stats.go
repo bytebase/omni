@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/bytebase/omni/driver"
 	pganalysis "github.com/bytebase/omni/pg/analysis"
 )
 
@@ -120,35 +120,9 @@ func (d *Driver) prepareExplainTx(ctx context.Context, tx *sql.Tx, settings []st
 	return nil
 }
 
-// Activity is a session matching an application_name in pg_stat_activity
-// together with the sessions it blocks and the sessions blocking it.
-type Activity struct {
-	Session          *BackendSession
-	BlockedSessions  []*BackendSession
-	BlockingSessions []*BackendSession
-}
-
-// BackendSession is one row read from pg_catalog.pg_stat_activity.
-type BackendSession struct {
-	PID             string
-	BlockedByPIDs   []string
-	Query           string
-	State           *string
-	WaitEventType   *string
-	WaitEvent       *string
-	Database        *string
-	User            *string
-	ApplicationName string
-	ClientAddr      *string
-	ClientPort      *string
-	BackendStart    time.Time
-	XactStart       *time.Time
-	QueryStart      *time.Time
-}
-
 // Activity reads the pg_stat_activity session for applicationName and the
 // sessions blocking or blocked by it.
-func (d *Driver) Activity(ctx context.Context, applicationName string) (*Activity, error) {
+func (d *Driver) Activity(ctx context.Context, applicationName string) (*driver.Activity, error) {
 	const query = `
 			WITH target_session AS (
 				SELECT pid FROM pg_catalog.pg_stat_activity WHERE application_name = $1 LIMIT 1
@@ -182,12 +156,11 @@ func (d *Driver) Activity(ctx context.Context, applicationName string) (*Activit
 	defer rows.Close()
 
 	types := pgtype.NewMap()
-	var sessions []*BackendSession
-	var target *BackendSession
+	var sessions []*driver.BackendSession
+	var target *driver.BackendSession
 	for rows.Next() {
-		var s BackendSession
+		var s driver.BackendSession
 		var blockedBy []int32
-		var backendStart sql.NullTime
 		if err := rows.Scan(
 			&s.PID,
 			types.SQLScanner(&blockedBy),
@@ -200,14 +173,11 @@ func (d *Driver) Activity(ctx context.Context, applicationName string) (*Activit
 			&s.ApplicationName,
 			&s.ClientAddr,
 			&s.ClientPort,
-			&backendStart,
+			&s.BackendStart,
 			&s.XactStart,
 			&s.QueryStart,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan: %w", err)
-		}
-		if backendStart.Valid {
-			s.BackendStart = backendStart.Time
 		}
 		if blockedBy != nil {
 			s.BlockedByPIDs = make([]string, len(blockedBy))
@@ -224,7 +194,7 @@ func (d *Driver) Activity(ctx context.Context, applicationName string) (*Activit
 		return nil, fmt.Errorf("failed to scan rows: %w", err)
 	}
 
-	out := &Activity{Session: target}
+	out := &driver.Activity{Session: target}
 	if target != nil {
 		for _, s := range sessions {
 			if s == target {

@@ -13,6 +13,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -247,6 +248,91 @@ func TestOpenUsesTokenProvider(t *testing.T) {
 	}
 }
 
+func TestWithParams(t *testing.T) {
+	token := func(context.Context) (string, error) { return "", nil }
+	for _, tc := range []struct {
+		name string
+		cfg  driver.Config
+		opt  Options
+		want driver.Config
+	}{
+		{
+			name: "params override the login, the app name and the endpoint",
+			cfg: driver.Config{Host: "db.example.com", Port: "1433", User: "sa", Password: "secret", ApplicationName: "bytebase", Params: map[string]string{
+				"Server": `other.example.com\SQLEXPRESS`, "Port": "1444", "User ID": "other", "Password": "pw", "App Name": "etl",
+			}},
+			want: driver.Config{Host: `other.example.com\SQLEXPRESS`, Port: "1444", User: "other", Password: "pw", ApplicationName: "etl"},
+		},
+		{
+			name: "params name the database only where Config names none",
+			cfg:  driver.Config{Params: map[string]string{"Database": "other"}},
+			want: driver.Config{Database: "other"},
+		},
+		{
+			name: "Config's database stays",
+			cfg:  driver.Config{Database: "sales", Params: map[string]string{"Database": "other"}},
+			want: driver.Config{Database: "sales"},
+		},
+		{
+			name: "other params reach the client in lower case",
+			cfg:  driver.Config{Params: map[string]string{"packet size": "8192", "TLSMin": "1.2"}},
+			want: driver.Config{Params: map[string]string{"packet size": "8192", "tlsmin": "1.2"}},
+		},
+		{
+			name: "a token leaves no login",
+			cfg:  driver.Config{TokenProvider: token, Params: map[string]string{"FedAuth": "ActiveDirectoryMSI", "User ID": "other", "Password": "other"}},
+		},
+		{
+			name: "params alone encrypt as they say",
+			cfg:  driver.Config{Params: map[string]string{"Encrypt": "false", "TrustServerCertificate": "false"}},
+			opt:  Options{VerifyServerCertificate: true, CA: "ca"},
+			want: driver.Config{Params: map[string]string{"encrypt": "false", "trustservercertificate": "false"}},
+		},
+		{
+			name: "encrypted without verification",
+			opt:  Options{Encrypt: true},
+			want: driver.Config{Params: map[string]string{"encrypt": "true", "trustservercertificate": "true"}},
+		},
+		{
+			name: "encrypted and verified",
+			opt:  Options{Encrypt: true, VerifyServerCertificate: true},
+			want: driver.Config{Params: map[string]string{"encrypt": "true", "trustservercertificate": "false"}},
+		},
+		{
+			name: "params cannot turn encryption or verification off",
+			cfg:  driver.Config{Params: map[string]string{"encrypt": "disable", "TrustServerCertificate": "true"}},
+			opt:  Options{Encrypt: true, VerifyServerCertificate: true},
+			want: driver.Config{Params: map[string]string{"encrypt": "true", "trustservercertificate": "false"}},
+		},
+		{
+			name: "params can ask for strict encryption and verification",
+			cfg:  driver.Config{Params: map[string]string{"Encrypt": "Strict", "trustservercertificate": "false"}},
+			opt:  Options{Encrypt: true},
+			want: driver.Config{Params: map[string]string{"encrypt": "Strict", "trustservercertificate": "false"}},
+		},
+		{
+			name: "the authority replaces a certificate param",
+			cfg:  driver.Config{Params: map[string]string{"Certificate": "/tmp/other.pem"}},
+			opt:  Options{Encrypt: true, CA: "ca"},
+			want: driver.Config{Params: map[string]string{"encrypt": "true", "trustservercertificate": "true"}},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := withParams(tc.cfg, tc.opt)
+			if (got.TokenProvider != nil) != (tc.cfg.TokenProvider != nil) {
+				t.Error("the token provider changed")
+			}
+			got.TokenProvider = nil
+			if tc.want.Params == nil {
+				tc.want.Params = map[string]string{}
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("config = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
 // TestMSSQLConfigTLSParamsWithCAFile pins how encrypt, trustservercertificate,
 // and certificate parameters build msdsn.Config.TLSConfig.
 func TestMSSQLConfigTLSParamsWithCAFile(t *testing.T) {
@@ -267,17 +353,34 @@ func TestMSSQLConfigTLSParamsWithCAFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ca, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 	caPath := filepath.Join(t.TempDir(), "ca.pem")
-	if err := os.WriteFile(caPath, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600); err != nil {
+	if err := os.WriteFile(caPath, caPEM, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
 	for _, tc := range []struct {
 		name           string
 		params         map[string]string
+		opt            Options
 		wantSkipVerify bool
 		wantRootCAs    bool
 	}{
+		{
+			name:        "verified against an authority's PEM",
+			opt:         Options{Encrypt: true, VerifyServerCertificate: true, CA: string(caPEM)},
+			wantRootCAs: true,
+		},
+		{
+			name:        "an authority replaces the certificate path",
+			params:      map[string]string{"Certificate": "/nonexistent/other.pem"},
+			opt:         Options{Encrypt: true, VerifyServerCertificate: true, CA: string(caPEM)},
+			wantRootCAs: true,
+		},
 		{
 			name:           "verified against CA file",
 			params:         map[string]string{"encrypt": "true", "trustservercertificate": "false", "certificate": caPath},
@@ -300,7 +403,7 @@ func TestMSSQLConfigTLSParamsWithCAFile(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := baseConfig()
 			cfg.Params = tc.params
-			got, err := (&Driver{}).mssqlConfig(cfg)
+			got, err := (&Driver{}).clientConfig(cfg, tc.opt)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -319,6 +422,17 @@ func TestMSSQLConfigTLSParamsWithCAFile(t *testing.T) {
 			if got.TLSConfig.ServerName != "db.example.com" {
 				t.Errorf("ServerName = %q, want db.example.com", got.TLSConfig.ServerName)
 			}
+			if len(tc.opt.CA) > 0 {
+				if _, err := ca.Verify(x509.VerifyOptions{Roots: got.TLSConfig.RootCAs}); err != nil {
+					t.Errorf("the authority is not among the roots: %v", err)
+				}
+			}
 		})
+	}
+
+	pinned := baseConfig()
+	pinned.Params = map[string]string{"ServerCertificate": caPath}
+	if _, err := (&Driver{}).clientConfig(pinned, Options{Encrypt: true, CA: string(caPEM)}); err == nil {
+		t.Error("an authority beside a pinned server certificate was accepted")
 	}
 }

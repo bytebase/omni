@@ -25,10 +25,13 @@
 // statement did not run.
 //
 // Config.TLS supplies the TLS configuration for one host, which the driver
-// hands to the client as is; a certificate authority is material the client
-// reads from a path, so a caller that has one passes it in
-// Params["certificate"] the way the client expects. Config.ReadOnly is
-// ignored: the driver does not open a read-only session.
+// hands to the client as is; with no TLS, Options and Params decide how the
+// client encrypts. Config.ReadOnly is ignored: the driver does not open a
+// read-only session.
+//
+// Config.Params are the client's connection string parameters, matched
+// case-insensitively. They override Host, Port, User, Password and
+// ApplicationName, and name the database only where Config.Database is empty.
 //
 // Config.TokenProvider opens the client's security-token connector: the token
 // is an Entra ID access token for Azure SQL, requested for the server's
@@ -39,9 +42,11 @@ package driver
 
 import (
 	"context"
+	"crypto/x509"
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"net/url"
 	"slices"
@@ -91,18 +96,32 @@ func ExplainFormats() []string {
 	return []string{"TEXT", "XML"}
 }
 
+// Options are SQL Server's own settings for Open.
+type Options struct {
+	// Encrypt requires an encrypted connection. Params may then ask for more,
+	// encrypt=strict or a verified certificate, but not for less.
+	Encrypt bool
+	// VerifyServerCertificate verifies the server's certificate. Encrypt only.
+	VerifyServerCertificate bool
+	// CA is the PEM of the authority the certificate is verified against, in
+	// place of Params' certificate. Encrypt only.
+	CA string
+}
+
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.
-func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
-	d := &Driver{
-		databaseName:  cfg.Database,
-		engineVersion: cfg.EngineVersion,
+func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error) {
+	var opt Options
+	if len(opts) > 0 {
+		opt = opts[0]
 	}
-	config, err := d.mssqlConfig(cfg)
+	d := &Driver{engineVersion: cfg.EngineVersion}
+	config, err := d.clientConfig(cfg, opt)
 	if err != nil {
 		d.closeDialer()
 		return nil, err
 	}
+	d.databaseName = config.Database
 	connector, err := newConnector(cfg, config)
 	if err != nil {
 		d.closeDialer()
@@ -114,6 +133,67 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	db.SetMaxIdleConns(15)
 	d.db = db
 	return d, nil
+}
+
+// clientConfig is the client's configuration for cfg under opt.
+func (d *Driver) clientConfig(cfg driver.Config, opt Options) (msdsn.Config, error) {
+	cfg = withParams(cfg, opt)
+	withCA := opt.Encrypt && opt.CA != ""
+	if withCA && cfg.Params[msdsn.ServerCertificate] != "" {
+		return msdsn.Config{}, errors.New("cannot specify both 'certificate' and 'serverCertificate' parameters")
+	}
+	config, err := d.mssqlConfig(cfg)
+	if err == nil && withCA {
+		config.TLSConfig.RootCAs = x509.NewCertPool()
+		config.TLSConfig.RootCAs.AppendCertsFromPEM([]byte(opt.CA))
+	}
+	return config, err
+}
+
+// withParams applies the parameters that name what Config also does to cfg, and
+// the encryption opt requires to the rest, keyed in lower case: the client
+// matches keys case-insensitively and accepts each one once.
+func withParams(cfg driver.Config, opt Options) driver.Config {
+	params := make(map[string]string, len(cfg.Params))
+	for _, key := range slices.Sorted(maps.Keys(cfg.Params)) {
+		params[strings.ToLower(key)] = cfg.Params[key]
+	}
+	take := func(key string, field *string) {
+		if value, ok := params[key]; ok {
+			*field = value
+			delete(params, key)
+		}
+	}
+	take(msdsn.Server, &cfg.Host)
+	take(msdsn.Port, &cfg.Port)
+	take(msdsn.AppName, &cfg.ApplicationName)
+	var database string
+	take(msdsn.Database, &database)
+	if cfg.Database == "" {
+		cfg.Database = database
+	}
+	if cfg.TokenProvider == nil {
+		take(msdsn.UserID, &cfg.User)
+		take(msdsn.Password, &cfg.Password)
+	} else {
+		// The token authenticates instead of a login.
+		for _, key := range []string{msdsn.UserID, msdsn.Password, "fedauth"} {
+			delete(params, key)
+		}
+	}
+	if opt.Encrypt {
+		if !strings.EqualFold(params[msdsn.Encrypt], "strict") {
+			params[msdsn.Encrypt] = "true"
+		}
+		trust, err := strconv.ParseBool(params[msdsn.TrustServerCertificate])
+		verify := opt.VerifyServerCertificate || (err == nil && !trust)
+		params[msdsn.TrustServerCertificate] = strconv.FormatBool(!verify)
+		if opt.CA != "" {
+			delete(params, msdsn.Certificate)
+		}
+	}
+	cfg.Params = params
+	return cfg
 }
 
 // newConnector builds the client connector. A token login uses the client's
