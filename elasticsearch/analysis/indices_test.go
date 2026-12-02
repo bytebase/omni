@@ -108,3 +108,74 @@ func TestSourceFiltering(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveTables(t *testing.T) {
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Tables: []*metadata.TableMetadata{{Name: "logs-app"}, {Name: "orders"}, {Name: "users"}},
+		Synonyms: []*metadata.SynonymMetadata{
+			{Name: "everything", TargetName: "orders"},
+			{Name: "everything", TargetName: "users"},
+			{Name: "people", TargetName: "users"},
+		},
+	}}}
+	for _, tc := range []struct {
+		method, url, body  string
+		tables, unresolved []string
+	}{
+		{"GET", "/users/_search", "", []string{"users"}, nil},
+		{"GET", "/user*/_search", "", []string{"users"}, nil},
+		{"GET", "/people/_search", "", []string{"users"}, nil},
+		{"GET", "/everything/_search", "", []string{"orders", "users"}, nil},
+		{"GET", "/orders,people/_search", "", []string{"orders", "users"}, nil},
+		{"GET", "/orders%2Cusers/_search", "", []string{"orders", "users"}, nil},
+		{"GET", "/_all/_search", "", []string{"logs-app", "orders", "users"}, nil},
+		{"GET", "/*/_search", "", []string{"logs-app", "orders", "users"}, nil},
+		{"GET", "/_search", "", []string{"logs-app", "orders", "users"}, nil},
+		{"GET", "/logs-app/_search", "", []string{"logs-app"}, nil},
+		{"GET", "/.ds-logs-app-2026.11.26-000001/_search", "", []string{"logs-app"}, nil},
+		{"GET", "/.ds-logs-app-000001/_doc/1", "", []string{"logs-app"}, nil},
+		{"GET", "/.fs-logs-app-2026.11.26-000002/_search", "", []string{"logs-app"}, nil},
+		{"GET", "/.ds-logs-app/_search", "", nil, []string{".ds-logs-app"}},
+		{"GET", "/.ds-logs-app-x1/_search", "", nil, []string{".ds-logs-app-x1"}},
+		{"GET", "/.ds-other-2026.11.26-000001/_search", "", nil, []string{".ds-other-2026.11.26-000001"}},
+		{"GET", "/newindex/_search", "", nil, []string{"newindex"}},
+		{"GET", "/remote:users/_search", "", nil, []string{"remote:users"}},
+		{"GET", "/.ds-*/_search", "", nil, []string{".ds-*"}},
+		{"GET", "/orders*/_search?expand_wildcards=all", "", []string{"orders"}, []string{"orders*"}},
+		{"GET", "/_search?expand_wildcards=open,hidden", "", []string{"logs-app", "orders", "users"}, []string{"_all"}},
+		{"GET", "/orders/_mget", `{"docs":[{"_id":"1"},{"_index":"people","_id":"2"}]}`, []string{"orders", "users"}, nil},
+		{"GET", "/_msearch", "{\"index\":\"orders\"}\n{}\n{\"index\":\"people\"}\n{}", []string{"orders", "users"}, nil},
+		{"GET", "/orders/_msearch", "{\"index\":\"orders\",\"expand_wildcards\":\"all\"}\n{}\n{\"index\":\"o*\"}\n{}", []string{"orders"}, []string{"o*"}},
+	} {
+		request := analysis.AnalyzeRequest(tc.method, tc.url, tc.body)
+		tables, unresolved := analysis.ResolveTables(request.Targets, request.ExpandsHidden, meta)
+		if !slices.Equal(tables, tc.tables) || !slices.Equal(unresolved, tc.unresolved) {
+			t.Errorf("%s %s: ResolveTables = %q, %q, want %q, %q", tc.method, tc.url, tables, unresolved, tc.tables, tc.unresolved)
+		}
+	}
+}
+
+func TestIndexTable(t *testing.T) {
+	known := func(name string) bool { return name == "logs" || name == "app-2026.11.26" }
+	for _, tc := range []struct {
+		index, want string
+		ok          bool
+	}{
+		{"logs", "logs", true},
+		{".ds-logs-2026.11.26-000001", "logs", true},
+		{".fs-logs-2026.11.26-000002", "logs", true},
+		{".ds-logs-000001", "logs", true},
+		// A pre-7.11 backing index of a stream whose name ends in a date.
+		{".ds-app-2026.11.26-000003", "app-2026.11.26", true},
+		{".ds-logs", "", false},
+		{".ds-logs-", "", false},
+		{".ds-logs-1a", "", false},
+		{".ds-metrics-2026.11.26-000001", "", false},
+		{"ds-logs-000001", "", false},
+	} {
+		got, ok := analysis.IndexTable(tc.index, known)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("IndexTable(%q) = %q, %v, want %q, %v", tc.index, got, ok, tc.want, tc.ok)
+		}
+	}
+}
