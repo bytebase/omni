@@ -69,13 +69,16 @@ func (op Operation) String() string {
 
 // StatementAnalysis is the result of analyzing a parsed MongoDB statement.
 type StatementAnalysis struct {
-	Operation        Operation
-	MethodName       string   // original method name (e.g. "countDocuments" when Operation is OpCount)
-	Collection       string   // target collection; empty for db-level/show commands
-	PredicateFields  []string // sorted dot-paths from query filter document
-	PipelineStages   []string // aggregate only: stage names in order
-	ShapePreserving  bool     // true when all pipeline stages preserve document structure
-	UnsupportedStage string   // first non-shape-preserving, non-join stage
+	Operation       Operation
+	MethodName      string   // original method name (e.g. "countDocuments" when Operation is OpCount)
+	Collection      string   // target collection; empty for db-level/show commands
+	PredicateFields []string // sorted dot-paths from query filter document
+	PipelineStages  []string // aggregate only: stage names in order
+	ShapePreserving bool     // true when all pipeline stages preserve document structure
+	// UnsupportedStage is an aggregate's first stage that is neither
+	// shape-preserving nor a join, and "projection" for a find or findOne
+	// whose projection computes a field from the document.
+	UnsupportedStage string
 	Joins            []JoinInfo
 	// Reads is every collection or view a read names: its target, the
 	// collections its pipeline joins, unions or looks up, and those of
@@ -319,9 +322,15 @@ func analyzeCollection(s *ast.CollectionStatement) *StatementAnalysis {
 	case "find":
 		a.Operation = OpFind
 		a.PredicateFields = extractPredicateFields(s.Args)
+		if computesProjection(s) {
+			a.UnsupportedStage = "projection"
+		}
 	case "findOne":
 		a.Operation = OpFindOne
 		a.PredicateFields = extractPredicateFields(s.Args)
+		if computesProjection(s) {
+			a.UnsupportedStage = "projection"
+		}
 	case "aggregate":
 		a.Operation = OpAggregate
 		analyzePipelineInto(s.Args, a)
@@ -371,6 +380,21 @@ func analyzeCollection(s *ast.CollectionStatement) *StatementAnalysis {
 	}
 
 	return a
+}
+
+// computesProjection reports whether a find or findOne projection, its second
+// argument or a projection() cursor method, may compute a field from the
+// document rather than only include or exclude one.
+func computesProjection(s *ast.CollectionStatement) bool {
+	if len(s.Args) > 1 && readsDocument(s.Args[1]) {
+		return true
+	}
+	for _, cm := range s.CursorMethods {
+		if cm.Method == "projection" && readsDocument(&ast.Array{Elements: cm.Args}) {
+			return true
+		}
+	}
+	return false
 }
 
 // validateMutates reports whether db.coll.validate(args...) enables repair
