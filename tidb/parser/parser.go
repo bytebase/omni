@@ -176,7 +176,14 @@ func (p *Parser) lexerError() *ParseError {
 // Used by the catalog to re-parse stored TableOption.Value strings for options
 // like TTL whose value is a full expression.
 func ParseExpr(sql string) (nodes.ExprNode, error) {
+	return ParseExprInSession(sql, nil)
+}
+
+// ParseExprInSession parses an expression as ParseExpr does, lexed under the
+// session's sql_mode.
+func ParseExprInSession(sql string, session Session) (nodes.ExprNode, error) {
 	p := &Parser{lexer: NewLexerWithOffset(sql, 0)}
+	p.lexer.ansiQuotes = session != nil && session.ANSIQuotes()
 	p.lexer.dotNamesWord = true
 	p.lexer.bareAtAt = true
 	p.advance()

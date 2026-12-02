@@ -33,6 +33,8 @@ var parseSessionScripts = []string{
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = (''); CREATE TABLE t (a INT COMMENT "c");`,
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = ''; CREATE TABLE "t" (a INT);`,
 	`SET GLOBAL sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`,
+	`SET GLOBAL sql_mode = 'ANSI_QUOTES'; SET sql_mode = DEFAULT; CREATE TABLE "t" (a INT);`,
+	`SET GLOBAL sql_mode = 'ANSI_QUOTES'; SET @g = @@global.sql_mode; SET sql_mode = @g; CREATE TABLE "t" (a INT);`,
 	`SET @@global.sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`,
 	`SET GLOBAL max_connections = DEFAULT, sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE t (a INT COMMENT "c");`,
@@ -59,8 +61,15 @@ var parseSessionScripts = []string{
 func TestParseSessionOracle(t *testing.T) {
 	ctr, cleanup := startContainer(t)
 	defer cleanup()
+	const reset = "SET GLOBAL sql_mode = DEFAULT; SET sql_mode = DEFAULT; "
+	defer func() {
+		if err := ctr.execSQL(reset); err != nil {
+			t.Error(err)
+		}
+	}()
+	db := "parse_session_oracle"
 	for _, script := range parseSessionScripts {
-		if err := ctr.execSQL("SET GLOBAL sql_mode = DEFAULT; SET sql_mode = DEFAULT; DROP DATABASE test; CREATE DATABASE test; USE test"); err != nil {
+		if err := ctr.execSQL(reset + "DROP DATABASE IF EXISTS " + db + "; CREATE DATABASE " + db + "; USE " + db); err != nil {
 			t.Fatal(err)
 		}
 		var segments []mysqlparser.Segment
@@ -109,5 +118,15 @@ func TestParseSessionBoundsValues(t *testing.T) {
 	script := "SET @x = 'a';" + strings.Repeat("SET @x = CONCAT(@x, @x);", 40) + `SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`
 	if _, err := mysqlparser.ParseInSession(script, NewParseSession()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestExecReadsTTLUnderItsSQLMode(t *testing.T) {
+	c := New()
+	if _, err := c.Exec(`CREATE DATABASE d; USE d; SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE t (ts DATETIME) TTL = "ts" + INTERVAL 1 DAY;`, nil); err != nil {
+		t.Fatal(err)
+	}
+	if tbl := c.GetDatabase("d").Tables["t"]; tbl == nil || tbl.TTLColumn != "ts" {
+		t.Errorf(`TTL = "ts" + INTERVAL 1 DAY under ANSI_QUOTES does not read the column ts`)
 	}
 }

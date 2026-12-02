@@ -20,13 +20,13 @@ const maxParseSessionValue = 4096
 // @@sql_mode, a user variable set to one of these, or their CONCAT or REPLACE;
 // any other value, or a mode the server refuses, leaves the mode as it was.
 type parseSession struct {
-	sqlMode string
-	vars    map[string]userVarValue // user variables holding an sql_mode
+	sqlMode, globalSQLMode string
+	vars                   map[string]userVarValue // user variables holding an sql_mode
 }
 
 // NewParseSession returns a parser session in the default sql_mode.
 func NewParseSession() mysqlparser.Session {
-	return &parseSession{sqlMode: "DEFAULT", vars: map[string]userVarValue{}}
+	return &parseSession{sqlMode: "DEFAULT", globalSQLMode: "DEFAULT", vars: map[string]userVarValue{}}
 }
 
 // parseSession starts a parser session in the catalog's own sql_mode and with
@@ -38,7 +38,7 @@ func (c *Catalog) parseSession() *parseSession {
 			vars[name] = v
 		}
 	}
-	return &parseSession{sqlMode: c.session.SQLMode, vars: vars}
+	return &parseSession{sqlMode: c.session.SQLMode, globalSQLMode: c.globalSQLMode, vars: vars}
 }
 
 func (s *parseSession) ANSIQuotes() bool {
@@ -52,8 +52,8 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 	}
 	// MySQL reads every value as the session was before the statement, and a
 	// statement with an assignment it refuses changes nothing.
-	sqlMode, vars := s.sqlMode, map[string]*userVarValue{}
-	scope := setScopeSession
+	sqlMode, globalSQLMode, vars := s.sqlMode, s.globalSQLMode, map[string]*userVarValue{}
+	active := setScopeSession
 	for _, a := range set.Assignments {
 		if a.Column == nil {
 			continue
@@ -67,24 +67,32 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 			continue
 		}
 		// A scope keyword holds for the assignments after it, whatever they set.
-		if resolveSetAssignmentScope(a, &scope) != setScopeSession || normalizeSetVariableName(a.Column) != "sql_mode" {
+		scope := resolveSetAssignmentScope(a, &active)
+		if normalizeSetVariableName(a.Column) != "sql_mode" || scope == setScopePersistOnly {
 			continue
 		}
+		mode := s.globalSQLMode
 		if isDefaultSetKeywordOrIdent(a.Value) {
-			sqlMode = "DEFAULT"
-			continue
+			if scope != setScopeSession {
+				mode = "DEFAULT"
+			}
+		} else {
+			v, ok := s.value(a.Value)
+			if !ok {
+				continue
+			}
+			var err error
+			if mode, err = validateAndNormalizeSQLMode(v); err != nil {
+				return
+			}
 		}
-		v, ok := s.value(a.Value)
-		if !ok {
-			continue
+		if scope == setScopeSession {
+			sqlMode = mode
+		} else {
+			globalSQLMode = mode
 		}
-		mode, err := validateAndNormalizeSQLMode(v)
-		if err != nil {
-			return
-		}
-		sqlMode = mode
 	}
-	s.sqlMode = sqlMode
+	s.sqlMode, s.globalSQLMode = sqlMode, globalSQLMode
 	for name, v := range vars {
 		if v == nil {
 			delete(s.vars, name)
@@ -110,8 +118,11 @@ func (s *parseSession) value(expr nodes.ExprNode) (userVarValue, bool) {
 			v, ok := s.vars[toLower(e.Name)]
 			return v, ok
 		}
-		if !strings.EqualFold(e.Name, "sql_mode") || strings.EqualFold(e.Scope, "GLOBAL") {
+		if !strings.EqualFold(e.Name, "sql_mode") {
 			return userVarValue{}, false
+		}
+		if strings.EqualFold(e.Scope, "GLOBAL") {
+			return userVarValue{kind: userVarString, str: expandSQLModeForRead(s.globalSQLMode)}, true
 		}
 		return userVarValue{kind: userVarString, str: expandSQLModeForRead(s.sqlMode)}, true
 	case *nodes.FuncCallExpr:

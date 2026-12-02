@@ -7,6 +7,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/mariadb/internal/testcontainer"
 	mysqlparser "github.com/bytebase/omni/mariadb/parser"
 )
 
@@ -33,6 +34,8 @@ var parseSessionScripts = []string{
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = (''); CREATE TABLE t (a INT COMMENT "c");`,
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = ''; CREATE TABLE "t" (a INT);`,
 	`SET GLOBAL sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`,
+	`SET GLOBAL sql_mode = 'ANSI_QUOTES'; SET sql_mode = DEFAULT; CREATE TABLE "t" (a INT);`,
+	`SET GLOBAL sql_mode = 'ANSI_QUOTES'; SET @g = @@global.sql_mode; SET sql_mode = @g; CREATE TABLE "t" (a INT);`,
 	`SET @@global.sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`,
 	`SET GLOBAL max_connections = DEFAULT, sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE t (a INT COMMENT "c");`,
@@ -60,8 +63,15 @@ var parseSessionScripts = []string{
 func TestParseSessionOracle(t *testing.T) {
 	ctr, cleanup := startContainer(t)
 	defer cleanup()
+	const reset = "SET GLOBAL sql_mode = DEFAULT; SET sql_mode = DEFAULT; "
+	defer func() {
+		if err := ctr.execSQL(reset); err != nil {
+			t.Error(err)
+		}
+	}()
+	db := testcontainer.DatabaseName(t)
 	for _, script := range parseSessionScripts {
-		if err := ctr.execSQL("SET GLOBAL sql_mode = DEFAULT; SET sql_mode = DEFAULT; DROP DATABASE catalog_shared; CREATE DATABASE catalog_shared; USE catalog_shared"); err != nil {
+		if err := ctr.execSQL(reset + "DROP DATABASE IF EXISTS " + db + "; CREATE DATABASE " + db + "; USE " + db); err != nil {
 			t.Fatal(err)
 		}
 		var segments []mysqlparser.Segment

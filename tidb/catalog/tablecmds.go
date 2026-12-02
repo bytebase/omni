@@ -140,7 +140,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			}
 			tbl.PlacementPolicy = resolvePolicyRef(opt.Value)
 		case "ttl":
-			col, interval, err := extractTTLParts(opt.Value)
+			col, interval, err := extractTTLParts(opt.Value, &c.sqlModes)
 			if err != nil {
 				return err
 			}
@@ -2168,7 +2168,8 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 }
 
 // extractTTLParts parses a TiDB TTL expression string (stored verbatim on
-// TableOption.Value by the parser) and splits it into (column, interval).
+// TableOption.Value by the parser), under the session it was written in, and
+// splits it into (column, interval).
 // Accepted shapes in TiDB v8.5:
 //   - `<col> + INTERVAL <n> <unit>`
 //   - `DATE_ADD(<col>, INTERVAL <n> <unit>)` (and sibling date functions)
@@ -2176,8 +2177,8 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 // Any other shape returns a validation error — TiDB accepts other expressions
 // but the catalog only tracks the column reference, so unknown shapes are not
 // silently lost.
-func extractTTLParts(val string) (string, string, error) {
-	expr, err := tidbparser.ParseExpr(val)
+func extractTTLParts(val string, session tidbparser.Session) (string, string, error) {
+	expr, err := tidbparser.ParseExprInSession(val, session)
 	if err != nil {
 		return "", "", fmt.Errorf("invalid TTL expression %q: %w", val, err)
 	}

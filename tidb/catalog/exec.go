@@ -21,7 +21,7 @@ type ExecResult struct {
 }
 
 func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
-	list, err := mysqlparser.ParseInSession(sql, NewParseSession())
+	list, err := mysqlparser.ParseInSession(sql, c.sqlModes.clone())
 	if err != nil {
 		return nil, err
 	}
@@ -98,6 +98,7 @@ func LoadSQL(sql string) (*Catalog, error) {
 // CHARACTER SET, sql_mode). Variables that affect DDL behavior (foreign_key_checks)
 // update the catalog state.
 func (c *Catalog) execSet(stmt *nodes.SetStmt) error {
+	c.sqlModes.Exec(stmt, "")
 	for _, asgn := range stmt.Assignments {
 		varName, scope := systemVariable(asgn.Column.Column, asgn.Scope)
 		switch varName {

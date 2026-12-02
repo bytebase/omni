@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"maps"
 	"strings"
 
 	nodes "github.com/bytebase/omni/tidb/ast"
@@ -18,13 +19,17 @@ const maxParseSessionValue = 4096
 // user variable set to one of these, or their CONCAT; any other value leaves
 // the mode as it was.
 type parseSession struct {
-	sqlMode string
-	vars    map[string]string // user variables holding an sql_mode
+	sqlMode, globalSQLMode string            // "" is the server's default
+	vars                   map[string]string // user variables holding an sql_mode
 }
 
 // NewParseSession returns a parser session in the default sql_mode.
 func NewParseSession() mysqlparser.Session {
-	return &parseSession{vars: map[string]string{}}
+	return &parseSession{}
+}
+
+func (s *parseSession) clone() *parseSession {
+	return &parseSession{sqlMode: s.sqlMode, globalSQLMode: s.globalSQLMode, vars: maps.Clone(s.vars)}
 }
 
 func (s *parseSession) ANSIQuotes() bool {
@@ -52,6 +57,9 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 		name := strings.ToLower(a.Column.Column)
 		if v, ok := strings.CutPrefix(name, "@"); ok && !strings.HasPrefix(v, "@") {
 			if mode, ok := s.value(a.Value); ok {
+				if s.vars == nil {
+					s.vars = map[string]string{}
+				}
 				s.vars[v] = mode
 			} else {
 				delete(s.vars, v)
@@ -67,11 +75,24 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 				}
 			}
 		}
-		if name != "sql_mode" || !session {
+		if name != "sql_mode" {
 			continue
 		}
-		if mode, ok := s.value(a.Value); ok {
+		mode, ok := s.value(a.Value)
+		if d, isDefault := a.Value.(*nodes.DefaultExpr); isDefault && d.Column == "" {
+			// A session's DEFAULT is the global mode, and the global one's the server's.
+			mode, ok = "", true
+			if session {
+				mode = s.globalSQLMode
+			}
+		}
+		if !ok {
+			continue
+		}
+		if session {
 			s.sqlMode = mode
+		} else {
+			s.globalSQLMode = mode
 		}
 	}
 }
@@ -85,15 +106,18 @@ func (s *parseSession) value(expr nodes.ExprNode) (string, bool) {
 		return e.Value, len(e.Value) <= maxParseSessionValue
 	case *nodes.ColumnRef:
 		return e.Column, e.Table == ""
-	case *nodes.DefaultExpr:
-		// The server's default sql_mode, which holds no ANSI_QUOTES.
-		return "", e.Column == ""
 	case *nodes.VariableRef:
 		if !e.System {
 			mode, ok := s.vars[strings.ToLower(e.Name)]
 			return mode, ok
 		}
-		return s.sqlMode, strings.EqualFold(e.Name, "sql_mode") && !strings.EqualFold(e.Scope, "GLOBAL")
+		if !strings.EqualFold(e.Name, "sql_mode") {
+			return "", false
+		}
+		if strings.EqualFold(e.Scope, "GLOBAL") {
+			return s.globalSQLMode, true
+		}
+		return s.sqlMode, true
 	case *nodes.FuncCallExpr:
 		if !strings.EqualFold(e.Name, "CONCAT") || e.Schema != "" {
 			return "", false

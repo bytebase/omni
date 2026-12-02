@@ -8,13 +8,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -29,13 +29,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI'
@@ -50,13 +50,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET @@session.sql_mode = 'ansi_quotes'
@@ -71,13 +71,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET LOCAL sql_mode = 'ANSI_QUOTES'
@@ -92,13 +92,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = CONCAT(@@sql_mode, ',ANSI_QUOTES')
@@ -113,13 +113,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 4
@@ -136,13 +136,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 262144
@@ -159,13 +159,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 8
@@ -182,13 +182,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET NAMES utf8mb4, sql_mode = 'ANSI_QUOTES'
@@ -203,13 +203,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | /*!50003 SET sql_mode = 'ANSI_QUOTES' */
@@ -224,13 +224,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = "ANSI_QUOTES"
@@ -245,13 +245,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET @saved = @@sql_mode
@@ -276,13 +276,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET @saved = @@sql_mode
@@ -306,13 +306,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET @m = 'ANSI_QUOTES'
@@ -330,13 +330,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET @m = 'ANSI_QUOTES', sql_mode = @m
@@ -351,13 +351,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -379,13 +379,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -404,13 +404,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -428,13 +428,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -453,13 +453,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET GLOBAL sql_mode = 'ANSI_QUOTES'
@@ -475,13 +475,64 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+|  SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+|  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS parse_session_oracle
+< ok 0 0
+> exec
+| CREATE DATABASE parse_session_oracle
+< ok 0 0
+> exec
+| USE parse_session_oracle
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+|  SET @g = @@global.sql_mode
+< ok 0 0
+> exec
+|  SET sql_mode = @g
+< ok 0 0
+> exec
+|  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS parse_session_oracle
+< ok 0 0
+> exec
+| CREATE DATABASE parse_session_oracle
+< ok 0 0
+> exec
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET @@global.sql_mode = 'ANSI_QUOTES'
@@ -497,13 +548,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET GLOBAL max_connections = DEFAULT, sql_mode = 'ANSI_QUOTES'
@@ -518,13 +569,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -540,13 +591,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -562,13 +613,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -583,13 +634,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -605,13 +656,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -627,13 +678,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -649,13 +700,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | CREATE TABLE t (a INT) ROW_FORMAT = `DYNAMIC`
@@ -668,13 +719,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET GLOBAL foreign_key_checks = 1, sql_mode = 'ANSI_QUOTES'
@@ -689,13 +740,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -719,13 +770,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ANSI_QUOTES'
@@ -741,13 +792,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | CREATE TABLE t (a INT)
@@ -765,13 +816,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'ORACLE'
@@ -786,13 +837,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'DB2'
@@ -807,13 +858,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'MSSQL'
@@ -828,13 +879,13 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'MAXDB'
@@ -849,17 +900,23 @@
 | SET sql_mode = DEFAULT
 < ok 0 0
 > exec
-| DROP DATABASE test
+| DROP DATABASE IF EXISTS parse_session_oracle
 < ok 0 0
 > exec
-| CREATE DATABASE test
+| CREATE DATABASE parse_session_oracle
 < ok 0 0
 > exec
-| USE test
+| USE parse_session_oracle
 < ok 0 0
 > exec
 | SET sql_mode = 'POSTGRESQL'
 < ok 0 0
 > exec
 |  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
 < ok 0 0
