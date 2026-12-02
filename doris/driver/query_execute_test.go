@@ -11,6 +11,7 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"github.com/bytebase/omni/doris/internal/testcontainer"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -174,5 +175,61 @@ func TestQueryExecuteAndStats(t *testing.T) {
 	truncRes, err := sess.Query(ctx, "SELECT id, repeat('x', 80) FROM items ORDER BY id;\nSELECT 7;", driver.QueryOptions{MaxResultBytes: 200})
 	if err != nil || len(truncRes) != 2 || !truncRes[0].Truncated || truncRes[1].Rows[0][0].Int64 != 7 {
 		t.Fatalf("truncRes = %+v, %v", truncRes, err)
+	}
+}
+
+func TestQueryKeepsBackslashEscapes(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t, "omni_qe_escapes")
+	execCorpus(t, d.db, "CREATE TABLE people (id INT, ssn VARCHAR(16)) DUPLICATE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES (\"replication_num\" = \"1\");\n\nINSERT INTO people VALUES (1, '123-45-6789');")
+
+	var globalMode string
+	if err := d.db.QueryRowContext(ctx, "SELECT @@GLOBAL.sql_mode").Scan(&globalMode); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.db.ExecContext(ctx, "SET GLOBAL sql_mode = 'NO_BACKSLASH_ESCAPES,PIPES_AS_CONCAT'"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := d.db.ExecContext(context.Background(), "SET GLOBAL sql_mode = '"+globalMode+"'"); err != nil {
+			t.Errorf("restore the global sql_mode: %v", err)
+		}
+	})
+	// A connection opened after the SET GLOBAL takes the new mode.
+	db := testcontainer.OpenWith(t, testcontainer.Options{Database: "omni_qe_escapes"})
+	t.Cleanup(func() { _ = db.Close() })
+	sess, err := (&Driver{db: db, databaseName: "omni_qe_escapes"}).Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+
+	sessionMode := func() string {
+		t.Helper()
+		res, err := sess.Query(ctx, "SELECT @@sql_mode;", driver.QueryOptions{})
+		if err != nil || len(res) != 1 || res[0].Err != nil {
+			t.Fatalf("sql_mode = %+v, %v", res, err)
+		}
+		return res[0].Rows[0][0].String
+	}
+	if got := sessionMode(); got != "PIPES_AS_CONCAT" {
+		t.Fatalf("session sql_mode = %q, want the global mode without NO_BACKSLASH_ESCAPES", got)
+	}
+	// With the backslash an escape, the whole select list up to the comment is one
+	// string, as the query span reads it, and ssn is not returned.
+	res, err := sess.Query(ctx, "SELECT 'x\\', ssn, ' -- '\n AS y FROM people;", driver.QueryOptions{})
+	if err != nil || len(res) != 1 || res[0].Err != nil {
+		t.Fatalf("escaped query = %+v, %v", res, err)
+	}
+	if len(res[0].Columns) != 1 || res[0].Rows[0][0].String != "x', ssn, " {
+		t.Fatalf("escaped query returned %+v %+v, want the one string column", res[0].Columns, res[0].Rows)
+	}
+
+	res, err = sess.Query(ctx, "SET sql_mode = 'NO_BACKSLASH_ESCAPES,ONLY_FULL_GROUP_BY';\nSELECT 1;", driver.QueryOptions{})
+	if err != nil || len(res) != 1 || !errors.Is(res[0].Err, errNoBackslashEscapes) {
+		t.Fatalf("SET NO_BACKSLASH_ESCAPES = %+v, %v; want its error and the script stopped", res, err)
+	}
+	if got := sessionMode(); got != "ONLY_FULL_GROUP_BY" {
+		t.Fatalf("session sql_mode after SET = %q, want it without NO_BACKSLASH_ESCAPES", got)
 	}
 }

@@ -3,6 +3,8 @@ package driver
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -34,7 +36,8 @@ func splitCommands(script string) []driver.Command {
 }
 
 // Session opens one server connection held until Close so session variables
-// and temporary tables persist across Query calls.
+// and temporary tables persist across Query calls. The session starts with
+// NO_BACKSLASH_ESCAPES off even when the server's default sql_mode has it.
 func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 	conn, err := d.db.Conn(ctx)
 	if err != nil {
@@ -45,7 +48,12 @@ func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 		_ = conn.Close()
 		return nil, err
 	}
-	return &session{driver: d, conn: conn, connID: connID}, nil
+	s := &session{driver: d, conn: conn, connID: connID}
+	if _, err := s.keepBackslashEscapes(ctx); err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	return s, nil
 }
 
 type session struct {
@@ -56,6 +64,29 @@ type session struct {
 
 func (s *session) Close() error {
 	return s.conn.Close()
+}
+
+var errNoBackslashEscapes = errors.New("a query session cannot set NO_BACKSLASH_ESCAPES, because its statements are split and analyzed with a backslash as an escape; the mode was turned off again")
+
+// keepBackslashEscapes turns NO_BACKSLASH_ESCAPES off in the session's sql_mode
+// and reports whether it was on. Doris reads a backslash in a string as an
+// escape only without that mode, and every statement is split, rewritten and
+// analyzed that way. Under it, text the analysis reads as part of a string can
+// be a column the server returns.
+func (s *session) keepBackslashEscapes(ctx context.Context) (bool, error) {
+	var mode string
+	if err := s.conn.QueryRowContext(ctx, "SELECT @@SESSION.sql_mode").Scan(&mode); err != nil {
+		return false, err
+	}
+	modes := strings.Split(mode, ",")
+	kept := slices.DeleteFunc(slices.Clone(modes), func(m string) bool {
+		return strings.EqualFold(strings.TrimSpace(m), "NO_BACKSLASH_ESCAPES")
+	})
+	if len(kept) == len(modes) {
+		return false, nil
+	}
+	_, err := s.conn.ExecContext(ctx, "SET SESSION sql_mode = '"+strings.Join(kept, ",")+"'")
+	return true, err
 }
 
 // Query runs each non-empty statement of script in order on the session's
@@ -74,6 +105,9 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	type preparedStatement struct {
 		text        string
 		returnsData bool
+		// read is a statement omni parsed as one that returns rows, which
+		// leaves the session's sql_mode as it was.
+		read bool
 	}
 	prepared := make([]preparedStatement, 0, len(commands))
 	for _, cmd := range commands {
@@ -89,18 +123,25 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		}
 
 		_, returnsData, err := analysis.ValidateQuery(statement)
+		read := err == nil && returnsData
 		if err != nil {
 			// A statement omni cannot parse runs as a query, as Bytebase runs
 			// it, and the server's answer decides.
 			returnsData = true
 		}
-		prepared = append(prepared, preparedStatement{text: statement, returnsData: returnsData})
+		prepared = append(prepared, preparedStatement{text: statement, returnsData: returnsData, read: read})
 	}
 
 	var results []*driver.Result
 	for _, stmt := range prepared {
 		startTime := time.Now()
 		res, err := s.runStatement(ctx, stmt.text, stmt.returnsData, opts.MaxResultBytes)
+		if err == nil && !stmt.read {
+			var turnedOff bool
+			if turnedOff, err = s.keepBackslashEscapes(ctx); err == nil && turnedOff {
+				err = errNoBackslashEscapes
+			}
+		}
 		stop := false
 		if err != nil {
 			s.driver.killQueryOnCancel(err, s.connID)

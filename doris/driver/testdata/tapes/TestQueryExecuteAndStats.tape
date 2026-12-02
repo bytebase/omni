@@ -37,6 +37,13 @@
 < error
 | 1105 HY000 errCode = 2, detailMessage = Table [missing_items] does not exist in database [omni_qe_test].
 > query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "TEXT"
+< row
+: bytes
+| ONLY_FULL_GROUP_BY
+> query
 | SELECT COUNT(*) FROM items;
 < result
 < column "COUNT(*)" "BIGINT"
@@ -52,9 +59,9 @@
 | 		NULL AS nul;
 < result
 < column "i" "TINYINT"
-< column "f" "DECIMAL"
+< column "f" "DECIMAL" precision 2 scale 1
 < column "s" "CHAR"
-< column "dt" "DATETIME"
+< column "dt" "DATETIME" precision 6 scale 6
 < column "empty_s" "CHAR"
 < column "nul" "CHAR"
 < row
@@ -197,6 +204,13 @@
 > exec
 | UPDATE items SET note = 'x' WHERE id = 1;
 < ok 1 0
+> query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "TEXT"
+< row
+: bytes
+| ONLY_FULL_GROUP_BY
 > query
 | SELECT 1;
 < result
