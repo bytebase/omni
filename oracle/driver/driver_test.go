@@ -468,10 +468,11 @@ func TestWithoutSQLPlusCommands(t *testing.T) {
 	}{
 		{script: "SELECT 1 FROM DUAL", want: "SELECT 1 FROM DUAL"},
 		{script: "", want: ""},
-		{script: "SET DEFINE OFF\nSELECT 1 AS A FROM DUAL", want: "               SELECT 1 AS A FROM DUAL"},
-		{script: "SET DEFINE OFF\r\nSELECT 1 FROM DUAL;", want: "                SELECT 1 FROM DUAL;"},
-		{script: "SET DEFINE OFF\n\n\nSELECT 1 FROM DUAL;", want: "                 SELECT 1 FROM DUAL;"},
-		{script: "SELECT 1 FROM DUAL;\nPROMPT done\nSELECT 2 FROM DUAL;", want: "SELECT 1 FROM DUAL;             SELECT 2 FROM DUAL;"},
+		{script: "SET DEFINE OFF\nSELECT 1 AS A FROM DUAL", want: "              \nSELECT 1 AS A FROM DUAL"},
+		{script: "SET DEFINE OFF\r\nSELECT 1 FROM DUAL;", want: "              \r\nSELECT 1 FROM DUAL;"},
+		{script: "SET DEFINE OFF\n\n\nSELECT 1 FROM DUAL;", want: "              \n\n\nSELECT 1 FROM DUAL;"},
+		{script: "SELECT 1 FROM DUAL;\nPROMPT done\nSELECT 2 FROM DUAL;", want: "SELECT 1 FROM DUAL;\n           \nSELECT 2 FROM DUAL;"},
+		{script: "BEGIN NULL; END;\n/\nPROMPT done\nSELECT 1 FROM DUAL;", want: "BEGIN NULL; END;\n/\n           \nSELECT 1 FROM DUAL;"},
 		{script: "SET DEFINE OFF", want: "              "},
 	} {
 		got := withoutSQLPlusCommands(tc.script)

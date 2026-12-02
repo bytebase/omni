@@ -72,9 +72,12 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	results := make([]*driver.Result, 0, len(commands))
 	for _, command := range commands {
 		statement := hiveanalysis.TrimStatement(command.Text)
-		limit := opts.Limit
 		if opts.Explain {
 			statement = hiveanalysis.ExplainStatement(statement, opts.ExplainFormat)
+		}
+		planFormat, isPlan := hiveanalysis.PlanFormat(statement)
+		limit := opts.Limit
+		if isPlan {
 			limit = 0
 		}
 		start := time.Now()
@@ -84,8 +87,8 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 			results = append(results, &driver.Result{Statement: statement, Err: err, Latency: time.Since(start)})
 			break
 		}
-		if format, ok := hiveanalysis.PlanFormat(statement); ok {
-			result.Plan = &driver.Plan{Format: format}
+		if isPlan {
+			result.Plan = &driver.Plan{Format: planFormat}
 		}
 		results = append(results, result)
 	}

@@ -99,3 +99,57 @@
 < row
 : string
 |
+> query ^
+< result
+< column "Explain" "STRING"
+< row
+: string
+| STAGE DEPENDENCIES:
+< row
+: string
+|   Stage-0 is a root stage
+< row
+: string
+|
+< row
+: string
+| STAGE PLANS:
+< row
+: string
+|   Stage: Stage-0
+< row
+: string
+|     Fetch Operator
+< row
+: string
+|       limit: -1
+< row
+: string
+|       Processor Tree:
+< row
+: string
+|         TableScan
+< row
+: string
+|           alias: events
+< row
+: string
+|           Statistics: Num rows: 2 Data size: 178 Basic stats: COMPLETE Column stats: COMPLETE
+< row
+: string
+|           Select Operator
+< row
+: string
+|             expressions: id (type: int), body (type: string)
+< row
+: string
+|             outputColumnNames: _col0, _col1
+< row
+: string
+|             Statistics: Num rows: 2 Data size: 178 Basic stats: COMPLETE Column stats: COMPLETE
+< row
+: string
+|             ListSink
+< row
+: string
+|

@@ -25,8 +25,8 @@ func (d *Driver) Execute(ctx context.Context, script string, opts omnidriver.Exe
 	// Splitting alone is enough: a statement the parser does not know still runs,
 	// as it does in SQL*Plus.
 	var commands []omnidriver.Command
-	for _, statement := range oracleparser.Split(withoutSQLPlusCommands(script)) {
-		if statement.Empty() {
+	for _, statement := range oracleparser.Split(script) {
+		if statement.Empty() || statement.Kind == oracleparser.SegmentSQLPlusCommand {
 			continue
 		}
 		commands = append(commands, omnidriver.Command{
@@ -156,29 +156,19 @@ func logTransactionControl(log omnidriver.ExecuteLogger, op omnidriver.Transacti
 }
 
 // withoutSQLPlusCommands blanks the SQL*Plus commands of a script, which
-// Oracle does not execute over a session. They are blanked rather than
-// removed, so every other statement keeps its byte offsets and a logged range
-// still names the script's own text.
+// Oracle does not execute over a session. They are blanked rather than removed,
+// so every other statement keeps its byte offsets, and their line breaks stay,
+// so a / before one is still alone on its line.
 func withoutSQLPlusCommands(script string) string {
-	var commands []oracleparser.Segment
-	for _, segment := range oracleparser.Split(script) {
-		if segment.Kind == oracleparser.SegmentSQLPlusCommand {
-			commands = append(commands, segment)
-		}
-	}
-	if len(commands) == 0 {
-		return script
-	}
 	blanked := []byte(script)
-	for _, command := range commands {
-		end := command.ByteEnd
-		// The command's line break goes with it, so the next statement starts
-		// at its own first character.
-		for end < len(blanked) && (blanked[end] == '\r' || blanked[end] == '\n') {
-			end++
+	for _, segment := range oracleparser.Split(script) {
+		if segment.Kind != oracleparser.SegmentSQLPlusCommand {
+			continue
 		}
-		for i := command.ByteStart; i < end; i++ {
-			blanked[i] = ' '
+		for i := segment.ByteStart; i < segment.ByteEnd; i++ {
+			if blanked[i] != '\r' && blanked[i] != '\n' {
+				blanked[i] = ' '
+			}
 		}
 	}
 	return string(blanked)

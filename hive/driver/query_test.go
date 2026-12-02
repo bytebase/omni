@@ -144,6 +144,11 @@ func TestQueryLimit(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	require.Greater(t, len(results[0].Rows), 1)
+
+	results, err = sess.Query(context.Background(), "EXPLAIN SELECT id, body FROM events", driver.QueryOptions{Limit: 1})
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.Greater(t, len(results[0].Rows), 1)
 }
 
 // TestQueryError reports Hive's answer to a statement that failed on the
