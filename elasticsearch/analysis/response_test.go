@@ -129,6 +129,13 @@ func TestMaskResponse(t *testing.T) {
 			want:    []string{`{"hits":[{"_index":"users","fields":{"contact":[{"city":["c"],"phone":["******"]}],"posts":[{"votes":[{"voter":["******"]}]}]}}]}`},
 		},
 		{
+			name:    "an object value of a masked field",
+			api:     analysis.APIMaskSearch,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"users","fields":{"contact.phone":[{"type":"Point","coordinates":[1,2]}]}}]}`},
+			want:    []string{`{"hits":[{"_index":"users","fields":{"contact.phone":["******"]}}]}`},
+		},
+		{
 			name:    "inner hits, nested, by the parent's index",
 			api:     analysis.APIMaskSearch,
 			columns: []string{"hits"},

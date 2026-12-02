@@ -223,8 +223,8 @@ func maskDocument(doc map[string]any, masker DocumentMasker) error {
 // maskFields masks a section of a hit or document that maps a dotted path to
 // a list of values: fields, or highlight, whose values are fragments of the
 // field's text. The fields API returns a nested field's values as objects
-// grouped under its path, so an object value is masked by the paths of its
-// members.
+// grouped under its path, so an object value the field leaves as it is is
+// masked by the paths of its members.
 func maskFields(doc map[string]any, section string, masker DocumentMasker) error {
 	paths, ok := doc[section].(map[string]any)
 	if !ok {
@@ -252,14 +252,24 @@ func maskFieldValue(path string, value any, masker DocumentMasker) (any, error) 
 		}
 		return value, nil
 	case map[string]any:
-		for key, child := range value {
+		// An object is one value of the field, such as a geo_point's GeoJSON,
+		// unless the field leaves it as it is.
+		masked, err := masker.Field(path, value)
+		if err != nil {
+			return nil, err
+		}
+		object, ok := masked.(map[string]any)
+		if !ok {
+			return masked, nil
+		}
+		for key, child := range object {
 			masked, err := maskFieldValue(path+"."+key, child, masker)
 			if err != nil {
 				return nil, err
 			}
-			value[key] = masked
+			object[key] = masked
 		}
-		return value, nil
+		return object, nil
 	default:
 		return masker.Field(path, value)
 	}
