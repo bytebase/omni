@@ -187,6 +187,19 @@ func resolveCommentNormKey(c *Catalog, ck commentKey) (commentNormKey, bool) {
 		base.Description = fmt.Sprintf("%s.%s", ns.Name, bt.TypeName)
 		return base, true
 
+	case 'L': // collation
+		for _, s := range c.schemas {
+			for name, uc := range s.Collations {
+				if uc != nil && uc.OID == ck.ObjOID {
+					base.SchemaName = s.Name
+					base.ObjectName = name
+					base.Description = fmt.Sprintf("%s.%s", s.Name, name)
+					return base, true
+				}
+			}
+		}
+		return commentNormKey{}, false
+
 	case 's': // sequence
 		seq := c.sequenceByOID[ck.ObjOID]
 		if seq == nil {

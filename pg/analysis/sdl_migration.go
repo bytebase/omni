@@ -34,7 +34,14 @@ func (engine) SDLChanges(_ context.Context, request analysis.SDLMigrationRequest
 		case catalog.OpDropSchema:
 			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping schema '%s' will result in data loss.", op.ObjectName)))
 		case catalog.OpDropTable:
-			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping table '%s.%s' will result in data loss.", op.SchemaName, op.ObjectName)))
+			switch {
+			case strings.HasPrefix(op.SQL, "DROP SERVER "):
+				findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping server '%s' will drop the foreign tables and user mappings that use it.", op.ObjectName)))
+			case strings.HasPrefix(op.SQL, "DROP FOREIGN DATA WRAPPER "):
+				findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping foreign data wrapper '%s' will drop the servers that use it.", op.ObjectName)))
+			default:
+				findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping table '%s.%s' will result in data loss.", op.SchemaName, op.ObjectName)))
+			}
 		case catalog.OpDropColumn:
 			findings = append(findings, analysis.SDLDropFinding(fmt.Sprintf("Dropping column from table '%s.%s' will result in data loss.", op.SchemaName, opTable(op))))
 		case catalog.OpDropView:

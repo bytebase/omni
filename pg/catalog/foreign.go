@@ -470,7 +470,7 @@ func (c *Catalog) CreateForeignServerStmt(stmt *nodes.CreateForeignServerStmt) e
 		}
 		return errDuplicateObject("server", stmt.Servername)
 	}
-	if stmt.Fdwname == "" || c.fdws[stmt.Fdwname] == nil {
+	if stmt.Fdwname == "" || c.fdws[stmt.Fdwname] == nil && !c.allowImplicitForeignServer {
 		return errUndefinedObject("foreign-data wrapper", stmt.Fdwname)
 	}
 	var opts []string

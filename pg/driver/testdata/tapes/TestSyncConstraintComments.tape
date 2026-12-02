@@ -10,10 +10,13 @@
 | CREATE TABLE child (
 |     id integer CONSTRAINT child_id_check CHECK (id > 0),
 |     parent_id integer,
+|     during tsrange,
 |     CONSTRAINT child_uncommented CHECK (id <> 42),
-|     CONSTRAINT child_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id)
+|     CONSTRAINT child_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id),
+|     CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&)
 | );
 | COMMENT ON CONSTRAINT child_id_check ON child IS 'a child has a positive id';
+| COMMENT ON CONSTRAINT child_no_overlap ON child IS 'children do not overlap';
 | COMMENT ON CONSTRAINT child_parent_fk ON child IS 'the parent of a child';
 | COMMENT ON CONSTRAINT parent_id_check ON parent IS 'a parent''s id is positive
 | and the note keeps its line break';
@@ -261,6 +264,37 @@
 : string
 | public
 : string
+| child
+: string
+| during
+: string
+| tsrange
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| tsrange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | parent
 : string
 | id
@@ -383,6 +417,31 @@
 : string
 | public
 : string
+| child
+: string
+| child_no_overlap
+: string
+| gist
+: bool false
+: bool false
+: string
+| CREATE INDEX child_no_overlap ON public.child USING gist (during)
+: string
+| {during}
+: string
+| {range_ops}
+: string
+| {t}
+: bool true
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| public
+: string
 | parent
 : string
 | parent_pkey
@@ -482,7 +541,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -495,6 +555,18 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
+< row
+: string
+| public
+: string
+| child
+: string
+| child_no_overlap
+: string
+| EXCLUDE USING gist (during WITH &&)
+: string
+| children do not overlap
 > query
 |
 | SELECT
@@ -587,7 +659,8 @@
 < column "foreign_server_name" "NAME"
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -598,6 +671,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -683,8 +757,8 @@
 | public
 : string
 | child
-: int64 0
-: int64 0
+: int64 8192
+: int64 8192
 : int64 0
 : null
 : string

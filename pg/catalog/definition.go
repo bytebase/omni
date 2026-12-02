@@ -406,6 +406,9 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			if err := writeForeignTable(&buf, getSchemaNameFromID(objectID), externalTable, externalTable.CheckConstraints); err != nil {
 				return "", err
 			}
+			if err := writeForeignTableComment(&buf, getSchemaNameFromID(objectID), externalTable); err != nil {
+				return "", err
+			}
 			for _, sequence := range sequenceOwnershipMap[objectID] {
 				if err := writeAlterSequenceOwnedBy(&buf, getSchemaNameFromID(objectID), sequence); err != nil {
 					return "", err
@@ -1413,7 +1416,7 @@ func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer,
 				return err
 			}
 		default:
-			if err := writeRangeType(out, t.Schema, t.RangeType); err != nil {
+			if err := writeRangeType(out, t.Schema, t.RangeType, false); err != nil {
 				return err
 			}
 		}
@@ -1920,9 +1923,6 @@ func signatureTypesOnly(signature string) string {
 	return funcName + "(" + strings.Join(typesOnly, ", ") + ")"
 }
 
-// writeCollation writes a user-defined collation and its comment. The provider
-// decides which locale fields PostgreSQL takes: ICU and builtin take a locale,
-// libc takes the pair it sorts and classifies with.
 // writeForeignDataWrapper writes CREATE FOREIGN DATA WRAPPER and the handler,
 // validator and options it states. It is written before the servers that use it.
 func writeForeignDataWrapper(out io.Writer, wrapper *metadatapb.ForeignDataWrapperMetadata) error {
@@ -1946,8 +1946,8 @@ func writeForeignDataWrapper(out io.Writer, wrapper *metadatapb.ForeignDataWrapp
 	return err
 }
 
-// It is written after extensions, which provide the wrapper, and before every
-// foreign table that names it.
+// writeForeignServer writes CREATE SERVER. It is written after extensions,
+// which provide the wrapper, and before every foreign table that names it.
 func writeForeignServer(out io.Writer, server *metadatapb.ForeignServerMetadata) error {
 	if _, err := fmt.Fprintf(out, "CREATE SERVER \"%s\"", escapeIdentifier(server.Name)); err != nil {
 		return err
@@ -2071,6 +2071,9 @@ func writeForeignOptionName(out io.Writer, name string) error {
 	return err
 }
 
+// writeCollation writes a user-defined collation and its comment. The provider
+// decides which locale fields PostgreSQL takes: ICU and builtin take a locale,
+// libc takes the pair it sorts and classifies with.
 func writeCollation(out io.Writer, schema string, collation *metadatapb.CollationMetadata) error {
 	var provider, locale string
 	switch collation.Provider {
@@ -2120,14 +2123,20 @@ func writeCollation(out io.Writer, schema string, collation *metadatapb.Collatio
 // full type, and that function's definition is a C symbol in a LANGUAGE
 // internal function, which a dump cannot write. The metadata carries both, so a
 // range that declares one shows the loss in the restored snapshot rather than
-// restoring a type that compares differently.
-func writeRangeType(out io.Writer, schema string, rangeType *metadatapb.RangeTypeMetadata) error {
+// restoring a type that compares differently. SDL states subtype_diff, which
+// needs no shell type, because its loader creates the function first.
+func writeRangeType(out io.Writer, schema string, rangeType *metadatapb.RangeTypeMetadata, withSubtypeDiff bool) error {
+	subtypeDiff := ""
+	if withSubtypeDiff {
+		subtypeDiff = rangeType.SubtypeDiff
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "CREATE TYPE \"%s\".\"%s\" AS RANGE (\n    subtype = %s",
 		escapeIdentifier(schema), escapeIdentifier(rangeType.Name), rangeType.Subtype)
 	for _, clause := range []struct{ key, value string }{
 		{"subtype_opclass", rangeType.SubtypeOpclass},
 		{"collation", rangeType.Collation},
+		{"subtype_diff", subtypeDiff},
 		{"multirange_type_name", rangeType.MultirangeName},
 	} {
 		if clause.value == "" {
@@ -4013,6 +4022,9 @@ func writeTable(out io.Writer, schema string, table *metadatapb.TableMetadata, s
 			}
 		}
 	}
+	if err := writeExcludeConstraintComments(out, schema, table.Name, table.ExcludeConstraints); err != nil {
+		return err
+	}
 
 	for i, sequence := range identitySequences {
 		if err := writeColumnIdentityGeneration(out, schema, generationTypes[i], sequence); err != nil {
@@ -4600,6 +4612,25 @@ func writePrimaryKey(out io.Writer, schema string, table string, index *metadata
 	return nil
 }
 
+func writeExcludeConstraintComments(out io.Writer, schema, table string, excludes []*metadatapb.ExcludeConstraintMetadata) error {
+	for _, exclude := range excludes {
+		if exclude.Comment != "" {
+			if err := writeConstraintComment(out, schema, table, exclude.Name, exclude.Comment); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func writeForeignTableComment(out io.Writer, schema string, table *metadatapb.ExternalTableMetadata) error {
+	if table.Comment == "" {
+		return nil
+	}
+	_, err := fmt.Fprintf(out, "COMMENT ON FOREIGN TABLE \"%s\".\"%s\" IS '%s';\n\n", escapeIdentifier(schema), escapeIdentifier(table.Name), escapeSingleQuote(table.Comment))
+	return err
+}
+
 // writeConstraintComment writes COMMENT ON CONSTRAINT for a constraint the
 // engine states a comment beside: a key constraint (carried as an index), a
 // check constraint or a foreign key.
@@ -4839,6 +4870,9 @@ func writePartitionTable(out io.Writer, parentSchema string, columns []*metadata
 				return err
 			}
 		}
+	}
+	if err := writeExcludeConstraintComments(out, schema, partition.Name, partition.ExcludeConstraints); err != nil {
+		return err
 	}
 
 	if len(partition.Comment) > 0 {

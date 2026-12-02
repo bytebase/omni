@@ -1876,12 +1876,18 @@ func (c *Catalog) installMetadataComments(meta *metadata.DatabaseSchemaMetadata)
 			for _, chk := range t.GetCheckConstraints() {
 				comment("CONSTRAINT "+quoteIdent(chk.GetName())+" ON "+qualified(t.GetName()), chk.GetComment())
 			}
+			for _, ex := range t.GetExcludeConstraints() {
+				comment("CONSTRAINT "+quoteIdent(ex.GetName())+" ON "+qualified(t.GetName()), ex.GetComment())
+			}
 			forEachPartition(s.GetName(), t, func(partitionSchema string, p *metadata.TablePartitionMetadata) {
 				partQualified := quoteIdent(partitionSchema) + "." + quoteIdent(p.GetName())
 				comment("TABLE "+partQualified, p.GetComment())
 				indexes(partitionSchema, p.GetName(), p.GetIndexes())
 				for _, chk := range p.GetCheckConstraints() {
 					comment("CONSTRAINT "+quoteIdent(chk.GetName())+" ON "+partQualified, chk.GetComment())
+				}
+				for _, ex := range p.GetExcludeConstraints() {
+					comment("CONSTRAINT "+quoteIdent(ex.GetName())+" ON "+partQualified, ex.GetComment())
 				}
 			})
 		}
@@ -1891,9 +1897,11 @@ func (c *Catalog) installMetadataComments(meta *metadata.DatabaseSchemaMetadata)
 		}
 		for _, mv := range s.GetMaterializedViews() {
 			comment("MATERIALIZED VIEW "+qualified(mv.GetName()), mv.GetComment())
+			columns(mv.GetName(), mv.GetColumns())
 			indexes(s.GetName(), mv.GetName(), mv.GetIndexes())
 		}
 		for _, et := range s.GetExternalTables() {
+			comment("FOREIGN TABLE "+qualified(et.GetName()), et.GetComment())
 			columns(et.GetName(), et.GetColumns())
 			for _, chk := range et.GetCheckConstraints() {
 				comment("CONSTRAINT "+quoteIdent(chk.GetName())+" ON "+qualified(et.GetName()), chk.GetComment())

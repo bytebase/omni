@@ -330,3 +330,63 @@ CREATE POLICY p ON public.t TO app_reader, "Mixed ""Role""" USING (id > 0);`)
 		t.Fatalf("policies = %+v", got)
 	}
 }
+
+// TestLoadSDLSchemaObjects loads collations, range types, foreign data
+// wrappers, servers and foreign tables written in an order that names each
+// before it is declared, with a server on a wrapper an extension the catalog
+// does not bundle provides. A comment on a collation or a foreign key must
+// load and be planned like any other.
+func TestLoadSDLSchemaObjects(t *testing.T) {
+	sdl := `
+COMMENT ON CONSTRAINT c_t ON app.c IS 'to t';
+COMMENT ON COLLATION app.ci IS 'case-insensitive';
+CREATE TABLE app.c (tid int CONSTRAINT c_t REFERENCES app.t, during app.timerange);
+CREATE FOREIGN TABLE app.ft (id int, name text COLLATE app.ci) SERVER remote OPTIONS (table_name 't');
+CREATE SERVER remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost');
+CREATE SERVER local FOREIGN DATA WRAPPER plain;
+CREATE FOREIGN DATA WRAPPER plain OPTIONS (debug 'true');
+CREATE TYPE app.timerange AS RANGE (subtype = time, subtype_diff = app.time_diff);
+CREATE TYPE app.textrange AS RANGE (subtype = text, collation = app.c);
+CREATE TABLE app.t (id int PRIMARY KEY, n text COLLATE app.ci);
+CREATE FUNCTION app.time_diff(x time, y time) RETURNS float8 LANGUAGE sql STRICT IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))';
+CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+CREATE COLLATION app.c (provider = libc, locale = 'C');
+CREATE EXTENSION postgres_fdw;
+CREATE SCHEMA app;
+`
+	plan, err := BuildSDLMigrationPlan(sdl, sdl, SDLMigrationOptions{})
+	if err != nil || plan != nil {
+		t.Fatalf("an SDL against itself: plan %v, err %v", plan, err)
+	}
+	plan, err = BuildSDLMigrationPlan("", sdl, SDLMigrationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`CREATE COLLATION "app"."ci"`,
+		`COMMENT ON COLLATION "app"."ci" IS 'case-insensitive'`,
+		`CREATE FOREIGN DATA WRAPPER plain`,
+		`CREATE SERVER remote FOREIGN DATA WRAPPER postgres_fdw`,
+		`SUBTYPE_DIFF = app.time_diff`,
+		`COMMENT ON CONSTRAINT "c_t" ON "app"."c" IS 'to t'`,
+	} {
+		if !strings.Contains(plan.SQL(), want) {
+			t.Errorf("the plan from nothing lacks %q:\n%s", want, plan.SQL())
+		}
+	}
+	plan, err = BuildSDLMigrationPlan(sdl, "", SDLMigrationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(plan.SQL(), "COMMENT ON") {
+		t.Errorf("the plan to nothing comments on dropped objects:\n%s", plan.SQL())
+	}
+	changed := strings.Replace(sdl, "'case-insensitive'", "'ci'", 1)
+	plan, err = BuildSDLMigrationPlan(sdl, changed, SDLMigrationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan == nil || strings.TrimSpace(plan.SQL()) != `COMMENT ON COLLATION "app"."ci" IS 'ci'` {
+		t.Errorf("a changed collation comment plans %v", plan)
+	}
+}

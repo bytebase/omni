@@ -62,9 +62,9 @@ func LoadSDL(sql string) (*Catalog, error) {
 		}
 	}
 
-	// Execute in topologically sorted order. SDL declares schema objects only and
-	// does not declare external FDW/server objects, so permit foreign tables to
-	// reference servers managed outside the SDL snapshot during load.
+	// Execute in topologically sorted order. An extension the catalog does not
+	// bundle provides wrappers it cannot see, and an SDL may leave out the
+	// servers its foreign tables use, so permit references to either.
 	c.allowImplicitForeignServer = true
 	defer func() { c.allowImplicitForeignServer = false }()
 	// Roles are cluster objects SDL cannot declare, so a policy's roles are taken as given.
@@ -77,11 +77,17 @@ func LoadSDL(sql string) (*Catalog, error) {
 			}
 		}
 	}
+	// A constraint comment waits for the foreign keys deferred below.
+	var constraintComments []nodes.Node
 	for _, stmt := range ordered {
 		// Before executing a CompositeTypeStmt, remove its shell type so
 		// DefineRelation does not see a conflicting type name.
 		if ct, ok := stmt.(*nodes.CompositeTypeStmt); ok && ct.Typevar != nil {
 			c.removeShellType(ct.Typevar)
+		}
+		if cs, ok := stmt.(*nodes.CommentStmt); ok && cs.Objtype == nodes.OBJECT_TABCONSTRAINT {
+			constraintComments = append(constraintComments, stmt)
+			continue
 		}
 		if err := c.ProcessUtility(stmt); err != nil {
 			return c, err
@@ -89,7 +95,7 @@ func LoadSDL(sql string) (*Catalog, error) {
 	}
 
 	// Execute deferred FK constraints as ALTER TABLE ADD CONSTRAINT.
-	for _, fk := range deferred {
+	for _, fk := range append(deferred, constraintComments...) {
 		if err := c.ProcessUtility(fk); err != nil {
 			return c, err
 		}
@@ -382,11 +388,21 @@ type dep struct {
 // stmtPriority assigns a priority layer to each statement type for ordering.
 // Lower priority = created first.
 func stmtPriority(stmt nodes.Node) int {
-	switch stmt.(type) {
+	switch s := stmt.(type) {
 	case *nodes.CreateSchemaStmt:
 		return 0
 	case *nodes.CreateExtensionStmt:
 		return 1
+	case *nodes.DefineStmt:
+		// A collation comes before the types and columns that sort with it.
+		if s.Kind == nodes.OBJECT_COLLATION {
+			return 1
+		}
+		return 10
+	case *nodes.CreateFdwStmt:
+		return 2
+	case *nodes.CreateForeignServerStmt:
+		return 3
 	case *nodes.CreateEnumStmt, *nodes.CreateDomainStmt, *nodes.CompositeTypeStmt, *nodes.CreateRangeStmt:
 		return 2
 	case *nodes.CreateSeqStmt:
@@ -1021,6 +1037,10 @@ func validateSDLStmt(stmt nodes.Node) error {
 	case *nodes.CreateCastStmt:
 		return nil
 	case *nodes.CreateForeignTableStmt:
+		return nil
+	case *nodes.CreateFdwStmt:
+		return nil
+	case *nodes.CreateForeignServerStmt:
 		return nil
 	case *nodes.CommentStmt:
 		return nil

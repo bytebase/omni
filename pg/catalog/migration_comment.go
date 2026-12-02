@@ -98,6 +98,8 @@ func commentObjectExists(from, c *Catalog, entry CommentDiffEntry) bool {
 		return schema != nil && schema.Sequences[name] != nil
 	case 't':
 		return schema != nil && c.typeByName[typeKey{ns: schema.OID, name: name}] != nil
+	case 'L':
+		return schema != nil && schema.Collations[name] != nil
 	case 'n':
 		name := entry.ObjDescription
 		if len(entry.objParts) > 0 {
@@ -544,6 +546,8 @@ func commentObjectTarget(c *Catalog, entry CommentDiffEntry) string {
 		return fmt.Sprintf("SCHEMA %s", quoteIdentAlways(name))
 	case 't': // type (enum, composite)
 		return fmt.Sprintf("TYPE %s", qualifiedTarget())
+	case 'L': // collation
+		return fmt.Sprintf("COLLATION %s", qualifiedTarget())
 	case 's': // sequence
 		if schema, name, ok := commentParts2(entry); ok && c != nil {
 			if sc := c.GetSchema(schema); sc != nil {
