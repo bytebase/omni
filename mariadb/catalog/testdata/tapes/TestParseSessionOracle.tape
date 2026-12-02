@@ -509,6 +509,53 @@
 | SET sql_mode = 'ANSI_QUOTES'
 < ok 0 0
 > exec
+|  SET sql_mode = CONCAT(4)
+< error
+| 1231 42000 Variable 'sql_mode' can't be set to the value of '4'
+> exec
+|  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_testparsesessionoracle
+< ok 1 0
+> exec
+| CREATE DATABASE omni_testparsesessionoracle
+< ok 1 0
+> exec
+| USE omni_testparsesessionoracle
+< ok 0 0
+> exec
+| SET sql_mode = CONCAT(4)
+< error
+| 1231 42000 Variable 'sql_mode' can't be set to the value of '4'
+> exec
+|  CREATE TABLE t (a INT COMMENT "c")
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_testparsesessionoracle
+< ok 1 0
+> exec
+| CREATE DATABASE omni_testparsesessionoracle
+< ok 1 0
+> exec
+| USE omni_testparsesessionoracle
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
 |  SET sql_mode = ' traditional'
 < error
 | 1231 42000 Variable 'sql_mode' can't be set to the value of ' traditional'

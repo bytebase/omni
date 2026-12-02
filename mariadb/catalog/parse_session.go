@@ -20,8 +20,15 @@ const maxParseSessionValue = 4096
 // @@sql_mode, a user variable set to one of these, or their CONCAT; any other
 // value leaves the mode as it was.
 type parseSession struct {
-	sqlMode, globalSQLMode string            // "" is the server's default
-	vars                   map[string]string // user variables holding an sql_mode
+	sqlMode, globalSQLMode string               // "" is the server's default
+	vars                   map[string]modeValue // user variables holding an sql_mode
+}
+
+// modeValue is a value a SET may give sql_mode: a list of names, or a number,
+// which names the modes of its bits.
+type modeValue struct {
+	text   string
+	number bool
 }
 
 // NewParseSession returns a parser session in the default sql_mode.
@@ -60,7 +67,7 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 		if v, ok := strings.CutPrefix(name, "@"); ok && !strings.HasPrefix(v, "@") {
 			if mode, ok := s.value(a.Value); ok {
 				if s.vars == nil {
-					s.vars = map[string]string{}
+					s.vars = map[string]modeValue{}
 				}
 				s.vars[v] = mode
 			} else {
@@ -80,18 +87,18 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 		if name != "sql_mode" {
 			continue
 		}
-		mode, ok := s.value(a.Value)
+		v, ok := s.value(a.Value)
 		if d, isDefault := a.Value.(*nodes.DefaultExpr); isDefault && d.Column == "" {
 			// A session's DEFAULT is the global mode, and the global one's the server's.
-			mode, ok = "", true
+			v, ok = modeValue{}, true
 			if session {
-				mode = s.globalSQLMode
+				v.text = s.globalSQLMode
 			}
 		}
+		mode := v.text
 		// A number sets the modes of its bits: ANSI_QUOTES is bit 2, and bits 8
-		// to 12 and 18 are the modes that hold it. It is read only here, so
-		// CONCAT('ANSI_QUOTES', 0) stays the name it spells.
-		if n, err := strconv.ParseInt(mode, 10, 64); err == nil {
+		// to 12 and 18 are the modes that hold it.
+		if n, err := strconv.ParseInt(mode, 10, 64); v.number && err == nil {
 			mode = ""
 			if n&(1<<2|0x1F00|1<<18) != 0 {
 				mode = "ANSI_QUOTES"
@@ -108,47 +115,47 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 	}
 }
 
-// value is the sql_mode an expression sets, if the session can tell.
-func (s *parseSession) value(expr nodes.ExprNode) (string, bool) {
+// value is the value an expression sets, if the session can tell.
+func (s *parseSession) value(expr nodes.ExprNode) (modeValue, bool) {
 	switch e := expr.(type) {
 	case *nodes.ParenExpr:
 		return s.value(e.Expr)
 	case *nodes.StringLit:
-		return e.Value, len(e.Value) <= maxParseSessionValue
+		return modeValue{text: e.Value}, len(e.Value) <= maxParseSessionValue
 	case *nodes.ColumnRef:
-		return e.Column, e.Table == ""
+		return modeValue{text: e.Column}, e.Table == ""
 	case *nodes.IntLit:
-		return strconv.FormatInt(e.Value, 10), true
+		return modeValue{text: strconv.FormatInt(e.Value, 10), number: true}, true
 	case *nodes.VariableRef:
 		if !e.System {
-			mode, ok := s.vars[strings.ToLower(e.Name)]
-			return mode, ok
+			v, ok := s.vars[strings.ToLower(e.Name)]
+			return v, ok
 		}
 		if !strings.EqualFold(e.Name, "sql_mode") {
-			return "", false
+			return modeValue{}, false
 		}
 		if strings.EqualFold(e.Scope, "GLOBAL") {
-			return s.globalSQLMode, true
+			return modeValue{text: s.globalSQLMode}, true
 		}
-		return s.sqlMode, true
+		return modeValue{text: s.sqlMode}, true
 	case *nodes.FuncCallExpr:
 		if !strings.EqualFold(e.Name, "CONCAT") || e.Schema != "" {
-			return "", false
+			return modeValue{}, false
 		}
 		var sb strings.Builder
 		for _, arg := range e.Args {
 			part, ok := s.value(arg)
 			if !ok {
-				return "", false
+				return modeValue{}, false
 			}
-			if sb.Len()+len(part) > maxParseSessionValue {
-				return "", false
+			if sb.Len()+len(part.text) > maxParseSessionValue {
+				return modeValue{}, false
 			}
-			sb.WriteString(part)
+			sb.WriteString(part.text)
 		}
-		return sb.String(), true
+		return modeValue{text: sb.String()}, true
 	}
-	return "", false
+	return modeValue{}, false
 }
 
 // sqlModeNames are the modes mariadb:11.8.8 takes by name; it refuses a SET of any other.

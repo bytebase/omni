@@ -35,6 +35,8 @@ var parseSessionScripts = []string{
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = 'a'; CREATE TABLE "t" (a INT);`,
 	`SET @n = 0; SET sql_mode = CONCAT('ANSI_QUOTES', @n); CREATE TABLE t (a INT COMMENT "c");`,
 	`SET @n = 4; SET sql_mode = @n; CREATE TABLE "t" (a INT);`,
+	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = CONCAT(4); CREATE TABLE "t" (a INT);`,
+	`SET sql_mode = CONCAT(4); CREATE TABLE t (a INT COMMENT "c");`,
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = ' traditional'; CREATE TABLE "t" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; SET sql_mode = ''; CREATE TABLE "t" (a INT);`,
 	`SET GLOBAL sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`,
