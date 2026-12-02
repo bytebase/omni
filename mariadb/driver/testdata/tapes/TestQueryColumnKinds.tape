@@ -2,12 +2,15 @@
 
 == TestQueryColumnKinds default#1
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | CREATE TABLE qkinds (
 |   id BIGINT PRIMARY KEY,
@@ -23,13 +26,6 @@
 |   utiny TINYINT UNSIGNED
 | );
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 |
 | INSERT INTO qkinds VALUES
@@ -37,13 +33,6 @@
 |   (2, '', '', '', '', '', 0, 0, 0, 0, 0),
 |   (3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 < ok 3 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > query
 | SELECT * FROM qkinds ORDER BY id;
 < result

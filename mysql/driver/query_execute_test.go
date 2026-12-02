@@ -602,10 +602,11 @@ func TestQueryExplainTableDescription(t *testing.T) {
 	}
 }
 
-// TestQueryKeepsLexicalSQLModeOff: a query session turns ANSI_QUOTES and
-// NO_BACKSLASH_ESCAPES off whether the server's default sql_mode or a SET turned
-// them on, so the server reads each statement as its query span does.
-func TestQueryKeepsLexicalSQLModeOff(t *testing.T) {
+// TestQueryKeepsOmniLexing: a query session turns ANSI_QUOTES and
+// NO_BACKSLASH_ESCAPES off, with the sql_mode values that include them, and a
+// gbk character_set_client back to utf8mb4, whether the server's default or a
+// SET set them, so the server reads each statement as its query span does.
+func TestQueryKeepsOmniLexing(t *testing.T) {
 	for _, role := range queryRoles {
 		t.Run(role, func(t *testing.T) {
 			ctx := context.Background()
@@ -642,15 +643,15 @@ func TestQueryKeepsLexicalSQLModeOff(t *testing.T) {
 				}
 				return res
 			}
-			sessionMode := func() string {
+			value := func(script string) string {
 				t.Helper()
-				res := query("SELECT @@sql_mode;")
+				res := query(script)
 				if len(res) != 1 || res[0].Err != nil {
-					t.Fatalf("sql_mode = %+v", res)
+					t.Fatalf("%q = %+v", script, res)
 				}
 				return res[0].Rows[0][0].String
 			}
-			if got, want := sessionMode(), "REAL_AS_FLOAT,PIPES_AS_CONCAT,IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES"; got != want {
+			if got, want := value("SELECT @@sql_mode;"), "REAL_AS_FLOAT,PIPES_AS_CONCAT,IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES"; got != want {
 				t.Fatalf("session sql_mode = %q, want %q", got, want)
 			}
 			// The query span reads "ssn" as a string, and everything up to the
@@ -668,17 +669,28 @@ func TestQueryKeepsLexicalSQLModeOff(t *testing.T) {
 				}
 			}
 
-			for _, set := range []struct{ script, after string }{
-				{"SET sql_mode = 'NO_BACKSLASH_ESCAPES,ONLY_FULL_GROUP_BY';\nSELECT 1;", "ONLY_FULL_GROUP_BY"},
-				{"SET sql_mode = 'ANSI';\nSELECT 1;", "REAL_AS_FLOAT,PIPES_AS_CONCAT,IGNORE_SPACE,ONLY_FULL_GROUP_BY"},
+			// No check follows a DML statement, so ROW_COUNT() still reads its count.
+			if res := query("UPDATE people SET id = id + 1;\nSELECT ROW_COUNT();"); len(res) != 2 || res[1].Err != nil || res[1].Rows[0][0].Int64 != 1 {
+				t.Errorf("ROW_COUNT() after UPDATE = %+v", res)
+			}
+
+			for _, set := range []struct{ script, variable, after string }{
+				{"SET sql_mode = 'NO_BACKSLASH_ESCAPES,ONLY_FULL_GROUP_BY';\nSELECT 1;", "sql_mode", "ONLY_FULL_GROUP_BY"},
+				{"SET sql_mode = 'ANSI';\nSELECT 1;", "sql_mode", "REAL_AS_FLOAT,PIPES_AS_CONCAT,IGNORE_SPACE,ONLY_FULL_GROUP_BY"},
+				{"SET NAMES gbk;\nSELECT 1;", "character_set_client", "utf8mb4"},
 			} {
 				res := query(set.script)
-				if len(res) != 1 || !errors.Is(res[0].Err, errLexicalMode) {
-					t.Errorf("%q = %+v, want errLexicalMode and the script stopped", set.script, res)
+				if len(res) != 1 || !errors.Is(res[0].Err, errLexing) {
+					t.Errorf("%q = %+v, want errLexing and the script stopped", set.script, res)
 				}
-				if got := sessionMode(); got != set.after {
-					t.Errorf("sql_mode after %q = %q, want %q", set.script, got, set.after)
+				if got := value("SELECT @@" + set.variable + ";"); got != set.after {
+					t.Errorf("%s after %q = %q, want %q", set.variable, set.script, got, set.after)
 				}
+			}
+			// SET NAMES left the results in gbk, so only the column count is compared.
+			gbkRead := "SELECT '中\\', ssn, ' -- '\n AS y FROM people;"
+			if res := query(gbkRead); len(res) != 1 || res[0].Err != nil || len(res[0].Columns) != 1 {
+				t.Errorf("%q = %+v, want the one string column", gbkRead, res)
 			}
 		})
 	}

@@ -2,22 +2,18 @@
 
 == TestQueryTemporalKinds/default-loc default#1
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | DROP TABLE IF EXISTS qtimes;
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 |
 | CREATE TABLE qtimes (
@@ -28,26 +24,12 @@
 |   d DATE NULL
 | );
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 |
 | INSERT INTO qtimes VALUES
 |   (1, '2026-03-04 05:06:07.123456', '2026-03-04 05:06:07.123456', '2026-03-04 05:06:07', '2026-03-04'),
 |   (2, NULL, NULL, NULL, NULL);
 < ok 2 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > query
 | SELECT * FROM qtimes ORDER BY id;
 < result
@@ -71,22 +53,18 @@
 
 == TestQueryTemporalKinds/loc-plus8 default#1
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | DROP TABLE IF EXISTS qtimes;
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 |
 | CREATE TABLE qtimes (
@@ -97,26 +75,12 @@
 |   d DATE NULL
 | );
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 |
 | INSERT INTO qtimes VALUES
 |   (1, '2026-03-04 05:06:07.123456', '2026-03-04 05:06:07.123456', '2026-03-04 05:06:07', '2026-03-04'),
 |   (2, NULL, NULL, NULL, NULL);
 < ok 2 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > query
 | SELECT * FROM qtimes ORDER BY id;
 < result

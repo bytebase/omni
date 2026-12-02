@@ -7,12 +7,15 @@
 | CREATE PROCEDURE rcount() BEGIN SELECT COUNT(*) AS n FROM ritems; END
 < ok 0 0
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | INSERT INTO ritems VALUES (4, 1) RETURNING id;
 < result
@@ -20,25 +23,11 @@
 < row
 : int64 4
 > query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
-> query
 | REPLACE INTO ritems VALUES (4, 2) RETURNING d;
 < result
 < column "d" "INT"
 < row
 : int64 2
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > query
 | DELETE FROM ritems WHERE d = 0 RETURNING id;
 < result
@@ -47,33 +36,12 @@
 : int64 1
 < row
 : int64 2
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 | DELETE FROM ritems WHERE d = 1 RETURNING id;
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 | INSERT INTO ritems VALUES (5, 1) RETURNING id;
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > query
 | CALL rcount();
 < result
@@ -81,22 +49,28 @@
 < row
 : int64 2
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | CALL rcount();
 < ok 0 0
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | SELECT id, d FROM ritems ORDER BY id;
 < result
@@ -135,28 +109,28 @@
 : bytes
 | OK
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | CREATE TEMPORARY TABLE leak (id INT);
 < ok 0 0
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
-> query ^
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
 : bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+| utf8mb4
 > query
 | SELECT * FROM leak;
 < error

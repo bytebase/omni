@@ -5,12 +5,15 @@
 | USE `omni_qe_kinds`
 < ok 0 0
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | CREATE TABLE qkinds (
 |   id BIGINT PRIMARY KEY,
@@ -28,12 +31,15 @@
 | );
 < ok 0 0
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 |
 | INSERT INTO qkinds VALUES
@@ -42,12 +48,15 @@
 |   (3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 < ok 3 0
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | SELECT * FROM qkinds ORDER BY id;
 < result
@@ -115,9 +124,12 @@
 : null
 : null
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4

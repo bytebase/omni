@@ -3,12 +3,15 @@
 
 == TestQueryCorpus/lctn1 lctn1#1
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | /*app=bytebase*/ CREATE TABLE qitems (
 |   id BIGINT PRIMARY KEY,
@@ -22,13 +25,6 @@
 |   body BLOB
 | );
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > exec
 | /*app=bytebase*/ 
 | INSERT INTO qitems VALUES
@@ -36,13 +32,6 @@
 |   (2, 'b', 2.50, '2026-03-04 05:06:08', 0, '{"b": 2}', 0x10, 10, 0x10),
 |   (3, 'c', NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 < ok 3 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > exec
 | /*app=bytebase*/ 
 | CREATE PROCEDURE qcount()
@@ -50,13 +39,6 @@
 |   SELECT COUNT(*) AS n FROM qitems;
 | END;
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > query
 | /*app=bytebase*/ SELECT * FROM qitems ORDER BY id;
 < result
@@ -257,22 +239,28 @@
 < row
 : int64 3
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | /*app=bytebase*/ CALL qcount();
 < ok 0 0
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | /*app=bytebase*/ CHECK TABLE qitems;
 < result
@@ -290,32 +278,21 @@
 : bytes
 | OK
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | /*app=bytebase*/ UPDATE qitems SET note = 'app' WHERE id = 3;
 < ok 1 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > exec
 | /*app=bytebase*/ UPDATE qitems SET note = 'z' WHERE id <= 2;
 < ok 2 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > query
 | /*app=bytebase*/ SELECT id, note FROM qitems ORDER BY id;
 < result
@@ -352,12 +329,15 @@
 
 == TestQueryCorpus/mysql84 mysql84#1
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | /*app=bytebase*/ CREATE TABLE qitems (
 |   id BIGINT PRIMARY KEY,
@@ -371,13 +351,6 @@
 |   body BLOB
 | );
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > exec
 | /*app=bytebase*/ 
 | INSERT INTO qitems VALUES
@@ -385,13 +358,6 @@
 |   (2, 'b', 2.50, '2026-03-04 05:06:08', 0, '{"b": 2}', 0x10, 10, 0x10),
 |   (3, 'c', NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 < ok 3 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > exec
 | /*app=bytebase*/ 
 | CREATE PROCEDURE qcount()
@@ -399,13 +365,6 @@
 |   SELECT COUNT(*) AS n FROM qitems;
 | END;
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > query
 | /*app=bytebase*/ SELECT * FROM qitems ORDER BY id;
 < result
@@ -606,22 +565,28 @@
 < row
 : int64 3
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | /*app=bytebase*/ CALL qcount();
 < ok 0 0
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | /*app=bytebase*/ CHECK TABLE qitems;
 < result
@@ -639,32 +604,21 @@
 : bytes
 | OK
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | /*app=bytebase*/ UPDATE qitems SET note = 'app' WHERE id = 3;
 < ok 1 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > exec
 | /*app=bytebase*/ UPDATE qitems SET note = 'z' WHERE id <= 2;
 < ok 2 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 > query
 | /*app=bytebase*/ SELECT id, note FROM qitems ORDER BY id;
 < result

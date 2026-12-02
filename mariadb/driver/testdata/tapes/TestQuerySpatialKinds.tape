@@ -2,22 +2,18 @@
 
 == TestQuerySpatialKinds default#1
 > query
-| SELECT @@SESSION.sql_mode
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
 < result
 < column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
 < row
 : bytes
 | STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | DROP TABLE IF EXISTS qgeo;
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 |
 | CREATE TABLE qgeo (
@@ -32,13 +28,6 @@
 |   gc GEOMETRYCOLLECTION
 | );
 < ok 0 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > exec
 |
 | INSERT INTO qgeo VALUES (1,
@@ -51,13 +40,6 @@
 |   ST_GeomFromText('MULTIPOLYGON(((0 0,1 0,1 1,0 0)))'),
 |   ST_GeomFromText('GEOMETRYCOLLECTION(POINT(1 2))'));
 < ok 1 0
-> query
-| SELECT @@SESSION.sql_mode
-< result
-< column "@@SESSION.sql_mode" "VARCHAR"
-< row
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > query
 | SELECT * FROM qgeo ORDER BY id;
 < result

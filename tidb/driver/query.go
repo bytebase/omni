@@ -15,9 +15,9 @@ import (
 )
 
 // Session opens one server connection held until Close so session variables
-// and temporary tables persist across Query calls. The session starts with the
-// lexical sql_mode flags off even when the server's default sql_mode has them:
-// see keepLexicalModesOff.
+// and temporary tables persist across Query calls. The session starts lexing
+// as omni does even when the server's default sql_mode differs: see
+// keepOmniLexing.
 func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 	conn, err := d.db.Conn(ctx)
 	if err != nil {
@@ -29,7 +29,7 @@ func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 		return nil, err
 	}
 	s := &session{driver: d, conn: conn, connID: connID}
-	if _, err := s.keepLexicalModesOff(ctx); err != nil {
+	if _, err := s.keepOmniLexing(ctx); err != nil {
 		discardConn(conn)
 		return nil, err
 	}
@@ -57,32 +57,44 @@ func discardConn(conn *sql.Conn) {
 	_ = conn.Raw(func(any) error { return sqldriver.ErrBadConn })
 }
 
-// lexicalModes are the sql_mode flags under which TiDB reads a statement's
-// text differently from omni: ANSI_QUOTES makes "x" a name, and
-// NO_BACKSLASH_ESCAPES makes a backslash in a string a plain character. The
-// combination modes that include ANSI_QUOTES turn it on again whenever the mode
-// is set.
+// lexicalModes are the sql_mode flags under which TiDB reads a statement's text
+// differently from omni: ANSI_QUOTES makes "x" a name, and NO_BACKSLASH_ESCAPES
+// makes a backslash in a string a plain character. The combination modes that
+// include ANSI_QUOTES turn it on again whenever the mode is set.
 var lexicalModes = []string{"ANSI_QUOTES", "NO_BACKSLASH_ESCAPES", "ANSI", "ORACLE", "MSSQL", "DB2", "POSTGRESQL", "MAXDB"}
 
-var errLexicalMode = errors.New("a query session cannot set ANSI_QUOTES, NO_BACKSLASH_ESCAPES or a combination mode that includes ANSI_QUOTES in sql_mode, because its statements are split and analyzed without them; the modes were turned off again")
+// backslashCharsets are the character sets in which a backslash byte can end a
+// multibyte character. With one of them as character_set_client, a backslash
+// after such a lead byte in the UTF-8 text a caller sends escapes nothing.
+var backslashCharsets = []string{"big5", "cp932", "gb18030", "gbk", "sjis"}
 
-// keepLexicalModesOff turns lexicalModes off in the session's sql_mode, keeping
-// its other flags, and reports whether any was on. Every statement is split,
-// rewritten and analyzed in the default lexical mode, and under these flags
-// text the analysis reads as a string can be a column the server returns.
-func (s *session) keepLexicalModesOff(ctx context.Context) (bool, error) {
-	var mode string
-	if err := s.conn.QueryRowContext(ctx, "SELECT @@SESSION.sql_mode").Scan(&mode); err != nil {
+var errLexing = errors.New("a query session cannot turn on ANSI_QUOTES or NO_BACKSLASH_ESCAPES in sql_mode, or set character_set_client to a character set in which a backslash can end a character, because its statements are split and analyzed without them; the session was set back")
+
+// keepOmniLexing turns lexicalModes off in the session's sql_mode, keeping its
+// other flags, sets a backslashCharsets character_set_client back to utf8mb4,
+// and reports whether it changed either. Every statement is split, rewritten
+// and analyzed as UTF-8 in the default lexical mode, and otherwise text the
+// analysis reads as a string can be a column the server returns.
+func (s *session) keepOmniLexing(ctx context.Context) (bool, error) {
+	var mode, charset string
+	if err := s.conn.QueryRowContext(ctx, "SELECT @@SESSION.sql_mode, @@SESSION.character_set_client").Scan(&mode, &charset); err != nil {
 		return false, err
 	}
+	var sets []string
 	modes := strings.Split(mode, ",")
 	kept := slices.DeleteFunc(slices.Clone(modes), func(m string) bool {
 		return slices.Contains(lexicalModes, strings.ToUpper(strings.TrimSpace(m)))
 	})
-	if len(kept) == len(modes) {
+	if len(kept) != len(modes) {
+		sets = append(sets, "SESSION sql_mode = '"+strings.Join(kept, ",")+"'")
+	}
+	if slices.Contains(backslashCharsets, strings.ToLower(charset)) {
+		sets = append(sets, "SESSION character_set_client = utf8mb4")
+	}
+	if len(sets) == 0 {
 		return false, nil
 	}
-	_, err := s.conn.ExecContext(ctx, "SET SESSION sql_mode = '"+strings.Join(kept, ",")+"'")
+	_, err := s.conn.ExecContext(ctx, "SET "+strings.Join(sets, ", "))
 	return true, err
 }
 
@@ -91,8 +103,9 @@ func (s *session) keepLexicalModesOff(ctx context.Context) (bool, error) {
 // script the parser cannot read is the call's error and no statement of it
 // runs: every statement is parsed before the first is sent.
 //
-// A statement that leaves a lexicalModes flag on fails with errLexicalMode once
-// the flag is off again, and the script stops.
+// A statement that leaves the server lexing otherwise than omni fails with
+// errLexing once the session is set back, and the script stops: see
+// keepOmniLexing.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
 	rawStmts := splitCommands(script)
 	if len(rawStmts) == 0 {
@@ -133,11 +146,11 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		// mode while @@sql_mode reads the restored one. The check follows every
 		// statement, so it is that next statement. A failed statement keeps its
 		// own error.
-		turnedOff, checkErr := s.keepLexicalModesOff(ctx)
+		setBack, checkErr := s.keepOmniLexing(ctx)
 		if err == nil {
 			err = checkErr
-			if err == nil && turnedOff {
-				err = errLexicalMode
+			if err == nil && setBack {
+				err = errLexing
 			}
 		}
 		stop := false

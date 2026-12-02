@@ -285,15 +285,20 @@ func TestOpenSessionKillQueryOnCancel(t *testing.T) {
 		_, err := conn.Write(appendPacket(nil, seq, payload))
 		return err
 	}
-	writeSingleCell := func(c net.Conn, val string) {
+	// writeRow answers a one-row result set holding vals.
+	writeRow := func(c net.Conn, vals ...string) {
 		var out []byte
-		out = appendPacket(out, 1, []byte{1})
-		col := []byte{3, 'd', 'e', 'f', 0, 0, 0, 2, 'i', 'd', 0, 0x0c, 0x21, 0x00, 10, 0, 0, 0, 0xfd, 0x00, 0x00, 0x00, 0x00, 0x00}
-		out = appendPacket(out, 2, col)
-		out = appendPacket(out, 3, []byte{0xfe, 0, 0, 0x02, 0x00})
-		row := append([]byte{byte(len(val))}, val...)
-		out = appendPacket(out, 4, row)
-		out = appendPacket(out, 5, []byte{0xfe, 0, 0, 0x02, 0x00})
+		seq := byte(1)
+		out = appendPacket(out, seq, []byte{byte(len(vals))})
+		var row []byte
+		for _, val := range vals {
+			seq++
+			out = appendPacket(out, seq, []byte{3, 'd', 'e', 'f', 0, 0, 0, 2, 'i', 'd', 0, 0x0c, 0x21, 0x00, 10, 0, 0, 0, 0xfd, 0x00, 0x00, 0x00, 0x00, 0x00})
+			row = append(append(row, byte(len(val))), val...)
+		}
+		out = appendPacket(out, seq+1, []byte{0xfe, 0, 0, 0x02, 0x00})
+		out = appendPacket(out, seq+2, row)
+		out = appendPacket(out, seq+3, []byte{0xfe, 0, 0, 0x02, 0x00})
 		_, _ = c.Write(out)
 	}
 	readPacket := func(conn net.Conn) ([]byte, error) {
@@ -351,11 +356,11 @@ func TestOpenSessionKillQueryOnCancel(t *testing.T) {
 					sql := string(pkt[1:])
 					switch {
 					case strings.Contains(sql, "max_allowed_packet"):
-						writeSingleCell(c, "67108864")
+						writeRow(c, "67108864")
 					case strings.Contains(sql, "CONNECTION_ID()"):
-						writeSingleCell(c, "42")
+						writeRow(c, "42")
 					case strings.Contains(sql, "@@SESSION.sql_mode"):
-						writeSingleCell(c, "STRICT_TRANS_TABLES")
+						writeRow(c, "STRICT_TRANS_TABLES", "utf8mb4")
 					case strings.Contains(sql, "SLEEP"):
 						close(sleepStarted)
 						<-connClosed(c)
@@ -493,15 +498,20 @@ func TestSessionCloseDiscardsTheConnection(t *testing.T) {
 		}
 		return buf, nil
 	}
-	writeSingleCell := func(c net.Conn, val string) {
+	// writeRow answers a one-row result set holding vals.
+	writeRow := func(c net.Conn, vals ...string) {
 		var out []byte
-		out = appendPacket(out, 1, []byte{1})
-		col := []byte{3, 'd', 'e', 'f', 0, 0, 0, 2, 'i', 'd', 0, 0x0c, 0x21, 0x00, 10, 0, 0, 0, 0xfd, 0x00, 0x00, 0x00, 0x00, 0x00}
-		out = appendPacket(out, 2, col)
-		out = appendPacket(out, 3, []byte{0xfe, 0, 0, 0x02, 0x00})
-		row := append([]byte{byte(len(val))}, val...)
-		out = appendPacket(out, 4, row)
-		out = appendPacket(out, 5, []byte{0xfe, 0, 0, 0x02, 0x00})
+		seq := byte(1)
+		out = appendPacket(out, seq, []byte{byte(len(vals))})
+		var row []byte
+		for _, val := range vals {
+			seq++
+			out = appendPacket(out, seq, []byte{3, 'd', 'e', 'f', 0, 0, 0, 2, 'i', 'd', 0, 0x0c, 0x21, 0x00, 10, 0, 0, 0, 0xfd, 0x00, 0x00, 0x00, 0x00, 0x00})
+			row = append(append(row, byte(len(val))), val...)
+		}
+		out = appendPacket(out, seq+1, []byte{0xfe, 0, 0, 0x02, 0x00})
+		out = appendPacket(out, seq+2, row)
+		out = appendPacket(out, seq+3, []byte{0xfe, 0, 0, 0x02, 0x00})
 		_, _ = c.Write(out)
 	}
 	go func() {
@@ -549,15 +559,15 @@ func TestSessionCloseDiscardsTheConnection(t *testing.T) {
 					statements = append(statements, sql)
 					mu.Unlock()
 					if strings.Contains(sql, "max_allowed_packet") {
-						writeSingleCell(c, "67108864")
+						writeRow(c, "67108864")
 						continue
 					}
 					if strings.Contains(sql, "CONNECTION_ID()") {
-						writeSingleCell(c, "7")
+						writeRow(c, "7")
 						continue
 					}
 					if strings.Contains(sql, "@@SESSION.sql_mode") {
-						writeSingleCell(c, "STRICT_TRANS_TABLES")
+						writeRow(c, "STRICT_TRANS_TABLES", "utf8mb4")
 						continue
 					}
 					_, _ = c.Write(appendPacket(nil, 1, []byte{0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}))
@@ -653,15 +663,20 @@ func startLockServer(t *testing.T) (*lockServer, string, string) {
 		}
 		return buf, nil
 	}
-	writeSingleCell := func(c net.Conn, val string) {
+	// writeRow answers a one-row result set holding vals.
+	writeRow := func(c net.Conn, vals ...string) {
 		var out []byte
-		out = appendPacket(out, 1, []byte{1})
-		col := []byte{3, 'd', 'e', 'f', 0, 0, 0, 2, 'i', 'd', 0, 0x0c, 0x21, 0x00, 10, 0, 0, 0, 0xfd, 0x00, 0x00, 0x00, 0x00, 0x00}
-		out = appendPacket(out, 2, col)
-		out = appendPacket(out, 3, []byte{0xfe, 0, 0, 0x02, 0x00})
-		row := append([]byte{byte(len(val))}, val...)
-		out = appendPacket(out, 4, row)
-		out = appendPacket(out, 5, []byte{0xfe, 0, 0, 0x02, 0x00})
+		seq := byte(1)
+		out = appendPacket(out, seq, []byte{byte(len(vals))})
+		var row []byte
+		for _, val := range vals {
+			seq++
+			out = appendPacket(out, seq, []byte{3, 'd', 'e', 'f', 0, 0, 0, 2, 'i', 'd', 0, 0x0c, 0x21, 0x00, 10, 0, 0, 0, 0xfd, 0x00, 0x00, 0x00, 0x00, 0x00})
+			row = append(append(row, byte(len(val))), val...)
+		}
+		out = appendPacket(out, seq+1, []byte{0xfe, 0, 0, 0x02, 0x00})
+		out = appendPacket(out, seq+2, row)
+		out = appendPacket(out, seq+3, []byte{0xfe, 0, 0, 0x02, 0x00})
 		_, _ = c.Write(out)
 	}
 	ok := func(c net.Conn) {
@@ -713,9 +728,9 @@ func startLockServer(t *testing.T) (*lockServer, string, string) {
 					sql := string(pkt[1:])
 					switch {
 					case strings.Contains(sql, "max_allowed_packet"):
-						writeSingleCell(c, "67108864")
+						writeRow(c, "67108864")
 					case strings.Contains(sql, "CONNECTION_ID()"):
-						writeSingleCell(c, "7")
+						writeRow(c, "7")
 					default:
 						key := statementKey(sql)
 						s.mu.Lock()
@@ -946,15 +961,20 @@ func TestQueryReportsAnErrorAfterAResultSet(t *testing.T) {
 		}
 		return buf, nil
 	}
-	writeSingleCell := func(c net.Conn, val string) {
+	// writeRow answers a one-row result set holding vals.
+	writeRow := func(c net.Conn, vals ...string) {
 		var out []byte
-		out = appendPacket(out, 1, []byte{1})
-		col := []byte{3, 'd', 'e', 'f', 0, 0, 0, 2, 'i', 'd', 0, 0x0c, 0x21, 0x00, 10, 0, 0, 0, 0xfd, 0x00, 0x00, 0x00, 0x00, 0x00}
-		out = appendPacket(out, 2, col)
-		out = appendPacket(out, 3, []byte{0xfe, 0, 0, 0x02, 0x00})
-		row := append([]byte{byte(len(val))}, val...)
-		out = appendPacket(out, 4, row)
-		out = appendPacket(out, 5, []byte{0xfe, 0, 0, 0x02, 0x00})
+		seq := byte(1)
+		out = appendPacket(out, seq, []byte{byte(len(vals))})
+		var row []byte
+		for _, val := range vals {
+			seq++
+			out = appendPacket(out, seq, []byte{3, 'd', 'e', 'f', 0, 0, 0, 2, 'i', 'd', 0, 0x0c, 0x21, 0x00, 10, 0, 0, 0, 0xfd, 0x00, 0x00, 0x00, 0x00, 0x00})
+			row = append(append(row, byte(len(val))), val...)
+		}
+		out = appendPacket(out, seq+1, []byte{0xfe, 0, 0, 0x02, 0x00})
+		out = appendPacket(out, seq+2, row)
+		out = appendPacket(out, seq+3, []byte{0xfe, 0, 0, 0x02, 0x00})
 		_, _ = c.Write(out)
 	}
 	go func() {
@@ -996,11 +1016,11 @@ func TestQueryReportsAnErrorAfterAResultSet(t *testing.T) {
 					sql := string(pkt[1:])
 					switch {
 					case strings.Contains(sql, "max_allowed_packet"):
-						writeSingleCell(c, "67108864")
+						writeRow(c, "67108864")
 					case strings.Contains(sql, "CONNECTION_ID()"):
-						writeSingleCell(c, "7")
+						writeRow(c, "7")
 					case strings.Contains(sql, "@@SESSION.sql_mode"):
-						writeSingleCell(c, "STRICT_TRANS_TABLES")
+						writeRow(c, "STRICT_TRANS_TABLES", "utf8mb4")
 					case strings.Contains(sql, "CALL"):
 						// One result set, then the error the procedure raised.
 						var out []byte
