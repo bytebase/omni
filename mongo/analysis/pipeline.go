@@ -173,10 +173,20 @@ func derivesField(stage string, spec ast.Node) bool {
 	return false
 }
 
+// scoreMetadata names the $meta keywords that return a score rather than a
+// value of the document, such as "indexKey" does.
+var scoreMetadata = map[string]bool{
+	"textScore":         true,
+	"searchScore":       true,
+	"vectorSearchScore": true,
+	"score":             true,
+}
+
 // readsDocument reports whether an expression may read the document it is
 // evaluated on: through a field path or variable, a string starting with
-// "$", or $getField, which names a field without one. A value it cannot
-// read, such as a helper that parses text, counts as reading it.
+// "$", $getField, which names a field without one, or $meta other than a
+// score. $literal and $const hold constants. A value it cannot read, such as
+// a helper that parses text, counts as reading it.
 func readsDocument(node ast.Node) bool {
 	switch n := node.(type) {
 	case nil, *ast.NumberLiteral, *ast.BoolLiteral, *ast.NullLiteral, *ast.RegexLiteral, *ast.Identifier:
@@ -185,7 +195,18 @@ func readsDocument(node ast.Node) bool {
 		return strings.HasPrefix(n.Value, "$")
 	case *ast.Document:
 		for _, kv := range n.Pairs {
-			if kv.Key == "$getField" || readsDocument(kv.Value) {
+			switch kv.Key {
+			case "$literal", "$const":
+				continue
+			case "$getField":
+				return true
+			case "$meta":
+				if keyword, ok := kv.Value.(*ast.StringLiteral); !ok || !scoreMetadata[keyword.Value] {
+					return true
+				}
+				continue
+			}
+			if readsDocument(kv.Value) {
 				return true
 			}
 		}

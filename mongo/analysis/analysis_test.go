@@ -839,7 +839,7 @@ func TestAnalyzeMaskingParity(t *testing.T) {
 		},
 		{
 			name:           "aggregate set from a literal",
-			input:          `db.users.aggregate([{$set: {tier: {$literal: 1}, tags: ["a"], at: ISODate("2020-01-01")}}])`,
+			input:          `db.users.aggregate([{$set: {tier: {$literal: "$public"}, c: {$const: "$x"}, tags: ["a"], at: ISODate("2020-01-01")}}])`,
 			wantOp:         analysis.OpAggregate,
 			wantCollection: "users",
 			wantShapePres:  true,
@@ -887,6 +887,13 @@ func TestAnalyzeMaskingParity(t *testing.T) {
 			wantShapePres:  true,
 		},
 		{
+			name:            "aggregate addFields index key",
+			input:           `db.users.aggregate([{$addFields: {leak: {$meta: "indexKey"}}}])`,
+			wantOp:          analysis.OpAggregate,
+			wantCollection:  "users",
+			wantUnsupported: "$addFields",
+		},
+		{
 			name:            "aggregate setWindowFields from a field",
 			input:           `db.users.aggregate([{$setWindowFields: {sortBy: {_id: 1}, output: {leak: {$first: "$email"}}}}])`,
 			wantOp:          analysis.OpAggregate,
@@ -916,13 +923,20 @@ func TestAnalyzeMaskingParity(t *testing.T) {
 		},
 		{
 			name:           "find projection includes fields",
-			input:          `db.users.find({}, {name: 1, email: 0, tags: {$slice: 2}, contact: {city: true}})`,
+			input:          `db.users.find({}, {name: 1, email: 0, tags: {$slice: 2}, contact: {city: true}, s: {$meta: "textScore"}})`,
 			wantOp:         analysis.OpFind,
 			wantCollection: "users",
 		},
 		{
 			name:            "find projection computes a field",
 			input:           `db.users.find({}, {leak: "$email", name: 1})`,
+			wantOp:          analysis.OpFind,
+			wantCollection:  "users",
+			wantUnsupported: "projection",
+		},
+		{
+			name:            "find projection of index keys",
+			input:           `db.users.find({}, {leak: {$meta: "indexKey"}}).hint({email: 1})`,
 			wantOp:          analysis.OpFind,
 			wantCollection:  "users",
 			wantUnsupported: "projection",
