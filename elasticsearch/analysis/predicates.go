@@ -82,10 +82,19 @@ func extractPredicates(parsed map[string]any) *predicates {
 	if q, ok := parsed["post_filter"]; ok {
 		p.query(q)
 	}
+	// A rescorer other than a query, such as learning_to_rank, scores by
+	// fields it does not name.
 	for _, rescore := range objects(parsed["rescore"]) {
-		if query, ok := rescore["query"].(map[string]any); ok {
-			if q, ok := query["rescore_query"]; ok {
-				p.query(q)
+		for key, value := range rescore {
+			switch key {
+			case "window_size":
+			case "query":
+				query, _ := value.(map[string]any)
+				if q, ok := query["rescore_query"]; ok {
+					p.query(q)
+				}
+			default:
+				p.block(BlockedFeatureUnreadQuery)
 			}
 		}
 	}

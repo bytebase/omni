@@ -155,3 +155,10 @@
   wantPredicateFields:
     - "email"
     - "name"
+- description: "a learning_to_rank rescorer blocks"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"rescore":{"window_size":10,"learning_to_rank":{"model_id":"m"}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7
