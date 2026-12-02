@@ -923,7 +923,7 @@ func TestAnalyzeMaskingParity(t *testing.T) {
 		},
 		{
 			name:           "find projection includes fields",
-			input:          `db.users.find({}, {name: 1, email: 0, tags: {$slice: 2}, contact: {city: true}, s: {$meta: "textScore"}})`,
+			input:          `db.users.find({}, {name: 1, email: 0, tags: {$slice: 2}, contact: {city: true}, s: {$meta: "textScore"}, friends: {$elemMatch: {name: "$public"}}})`,
 			wantOp:         analysis.OpFind,
 			wantCollection: "users",
 		},

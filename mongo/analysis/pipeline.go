@@ -185,8 +185,9 @@ var scoreMetadata = map[string]bool{
 // readsDocument reports whether an expression may read the document it is
 // evaluated on: through a field path or variable, a string starting with
 // "$", $getField, which names a field without one, or $meta other than a
-// score. $literal and $const hold constants. A value it cannot read, such as
-// a helper that parses text, counts as reading it.
+// score. $literal and $const hold constants, and a projection's $elemMatch
+// holds a query selecting an array element. A value it cannot read, such as a
+// helper that parses text, counts as reading it.
 func readsDocument(node ast.Node) bool {
 	switch n := node.(type) {
 	case nil, *ast.NumberLiteral, *ast.BoolLiteral, *ast.NullLiteral, *ast.RegexLiteral, *ast.Identifier:
@@ -196,7 +197,7 @@ func readsDocument(node ast.Node) bool {
 	case *ast.Document:
 		for _, kv := range n.Pairs {
 			switch kv.Key {
-			case "$literal", "$const":
+			case "$literal", "$const", "$elemMatch":
 				continue
 			case "$getField":
 				return true
