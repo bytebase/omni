@@ -11,7 +11,7 @@ const pgDatabaseOwner = "pg_database_owner"
 
 // StatementObjectOwnerCheck reports each object a top-level statement
 // changes or creates in that is owned by a role other than currentRole, the
-// role Bytebase read from the database (CURRENT_USER) or, in tenant mode,
+// role the live rule read from the database (CURRENT_USER) or, in tenant mode,
 // the snapshot's database owner. Owners come from the pre-change schema; an
 // owner of pg_database_owner means the database's owner.
 //

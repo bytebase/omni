@@ -8,7 +8,7 @@ import (
 // StatementDMLDryRunProbes returns, in order, the indexes of the top-level
 // statements the V1 rule STATEMENT_DML_DRY_RUN dry-runs: every INSERT,
 // UPDATE and DELETE, and every BATCH (non-transactional DML). An EXPLAIN
-// wrapping a DML is not probed. Bytebase probes each one (a BATCH with its
+// wrapping a DML is not probed. The live rule probes each one (a BATCH with its
 // DRY RUN form, then its inner DML) and passes the results to
 // StatementDMLDryRun.
 func StatementDMLDryRunProbes(stmts []ast.Node) []int {
@@ -39,7 +39,7 @@ func StatementDMLDryRun(stmts []ast.Node, probes map[int]v1review.Probe) []v1rev
 	return findings
 }
 
-// BatchDMLDryRunSQL derives the two statements Bytebase probes for a BATCH
+// BatchDMLDryRunSQL derives the two statements the live rule probes for a BATCH
 // whose text is text: its DRY RUN form (text itself when the BATCH already
 // has a dry-run mode, else text with "DRY RUN " inserted before the inner
 // DML), and the inner DML's text for EXPLAIN. ok is false when the inner DML

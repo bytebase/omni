@@ -9,10 +9,8 @@ import (
 	"github.com/bytebase/omni/v1review/v1reviewtest"
 )
 
-// TestCorpus runs each rule over testdata/<rule>.yaml with the payload
-// Bytebase configures, rendering advice as a Bytebase review reports it.
-func TestCorpus(t *testing.T) {
-	corpus := v1reviewtest.Corpus[ast.Node]{
+func newCorpus() v1reviewtest.Corpus[ast.Node] {
+	return v1reviewtest.Corpus[ast.Node]{
 		Engine:          "TIDB",
 		Rules:           Engine,
 		Parser:          analysis.Engine,
@@ -20,7 +18,12 @@ func TestCorpus(t *testing.T) {
 		Database:        v1reviewtest.MySQLDatabase,
 		CurrentDatabase: "TEST_DB",
 	}
-	corpus.Run(t, []v1reviewtest.Rule{
+}
+
+// TestCorpus runs each rule over testdata/<rule>.yaml with the payload
+// Bytebase configures, rendering advice as a Bytebase review reports it.
+func TestCorpus(t *testing.T) {
+	newCorpus().Run(t, []v1reviewtest.Rule{
 		{Type: "NAMING_TABLE", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "^[a-z]+(_[a-z]+)*$", MaxLength: 64}}},
 		{Type: "NAMING_COLUMN", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "^[a-z]+(_[a-z]+)*$", MaxLength: 64}}},
 		{Type: "NAMING_INDEX_UK", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "^$|^uk_{{table}}_{{column_list}}$", MaxLength: 64}}},
@@ -71,5 +74,6 @@ func TestCorpus(t *testing.T) {
 		// TestTiDBPriorBackupCheckAdvisor exercises Bytebase's BUILTIN_PRIOR_BACKUP_CHECK
 		// adapter wiring and advice rendering across all finding classes. Exhaustive
 		// AST and catalog resolution rules live in omni/tidb/v1review.
+		{Type: "STATEMENT_DML_DRY_RUN"},
 	})
 }

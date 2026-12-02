@@ -7,7 +7,7 @@ import (
 
 // StatementAffectedRowLimitProbes returns, in order, the indexes of the
 // top-level UPDATE and DELETE statements: the ones the V1 rule
-// STATEMENT_AFFECTED_ROW_LIMIT has the database estimate. Bytebase EXPLAINs
+// STATEMENT_AFFECTED_ROW_LIMIT has the database estimate. The live rule EXPLAINs
 // and estimates each and passes the results to StatementAffectedRowLimit.
 func StatementAffectedRowLimitProbes(stmts []ast.Node) []int {
 	var probes []int

@@ -9,10 +9,8 @@ import (
 	"github.com/bytebase/omni/v1review/v1reviewtest"
 )
 
-// TestCorpus runs each rule over testdata/<rule>.yaml with the payload
-// Bytebase configures, rendering advice as a Bytebase review reports it.
-func TestCorpus(t *testing.T) {
-	corpus := v1reviewtest.Corpus[ast.Node]{
+func newCorpus() v1reviewtest.Corpus[ast.Node] {
+	return v1reviewtest.Corpus[ast.Node]{
 		Engine:          "OCEANBASE",
 		Rules:           Engine,
 		Parser:          analysis.Engine,
@@ -20,7 +18,12 @@ func TestCorpus(t *testing.T) {
 		Database:        v1reviewtest.MySQLDatabase,
 		CurrentDatabase: "TEST_DB",
 	}
-	corpus.Run(t, []v1reviewtest.Rule{
+}
+
+// TestCorpus runs each rule over testdata/<rule>.yaml with the payload
+// Bytebase configures, rendering advice as a Bytebase review reports it.
+func TestCorpus(t *testing.T) {
+	newCorpus().Run(t, []v1reviewtest.Rule{
 		{Type: "COLUMN_AUTO_INCREMENT_INITIAL_VALUE", Payload: v1review.Payload{Number: &v1review.NumberPayload{Number: 20}}},
 		{Type: "COLUMN_AUTO_INCREMENT_MUST_INTEGER"},
 		{Type: "COLUMN_AUTO_INCREMENT_MUST_UNSIGNED"},
@@ -74,5 +77,8 @@ func TestCorpus(t *testing.T) {
 		{Type: "TABLE_DROP_NAMING_CONVENTION", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "_delete$"}}},
 		{Type: "TABLE_NO_FOREIGN_KEY"},
 		{Type: "TABLE_REQUIRE_PK"},
+		{Type: "STATEMENT_INSERT_ROW_LIMIT", Payload: v1review.Payload{Number: &v1review.NumberPayload{Number: 5}}},
+		{Type: "STATEMENT_AFFECTED_ROW_LIMIT", Payload: v1review.Payload{Number: &v1review.NumberPayload{Number: 5}}},
+		{Type: "STATEMENT_DML_DRY_RUN"},
 	})
 }

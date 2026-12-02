@@ -8,7 +8,7 @@ import (
 // StatementDMLDryRunProbes returns, in order, the indexes of the top-level
 // statements the V1 rule STATEMENT_DML_DRY_RUN dry-runs: every INSERT,
 // UPDATE, DELETE and MERGE. Statements in a PL/SQL block are not probed.
-// Bytebase runs EXPLAIN PLAN FOR each one and passes the results to
+// The live rule runs EXPLAIN PLAN FOR each one and passes the results to
 // StatementDMLDryRun.
 func StatementDMLDryRunProbes(stmts []ast.Node) []int {
 	var probes []int

@@ -108,10 +108,10 @@ const (
 	CalculationOnIndexedColumn Code = "calculation-on-indexed-column"
 )
 
-// The codes of the statement rules that judge what Bytebase read from the
+// The codes of the statement rules that judge what a LiveRule read from the
 // database over a live connection. The rule functions never see the
 // connection: each engine's rule says which statements it needs probed, and
-// Bytebase runs the probe and passes each result in as a Probe.
+// its LiveRule runs the probe and passes each result in as a Probe.
 const (
 	// DryRunFailed: probing a statement on the database failed. Value is
 	// the error text. STATEMENT_DML_DRY_RUN, and STATEMENT_INSERT_ROW_LIMIT
@@ -134,7 +134,7 @@ const (
 	OwnerMismatch Code = "owner-mismatch"
 )
 
-// Probe is what Bytebase read from the database for one statement a rule
+// Probe is what a LiveRule read from the database for one statement a rule
 // asked to have probed (an EXPLAIN, a dry run, a row estimate).
 type Probe struct {
 	// Error is the probe's error text, empty when the probe succeeded.

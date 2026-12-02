@@ -11,17 +11,21 @@ import (
 	"github.com/bytebase/omni/v1review/v1reviewtest"
 )
 
-// TestCorpus pins the advice Bytebase renders for each rule's corpus under
-// testdata, reviewed against corpusDatabase.
-func TestCorpus(t *testing.T) {
-	v1reviewtest.Corpus[ast.Node]{
+func newCorpus() v1reviewtest.Corpus[ast.Node] {
+	return v1reviewtest.Corpus[ast.Node]{
 		Engine:              "ORACLE",
 		Rules:               oraclev1review.Engine,
 		Parser:              analysis.Engine,
 		Database:            corpusDatabase,
 		ObjectCaseSensitive: true,
 		CurrentDatabase:     "TEST_DB",
-	}.Run(t, []v1reviewtest.Rule{
+	}
+}
+
+// TestCorpus pins the advice Bytebase renders for each rule's corpus under
+// testdata, reviewed against corpusDatabase.
+func TestCorpus(t *testing.T) {
+	newCorpus().Run(t, []v1reviewtest.Rule{
 		{Type: "TABLE_REQUIRE_PK"},
 		{Type: "TABLE_NO_FOREIGN_KEY"},
 		{Type: "NAMING_TABLE", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "^[a-z]+(_[a-z]+)*$", MaxLength: 64}}},

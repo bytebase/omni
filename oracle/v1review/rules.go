@@ -114,6 +114,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 		"STATEMENT_WHERE_REQUIRE_UPDATE_DELETE": e.SimpleStmt(StatementWhereRequireUpdateDelete, code.StatementNoWhere,
 			e.FmtName("WHERE clause is required for %s statement.")),
 	})
+	addLive(e)
 	return e
 }
 

@@ -287,6 +287,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 			},
 		),
 	})
+	addLive(e)
 	return e
 }
 

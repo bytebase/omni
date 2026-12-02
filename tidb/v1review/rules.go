@@ -77,5 +77,6 @@ func newEngine() *v1review.Engine[ast.Node] {
 		},
 		MixedLine: e.FirstTokenLine,
 	})
+	addLive(e)
 	return e
 }

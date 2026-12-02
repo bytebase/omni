@@ -1,0 +1,8 @@
+- statement: CREATE TABLE public.t(id int);
+- statement: CREATE SCHEMA s1;
+- statement: CREATE SEQUENCE public.seq1;
+- statement: CREATE INDEX idx_t_id ON public.tech_book(id);
+- statement: CREATE TYPE public.mood AS ENUM ('sad', 'happy');
+- statement: |-
+    DROP TABLE public.tech_book, test_schema.t;
+    CREATE SCHEMA another;

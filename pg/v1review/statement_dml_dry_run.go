@@ -8,7 +8,7 @@ import (
 // StatementDMLDryRunProbes returns, in order, the indexes of the statements
 // the V1 rule STATEMENT_DML_DRY_RUN dry-runs: every INSERT, UPDATE, DELETE
 // and MERGE, and every SELECT whose WITH holds one, judged through an
-// EXPLAIN ANALYZE to the statement it runs. Bytebase EXPLAINs each one and
+// EXPLAIN ANALYZE to the statement it runs. The live rule EXPLAINs each one and
 // passes the results to StatementDMLDryRun.
 func StatementDMLDryRunProbes(stmts []ast.Node) []int {
 	var probes []int

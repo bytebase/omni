@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -34,6 +35,9 @@ const (
 // maxAdvicePerStatus is how many advices of one status Bytebase reports per review.
 const maxAdvicePerStatus = 50
 
+// maxProbes is how many statements Bytebase lets a rule probe.
+const maxProbes = 10
+
 // Rule is one rule a corpus runs. Its corpus is testdata/<lower-case Type>.yaml.
 type Rule struct {
 	Type    string
@@ -61,6 +65,9 @@ type Corpus[N any] struct {
 	SessionUser         string
 	// PriorBackup is what BUILTIN_PRIOR_BACKUP_CHECK receives.
 	PriorBackup *v1review.PriorBackupFacts
+	// Live is what the live rules of a corpus run with; nil is a review with
+	// no live connection.
+	Live *v1review.Live
 }
 
 // Advice is one piece of advice as a corpus records it.
@@ -89,7 +96,7 @@ type testCase struct {
 func (c Corpus[N]) Run(t *testing.T, rules []Rule) {
 	t.Helper()
 	for _, rule := range rules {
-		if c.Rules.Rules[rule.Type] == nil {
+		if c.Rules.Rules[rule.Type] == nil && c.Rules.LiveRules[rule.Type] == nil {
 			t.Fatalf("%s has no rule %s", c.Engine, rule.Type)
 		}
 		path := filepath.Join("testdata", strings.ToLower(rule.Type)+".yaml")
@@ -129,6 +136,15 @@ func (c Corpus[N]) Run(t *testing.T, rules []Rule) {
 // walk the script through the final schema, run the rule, then sort the
 // advice by line and content. It returns nil for no advice.
 func (c Corpus[N]) Review(rule Rule, script string) []*Advice {
+	live := c.Live
+	if live == nil {
+		live = &v1review.Live{MaxProbes: maxProbes}
+	}
+	return c.ReviewLive(rule, script, live)
+}
+
+// ReviewLive is Review with the live connection a live rule reads.
+func (c Corpus[N]) ReviewLive(rule Rule, script string, live *v1review.Live) []*Advice {
 	parsed, err := c.Parser.Parse(script)
 	if err != nil {
 		if syntaxErr, ok := err.(*analysis.SyntaxError); ok {
@@ -181,8 +197,17 @@ func (c Corpus[N]) Review(rule Rule, script string) []*Advice {
 		}
 	}
 
-	advices, err := c.Rules.Rules[rule.Type](in)
+	var advices []v1review.Advice
+	if run, ok := c.Rules.LiveRules[rule.Type]; ok {
+		advices, err = run(context.Background(), in, live)
+	} else {
+		advices, err = c.Rules.Rules[rule.Type](in)
+	}
 	if err != nil {
+		var unsupported *v1review.UnsupportedError
+		if errors.As(err, &unsupported) {
+			err = fmt.Errorf("%s: %w", c.Engine, err)
+		}
 		return []*Advice{{Status: statusError, Code: int(code.Internal), Title: rule.Type, Content: fmt.Sprintf("Rule check failed: %v", err)}}
 	}
 	var errs, warnings []*Advice
@@ -190,6 +215,9 @@ func (c Corpus[N]) Review(rule Rule, script string) []*Advice {
 		got := &Advice{Status: statusWarning, Code: int(a.Code), Title: cmp.Or(a.Title, rule.Type), Content: a.Content}
 		if a.Start != nil {
 			got.StartPosition = &Position{Line: a.Start.Line, Column: a.Start.Column}
+		}
+		if a.End != nil {
+			got.EndPosition = &Position{Line: a.End.Line, Column: a.End.Column}
 		}
 		if rule.Error && !a.Warning {
 			got.Status = statusError
