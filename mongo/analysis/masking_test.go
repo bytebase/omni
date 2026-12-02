@@ -106,7 +106,12 @@ func TestMaskingCheckReads(t *testing.T) {
 
 func TestResultSchema(t *testing.T) {
 	join := mustAnalyze(t, `db.orders.aggregate([{$lookup: {from: "users", localField: "u", foreignField: "_id", as: "u"}}, {$lookup: {from: "items", localField: "i", foreignField: "_id", as: "i"}}])`)
-	mask := func(_ string, value any) (any, bool, error) { return "***", true, nil }
+	mask := func(tag string, value any) (any, bool, error) {
+		if tag == "none" {
+			return value, false, nil
+		}
+		return "***", true, nil
+	}
 	const doc = `{"email":"o","i":[{"email":"i"}],"u":[{"email":"e","name":"n"}]}`
 	tests := []struct {
 		name   string
@@ -118,6 +123,8 @@ func TestResultSchema(t *testing.T) {
 		{name: "source with an empty schema", source: &document.Schema{Type: document.Object}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"o","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
 		{name: "source with a schema", source: usersSchema, joined: []*document.Schema{nil, usersSchema}, want: `{"email":"***","i":[{"email":"***"}],"u":[{"email":"e","name":"n"}]}`},
 		{name: "source tagged whole", source: taggedField, joined: []*document.Schema{usersSchema, nil}, want: `"***"`},
+		{name: "source with a tag that names no masking", source: &document.Schema{Type: document.Object, Tag: "none", Properties: usersSchema.Properties}, joined: []*document.Schema{{Tag: "none", Properties: usersSchema.Properties}, nil}, want: `{"email":"***","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
+		{name: "source an array with a tag that names no masking", source: &document.Schema{Type: document.Array, Tag: "none", Items: usersSchema}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"***","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
 		{name: "no schemas", joined: []*document.Schema{nil, nil}, want: doc},
 	}
 	for _, tc := range tests {

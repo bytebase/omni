@@ -32,7 +32,7 @@ func maskTag(tag string, value any) (any, bool, error) {
 	return "***", true, nil
 }
 
-func TestFieldTag(t *testing.T) {
+func TestFieldTags(t *testing.T) {
 	for path, want := range map[string]string{
 		"email":              "mask",
 		"email.keyword":      "mask",
@@ -46,12 +46,12 @@ func TestFieldTag(t *testing.T) {
 		"deeply.nested.path": "",
 		"":                   "",
 	} {
-		if got := fieldTag(path, maskingSchema()); got != want {
-			t.Errorf("fieldTag(%q) = %q, want %q", path, got, want)
+		if got := strings.Join(fieldTags(path, maskingSchema()), ","); got != want {
+			t.Errorf("fieldTags(%q) = %q, want %q", path, got, want)
 		}
 	}
-	if got := fieldTag("email", nil); got != "" {
-		t.Errorf("fieldTag with no schema = %q", got)
+	if got := fieldTags("email", nil); got != nil {
+		t.Errorf("fieldTags with no schema = %q", got)
 	}
 }
 
@@ -75,6 +75,41 @@ func TestSchemaMasker(t *testing.T) {
 		if got, err := masker.Field(tc.path, tc.value); err != nil || !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("Field(%q) = %v, %v; want %v", tc.path, got, err, tc.want)
 		}
+	}
+}
+
+// unmaskedTags is maskingSchema where the root, contact and the items of votes
+// have a tag maskTag does not mask, and so does an array of tagged items.
+func unmaskedTags() *document.Schema {
+	schema := maskingSchema()
+	schema.Tag = "none"
+	schema.Properties["contact"].Tag = "none"
+	schema.Properties["votes"].Items.Tag = "none"
+	schema.Properties["tags"].Tag = "none"
+	return schema
+}
+
+func TestSchemaMaskerBelowUnmaskedTags(t *testing.T) {
+	masker := schemaMasker{schema: unmaskedTags(), mask: maskTag}
+	source := map[string]any{"email": "a@x", "name": "A", "tags": []any{"t"}, "contact": map[string]any{"phone": "1", "city": "c"}}
+	want := map[string]any{"email": "***", "name": "A", "tags": []any{"***"}, "contact": map[string]any{"phone": "***", "city": "c"}}
+	if got, err := masker.Source(source); err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Source = %v, %v; want %v", got, err, want)
+	}
+	for path, want := range map[string]any{"email": "***", "email.keyword": "***", "contact.phone": "***", "tags": "***", "votes.voter": "***", "name": "v", "other": "v", "contact.city": "v"} {
+		if got, err := masker.Field(path, "v"); err != nil || got != want {
+			t.Errorf("Field(%q) = %v, %v; want %v", path, got, err, want)
+		}
+	}
+	failed := errors.New("failed")
+	fail := schemaMasker{schema: unmaskedTags(), mask: func(string, any) (any, bool, error) { return nil, true, failed }}
+	if _, err := fail.Field("name", "v"); !errors.Is(err, failed) {
+		t.Errorf("Field error = %v", err)
+	}
+	// A condition is refused by the first tag, which may name no masking.
+	a := &RequestAnalysis{PredicateFields: []string{"contact.phone"}}
+	if field, tag := a.maskedPredicate(unmaskedTags()); field != "contact.phone" || tag != "none" {
+		t.Errorf("maskedPredicate = %q, %q", field, tag)
 	}
 }
 
@@ -108,7 +143,10 @@ func TestMaskSourceField(t *testing.T) {
 		"tagged whole":                       {schema: tagged, field: "email", value: `"a@x"`, want: `"***"`},
 		"tagged whole, an object":            {schema: tagged, field: "contact", value: `{"phone":"1"}`, want: `"***"`},
 		"tagged whole, with properties":      {schema: &document.Schema{Tag: "mask", Properties: map[string]*document.Schema{"name": {}, "other": {Tag: "none"}}}, field: "other", value: `"o"`, want: `"***"`},
-		"tagged whole, a tag nothing masks":  {schema: &document.Schema{Tag: "none", Properties: map[string]*document.Schema{"email": tagged}}, field: "id", value: `9007199254740993`, want: `9007199254740993`},
+		"tagged whole, a tag nothing masks":  {schema: &document.Schema{Tag: "none"}, field: "id", value: `9007199254740993`, want: `9007199254740993`},
+		"a field below an unmasked tag":      {schema: unmaskedTags(), field: "contact", value: `{"phone":"1","city":"c"}`, want: `{"city":"c","phone":"***"}`},
+		"an array below an unmasked tag":     {schema: &document.Schema{Type: document.Array, Tag: "none", Items: maskingSchema()}, field: "email", value: `"a@x"`, want: `"***"`},
+		"an array tagged whole":              {schema: &document.Schema{Type: document.Array, Tag: "mask", Items: &document.Schema{}}, field: "email", value: `"a@x"`, want: `"***"`},
 		"array of documents tagged whole":    {schema: &document.Schema{Type: document.Array, Items: tagged}, field: "email", value: `"a@x"`, want: `"***"`},
 		"array of documents":                 {schema: &document.Schema{Type: document.Array, Items: maskingSchema()}, field: "email", value: `"a@x"`, want: `"***"`},
 		"array of documents, untagged field": {schema: &document.Schema{Type: document.Array, Items: maskingSchema()}, field: "name", value: `"A"`, want: `"A"`},

@@ -166,8 +166,8 @@ func quoteNames(names []string) string {
 }
 
 // schemaMasker masks an index's documents by its schema: a _source by
-// document.Mask, and a field's value by the tag fieldTag gives its path, each
-// value an object or array holds on its own.
+// document.Mask, and a field's value by the first of the tags on its path that
+// masks, each value an object or array holds on its own.
 type schemaMasker struct {
 	schema *document.Schema
 	mask   document.MaskFunc
@@ -178,18 +178,14 @@ func (m schemaMasker) Source(source any) (any, error) {
 }
 
 func (m schemaMasker) Field(path string, value any) (any, error) {
-	tag := fieldTag(path, m.schema)
-	if tag == "" {
-		return value, nil
-	}
-	return maskLeaves(tag, value, m.mask)
+	return maskLeaves(fieldTags(path, m.schema), value, m.mask)
 }
 
-func maskLeaves(tag string, value any, mask document.MaskFunc) (any, error) {
+func maskLeaves(tags []string, value any, mask document.MaskFunc) (any, error) {
 	switch v := value.(type) {
 	case map[string]any:
 		for key, child := range v {
-			masked, err := maskLeaves(tag, child, mask)
+			masked, err := maskLeaves(tags, child, mask)
 			if err != nil {
 				return nil, err
 			}
@@ -197,59 +193,67 @@ func maskLeaves(tag string, value any, mask document.MaskFunc) (any, error) {
 		}
 	case []any:
 		for i, child := range v {
-			masked, err := maskLeaves(tag, child, mask)
+			masked, err := maskLeaves(tags, child, mask)
 			if err != nil {
 				return nil, err
 			}
 			v[i] = masked
 		}
 	default:
-		masked, _, err := mask(tag, value)
+		masked, _, err := maskByTags(tags, value, mask)
 		return masked, err
 	}
 	return value, nil
 }
 
-// fieldTag returns the first tag the schema gives on a dotted field path,
-// through the items of arrays; a field holding an array of tagged items has
-// their tag, since a condition on it matches its items. It returns "" when
-// the schema does not tag the path.
-func fieldTag(path string, schema *document.Schema) string {
+// maskByTags masks value whole by the first of tags that masks.
+func maskByTags(tags []string, value any, mask document.MaskFunc) (any, bool, error) {
+	for _, tag := range tags {
+		if masked, ok, err := mask(tag, value); ok || err != nil {
+			return masked, ok, err
+		}
+	}
+	return value, false, nil
+}
+
+// fieldTags returns the tags the schema gives on a dotted field path, from the
+// root on, through the items of arrays; a field holding an array of tagged
+// items has their tag, since a condition on it matches its items.
+func fieldTags(path string, schema *document.Schema) []string {
+	var tags []string
 	current := schema
-	for part := range strings.SplitSeq(path, ".") {
-		for current != nil && current.Tag == "" && current.Items != nil {
+	collect := func() {
+		for current != nil {
+			if current.Tag != "" {
+				tags = append(tags, current.Tag)
+			}
+			if current.Items == nil {
+				return
+			}
 			current = current.Items
 		}
+	}
+	collect()
+	for part := range strings.SplitSeq(path, ".") {
 		if current == nil {
-			return ""
+			break
 		}
-		if current.Tag != "" {
-			return current.Tag
-		}
-		child, ok := current.Properties[part]
-		if !ok {
-			return ""
-		}
-		current = child
+		current = current.Properties[part]
+		collect()
 	}
-	for current != nil && current.Tag == "" && current.Items != nil {
-		current = current.Items
-	}
-	if current == nil {
-		return ""
-	}
-	return current.Tag
+	return tags
 }
 
 // maskedPredicate returns the first of the fields the request's query tests
-// that the schema tags, by fieldTag, and its tag; both are "" when none is.
+// that the schema tags, by fieldTags, and its first tag; both are "" when none
+// is. A tag refuses whether or not it names a masking.
 func (a *RequestAnalysis) maskedPredicate(schema *document.Schema) (string, string) {
 	if schema == nil {
 		return "", ""
 	}
 	for _, field := range a.PredicateFields {
-		if tag := fieldTag(field, schema); tag != "" {
-			return field, tag
+		if tags := fieldTags(field, schema); len(tags) > 0 {
+			return field, tags[0]
 		}
 	}
 	return "", ""
@@ -260,25 +264,30 @@ func (a *RequestAnalysis) maskedPredicate(schema *document.Schema) (string, stri
 // the index it reads: by the tag of a document tagged whole, or else by the
 // field's schema. A field the schema does not name is returned as it is.
 func maskSourceField(field, value string, schema *document.Schema, mask document.MaskFunc) (string, error) {
-	// document.Mask reads a document as one item of an array schema.
-	for schema != nil && schema.Tag == "" && schema.Type == document.Array {
+	var tags []string
+	var fieldSchema *document.Schema
+	for schema != nil {
+		if schema.Tag != "" {
+			tags = append(tags, schema.Tag)
+		}
+		// document.Mask reads a document as one item of an array schema.
+		if schema.Type != document.Array {
+			fieldSchema = schema.Properties[field]
+			break
+		}
 		schema = schema.Items
 	}
-	if schema == nil {
-		return value, nil
-	}
-	fieldSchema := schema.Properties[field]
-	if schema.Tag != "" {
-		fieldSchema = schema
-	}
-	if fieldSchema == nil {
+	if len(tags) == 0 && fieldSchema == nil {
 		return value, nil
 	}
 	var member any
 	if err := unmarshalKeepingNumbers(value, &member); err != nil {
 		return "", fmt.Errorf("failed to unmarshal field %q: %w", field, err)
 	}
-	masked, err := document.Mask(member, fieldSchema, mask)
+	masked, ok, err := maskByTags(tags, member, mask)
+	if err == nil && !ok {
+		masked, err = document.Mask(member, fieldSchema, mask)
+	}
 	if err != nil {
 		return "", err
 	}

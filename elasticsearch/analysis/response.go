@@ -12,8 +12,8 @@ type documentMasker interface {
 	// Source masks a document's _source.
 	Source(source any) (any, error)
 	// Field masks one value the response returns for a dotted field path: an
-	// item of a hit's or document's fields or highlight, or the hit's sort
-	// value for a sort clause.
+	// item of a hit's or document's fields, ignored_field_values or highlight,
+	// or the hit's sort value for a sort clause.
 	Field(path string, value any) (any, error)
 }
 
@@ -262,10 +262,11 @@ func maskDocument(doc map[string]any, masker documentMasker) error {
 }
 
 // maskFields masks a section of a hit or document that maps a dotted path to
-// a list of values: fields, or highlight, whose values are fragments of the
-// field's text. The fields API returns a nested field's values as objects
-// grouped under its path, so an object value the field leaves as it is is
-// masked by the paths of its members.
+// a list of values: fields, ignored_field_values (those of fields the index
+// ignored), or highlight, whose values are fragments of the field's text. The
+// fields API returns a nested field's values as objects grouped under its
+// path, so an object value the field leaves as it is is masked by the paths of
+// its members.
 func maskFields(doc map[string]any, section string, masker documentMasker) error {
 	paths, ok := doc[section].(map[string]any)
 	if !ok {
@@ -339,15 +340,18 @@ func maskHits(hits []any, sortKeys []string, maskers func(string) (documentMaske
 	return nil
 }
 
-// maskHit masks a hit's _source, fields, highlight, sort and inner hits. A
-// hit's sort holds one value per sort clause, in order, and a trailing one
-// for a tiebreaker the search adds, such as a point in time's _shard_doc.
+// maskHit masks a hit's _source, fields, ignored_field_values, highlight, sort
+// and inner hits. A hit's sort holds one value per sort clause, in order, and
+// a trailing one for a tiebreaker the search adds, such as a point in time's
+// _shard_doc.
 func maskHit(hit map[string]any, sortKeys []string, masker documentMasker) error {
 	if err := maskDocument(hit, nestedMasker(hit, masker)); err != nil {
 		return err
 	}
-	if err := maskFields(hit, "highlight", masker); err != nil {
-		return err
+	for _, section := range []string{"ignored_field_values", "highlight"} {
+		if err := maskFields(hit, section, masker); err != nil {
+			return err
+		}
 	}
 	if values, ok := hit["sort"].([]any); ok {
 		for i, value := range values {

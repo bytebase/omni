@@ -32,8 +32,9 @@ type Schema struct {
 	// Items describes an array's items; nil when the schema declares none, so
 	// an array is then a list of values of the schema itself.
 	Items *Schema
-	// Tag names how a value is masked, "" for none. A tagged value is masked
-	// whole: no walk enters it.
+	// Tag names how a value is masked, "" for none. A value its tag masks is
+	// masked whole: no walk enters it. One whose tag names no masking is masked
+	// by what the schema declares below it, as if untagged.
 	Tag string
 }
 
@@ -62,8 +63,8 @@ func (d *Database) Schema(table string) *Schema {
 	return nil
 }
 
-// MaskFunc masks a value a schema tags with tag, or reports false and leaves
-// it as it is when tag names no masking.
+// MaskFunc masks a value a schema tags with tag, or reports false when tag
+// names no masking.
 type MaskFunc func(tag string, value any) (any, bool, error)
 
 // Tagged reports whether s or any schema below it has a tag.
@@ -84,16 +85,18 @@ func (s *Schema) Tagged() bool {
 
 // Mask masks value, as encoding/json decodes it into an any, by schema and
 // returns it; objects and arrays are masked in place. A value whose schema is
-// tagged is passed to mask whole, an object's fields by its Properties and an
-// array's items by its Items. An array schema's value that is not an array is
-// one item, as an unwound field holds.
+// tagged is passed to mask whole, and when its tag names no masking, or it has
+// none, an object's fields are masked by its Properties and an array's items
+// by its Items. An array schema's value that is not an array is one item, as
+// an unwound field holds.
 func Mask(value any, schema *Schema, mask MaskFunc) (any, error) {
 	if schema == nil {
 		return value, nil
 	}
 	if schema.Tag != "" {
-		masked, _, err := mask(schema.Tag, value)
-		return masked, err
+		if masked, ok, err := mask(schema.Tag, value); ok || err != nil {
+			return masked, err
+		}
 	}
 	if _, ok := value.([]any); !ok && schema.Type == Array {
 		return Mask(value, schema.Items, mask)
