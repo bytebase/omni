@@ -267,16 +267,15 @@ func maskSourceField(field, value string, schema *document.Schema, mask document
 	if schema == nil {
 		return value, nil
 	}
-	fieldSchema, decode := schema.Properties[field], func(text string, v any) error { return json.Unmarshal([]byte(text), v) }
+	fieldSchema := schema.Properties[field]
 	if schema.Tag != "" {
-		// A tag nothing masks leaves a number's digits.
-		fieldSchema, decode = schema, unmarshalKeepingNumbers
+		fieldSchema = schema
 	}
 	if fieldSchema == nil {
 		return value, nil
 	}
 	var member any
-	if err := decode(value, &member); err != nil {
+	if err := unmarshalKeepingNumbers(value, &member); err != nil {
 		return "", fmt.Errorf("failed to unmarshal field %q: %w", field, err)
 	}
 	masked, err := document.Mask(member, fieldSchema, mask)

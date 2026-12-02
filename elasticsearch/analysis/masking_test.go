@@ -112,6 +112,7 @@ func TestMaskSourceField(t *testing.T) {
 		"array of documents tagged whole":    {schema: &document.Schema{Type: document.Array, Items: tagged}, field: "email", value: `"a@x"`, want: `"***"`},
 		"array of documents":                 {schema: &document.Schema{Type: document.Array, Items: maskingSchema()}, field: "email", value: `"a@x"`, want: `"***"`},
 		"array of documents, untagged field": {schema: &document.Schema{Type: document.Array, Items: maskingSchema()}, field: "name", value: `"A"`, want: `"A"`},
+		"a number keeps its digits":          {schema: maskingSchema(), field: "name", value: `9007199254740993`, want: `9007199254740993`},
 		"array of no items":                  {schema: &document.Schema{Type: document.Array}, field: "email", value: `"a@x"`, want: `"a@x"`},
 		"no properties":                      {schema: &document.Schema{}, field: "email", value: `"a@x"`, want: `"a@x"`},
 	} {
