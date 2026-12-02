@@ -15,31 +15,49 @@ import (
 var _ analysis.SDLChecker = Engine
 
 // CheckSDL reports CheckSDLStyle's findings about a file, then
-// CheckSDLIntegrity's. Of files with one path, the integrity check reads the last.
+// CheckSDLIntegrity's. Of files with one path, the integrity check reads the
+// last, and it reads none when one of them does not parse.
 func (e engine) CheckSDL(files []SDLFile) [][]analysis.SDLFinding {
+	parsed := make([][]omnipg.Statement, len(files))
+	results := make([][]analysis.SDLFinding, len(files))
+	parses := true
 	var distinct []SDLFile
+	var distinctParsed [][]omnipg.Statement
 	for i, file := range files {
+		stmts, syntaxError := parseSDL(file.Text)
+		if syntaxError != nil {
+			results[i] = []analysis.SDLFinding{analysis.SDLSyntaxErrorFinding(syntaxError.Detail, sdlLine(file.Text, syntaxError.Start))}
+			parses = false
+			continue
+		}
+		parsed[i] = stmts
 		if !slices.ContainsFunc(files[i+1:], func(later SDLFile) bool { return later.Path == file.Path }) {
 			distinct = append(distinct, file)
+			distinctParsed = append(distinctParsed, stmts)
 		}
 	}
-	integrity := CheckSDLIntegrity(distinct)
-	results := make([][]analysis.SDLFinding, 0, len(files))
-	for _, file := range files {
-		findings := analysis.DisallowedSDLStatements(e, file.Text, allowedInSDL)
-		if len(findings) == 0 {
-			for _, f := range CheckSDLStyle(file.Text) {
-				finding := reviewSDLFinding(f)
-				if f.Code == SDLSyntaxError {
-					finding.Code, finding.Title, finding.Content = code.Internal, "Failed to check SDL style", f.Detail
-				}
-				findings = append(findings, finding)
-			}
-			for _, f := range integrity[file.Path] {
-				findings = append(findings, reviewSDLFinding(f))
-			}
+	var integrity map[string][]SDLFinding
+	if parses {
+		integrity = checkSDLIntegrity(distinct, distinctParsed)
+	}
+	for i, file := range files {
+		if results[i] != nil {
+			continue
 		}
-		results = append(results, findings)
+		statements := make([]analysis.ParsedStatement, 0, len(parsed[i]))
+		for _, stmt := range parsed[i] {
+			statements = append(statements, analysis.ParsedStatement{
+				Statement: analysis.Statement{Text: stmt.Text, Empty: stmt.Empty(), Start: stmt.ByteStart, End: stmt.ByteEnd},
+				Node:      stmt.AST,
+			})
+		}
+		results[i] = analysis.DisallowedSDLStatements(e, file.Text, statements, allowedInSDL)
+		if len(results[i]) > 0 {
+			continue
+		}
+		for _, f := range append(checkSDLStyle(file.Text, parsed[i]), integrity[file.Path]...) {
+			results[i] = append(results[i], reviewSDLFinding(f))
+		}
 	}
 	return results
 }
@@ -70,8 +88,6 @@ func sdlReviewCode(c SDLCode) code.Code {
 		return code.SDLRequireConstraintName
 	case SDLUnnamedIndex:
 		return code.SDLRequireIndexName
-	case SDLSyntaxError:
-		return code.StatementSyntaxError
 	case SDLDuplicateTable, SDLDuplicateTableAcrossFiles, SDLDuplicateViewAcrossFiles:
 		return code.SDLDuplicateTableName
 	case SDLDuplicateColumn:
@@ -216,7 +232,10 @@ func CheckSDLStyle(sql string) []SDLFinding {
 	if syntaxError != nil {
 		return []SDLFinding{*syntaxError}
 	}
+	return checkSDLStyle(sql, stmts)
+}
 
+func checkSDLStyle(sql string, stmts []omnipg.Statement) []SDLFinding {
 	var findings []SDLFinding
 	for _, stmt := range stmts {
 		if stmt.AST == nil {

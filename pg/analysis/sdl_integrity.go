@@ -91,14 +91,25 @@ func CheckSDLIntegrity(files []SDLFile) map[string][]SDLFinding {
 	for _, file := range files {
 		texts[file.Path] = file.Text
 	}
-	symbols := make([]*sdlSymbols, 0, len(files))
+	parsed := make([][]omnipg.Statement, 0, len(files))
 	for _, file := range files {
 		stmts, syntaxError := parseSDL(file.Text)
 		if syntaxError != nil {
 			renderSDLIntegrityFinding(texts, file.Path, syntaxError)
 			return map[string][]SDLFinding{file.Path: {*syntaxError}}
 		}
-		symbols = append(symbols, buildSDLSymbols(file, stmts))
+		parsed = append(parsed, stmts)
+	}
+	return checkSDLIntegrity(files, parsed)
+}
+
+// checkSDLIntegrity is CheckSDLIntegrity on the statements of each file.
+func checkSDLIntegrity(files []SDLFile, parsed [][]omnipg.Statement) map[string][]SDLFinding {
+	texts := make(map[string]string, len(files))
+	symbols := make([]*sdlSymbols, 0, len(files))
+	for i, file := range files {
+		texts[file.Path] = file.Text
+		symbols = append(symbols, buildSDLSymbols(file, parsed[i]))
 	}
 
 	merged := mergeSDLSymbols(symbols)

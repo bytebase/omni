@@ -23,23 +23,15 @@ type SDLChecker interface {
 }
 
 // DisallowedSDLStatements returns a finding, at the line the statement ends
-// on, for each type of each statement of an SDL text that allowed rejects, or
-// the text's syntax error.
-func DisallowedSDLStatements(engine interface {
-	Parser
-	StatementClassifier
-}, text string, allowed func(ParsedStatement, StatementType) bool) []SDLFinding {
-	statements, err := engine.Parse(text)
-	if err != nil {
-		return []SDLFinding{{Code: code.StatementSyntaxError, Error: true, Title: "SQL syntax error", Content: err.Error()}}
-	}
+// on, for each type of each of an SDL text's statements that allowed rejects.
+func DisallowedSDLStatements(classifier StatementClassifier, text string, statements []ParsedStatement, allowed func(ParsedStatement, StatementType) bool) []SDLFinding {
 	positions := NewPositions(text)
 	var findings []SDLFinding
 	for _, statement := range statements {
 		if statement.Empty {
 			continue
 		}
-		for _, statementType := range engine.StatementTypes(statement) {
+		for _, statementType := range classifier.StatementTypes(statement) {
 			if allowed(statement, statementType) {
 				continue
 			}
@@ -60,4 +52,10 @@ func DisallowedSDLStatements(engine interface {
 		}
 	}
 	return findings
+}
+
+// SDLSyntaxErrorFinding is the finding of an SDL text that does not parse, on
+// line, or 0 when the error names none.
+func SDLSyntaxErrorFinding(content string, line int) SDLFinding {
+	return SDLFinding{Code: code.StatementSyntaxError, Error: true, Title: "SQL syntax error", Content: content, Line: line}
 }

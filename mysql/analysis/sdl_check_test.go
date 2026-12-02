@@ -42,8 +42,8 @@ func TestCheckSDL(t *testing.T) {
 		}
 	}
 	// A text whose SET sql_mode is left out reads in the default mode.
-	got := Engine.CheckSDL([]analysis.SDLFile{{Path: "a", Text: "SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE \"t\" (id INT); DROP TABLE old;"}})[0]
-	if len(got) != 1 || got[0].Code != code.StatementSyntaxError || !got[0].Error {
+	got := Engine.CheckSDL([]analysis.SDLFile{{Path: "a", Text: "SET sql_mode = 'ANSI_QUOTES';\nCREATE TABLE \"t\" (id INT); DROP TABLE old;"}})[0]
+	if len(got) != 1 || got[0].Code != code.StatementSyntaxError || !got[0].Error || got[0].Line != 2 {
 		t.Errorf("findings = %+v, want a syntax error", got)
 	}
 }

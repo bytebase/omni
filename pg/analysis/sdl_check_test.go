@@ -257,8 +257,8 @@ func TestCheckSDL(t *testing.T) {
 			{Code: code.SDLDisallowColumnConstraint, Title: "sdl.disallow-column-constraint", Line: 2},
 			{Code: code.SDLForeignKeyTableNotFound, Title: "Foreign key references non-existent table", Line: 2},
 		}},
-		{sql: "CREATE TABLE public.b (id int));", want: []analysis.SDLFinding{
-			{Code: code.StatementSyntaxError, Title: "SQL syntax error"},
+		{sql: "CREATE TABLE public.a (id int);\nCREATE TABLE public.b (id int));", want: []analysis.SDLFinding{
+			{Code: code.StatementSyntaxError, Title: "SQL syntax error", Line: 2},
 		}},
 	} {
 		got := Engine.CheckSDL([]analysis.SDLFile{{Path: "a", Text: tc.sql}})[0]
@@ -289,7 +289,7 @@ func TestSDLReviewCodes(t *testing.T) {
 	for c, want := range map[SDLCode]code.Code{
 		SDLTableWithoutSchema: code.SDLRequireSchemaName, SDLForeignKeyWithoutSchema: code.SDLRequireSchemaName,
 		SDLColumnConstraint: code.SDLDisallowColumnConstraint, SDLUnnamedConstraint: code.SDLRequireConstraintName,
-		SDLUnnamedIndex: code.SDLRequireIndexName, SDLSyntaxError: code.StatementSyntaxError,
+		SDLUnnamedIndex:   code.SDLRequireIndexName,
 		SDLDuplicateTable: code.SDLDuplicateTableName, SDLDuplicateTableAcrossFiles: code.SDLDuplicateTableName,
 		SDLDuplicateViewAcrossFiles: code.SDLDuplicateTableName, SDLDuplicateColumn: code.SDLDuplicateColumnName,
 		SDLDuplicateConstraint: code.SDLDuplicateConstraintName, SDLDuplicateConstraintAcrossFiles: code.SDLDuplicateConstraintName,
