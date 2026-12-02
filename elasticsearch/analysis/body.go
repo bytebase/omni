@@ -20,6 +20,7 @@ func analyzeRequestBody(body string) *RequestAnalysis {
 
 	predicates := extractPredicates(parsed)
 	result.BlockedFeatures = append(detectBlockedFeatures(parsed), predicates.blocked...)
+	result.BlockedFeatures = appendNew(result.BlockedFeatures, innerHitsBlocked(parsed)...)
 	extractSource(body, parsed, result)
 	result.RequestedFields = extractStringArray(parsed, "fields")
 	result.HighlightFields = extractHighlightFields(parsed)
@@ -117,6 +118,34 @@ func detectBlockedFeatures(parsed map[string]any) []BlockedFeature {
 		blocked = append(blocked, BlockedFeatureDocvalueFields)
 	}
 
+	return blocked
+}
+
+// innerHitsBlocked returns, in order, the blocked features of every
+// inner_hits in a search body: an inner hit blocks what a search does, and
+// its own sort, whose values MaskResponse cannot tell the field of and whose
+// script would run before the response is refused.
+func innerHitsBlocked(v any) []BlockedFeature {
+	var blocked []BlockedFeature
+	switch v := v.(type) {
+	case map[string]any:
+		for key, child := range v {
+			if key == "inner_hits" {
+				for _, inner := range objects(child) {
+					blocked = appendNew(blocked, detectBlockedFeatures(inner)...)
+					if _, ok := inner["sort"]; ok {
+						blocked = appendNew(blocked, BlockedFeatureInnerHitsSort)
+					}
+				}
+			}
+			blocked = appendNew(blocked, innerHitsBlocked(child)...)
+		}
+	case []any:
+		for _, item := range v {
+			blocked = appendNew(blocked, innerHitsBlocked(item)...)
+		}
+	}
+	slices.Sort(blocked)
 	return blocked
 }
 

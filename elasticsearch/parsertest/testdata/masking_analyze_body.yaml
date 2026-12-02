@@ -1,6 +1,7 @@
 # Test cases for analyzeRequestBody.
 # BlockedFeature enum: BlockedFeatureAggs=0, BlockedFeatureSuggest=1, BlockedFeatureScriptFields=2,
-#   BlockedFeatureRuntimeMappings=3, BlockedFeatureStoredFields=4, BlockedFeatureDocvalueFields=5
+#   BlockedFeatureRuntimeMappings=3, BlockedFeatureStoredFields=4, BlockedFeatureDocvalueFields=5,
+#   BlockedFeatureQueryString=6, BlockedFeatureUnreadQuery=7, BlockedFeatureInnerHitsSort=8
 - description: "empty body"
   body: "{}"
   wantSourceDisabled: false
@@ -97,3 +98,29 @@
   body: '{"query": {"match": {"title": "test"}}}'
   wantSourceDisabled: false
   wantInnerHits: false
+- description: "blocked: script_fields in a nested query's inner_hits"
+  body: '{"query": {"nested": {"path": "comments", "query": {"match_all": {}}, "inner_hits": {"script_fields": {"x": {"script": "doc[''email''].value"}}}}}}'
+  wantBlocked:
+    - 2
+  wantInnerHits: true
+- description: "blocked: a script sort in collapse's inner_hits"
+  body: '{"collapse": {"field": "name", "inner_hits": {"name": "i", "sort": {"_script": {"type": "number", "script": "0"}}}}}'
+  wantBlocked:
+    - 8
+  wantInnerHits: true
+- description: "blocked: each inner_hits of a collapse list, in enum order"
+  body: '{"collapse": {"field": "name", "inner_hits": [{"name": "a", "sort": ["age"]}, {"name": "b", "docvalue_fields": ["email"], "stored_fields": ["email"]}]}}'
+  wantBlocked:
+    - 4
+    - 5
+    - 8
+  wantInnerHits: true
+- description: "blocked: inner_hits features after the search's own"
+  body: '{"aggs": {"a": {"terms": {"field": "status"}}}, "query": {"has_child": {"type": "c", "query": {"match_all": {}}, "inner_hits": {"script_fields": {"x": {"script": "0"}}}}}}'
+  wantBlocked:
+    - 0
+    - 2
+  wantInnerHits: true
+- description: "inner_hits that only filters its _source"
+  body: '{"query": {"has_child": {"type": "c", "query": {"match_all": {}}, "inner_hits": {"_source": ["name"], "size": 3}}}}'
+  wantInnerHits: true
