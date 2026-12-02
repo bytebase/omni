@@ -67,6 +67,11 @@
   url: "/my-index/_explain/1"
   wantAPI: 5
   wantIndex: "my-index"
+- description: "GET _explain"
+  method: "GET"
+  url: "/my-index/_explain/1?_source=true"
+  wantAPI: 5
+  wantIndex: "my-index"
 
 # Blocked endpoints
 - description: "POST _async_search blocked"

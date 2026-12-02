@@ -87,8 +87,7 @@
   body: '{"sort": [{"date": "desc"}, "_score", {"price": {"order": "asc"}}]}'
   wantSourceDisabled: false
   wantSort:
-    - "date"
-    - "price"
+    - ["date", "_score", "price"]
   wantInnerHits: false
 - description: "inner_hits present in nested query"
   body: '{"query": {"nested": {"path": "comments", "inner_hits": {}}}}'
