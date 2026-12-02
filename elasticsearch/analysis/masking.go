@@ -257,17 +257,25 @@ func (a *RequestAnalysis) maskedPredicate(schema *document.Schema) (string, stri
 
 // maskSourceField masks the value of a document's top-level field a _source
 // read (APIMaskGetSource) answers as a column, JSON-encoded, by the schema of
-// the index it reads. A field the schema does not name is returned as it is.
+// the index it reads: by the tag of a document tagged whole, or else by the
+// field's schema. A field the schema does not name is returned as it is.
 func maskSourceField(field, value string, schema *document.Schema, mask document.MaskFunc) (string, error) {
-	var fieldSchema *document.Schema
-	if schema != nil {
-		fieldSchema = schema.Properties[field]
+	// document.Mask reads a document as one item of an array schema.
+	for schema != nil && schema.Tag == "" && schema.Type == document.Array {
+		schema = schema.Items
+	}
+	if schema == nil {
+		return value, nil
+	}
+	fieldSchema := schema.Properties[field]
+	if schema.Tag != "" {
+		fieldSchema = schema
 	}
 	if fieldSchema == nil {
 		return value, nil
 	}
 	var member any
-	if err := json.Unmarshal([]byte(value), &member); err != nil {
+	if err := unmarshalKeepingNumbers(value, &member); err != nil {
 		return "", fmt.Errorf("failed to unmarshal field %q: %w", field, err)
 	}
 	masked, err := document.Mask(member, fieldSchema, mask)
