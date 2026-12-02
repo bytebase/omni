@@ -77,8 +77,8 @@ type SDLFile = analysis.SDLFile
 //     Keys whose column counts differ, own columns the table lacks, and columns
 //     of a table that takes some from another table or type, are not checked further.
 //   - A view's dependencies are the RangeVars anywhere in its query, minus the
-//     names of its CTEs, resolved against the view's schema
-//     when unqualified; system schemas, and system table and view names in
+//     names of the CTEs of the queries around each, resolved against the view's
+//     schema when unqualified; system schemas, and system table and view names in
 //     any schema, are skipped.
 //
 // If a file fails parseSDL, the result holds only that file's SDLSyntaxError.
@@ -611,33 +611,41 @@ type sdlRelation struct {
 }
 
 // sdlViewDependencies returns the distinct RangeVars in query, in walk order,
-// except those naming a CTE of query or of a subquery.
+// except those naming a CTE of a query around them.
 func sdlViewDependencies(query ast.Node, defaultSchema string) []sdlRelation {
-	cteNames := make(map[string]bool)
-	ast.Inspect(query, func(n ast.Node) bool {
-		if cte, ok := n.(*ast.CommonTableExpr); ok {
-			cteNames[cte.Ctename] = true
-		}
-		return true
-	})
-
 	var refs []sdlRelation
 	seen := make(map[string]bool)
-	ast.Inspect(query, func(n ast.Node) bool {
-		rv, ok := n.(*ast.RangeVar)
-		if !ok || rv.Relname == "" || cteNames[rv.Relname] {
+	var visit func(query ast.Node, cteNames map[string]bool)
+	visit = func(query ast.Node, cteNames map[string]bool) {
+		if with := getWithClause(query); with != nil && with.Ctes != nil {
+			cteNames = maps.Clone(cteNames)
+			for _, item := range with.Ctes.Items {
+				if cte, ok := item.(*ast.CommonTableExpr); ok {
+					cteNames[cte.Ctename] = true
+				}
+			}
+		}
+		ast.Inspect(query, func(n ast.Node) bool {
+			if sel, ok := n.(*ast.SelectStmt); ok && n != query && sel.WithClause != nil {
+				visit(sel, cteNames)
+				return false
+			}
+			rv, ok := n.(*ast.RangeVar)
+			if !ok || rv.Relname == "" || cteNames[rv.Relname] {
+				return true
+			}
+			schema := rv.Schemaname
+			if schema == "" {
+				schema = defaultSchema
+			}
+			key := schema + "." + rv.Relname
+			if !seen[key] {
+				seen[key] = true
+				refs = append(refs, sdlRelation{schema: schema, table: rv.Relname})
+			}
 			return true
-		}
-		schema := rv.Schemaname
-		if schema == "" {
-			schema = defaultSchema
-		}
-		key := schema + "." + rv.Relname
-		if !seen[key] {
-			seen[key] = true
-			refs = append(refs, sdlRelation{schema: schema, table: rv.Relname})
-		}
-		return true
-	})
+		})
+	}
+	visit(query, map[string]bool{})
 	return refs
 }
