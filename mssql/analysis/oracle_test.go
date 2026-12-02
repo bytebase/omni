@@ -326,7 +326,7 @@ func TestOracleBackupTop(t *testing.T) {
 	for _, tc := range cases {
 		backups, err := TransformDMLToSelect(
 			parseScript(t, tc.dml),
-			database, database, tc.prefix, false, nil,
+			database, database, tc.prefix, false, false, nil,
 		)
 		if err != nil {
 			t.Fatalf("%s: TransformDMLToSelect: %v", tc.prefix, err)

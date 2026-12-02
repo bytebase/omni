@@ -695,6 +695,9 @@ func TestEngineBackupsCompareTheUseDatabaseByTheRequestsCaseSensitivity(t *testi
 	if _, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "db", BackupDatabase: "bbdataarchive", CaseSensitive: true}, script); err == nil {
 		t.Fatal("a case-sensitive USE of another database must fail")
 	}
+	if _, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "db", BackupDatabase: "bbdataarchive", CaseSensitiveDatabaseNames: true}, script); err == nil {
+		t.Fatal("a USE of another database under a case-sensitive server collation must fail")
+	}
 	listed := analysis.Catalog{ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"db", "DB"}, nil }}
 	if _, err := Engine.Backups(context.Background(), analysis.BackupRequest{SourceDatabase: "db", BackupDatabase: "bbdataarchive", Catalog: listed}, script); err == nil {
 		t.Fatal("a USE of a database named exactly DB must fail")

@@ -77,12 +77,13 @@ type BackupStatement struct {
 // script's UPDATE and DELETE statements change into targetDatabase, one per
 // table, ordered by where their first statement starts. stmts is the script,
 // parsed. sourceDatabase is the database unqualified tables are in,
-// caseSensitive the instance collation, and databases the server's databases,
-// or nil when unknown. A DML on a temp table is skipped. A DML targeting a CTE,
-// statements of different types on one table, or statements with different
-// WITH clauses on one table are errors.
-func TransformDMLToSelect(stmts []ParsedStatement, sourceDatabase, targetDatabase, tablePrefix string, caseSensitive bool, databases []string) ([]BackupStatement, error) {
-	statementInfoList, err := prepareTransformation(sourceDatabase, stmts, caseSensitive, databases)
+// caseSensitive the instance collation, caseSensitiveDatabaseNames the server
+// collation's answer for database names, and databases the server's
+// databases, or nil when unknown. A DML on a temp table is skipped. A DML
+// targeting a CTE, statements of different types on one table, or statements
+// with different WITH clauses on one table are errors.
+func TransformDMLToSelect(stmts []ParsedStatement, sourceDatabase, targetDatabase, tablePrefix string, caseSensitive, caseSensitiveDatabaseNames bool, databases []string) ([]BackupStatement, error) {
+	statementInfoList, err := prepareTransformation(sourceDatabase, stmts, caseSensitive, caseSensitiveDatabaseNames, databases)
 	if err != nil {
 		return nil, fmt.Errorf("failed to prepare transformation: %w", err)
 	}
@@ -323,7 +324,7 @@ func mergeOptionClauses(clauses []string) string {
 	}
 }
 
-func prepareTransformation(databaseName string, parsedStatements []ParsedStatement, caseSensitive bool, databases []string) ([]statementInfo, error) {
+func prepareTransformation(databaseName string, parsedStatements []ParsedStatement, caseSensitive, caseSensitiveDatabaseNames bool, databases []string) ([]statementInfo, error) {
 	var dmls []statementInfo
 	// otherDatabase is the database a USE switched to, when it is not
 	// databaseName: the backup reads databaseName's tables, so a later DML,
@@ -336,7 +337,7 @@ func prepareTransformation(databaseName string, parsedStatements []ParsedStateme
 		}
 		if use, ok := node.(*ast.UseStmt); ok {
 			otherDatabase = use.Database
-			if sameDatabase(use.Database, databaseName, caseSensitive, databases) {
+			if sameDatabase(use.Database, databaseName, caseSensitive || caseSensitiveDatabaseNames, databases) {
 				otherDatabase = ""
 			}
 			continue

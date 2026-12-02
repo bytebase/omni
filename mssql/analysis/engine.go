@@ -300,7 +300,7 @@ func (e engine) Backups(ctx context.Context, request analysis.BackupRequest, scr
 			return nil, fmt.Errorf("failed to list databases: %w", err)
 		}
 	}
-	backups, err := TransformDMLToSelect(stmts, request.SourceDatabase, request.BackupDatabase, request.TablePrefix, request.CaseSensitive, databases)
+	backups, err := TransformDMLToSelect(stmts, request.SourceDatabase, request.BackupDatabase, request.TablePrefix, request.CaseSensitive, request.CaseSensitiveDatabaseNames, databases)
 	if err != nil {
 		return nil, err
 	}
