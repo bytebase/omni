@@ -18,12 +18,13 @@ func analyzeRequestBody(body string) *RequestAnalysis {
 		return result
 	}
 
-	result.BlockedFeatures = detectBlockedFeatures(parsed)
+	predicates := extractPredicates(parsed)
+	result.BlockedFeatures = append(detectBlockedFeatures(parsed), predicates.blocked...)
 	extractSource(body, parsed, result)
 	result.RequestedFields = extractStringArray(parsed, "fields")
 	result.HighlightFields = extractHighlightFields(parsed)
 	result.HasInnerHits = containsKey(parsed, "inner_hits")
-	result.PredicateFields = extractPredicateFields(parsed)
+	result.PredicateFields = predicates.fields
 
 	return result
 }
@@ -206,6 +207,21 @@ func expandsHidden(rawURL, body string) bool {
 			if option == "hidden" || option == "all" {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// hasParam reports whether a query string holds the parameter, even in a pair
+// whose escaping url.ParseQuery would drop.
+func hasParam(query, name string) bool {
+	for pair := range strings.SplitSeq(query, "&") {
+		key, _, _ := strings.Cut(pair, "=")
+		if unescaped, err := url.QueryUnescape(key); err == nil {
+			key = unescaped
+		}
+		if key == name {
+			return true
 		}
 	}
 	return false

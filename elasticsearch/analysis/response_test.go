@@ -236,6 +236,27 @@ func TestMaskResponse(t *testing.T) {
 			want:    []string{`"orders"`, `{"_source": {"email": "o"}}`},
 		},
 		{
+			name:    "an update's get",
+			api:     analysis.APIMaskWrite,
+			columns: []string{"_id", "_index", "get", "result"},
+			values:  []string{`"1"`, `"users"`, `{"found":true,"_source":{"name":"a","email":"a@x","contact":[{"phone":"1"},{"phone":"2"}]}}`, `"updated"`},
+			want:    []string{`"1"`, `"users"`, `{"_source":{"contact":[{"phone":"******"},{"phone":"******"}],"email":"******","name":"a"},"found":true}`, `"updated"`},
+		},
+		{
+			name:    "each bulk item's get by its own index",
+			api:     analysis.APIMaskWrite,
+			columns: []string{"errors", "items"},
+			values:  []string{`false`, `[{"update":{"_index":"users","_id":"2","get":{"_source":{"email":"b@x"}},"status":200}},{"update":{"_index":"orders","_id":"3","get":{"_source":{"email":"o@x"}}}},{"index":{"_index":"other","_id":"4","status":201}}]`},
+			want:    []string{`false`, `[{"update":{"_id":"2","_index":"users","get":{"_source":{"email":"******"}},"status":200}},{"update":{"_id":"3","_index":"orders","get":{"_source":{"email":"o@x"}}}},{"index":{"_id":"4","_index":"other","status":201}}]`},
+		},
+		{
+			name:    "a bulk item's get of an unknown index",
+			api:     analysis.APIMaskWrite,
+			columns: []string{"items"},
+			values:  []string{`[{"update":{"_index":"other","get":{"_source":{"email":"b@x"}}}}]`},
+			wantErr: "unknown index",
+		},
+		{
 			name:    "a _doc read with no _index column",
 			api:     analysis.APIMaskGetDoc,
 			columns: []string{"_source"},

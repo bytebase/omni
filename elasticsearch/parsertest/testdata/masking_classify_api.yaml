@@ -1,5 +1,5 @@
 # Test cases for classifyMaskableAPI.
-# MaskableAPI enum: APIUnsupported=0, APIMaskSearch=1, APIMaskGetDoc=2, APIMaskGetSource=3, APIMaskMGet=4, APIMaskExplain=5, APIBlocked=6
+# MaskableAPI enum: APIUnsupported=0, APIMaskSearch=1, APIMaskGetDoc=2, APIMaskGetSource=3, APIMaskMGet=4, APIMaskExplain=5, APIBlocked=6, APIMaskWrite=7
 
 # Supported: _search
 - description: "POST _search"
@@ -168,18 +168,87 @@
   url: "/_cluster/health"
   wantAPI: 0
   wantIndex: ""
-- description: "POST _count unsupported"
+- description: "POST _count takes a search's checks"
   method: "POST"
   url: "/my-index/_count"
-  wantAPI: 0
-  wantIndex: ""
-- description: "POST _validate/query unsupported"
-  method: "POST"
-  url: "/my-index/_validate/query"
-  wantAPI: 0
-  wantIndex: ""
+  wantAPI: 1
+  wantIndex: "my-index"
+- description: "GET _validate/query takes a search's checks"
+  method: "GET"
+  url: "/my-index/_validate/query?rewrite=true"
+  wantAPI: 1
+  wantIndex: "my-index"
 - description: "PUT index unsupported"
   method: "PUT"
   url: "/my-index"
   wantAPI: 0
   wantIndex: ""
+
+# Writes that may answer with the documents they write.
+- description: "POST _update"
+  method: "POST"
+  url: "/my-index/_update/1?_source=true"
+  wantAPI: 7
+  wantIndex: "my-index"
+- description: "POST _bulk"
+  method: "POST"
+  url: "/_bulk"
+  wantAPI: 7
+  wantIndex: ""
+- description: "PUT _bulk with index"
+  method: "PUT"
+  url: "/my-index/_bulk"
+  wantAPI: 7
+  wantIndex: "my-index"
+- description: "POST _update_by_query unsupported"
+  method: "POST"
+  url: "/my-index/_update_by_query"
+  wantAPI: 0
+  wantIndex: ""
+
+# Endpoints whose answers masking cannot cover.
+- description: "POST _search/template blocked"
+  method: "POST"
+  url: "/my-index/_search/template"
+  wantAPI: 6
+  wantIndex: "my-index"
+- description: "POST ES|QL _query blocked"
+  method: "POST"
+  url: "/_query?format=json"
+  wantAPI: 6
+  wantIndex: ""
+- description: "GET ES|QL async result blocked"
+  method: "GET"
+  url: "/_query/async/abc"
+  wantAPI: 6
+  wantIndex: ""
+- description: "POST _delete_by_query is no ES|QL request"
+  method: "POST"
+  url: "/my-index/_delete_by_query"
+  wantAPI: 0
+  wantIndex: ""
+- description: "POST _rank_eval blocked"
+  method: "POST"
+  url: "/my-index/_rank_eval"
+  wantAPI: 6
+  wantIndex: "my-index"
+- description: "POST _rollup_search blocked"
+  method: "POST"
+  url: "/my-index/_rollup_search"
+  wantAPI: 6
+  wantIndex: "my-index"
+- description: "POST _graph/explore blocked"
+  method: "POST"
+  url: "/my-index/_graph/explore"
+  wantAPI: 6
+  wantIndex: "my-index"
+- description: "POST _transform/_preview blocked"
+  method: "POST"
+  url: "/_transform/_preview"
+  wantAPI: 6
+  wantIndex: ""
+- description: "an index whose name holds _preview is not blocked"
+  method: "GET"
+  url: "/sales_preview/_search"
+  wantAPI: 1
+  wantIndex: "sales_preview"

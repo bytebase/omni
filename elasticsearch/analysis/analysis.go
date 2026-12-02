@@ -25,6 +25,10 @@ const (
 	APIMaskExplain
 	// APIBlocked means the endpoint cannot be safely masked (scroll, SQL, etc.).
 	APIBlocked
+	// APIMaskWrite means the request writes documents and may answer with
+	// them: an update's get, and each bulk item's get, holds the document's
+	// _source when the request asks for it.
+	APIMaskWrite
 )
 
 // BlockedFeature identifies a request body feature that prevents safe masking.
@@ -37,6 +41,8 @@ const (
 	BlockedFeatureRuntimeMappings                       // "runtime_mappings"
 	BlockedFeatureStoredFields                          // "stored_fields"
 	BlockedFeatureDocvalueFields                        // "docvalue_fields"
+	BlockedFeatureQueryString                           // the q parameter or a query_string query
+	BlockedFeatureUnreadQuery                           // a query whose fields cannot be read
 )
 
 // BlockedFeatureNames maps BlockedFeature values to human-readable names.
@@ -47,6 +53,8 @@ var BlockedFeatureNames = map[BlockedFeature]string{
 	BlockedFeatureRuntimeMappings: "runtime_mappings",
 	BlockedFeatureStoredFields:    "stored_fields",
 	BlockedFeatureDocvalueFields:  "docvalue_fields",
+	BlockedFeatureQueryString:     "query strings (the q parameter or query_string)",
+	BlockedFeatureUnreadQuery:     "queries whose fields cannot be read (script, wrapper, retriever, a full-text query over every field or by wildcard, or a clause the masking check does not know)",
 }
 
 // RequestAnalysis is the result of analysing a single Elasticsearch request.
@@ -59,6 +67,7 @@ type RequestAnalysis struct {
 	// one search or document resolves, as written: the path's
 	// comma-separated target, URL-decoded; a multi-get doc's _index; a
 	// multi-search header's index. An empty expression reads every index.
+	// A write (APIMaskWrite) has none.
 	// ExpandIndices resolves them against the indices a sync stores.
 	Targets [][]string
 	// BlockedFeatures lists body features that prevent safe masking.
@@ -99,6 +108,7 @@ var blockedEndpoints = []string{
 	"_async_search",
 	"_search/scroll",
 	"_search_template",
+	"_search/template",
 	"_msearch/template",
 	"_sql",
 	"_eql/search",
@@ -127,7 +137,7 @@ func ClassifyMaskableAPI(method, url string) (MaskableAPI, string) {
 	// Strip leading slash.
 	path = strings.TrimPrefix(path, "/")
 
-	// Only GET and POST can return user data.
+	// Only GET and POST, and a bulk request's PUT, can return user data.
 	switch method {
 	case "GET":
 		if blocked, index := isBlockedEndpoint(path); blocked {
@@ -139,15 +149,36 @@ func ClassifyMaskableAPI(method, url string) (MaskableAPI, string) {
 			return APIBlocked, index
 		}
 		return classifyPostForMasking(path)
+	case "PUT":
+		if slices.Contains(strings.Split(path, "/"), "_bulk") {
+			return APIMaskWrite, extractIndex(path)
+		}
+		return APIUnsupported, ""
 	default:
-		// HEAD, PUT, DELETE, PATCH do not return user data.
+		// HEAD, DELETE and PATCH do not return user data.
 		return APIUnsupported, ""
 	}
+}
+
+// blockedSegments lists path segments that name an endpoint masking cannot
+// cover wherever they stand. Transform and machine learning previews
+// (_preview) answer with the documents or aggregations they would build, and
+// a graph exploration with the terms it finds.
+var blockedSegments = map[string]bool{
+	"_rank_eval": true, "_rollup_search": true, "_graph": true, "_preview": true,
 }
 
 // isBlockedEndpoint checks whether the path matches a blocked endpoint pattern.
 // Returns true and the extracted index if blocked.
 func isBlockedEndpoint(path string) (bool, string) {
+	segments := strings.Split(path, "/")
+	// ES|QL is /_query, which only the first segment names.
+	if segments[0] == "_query" {
+		return true, ""
+	}
+	if slices.ContainsFunc(segments, func(s string) bool { return blockedSegments[s] }) {
+		return true, extractIndex(path)
+	}
 	for _, pattern := range blockedEndpoints {
 		if strings.Contains(path, pattern) {
 			return true, extractIndex(path)
@@ -160,7 +191,9 @@ func isBlockedEndpoint(path string) (bool, string) {
 func classifyGetForMasking(path string) (MaskableAPI, string) {
 	for part := range strings.SplitSeq(path, "/") {
 		switch part {
-		case "_search", "_msearch":
+		// A count's number and a validation's rewritten query answer by the
+		// fields a search's query reads, so they take a search's checks.
+		case "_search", "_msearch", "_count", "_validate":
 			return APIMaskSearch, extractIndex(path)
 		case "_doc":
 			return APIMaskGetDoc, extractIndex(path)
@@ -179,8 +212,10 @@ func classifyGetForMasking(path string) (MaskableAPI, string) {
 func classifyPostForMasking(path string) (MaskableAPI, string) {
 	for part := range strings.SplitSeq(path, "/") {
 		switch part {
-		case "_search", "_msearch":
+		case "_search", "_msearch", "_count", "_validate":
 			return APIMaskSearch, extractIndex(path)
+		case "_update", "_bulk":
+			return APIMaskWrite, extractIndex(path)
 		case "_mget":
 			return APIMaskMGet, extractIndex(path)
 		case "_explain":
@@ -249,6 +284,9 @@ func AnalyzeRequest(method, url, body string) *RequestAnalysis {
 		}
 		result.HasInnerHits = bodyResult.HasInnerHits
 		result.PredicateFields = bodyResult.PredicateFields
+		if hasParam(query, "q") {
+			result.BlockedFeatures = appendNew(result.BlockedFeatures, BlockedFeatureQueryString)
+		}
 	default:
 		// No body analysis for other API types.
 	}
