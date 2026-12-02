@@ -15,8 +15,8 @@ import (
 // comma-separated target, URL-decoded; for a multi-get, each doc's _index
 // (the path's target for a doc that names none); for a multi-search, each
 // header's index (the path's target for a header that names none). An empty
-// expression reads every index. A write reads none: the documents it answers
-// with name their own _index, and it may create the index it names.
+// expression reads every index. A write has none, as RequestAnalysis.Targets
+// says.
 func requestTargets(api MaskableAPI, urlPath, body string) [][]string {
 	if api == APIMaskWrite {
 		return nil

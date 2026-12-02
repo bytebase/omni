@@ -67,7 +67,9 @@ type RequestAnalysis struct {
 	// one search or document resolves, as written: the path's
 	// comma-separated target, URL-decoded; a multi-get doc's _index; a
 	// multi-search header's index. An empty expression reads every index.
-	// A write (APIMaskWrite) has none.
+	// A write (APIMaskWrite) has none, which ExpandIndices and ResolveTables
+	// read as every index: it may create the index it names, and each
+	// document it answers with names its own _index.
 	// ExpandIndices resolves them against the indices a sync stores.
 	Targets [][]string
 	// BlockedFeatures lists body features that prevent safe masking.
@@ -160,23 +162,28 @@ func ClassifyMaskableAPI(method, url string) (MaskableAPI, string) {
 	}
 }
 
-// blockedSegments lists path segments that name an endpoint masking cannot
-// cover wherever they stand. Transform and machine learning previews
-// (_preview) answer with the documents or aggregations they would build, and
-// a graph exploration with the terms it finds.
+// blockedSegments lists endpoints, each the path's first segment or the one
+// after the target index, that masking cannot cover; a graph exploration
+// answers with the terms it finds.
 var blockedSegments = map[string]bool{
-	"_rank_eval": true, "_rollup_search": true, "_graph": true, "_preview": true,
+	"_rank_eval": true, "_rollup_search": true, "_graph": true,
 }
 
 // isBlockedEndpoint checks whether the path matches a blocked endpoint pattern.
 // Returns true and the extracted index if blocked.
 func isBlockedEndpoint(path string) (bool, string) {
 	segments := strings.Split(path, "/")
-	// ES|QL is /_query, which only the first segment names.
-	if segments[0] == "_query" {
+	switch segments[0] {
+	case "_query":
+		// ES|QL.
 		return true, ""
+	case "_transform", "_ml":
+		// A preview answers with the documents or aggregations it would build.
+		if slices.Contains(segments, "_preview") {
+			return true, ""
+		}
 	}
-	if slices.ContainsFunc(segments, func(s string) bool { return blockedSegments[s] }) {
+	if slices.ContainsFunc(segments[:min(2, len(segments))], func(s string) bool { return blockedSegments[s] }) {
 		return true, extractIndex(path)
 	}
 	for _, pattern := range blockedEndpoints {

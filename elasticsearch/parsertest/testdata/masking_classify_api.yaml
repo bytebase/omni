@@ -252,3 +252,18 @@
   url: "/sales_preview/_search"
   wantAPI: 1
   wantIndex: "sales_preview"
+- description: "POST _ml datafeed _preview blocked"
+  method: "POST"
+  url: "/_ml/datafeeds/feed-1/_preview"
+  wantAPI: 6
+  wantIndex: ""
+- description: "a document whose id names a blocked endpoint"
+  method: "GET"
+  url: "/users/_doc/_preview"
+  wantAPI: 2
+  wantIndex: "users"
+- description: "an update whose id names a blocked endpoint"
+  method: "POST"
+  url: "/users/_update/_graph"
+  wantAPI: 7
+  wantIndex: "users"
