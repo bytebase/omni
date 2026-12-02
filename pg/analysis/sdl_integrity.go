@@ -631,7 +631,7 @@ func sdlViewDependencies(query ast.Node, defaultSchema string) []sdlRelation {
 				return false
 			}
 			rv, ok := n.(*ast.RangeVar)
-			if !ok || rv.Relname == "" || cteNames[rv.Relname] {
+			if !ok || rv.Relname == "" || rv.Schemaname == "" && cteNames[rv.Relname] {
 				return true
 			}
 			schema := rv.Schemaname

@@ -258,7 +258,6 @@ func TestCheckSDL(t *testing.T) {
 			{Code: code.SDLForeignKeyTableNotFound, Title: "Foreign key references non-existent table", Line: 2},
 		}},
 		{sql: "CREATE TABLE public.b (id int));", want: []analysis.SDLFinding{
-			{Code: code.Internal, Title: "Failed to check SDL style"},
 			{Code: code.StatementSyntaxError, Title: "SQL syntax error"},
 		}},
 	} {

@@ -30,7 +30,6 @@ func TestCheckSDL(t *testing.T) {
 		// A statement the classifier does not name is refused too.
 		{sql: "CREATE TABLE t (id INT);\nGRANT SELECT ON *.* TO 'x'@'%';\n", want: []string{"STATEMENT_TYPE_UNSPECIFIED"}, line: 2},
 		{sql: "ALTER TABLE t ADD c INT; INSERT INTO t VALUES (1); UPDATE t SET a = 1; DELETE FROM t; CREATE DATABASE d;", want: []string{"ALTER_TABLE", "INSERT", "UPDATE", "DELETE", "CREATE_DATABASE"}, line: 1},
-		{sql: "CREATE TABLE ("},
 	} {
 		got := Engine.CheckSDL([]analysis.SDLFile{{Path: "a", Text: tc.sql}})[0]
 		if len(got) != len(tc.want) {
@@ -41,5 +40,10 @@ func TestCheckSDL(t *testing.T) {
 				t.Errorf("%s: finding = %+v, want %s on line %d", tc.sql, f, tc.want[i], tc.line)
 			}
 		}
+	}
+	// A text whose SET sql_mode is left out reads in the default mode.
+	got := Engine.CheckSDL([]analysis.SDLFile{{Path: "a", Text: "SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE \"t\" (id INT); DROP TABLE old;"}})[0]
+	if len(got) != 1 || got[0].Code != code.StatementSyntaxError || !got[0].Error {
+		t.Errorf("findings = %+v, want a syntax error", got)
 	}
 }

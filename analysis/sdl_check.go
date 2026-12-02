@@ -17,20 +17,21 @@ type SDLFile struct {
 type SDLChecker interface {
 	// CheckSDL returns the findings of each file. A file holding a statement
 	// SDL does not declare has only those findings, coded
-	// StatementDisallowedInSDL. The caller reports a file Parse rejects, and
-	// ignores the findings of one.
+	// StatementDisallowedInSDL, and one that does not parse only a
+	// StatementSyntaxError.
 	CheckSDL(files []SDLFile) [][]SDLFinding
 }
 
 // DisallowedSDLStatements returns a finding, at the line the statement ends
-// on, for each type of each statement of an SDL text that allowed rejects.
+// on, for each type of each statement of an SDL text that allowed rejects, or
+// the text's syntax error.
 func DisallowedSDLStatements(engine interface {
 	Parser
 	StatementClassifier
 }, text string, allowed func(ParsedStatement, StatementType) bool) []SDLFinding {
 	statements, err := engine.Parse(text)
 	if err != nil {
-		return nil
+		return []SDLFinding{{Code: code.StatementSyntaxError, Error: true, Title: "SQL syntax error", Content: err.Error()}}
 	}
 	positions := NewPositions(text)
 	var findings []SDLFinding
