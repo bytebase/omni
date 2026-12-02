@@ -1,0 +1,29 @@
+- statement: |-
+    a;
+    b; warn;
+  want:
+    - status: 2
+      code: 1
+      title: FAKE
+      content: a base=0 final=3 cs=true db=db
+      startposition:
+        line: 1
+        column: 1
+      endposition: null
+    - status: 2
+      code: 1
+      title: FAKE
+      content: b base=0 final=3 cs=true db=db
+      startposition:
+        line: 1
+        column: 3
+      endposition: null
+    - status: 2
+      code: 1
+      title: FAKE
+      content: warn base=1 final=3 cs=true db=db
+      startposition:
+        line: 2
+        column: 3
+      endposition: null
+- statement: ""
