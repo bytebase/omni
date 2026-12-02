@@ -722,13 +722,22 @@ CREATE TABLE restricted.secret_table (
     amount numeric(10, 2),
     CONSTRAINT positive_amount CHECK (amount >= 0)
 );
-CREATE INDEX idx_secret_name ON restricted.secret_table (name);`)
+CREATE INDEX idx_secret_name ON restricted.secret_table (name);
+CREATE TEMP TABLE staging (id integer PRIMARY KEY);`)
 	if n := countRows(t, d.db, `SELECT count(*) FROM information_schema.columns WHERE table_schema = 'restricted'`); n != 0 {
 		t.Fatalf("information_schema.columns shows the unprivileged role %d columns, want 0", n)
+	}
+	if n := countRows(t, d.db, `SELECT count(*) FROM pg_tables WHERE schemaname LIKE 'pg\_temp\_%' AND tablename = 'staging'`); n != 1 {
+		t.Fatalf("the server holds %d temporary staging tables, want 1", n)
 	}
 	m, err := d.SyncDatabase(context.Background())
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, s := range m.Schemas {
+		if strings.HasPrefix(s.Name, "pg_") {
+			t.Errorf("synced schema %s", s.Name)
+		}
 	}
 	table := findTable(t, m, "restricted", "secret_table")
 	if len(table.Indexes) == 0 || len(table.CheckConstraints) == 0 {
