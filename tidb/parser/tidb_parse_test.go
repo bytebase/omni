@@ -272,6 +272,20 @@ func TestParseDatabaseDefaultSetTiFlashRejected(t *testing.T) {
 	}
 }
 
+// TestParseRejectsGrammarNewerThanThePin pins that statements TiDB added after
+// the v8.5.5 grammar the parser follows are rejected.
+func TestParseRejectsGrammarNewerThanThePin(t *testing.T) {
+	for _, sql := range []string{
+		"TRAFFIC CAPTURE TO 's3://x' DURATION = '1h'",
+		"CREATE COLUMNAR INDEX idx ON t (id)",
+		"ALTER TABLE t ADD COLUMNAR INDEX idx (id)",
+	} {
+		if _, err := Parse(sql); err == nil {
+			t.Errorf("expected parse error for %q", sql)
+		}
+	}
+}
+
 // TestTiDBKeywordsUsableAsIdentifiers pins that the new unreserved
 // keywords added for TIFLASH / replication work (LOCATION, LABELS,
 // MASTER_LOG_FILE) can still be used as bare identifiers in CREATE

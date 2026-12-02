@@ -89,6 +89,10 @@ func TestEngineDiagnoseAndRanges(t *testing.T) {
 	if ranges := Engine.StatementRanges(";"); ranges != nil {
 		t.Fatalf("StatementRanges of no statement = %+v", ranges)
 	}
+	// An LSP character counts UTF-16 units: the emoji is two.
+	if ranges := Engine.StatementRanges("/*🙂*/ SELECT 1;"); len(ranges) != 1 || ranges[0].Start != (analysis.LSPPosition{Character: 7}) || ranges[0].End != (analysis.LSPPosition{Character: 16}) {
+		t.Fatalf("StatementRanges after an emoji = %+v", ranges)
+	}
 }
 
 func TestEngineExplainAndLimit(t *testing.T) {

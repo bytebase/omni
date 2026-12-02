@@ -43,6 +43,11 @@ func TestEngineStatementRanges(t *testing.T) {
 	if len(ranges) != 2 || ranges[0].End != (analysis.LSPPosition{Character: 14}) || ranges[1].Start != (analysis.LSPPosition{Line: 2}) {
 		t.Fatalf("StatementRanges = %+v", ranges)
 	}
+	// Characters count UTF-16 code units: the Devanagari name is 9, the emoji 2.
+	ranges = Engine.StatementRanges("db[\"मिलन-भेंट\"].find()\ndb[\"😀\"].find()")
+	if len(ranges) != 2 || ranges[0].End != (analysis.LSPPosition{Character: 22}) || ranges[1].End != (analysis.LSPPosition{Line: 1, Character: 15}) {
+		t.Fatalf("StatementRanges = %+v", ranges)
+	}
 }
 
 func TestEngineDiagnose(t *testing.T) {

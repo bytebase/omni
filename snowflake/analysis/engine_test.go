@@ -69,6 +69,14 @@ func TestEngineDiagnose(t *testing.T) {
 	}
 }
 
+func TestEngineStatementRangesCountUTF16Units(t *testing.T) {
+	got := Engine.StatementRanges("/*🙂*/ SELECT 1;")
+	want := []analysis.LSPRange{{End: analysis.LSPPosition{Line: 0, Character: 16}}}
+	if len(got) != 1 || got[0] != want[0] {
+		t.Fatalf("StatementRanges = %+v", got)
+	}
+}
+
 func TestEngineValidateExplainAndLimit(t *testing.T) {
 	if readOnly, returnsData, err := Engine.ValidateQuery("SET x = 1; SELECT 1"); err != nil || !readOnly || returnsData {
 		t.Fatalf("ValidateQuery = %v %v %v", readOnly, returnsData, err)
