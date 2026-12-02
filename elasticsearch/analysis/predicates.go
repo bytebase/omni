@@ -1,6 +1,9 @@
 package analysis
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // directFieldClauses are clause types where the keys inside the clause object
 // are field names. For example, {"match": {"email": "alice"}} -> field "email".
@@ -10,100 +13,230 @@ var directFieldClauses = map[string]bool{
 	"range":    true,
 	"wildcard": true, "prefix": true, "fuzzy": true, "regexp": true,
 	"geo_distance": true, "geo_bounding_box": true, "geo_shape": true, "geo_polygon": true,
-	"span_term": true,
+	"span_term": true, "intervals": true,
+}
+
+// fieldClauses are clause types that name their one field in "field".
+var fieldClauses = map[string]bool{
+	"exists": true, "rank_feature": true, "distance_feature": true,
+}
+
+// fieldListClauses are full-text clauses that read the fields their "fields"
+// list names, and every field when it names none.
+var fieldListClauses = map[string]bool{
+	"multi_match": true, "combined_fields": true, "simple_query_string": true,
+}
+
+// noFieldClauses are clause types that read no field.
+var noFieldClauses = map[string]bool{
+	"match_all": true, "match_none": true, "ids": true,
 }
 
 // compoundClauses maps clause types to the keys that contain sub-queries.
 var compoundClauses = map[string][]string{
-	"bool":           {"must", "must_not", "should", "filter"},
-	"nested":         {"query"},
-	"has_child":      {"query"},
-	"has_parent":     {"query"},
-	"dis_max":        {"queries"},
-	"constant_score": {"filter"},
-	"boosting":       {"positive", "negative"},
-	"function_score": {"query"},
+	"bool":               {"must", "must_not", "should", "filter"},
+	"nested":             {"query"},
+	"has_child":          {"query"},
+	"has_parent":         {"query"},
+	"dis_max":            {"queries"},
+	"constant_score":     {"filter"},
+	"boosting":           {"positive", "negative"},
+	"span_near":          {"clauses"},
+	"span_or":            {"clauses"},
+	"span_not":           {"include", "exclude"},
+	"span_first":         {"match"},
+	"span_containing":    {"big", "little"},
+	"span_within":        {"big", "little"},
+	"span_multi":         {"match"},
+	"span_field_masking": {"query"},
 }
 
-// extractPredicateFields extracts field names from ES query clauses.
-// It looks for the top-level "query" key, then recursively walks all recognized
-// clause types to collect the dot-notation field paths used in predicates.
-func extractPredicateFields(parsed map[string]any) []string {
-	queryVal, ok := parsed["query"]
-	if !ok {
-		return nil
-	}
-	queryMap, ok := queryVal.(map[string]any)
-	if !ok {
-		return nil
-	}
-	var fields []string
-	extractFieldsFromQuery(queryMap, &fields)
-	return fields
+// functionScoreKeys are the keys of a function_score clause, and of each of
+// its functions, that the walk reads past: a function that scores by a
+// script, a decay or a field's value reads fields it does not name as a
+// filter.
+var functionScoreKeys = map[string]bool{
+	"query": true, "functions": true, "filter": true, "weight": true,
+	"boost": true, "boost_mode": true, "score_mode": true, "max_boost": true, "min_score": true,
 }
 
-// extractFieldsFromQuery recursively walks ES query clauses to collect field names.
-func extractFieldsFromQuery(queryMap map[string]any, fields *[]string) {
+// predicates collects the fields a request's queries read, and the features
+// whose fields it cannot tell.
+type predicates struct {
+	fields  []string
+	blocked []BlockedFeature
+}
+
+func (p *predicates) block(feature BlockedFeature) {
+	p.blocked = appendNew(p.blocked, feature)
+}
+
+// extractPredicates reads every query of a search body: query, post_filter,
+// each rescore's rescore_query and each knn's filter. A retriever or a
+// sub-search holds queries it does not read.
+func extractPredicates(parsed map[string]any) *predicates {
+	p := &predicates{}
+	if q, ok := parsed["query"]; ok {
+		p.query(q)
+	}
+	if q, ok := parsed["post_filter"]; ok {
+		p.query(q)
+	}
+	// A rescorer other than a query, such as learning_to_rank, scores by
+	// fields it does not name.
+	for _, rescore := range objects(parsed["rescore"]) {
+		for key, value := range rescore {
+			switch key {
+			case "window_size":
+			case "query":
+				query, _ := value.(map[string]any)
+				if q, ok := query["rescore_query"]; ok {
+					p.query(q)
+				}
+			default:
+				p.block(BlockedFeatureUnreadQuery)
+			}
+		}
+	}
+	for _, knn := range objects(parsed["knn"]) {
+		if field, ok := knn["field"].(string); ok {
+			p.fields = append(p.fields, field)
+		}
+		if filter, ok := knn["filter"]; ok {
+			p.queries(filter)
+		}
+	}
+	for _, key := range []string{"retriever", "sub_searches", "rank"} {
+		if _, ok := parsed[key]; ok {
+			p.block(BlockedFeatureUnreadQuery)
+		}
+	}
+	return p
+}
+
+// objects returns a value that is one object or a list of them as a list.
+func objects(v any) []map[string]any {
+	switch v := v.(type) {
+	case map[string]any:
+		return []map[string]any{v}
+	case []any:
+		var out []map[string]any
+		for _, item := range v {
+			if m, ok := item.(map[string]any); ok {
+				out = append(out, m)
+			}
+		}
+		return out
+	default:
+		return nil
+	}
+}
+
+// queries reads a value that holds one query or a list of them.
+func (p *predicates) queries(v any) {
+	if list, ok := v.([]any); ok {
+		for _, item := range list {
+			p.query(item)
+		}
+		return
+	}
+	p.query(v)
+}
+
+// query reads one query object, whose keys are its clauses. A clause the walk
+// does not know may read any field, so it blocks the request.
+func (p *predicates) query(v any) {
+	queryMap, ok := v.(map[string]any)
+	if !ok {
+		p.block(BlockedFeatureUnreadQuery)
+		return
+	}
 	for clauseType, clauseVal := range queryMap {
 		clauseObj, ok := clauseVal.(map[string]any)
 		if !ok {
-			// Value might be an array (e.g. bare array at top level).
-			extractFieldsFromQueryArray(clauseVal, fields)
+			p.block(BlockedFeatureUnreadQuery)
 			continue
 		}
 		switch {
 		case directFieldClauses[clauseType]:
-			extractDirectFieldNames(clauseObj, fields)
-		case clauseType == "exists":
-			if fieldVal, ok := clauseObj["field"].(string); ok {
-				*fields = append(*fields, fieldVal)
+			p.directFields(clauseObj)
+		case fieldClauses[clauseType]:
+			if field, ok := clauseObj["field"].(string); ok {
+				p.fields = append(p.fields, field)
+			} else {
+				p.block(BlockedFeatureUnreadQuery)
 			}
+		case fieldListClauses[clauseType]:
+			p.fieldList(clauseObj["fields"])
+		case noFieldClauses[clauseType]:
+		case clauseType == "query_string":
+			// A query string names fields in its own syntax (email:alice*).
+			p.block(BlockedFeatureQueryString)
+		case clauseType == "function_score":
+			p.functionScore(clauseObj)
 		case compoundClauses[clauseType] != nil:
-			extractCompoundClauseFields(clauseObj, compoundClauses[clauseType], fields)
+			for _, key := range compoundClauses[clauseType] {
+				if sub, ok := clauseObj[key]; ok {
+					p.queries(sub)
+				}
+			}
 		default:
-			// Unknown clause type — recurse in case it wraps sub-queries.
-			extractFieldsFromQuery(clauseObj, fields)
+			p.block(BlockedFeatureUnreadQuery)
 		}
 	}
 }
 
-// extractFieldsFromQueryArray handles the case where a clause value is an array
-// of query maps (e.g. the value of "must" in a bool query).
-func extractFieldsFromQueryArray(val any, fields *[]string) {
-	arr, ok := val.([]any)
-	if !ok {
-		return
-	}
-	for _, item := range arr {
-		if m, ok := item.(map[string]any); ok {
-			extractFieldsFromQuery(m, fields)
-		}
-	}
-}
+// otherFieldParams are the parameters of a field's clause that read another
+// field or document: a terms lookup's path, a geo_shape's indexed_shape, an
+// interval's use_field, and terms_set's minimum_should_match field or script.
+var otherFieldParams = []string{"path", "indexed_shape", "use_field", "minimum_should_match_field", "minimum_should_match_script"}
 
-// extractDirectFieldNames extracts field names from a direct field clause object.
-// Keys starting with "_" and the "boost" parameter are excluded.
-func extractDirectFieldNames(clauseObj map[string]any, fields *[]string) {
-	for fieldName := range clauseObj {
-		if !strings.HasPrefix(fieldName, "_") && fieldName != "boost" {
-			*fields = append(*fields, fieldName)
-		}
-	}
-}
-
-// extractCompoundClauseFields recurses into sub-query keys of a compound clause.
-func extractCompoundClauseFields(clauseObj map[string]any, subQueryKeys []string, fields *[]string) {
-	for _, sqKey := range subQueryKeys {
-		sqVal, ok := clauseObj[sqKey]
-		if !ok {
+// directFields reads a clause whose keys are field names.
+func (p *predicates) directFields(clauseObj map[string]any) {
+	for fieldName, value := range clauseObj {
+		if strings.HasPrefix(fieldName, "_") || fieldName == "boost" {
 			continue
 		}
-		switch sq := sqVal.(type) {
-		case map[string]any:
-			extractFieldsFromQuery(sq, fields)
-		case []any:
-			extractFieldsFromQueryArray(sq, fields)
-		default:
+		p.fields = append(p.fields, fieldName)
+		if params, ok := value.(map[string]any); ok && slices.ContainsFunc(otherFieldParams, func(key string) bool { return containsKey(params, key) }) {
+			p.block(BlockedFeatureUnreadQuery)
+		}
+	}
+}
+
+// fieldList reads a full-text clause's fields, each a name with an optional
+// ^boost. A clause with none reads every field, and a wildcard reads fields it
+// does not name.
+func (p *predicates) fieldList(v any) {
+	list, _ := v.([]any)
+	if len(list) == 0 {
+		p.block(BlockedFeatureUnreadQuery)
+		return
+	}
+	for _, item := range list {
+		field, ok := item.(string)
+		if i := strings.IndexByte(field, '^'); i >= 0 {
+			field = field[:i]
+		}
+		if !ok || field == "" || strings.Contains(field, "*") {
+			p.block(BlockedFeatureUnreadQuery)
+			continue
+		}
+		p.fields = append(p.fields, field)
+	}
+}
+
+// functionScore reads a function_score's query and each function's filter.
+func (p *predicates) functionScore(clauseObj map[string]any) {
+	for _, function := range append([]map[string]any{clauseObj}, objects(clauseObj["functions"])...) {
+		for key, value := range function {
+			if !functionScoreKeys[key] {
+				p.block(BlockedFeatureUnreadQuery)
+				continue
+			}
+			if key == "query" || key == "filter" {
+				p.query(value)
+			}
 		}
 	}
 }

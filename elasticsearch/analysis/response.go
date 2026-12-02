@@ -29,8 +29,9 @@ var ErrUnmaskable = errors.New("cannot be masked")
 // is returned as is. Searches mask the hits (and their inner hits) of the hits
 // column by sortFields[0] and of the responses column by sortFields[i] for the
 // i-th response, a multi-get the docs column, a _doc read its _source and
-// fields columns, and an _explain read the document its get column holds, the
-// last two by the _index column. A _source read (APIMaskGetSource) answers the
+// fields columns, an _explain read and an update the document their get
+// column holds, the last three by the _index column, and a bulk request the
+// get of each item of its items column by the item's _index. A _source read (APIMaskGetSource) answers the
 // document's top-level fields as columns and names no index, so it is the
 // caller's to mask; MaskResponse leaves it, and any empty value, as it is.
 func MaskResponse(api MaskableAPI, columns, values []string, sortFields [][]string, maskers func(index string) (DocumentMasker, error)) error {
@@ -56,10 +57,13 @@ func MaskResponse(api MaskableAPI, columns, values []string, sortFields [][]stri
 		case api == APIMaskSearch && column == "responses":
 			masked, err = maskResponsesColumn(value, sortFields, maskers)
 		case api == APIMaskGetDoc && (column == "_source" || column == "fields"),
-			api == APIMaskExplain && column == "get":
+			api == APIMaskExplain && column == "get",
+			api == APIMaskWrite && column == "get":
 			masked, err = maskDocumentColumn(column, value, docIndex, maskers)
 		case api == APIMaskMGet && column == "docs":
 			masked, err = maskDocsColumn(value, maskers)
+		case api == APIMaskWrite && column == "items":
+			masked, err = maskItemsColumn(value, maskers)
 		default:
 			continue
 		}
@@ -146,9 +150,9 @@ func maskResponsesColumn(value string, sortFields [][]string, maskers func(strin
 	return string(out), nil
 }
 
-// maskDocumentColumn masks a column of a _doc or _explain read: a _doc
-// read's _source or fields, or an _explain read's get, which holds the
-// document's _source and fields.
+// maskDocumentColumn masks a column of a _doc read, an _explain read or an
+// update: a _doc read's _source or fields, or the get of the others, which
+// holds the document's _source and fields.
 func maskDocumentColumn(column, value, index string, maskers func(string) (DocumentMasker, error)) (string, error) {
 	masker, err := maskers(index)
 	if err != nil {
@@ -203,6 +207,43 @@ func maskDocsColumn(value string, maskers func(string) (DocumentMasker, error)) 
 	out, err := json.Marshal(docs)
 	if err != nil {
 		return "", fmt.Errorf("failed to marshal masked docs column: %w", err)
+	}
+	return string(out), nil
+}
+
+// maskItemsColumn masks the document each bulk item's get holds: an item is
+// {"<action>": {"_index": ..., "get": {...}}}.
+func maskItemsColumn(value string, maskers func(string) (DocumentMasker, error)) (string, error) {
+	var items []any
+	if err := unmarshalKeepingNumbers(value, &items); err != nil {
+		return "", fmt.Errorf("failed to unmarshal items column: %w", err)
+	}
+	for i, item := range items {
+		item, _ := item.(map[string]any)
+		for _, result := range item {
+			result, ok := result.(map[string]any)
+			if !ok {
+				continue
+			}
+			get, ok := result["get"].(map[string]any)
+			if !ok {
+				continue
+			}
+			masker, err := maskers(indexOf(result))
+			if err != nil {
+				return "", err
+			}
+			if masker == nil {
+				continue
+			}
+			if err := maskDocument(get, masker); err != nil {
+				return "", fmt.Errorf("failed to mask item %d: %w", i, err)
+			}
+		}
+	}
+	out, err := json.Marshal(items)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal masked items column: %w", err)
 	}
 	return string(out), nil
 }

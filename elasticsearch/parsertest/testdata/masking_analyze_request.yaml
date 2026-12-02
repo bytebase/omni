@@ -1,5 +1,6 @@
 # Test cases for AnalyzeRequest.
-# MaskableAPI enum: APIUnsupported=0, APIMaskSearch=1, APIMaskGetDoc=2, APIMaskGetSource=3, APIMaskMGet=4, APIMaskExplain=5, APIBlocked=6
+# MaskableAPI enum: APIUnsupported=0, APIMaskSearch=1, APIMaskGetDoc=2, APIMaskGetSource=3, APIMaskMGet=4, APIMaskExplain=5, APIBlocked=6, APIMaskWrite=7
+# BlockedFeature enum: aggs=0 ... docvalue_fields=5, QueryString=6, UnreadQuery=7
 - description: "search with blocked feature"
   method: "POST"
   url: "/my-index/_search"
@@ -25,3 +26,139 @@
   wantAPI: 1
   wantPredicateFields:
     - "email"
+- description: "q parameter blocks a search"
+  method: "GET"
+  url: "/users/_search?q=email:alice*"
+  wantAPI: 1
+  wantBlocked:
+    - 6
+- description: "q parameter blocks a count"
+  method: "GET"
+  url: "/users/_count?q=alice"
+  wantAPI: 1
+  wantBlocked:
+    - 6
+- description: "q parameter with escaping ParseQuery drops"
+  method: "GET"
+  url: "/users/_search?q=email:a%zz"
+  wantAPI: 1
+  wantBlocked:
+    - 6
+- description: "q parameter blocks an explain"
+  method: "GET"
+  url: "/users/_explain/1?q=email:alice"
+  wantAPI: 5
+  wantBlocked:
+    - 6
+- description: "query_string blocks even with fields"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"query_string":{"query":"email:alice*","fields":["name"]}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 6
+- description: "simple_query_string without fields reads every field"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"simple_query_string":{"query":"alice@example.com"}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7
+- description: "multi_match with a wildcard field"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"multi_match":{"query":"x","fields":["em*"]}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7
+- description: "multi_match reads its fields without boosts"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"multi_match":{"query":"x","fields":["name^2","email"]}}}'
+  wantAPI: 1
+  wantPredicateFields:
+    - "name"
+    - "email"
+- description: "count reads its query"
+  method: "POST"
+  url: "/users/_count"
+  body: '{"query":{"prefix":{"email":"alice"}}}'
+  wantAPI: 1
+  wantPredicateFields:
+    - "email"
+- description: "post_filter is read"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"post_filter":{"prefix":{"email":"alice"}}}'
+  wantAPI: 1
+  wantPredicateFields:
+    - "email"
+- description: "rescore query is read"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"rescore":[{"query":{"rescore_query":{"term":{"email":"a"}}}}]}'
+  wantAPI: 1
+  wantPredicateFields:
+    - "email"
+- description: "knn filter is read"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"knn":{"field":"vec","query_vector":[1],"k":1,"num_candidates":1,"filter":[{"term":{"email":"a"}}]}}'
+  wantAPI: 1
+  wantPredicateFields:
+    - "vec"
+    - "email"
+- description: "retriever blocks"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"retriever":{"standard":{"query":{"prefix":{"email":"alice"}}}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7
+- description: "wrapper blocks"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"wrapper":{"query":"eyJtYXRjaF9hbGwiOnt9fQ=="}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7
+- description: "script query blocks"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"bool":{"filter":{"script":{"script":"doc[''email''].value.length() > 3"}}}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7
+- description: "terms lookup blocks"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"terms":{"name":{"index":"users","id":"1","path":"email"}}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7
+  wantPredicateFields:
+    - "name"
+- description: "function_score filters are read and a script score blocks"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"function_score":{"query":{"match_all":{}},"functions":[{"filter":{"term":{"email":"a"}},"weight":2},{"script_score":{"script":"1"}}]}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7
+  wantPredicateFields:
+    - "email"
+- description: "span clauses are read"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"query":{"span_near":{"clauses":[{"span_term":{"email":"a"}},{"span_multi":{"match":{"prefix":{"name":"b"}}}}]}}}'
+  wantAPI: 1
+  wantPredicateFields:
+    - "email"
+    - "name"
+- description: "a learning_to_rank rescorer blocks"
+  method: "POST"
+  url: "/users/_search"
+  body: '{"rescore":{"window_size":10,"learning_to_rank":{"model_id":"m"}}}'
+  wantAPI: 1
+  wantBlocked:
+    - 7

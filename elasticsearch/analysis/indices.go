@@ -15,8 +15,12 @@ import (
 // comma-separated target, URL-decoded; for a multi-get, each doc's _index
 // (the path's target for a doc that names none); for a multi-search, each
 // header's index (the path's target for a header that names none). An empty
-// expression reads every index.
+// expression reads every index. A write has none, as RequestAnalysis.Targets
+// says.
 func requestTargets(api MaskableAPI, urlPath, body string) [][]string {
+	if api == APIMaskWrite {
+		return nil
+	}
 	var pathTarget []string
 	if target := extractIndex(urlPath); target != "" {
 		// Elasticsearch decodes the path segment before it splits the list,
