@@ -115,6 +115,41 @@ func TestMSSQLEngineMetadataMigrationDropsSkippedObjectsWithTheirSchema(t *testi
 	require.True(t, source.Metadata.Schemas[0].Tables[0].SkipDump, "the request's metadata stays unchanged")
 }
 
+// TestMSSQLEngineMetadataMigrationLeavesSkippedObjects covers SkipDump, which says what a
+// dump leaves out rather than whether an object exists: an object skipped on
+// either side takes no part in the migration.
+func TestMSSQLEngineMetadataMigrationLeavesSkippedObjects(t *testing.T) {
+	trigger := func(skip bool, body string) *metadata.TableMetadata {
+		table := mssqlTable("t", false, "int")
+		table.Triggers = []*metadata.TriggerMetadata{{Name: "trg", SkipDump: skip, Body: "CREATE TRIGGER [dbo].[trg] ON [dbo].[t] AFTER INSERT AS " + body}}
+		return table
+	}
+	dbo := func(tables ...*metadata.TableMetadata) *metadata.SchemaMetadata {
+		return &metadata.SchemaMetadata{Name: "dbo", Tables: tables}
+	}
+	whole := func(skip bool) *metadata.SchemaMetadata {
+		schema := dbo(mssqlTable("t", skip, "int"))
+		schema.SkipDump = skip
+		schema.Views = []*metadata.ViewMetadata{{Name: "v", SkipDump: skip, Definition: "CREATE VIEW [dbo].[v] AS SELECT 1"}}
+		return schema
+	}
+	for _, tc := range []struct{ from, to *metadata.SchemaMetadata }{
+		{whole(false), whole(true)},
+		{dbo(mssqlTable("t", true, "int")), dbo()},
+		{dbo(mssqlTable("t", false, "int")), dbo(mssqlTable("t", true, "bigint"))},
+		{dbo(trigger(false, "SELECT 1")), dbo(trigger(true, "SELECT 2"))},
+	} {
+		for _, request := range []omnianalysis.MetadataMigrationRequest{
+			{From: mssqlSnapshot(false, tc.from), To: mssqlSnapshot(false, tc.to)},
+			{From: mssqlSnapshot(false, tc.to), To: mssqlSnapshot(false, tc.from)},
+		} {
+			migration, err := Engine.MetadataMigration(context.Background(), request)
+			require.NoError(t, err)
+			require.Empty(t, migration)
+		}
+	}
+}
+
 func TestMSSQLReconcileSkipDump(t *testing.T) {
 	nilOld, nilNew := reconcileSkipDump(nil, nil, false)
 	require.Empty(t, nilOld.GetSchemas())

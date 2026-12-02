@@ -1276,3 +1276,15 @@ func TestSDLViewPreservesOptions(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, Diff(source, loaded).IsEmpty(), "SDL round trip diff: %+v", Diff(source, loaded).Views)
 }
+
+func TestObjectDefinitions(t *testing.T) {
+	view, err := ViewDefinition(&metadata.ViewMetadata{Name: "v", Definition: "SELECT `id` FROM `t`"})
+	require.NoError(t, err)
+	require.Equal(t, "--\n-- View structure for `v`\n--\nCREATE OR REPLACE VIEW `v` AS SELECT `id` FROM `t`;\n\n", view)
+	function, err := FunctionDefinition(&metadata.FunctionMetadata{Name: "f", Definition: "CREATE FUNCTION `f`() RETURNS int RETURN 1"})
+	require.NoError(t, err)
+	require.Equal(t, "--\n-- Function structure for `f`\n--\nDELIMITER ;;\nCREATE FUNCTION `f`() RETURNS int RETURN 1;;\nDELIMITER ;\n\n", function)
+	procedure, err := ProcedureDefinition(&metadata.ProcedureMetadata{Name: "p", Definition: "CREATE PROCEDURE `p`() BEGIN END"})
+	require.NoError(t, err)
+	require.Equal(t, "--\n-- Procedure structure for `p`\n--\nDELIMITER ;;\nCREATE PROCEDURE `p`() BEGIN END;;\nDELIMITER ;\n\n", procedure)
+}

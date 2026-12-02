@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/pg/analysis"
 	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
@@ -29,6 +31,9 @@ func TestDump(t *testing.T) {
 			}
 			if !proto.Equal(before, m) {
 				t.Errorf("Dump changed the metadata it was given")
+			}
+			if _, err := sdlDefinition(m); err != nil {
+				t.Error(err)
 			}
 			golden := filepath.Join("testdata", "dump", role+".sql")
 			if *update {
@@ -313,9 +318,17 @@ func dumpDefinition(m *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	return dump.String(), nil
 }
 
-// sdlDefinition renders the declarative form of the same snapshot.
+// sdlDefinition renders the declarative form of the same snapshot, which the
+// SDL check accepts.
 func sdlDefinition(m *metadatapb.DatabaseSchemaMetadata) (string, error) {
-	return catalog.DatabaseDefinition(m, catalog.DefinitionOptions{SDLFormat: true})
+	sdl, err := catalog.DatabaseDefinition(m, catalog.DefinitionOptions{SDLFormat: true})
+	if err != nil {
+		return "", err
+	}
+	if findings := analysis.Engine.CheckSDL([]analysis.SDLFile{{Path: "sdl", Text: sdl}})[0]; len(findings) > 0 {
+		return "", fmt.Errorf("the SDL check reports %+v", findings)
+	}
+	return sdl, nil
 }
 
 // restoreDump syncs setup into sourceName on the server of role, dumps it,
@@ -441,4 +454,32 @@ func restorable(corpus string) string {
 		}
 	}
 	return strings.Join(kept, "\n")
+}
+
+// TestSDLCheckAcceptsSyncedRelations holds the SDL check to a schema whose
+// views read relations other than tables and views, and a CTE of a subquery,
+// whose foreign key references an inheriting table's inherited column, and
+// whose names hold a parenthesis.
+func TestSDLCheckAcceptsSyncedRelations(t *testing.T) {
+	db := testcontainer.OpenDatabase(t, "default", "omni_sdl_check")
+	t.Cleanup(func() { db.Close() })
+	mustExec(t, db, `
+CREATE EXTENSION file_fdw;
+CREATE SERVER files FOREIGN DATA WRAPPER file_fdw;
+CREATE FOREIGN TABLE ft (line text) SERVER files OPTIONS (filename '/dev/null');
+CREATE SEQUENCE s;
+CREATE TABLE parent (id int, note text DEFAULT E'\'(') PARTITION BY LIST (id);
+CREATE TABLE child PARTITION OF parent (CONSTRAINT child_pk PRIMARY KEY (id)) FOR VALUES IN (1);
+CREATE TABLE ref (id int, CONSTRAINT ref_fk FOREIGN KEY (id) REFERENCES child (id));
+CREATE MATERIALIZED VIEW mv AS SELECT id FROM parent;
+CREATE VIEW "v(" AS SELECT m.id, f.line, s.last_value FROM mv m, ft f, s
+	WHERE m.id IN (WITH c AS (SELECT id FROM ref) SELECT id FROM c);
+`)
+	m, err := (&Driver{db: db, databaseName: "omni_sdl_check"}).SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sdlDefinition(m); err != nil {
+		t.Fatal(err)
+	}
 }

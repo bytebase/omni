@@ -247,6 +247,10 @@ func TestEngineWalkThroughFindings(t *testing.T) {
 		{"an earlier catalog error before a later precheck", "DROP TABLE missing; CREATE DATABASE other;", failure(analysis.WalkThroughTableNotExists, "Table `missing` does not exist", 1)},
 		{"an error over a warning on one statement", "CREATE TABLE t1 AS SELECT 1;", failure(analysis.WalkThroughTableExists, "Table `t1` already exists", 1)},
 		{"a blob default", "CREATE TABLE t2 (a BLOB DEFAULT 'x');", failure(analysis.WalkThroughInvalidColumnDefault, "BLOB, TEXT, GEOMETRY or JSON column `a` can't have a default value", 1)},
+		{"a null default", "CREATE TABLE t2 (a INT NOT NULL DEFAULT NULL);", failure(analysis.WalkThroughInvalidColumnDefault, "Invalid default value for column `a`", 1)},
+		{"two auto columns", "CREATE TABLE t2 (a INT AUTO_INCREMENT, b INT AUTO_INCREMENT);", failure(analysis.WalkThroughAutoIncrementExists, "Incorrect table definition; there can be only one auto column and it must be defined as a key", 1)},
+		{"ON UPDATE of an int", "CREATE TABLE t2 (a INT ON UPDATE NOW());", failure(analysis.WalkThroughOnUpdateColumnNotDatetimeOrTimestamp, "Invalid ON UPDATE clause for 'a' column", 1)},
+		{"a nullable spatial key", "CREATE TABLE t2 (a GEOMETRY); CREATE SPATIAL INDEX s ON t2 (a);", failure(analysis.WalkThroughSpatialIndexKeyNullable, "All parts of a SPATIAL index must be NOT NULL", 1)},
 		{"an unmapped error", "CREATE TABLE t2 (a INT, KEY k (nope));", failure(analysis.WalkThroughDDLSimulationFailed, "Key column 'nope' doesn't exist in table", 1)},
 	}
 	for _, tt := range tests {

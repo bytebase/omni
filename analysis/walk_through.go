@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/v1review/code"
 )
 
 // TableRef is an engine-neutral schema-qualified table or object reference.
@@ -90,38 +91,38 @@ type WalkThroughRequest struct {
 	SessionUser string
 }
 
-// WalkThroughCode names the condition a walk-through finding reports.
-type WalkThroughCode string
+// WalkThroughCode is the advice code a walk-through finding reports.
+type WalkThroughCode = code.Code
 
 const (
 	// WalkThroughDDLSimulationFailed is a failure the catalog reports with no
 	// more specific code, or a failure to set the catalog up.
-	WalkThroughDDLSimulationFailed WalkThroughCode = "ddl-simulation-failed"
+	WalkThroughDDLSimulationFailed WalkThroughCode = code.DDLSimulationFailed
 	// WalkThroughNotCurrentDatabase is a reference to another database.
-	WalkThroughNotCurrentDatabase WalkThroughCode = "not-current-database"
+	WalkThroughNotCurrentDatabase WalkThroughCode = code.NotCurrentDatabase
 	// WalkThroughDatabaseIsDeleted is a drop of the reviewed database.
-	WalkThroughDatabaseIsDeleted WalkThroughCode = "database-is-deleted"
+	WalkThroughDatabaseIsDeleted WalkThroughCode = code.DatabaseIsDeleted
 	// WalkThroughCreateTableAs is a CREATE TABLE ... AS SELECT, whose columns
 	// the catalog cannot know.
-	WalkThroughCreateTableAs                        WalkThroughCode = "create-table-as"
-	WalkThroughTableExists                          WalkThroughCode = "table-exists"
-	WalkThroughTableNotExists                       WalkThroughCode = "table-not-exists"
-	WalkThroughColumnExists                         WalkThroughCode = "column-exists"
-	WalkThroughColumnNotExists                      WalkThroughCode = "column-not-exists"
-	WalkThroughInvalidColumnDefault                 WalkThroughCode = "invalid-column-default"
-	WalkThroughIndexExists                          WalkThroughCode = "index-exists"
-	WalkThroughIndexNotExists                       WalkThroughCode = "index-not-exists"
-	WalkThroughPrimaryKeyExists                     WalkThroughCode = "primary-key-exists"
-	WalkThroughSpatialIndexKeyNullable              WalkThroughCode = "spatial-index-key-nullable"
-	WalkThroughAutoIncrementExists                  WalkThroughCode = "auto-increment-exists"
-	WalkThroughOnUpdateColumnNotDatetimeOrTimestamp WalkThroughCode = "on-update-column-not-datetime-or-timestamp"
-	WalkThroughTableHasFK                           WalkThroughCode = "table-has-fk"
-	WalkThroughRelationExists                       WalkThroughCode = "relation-exists"
-	WalkThroughSchemaNotExists                      WalkThroughCode = "schema-not-exists"
-	WalkThroughChangeColumnType                     WalkThroughCode = "change-column-type"
-	WalkThroughColumnCannotNull                     WalkThroughCode = "column-cannot-null"
-	WalkThroughSyntaxError                          WalkThroughCode = "syntax-error"
-	WalkThroughNameIsKeywordIdentifier              WalkThroughCode = "name-is-keyword-identifier"
+	WalkThroughCreateTableAs                        WalkThroughCode = code.StatementCreateTableAs
+	WalkThroughTableExists                          WalkThroughCode = code.TableExists
+	WalkThroughTableNotExists                       WalkThroughCode = code.TableNotExists
+	WalkThroughColumnExists                         WalkThroughCode = code.ColumnExists
+	WalkThroughColumnNotExists                      WalkThroughCode = code.ColumnNotExists
+	WalkThroughInvalidColumnDefault                 WalkThroughCode = code.InvalidColumnDefault
+	WalkThroughIndexExists                          WalkThroughCode = code.IndexExists
+	WalkThroughIndexNotExists                       WalkThroughCode = code.IndexNotExists
+	WalkThroughPrimaryKeyExists                     WalkThroughCode = code.PrimaryKeyExists
+	WalkThroughSpatialIndexKeyNullable              WalkThroughCode = code.SpatialIndexKeyNullable
+	WalkThroughAutoIncrementExists                  WalkThroughCode = code.AutoIncrementExists
+	WalkThroughOnUpdateColumnNotDatetimeOrTimestamp WalkThroughCode = code.OnUpdateColumnNotDatetimeOrTimestamp
+	WalkThroughTableHasFK                           WalkThroughCode = code.TableHasFK
+	WalkThroughRelationExists                       WalkThroughCode = code.RelationExists
+	WalkThroughSchemaNotExists                      WalkThroughCode = code.SchemaNotExists
+	WalkThroughChangeColumnType                     WalkThroughCode = code.ChangeColumnType
+	WalkThroughColumnCannotNull                     WalkThroughCode = code.ColumnCannotNull
+	WalkThroughSyntaxError                          WalkThroughCode = code.StatementSyntaxError
+	WalkThroughNameIsKeywordIdentifier              WalkThroughCode = code.NameIsKeywordIdentifier
 )
 
 // WalkThroughFinding is the first problem a walk-through finds.

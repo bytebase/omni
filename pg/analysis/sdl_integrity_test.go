@@ -163,13 +163,12 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 			},
 		},
 		{
-			name: "view dependencies resolve against the view's schema; nested CTEs are not excluded",
+			name: "view dependencies resolve against the view's schema; nested CTEs are excluded",
 			sql: "CREATE TABLE s.t (a int);\n" +
 				"CREATE VIEW s.v AS SELECT * FROM t, public.t, (WITH d AS (SELECT 1) SELECT * FROM d) x;\n" +
 				"CREATE VIEW w AS SELECT * FROM v3;\nCREATE VIEW w AS SELECT * FROM s.v;",
 			want: []SDLFinding{
 				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "public", RefTable: "t"},
-				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "s", RefTable: "d"},
 			},
 		},
 		{

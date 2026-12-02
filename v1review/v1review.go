@@ -26,6 +26,7 @@ package v1review
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -125,9 +126,7 @@ type CaseConfig struct {
 	Upper bool
 }
 
-// The tokens a template rule's Format may hold. Which of them a rule gives
-// values to is the rule's own: an index rule the table and its column list,
-// a foreign key rule the four referencing and referenced names.
+// The tokens a template rule's Format may hold.
 const (
 	TableToken             = "{{table}}"
 	ColumnListToken        = "{{column_list}}"
@@ -137,9 +136,28 @@ const (
 	ReferencedColumnToken  = "{{referenced_column}}"
 )
 
+// templateTokens holds the tokens each template rule gives values to.
+var templateTokens = map[string][]string{
+	"NAMING_INDEX_IDX": {TableToken, ColumnListToken},
+	"NAMING_INDEX_PK":  {TableToken, ColumnListToken},
+	"NAMING_INDEX_UK":  {TableToken, ColumnListToken},
+	"NAMING_INDEX_FK":  {ReferencingTableToken, ReferencingColumnToken, ReferencedTableToken, ReferencedColumnToken},
+}
+
+// UnknownTemplateToken returns the first token of format that the rule of
+// ruleType gives no value to, or "".
+func UnknownTemplateToken(ruleType, format string) string {
+	for _, token := range templateToken.FindAllString(format, -1) {
+		if !slices.Contains(templateTokens[ruleType], token) {
+			return token
+		}
+	}
+	return ""
+}
+
 // TemplateConfig configures a naming rule whose pattern depends on the object
-// it names; Bytebase builds it from the V1 NamingRulePayload after checking
-// that Format holds only tokens its rule allows.
+// it names, built from the V1 NamingRulePayload. Format holds only tokens its
+// rule gives values to.
 type TemplateConfig struct {
 	// Format is an RE2 regular expression holding tokens such as {{table}},
 	// each replaced by the object's own value before the pattern is compiled.

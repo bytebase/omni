@@ -775,3 +775,18 @@ func TestSDLViewStatesColumnList(t *testing.T) {
 		t.Fatalf("SDL round trip differs: %+v", diff.Views)
 	}
 }
+
+func TestObjectDefinitions(t *testing.T) {
+	view, err := ViewDefinition(&metadata.ViewMetadata{Name: "v", Definition: "SELECT `id` FROM `t`"})
+	require.NoError(t, err)
+	require.Equal(t, "--\n-- View structure for `v`\n--\nCREATE OR REPLACE VIEW `v` AS SELECT `id` FROM `t`;\n\n", view)
+	function, err := FunctionDefinition(&metadata.FunctionMetadata{Name: "f", Definition: "CREATE FUNCTION `f`() RETURNS int RETURN 1"})
+	require.NoError(t, err)
+	require.Equal(t, "--\n-- Function structure for `f`\n--\nDELIMITER ;;\nCREATE FUNCTION `f`() RETURNS int RETURN 1;;\nDELIMITER ;\n\n", function)
+	procedure, err := ProcedureDefinition(&metadata.ProcedureMetadata{Name: "p", Definition: "CREATE PROCEDURE `p`() BEGIN END"})
+	require.NoError(t, err)
+	require.Equal(t, "--\n-- Procedure structure for `p`\n--\nDELIMITER ;;\nCREATE PROCEDURE `p`() BEGIN END;;\nDELIMITER ;\n\n", procedure)
+	sequence, err := SequenceDefinition(&metadata.SequenceMetadata{Name: "s", Start: "10", Increment: "2", MinValue: "1", MaxValue: "100", CacheSize: "5", Cycle: true})
+	require.NoError(t, err)
+	require.Equal(t, "--\n-- Sequence structure for `s`\n--\nCREATE SEQUENCE `s` start with 10 minvalue 1 maxvalue 100 increment by 2 cache 5 cycle;\n\n", sequence)
+}
