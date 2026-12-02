@@ -32,7 +32,8 @@ func analyzePipelineInto(args []ast.Node, a *StatementAnalysis) {
 		return
 	}
 
-	fields := make(map[string]struct{})
+	p := newPredicates()
+	defer p.store(a)
 
 	arr, ok := args[0].(*ast.Array)
 	if !ok {
@@ -61,12 +62,7 @@ func analyzePipelineInto(args []ast.Node, a *StatementAnalysis) {
 		}
 
 		if shapePreservingStages[stageName] && !derivesField(stageName, doc.Pairs[0].Value) {
-			if stageName == "$match" {
-				stageVal := doc.Pairs[0].Value
-				if matchDoc, ok := stageVal.(*ast.Document); ok {
-					collectFromDocument(matchDoc, "", fields)
-				}
-			}
+			p.addStage(stageName, doc.Pairs[0].Value)
 			continue
 		}
 
@@ -77,17 +73,12 @@ func analyzePipelineInto(args []ast.Node, a *StatementAnalysis) {
 				a.ShapePreserving = false
 				continue
 			}
-			if join != nil {
-				a.Joins = append(a.Joins, *join)
-			}
+			p.addJoin(a, join, stageName, doc.Pairs[0].Value)
 			continue
 		}
 
 		if stageName == "$graphLookup" {
-			join := extractGraphLookup(doc.Pairs[0].Value)
-			if join != nil {
-				a.Joins = append(a.Joins, *join)
-			}
+			p.addJoin(a, extractGraphLookup(doc.Pairs[0].Value), stageName, doc.Pairs[0].Value)
 			continue
 		}
 
@@ -95,10 +86,6 @@ func analyzePipelineInto(args []ast.Node, a *StatementAnalysis) {
 		// remaining elements so PipelineStages records the full pipeline.
 		a.UnsupportedStage = stageName
 		a.ShapePreserving = false
-	}
-
-	if len(fields) > 0 {
-		a.PredicateFields = sortedKeys(fields)
 	}
 }
 
