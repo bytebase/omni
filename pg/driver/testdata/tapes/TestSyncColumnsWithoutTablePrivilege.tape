@@ -11,6 +11,7 @@
 |     CONSTRAINT positive_amount CHECK (amount >= 0)
 | );
 | CREATE INDEX idx_secret_name ON restricted.secret_table (name);
+| CREATE TEMP TABLE staging (id integer PRIMARY KEY);
 | CREATE ROLE limited LOGIN;
 | GRANT pg_read_all_stats TO limited;
 < ok 0 -
@@ -23,6 +24,12 @@
 < column "count" "INT8"
 < row
 : int64 0
+> query
+| SELECT count(*) FROM pg_tables WHERE schemaname LIKE 'pg\_temp\_%' AND tablename = 'staging'
+< result
+< column "count" "INT8"
+< row
+: int64 1
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
 < result
