@@ -43,8 +43,9 @@ type Advice struct {
 	// Title is the advice's title; empty means the rule type.
 	Title   string
 	Content string
-	// Start is where the advice points, nil for nowhere.
-	Start *Position
+	// Start is where the advice points, nil for nowhere; End is where it
+	// ends, nil when it names no end.
+	Start, End *Position
 	// Warning reports the advice as a warning whatever the rule's level.
 	Warning bool
 }

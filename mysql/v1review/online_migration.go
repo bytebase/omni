@@ -22,9 +22,9 @@ import (
 // finding carries the ALTER's range, its row count in Value and its index in
 // the statements in Statement; the V1 advisor's end position was the
 // statement's last line of content, which the caller reads from the statement
-// text. Two of V1's decisions stay in Bytebase with the advice: the database
-// the online migration tool writes to, and the advice code V1 chose by how many
-// statements the review holds. Ported from Bytebase's V1 rule
+// text. The database the online migration tool writes to, and the advice code
+// V1 chose by how many statements the review holds, are the live rule's. Ported
+// from Bytebase's V1 rule
 // ADVICE_ONLINE_MIGRATION.
 func OnlineMigration(stmts []ast.Node, schema v1review.Schema, currentDatabase string, minRows int64) []v1review.Finding {
 	schemas := schema.Metadata.GetSchemas()

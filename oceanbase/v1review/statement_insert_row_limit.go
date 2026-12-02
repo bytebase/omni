@@ -9,7 +9,7 @@ import (
 // StatementInsertRowLimitProbes returns, in order, the indexes of the
 // top-level INSERT and REPLACE statements whose rows come from a query or a
 // table: the ones the V1 rule STATEMENT_INSERT_ROW_LIMIT has the database
-// estimate. Bytebase EXPLAINs each and passes the results to
+// estimate. The live rule EXPLAINs each and passes the results to
 // StatementInsertRowLimit.
 func StatementInsertRowLimitProbes(stmts []ast.Node) []int {
 	var probes []int

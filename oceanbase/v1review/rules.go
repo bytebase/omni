@@ -68,5 +68,6 @@ func newEngine() *v1review.Engine[ast.Node] {
 		TableNoForeignKey:                   TableNoForeignKey,
 		TableRequirePK:                      TableRequirePK,
 	})
+	addLive(e)
 	return e
 }

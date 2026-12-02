@@ -8,7 +8,7 @@ import (
 // StatementDMLDryRunProbes returns, in order, the indexes of the top-level
 // statements the V1 rule STATEMENT_DML_DRY_RUN dry-runs: every INSERT,
 // UPDATE and DELETE. Statements nested in a routine body are not probed.
-// Bytebase EXPLAINs each one and passes the results to StatementDMLDryRun.
+// The live rule EXPLAINs each one and passes the results to StatementDMLDryRun.
 func StatementDMLDryRunProbes(stmts []ast.Node) []int {
 	var probes []int
 	for i, stmt := range stmts {

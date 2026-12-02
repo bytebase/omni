@@ -48,8 +48,10 @@ type EngineOptions[N any] struct {
 // Engine renders one engine's findings as V1 advice and holds the engine's
 // rules by rule type name.
 type Engine[N any] struct {
-	// Rules are the engine's rules by rule type name.
-	Rules map[string]Rule[N]
+	// Rules and LiveRules are the engine's rules by rule type name; a
+	// LiveRule reads the live database.
+	Rules     map[string]Rule[N]
+	LiveRules map[string]LiveRule[N]
 
 	byteOffsetLine      func(sql string, byteOffset int) int32
 	defaultPos          PosFunc[N]
@@ -62,6 +64,7 @@ type Engine[N any] struct {
 func NewEngine[N any](opt EngineOptions[N]) *Engine[N] {
 	e := &Engine[N]{
 		Rules:               make(map[string]Rule[N]),
+		LiveRules:           make(map[string]LiveRule[N]),
 		byteOffsetLine:      opt.ByteOffsetLine,
 		tidbQuirks:          opt.TiDBQuirks,
 		isAlterTable:        opt.IsAlterTable,
@@ -79,11 +82,6 @@ func NewEngine[N any](opt EngineOptions[N]) *Engine[N] {
 		e.defaultPos = e.PosFinding
 	}
 	return e
-}
-
-// PosDefault points where the engine's Mode places advice.
-func (e *Engine[N]) PosDefault(stmt Statement[N], f Finding) *Position {
-	return e.defaultPos(stmt, f)
 }
 
 func (e *Engine[N]) pos(posFn []PosFunc[N]) PosFunc[N] {

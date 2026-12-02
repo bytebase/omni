@@ -58,7 +58,7 @@ func TestEnginePositions(t *testing.T) {
 		"base line once": {e.posAbsOrFinding(stmt, f), 8},
 		// The MySQL-family V1 advisors added the base line twice for some rules.
 		"base line twice": {e.posBaseLineTwice(stmt, f), 12},
-		"default":         {e.PosDefault(stmt, f), 7},
+		"default":         {e.defaultPos(stmt, f), 7},
 	} {
 		if tc.got.Line != tc.want {
 			t.Errorf("%s: line %d, want %d", name, tc.got.Line, tc.want)

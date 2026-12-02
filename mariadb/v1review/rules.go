@@ -72,6 +72,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 		TableRequirePK:                      TableRequirePK,
 	})
 	e.Rules["BUILTIN_PRIOR_BACKUP_CHECK"] = mysqlPriorBackup(e)
+	addLive(e)
 	return e
 }
 

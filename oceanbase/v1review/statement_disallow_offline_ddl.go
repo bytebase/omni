@@ -11,7 +11,7 @@ import (
 // columns the V1 rule STATEMENT_DISALLOW_OFFLINE_DDL looked up in the
 // database: each column a top-level ALTER TABLE ... DROP COLUMN drops, in the
 // table's database or else currentDatabase, when the database, table and
-// column are all named. Bytebase reads each column's
+// column are all named. The live rule reads each column's
 // INFORMATION_SCHEMA.COLUMNS.EXTRA and passes the values to
 // StatementDisallowOfflineDDL.
 func StatementDisallowOfflineDDLLookups(stmts []ast.Node, currentDatabase string) []v1review.ColumnRef {

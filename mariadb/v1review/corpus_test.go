@@ -9,10 +9,8 @@ import (
 	"github.com/bytebase/omni/v1review/v1reviewtest"
 )
 
-// TestCorpus runs each rule over testdata/<rule>.yaml with the payload
-// Bytebase configures, rendering advice as a Bytebase review reports it.
-func TestCorpus(t *testing.T) {
-	corpus := v1reviewtest.Corpus[ast.Node]{
+func newCorpus() v1reviewtest.Corpus[ast.Node] {
+	return v1reviewtest.Corpus[ast.Node]{
 		Engine:          "MARIADB",
 		Rules:           Engine,
 		Parser:          analysis.Engine,
@@ -20,7 +18,12 @@ func TestCorpus(t *testing.T) {
 		Database:        v1reviewtest.MySQLDatabase,
 		CurrentDatabase: "TEST_DB",
 	}
-	corpus.Run(t, []v1reviewtest.Rule{
+}
+
+// TestCorpus runs each rule over testdata/<rule>.yaml with the payload
+// Bytebase configures, rendering advice as a Bytebase review reports it.
+func TestCorpus(t *testing.T) {
+	newCorpus().Run(t, []v1reviewtest.Rule{
 		{Type: "ENGINE_MYSQL_USE_INNODB"},
 		{Type: "NAMING_TABLE", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "^[a-z]+(_[a-z]+)*$", MaxLength: 64}}},
 		{Type: "NAMING_COLUMN", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "^[a-z]+(_[a-z]+)*$", MaxLength: 64}}},
@@ -75,5 +78,8 @@ func TestCorpus(t *testing.T) {
 		{Type: "COLUMN_CURRENT_TIME_COUNT_LIMIT"},
 		{Type: "SYSTEM_CHARSET_ALLOWLIST", Payload: v1review.Payload{StringArray: &v1review.StringArrayPayload{List: []string{"utf8mb4", "UTF8"}}}},
 		{Type: "SYSTEM_COLLATION_ALLOWLIST", Payload: v1review.Payload{StringArray: &v1review.StringArrayPayload{List: []string{"utf8mb4_0900_ai_ci"}}}},
+		{Type: "STATEMENT_INSERT_ROW_LIMIT", Payload: v1review.Payload{Number: &v1review.NumberPayload{Number: 5}}},
+		{Type: "STATEMENT_AFFECTED_ROW_LIMIT", Payload: v1review.Payload{Number: &v1review.NumberPayload{Number: 5}}},
+		{Type: "STATEMENT_DML_DRY_RUN"},
 	})
 }

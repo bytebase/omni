@@ -11,10 +11,8 @@ import (
 	"github.com/bytebase/omni/v1review/v1reviewtest"
 )
 
-// TestCorpus pins the advice Bytebase renders for each rule's corpus under
-// testdata, reviewed against corpusDatabase.
-func TestCorpus(t *testing.T) {
-	v1reviewtest.Corpus[ast.Node]{
+func newCorpus() v1reviewtest.Corpus[ast.Node] {
+	return v1reviewtest.Corpus[ast.Node]{
 		Engine:              "POSTGRES",
 		Rules:               pgv1review.Engine,
 		Parser:              analysis.Engine,
@@ -22,8 +20,15 @@ func TestCorpus(t *testing.T) {
 		Database:            corpusDatabase,
 		ObjectCaseSensitive: true,
 		CurrentDatabase:     "TEST_DB",
+		Live:                &v1review.Live{MaxProbes: 10, TenantMode: true},
 		PriorBackup:         &v1review.PriorBackupFacts{MaxSize: 2 * 1024 * 1024, Database: "bbdataarchive", DatabaseExists: true},
-	}.Run(t, []v1reviewtest.Rule{
+	}
+}
+
+// TestCorpus pins the advice Bytebase renders for each rule's corpus under
+// testdata, reviewed against corpusDatabase.
+func TestCorpus(t *testing.T) {
+	newCorpus().Run(t, []v1reviewtest.Rule{
 		{Type: "BUILTIN_PRIOR_BACKUP_CHECK"},
 		{Type: "SYSTEM_CHARSET_ALLOWLIST", Payload: v1review.Payload{StringArray: &v1review.StringArrayPayload{List: []string{"utf8mb4", "UTF8"}}}},
 		{Type: "SYSTEM_COLLATION_ALLOWLIST", Payload: v1review.Payload{StringArray: &v1review.StringArrayPayload{List: []string{"utf8mb4_0900_ai_ci"}}}},
@@ -73,6 +78,10 @@ func TestCorpus(t *testing.T) {
 		{Type: "TABLE_NO_FOREIGN_KEY"},
 		{Type: "TABLE_REQUIRE_PK"},
 		{Type: "NAMING_INDEX_UK", Payload: v1review.Payload{Naming: &v1review.NamingPayload{Format: "^$|^uk_{{table}}_{{column_list}}$", MaxLength: 64}}},
+		{Type: "STATEMENT_INSERT_ROW_LIMIT", Payload: v1review.Payload{Number: &v1review.NumberPayload{Number: 5}}},
+		{Type: "STATEMENT_AFFECTED_ROW_LIMIT", Payload: v1review.Payload{Number: &v1review.NumberPayload{Number: 5}}},
+		{Type: "STATEMENT_DML_DRY_RUN"},
+		{Type: "STATEMENT_OBJECT_OWNER_CHECK"},
 	})
 }
 
