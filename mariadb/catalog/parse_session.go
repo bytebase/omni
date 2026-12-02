@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"maps"
+	"strconv"
 	"strings"
 
 	nodes "github.com/bytebase/omni/mariadb/ast"
@@ -87,6 +88,15 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 				mode = s.globalSQLMode
 			}
 		}
+		// A number sets the modes of its bits: ANSI_QUOTES is bit 2, and bits 8
+		// to 12 and 18 are the modes that hold it. It is read only here, so
+		// CONCAT('ANSI_QUOTES', 0) stays the name it spells.
+		if n, err := strconv.ParseInt(mode, 10, 64); err == nil {
+			mode = ""
+			if n&(1<<2|0x1F00|1<<18) != 0 {
+				mode = "ANSI_QUOTES"
+			}
+		}
 		if !ok || !validSQLMode(mode) {
 			continue
 		}
@@ -108,12 +118,7 @@ func (s *parseSession) value(expr nodes.ExprNode) (string, bool) {
 	case *nodes.ColumnRef:
 		return e.Column, e.Table == ""
 	case *nodes.IntLit:
-		// A number sets the modes of its bits: ANSI_QUOTES is bit 2, and bits
-		// 8 to 12 and 18 are the modes that hold it.
-		if e.Value&(1<<2|0x1F00|1<<18) != 0 {
-			return "ANSI_QUOTES", true
-		}
-		return "", true
+		return strconv.FormatInt(e.Value, 10), true
 	case *nodes.VariableRef:
 		if !e.System {
 			mode, ok := s.vars[strings.ToLower(e.Name)]

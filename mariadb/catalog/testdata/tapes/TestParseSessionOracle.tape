@@ -457,6 +457,55 @@
 | USE omni_testparsesessionoracle
 < ok 0 0
 > exec
+| SET @n = 0
+< ok 0 0
+> exec
+|  SET sql_mode = CONCAT('ANSI_QUOTES', @n)
+< error
+| 1231 42000 Variable 'sql_mode' can't be set to the value of 'ANSI_QUOTES0'
+> exec
+|  CREATE TABLE t (a INT COMMENT "c")
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_testparsesessionoracle
+< ok 1 0
+> exec
+| CREATE DATABASE omni_testparsesessionoracle
+< ok 1 0
+> exec
+| USE omni_testparsesessionoracle
+< ok 0 0
+> exec
+| SET @n = 4
+< ok 0 0
+> exec
+|  SET sql_mode = @n
+< ok 0 0
+> exec
+|  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE IF EXISTS omni_testparsesessionoracle
+< ok 1 0
+> exec
+| CREATE DATABASE omni_testparsesessionoracle
+< ok 1 0
+> exec
+| USE omni_testparsesessionoracle
+< ok 0 0
+> exec
 | SET sql_mode = 'ANSI_QUOTES'
 < ok 0 0
 > exec
