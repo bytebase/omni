@@ -16,25 +16,47 @@ func WithSearchPath(statement string, schemas []string) string {
 // names, in order, as SearchPathEntries reads them, with $user and system
 // schemas left out.
 func SearchPath(setting string) []string {
-	var named []string
-	configured := 0
+	return ResolveSearchPath(setting, "", nil)
+}
+
+// ConfiguredSearchPath returns the entries of a PostgreSQL-compatible
+// search_path setting, as SearchPathEntries reads them, with system schemas
+// left out; $user stays for the session to resolve.
+func ConfiguredSearchPath(setting string) []string {
+	var configured []string
 	for _, schema := range SearchPathEntries(setting) {
-		if schema == "$user" {
-			configured++
-			continue
+		if !isSystemSearchPathSchema(schema) {
+			configured = append(configured, schema)
 		}
-		if isSystemSearchPathSchema(schema) {
-			continue
-		}
-		configured++
-		named = append(named, schema)
 	}
-	// A setting with no entry is an empty path; one whose entries all name the
-	// unset $user is no path at all.
-	if configured == 0 {
+	return configured
+}
+
+// ResolveSearchPath returns the schemas ConfiguredSearchPath names for user,
+// in order: $user becomes user, or is left out when user is blank, and a
+// schema exists rejects is left out; a nil exists keeps every schema.
+func ResolveSearchPath(setting, user string, exists func(string) bool) []string {
+	configured := ConfiguredSearchPath(setting)
+	// A setting with no entry is an empty path; one whose entries all name a
+	// missing schema or the unset $user is no path at all.
+	if len(configured) == 0 {
 		return []string{}
 	}
-	return named
+	user = strings.TrimSpace(user)
+	var resolved []string
+	for _, schema := range configured {
+		if schema == "$user" {
+			if user == "" {
+				continue
+			}
+			schema = user
+		}
+		if exists != nil && !exists(schema) {
+			continue
+		}
+		resolved = append(resolved, schema)
+	}
+	return resolved
 }
 
 // SearchPathEntries returns the entries of a PostgreSQL-compatible

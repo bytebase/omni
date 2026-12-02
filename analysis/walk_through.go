@@ -88,8 +88,6 @@ type WalkThroughRequest struct {
 	Script string
 	// SessionUser is the user the script runs as, or "" for the catalog's default.
 	SessionUser string
-	// SearchPath is the configured search path, or nil for the engine's default.
-	SearchPath []string
 }
 
 // WalkThroughCode names the condition a walk-through finding reports.

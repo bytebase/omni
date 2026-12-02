@@ -22,10 +22,10 @@ func (engine) WalkThrough(ctx context.Context, request analysis.WalkThroughReque
 	if request.SessionUser != "" {
 		before.SetSessionUser(request.SessionUser)
 	}
-	if len(request.SearchPath) > 0 {
-		before.SetSearchPath(request.SearchPath)
-	}
 	original := request.Database.Metadata
+	if searchPath := analysis.ConfiguredSearchPath(original.GetSearchPath()); len(searchPath) > 0 {
+		before.SetSearchPath(searchPath)
+	}
 	if _, err := before.LoadMetadata(ctx, original, catalog.LoadMetadataOptions{Full: true}); err != nil {
 		return walkThroughFailure(analysis.WalkThroughDDLSimulationFailed, "Failed to load schema", err, 0)
 	}

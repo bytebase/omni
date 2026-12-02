@@ -58,7 +58,7 @@ type Corpus[N any] struct {
 	Database            func() *metadata.DatabaseSchemaMetadata
 	ObjectCaseSensitive bool
 	CurrentDatabase     string
-	SearchPath          func() []string
+	SessionUser         string
 	// PriorBackup is what BUILTIN_PRIOR_BACKUP_CHECK receives.
 	PriorBackup *v1review.PriorBackupFacts
 }
@@ -145,7 +145,7 @@ func (c Corpus[N]) Review(rule Rule, script string) []*Advice {
 		DBSchema:            c.Database(),
 		ObjectCaseSensitive: c.ObjectCaseSensitive,
 		CurrentDatabase:     c.CurrentDatabase,
-		SearchPath:          c.SearchPath,
+		SessionUser:         c.SessionUser,
 	}
 	if rule.Type == "BUILTIN_PRIOR_BACKUP_CHECK" {
 		in.PriorBackup = c.PriorBackup

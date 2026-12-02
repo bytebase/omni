@@ -12,16 +12,20 @@ import (
 func walkThroughPG(t *testing.T, request analysis.WalkThroughRequest) analysis.WalkThroughResult {
 	t.Helper()
 	if request.Database == nil {
-		request.Database = &analysis.Database{
-			Name: "test",
-			Metadata: &metadata.DatabaseSchemaMetadata{Name: "test", Schemas: []*metadata.SchemaMetadata{
-				{Name: "public", Tables: []*metadata.TableMetadata{{Name: "t1", Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "integer", Nullable: true, Position: 1}}}}},
-				{Name: "s1"},
-				{Name: "alice"},
-			}},
-		}
+		request.Database = pgWalkThroughDatabase("")
 	}
 	return Engine.WalkThrough(context.Background(), request, nil)
+}
+
+func pgWalkThroughDatabase(searchPath string) *analysis.Database {
+	return &analysis.Database{
+		Name: "test",
+		Metadata: &metadata.DatabaseSchemaMetadata{Name: "test", SearchPath: searchPath, Schemas: []*metadata.SchemaMetadata{
+			{Name: "public", Tables: []*metadata.TableMetadata{{Name: "t1", Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "integer", Nullable: true, Position: 1}}}}},
+			{Name: "s1"},
+			{Name: "alice"},
+		}},
+	}
 }
 
 func pgTables(database *analysis.Database) map[string][]string {
@@ -88,16 +92,18 @@ func TestEngineWalkThroughReturnsTheSchemaOnlyWhenItChanges(t *testing.T) {
 
 func TestEngineWalkThroughResolvesBySearchPathAndSessionUser(t *testing.T) {
 	tests := []struct {
-		name    string
-		request analysis.WalkThroughRequest
-		schema  string
+		name       string
+		request    analysis.WalkThroughRequest
+		searchPath string
+		schema     string
 	}{
-		{"configured search path", analysis.WalkThroughRequest{SearchPath: []string{"s1", "public"}}, "s1"},
-		{"session user's schema", analysis.WalkThroughRequest{SessionUser: "alice", SearchPath: []string{"$user", "public"}}, "alice"},
-		{"set in the script", analysis.WalkThroughRequest{Script: "SET search_path TO s1;\n"}, "s1"},
+		{"configured search path", analysis.WalkThroughRequest{}, `pg_catalog, S1, public`, "s1"},
+		{"session user's schema", analysis.WalkThroughRequest{SessionUser: "alice"}, `"$user", public`, "alice"},
+		{"set in the script", analysis.WalkThroughRequest{Script: "SET search_path TO s1;\n"}, "", "s1"},
 	}
 	for _, tt := range tests {
 		tt.request.Script += "CREATE TABLE t9 (a integer);"
+		tt.request.Database = pgWalkThroughDatabase(tt.searchPath)
 		got := walkThroughPG(t, tt.request)
 		if got.Finding != nil || got.Database == nil {
 			t.Fatalf("%s: WalkThrough = %+v", tt.name, got)

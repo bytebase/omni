@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/pg/ast"
 	"github.com/bytebase/omni/v1review"
 	"github.com/bytebase/omni/v1review/code"
@@ -224,7 +225,7 @@ func newEngine() *v1review.Engine[ast.Node] {
 			schema := in.DB()
 			var searchPath []string
 			if in.DBSchema != nil {
-				searchPath = in.SearchPath()
+				searchPath = analysis.ResolveSearchPath(in.DBSchema.GetSearchPath(), in.SessionUser, func(name string) bool { return schema.SchemaByName(name) != nil })
 			}
 			if len(searchPath) == 0 {
 				searchPath = []string{"public"}
