@@ -147,6 +147,32 @@ func (c *lspCursor) position(target int) LSPPosition {
 	return LSPPosition{Line: c.line, Character: c.character}
 }
 
+// LSPRange returns d's range in script as the editor protocol counts it. Lines
+// end at "\n" only, as in LSPRanges, and a line or column past the script's
+// end is clamped to it.
+func (d Diagnostic) LSPRange(script string) LSPRange {
+	lines := strings.Split(script, "\n")
+	start := lspPositionAt(lines, d.Start)
+	end := LSPPosition{Line: start.Line, Character: start.Character + 1}
+	if d.End != (Position{}) {
+		end = lspPositionAt(lines, d.End)
+	}
+	return LSPRange{Start: start, End: end}
+}
+
+func lspPositionAt(lines []string, p Position) LSPPosition {
+	line := max(0, min(p.Line-1, len(lines)-1))
+	runes := []rune(lines[line])
+	var character uint32
+	for _, r := range runes[:max(0, min(p.Column-1, len(runes)))] {
+		character++
+		if r > 0xFFFF {
+			character++
+		}
+	}
+	return LSPPosition{Line: uint32(line), Character: character}
+}
+
 // TrimStatement trims a statement's surrounding whitespace and its trailing
 // semicolons, for an engine that wraps it in a larger statement.
 func TrimStatement(statement string) string {

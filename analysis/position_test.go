@@ -54,6 +54,28 @@ func TestLSPRanges(t *testing.T) {
 	}
 }
 
+func TestDiagnosticLSPRange(t *testing.T) {
+	script := "SELECT 1;\nSELECT 你好 😀 x"
+	for _, tc := range []struct {
+		name string
+		d    Diagnostic
+		want LSPRange
+	}{
+		{"zero end marks one character", Diagnostic{Start: Position{2, 8}}, LSPRange{LSPPosition{1, 7}, LSPPosition{1, 8}}},
+		{"surrogate pair counts two", Diagnostic{Start: Position{2, 8}, End: Position{2, 12}}, LSPRange{LSPPosition{1, 7}, LSPPosition{1, 12}}},
+		{"zero start", Diagnostic{}, LSPRange{LSPPosition{0, 0}, LSPPosition{0, 1}}},
+		{"line past the end", Diagnostic{Start: Position{9, 3}}, LSPRange{LSPPosition{1, 2}, LSPPosition{1, 3}}},
+		{"column past the end", Diagnostic{Start: Position{1, 99}, End: Position{2, 99}}, LSPRange{LSPPosition{0, 9}, LSPPosition{1, 14}}},
+	} {
+		if got := tc.d.LSPRange(script); got != tc.want {
+			t.Errorf("%s: LSPRange = %+v, want %+v", tc.name, got, tc.want)
+		}
+	}
+	if got := (Diagnostic{Start: Position{1, 1}}).LSPRange(""); got != (LSPRange{End: LSPPosition{0, 1}}) {
+		t.Errorf("empty script: LSPRange = %+v", got)
+	}
+}
+
 func TestTrimStatement(t *testing.T) {
 	if got := TrimStatement("\n  SELECT 1 ;; \n"); got != "SELECT 1" {
 		t.Errorf("TrimStatement = %q", got)
