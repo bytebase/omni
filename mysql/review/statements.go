@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/mysql/ast"
+	mysqlcatalog "github.com/bytebase/omni/mysql/catalog"
 	"github.com/bytebase/omni/mysql/parser"
 	"github.com/bytebase/omni/review"
 )
@@ -59,14 +60,15 @@ func statementBodies(sql string, ranges []review.Range) []review.Range {
 	return bodies
 }
 
-// parse parses the text with parser.Parse, which splits it the same way
-// and parses each segment in place, so every location and error position
-// is an offset into the text. The first failure ends the review with its
+// parse parses the text with parser.ParseInSession, which splits it the same way
+// and parses each segment in place, under the sql_mode the SET statements
+// before it leave, so every location and error position is an offset into
+// the text. The first failure ends the review with its
 // one Syntax finding: nothing after a syntax error can be trusted, and one
 // finding per sheet is the contract. A non-empty range that produced no
 // statement is a failure too, a guard against text the parser drops.
 func parse(sql string, ranges []review.Range) ([]statement, *review.Finding) {
-	list, err := parser.Parse(sql)
+	list, err := parser.ParseInSession(sql, mysqlcatalog.NewParseSession())
 	if err != nil {
 		return nil, syntaxFinding(err, ranges)
 	}

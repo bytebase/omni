@@ -1660,6 +1660,10 @@ func (p *Parser) parseTableOption() (*nodes.TableOption, bool, error) {
 	case kwROW_FORMAT:
 		p.advance()
 		p.match('=')
+		// The formats are keywords, which a quoted name is not.
+		if p.backtickQuotedAt(p.cur.Loc) {
+			return nil, false, p.syntaxErrorAtCur()
+		}
 		val, err := p.consumeOptionValue()
 		if err != nil {
 			return nil, false, err

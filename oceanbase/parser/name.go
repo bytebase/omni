@@ -1585,7 +1585,8 @@ func (p *Parser) isLvalueIdentToken() bool {
 	return p.cur.Type == tokIDENT || (p.cur.Type >= 700 && isLvalueKeyword(p.cur.Type))
 }
 
-// atQuotedUserVar reports whether p.cur starts @'name' or @"name". The lexer gives the @ alone,
+// atQuotedUserVar reports whether p.cur starts @'name' or @"name", which ANSI_QUOTES reads
+// as an identifier. The lexer gives the @ alone,
 // since 'user'@'host' takes the same text: a string directly after it is the name, and a
 // space makes it something else.
 //
@@ -1596,7 +1597,7 @@ func (p *Parser) atQuotedUserVar() bool {
 		return false
 	}
 	next := p.peekNext()
-	if next.Type != tokSCONST || next.Loc != p.cur.End {
+	if next.Type != tokSCONST && !p.ansiQuotedAt(next) || next.Loc != p.cur.End {
 		return false
 	}
 	for _, b := range []byte(p.inputText(next.Loc, next.End)) {
@@ -1620,7 +1621,8 @@ func (p *Parser) isVariableRef() bool {
 	if p.cur.Type != tokIDENT {
 		return false
 	}
-	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@'
+	// A quoted name that starts with @ is a column.
+	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // indexOf returns the index of the first occurrence of ch in s, or -1.
@@ -1651,4 +1653,9 @@ func eqFold(s, t string) bool {
 		}
 	}
 	return true
+}
+
+// ansiQuotedAt reports whether tok is an identifier quoted in '"' under ANSI_QUOTES.
+func (p *Parser) ansiQuotedAt(tok Token) bool {
+	return tok.Type == tokIDENT && p.lexer.ansiQuotes && p.byteAt(tok.Loc) == '"'
 }

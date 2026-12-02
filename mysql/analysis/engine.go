@@ -9,6 +9,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mysql/ast"
+	"github.com/bytebase/omni/mysql/catalog"
 	"github.com/bytebase/omni/mysql/parser"
 )
 
@@ -54,16 +55,18 @@ func withSemicolon(script string, end int) int {
 	return end
 }
 
-// Parse parses each non-empty segment and returns one statement per node it
-// holds, each carrying its segment; a segment holding no node is dropped. A
-// syntax error is positioned in the script.
+// Parse parses each non-empty segment, under the sql_mode the SET statements
+// before it leave, and returns one statement per node it holds, each carrying
+// its segment; a segment holding no node is dropped. A syntax error is
+// positioned in the script.
 func (e engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
+	session := catalog.NewParseSession()
 	for _, segment := range e.Split(script) {
 		if segment.Empty {
 			continue
 		}
-		list, err := parser.Parse(segment.Text)
+		list, err := parser.ParseInSession(segment.Text, session)
 		if err != nil {
 			return nil, syntaxError(err, segment.Text, analysis.PositionAt(script, segment.Start))
 		}

@@ -808,7 +808,7 @@ func (p *Parser) isBareWord(word string) bool {
 	if !strings.EqualFold(p.cur.Str, word) {
 		return false
 	}
-	return !strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`")
+	return !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // parseIdentifier is a thin alias for parseIdent, preserved for gradual migration
@@ -1324,7 +1324,7 @@ func (p *Parser) parseSysVarName() (string, int, error) {
 		tok := p.advance()
 		return tok.Str, tok.Loc, nil
 	}
-	quoted := strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`")
+	quoted := p.backtickQuotedAt(p.cur.Loc)
 	name, loc, err := p.parseKeywordOrIdent()
 	if err != nil {
 		return "", 0, err
@@ -1395,7 +1395,8 @@ func (p *Parser) isVariableRef() bool {
 	if p.cur.Type != tokIDENT {
 		return false
 	}
-	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@'
+	// A quoted name that starts with @ is a column.
+	return len(p.cur.Str) > 0 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // indexOf returns the index of the first occurrence of ch in s, or -1.

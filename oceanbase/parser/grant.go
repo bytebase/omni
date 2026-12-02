@@ -412,7 +412,7 @@ func (p *Parser) parsePrivOrRoleElem() (privOrRole, error) {
 	}
 	if p.isIdentToken() {
 		if next := p.peekNext(); next.Type == tokIDENT && strings.HasPrefix(next.Str, "@") &&
-			!strings.HasPrefix(p.inputText(next.Loc, next.End), "`") {
+			!p.backtickQuotedAt(next.Loc) {
 			name, _, err := p.parseIdent()
 			if err != nil {
 				return privOrRole{}, err
@@ -891,7 +891,7 @@ func (p *Parser) parseUserAndHostFull() (name, host string, hasHost, curUser, cu
 // the start of a name, with or without a host attached.
 //
 // The spelling has to be checked against the source and not the token's text,
-// because scanBacktickIdent strips the backquotes: "`@localhost`" arrives as
+// because scanQuotedIdent strips the backquotes: "`@localhost`" arrives as
 // an identifier whose text is "@localhost", exactly like the "@localhost" of
 // `u@localhost`, and it is not a host. oceanbase-ce:4.3.5 answers 1064 for
 // `CREATE USER 'u' `@localhost“.
@@ -899,7 +899,7 @@ func (p *Parser) atAtIdent() bool {
 	if p.cur.Type != tokIDENT || !strings.HasPrefix(p.cur.Str, "@") {
 		return false
 	}
-	return !strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`")
+	return !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // parseUserHostOpt consumes the optional @host half of a user name.

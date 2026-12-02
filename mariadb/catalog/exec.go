@@ -21,7 +21,7 @@ type ExecResult struct {
 }
 
 func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
-	list, err := mysqlparser.Parse(sql)
+	list, err := mysqlparser.ParseInSession(sql, c.sqlModes.clone())
 	if err != nil {
 		return nil, err
 	}
@@ -375,6 +375,7 @@ func (c *Catalog) processUtility(stmt nodes.Node, source string) error {
 	case *nodes.DropSequenceStmt:
 		return c.dropSequence(s)
 	case *nodes.SetStmt:
+		c.sqlModes.Exec(s, "")
 		return c.execSet(s)
 	case *nodes.SetStatementStmt:
 		return c.execSetStatement(s, source)

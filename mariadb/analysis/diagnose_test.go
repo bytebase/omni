@@ -7,7 +7,7 @@ import (
 )
 
 func TestDiagnose(t *testing.T) {
-	for _, s := range []string{"", "  \n", "SELECT 1", "SELECT 1;", "SELECT 1;\nSELECT 2", "SELECT 1; -- c"} {
+	for _, s := range []string{"", "  \n", "SELECT 1", "SELECT 1;", "SELECT 1;\nSELECT 2", "SELECT 1; -- c", `SET sql_mode = 'ANSI'; CREATE TABLE "t" (a INT)`} {
 		require.Nilf(t, Diagnose(s), "%q", s)
 	}
 

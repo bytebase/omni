@@ -462,7 +462,7 @@ func (p *Parser) parsePrefixExpr() (nodes.ExprNode, error) {
 // `(@a) := 1` are syntax errors, and so is `@@a := 1`, since the lexer gives a
 // system variable as tokAt2.
 func (p *Parser) atUserVarAssign() bool {
-	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' &&
+	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc) &&
 		p.peekNext().Type == tokAssign
 }
 
@@ -701,7 +701,7 @@ func (p *Parser) parsePrimaryExpr() (nodes.ExprNode, error) {
 		}
 
 		// Charset introducer: _utf8mb4'hello', _latin1'world'
-		if p.cur.Type == tokIDENT && strings.HasPrefix(p.cur.Str, "_") && p.peekNext().Type == tokSCONST {
+		if p.cur.Type == tokIDENT && strings.HasPrefix(p.cur.Str, "_") && !p.backtickQuotedAt(p.cur.Loc) && p.peekNext().Type == tokSCONST {
 			charsetTok := p.advance() // consume the charset identifier
 			strTok := p.advance()     // consume the string literal
 			return &nodes.StringLit{
@@ -916,10 +916,14 @@ func (p *Parser) parseIdentExpr() (nodes.ExprNode, error) {
 }
 
 // backtickQuotedAt reports whether the token at absolute offset off is a
-// backtick-quoted identifier.
+// quoted identifier: in backticks, or in '"' under ANSI_QUOTES.
 func (p *Parser) backtickQuotedAt(off int) bool {
 	i := off - p.lexer.baseOffset
-	return i >= 0 && i < len(p.lexer.input) && p.lexer.input[i] == '`'
+	if i < 0 || i >= len(p.lexer.input) {
+		return false
+	}
+	b := p.lexer.input[i]
+	return b == '`' || b == '"' && p.lexer.ansiQuotes
 }
 
 // parseFuncCall parses a function call after the name has been consumed.

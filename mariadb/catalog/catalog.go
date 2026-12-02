@@ -2,6 +2,10 @@ package catalog
 
 // Catalog is the in-memory MariaDB catalog.
 type Catalog struct {
+	// sqlModes is the session sql_mode as the statements run so far leave it,
+	// which the next Exec parses under.
+	sqlModes parseSession
+
 	databases          map[string]*Database // lowered name -> Database
 	triggersCreated    int
 	triggerOrderSynced bool // true when seeded via LoadMetadata, whose trigger lists are in ACTION_ORDER

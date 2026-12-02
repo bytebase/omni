@@ -21,7 +21,7 @@ type ExecResult struct {
 }
 
 func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
-	list, err := mysqlparser.Parse(sql)
+	list, err := mysqlparser.ParseInSession(sql, c.sqlModes.clone())
 	if err != nil {
 		return nil, err
 	}
@@ -285,6 +285,7 @@ func (c *Catalog) processUtility(stmt nodes.Node, source string) error {
 	case *nodes.DropEventStmt:
 		return c.dropEvent(s)
 	case *nodes.SetStmt:
+		c.sqlModes.Exec(s, "")
 		return c.execSet(s)
 	case *nodes.CreateBindingStmt, *nodes.DropBindingStmt, *nodes.SetBindingStmt:
 		// A SQL plan binding records a plan for later statements and

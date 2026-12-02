@@ -88,7 +88,7 @@ func (p *Parser) replicationWord() string {
 		return ""
 	}
 	text := p.inputText(p.cur.Loc, p.cur.End)
-	if strings.HasPrefix(text, "`") || strings.HasPrefix(text, "@") {
+	if p.backtickQuotedAt(p.cur.Loc) || strings.HasPrefix(text, "@") {
 		return ""
 	}
 	return strings.ToUpper(text)

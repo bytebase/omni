@@ -558,9 +558,9 @@ func (p *Parser) parseAdminLiteral() (nodes.ExprNode, error) {
 	charset := ""
 	if p.cur.Type == tokIDENT && p.peekNext().Type != tokEOF {
 		switch next := p.peekNext().Type; {
-		case strings.HasPrefix(p.cur.Str, "_") && (next == tokSCONST || next == tokXCONST || next == tokBCONST):
+		case strings.HasPrefix(p.cur.Str, "_") && !p.backtickQuotedAt(p.cur.Loc) && (next == tokSCONST || next == tokXCONST || next == tokBCONST):
 			charset = p.advance().Str
-		case strings.EqualFold(p.cur.Str, "N") && next == tokSCONST:
+		case strings.EqualFold(p.cur.Str, "N") && !p.backtickQuotedAt(p.cur.Loc) && next == tokSCONST:
 			p.advance()
 			charset = "binary"
 		}

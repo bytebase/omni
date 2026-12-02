@@ -47,7 +47,7 @@ func (p *Parser) brieWord() string {
 	if p.cur.Type != tokIDENT && p.cur.Type < 700 {
 		return ""
 	}
-	if strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`") {
+	if p.backtickQuotedAt(p.cur.Loc) {
 		return ""
 	}
 	return strings.ToUpper(p.cur.Str)

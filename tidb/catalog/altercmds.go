@@ -1640,7 +1640,7 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		}
 		tbl.PlacementPolicy = resolvePolicyRef(opt.Value)
 	case "ttl":
-		col, interval, err := extractTTLParts(opt.Value)
+		col, interval, err := extractTTLParts(opt.Value, &c.sqlModes)
 		if err != nil {
 			return err
 		}

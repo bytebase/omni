@@ -1784,7 +1784,7 @@ func (p *Parser) parseLiteralOnly() (nodes.ExprNode, error) {
 	}
 	// A charset introducer followed by a string, as in _utf8'x', is a literal
 	// too, and the introducer reaches the parser as an identifier.
-	if p.cur.Type == tokIDENT && strings.HasPrefix(p.cur.Str, "_") && p.peekNext().Type == tokSCONST {
+	if p.cur.Type == tokIDENT && strings.HasPrefix(p.cur.Str, "_") && !p.backtickQuotedAt(p.cur.Loc) && p.peekNext().Type == tokSCONST {
 		return p.parsePrimaryExpr()
 	}
 	return nil, p.syntaxErrorAtCur()

@@ -550,7 +550,7 @@ func (p *Parser) atUserVarAssign() bool {
 		lookahead := *p.lexer
 		return lookahead.NextToken().Type == tokAssign
 	}
-	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' &&
+	return p.cur.Type == tokIDENT && len(p.cur.Str) > 1 && p.cur.Str[0] == '@' && !p.backtickQuotedAt(p.cur.Loc) &&
 		p.peekNext().Type == tokAssign
 }
 
@@ -1100,9 +1100,10 @@ func (p *Parser) parseRemoteSequence(ref *nodes.ColumnRef) (nodes.ExprNode, erro
 }
 
 // backtickQuotedAt reports whether the token at absolute offset off is a
-// backtick-quoted identifier.
+// quoted identifier: in backticks, or in '"' under ANSI_QUOTES.
 func (p *Parser) backtickQuotedAt(off int) bool {
-	return p.byteAt(off) == '`'
+	b := p.byteAt(off)
+	return b == '`' || b == '"' && p.lexer.ansiQuotes
 }
 
 // byteAt returns the input byte at offset off, or 0 outside the input.

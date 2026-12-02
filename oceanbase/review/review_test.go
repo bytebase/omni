@@ -157,6 +157,7 @@ func TestSyntax(t *testing.T) {
 			sql:  "SELECT 1;\nSELEC 2;\nSELEC 3;",
 			want: []finding{{1, "", `syntax error at or near "SELEC"`, []int{0}}},
 		},
+		{name: "a '\"' identifier under ANSI_QUOTES", sql: `SET sql_mode = 'ANSI_QUOTES'; UPDATE "t" SET "n" = 1 WHERE "id" = 1;`},
 	})
 }
 

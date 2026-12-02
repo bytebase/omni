@@ -1257,11 +1257,7 @@ func (p *Parser) atUnquotedKeyword(kw string) bool {
 	if p.cur.Type != tokIDENT || !strings.EqualFold(p.cur.Str, kw) {
 		return false
 	}
-	// p.cur.Loc is absolute (includes baseOffset); p.lexer.input is the current
-	// split segment, so subtract baseOffset before indexing (cf. the offset
-	// helpers in parser.go). A leading backtick means the keyword was quoted.
-	off := p.cur.Loc - p.lexer.baseOffset
-	return !(off >= 0 && off < len(p.lexer.input) && p.lexer.input[off] == '`')
+	return !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // parseGeneratedColumn parses a GENERATED ALWAYS AS (expr) [VIRTUAL|STORED].
@@ -2467,7 +2463,7 @@ func (p *Parser) consumeBoundedOptionValue(minimum, maximum uint64) (string, err
 // backquoted name.
 func (p *Parser) consumeWordOptionValue(words ...string) (string, error) {
 	if p.cur.Type == tokIDENT || p.cur.Type >= 700 {
-		if !strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`") {
+		if !p.backtickQuotedAt(p.cur.Loc) {
 			for _, word := range words {
 				if strings.EqualFold(p.cur.Str, word) {
 					return p.advance().Str, nil

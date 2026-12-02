@@ -1593,7 +1593,7 @@ func (p *Parser) parseServerOptions() ([]string, error) {
 			// backquoted identifier). Keywords from MariaDB's sql/lex.h that
 			// omni's lexer keeps as tokIDENT (e.g. PACKAGE, SOFT) are not
 			// IDENT_sys when written bare.
-			if !strings.HasPrefix(raw, "`") && unlexeredMariaDBKeywords[strings.ToLower(p.cur.Str)] {
+			if !p.backtickQuotedAt(p.cur.Loc) && unlexeredMariaDBKeywords[strings.ToLower(p.cur.Str)] {
 				return nil, p.syntaxErrorAtCur()
 			}
 			word = p.cur.Str

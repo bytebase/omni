@@ -4,6 +4,10 @@ import "fmt"
 
 // Catalog is the in-memory MySQL catalog.
 type Catalog struct {
+	// sqlModes is the session sql_mode as the statements run so far leave it,
+	// which the next Exec parses under.
+	sqlModes parseSession
+
 	databases        map[string]*Database // lowered name -> Database
 	currentDB        string
 	defaultCharset   string
