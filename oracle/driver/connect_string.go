@@ -2,6 +2,7 @@ package driver
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -24,6 +25,22 @@ type ConnectTarget struct {
 }
 
 const defaultConnectPort = "1521"
+
+// Reaches reports whether a connection to host and port by sid or serviceName
+// reaches the target: host and port equal one of its endpoints and the
+// connection names the same SID or service. A connection with a SID connects
+// by it, whatever its service, so that is the identity compared. Each is
+// compared whole: 10.0.0.5 is not 10.0.0.50, and ORCL is not ORCL.corp.com.
+func (t ConnectTarget) Reaches(host, port, sid, serviceName string) bool {
+	host = strings.ToLower(strings.TrimSpace(host))
+	if !slices.Contains(t.Endpoints, Endpoint{Host: host, Port: port}) {
+		return false
+	}
+	if sid != "" {
+		return t.SID != "" && strings.EqualFold(sid, t.SID)
+	}
+	return serviceName != "" && t.Service != "" && strings.EqualFold(serviceName, t.Service)
+}
 
 var (
 	tnsKeywordPattern = regexp.MustCompile(`(?i)\(\s*(HOST|PORT|SERVICE_NAME|SID)\s*=\s*([^()]+?)\s*\)`)
