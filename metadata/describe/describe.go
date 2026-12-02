@@ -59,8 +59,8 @@ type Renderers struct {
 	Sequence         func(string, *metadata.SequenceMetadata) (string, error)
 }
 
-// Objects lists every object of database. engine is the engine's name as
-// Bytebase spells it (POSTGRES, MSSQL).
+// Objects lists the objects of database of the kinds Object names. engine is
+// the engine's name as Bytebase spells it (POSTGRES, MSSQL).
 func Objects(engine string, database *metadata.DatabaseSchemaMetadata, renderers Renderers) []*Object {
 	d := &describer{engine: engine, database: database, renderers: renderers}
 	for _, schema := range database.GetSchemas() {
