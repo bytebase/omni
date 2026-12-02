@@ -17,6 +17,11 @@ type DefinitionOptions struct {
 	// SDLFormat is not implemented for SQL Server: Bytebase's schema/mssql has
 	// no declarative form, and this catalog keeps that boundary.
 	SDLFormat bool
+	// StoredModuleText writes each view, function and procedure as the sync
+	// stored it, ALTER header and surrounding space kept, and a view with a
+	// semicolon appended, as Bytebase's dump did before this catalog. A module
+	// whose name the dump requalifies to its schema keeps the CREATE form.
+	StoredModuleText bool
 }
 
 // DatabaseDefinition renders a synced snapshot as the T-SQL script that
@@ -57,13 +62,13 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 	lastWasFunction := false
 	versioned := make(map[*metadata.TableMetadata]bool)
 	if len(tableFunctions) > 0 && tableFunctionsDependOnTables(to.Schemas, tableFunctions) {
-		lastWasFunction = writeTablesAndFunctionsInOrder(&buf, to.Schemas, tableFunctions, hasPreamble, versioned)
+		lastWasFunction = writeTablesAndFunctionsInOrder(&buf, to.Schemas, tableFunctions, hasPreamble, versioned, opts.StoredModuleText)
 	} else {
 		if len(tableFunctions) > 0 {
 			if hasPreamble {
 				buf.WriteString("GO\n\n")
 			}
-			writeReferencedFunctions(&buf, to.Schemas, tableFunctions)
+			writeReferencedFunctions(&buf, to.Schemas, tableFunctions, opts.StoredModuleText)
 			lastWasFunction = true
 		}
 
@@ -87,7 +92,7 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 		if !lastWasFunction && (hasTables(to.Schemas) || hasPreamble) {
 			buf.WriteString("GO\n\n")
 		}
-		writeReferencedFunctions(&buf, to.Schemas, viewFunctions)
+		writeReferencedFunctions(&buf, to.Schemas, viewFunctions, opts.StoredModuleText)
 		lastWasFunction = true
 	}
 
@@ -95,7 +100,7 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 		if len(viewFunctions) == 0 && !lastWasFunction && (hasTables(to.Schemas) || hasPreamble) {
 			buf.WriteString("GO\n\n")
 		}
-		writeAllViewsInOrder(&buf, to.Schemas)
+		writeAllViewsInOrder(&buf, to.Schemas, opts.StoredModuleText)
 		lastWasFunction = false
 	}
 
@@ -113,7 +118,7 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 		remaining[name] = true
 	}
 	for _, schema := range to.Schemas {
-		writeFunctionsAndProcedures(&buf, schema, remaining)
+		writeFunctionsAndProcedures(&buf, schema, remaining, opts.StoredModuleText)
 	}
 
 	return buf.String(), nil
@@ -205,9 +210,9 @@ type functionWithSchema struct {
 	function *metadata.FunctionMetadata
 }
 
-func writeReferencedFunctions(out *strings.Builder, schemas []*metadata.SchemaMetadata, names map[string]bool) {
+func writeReferencedFunctions(out *strings.Builder, schemas []*metadata.SchemaMetadata, names map[string]bool, stored bool) {
 	for _, fws := range sortFunctionsAcrossSchemas(schemas, names) {
-		writeFunction(out, fws.schema, fws.function)
+		writeFunction(out, fws.schema, fws.function, stored)
 	}
 }
 
@@ -459,7 +464,7 @@ func tableFunctionsDependOnTables(schemas []*metadata.SchemaMetadata, tableFunct
 // reads while still preceding any table default/check/computed column that
 // calls it. Returns true if the last statement emitted was a function (already
 // terminated by GO).
-func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetadata, tableFunctions map[string]bool, hasPreamble bool, versioned map[*metadata.TableMetadata]bool) bool {
+func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetadata, tableFunctions map[string]bool, hasPreamble bool, versioned map[*metadata.TableMetadata]bool, stored bool) bool {
 	var allTables []tableWithSchema
 	for _, schema := range schemas {
 		for _, table := range schema.Tables {
@@ -576,7 +581,7 @@ func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.Sc
 				if needGoBeforeFn {
 					out.WriteString("GO\n\n")
 				}
-				writeFunction(out, fws.schema, fws.function)
+				writeFunction(out, fws.schema, fws.function, stored)
 				needGoBeforeFn = false
 				lastWasFunction = true
 			}
@@ -632,7 +637,7 @@ func writeTablesAndFunctionsInOrder(out *strings.Builder, schemas []*metadata.Sc
 		if needGoBeforeFn {
 			out.WriteString("GO\n\n")
 		}
-		writeReferencedFunctions(out, schemas, tableFunctions)
+		writeReferencedFunctions(out, schemas, tableFunctions, stored)
 		lastWasFunction = true
 	}
 	for _, dd := range deferredDefaults {
@@ -848,18 +853,18 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 	}
 }
 
-func writeFunctionsAndProcedures(out *strings.Builder, schema *metadata.SchemaMetadata, early map[string]bool) {
+func writeFunctionsAndProcedures(out *strings.Builder, schema *metadata.SchemaMetadata, early map[string]bool, stored bool) {
 	for _, function := range sortFunctions(schema.Name, schema.Functions) {
 		if function.GetSkipDump() || early[objectID(schema.Name, function.Name)] {
 			continue
 		}
-		writeFunction(out, schema.Name, function)
+		writeFunction(out, schema.Name, function, stored)
 	}
 	for _, procedure := range schema.Procedures {
 		if procedure.SkipDump {
 			continue
 		}
-		writeProcedure(out, schema.Name, procedure)
+		writeProcedure(out, schema.Name, procedure, stored)
 	}
 }
 
@@ -953,7 +958,7 @@ func sortTablesByDependencies(tables []tableWithSchema) ([]tableWithSchema, bool
 	return result, false
 }
 
-func writeAllViewsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
+func writeAllViewsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetadata, stored bool) {
 	var allViews []viewWithSchema
 	for _, schema := range schemas {
 		for _, view := range schema.Views {
@@ -967,7 +972,7 @@ func writeAllViewsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetada
 		return
 	}
 	for _, vws := range sortViewsByDependencies(allViews) {
-		writeView(out, vws.schema, vws.view)
+		writeView(out, vws.schema, vws.view, stored)
 	}
 }
 
@@ -1527,9 +1532,21 @@ func writeModuleBatch(out *strings.Builder, definition string) {
 	fmt.Fprintf(out, "%s\n\nGO\n\n", strings.TrimSpace(definition))
 }
 
-func writeView(out *strings.Builder, schemaName string, view *metadata.ViewMetadata) {
-	def := qualifyModuleDefinition(creationDefinition(view.Definition), schemaName, false)
-	writeModuleBatch(out, def)
+// writeRoutine writes a view, function or procedure in CREATE form, or with
+// stored set as the text stored followed by suffix (see
+// DefinitionOptions.StoredModuleText).
+func writeRoutine(out *strings.Builder, definition, schemaName string, stored bool, suffix string) {
+	created := creationDefinition(definition)
+	qualified := qualifyModuleDefinition(created, schemaName, false)
+	if stored && qualified == created {
+		fmt.Fprintf(out, "%s%s\n\nGO\n\n", definition, suffix)
+		return
+	}
+	writeModuleBatch(out, qualified)
+}
+
+func writeView(out *strings.Builder, schemaName string, view *metadata.ViewMetadata, stored bool) {
+	writeRoutine(out, view.Definition, schemaName, stored, ";")
 	if schemaName == "" || !hasRestorableDefinition(view.Definition) {
 		return
 	}
@@ -1565,17 +1582,15 @@ func viewIndexes(view *metadata.ViewMetadata) []*metadata.IndexMetadata {
 	return out
 }
 
-func writeFunction(out *strings.Builder, schemaName string, function *metadata.FunctionMetadata) {
-	def := qualifyModuleDefinition(creationDefinition(function.Definition), schemaName, false)
-	writeModuleBatch(out, def)
+func writeFunction(out *strings.Builder, schemaName string, function *metadata.FunctionMetadata, stored bool) {
+	writeRoutine(out, function.Definition, schemaName, stored, "")
 	if schemaName != "" && function.Comment != "" && hasRestorableDefinition(function.Definition) {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateFunctionCommentSQL("ADD", schemaName, function.Name, function.Comment))
 	}
 }
 
-func writeProcedure(out *strings.Builder, schemaName string, procedure *metadata.ProcedureMetadata) {
-	def := qualifyModuleDefinition(creationDefinition(procedure.Definition), schemaName, false)
-	writeModuleBatch(out, def)
+func writeProcedure(out *strings.Builder, schemaName string, procedure *metadata.ProcedureMetadata, stored bool) {
+	writeRoutine(out, procedure.Definition, schemaName, stored, "")
 	if schemaName != "" && procedure.Comment != "" && hasRestorableDefinition(procedure.Definition) {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateExtendedPropertySQL("ADD", "PROCEDURE", schemaName, procedure.Name, procedure.Comment))
 	}
@@ -1601,7 +1616,7 @@ func GetTableDefinition(schemaName string, table *metadata.TableMetadata, _ []*m
 // properties, which DatabaseDefinition emits after it.
 func GetViewDefinition(view *metadata.ViewMetadata) (string, error) {
 	var buf strings.Builder
-	writeView(&buf, "", view)
+	writeView(&buf, "", view, false)
 	return buf.String(), nil
 }
 
@@ -1609,7 +1624,7 @@ func GetViewDefinition(view *metadata.ViewMetadata) (string, error) {
 // properties, which DatabaseDefinition emits after it.
 func GetFunctionDefinition(function *metadata.FunctionMetadata) (string, error) {
 	var buf strings.Builder
-	writeFunction(&buf, "", function)
+	writeFunction(&buf, "", function, false)
 	return buf.String(), nil
 }
 
@@ -1617,7 +1632,7 @@ func GetFunctionDefinition(function *metadata.FunctionMetadata) (string, error) 
 // extended properties, which DatabaseDefinition emits after it.
 func GetProcedureDefinition(procedure *metadata.ProcedureMetadata) (string, error) {
 	var buf strings.Builder
-	writeProcedure(&buf, "", procedure)
+	writeProcedure(&buf, "", procedure, false)
 	return buf.String(), nil
 }
 
