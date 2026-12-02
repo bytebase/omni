@@ -1,0 +1,171 @@
+package analysis_test
+
+import (
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/bytebase/omni/cosmosdb/analysis"
+	"github.com/bytebase/omni/document"
+)
+
+func object(properties map[string]*document.Schema) *document.Schema {
+	return &document.Schema{Type: document.Object, Properties: properties}
+}
+
+// maskingSchema tags email, location, contact.phone and the number of each of
+// cards, and tags other with a tag maskTag does not mask.
+func maskingSchema() *document.Schema {
+	plain, tagged := &document.Schema{}, &document.Schema{Tag: "mask"}
+	return object(map[string]*document.Schema{
+		"name":     plain,
+		"country":  plain,
+		"email":    tagged,
+		"other":    {Tag: "none"},
+		"location": {Type: document.Object, Tag: "mask", Properties: map[string]*document.Schema{"type": plain}},
+		"contact":  object(map[string]*document.Schema{"phone": tagged, "city": plain}),
+		"cards":    {Type: document.Array, Items: object(map[string]*document.Schema{"number": tagged, "brand": plain})},
+	})
+}
+
+func maskTag(tag string, value any) (any, bool, error) {
+	if tag != "mask" {
+		return value, false, nil
+	}
+	switch value.(type) {
+	case map[string]any, []any:
+		text, err := json.Marshal(value)
+		return "***" + string(text), true, err
+	}
+	return "***", true, nil
+}
+
+func TestMaskResult(t *testing.T) {
+	tests := []struct {
+		query string
+		value string
+		want  string
+	}{
+		{query: `SELECT * FROM c`, value: `{"name":"A","email":"a@x","contact":{"phone":"1","city":"c"}}`, want: `{"contact":{"city":"c","phone":"***"},"email":"***","name":"A"}`},
+		{query: `SELECT c.name, c.email FROM c`, value: `{"name":"A","email":"a@x"}`, want: `{"email":"***","name":"A"}`},
+		{query: `SELECT c.contact.phone AS p, c.contact AS k FROM c`, value: `{"p":"1","k":{"phone":"1","city":"c"}}`, want: `{"k":{"city":"c","phone":"***"},"p":"***"}`},
+		{query: `SELECT UPPER(c.name) AS email FROM c`, value: `{"email":"A"}`, want: `{"email":"A"}`},
+		{query: `SELECT UPPER(c.email) AS up FROM c`, value: `{"up":"A@X"}`, want: `{"up":"***"}`},
+		{query: `SELECT CONCAT(c.name, c.email) AS label FROM c`, value: `{"label":"Aa@x"}`, want: `{"label":"***"}`},
+		{query: `SELECT CONCAT(c.other, c.email) AS label FROM c`, value: `{"label":"Aa@x"}`, want: `{"label":"***"}`},
+		{query: `SELECT c.cards[0].number AS n, c.cards[0].brand AS b, c.cards FROM c`, value: `{"n":"1","b":"v","cards":[{"number":"1","brand":"v"}]}`, want: `{"b":"v","cards":[{"brand":"v","number":"***"}],"n":"***"}`},
+		{query: `SELECT c.location FROM c`, value: `{"location":{"type":"Point"}}`, want: `{"location":"***{\"type\":\"Point\"}"}`},
+		{query: `SELECT COUNT(1) AS total FROM c`, value: `{"total":42}`, want: `{"total":42}`},
+		{query: `SELECT VALUE c.email FROM c`, value: `"a@x"`, want: `"***"`},
+		{query: `SELECT VALUE CONCAT(c.name, c.email) FROM c`, value: `"Aa@x"`, want: `"***"`},
+		{query: `SELECT VALUE c.name FROM c`, value: ` "A" `, want: ` "A" `},
+		{query: `SELECT VALUE COUNT(1) FROM c`, value: `42`, want: `42`},
+		{query: `SELECT VALUE c.email FROM c`, value: `["a@x"]`, want: `"***[\"a@x\"]"`},
+		{query: `SELECT VALUE c.email FROM c`, value: `not json`, want: `not json`},
+		{query: `SELECT * FROM c`, value: ``, want: ``},
+	}
+	for _, tc := range tests {
+		t.Run(tc.query+" "+tc.value, func(t *testing.T) {
+			qa, err := analysis.AnalyzeQuery(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := qa.MaskResult(tc.value, maskingSchema(), maskTag)
+			if err != nil || got != tc.want {
+				t.Errorf("MaskResult = %s, %v; want %s", got, err, tc.want)
+			}
+		})
+	}
+
+	root := maskingSchema()
+	root.Tag = "mask"
+	var none *analysis.QueryAnalysis
+	if got, err := none.MaskResult(`{"a":"1","b":2}`, root, maskTag); err != nil || got != `{"a":"***","b":"***"}` {
+		t.Errorf("MaskResult by a tagged root = %s, %v", got, err)
+	}
+	if got, err := none.MaskResult(`{"email":"a@x"}`, maskingSchema(), maskTag); err != nil || got != `{"email":"***"}` {
+		t.Errorf("MaskResult with no analysis = %s, %v", got, err)
+	}
+	if got, err := none.MaskResult(`{"b":1, "a":2}`, nil, maskTag); err != nil || got != `{"b":1, "a":2}` {
+		t.Errorf("MaskResult with no schema = %s, %v", got, err)
+	}
+}
+
+func TestMaskResultErrors(t *testing.T) {
+	fail := func(string, any) (any, bool, error) { return nil, true, errors.New("failed") }
+	for query, want := range map[string]string{
+		`SELECT VALUE c.email FROM c`: "failed to mask scalar value: failed",
+		`SELECT c.email FROM c`:       "failed to mask document: failed",
+		`SELECT * FROM c`:             "failed to mask document: failed",
+	} {
+		qa, err := analysis.AnalyzeQuery(query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		value := `{"email":"a@x"}`
+		if strings.Contains(query, "VALUE") {
+			value = `"a@x"`
+		}
+		if _, err := qa.MaskResult(value, maskingSchema(), fail); err == nil || err.Error() != want {
+			t.Errorf("%s: MaskResult error = %v, want %s", query, err, want)
+		}
+	}
+}
+
+func TestMaskedPredicateTag(t *testing.T) {
+	schema := object(map[string]*document.Schema{"a": object(map[string]*document.Schema{
+		"b": {Type: document.Array, Tag: "b", Items: object(map[string]*document.Schema{"c": {Tag: "c"}})},
+	})})
+	container, a, b := analysis.ItemSelector("container"), analysis.ItemSelector("a"), analysis.ItemSelector("b")
+	tests := []struct {
+		path analysis.FieldPath
+		want string
+	}{
+		{path: analysis.FieldPath{container, a, b}, want: "b"},
+		{path: analysis.FieldPath{container, a, b, analysis.ArraySelector("1", 1), analysis.ItemSelector("c")}, want: "c"},
+		{path: analysis.FieldPath{container, a, analysis.ItemSelector("c")}},
+		{path: analysis.FieldPath{container}},
+	}
+	for _, tc := range tests {
+		qa := &analysis.QueryAnalysis{Predicates: []analysis.FieldPath{tc.path}}
+		if _, tag := qa.MaskedPredicate(schema); tag != tc.want {
+			t.Errorf("MaskedPredicate(%s) = %q, want %q", tc.path, tag, tc.want)
+		}
+	}
+}
+
+func TestMaskedPredicate(t *testing.T) {
+	tests := []struct {
+		query string
+		path  string
+	}{
+		{query: `SELECT * FROM c WHERE c.email != "a@x"`, path: "c.email"},
+		{query: `SELECT * FROM c WHERE c.name = "A" AND c.contact.phone = "1"`, path: "c.contact.phone"},
+		{query: `SELECT * FROM c WHERE CONTAINS(c.email, "a")`, path: "c.email"},
+		{query: `SELECT * FROM c WHERE c.cards[1].number = "1"`, path: "c.cards[1].number"},
+		{query: `SELECT * FROM c WHERE c.location.type = "Point"`, path: "c.location.type"},
+		{query: `SELECT * FROM c WHERE c.cards[1].brand = "v" AND c.name IN ("A", "B")`},
+		{query: `SELECT * FROM c WHERE c.cards.number = "1"`},
+		{query: `SELECT c.email FROM c`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.query, func(t *testing.T) {
+			qa, err := analysis.AnalyzeQuery(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			path, tag := qa.MaskedPredicate(maskingSchema())
+			if path.String() != tc.path || (tag != "") != (tc.path != "") {
+				t.Errorf("MaskedPredicate = %s, %q; want %s", path, tag, tc.path)
+			}
+			if _, tag := qa.MaskedPredicate(nil); tag != "" {
+				t.Errorf("MaskedPredicate with no schema = %q", tag)
+			}
+		})
+	}
+	var none *analysis.QueryAnalysis
+	if _, tag := none.MaskedPredicate(maskingSchema()); tag != "" {
+		t.Errorf("MaskedPredicate with no analysis = %q", tag)
+	}
+}
