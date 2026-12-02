@@ -225,7 +225,7 @@ func (a *StatementAnalysis) maskedReads() []Namespace {
 // source, its collection's, with the documents of each join an array at the
 // field its "as" names, by joined[i] for Joins[i]. A source with no schema
 // starts from an empty one, so its joins are still masked; a source the
-// schema tags whole stays as it is, and a join whose schema is nil is left
+// schema tags whole keeps its tag, and a join whose schema is nil is left
 // out.
 func (a *StatementAnalysis) resultSchema(source *document.Schema, joined []*document.Schema) *document.Schema {
 	return withJoins(source, a.Joins, joined)
@@ -233,19 +233,24 @@ func (a *StatementAnalysis) resultSchema(source *document.Schema, joined []*docu
 
 func withJoins(source *document.Schema, joins []JoinInfo, joined []*document.Schema) *document.Schema {
 	joined = joined[:min(len(joins), len(joined))]
-	if !slices.ContainsFunc(joined, func(s *document.Schema) bool { return s != nil }) || (source != nil && source.Tag != "") {
+	if !slices.ContainsFunc(joined, func(s *document.Schema) bool { return s != nil }) {
 		return source
 	}
 	properties := map[string]*document.Schema{}
+	tag := ""
 	if source != nil {
+		if source.Tag != "" && source.Type == document.Array && source.Items != nil {
+			return &document.Schema{Type: document.Array, Tag: source.Tag, Items: withJoins(source.Items, joins, joined)}
+		}
 		maps.Copy(properties, source.Properties)
+		tag = source.Tag
 	}
 	for i, schema := range joined {
 		if schema != nil {
 			properties[joins[i].AsField] = &document.Schema{Type: document.Array, Items: schema}
 		}
 	}
-	return &document.Schema{Type: document.Object, Properties: properties}
+	return &document.Schema{Type: document.Object, Tag: tag, Properties: properties}
 }
 
 // MaskedCondition is a condition of a read that tests a field a schema tags.

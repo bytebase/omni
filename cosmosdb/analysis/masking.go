@@ -23,11 +23,11 @@ func (a *QueryAnalysis) MaskedPredicate(schema *document.Schema) (FieldPath, str
 
 // MaskResult masks a document the query returns, value as the driver writes
 // it, by the schema of the container it reads. A property the query projects
-// is masked whole by the first of its source paths the schema tags, or else
+// is masked whole by the first of its source paths whose tag masks, or else
 // walked by the schema of its first; any other property, as a SELECT * returns
 // it, by the container's property of its name. A value that is not an object,
 // as SELECT VALUE returns, is masked whole by the first source path of any
-// projection the schema tags. The analysis may be nil.
+// projection whose tag masks. The analysis may be nil.
 func (a *QueryAnalysis) MaskResult(value string, schema *document.Schema, mask document.MaskFunc) (string, error) {
 	if value == "" || schema == nil {
 		return value, nil
@@ -86,11 +86,9 @@ func maskProperty(key string, value any, paths []FieldPath, schema *document.Sch
 		o, _ := schemaByPath(schema, fieldNames(paths[0]))
 		return document.Mask(value, o, mask)
 	}
-	o, tag := schemaByPath(schema, []string{key})
-	if tag != "" {
-		if masked, ok, err := mask(tag, value); ok || err != nil {
-			return masked, err
-		}
+	o, tags := schemaByPath(schema, []string{key})
+	if masked, ok, err := maskByTags(value, tags, mask); ok || err != nil {
+		return masked, err
 	}
 	return document.Mask(value, o, mask)
 }
@@ -98,10 +96,17 @@ func maskProperty(key string, value any, paths []FieldPath, schema *document.Sch
 // maskByPaths masks value whole by the first of paths whose tag masks.
 func maskByPaths(value any, paths []FieldPath, schema *document.Schema, mask document.MaskFunc) (any, bool, error) {
 	for _, path := range paths {
-		_, tag := schemaByPath(schema, fieldNames(path))
-		if tag == "" {
-			continue
+		_, tags := schemaByPath(schema, fieldNames(path))
+		if masked, ok, err := maskByTags(value, tags, mask); ok || err != nil {
+			return masked, ok, err
 		}
+	}
+	return value, false, nil
+}
+
+// maskByTags masks value whole by the first of tags that masks.
+func maskByTags(value any, tags []string, mask document.MaskFunc) (any, bool, error) {
+	for _, tag := range tags {
 		if masked, ok, err := mask(tag, value); ok || err != nil {
 			return masked, ok, err
 		}
@@ -134,36 +139,33 @@ func maskScalar(value string, names []string, sourcePaths map[string][]FieldPath
 }
 
 // schemaByPath returns the schema of the property names select below the
-// alias and the tag of the last schema on the way, stepping into the items of
-// an array of objects; the schema is nil when it does not hold the path. A
-// tagged schema is returned at once.
-func schemaByPath(schema *document.Schema, names []string) (*document.Schema, string) {
+// alias and the tags that mask it, in order: the root's and that of the last
+// schema on the way, stepping into the items of an array of objects. The
+// schema is nil when it does not hold the path.
+func schemaByPath(schema *document.Schema, names []string) (*document.Schema, []string) {
 	if schema == nil {
-		return nil, ""
+		return nil, nil
 	}
-	outer, tag := schema, schema.Tag
-	if tag != "" {
-		return outer, tag
+	var tags []string
+	if schema.Tag != "" {
+		tags = append(tags, schema.Tag)
 	}
+	outer, tag := schema, ""
 	for _, name := range names {
-		properties := outer.Properties
-		switch outer.Type {
-		case document.Object:
-		case document.Array:
-			if outer.Items == nil || outer.Items.Type != document.Object {
-				return nil, tag
-			}
-			properties = outer.Items.Properties
-		default:
-			return nil, tag
+		if outer.Type == document.Array && outer.Items != nil {
+			outer = outer.Items
 		}
-		inner, ok := properties[name]
-		if !ok || inner == nil {
-			return nil, tag
+		inner := outer.Properties[name]
+		if outer.Type != document.Object || inner == nil {
+			outer = nil
+			break
 		}
 		outer, tag = inner, inner.Tag
 	}
-	return outer, tag
+	if tag != "" {
+		tags = append(tags, tag)
+	}
+	return outer, tags
 }
 
 // pathTag returns the first tag on a field path below the alias it starts

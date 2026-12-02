@@ -96,6 +96,20 @@ func TestMaskResponse(t *testing.T) {
 			want:       []string{`{"hits":[{"_index":"users","fields":{"contact.phone":["******"],"email":["******","******"],"name":["n"]},"highlight":{"email":["******"],"name":["\u003cem\u003en\u003c/em\u003e"]},"sort":[30,"******","extra"]}]}`},
 		},
 		{
+			name:    "ignored field values",
+			api:     APIMaskSearch,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"users","_ignored":["email"],"ignored_field_values":{"email":["a","b"],"contact.phone":["1"],"posts":[{"votes":[{"voter":"v","n":1}]}],"name":["n"]},"inner_hits":{"i":{"hits":{"hits":[{"_index":"users","ignored_field_values":{"email":["c"]}}]}}}},{"_index":"orders","ignored_field_values":{"email":["o"]}}]}`},
+			want:    []string{`{"hits":[{"_ignored":["email"],"_index":"users","ignored_field_values":{"contact.phone":["******"],"email":["******","******"],"name":["n"],"posts":[{"votes":[{"n":1,"voter":"******"}]}]},"inner_hits":{"i":{"hits":{"hits":[{"_index":"users","ignored_field_values":{"email":["******"]}}]}}}},{"_index":"orders","ignored_field_values":{"email":["o"]}}]}`},
+		},
+		{
+			name:    "ignored field values of a multi-search",
+			api:     APIMaskSearch,
+			columns: []string{"responses"},
+			values:  []string{`[{"hits":{"hits":[{"_index":"users","ignored_field_values":{"email":["a"]}}]}}]`},
+			want:    []string{`[{"hits":{"hits":[{"_index":"users","ignored_field_values":{"email":["******"]}}]}}]`},
+		},
+		{
 			name:       "a sort by _score keeps the clauses after it in place",
 			api:        APIMaskSearch,
 			columns:    []string{"hits"},

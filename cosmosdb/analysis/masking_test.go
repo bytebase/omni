@@ -92,6 +92,40 @@ func TestMaskResult(t *testing.T) {
 	}
 }
 
+func TestMaskResultBelowUnmaskedTags(t *testing.T) {
+	schema := maskingSchema()
+	schema.Tag = "none"
+	schema.Properties["contact"].Tag = "none"
+	schema.Properties["cards"].Tag = "none"
+	tests := []struct {
+		query string
+		value string
+		want  string
+	}{
+		{query: `SELECT * FROM c`, value: `{"name":"A","email":"a@x","contact":{"phone":"1","city":"c"},"cards":[{"number":"1"}]}`, want: `{"cards":[{"number":"***"}],"contact":{"city":"c","phone":"***"},"email":"***","name":"A"}`},
+		{query: `SELECT c.email AS e, c.contact.phone AS p, c.contact AS k, c.contact.city AS z FROM c`, value: `{"e":"a@x","p":"1","k":{"phone":"1","email":"k"},"z":"c"}`, want: `{"e":"***","k":{"email":"k","phone":"***"},"p":"***","z":"c"}`},
+		{query: `SELECT VALUE c.email FROM c`, value: `"a@x"`, want: `"***"`},
+		{query: `SELECT VALUE c.name FROM c`, value: `"A"`, want: `"A"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.query, func(t *testing.T) {
+			qa, err := analysis.AnalyzeQuery(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := qa.MaskResult(tc.value, schema, maskTag)
+			if err != nil || got != tc.want {
+				t.Errorf("MaskResult = %s, %v; want %s", got, err, tc.want)
+			}
+		})
+	}
+	schema.Tag = "mask"
+	var none *analysis.QueryAnalysis
+	if got, err := none.MaskResult(`{"contact":{"phone":"1"}}`, schema, maskTag); err != nil || got != `{"contact":"***{\"phone\":\"1\"}"}` {
+		t.Errorf("MaskResult by a tagged root = %s, %v", got, err)
+	}
+}
+
 func TestMaskResultErrors(t *testing.T) {
 	fail := func(string, any) (any, bool, error) { return nil, true, errors.New("failed") }
 	for query, want := range map[string]string{
