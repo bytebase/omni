@@ -2,6 +2,8 @@ package analysis
 
 import (
 	"maps"
+
+	"github.com/bytebase/omni/pg/catalog"
 )
 
 // throughViews adds, to every result and predicate column of span that a view
@@ -14,18 +16,17 @@ func (e *querySpanExtractor) throughViews(span *ResolvedSpan) *ResolvedSpan {
 	// Walking a definition records the conditions of the functions it calls,
 	// which are the view's, in e.predicateColumns, which span shares.
 	predicates := maps.Clone(span.PredicateColumns)
-	columns := make(map[ColumnResource]ColumnSet)
+	outputs := make(map[*catalog.Relation][]QuerySpanResult)
 	for i := range span.Results {
-		span.Results[i].SourceColumns = e.behindViews(span.Results[i].SourceColumns, columns)
+		span.Results[i].SourceColumns = e.behindViews(span.Results[i].SourceColumns, outputs)
 	}
-	span.PredicateColumns = e.behindViews(predicates, columns)
+	span.PredicateColumns = e.behindViews(predicates, outputs)
 	return span
 }
 
 // behindViews returns set with, for each view column in it, the columns behind
-// that column, following views of views. cache holds each view column's
-// definition sources; an entry is added before its sources are followed.
-func (e *querySpanExtractor) behindViews(set ColumnSet, cache map[ColumnResource]ColumnSet) ColumnSet {
+// that column, following views of views. outputs caches each view's lineage.
+func (e *querySpanExtractor) behindViews(set ColumnSet, outputs map[*catalog.Relation][]QuerySpanResult) ColumnSet {
 	if len(set) == 0 {
 		return set
 	}
@@ -43,12 +44,7 @@ func (e *querySpanExtractor) behindViews(set ColumnSet, cache map[ColumnResource
 	for len(pending) > 0 {
 		resource := pending[len(pending)-1]
 		pending = pending[:len(pending)-1]
-		sources, ok := cache[resource]
-		if !ok {
-			sources = e.viewColumnSources(resource)
-			cache[resource] = sources
-		}
-		add(sources)
+		add(e.viewColumnSources(resource, outputs))
 	}
 	return result
 }
@@ -56,7 +52,7 @@ func (e *querySpanExtractor) behindViews(set ColumnSet, cache map[ColumnResource
 // viewColumnSources returns the columns the definition of the view resource
 // names reads for resource's column, or nil when resource is not a view's
 // column.
-func (e *querySpanExtractor) viewColumnSources(resource ColumnResource) ColumnSet {
+func (e *querySpanExtractor) viewColumnSources(resource ColumnResource, outputs map[*catalog.Relation][]QuerySpanResult) ColumnSet {
 	if resource.Database != e.defaultDatabase || resource.Column == "" {
 		return nil
 	}
@@ -67,15 +63,19 @@ func (e *querySpanExtractor) viewColumnSources(resource ColumnResource) ColumnSe
 	if rel.AnalyzedQuery == nil || e.standInRelations[resource.Schema+"."+resource.Table] {
 		return e.viewDependencies(resource.Schema, resource.Table)
 	}
-	outputs := e.extractLineage(rel.AnalyzedQuery, nil)
+	lineage, ok := outputs[rel]
+	if !ok {
+		lineage = e.extractLineage(rel.AnalyzedQuery, nil)
+		outputs[rel] = lineage
+	}
 	for i, column := range rel.Columns {
 		if column.Name != resource.Column {
 			continue
 		}
-		if i >= len(outputs) {
+		if i >= len(lineage) {
 			return e.viewDependencies(resource.Schema, resource.Table)
 		}
-		return outputs[i].SourceColumns
+		return lineage[i].SourceColumns
 	}
 	return nil
 }
