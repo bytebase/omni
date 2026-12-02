@@ -3708,6 +3708,19 @@ func applyCommentDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 					break
 				}
 			}
+		case 'L':
+			schemaName, collName, ok := commentParts2(c)
+			if !ok {
+				continue
+			}
+			if sm := findSchema(result, schemaName); sm != nil {
+				for _, coll := range sm.Collations {
+					if coll.Name == collName {
+						coll.Comment = c.To
+						break
+					}
+				}
+			}
 		case 's':
 			schemaName, seqName, ok := commentParts2(c)
 			if !ok {

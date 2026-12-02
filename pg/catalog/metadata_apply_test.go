@@ -3371,3 +3371,24 @@ func TestApplyDiffToMetadataForeignTableAndExclusionComments(t *testing.T) {
 	require.Equal(t, "no overlap", c.ExcludeConstraints[0].Comment)
 	require.Empty(t, c.Indexes[0].Comment)
 }
+
+// TestApplyDiffToMetadataCollationComment comments on a collation the DDL
+// creates.
+func TestApplyDiffToMetadataCollationComment(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{Name: "postgres", Schemas: []*metadatapb.SchemaMetadata{{Name: "public"}}}
+	catBefore := New()
+	_, err := catBefore.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	catAfter := catBefore.Clone()
+	results, err := catAfter.Exec(`
+		CREATE COLLATION public.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+		COMMENT ON COLLATION public.ci IS 'case-insensitive';
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	pub := findSchema(ApplyDiffToMetadata(meta, catBefore, catAfter, Diff(catBefore, catAfter)), "public")
+	require.Len(t, pub.Collations, 1)
+	require.Equal(t, "case-insensitive", pub.Collations[0].Comment)
+}
