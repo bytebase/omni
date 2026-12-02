@@ -52,6 +52,30 @@ func TestSearchOfAnIndexNamedMultiSearch(t *testing.T) {
 	}
 }
 
+// TestSortFields holds each search's sort to the key of each of its clauses,
+// in the order written, with a search's URL sort after its body's.
+func TestSortFields(t *testing.T) {
+	for _, tc := range []struct {
+		method, url, body string
+		want              [][]string
+	}{
+		{method: "POST", url: "/users/_search", body: `{"sort":["_score","email"]}`, want: [][]string{{"_score", "email"}}},
+		{method: "POST", url: "/users/_search", body: `{"sort":"email"}`, want: [][]string{{"email"}}},
+		{method: "POST", url: "/users/_search", body: `{"sort":{"age":"asc","email":{"order":"desc"},"_script":{}}}`, want: [][]string{{"age", "email", "_script"}}},
+		{method: "POST", url: "/users/_search", body: `{"sort":[{"name":"asc","email":"asc"},"_doc"]}`, want: [][]string{{"name", "email", "_doc"}}},
+		{method: "GET", url: "/users/_search?sort=email:asc,age&sort=name:desc", want: [][]string{{"name"}}},
+		{method: "POST", url: "/users/_search?sort=a:b:asc", body: `{"sort":["email"]}`, want: [][]string{{"email", "a:b"}}},
+		{method: "GET", url: "/users/_search?q=%zz&sort=email", want: [][]string{{"email"}}},
+		{method: "POST", url: "/users/_search", body: `{}`, want: [][]string{nil}},
+		{method: "POST", url: "/users/_msearch", body: "{}\n{\"sort\":[\"name\"]}\n{}\n{}\n{}\n{\"sort\":[\"_score\",\"email\"]}\n", want: [][]string{{"name"}, nil, {"_score", "email"}}},
+	} {
+		got := analysis.AnalyzeRequest(tc.method, tc.url, tc.body).SortFields
+		if !slices.EqualFunc(got, tc.want, slices.Equal) {
+			t.Errorf("%s %s %s: SortFields = %q, want %q", tc.method, tc.url, tc.body, got, tc.want)
+		}
+	}
+}
+
 func TestExpandsHidden(t *testing.T) {
 	for _, tc := range []struct {
 		method, url, body string

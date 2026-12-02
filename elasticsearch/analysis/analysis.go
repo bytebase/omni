@@ -76,8 +76,11 @@ type RequestAnalysis struct {
 	RequestedFields []string
 	// HighlightFields lists field names from highlight.fields.
 	HighlightFields []string
-	// SortFields lists non-metadata field names from the sort array.
-	SortFields []string
+	// SortFields holds, for each search the request runs (one, or one per
+	// multi-search search, in order), the key of each of its sort clauses in
+	// order: a field name, or a key such as _score or _script that sorts by
+	// no field. A hit's sort holds one value per clause.
+	SortFields [][]string
 	// HasInnerHits is true when any nested inner_hits key was found.
 	HasInnerHits bool
 	// PredicateFields lists field names referenced in the query predicate.
@@ -165,6 +168,8 @@ func classifyGetForMasking(path string) (MaskableAPI, string) {
 			return APIMaskGetSource, extractIndex(path)
 		case "_mget":
 			return APIMaskMGet, extractIndex(path)
+		case "_explain":
+			return APIMaskExplain, extractIndex(path)
 		}
 	}
 	return APIUnsupported, ""
@@ -239,6 +244,9 @@ func AnalyzeRequest(method, url, body string) *RequestAnalysis {
 		result.RequestedFields = bodyResult.RequestedFields
 		result.HighlightFields = bodyResult.HighlightFields
 		result.SortFields = bodyResult.SortFields
+		if api == APIMaskSearch && !isMultiSearch(urlPath) {
+			result.SortFields[0] = append(result.SortFields[0], urlSortKeys(query)...)
+		}
 		result.HasInnerHits = bodyResult.HasInnerHits
 		result.PredicateFields = bodyResult.PredicateFields
 	default:

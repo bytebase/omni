@@ -11,7 +11,7 @@ import (
 // analyzeRequestBody parses the JSON body and extracts fields and blocked
 // features.
 func analyzeRequestBody(body string) *RequestAnalysis {
-	result := &RequestAnalysis{}
+	result := &RequestAnalysis{SortFields: [][]string{sortKeys(body)}}
 
 	parsed := make(map[string]any)
 	if json.Unmarshal([]byte(body), &parsed) != nil {
@@ -22,7 +22,6 @@ func analyzeRequestBody(body string) *RequestAnalysis {
 	extractSource(body, parsed, result)
 	result.RequestedFields = extractStringArray(parsed, "fields")
 	result.HighlightFields = extractHighlightFields(parsed)
-	result.SortFields = extractSortFields(parsed)
 	result.HasInnerHits = containsKey(parsed, "inner_hits")
 	result.PredicateFields = extractPredicateFields(parsed)
 
@@ -31,8 +30,9 @@ func analyzeRequestBody(body string) *RequestAnalysis {
 
 // analyzeMultiSearchBody analyzes each search of a multi-search body, whose
 // JSON values alternate a header and a search, and merges them into one
-// analysis: every search's blocked features and field references, and a
-// _source filter that keeps each field some search keeps.
+// analysis: every search's blocked features and field references, each
+// search's sort keys in order, and a _source filter that keeps each field
+// some search keeps.
 func analyzeMultiSearchBody(body string) *RequestAnalysis {
 	result := &RequestAnalysis{}
 	held, returned := 0, 0
@@ -50,7 +50,7 @@ func analyzeMultiSearchBody(body string) *RequestAnalysis {
 		result.BlockedFeatures = appendNew(result.BlockedFeatures, search.BlockedFeatures...)
 		result.RequestedFields = appendNew(result.RequestedFields, search.RequestedFields...)
 		result.HighlightFields = appendNew(result.HighlightFields, search.HighlightFields...)
-		result.SortFields = appendNew(result.SortFields, search.SortFields...)
+		result.SortFields = append(result.SortFields, search.SortFields...)
 		result.PredicateFields = appendNew(result.PredicateFields, search.PredicateFields...)
 		result.HasInnerHits = result.HasInnerHits || search.HasInnerHits
 		if search.SourceDisabled {
@@ -296,34 +296,68 @@ func extractHighlightFields(parsed map[string]any) []string {
 	return result
 }
 
-// extractSortFields extracts field names from the sort array.
-func extractSortFields(parsed map[string]any) []string {
-	sortVal, ok := parsed["sort"]
-	if !ok {
+// sortKeys returns the key of each clause of a body's sort, in order: a field
+// name, or a key such as _score or _script that sorts by no field. A sort is
+// one clause or a list of them, and an object clause holds one clause per
+// key, so its keys are read in the order written.
+func sortKeys(body string) []string {
+	var top struct {
+		Sort json.RawMessage `json:"sort"`
+	}
+	if json.Unmarshal([]byte(body), &top) != nil || top.Sort == nil {
 		return nil
 	}
-	arr, ok := sortVal.([]any)
-	if !ok {
-		return nil
+	var clauses []json.RawMessage
+	if json.Unmarshal(top.Sort, &clauses) != nil {
+		clauses = []json.RawMessage{top.Sort}
 	}
-	var fields []string
-	for _, item := range arr {
-		switch v := item.(type) {
-		case string:
-			if strings.HasPrefix(v, "_") {
-				continue
+	var keys []string
+	for _, clause := range clauses {
+		var field string
+		if json.Unmarshal(clause, &field) == nil {
+			keys = append(keys, field)
+			continue
+		}
+		decoder := json.NewDecoder(bytes.NewReader(clause))
+		if tok, err := decoder.Token(); err != nil || tok != json.Delim('{') {
+			continue
+		}
+		for decoder.More() {
+			tok, err := decoder.Token()
+			if err != nil {
+				break
 			}
-			fields = append(fields, v)
-		case map[string]any:
-			for k := range v {
-				if !strings.HasPrefix(k, "_") {
-					fields = append(fields, k)
-				}
+			key, _ := tok.(string)
+			var value json.RawMessage
+			if decoder.Decode(&value) != nil {
+				break
 			}
-		default:
+			keys = append(keys, key)
 		}
 	}
-	return fields
+	return keys
+}
+
+// urlSortKeys returns the key of each clause of a search's sort query
+// parameter, a comma-separated list of field or field:order, which
+// Elasticsearch adds after the body's clauses. A malformed pair elsewhere in
+// the query does not hide it.
+func urlSortKeys(query string) []string {
+	values, _ := url.ParseQuery(query)
+	sorts := values["sort"]
+	if len(sorts) == 0 {
+		return nil
+	}
+	var keys []string
+	for clause := range strings.SplitSeq(sorts[len(sorts)-1], ",") {
+		if i := strings.LastIndexByte(clause, ':'); i >= 0 {
+			clause = clause[:i]
+		}
+		if clause != "" {
+			keys = append(keys, clause)
+		}
+	}
+	return keys
 }
 
 // containsKey recursively searches for a key in a nested map structure.

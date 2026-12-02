@@ -44,12 +44,13 @@ func (m pathMasker) mask(path string, value any) any {
 
 var errUnknownIndex = errors.New("unknown index")
 
-// testMaskers masks users and logs by email and contact.phone, leaves orders
+// testMaskers masks users and logs by email, contact.phone and
+// posts.votes.voter, leaves orders
 // as it is, and fails any other index.
 func testMaskers(index string) (analysis.DocumentMasker, error) {
 	switch index {
 	case "users", "logs":
-		return pathMasker{"email": true, "contact.phone": true}, nil
+		return pathMasker{"email": true, "contact.phone": true, "posts.votes.voter": true}, nil
 	case "orders":
 		return nil, nil
 	default:
@@ -63,7 +64,7 @@ func TestMaskResponse(t *testing.T) {
 		api        analysis.MaskableAPI
 		columns    []string
 		values     []string
-		sortFields []string
+		sortFields [][]string
 		want       []string
 		wantErr    string
 	}{
@@ -93,16 +94,46 @@ func TestMaskResponse(t *testing.T) {
 			api:        analysis.APIMaskSearch,
 			columns:    []string{"hits"},
 			values:     []string{`{"hits":[{"_index":"users","fields":{"email":["a","b"],"contact.phone":["1"],"name":["n"]},"highlight":{"email":["<em>a</em>"],"name":["<em>n</em>"]},"sort":[30,"a","extra"]}]}`},
-			sortFields: []string{"age", "email"},
+			sortFields: [][]string{{"age", "email"}},
 			want:       []string{`{"hits":[{"_index":"users","fields":{"contact.phone":["******"],"email":["******","******"],"name":["n"]},"highlight":{"email":["******"],"name":["\u003cem\u003en\u003c/em\u003e"]},"sort":[30,"******","extra"]}]}`},
 		},
 		{
-			name:       "an empty sort field is not masked",
+			name:       "a sort by _score keeps the clauses after it in place",
 			api:        analysis.APIMaskSearch,
 			columns:    []string{"hits"},
-			values:     []string{`{"hits":[{"_index":"users","sort":["a","b"]}]}`},
-			sortFields: []string{"", "email"},
-			want:       []string{`{"hits":[{"_index":"users","sort":["a","******"]}]}`},
+			values:     []string{`{"hits":[{"_index":"users","sort":[1.5,"a"]}]}`},
+			sortFields: [][]string{{"_score", "email"}},
+			want:       []string{`{"hits":[{"_index":"users","sort":[1.5,"******"]}]}`},
+		},
+		{
+			name:       "a script sort is refused",
+			api:        analysis.APIMaskSearch,
+			columns:    []string{"hits"},
+			values:     []string{`{"hits":[{"_index":"users","sort":["a"]}]}`},
+			sortFields: [][]string{{"_script"}},
+			wantErr:    "failed to mask hit 0: the values of a script sort cannot be masked; sort by fields",
+		},
+		{
+			name:       "a script sort of an unmasked index is left as it is",
+			api:        analysis.APIMaskSearch,
+			columns:    []string{"hits"},
+			values:     []string{`{"hits":[{"_index":"orders","sort":["a"]}]}`},
+			sortFields: [][]string{{"_script"}},
+			want:       []string{`{"hits":[{"_index":"orders","sort":["a"]}]}`},
+		},
+		{
+			name:    "fields grouping a nested field's values",
+			api:     analysis.APIMaskSearch,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"users","fields":{"contact":[{"phone":["1"],"city":["c"]}],"posts":[{"votes":[{"voter":["v"]}]}]}}]}`},
+			want:    []string{`{"hits":[{"_index":"users","fields":{"contact":[{"city":["c"],"phone":["******"]}],"posts":[{"votes":[{"voter":["******"]}]}]}}]}`},
+		},
+		{
+			name:    "an object value of a masked field",
+			api:     analysis.APIMaskSearch,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"users","fields":{"contact.phone":[{"type":"Point","coordinates":[1,2]}]}}]}`},
+			want:    []string{`{"hits":[{"_index":"users","fields":{"contact.phone":["******"]}}]}`},
 		},
 		{
 			name:    "inner hits, nested, by the parent's index",
@@ -110,6 +141,28 @@ func TestMaskResponse(t *testing.T) {
 			columns: []string{"hits"},
 			values:  []string{`{"hits":[{"_index":"users","_source":{"email":"r"},"inner_hits":{"a":{"hits":{"hits":[{"_index":"orders","_source":{"email":"l1"},"fields":{"email":["l1"]},"inner_hits":{"b":{"hits":{"hits":[{"_source":{"email":"l2"}}]}}}}]}},"c":{"hits":{"hits":[{"_source":{"email":"c"}}]}}}}]}`},
 			want:    []string{`{"hits":[{"_index":"users","_source":{"email":"******"},"inner_hits":{"a":{"hits":{"hits":[{"_index":"orders","_source":{"email":"******"},"fields":{"email":["******"]},"inner_hits":{"b":{"hits":{"hits":[{"_source":{"email":"******"}}]}}}}]}},"c":{"hits":{"hits":[{"_source":{"email":"******"}}]}}}}]}`},
+		},
+		{
+			name:    "nested inner hits by their _nested path",
+			api:     analysis.APIMaskSearch,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"users","inner_hits":{"contact":{"hits":{"hits":[{"_nested":{"field":"contact","offset":0},"_source":{"phone":"1","email":"e"},"fields":{"contact.phone":["1"]}}]}},"posts":{"hits":{"hits":[{"_nested":{"field":"posts","offset":0},"_source":{"votes":[{"voter":"v"}]},"inner_hits":{"votes":{"hits":{"hits":[{"_nested":{"field":"posts","offset":0,"_nested":{"field":"votes","offset":0}},"_source":{"voter":"v"}}]}}}}]}}}}]}`},
+			want:    []string{`{"hits":[{"_index":"users","inner_hits":{"contact":{"hits":{"hits":[{"_nested":{"field":"contact","offset":0},"_source":{"email":"e","phone":"******"},"fields":{"contact.phone":["******"]}}]}},"posts":{"hits":{"hits":[{"_nested":{"field":"posts","offset":0},"_source":{"votes":[{"voter":"******"}]},"inner_hits":{"votes":{"hits":{"hits":[{"_nested":{"_nested":{"field":"votes","offset":0},"field":"posts","offset":0},"_source":{"voter":"******"}}]}}}}]}}}}]}`},
+		},
+		{
+			name:    "a nested inner hit whose object is masked whole",
+			api:     analysis.APIMaskSearch,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"users","inner_hits":{"email":{"hits":{"hits":[{"_nested":{"field":"email","offset":0},"_source":{"local":"a"}}]}}}}]}`},
+			want:    []string{`{"hits":[{"_index":"users","inner_hits":{"email":{"hits":{"hits":[{"_nested":{"field":"email","offset":0},"_source":"******"}]}}}}]}`},
+		},
+		{
+			name:       "inner hits with their own sort are refused",
+			api:        analysis.APIMaskSearch,
+			columns:    []string{"hits"},
+			values:     []string{`{"hits":[{"_index":"users","inner_hits":{"contact":{"hits":{"hits":[{"_nested":{"field":"contact","offset":0},"sort":["1"]}]}}}}]}`},
+			sortFields: [][]string{{"name"}},
+			wantErr:    "failed to mask hit 0: the sort values of inner_hits.contact, which sets its own sort, cannot be masked",
 		},
 		{
 			name:    "a hit of an index the maskers refuse",
@@ -133,6 +186,14 @@ func TestMaskResponse(t *testing.T) {
 			want:    []string{`[{"status":200},{"hits":{"hits":[{"_index":"logs","_source":{"email":"******"}}],"total":{"value":1}}},{"hits":{"hits":[{"_index":"orders","_source":{"email":"o"}}]}}]`},
 		},
 		{
+			name:       "multi-search responses by their own search's sort",
+			api:        analysis.APIMaskSearch,
+			columns:    []string{"responses"},
+			values:     []string{`[{"hits":{"hits":[{"_index":"users","sort":["n"]}]}},{"hits":{"hits":[{"_index":"users","sort":["e"]}]}},{"hits":{"hits":[{"_index":"users","sort":["x"]}]}}]`},
+			sortFields: [][]string{{"name"}, {"email"}},
+			want:       []string{`[{"hits":{"hits":[{"_index":"users","sort":["n"]}]}},{"hits":{"hits":[{"_index":"users","sort":["******"]}]}},{"hits":{"hits":[{"_index":"users","sort":["x"]}]}}]`},
+		},
+		{
 			name:    "multi-get docs",
 			api:     analysis.APIMaskMGet,
 			columns: []string{"docs"},
@@ -140,18 +201,39 @@ func TestMaskResponse(t *testing.T) {
 			want:    []string{`[{"_index":"orders","_source":{"email":"o"}},{"_index":"users","_source":{"email":"******","n":12345678901234567890},"found":true},{"_index":"missing","found":false}]`},
 		},
 		{
+			name:    "multi-get stored fields",
+			api:     analysis.APIMaskMGet,
+			columns: []string{"docs"},
+			values:  []string{`[{"_index":"users","fields":{"email":["u"],"name":["n"]}}]`},
+			want:    []string{`[{"_index":"users","fields":{"email":["******"],"name":["n"]}}]`},
+		},
+		{
 			name:    "a _doc read by its _index column",
 			api:     analysis.APIMaskGetDoc,
 			columns: []string{"_id", "_index", "_source"},
 			values:  []string{`"1"`, `"users"`, `{"email":"u","n":1.50}`},
-			want:    []string{`"1"`, `"users"`, `{"email":"******","n":1.5}`},
+			want:    []string{`"1"`, `"users"`, `{"email":"******","n":1.50}`},
+		},
+		{
+			name:    "a _doc read's stored fields",
+			api:     analysis.APIMaskGetDoc,
+			columns: []string{"_index", "fields"},
+			values:  []string{`"users"`, `{"email":["u"],"name":["n"]}`},
+			want:    []string{`"users"`, `{"email":["******"],"name":["n"]}`},
+		},
+		{
+			name:    "an _explain read's document",
+			api:     analysis.APIMaskExplain,
+			columns: []string{"_index", "explanation", "get"},
+			values:  []string{`"users"`, `{"value":1}`, `{"found":true,"_source":{"email":"u","name":"n"},"fields":{"email":["u"]}}`},
+			want:    []string{`"users"`, `{"value":1}`, `{"_source":{"email":"******","name":"n"},"fields":{"email":["******"]},"found":true}`},
 		},
 		{
 			name:    "an _explain read of an index left as it is",
 			api:     analysis.APIMaskExplain,
-			columns: []string{"_index", "_source"},
-			values:  []string{`"orders"`, `{"email": "o"}`},
-			want:    []string{`"orders"`, `{"email": "o"}`},
+			columns: []string{"_index", "get"},
+			values:  []string{`"orders"`, `{"_source": {"email": "o"}}`},
+			want:    []string{`"orders"`, `{"_source": {"email": "o"}}`},
 		},
 		{
 			name:    "a _doc read with no _index column",
@@ -193,6 +275,14 @@ func TestMaskResponse(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestMaskResponseRefusesUnmaskableValues(t *testing.T) {
+	values := []string{`{"hits":[{"_index":"users","sort":["a"]}]}`}
+	err := analysis.MaskResponse(analysis.APIMaskSearch, []string{"hits"}, values, [][]string{{"_script"}}, testMaskers)
+	if !errors.Is(err, analysis.ErrUnmaskable) {
+		t.Fatalf("MaskResponse error = %v, want %v", err, analysis.ErrUnmaskable)
 	}
 }
 
