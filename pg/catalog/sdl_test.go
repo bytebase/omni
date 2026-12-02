@@ -341,6 +341,7 @@ func TestLoadSDLSchemaObjects(t *testing.T) {
 COMMENT ON CONSTRAINT c_t ON app.c IS 'to t';
 COMMENT ON COLLATION app.ci IS 'case-insensitive';
 CREATE TABLE app.c (tid int CONSTRAINT c_t REFERENCES app.t, during app.timerange);
+CREATE TABLE app.m (spans app.timemultirange);
 CREATE FOREIGN TABLE app.ft (id int, name text COLLATE app.ci DEFAULT app.token(), CONSTRAINT ft_id CHECK (app.positive(id))) SERVER remote OPTIONS (table_name 't');
 CREATE SERVER remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost');
 CREATE SERVER local FOREIGN DATA WRAPPER plain;
@@ -393,6 +394,14 @@ CREATE SCHEMA app;
 	}
 	if strings.Contains(plan.SQL(), "COMMENT ON") {
 		t.Errorf("the plan to nothing comments on dropped objects:\n%s", plan.SQL())
+	}
+	recreated := strings.Replace(sdl, "locale = 'und-u-ks-level2'", "locale = 'und-u-ks-level1'", 1)
+	plan, err = BuildSDLMigrationPlan(sdl, recreated, SDLMigrationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(plan.SQL(), `COMMENT ON COLLATION "app"."ci" IS 'case-insensitive'`) {
+		t.Errorf("a recreated collation loses its comment:\n%s", plan.SQL())
 	}
 	changed := strings.Replace(sdl, "'case-insensitive'", "'ci'", 1)
 	plan, err = BuildSDLMigrationPlan(sdl, changed, SDLMigrationOptions{})

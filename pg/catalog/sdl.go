@@ -146,6 +146,7 @@ func collectDeclaredObjects(stmts []nodes.Node) map[string]bool {
 			}
 		case *nodes.CreateRangeStmt:
 			declared[qualifiedNameFromList(s.TypeName)] = true
+			declared[rangeMultirangeName(s)] = true
 		case *nodes.CreateFunctionStmt:
 			declared[functionIdentity(s)] = true
 		case *nodes.CreateEventTrigStmt:
@@ -169,6 +170,8 @@ func collectDeclaredObjects(stmts []nodes.Node) map[string]bool {
 			if s.Base.Relation != nil {
 				declared[qualifiedRangeVar(s.Base.Relation)] = true
 			}
+		case *nodes.CreateFdwStmt, *nodes.CreateForeignServerStmt:
+			declared[stmtName(s)] = true
 		}
 	}
 	return declared
@@ -195,6 +198,27 @@ func serialSequenceNames(s *nodes.CreateStmt) []string {
 		}
 	}
 	return names
+}
+
+// rangeMultirangeName is the qualified name of the multirange type a range
+// declaration creates beside the range.
+func rangeMultirangeName(s *nodes.CreateRangeStmt) string {
+	schema, name := qualifiedName(s.TypeName)
+	if schema == "" {
+		schema = "public"
+	}
+	if s.Params != nil {
+		for _, item := range s.Params.Items {
+			if de, ok := item.(*nodes.DefElem); ok && de.Defname == "multirange_type_name" {
+				mrSchema, mrName := splitDefElemQualifiedName(de)
+				if mrSchema == "" {
+					mrSchema = "public"
+				}
+				return mrSchema + "." + mrName
+			}
+		}
+	}
+	return schema + "." + makeMultirangeTypeName(name)
 }
 
 // qualifiedNameFromList extracts a qualified name from a List of String nodes.
@@ -479,6 +503,10 @@ func stmtName(stmt nodes.Node) string {
 		if s.Base.Relation != nil {
 			return qualifiedRangeVar(s.Base.Relation)
 		}
+	case *nodes.CreateFdwStmt:
+		return "fdw:" + s.Fdwname
+	case *nodes.CreateForeignServerStmt:
+		return "server:" + s.Servername
 	}
 	return ""
 }
@@ -501,11 +529,17 @@ func extractDeps(stmts []nodes.Node, declared map[string]bool) []dep {
 		}
 	}
 	for i, stmt := range stmts {
-		if s, ok := stmt.(*nodes.CreateStmt); ok {
-			for _, seq := range serialSequenceNames(s) {
-				if _, ok := nameToIdx[seq]; !ok {
-					nameToIdx[seq] = i
-				}
+		var also []string
+		switch s := stmt.(type) {
+		case *nodes.CreateStmt:
+			also = serialSequenceNames(s)
+		case *nodes.CreateRangeStmt:
+			also = []string{rangeMultirangeName(s)}
+		default:
+		}
+		for _, name := range also {
+			if _, ok := nameToIdx[name]; !ok {
+				nameToIdx[name] = i
 			}
 		}
 	}
@@ -675,7 +709,11 @@ func extractRefs(stmt nodes.Node, declared map[string]bool) (refs []string, fkRe
 
 	case *nodes.CreateForeignTableStmt:
 		// As a table's: column types, defaults and checks.
-		return extractRefs(&s.Base, declared)
+		refs, fkRefs = extractRefs(&s.Base, declared)
+		addRef("server:" + s.Servername)
+
+	case *nodes.CreateForeignServerStmt:
+		addRef("fdw:" + s.Fdwname)
 
 	case *nodes.CreateFdwStmt:
 		// The handler and validator functions.

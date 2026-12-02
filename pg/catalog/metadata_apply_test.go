@@ -3318,3 +3318,56 @@ func TestWalkThroughRenameKeepsInheritanceChange(t *testing.T) {
 	require.Empty(t, got.Inherits)
 	require.False(t, got.Columns[0].Inherited)
 }
+
+// TestApplyDiffToMetadataForeignTableAndExclusionComments comments on a
+// foreign table, a foreign partition and an exclusion constraint. Each comment
+// lands where sync reads it: a foreign partition's on both its foreign table and
+// its partition, an exclusion constraint's on the constraint, not its index.
+func TestApplyDiffToMetadataForeignTableAndExclusionComments(t *testing.T) {
+	meta := &metadatapb.DatabaseSchemaMetadata{
+		Name:                "postgres",
+		ForeignDataWrappers: []*metadatapb.ForeignDataWrapperMetadata{{Name: "plain"}},
+		ForeignServers:      []*metadatapb.ForeignServerMetadata{{Name: "srv", Fdw: "plain"}},
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Name: "public",
+			Tables: []*metadatapb.TableMetadata{
+				{
+					Name:               "c",
+					Columns:            []*metadatapb.ColumnMetadata{{Name: "during", Type: "tsrange", Position: 1, Nullable: true}},
+					Indexes:            []*metadatapb.IndexMetadata{{Name: "c_ex", Type: "gist", IsConstraint: true, Expressions: []string{"during"}, Definition: "CREATE INDEX c_ex ON public.c USING gist (during);"}},
+					ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{{Name: "c_ex", Expression: "EXCLUDE USING gist (during WITH &&)"}},
+				},
+				{
+					Name:       "pt",
+					Columns:    []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Position: 1, Nullable: true}},
+					Partitions: []*metadatapb.TablePartitionMetadata{{Name: "pt_remote", Type: metadatapb.TablePartitionMetadata_RANGE, Expression: "RANGE (id)", Value: "FOR VALUES FROM (0) TO (10)"}},
+				},
+			},
+			ExternalTables: []*metadatapb.ExternalTableMetadata{
+				{Name: "ft", ExternalServerName: "srv", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Position: 1, Nullable: true}}},
+				{Name: "pt_remote", ExternalServerName: "srv", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Position: 1, Nullable: true}}},
+			},
+		}},
+	}
+	catBefore := New()
+	_, err := catBefore.LoadMetadata(context.Background(), meta, LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	catAfter := catBefore.Clone()
+	results, err := catAfter.Exec(`
+		COMMENT ON FOREIGN TABLE public.ft IS 'remote';
+		COMMENT ON FOREIGN TABLE public.pt_remote IS 'remote partition';
+		COMMENT ON CONSTRAINT c_ex ON public.c IS 'no overlap';
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+
+	pub := findSchema(ApplyDiffToMetadata(meta, catBefore, catAfter, Diff(catBefore, catAfter)), "public")
+	require.Equal(t, "remote", findExternalTable(pub, "ft").Comment)
+	require.Equal(t, "remote partition", findExternalTable(pub, "pt_remote").Comment)
+	require.Equal(t, "remote partition", findTable(pub, "pt").Partitions[0].Comment)
+	c := findTable(pub, "c")
+	require.Equal(t, "no overlap", c.ExcludeConstraints[0].Comment)
+	require.Empty(t, c.Indexes[0].Comment)
+}

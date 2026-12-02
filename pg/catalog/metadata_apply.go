@@ -3613,9 +3613,9 @@ func applyCommentDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 					tbl.Comment = c.To
 					continue
 				}
+				// A foreign partition is also its parent's partition, below.
 				if ext := findExternalTable(sm, relName); ext != nil {
 					ext.Comment = c.To
-					continue
 				}
 			}
 			if p := findPartitionInSchema(result, schemaName, relName); p != nil {
