@@ -38,6 +38,11 @@ func TestExplainStatement(t *testing.T) {
 			want:      "EXPLAIN (DISTSQL) SELECT 1",
 		},
 		{
+			name:      "cockroach-only statement",
+			statement: "SHOW COMMIT TIMESTAMP",
+			want:      "EXPLAIN SHOW COMMIT TIMESTAMP",
+		},
+		{
 			name:      "unwraps existing explain text",
 			statement: "EXPLAIN (VERBOSE) SELECT 1",
 			want:      "EXPLAIN SELECT 1",

@@ -8,7 +8,7 @@ import (
 )
 
 func TestEngineStatementTypes(t *testing.T) {
-	parsed, err := Engine.Parse("CREATE TABLE t (a INT); SELECT 1;")
+	parsed, err := Engine.Parse("CREATE TABLE t (a INT); CREATE MATERIALIZED VIEW mv AS SELECT 1; SELECT 1;")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -16,7 +16,7 @@ func TestEngineStatementTypes(t *testing.T) {
 	for _, statement := range parsed {
 		got = append(got, Engine.StatementTypes(statement))
 	}
-	want := [][]StatementType{{CreateTable}, {StatementTypeUnspecified}}
+	want := [][]StatementType{{CreateTable}, {CreateView}, {StatementTypeUnspecified}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("StatementTypes = %v, want %v", got, want)
 	}
