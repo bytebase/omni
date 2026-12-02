@@ -3,6 +3,7 @@ package analysis
 import (
 	"errors"
 
+	"github.com/bytebase/omni/tidb/catalog"
 	"github.com/bytebase/omni/tidb/parser"
 )
 
@@ -24,6 +25,7 @@ type SyntaxError struct {
 // returning the first syntax error, or nil. An error that is not a syntax
 // error is returned as is.
 func Diagnose(statement string) (*SyntaxError, error) {
+	session := catalog.NewParseSession()
 	for _, seg := range parser.Split(statement) {
 		if seg.Empty() {
 			continue
@@ -32,7 +34,7 @@ func Diagnose(statement string) (*SyntaxError, error) {
 		if end < len(statement) && statement[end] == ';' {
 			end++
 		}
-		_, err := parser.Parse(statement[seg.ByteStart:end])
+		_, err := parser.ParseInSession(statement[seg.ByteStart:end], session)
 		if err == nil {
 			continue
 		}

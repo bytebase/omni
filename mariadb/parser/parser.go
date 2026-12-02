@@ -100,6 +100,22 @@ type Parser struct {
 // It uses Split() internally to handle DELIMITER directives and compound blocks,
 // then parses each segment individually.
 func Parse(sql string) (*nodes.List, error) {
+	return ParseInSession(sql, nil)
+}
+
+// A Session is the server session a script runs in. Its sql_mode decides how a
+// statement lexes, and the statements before it can change that.
+type Session interface {
+	// ANSIQuotes reports whether the sql_mode quotes identifiers with '"'.
+	ANSIQuotes() bool
+	// Exec applies a parsed statement to the session; sql is the text its Loc indexes.
+	Exec(stmt nodes.Node, sql string)
+}
+
+// ParseInSession parses sql as Parse does, lexing each statement under the
+// session as the statements before it leave it. A nil session is Parse's
+// default sql_mode.
+func ParseInSession(sql string, session Session) (*nodes.List, error) {
 	segments := Split(sql)
 	if len(segments) == 0 {
 		return &nodes.List{}, nil
@@ -109,7 +125,7 @@ func Parse(sql string) (*nodes.List, error) {
 		if seg.Empty() {
 			continue
 		}
-		list, err := parseSingle(seg.Text, seg.ByteStart)
+		list, err := parseSingle(seg.Text, seg.ByteStart, session != nil && session.ANSIQuotes())
 		if err != nil {
 			// Re-enrich error with full SQL for correct absolute line/col.
 			if pe, ok := err.(*ParseError); ok {
@@ -117,6 +133,11 @@ func Parse(sql string) (*nodes.List, error) {
 				pe.RelatedText = extractLineStatic(sql, pe.Position)
 			}
 			return nil, err
+		}
+		if session != nil {
+			for _, stmt := range list.Items {
+				session.Exec(stmt, sql)
+			}
 		}
 		allStmts = append(allStmts, list.Items...)
 	}
@@ -128,10 +149,11 @@ func Parse(sql string) (*nodes.List, error) {
 
 // parseSingle parses a single SQL segment (without DELIMITER directives) into an AST list.
 // baseOffset is added to all token positions so Loc values are absolute within the original input.
-func parseSingle(sql string, baseOffset int) (*nodes.List, error) {
+func parseSingle(sql string, baseOffset int, ansiQuotes bool) (*nodes.List, error) {
 	p := &Parser{
 		lexer: NewLexerWithOffset(sql, baseOffset),
 	}
+	p.lexer.ansiQuotes = ansiQuotes
 	p.advance()
 
 	var stmts []nodes.Node

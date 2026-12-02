@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/bytebase/omni/mysql/catalog"
 	"github.com/bytebase/omni/mysql/parser"
 )
 
@@ -27,7 +28,7 @@ func Diagnose(statement string) *SyntaxError {
 		statement += ";"
 	}
 
-	_, err := parser.Parse(statement)
+	_, err := parser.ParseInSession(statement, catalog.NewParseSession())
 	if err == nil {
 		return nil
 	}

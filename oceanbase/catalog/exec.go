@@ -22,7 +22,7 @@ type ExecResult struct {
 }
 
 func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
-	list, err := obparser.Parse(sql)
+	list, err := obparser.ParseInSession(sql, c.parseSession())
 	if err != nil {
 		return nil, err
 	}

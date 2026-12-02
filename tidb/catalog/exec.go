@@ -21,7 +21,7 @@ type ExecResult struct {
 }
 
 func (c *Catalog) Exec(sql string, opts *ExecOptions) ([]ExecResult, error) {
-	list, err := mysqlparser.Parse(sql)
+	list, err := mysqlparser.ParseInSession(sql, NewParseSession())
 	if err != nil {
 		return nil, err
 	}

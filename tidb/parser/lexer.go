@@ -2043,6 +2043,9 @@ type Lexer struct {
 	// "/*T![feature]" opener and each closing "*/". expandedText leaves these
 	// bytes out.
 	execMarkers []execMarker
+
+	// ansiQuotes lexes '"' as an identifier quote, as sql_mode ANSI_QUOTES does.
+	ansiQuotes bool
 }
 
 // execComment is an executable comment the lexer is inside: start is the offset
@@ -2147,7 +2150,7 @@ func scanExecClose(input string, pos int, m *execCloseMemo) int {
 		case ch == '\'' || ch == '"' || ch == '`':
 			// A doubled delimiter escapes itself, and a backslash escapes the
 			// next byte everywhere but inside a quoted identifier, as scanString
-			// and scanBacktickIdent read them.
+			// and scanQuotedIdent read them.
 			pos++
 			for pos < len(input) {
 				if input[pos] == '\\' && ch != '`' {
@@ -2311,9 +2314,9 @@ func (l *Lexer) nextToken() Token {
 		return l.scanVariable()
 	}
 
-	// Backtick-quoted identifier
-	if ch == '`' {
-		return l.scanBacktickIdent()
+	// Backtick-quoted identifier, or '"'-quoted under ANSI_QUOTES
+	if ch == '`' || ch == '"' && l.ansiQuotes {
+		return l.scanQuotedIdent(ch)
 	}
 
 	// `\N` -- backslash then an uppercase N -- is the NULL literal: TiDB v8.5.5
@@ -2547,7 +2550,7 @@ func (l *Lexer) scanVariable() Token {
 	if l.pos < len(l.input) {
 		switch l.input[l.pos] {
 		case '`':
-			name = l.scanBacktickIdent().Str
+			name = l.scanQuotedIdent('`').Str
 		case '\'':
 			name = l.scanString('\'').Str
 		case '"':
@@ -2599,19 +2602,19 @@ func (l *Lexer) bareSysVar() (Token, bool) {
 	}
 }
 
-func (l *Lexer) scanBacktickIdent() Token {
+func (l *Lexer) scanQuotedIdent(quote byte) Token {
 	start := l.pos
-	l.pos++ // skip opening backtick
+	l.pos++ // skip opening quote
 	var sb strings.Builder
 	closed := false
 	for l.pos < len(l.input) {
-		if l.input[l.pos] == '`' {
-			// Double backtick is an escape
-			if l.pos+1 < len(l.input) && l.input[l.pos+1] == '`' {
-				sb.WriteByte('`')
+		if l.input[l.pos] == quote {
+			// A doubled quote is an escape
+			if l.pos+1 < len(l.input) && l.input[l.pos+1] == quote {
+				sb.WriteByte(quote)
 				l.pos += 2
 			} else {
-				l.pos++ // skip closing backtick
+				l.pos++ // skip closing quote
 				closed = true
 				break
 			}

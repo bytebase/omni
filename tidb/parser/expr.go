@@ -916,10 +916,14 @@ func (p *Parser) parseIdentExpr() (nodes.ExprNode, error) {
 }
 
 // backtickQuotedAt reports whether the token at absolute offset off is a
-// backtick-quoted identifier.
+// quoted identifier: in backticks, or in '"' under ANSI_QUOTES.
 func (p *Parser) backtickQuotedAt(off int) bool {
 	i := off - p.lexer.baseOffset
-	return i >= 0 && i < len(p.lexer.input) && p.lexer.input[i] == '`'
+	if i < 0 || i >= len(p.lexer.input) {
+		return false
+	}
+	b := p.lexer.input[i]
+	return b == '`' || b == '"' && p.lexer.ansiQuotes
 }
 
 // parseFuncCall parses a function call after the name has been consumed.

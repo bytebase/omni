@@ -43,6 +43,21 @@ func TestEngineSplitAndParse(t *testing.T) {
 	}
 }
 
+func TestEngineParseFollowsSQLMode(t *testing.T) {
+	parsed, err := Engine.Parse(`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if create, ok := parsed[1].Node.(*ast.CreateTableStmt); !ok || create.Table.Name != "t" {
+		t.Fatalf("node = %#v", parsed[1].Node)
+	}
+	_, err = Engine.Parse("SET sql_mode = 'ANSI_QUOTES';\nSET sql_mode = DEFAULT;\nCREATE TABLE \"t\" (a INT);")
+	var syntaxErr *analysis.SyntaxError
+	if !errors.As(err, &syntaxErr) || syntaxErr.Position != (analysis.Position{Line: 3, Column: 14}) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestEngineParseErrorShiftsTheFirstLinesColumn(t *testing.T) {
 	_, err := Engine.Parse("SELECT 1; SELEC 2;")
 	var syntaxErr *analysis.SyntaxError

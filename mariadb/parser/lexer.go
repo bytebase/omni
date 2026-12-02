@@ -1776,6 +1776,9 @@ type Lexer struct {
 	// over to read an executable comment's body: each "/*!NNNNN" opener and each
 	// closing "*/". expandedText leaves these bytes out.
 	execMarkers []execMarker
+
+	// ansiQuotes lexes '"' as an identifier quote, as sql_mode ANSI_QUOTES does.
+	ansiQuotes bool
 }
 
 // execComment is an executable comment the lexer is inside: start is the offset
@@ -1879,10 +1882,10 @@ func (l *Lexer) scanExecClose(pos int, m *execCloseMemo) int {
 		case ch == '\'' || ch == '"' || ch == '`':
 			// A doubled delimiter escapes itself, and a backslash escapes the
 			// next byte everywhere but inside a quoted identifier, as scanString
-			// and scanBacktickIdent read them.
+			// and scanQuotedIdent read them.
 			pos++
 			for pos < len(l.input) {
-				if l.input[pos] == '\\' && ch != '`' {
+				if l.input[pos] == '\\' && ch != '`' && (ch != '"' || !l.ansiQuotes) {
 					pos += 2
 					continue
 				}
@@ -2043,9 +2046,9 @@ func (l *Lexer) nextToken() Token {
 		return l.scanVariable()
 	}
 
-	// Backtick-quoted identifier
-	if ch == '`' {
-		return l.scanBacktickIdent()
+	// Backtick-quoted identifier, or '"'-quoted under ANSI_QUOTES
+	if ch == '`' || ch == '"' && l.ansiQuotes {
+		return l.scanQuotedIdent(ch)
 	}
 
 	// String literals (single or double quoted)
@@ -2285,7 +2288,7 @@ func (l *Lexer) scanVariable() Token {
 		if !closed {
 			// EOF reached before the closing backtick: unterminated `-quoted
 			// variable name. Record a clean error rather than accepting a
-			// half-open identifier (mirrors scanBacktickIdent).
+			// half-open identifier (mirrors scanQuotedIdent).
 			l.setError("unterminated quoted identifier", start)
 		}
 		name = sb.String()
@@ -2305,19 +2308,19 @@ func (l *Lexer) scanVariable() Token {
 	return Token{Type: tokIDENT, Str: "@" + name, Loc: start}
 }
 
-func (l *Lexer) scanBacktickIdent() Token {
+func (l *Lexer) scanQuotedIdent(quote byte) Token {
 	start := l.pos
-	l.pos++ // skip opening backtick
+	l.pos++ // skip opening quote
 	var sb strings.Builder
 	closed := false
 	for l.pos < len(l.input) {
-		if l.input[l.pos] == '`' {
-			// Double backtick is an escape
-			if l.pos+1 < len(l.input) && l.input[l.pos+1] == '`' {
-				sb.WriteByte('`')
+		if l.input[l.pos] == quote {
+			// A doubled quote is an escape
+			if l.pos+1 < len(l.input) && l.input[l.pos+1] == quote {
+				sb.WriteByte(quote)
 				l.pos += 2
 			} else {
-				l.pos++ // skip closing backtick
+				l.pos++ // skip closing quote
 				closed = true
 				break
 			}

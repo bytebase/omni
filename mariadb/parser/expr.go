@@ -824,9 +824,10 @@ func (p *Parser) parseIdentExpr() (nodes.ExprNode, error) {
 }
 
 // backtickQuotedAt reports whether the token at absolute offset off is a
-// backtick-quoted identifier.
+// quoted identifier: in backticks, or in '"' under ANSI_QUOTES.
 func (p *Parser) backtickQuotedAt(off int) bool {
-	return p.byteAt(off) == '`'
+	b := p.byteAt(off)
+	return b == '`' || b == '"' && p.lexer.ansiQuotes
 }
 
 // byteAt returns the input byte at offset off, or 0 outside the input.

@@ -47,6 +47,19 @@ func TestEngineParseKeepsEverySegment(t *testing.T) {
 	}
 }
 
+func TestEngineParseFollowsSQLMode(t *testing.T) {
+	parsed, err := Engine.Parse(`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if create, ok := parsed[1].Node.(*ast.CreateTableStmt); !ok || create.Table.Name != "t" {
+		t.Fatalf("node = %#v", parsed[1].Node)
+	}
+	if _, err := Engine.Parse("SET sql_mode = 'ANSI_QUOTES';\nSET sql_mode = DEFAULT;\nCREATE TABLE \"t\" (a INT);"); err == nil {
+		t.Fatal(`"t" parses after the sql_mode is back to its default`)
+	}
+}
+
 func TestEngineParseErrorIsPositionedInTheScript(t *testing.T) {
 	for script, want := range map[string]analysis.SyntaxError{
 		"SELECT 1;\nSELEC 2;": {

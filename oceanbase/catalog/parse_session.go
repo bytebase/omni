@@ -1,0 +1,118 @@
+package catalog
+
+import (
+	"strings"
+
+	nodes "github.com/bytebase/omni/oceanbase/ast"
+	obparser "github.com/bytebase/omni/oceanbase/parser"
+)
+
+// parseSession is the session a script's statements are lexed in: it follows
+// the session sql_mode through the script's SET statements, so that the
+// statements after one that turns ANSI_QUOTES on read '"' as an identifier
+// quote. It reads a mode written as a string, a name, a number, DEFAULT,
+// @@sql_mode, a user variable set to one of these, or their CONCAT; any other
+// value leaves the mode as it was.
+type parseSession struct {
+	sqlMode string
+	vars    map[string]string // user variables holding an sql_mode
+}
+
+// NewParseSession returns a parser session in the default sql_mode.
+func NewParseSession() obparser.Session {
+	return &parseSession{vars: map[string]string{}}
+}
+
+func (s *parseSession) ANSIQuotes() bool {
+	for _, mode := range strings.Split(strings.ToUpper(s.sqlMode), ",") {
+		switch strings.TrimSpace(mode) {
+		case "ANSI_QUOTES", "ANSI", "DB2", "MAXDB", "MSSQL", "ORACLE", "POSTGRESQL":
+			return true
+		}
+	}
+	return false
+}
+
+func (s *parseSession) Exec(stmt nodes.Node, _ string) {
+	set, ok := stmt.(*nodes.SetStmt)
+	if !ok {
+		return
+	}
+	scope := ""
+	for _, a := range set.Assignments {
+		if a.Column == nil {
+			continue
+		}
+		if a.Scope != "" {
+			scope = strings.ToUpper(a.Scope)
+		}
+		name := strings.ToLower(a.Column.Column)
+		if v, ok := strings.CutPrefix(name, "@"); ok && !strings.HasPrefix(v, "@") {
+			if mode, ok := s.value(a.Value); ok {
+				s.vars[v] = mode
+			} else {
+				delete(s.vars, v)
+			}
+			continue
+		}
+		session := scope == "" || scope == "SESSION" || scope == "LOCAL"
+		if rest, ok := strings.CutPrefix(name, "@@"); ok {
+			name, session = rest, true
+			for _, prefix := range []string{"session.", "local.", "global."} {
+				if rest, ok := strings.CutPrefix(name, prefix); ok {
+					name, session = rest, prefix != "global."
+				}
+			}
+		}
+		if name != "sql_mode" || !session {
+			continue
+		}
+		if mode, ok := s.value(a.Value); ok {
+			s.sqlMode = mode
+		}
+	}
+}
+
+// value is the sql_mode an expression sets, if the session can tell.
+func (s *parseSession) value(expr nodes.ExprNode) (string, bool) {
+	switch e := expr.(type) {
+	case *nodes.StringLit:
+		return e.Value, true
+	case *nodes.ColumnRef:
+		return e.Column, e.Table == ""
+	case *nodes.IntLit:
+		// A number sets the modes of its bits, and ANSI_QUOTES is bit 2.
+		if e.Value&(1<<2) != 0 {
+			return "ANSI_QUOTES", true
+		}
+		return "", true
+	case *nodes.DefaultExpr:
+		// The server's default sql_mode, which holds no ANSI_QUOTES.
+		return "", e.Column == ""
+	case *nodes.VariableRef:
+		if !e.System {
+			mode, ok := s.vars[strings.ToLower(e.Name)]
+			return mode, ok
+		}
+		return s.sqlMode, strings.EqualFold(e.Name, "sql_mode") && !strings.EqualFold(e.Scope, "GLOBAL")
+	case *nodes.FuncCallExpr:
+		if !strings.EqualFold(e.Name, "CONCAT") || e.Schema != "" {
+			return "", false
+		}
+		var sb strings.Builder
+		for _, arg := range e.Args {
+			part, ok := s.value(arg)
+			if !ok {
+				return "", false
+			}
+			sb.WriteString(part)
+		}
+		return sb.String(), true
+	}
+	return "", false
+}
+
+// parseSession starts a parser session in the catalog's own sql_mode.
+func (c *Catalog) parseSession() *parseSession {
+	return &parseSession{sqlMode: c.session.SQLMode, vars: map[string]string{}}
+}
