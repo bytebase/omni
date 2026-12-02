@@ -329,7 +329,8 @@ func TestEngineExtractChangesKeepASearchPathOnlyAfterASet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(changes.DMLStatements) != 2 || changes.DMLStatements[0].SearchPath != nil || !slices.Equal(changes.DMLStatements[1].SearchPath, []string{"public"}) {
+	if len(changes.DMLStatements) != 2 || changes.DMLStatements[0].Text != "DELETE FROM t" || changes.DMLStatements[1].Text != "SET LOCAL search_path TO \"public\";\nDELETE FROM t2" ||
+		changes.DMLStatements[1].Shape != "SET LOCAL search_path TO \"public\";\n"+statementShape("DELETE FROM t2") {
 		t.Fatalf("DML statements = %+v", changes.DMLStatements)
 	}
 }

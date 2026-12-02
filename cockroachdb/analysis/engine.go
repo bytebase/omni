@@ -239,7 +239,11 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 	// A statement's search path is set only when it differs from the initial
 	// one, which is never empty.
 	for _, dml := range extracted.DMLStatements {
-		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: dml.Text, Shape: statementShape(dml.Text), SearchPath: dml.SearchPath})
+		text, shape := dml.Text, statementShape(dml.Text)
+		if dml.SearchPath != nil {
+			text, shape = analysis.WithSearchPath(text, dml.SearchPath), analysis.WithSearchPath(shape, dml.SearchPath)
+		}
+		changes.DMLStatements = append(changes.DMLStatements, analysis.DMLStatement{Text: text, Shape: shape})
 	}
 	return changes, nil
 }

@@ -1,9 +1,13 @@
 package analysis
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/bytebase/omni/analysis"
+)
 
 func TestWithSearchPath(t *testing.T) {
-	statement := WithSearchPath("DELETE FROM t;", []string{"app", `we"ird`})
+	statement := analysis.WithSearchPath("DELETE FROM t;", []string{"app", `we"ird`})
 	if want := "SET LOCAL search_path TO \"app\", \"we\"\"ird\";\nDELETE FROM t;"; statement != want {
 		t.Fatalf("WithSearchPath = %q, want %q", statement, want)
 	}

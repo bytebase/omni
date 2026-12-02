@@ -1,13 +1,17 @@
 package analysis
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/bytebase/omni/analysis"
+)
 
 // TestSplitSearchPath pins what the driver's row estimate splits off a
 // statement: the SET LOCAL search_path a caller prefixed, and the statement it
 // was prefixed for. Anything else is one statement, prefix-shaped or not.
 func TestSplitSearchPath(t *testing.T) {
 	statement := "DELETE FROM t WHERE a = 1;"
-	prefixed := withSearchPath(statement, []string{"app", `we"ird`})
+	prefixed := analysis.WithSearchPath(statement, []string{"app", `we"ird`})
 	for _, tc := range []struct {
 		name      string
 		in        string
@@ -23,7 +27,7 @@ func TestSplitSearchPath(t *testing.T) {
 		{
 			// A schema's name may hold the delimiter text inside its quotes.
 			name:      "a prefix whose schema holds a semicolon",
-			in:        withSearchPath(statement, []string{"app;\nname"}),
+			in:        analysis.WithSearchPath(statement, []string{"app;\nname"}),
 			wantSetup: "SET LOCAL search_path TO \"app;\nname\"",
 			wantStmt:  statement,
 		},

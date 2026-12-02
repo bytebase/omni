@@ -61,7 +61,7 @@ func ExtractChangedResources(stmts []ChangeStatement, database string, searchPat
 		statement := DMLStatement{Text: text, Shape: statementShape(text)}
 		// The EXPLAIN connection starts with the initial search path, so a changed one is replayed.
 		if !slices.Equal(searchPath, paths.initial) {
-			statement.SearchPath = searchPath
+			statement = DMLStatement{Text: analysis.WithSearchPath(text, searchPath), Shape: analysis.WithSearchPath(statement.Shape, searchPath)}
 		}
 		changes.DMLStatements = append(changes.DMLStatements, statement)
 	}
