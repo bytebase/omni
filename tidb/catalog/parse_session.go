@@ -47,6 +47,7 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 		if a.Column == nil {
 			continue
 		}
+		// TiDB does not carry a scope keyword to the assignments after it.
 		scope = strings.ToUpper(a.Scope)
 		name := strings.ToLower(a.Column.Column)
 		if v, ok := strings.CutPrefix(name, "@"); ok && !strings.HasPrefix(v, "@") {

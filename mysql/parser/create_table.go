@@ -1762,7 +1762,7 @@ func (p *Parser) consumeBoundedOptionValue(minimum, maximum uint64) (string, err
 // backquoted name.
 func (p *Parser) consumeWordOptionValue(words ...string) (string, error) {
 	if p.cur.Type == tokIDENT || p.cur.Type >= 700 {
-		if !strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`") {
+		if !p.backtickQuotedAt(p.cur.Loc) {
 			for _, word := range words {
 				if strings.EqualFold(p.cur.Str, word) {
 					return p.advance().Str, nil

@@ -808,7 +808,7 @@ func (p *Parser) isBareWord(word string) bool {
 	if !strings.EqualFold(p.cur.Str, word) {
 		return false
 	}
-	return !strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`")
+	return !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // parseIdentifier is a thin alias for parseIdent, preserved for gradual migration
@@ -1324,7 +1324,7 @@ func (p *Parser) parseSysVarName() (string, int, error) {
 		tok := p.advance()
 		return tok.Str, tok.Loc, nil
 	}
-	quoted := strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`")
+	quoted := p.backtickQuotedAt(p.cur.Loc)
 	name, loc, err := p.parseKeywordOrIdent()
 	if err != nil {
 		return "", 0, err

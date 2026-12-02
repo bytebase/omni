@@ -35,6 +35,8 @@ var parseSessionScripts = []string{
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "a""b" ("c\d" INT, "_utf8mb4" INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE /*!50000 "a\" */ (c INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; SELECT "count"(*);`,
+	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE t (a INT) ROW_FORMAT = "DYNAMIC";`,
+	`SET GLOBAL foreign_key_checks = 1, sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; SET @"saved" = @@sql_mode; SET sql_mode = ''; SET sql_mode = @"saved"; CREATE TABLE "t" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE USER 'u' "@localhost";`,
 	`CREATE TABLE t (a INT); SET sql_mode = 'ANSI_QUOTES'; CREATE VIEW "v" AS SELECT "a" AS "b" FROM "t";`,
@@ -94,6 +96,12 @@ func TestExecFollowsSQLMode(t *testing.T) {
 	}
 	if tbl := c.GetDatabase("d").Tables["t"]; tbl == nil || tbl.GetColumn("a") == nil {
 		t.Errorf(`CREATE TABLE "t" ("a" INT) under ANSI_QUOTES made no table t with column a`)
+	}
+	if _, err := c.Exec(`SET @saved = @@sql_mode; SET sql_mode = 'ANSI_QUOTES';`, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Exec(`SET sql_mode = @saved; CREATE TABLE t3 (a INT COMMENT "c");`, nil); err != nil {
+		t.Fatal(err)
 	}
 }
 

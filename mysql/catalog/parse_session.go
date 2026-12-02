@@ -30,9 +30,16 @@ func NewParseSession() mysqlparser.Session {
 	return &parseSession{sqlMode: "DEFAULT", vars: map[string]userVarValue{}}
 }
 
-// parseSession starts a parser session in the catalog's own sql_mode.
+// parseSession starts a parser session in the catalog's own sql_mode and with
+// the user variables it can read.
 func (c *Catalog) parseSession() *parseSession {
-	return &parseSession{sqlMode: c.session.SQLMode, vars: map[string]userVarValue{}}
+	vars := map[string]userVarValue{}
+	for name, v := range c.userVars {
+		if (v.kind == userVarString || v.kind == userVarNumeric) && len(v.str) <= maxParseSessionValue {
+			vars[name] = v
+		}
+	}
+	return &parseSession{sqlMode: c.session.SQLMode, vars: vars}
 }
 
 func (s *parseSession) ANSIQuotes() bool {
@@ -60,7 +67,8 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 			}
 			continue
 		}
-		if normalizeSetVariableName(a.Column) != "sql_mode" || resolveSetAssignmentScope(a, &scope) != setScopeSession {
+		// A scope keyword holds for the assignments after it, whatever they set.
+		if resolveSetAssignmentScope(a, &scope) != setScopeSession || normalizeSetVariableName(a.Column) != "sql_mode" {
 			continue
 		}
 		if isDefaultSetKeywordOrIdent(a.Value) {

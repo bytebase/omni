@@ -2001,7 +2001,7 @@ func (p *Parser) isBareWord(word string) bool {
 	if !strings.EqualFold(p.cur.Str, word) {
 		return false
 	}
-	return !strings.HasPrefix(p.inputText(p.cur.Loc, p.cur.End), "`")
+	return !p.backtickQuotedAt(p.cur.Loc)
 }
 
 // consumeOptionValue reads the next token as an option value string.

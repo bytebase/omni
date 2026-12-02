@@ -412,7 +412,7 @@ func (p *Parser) parsePrivOrRoleElem() (privOrRole, error) {
 	}
 	if p.isIdentToken() {
 		if next := p.peekNext(); next.Type == tokIDENT && strings.HasPrefix(next.Str, "@") &&
-			!strings.HasPrefix(p.inputText(next.Loc, next.End), "`") {
+			!p.backtickQuotedAt(next.Loc) {
 			name, _, err := p.parseIdent()
 			if err != nil {
 				return privOrRole{}, err

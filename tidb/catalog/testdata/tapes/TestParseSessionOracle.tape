@@ -615,6 +615,68 @@
 | SET sql_mode = 'ANSI_QUOTES'
 < ok 0 0
 > exec
+|  CREATE TABLE t (a INT) ROW_FORMAT = "DYNAMIC"
+< error
+| 1064 42000 …line 1 column 46 near ""DYNAMIC"" 
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE test
+< ok 0 0
+> exec
+| CREATE DATABASE test
+< ok 0 0
+> exec
+| USE test
+< ok 0 0
+> exec
+| CREATE TABLE t (a INT) ROW_FORMAT = `DYNAMIC`
+< error
+| 1064 42000 …line 1 column 45 near "`DYNAMIC`" 
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE test
+< ok 0 0
+> exec
+| CREATE DATABASE test
+< ok 0 0
+> exec
+| USE test
+< ok 0 0
+> exec
+| SET GLOBAL foreign_key_checks = 1, sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
+|  CREATE TABLE "t" (a INT)
+< ok 0 0
+> exec
+| SET GLOBAL sql_mode = DEFAULT
+< ok 0 0
+> exec
+| SET sql_mode = DEFAULT
+< ok 0 0
+> exec
+| DROP DATABASE test
+< ok 0 0
+> exec
+| CREATE DATABASE test
+< ok 0 0
+> exec
+| USE test
+< ok 0 0
+> exec
+| SET sql_mode = 'ANSI_QUOTES'
+< ok 0 0
+> exec
 |  SET @"saved" = @@sql_mode
 < ok 0 0
 > exec
