@@ -287,3 +287,14 @@ func TestDatabaseDefinitionAppliesOptionsWithoutSnapshotName(t *testing.T) {
 		t.Fatalf("options not applied to selected target_db: policy=%q replica=%d labels=%v", db.PlacementPolicy, db.TiFlashReplica, db.TiFlashLocationLabels)
 	}
 }
+
+func TestRoutineDefinitions(t *testing.T) {
+	function, err := FunctionDefinition(&metadata.FunctionMetadata{Name: "f", Definition: "CREATE FUNCTION `f`() RETURNS int RETURN 1"})
+	if err != nil || !strings.Contains(function, "CREATE FUNCTION `f`() RETURNS int RETURN 1;;") {
+		t.Errorf("function = %q, %v", function, err)
+	}
+	procedure, err := ProcedureDefinition(&metadata.ProcedureMetadata{Name: "p", Definition: "CREATE PROCEDURE `p`() BEGIN END"})
+	if err != nil || !strings.Contains(procedure, "CREATE PROCEDURE `p`() BEGIN END;;") {
+		t.Errorf("procedure = %q, %v", procedure, err)
+	}
+}

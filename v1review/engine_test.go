@@ -159,6 +159,15 @@ func TestEngineRendering(t *testing.T) {
 		out[1].Title != "" || out[1].Content != `Index in table "t" mismatches the naming convention, expect "^idx$" but found "i"` {
 		t.Errorf("template advice = %+v", out)
 	}
+	in := testInput(Payload{Naming: &NamingPayload{Format: "{{column_list}}_{{referenced_table}}"}}, "CREATE INDEX i ON t (a);")
+	in.Type = "NAMING_INDEX_IDX"
+	if _, err := template(in); err == nil || err.Error() != "invalid template {{referenced_table}} for rule NAMING_INDEX_IDX" {
+		t.Errorf("template error = %v", err)
+	}
+	in.Type = "NAMING_INDEX_FK"
+	if got := UnknownTemplateToken(in.Type, "{{referencing_table}}{{referencing_column}}{{referenced_table}}{{referenced_column}}"); got != "" {
+		t.Errorf("unknown token = %q", got)
+	}
 }
 
 func TestEngineNilSchemaPanics(t *testing.T) {

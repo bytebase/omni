@@ -12,8 +12,8 @@ import (
 // object the caller would. A name of a kind that compares case-insensitively is
 // folded to lower case; where two objects share a folded name, the later one
 // wins. Object case sensitivity covers schemas, tables, views, materialized
-// views and external tables; detail case sensitivity covers sequences and
-// functions, and is the engine's own fact.
+// views and external tables; detail case sensitivity covers sequences,
+// functions and procedures, and is the engine's own fact.
 type Lookup struct {
 	metadata            *metadata.DatabaseSchemaMetadata
 	objectCaseSensitive bool
@@ -33,6 +33,7 @@ type SchemaLookup struct {
 	materializedViews map[string]*metadata.MaterializedViewMetadata
 	externalTables    map[string]*metadata.ExternalTableMetadata
 	sequences         map[string]*metadata.SequenceMetadata
+	procedures        map[string]*metadata.ProcedureMetadata
 }
 
 // NewLookup indexes a database's metadata. A nil metadata finds nothing.
@@ -49,6 +50,7 @@ func NewLookup(database *metadata.DatabaseSchemaMetadata, objectCaseSensitive, d
 			materializedViews:   map[string]*metadata.MaterializedViewMetadata{},
 			externalTables:      map[string]*metadata.ExternalTableMetadata{},
 			sequences:           map[string]*metadata.SequenceMetadata{},
+			procedures:          map[string]*metadata.ProcedureMetadata{},
 		}
 		for _, table := range schema.GetTables() {
 			s.tables[fold(table.GetName(), objectCaseSensitive)] = table
@@ -65,6 +67,9 @@ func NewLookup(database *metadata.DatabaseSchemaMetadata, objectCaseSensitive, d
 		}
 		for _, sequence := range schema.GetSequences() {
 			s.sequences[fold(sequence.GetName(), detailCaseSensitive)] = sequence
+		}
+		for _, procedure := range schema.GetProcedures() {
+			s.procedures[fold(procedure.GetName(), detailCaseSensitive)] = procedure
 		}
 		l.schemas[fold(schema.GetName(), objectCaseSensitive)] = s
 	}
@@ -197,6 +202,14 @@ func (s *SchemaLookup) Sequence(name string) *metadata.SequenceMetadata {
 		return nil
 	}
 	return s.sequences[fold(name, s.detailCaseSensitive)]
+}
+
+// Procedure returns the procedure of that name, or nil.
+func (s *SchemaLookup) Procedure(name string) *metadata.ProcedureMetadata {
+	if s == nil {
+		return nil
+	}
+	return s.procedures[fold(name, s.detailCaseSensitive)]
 }
 
 // Function returns the first function of that name, or nil.

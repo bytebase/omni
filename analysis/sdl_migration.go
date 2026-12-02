@@ -1,6 +1,10 @@
 package analysis
 
-import "context"
+import (
+	"context"
+
+	"github.com/bytebase/omni/v1review/code"
+)
 
 // SDLMigrationRequest is a declarative schema change: the SDL of the current
 // schema and the SDL the user wants.
@@ -28,25 +32,27 @@ type SDLMigrator interface {
 	SDLChanges(ctx context.Context, request SDLMigrationRequest) ([]SDLFinding, error)
 }
 
-// SDLFindingCode names what an SDL finding reports.
-type SDLFindingCode string
+// SDLFindingCode is the advice code an SDL finding reports.
+type SDLFindingCode = code.Code
 
 const (
 	// SDLDropOperation is a change that drops an object or data.
-	SDLDropOperation SDLFindingCode = "sdl-drop-operation"
+	SDLDropOperation SDLFindingCode = code.SDLDropOperation
 	// SDLReplaceOperation is a change that replaces an object's definition.
-	SDLReplaceOperation SDLFindingCode = "sdl-replace-operation"
+	SDLReplaceOperation SDLFindingCode = code.SDLReplaceOperation
 	// SDLUnsupportedVersion is a server the declarative path refuses; it is
 	// the only finding when present.
-	SDLUnsupportedVersion SDLFindingCode = "sdl-unsupported-version"
+	SDLUnsupportedVersion SDLFindingCode = code.Unsupported
 )
 
-// SDLFinding is one change an SDL migration reports.
+// SDLFinding is one problem of an SDL file or change of an SDL migration.
 type SDLFinding struct {
 	Code    SDLFindingCode
 	Error   bool
 	Title   string
 	Content string
+	// Line is the finding's 1-based line in its file, or 0 when it has none.
+	Line int
 }
 
 // SDLDropFinding is a warning for a change that drops an object or data.

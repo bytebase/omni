@@ -15,9 +15,10 @@ func lookupFixture() *metadata.DatabaseSchemaMetadata {
 				{Name: "Orders", Partitions: []*metadata.TablePartitionMetadata{{Name: "orders_2025", Subpartitions: []*metadata.TablePartitionMetadata{{Name: "orders_2025_q1"}}}}},
 				{Name: "orders_2025"},
 			},
-			Views:     []*metadata.ViewMetadata{{Name: "V"}},
-			Sequences: []*metadata.SequenceMetadata{{Name: "Seq"}},
-			Functions: []*metadata.FunctionMetadata{{Name: "Fn", Signature: "a"}, {Name: "fn", Signature: "b"}},
+			Views:      []*metadata.ViewMetadata{{Name: "V"}},
+			Sequences:  []*metadata.SequenceMetadata{{Name: "Seq"}},
+			Procedures: []*metadata.ProcedureMetadata{{Name: "Seq"}},
+			Functions:  []*metadata.FunctionMetadata{{Name: "Fn", Signature: "a"}, {Name: "fn", Signature: "b"}},
 		},
 		{Name: "public", Tables: []*metadata.TableMetadata{{Name: "dup"}}},
 		{Name: "s1", MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "mv"}}, ExternalTables: []*metadata.ExternalTableMetadata{{Name: "ext"}}},
@@ -46,7 +47,7 @@ func TestLookupMatchesCaseSensitiveNamesExactly(t *testing.T) {
 	if s.Table("Orders") == nil || s.Table("orders") != nil || s.View("V") == nil || s.View("v") != nil {
 		t.Fatal("object names must match exactly")
 	}
-	if s.Sequence("Seq") == nil || s.Sequence("seq") != nil {
+	if s.Sequence("Seq") == nil || s.Sequence("seq") != nil || s.Procedure("Seq") == nil || s.Procedure("seq") != nil {
 		t.Fatal("sequence names follow detail case sensitivity")
 	}
 	if got := s.Function("fn").GetSignature(); got != "b" {
@@ -59,7 +60,7 @@ func TestLookupMatchesCaseSensitiveNamesExactly(t *testing.T) {
 
 func TestLookupDetailCaseSensitivityIsSeparate(t *testing.T) {
 	s := NewLookup(lookupFixture(), true, false).Schema("Public")
-	if s.Sequence("SEQ") == nil {
+	if s.Sequence("SEQ") == nil || s.Procedure("SEQ") == nil {
 		t.Fatal("a case-insensitive detail matches any case")
 	}
 	if got := s.Function("FN").GetSignature(); got != "a" {

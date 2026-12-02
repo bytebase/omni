@@ -255,6 +255,12 @@ func TestEngineWalkThroughWordsErrorsAsTiDBAtTheirStatement(t *testing.T) {
 		content string
 	}{
 		{"ALTER TABLE t1 DROP INDEX nope;", analysis.WalkThroughIndexNotExists, "Index `nope` does not exist"},
+		{"ALTER TABLE t1 ADD COLUMN a INT, ADD COLUMN a INT;", analysis.WalkThroughColumnExists, "Column `a` already exists"},
+		{"ALTER TABLE t1 ADD INDEX i (a), ADD INDEX i (a);", analysis.WalkThroughIndexExists, "Index `i` already exists"},
+		{"DROP TABLE missing, t2;", analysis.WalkThroughTableNotExists, "Table `missing` does not exist"},
+		{"CREATE TABLE t2 (a INT NOT NULL DEFAULT NULL);", analysis.WalkThroughInvalidColumnDefault, "Invalid default value for column `a`"},
+		{"CREATE FULLTEXT INDEX i ON t1 (a);", analysis.WalkThroughDDLSimulationFailed, "FULLTEXT and SPATIAL index is not supported"},
+		{"CREATE TABLE t2 AS SELECT 1;", analysis.WalkThroughDDLSimulationFailed, "'CREATE TABLE ... SELECT' is not implemented yet"},
 		{"ALTER TABLE t1 DROP COLUMN nope;", analysis.WalkThroughColumnNotExists, "Column `nope` does not exist"},
 		{"CREATE INDEX i ON t1 (nope);", analysis.WalkThroughColumnNotExists, "Column `nope` does not exist"},
 		{"CREATE TABLE t2 (a BLOB DEFAULT 'x');", analysis.WalkThroughInvalidColumnDefault, "BLOB, TEXT or JSON column `a` can't have a default value"},

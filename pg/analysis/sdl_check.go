@@ -2,11 +2,112 @@ package analysis
 
 import (
 	"errors"
+	"slices"
 
+	"github.com/bytebase/omni/analysis"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
+	"github.com/bytebase/omni/v1review/code"
 )
+
+var _ analysis.SDLChecker = Engine
+
+// CheckSDL reports CheckSDLStyle's findings about a file, then
+// CheckSDLIntegrity's. Of files with one path, the integrity check reads the
+// last, and it reads none when one of them does not parse.
+func (e engine) CheckSDL(files []SDLFile) [][]analysis.SDLFinding {
+	parsed := make([][]omnipg.Statement, len(files))
+	results := make([][]analysis.SDLFinding, len(files))
+	parses := true
+	var distinct []SDLFile
+	var distinctParsed [][]omnipg.Statement
+	for i, file := range files {
+		stmts, syntaxError := parseSDL(file.Text)
+		if syntaxError != nil {
+			results[i] = []analysis.SDLFinding{analysis.SDLSyntaxErrorFinding(syntaxError.Detail, sdlLine(file.Text, syntaxError.Start))}
+			parses = false
+			continue
+		}
+		parsed[i] = stmts
+		if !slices.ContainsFunc(files[i+1:], func(later SDLFile) bool { return later.Path == file.Path }) {
+			distinct = append(distinct, file)
+			distinctParsed = append(distinctParsed, stmts)
+		}
+	}
+	var integrity map[string][]SDLFinding
+	if parses {
+		integrity = checkSDLIntegrity(distinct, distinctParsed)
+	}
+	for i, file := range files {
+		if results[i] != nil {
+			continue
+		}
+		statements := make([]analysis.ParsedStatement, 0, len(parsed[i]))
+		for _, stmt := range parsed[i] {
+			statements = append(statements, analysis.ParsedStatement{
+				Statement: analysis.Statement{Text: stmt.Text, Empty: stmt.Empty(), Start: stmt.ByteStart, End: stmt.ByteEnd},
+				Node:      stmt.AST,
+			})
+		}
+		results[i] = analysis.DisallowedSDLStatements(e, file.Text, statements, allowedInSDL)
+		if len(results[i]) > 0 {
+			continue
+		}
+		for _, f := range append(checkSDLStyle(file.Text, parsed[i]), integrity[file.Path]...) {
+			results[i] = append(results[i], reviewSDLFinding(f))
+		}
+	}
+	return results
+}
+
+func reviewSDLFinding(f SDLFinding) analysis.SDLFinding {
+	return analysis.SDLFinding{Code: sdlReviewCode(f.Code), Error: true, Title: f.Title, Content: f.Content, Line: f.Line}
+}
+
+// allowedInSDL allows the statements the SDL writer emits. An ALTER TABLE is
+// one that enables row security or attaches a partition's index.
+func allowedInSDL(statement analysis.ParsedStatement, statementType StatementType) bool {
+	switch statementType {
+	case CreateExtension, CreateFunction, CreateIndex, CreateSchema, CreateSequence, CreateTable, CreateTrigger, CreateType, CreateView, AlterSequence, Comment:
+		return true
+	case AlterTable:
+		node, ok := statement.Node.(ast.Node)
+		return ok && catalog.ValidateSDLStatement(node) == nil
+	default:
+		return false
+	}
+}
+
+func sdlReviewCode(c SDLCode) code.Code {
+	switch c {
+	case SDLColumnConstraint:
+		return code.SDLDisallowColumnConstraint
+	case SDLUnnamedConstraint:
+		return code.SDLRequireConstraintName
+	case SDLUnnamedIndex:
+		return code.SDLRequireIndexName
+	case SDLDuplicateTable, SDLDuplicateTableAcrossFiles, SDLDuplicateViewAcrossFiles:
+		return code.SDLDuplicateTableName
+	case SDLDuplicateColumn:
+		return code.SDLDuplicateColumnName
+	case SDLDuplicateConstraint, SDLDuplicateConstraintAcrossFiles:
+		return code.SDLDuplicateConstraintName
+	case SDLDuplicateIndex, SDLDuplicateIndexAcrossFiles:
+		return code.SDLDuplicateIndexName
+	case SDLMultiplePrimaryKeys:
+		return code.SDLMultiplePrimaryKey
+	case SDLForeignKeyTableNotFound:
+		return code.SDLForeignKeyTableNotFound
+	case SDLForeignKeyColumnNotFound:
+		return code.SDLForeignKeyColumnNotFound
+	case SDLViewDependencyNotFound:
+		return code.SDLViewDependencyNotFound
+	default:
+		return code.SDLRequireSchemaName
+	}
+}
 
 // SDLCode names the condition an SDL check found.
 type SDLCode string
@@ -131,7 +232,10 @@ func CheckSDLStyle(sql string) []SDLFinding {
 	if syntaxError != nil {
 		return []SDLFinding{*syntaxError}
 	}
+	return checkSDLStyle(sql, stmts)
+}
 
+func checkSDLStyle(sql string, stmts []omnipg.Statement) []SDLFinding {
 	var findings []SDLFinding
 	for _, stmt := range stmts {
 		if stmt.AST == nil {
@@ -354,70 +458,20 @@ func sdlListStrings(list *ast.List) []string {
 	return result
 }
 
-// validateSDLParenBalance reports unmatched parentheses outside single-quoted
-// strings, dollar-quoted strings and comments, with the byte offset of the
-// first unmatched ")" or the innermost unclosed "(". Block comments do not
-// nest, and a single-quoted string ignores backslash escapes.
+// validateSDLParenBalance reports unmatched parentheses, with the byte offset
+// of the first unmatched ")" or the innermost unclosed "(".
 func validateSDLParenBalance(sql string) (int, error) {
 	var open []int
-	i := 0
-	for i < len(sql) {
-		ch := sql[i]
-		switch {
-		case ch == '-' && i+1 < len(sql) && sql[i+1] == '-':
-			for i < len(sql) && sql[i] != '\n' {
-				i++
-			}
-		case ch == '/' && i+1 < len(sql) && sql[i+1] == '*':
-			i += 2
-			for i+1 < len(sql) && (sql[i] != '*' || sql[i+1] != '/') {
-				i++
-			}
-			if i+1 < len(sql) {
-				i += 2
-			}
-		case ch == '\'':
-			i++
-			for i < len(sql) {
-				if sql[i] == '\'' {
-					if i+1 < len(sql) && sql[i+1] == '\'' {
-						i += 2
-						continue
-					}
-					break
-				}
-				i++
-			}
-			i++
-		case ch == '$':
-			j := i + 1
-			for j < len(sql) && (sql[j] == '_' || (sql[j] >= 'a' && sql[j] <= 'z') || (sql[j] >= 'A' && sql[j] <= 'Z') || (sql[j] >= '0' && sql[j] <= '9')) {
-				j++
-			}
-			if j < len(sql) && sql[j] == '$' {
-				tag := sql[i : j+1]
-				i = j + 1
-				for i+len(tag) <= len(sql) {
-					if sql[i] == '$' && sql[i:i+len(tag)] == tag {
-						i += len(tag)
-						break
-					}
-					i++
-				}
-			} else {
-				i++
-			}
-		case ch == '(':
-			open = append(open, i)
-			i++
-		case ch == ')':
+	for _, token := range parser.Tokenize(sql) {
+		switch token.Type {
+		case '(':
+			open = append(open, token.Loc)
+		case ')':
 			if len(open) == 0 {
-				return i, errors.New("syntax error: unmatched closing parenthesis")
+				return token.Loc, errors.New("syntax error: unmatched closing parenthesis")
 			}
 			open = open[:len(open)-1]
-			i++
 		default:
-			i++
 		}
 	}
 	if len(open) != 0 {

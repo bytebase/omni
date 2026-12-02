@@ -63,7 +63,7 @@ func TestEngineWalkThroughMapsSQLStatesByLine(t *testing.T) {
 		}
 		f := got.Finding
 		if f.Code != tt.code || !f.Error || f.Title != "DDL simulation failed" || f.Content == "" || f.Statement != -1 || f.Start != (analysis.Position{Line: 2}) {
-			t.Errorf("%s: finding = %+v, want code %s on line 2", tt.script, f, tt.code)
+			t.Errorf("%s: finding = %+v, want code %d on line 2", tt.script, f, tt.code)
 		}
 	}
 }

@@ -163,13 +163,22 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 			},
 		},
 		{
-			name: "view dependencies resolve against the view's schema; nested CTEs are not excluded",
+			name: "view dependencies resolve against the view's schema; a nested CTE is excluded within its query",
 			sql: "CREATE TABLE s.t (a int);\n" +
-				"CREATE VIEW s.v AS SELECT * FROM t, public.t, (WITH d AS (SELECT 1) SELECT * FROM d) x;\n" +
+				"CREATE VIEW s.v AS SELECT * FROM t, public.t, (WITH d AS (SELECT 1), e AS (SELECT 1) SELECT * FROM d, (SELECT * FROM e) y, public.d) x, e;\n" +
 				"CREATE VIEW w AS SELECT * FROM v3;\nCREATE VIEW w AS SELECT * FROM s.v;",
 			want: []SDLFinding{
 				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "public", RefTable: "t"},
-				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "s", RefTable: "d"},
+				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "public", RefTable: "d"},
+				{Code: SDLViewDependencyNotFound, Start: 2, Schema: "s", Name: "v", RefSchema: "s", RefTable: "e"},
+			},
+		},
+		{
+			name: "a CTE reads the ones before it, and itself under RECURSIVE",
+			sql: "CREATE VIEW v AS WITH a AS (SELECT * FROM a), b AS (SELECT * FROM a) SELECT * FROM a, b;\n" +
+				"CREATE VIEW w AS SELECT * FROM (WITH RECURSIVE c AS (SELECT * FROM c, d), d AS (SELECT 1) SELECT * FROM c) x;",
+			want: []SDLFinding{
+				{Code: SDLViewDependencyNotFound, Start: 1, Schema: "public", Name: "v", RefSchema: "public", RefTable: "a"},
 			},
 		},
 		{

@@ -1,6 +1,9 @@
 package analysis
 
 import (
+	"maps"
+
+	"github.com/bytebase/omni/analysis"
 	omnipg "github.com/bytebase/omni/pg"
 	"github.com/bytebase/omni/pg/ast"
 )
@@ -53,16 +56,14 @@ const (
 )
 
 // SDLFile is one file of a declarative schema project.
-type SDLFile struct {
-	Path string
-	Text string
-}
+type SDLFile = analysis.SDLFile
 
 // CheckSDLIntegrity checks the files of one declarative schema project
 // together and returns each file's findings, keyed by Path. Paths must be
 // distinct.
 //
-// It judges top-level CREATE TABLE, CREATE INDEX and CREATE VIEW. A file's
+// It judges top-level CREATE TABLE, CREATE INDEX and CREATE VIEW; a view may
+// also read a materialized view, foreign table or sequence a file creates. A file's
 // findings are its cross-file duplicates, then its own duplicates in statement
 // order, then multiple primary keys, unresolved foreign keys, and unresolved
 // view dependencies. "Earlier" means earlier in files.
@@ -73,11 +74,11 @@ type SDLFile struct {
 //   - A duplicate table's second definition is dropped whole. A view defined
 //     twice in one file keeps its last definition and is not reported.
 //   - A foreign key resolves against the first file's definition of its table.
-//     Keys whose column counts differ, and own columns the table lacks, are
-//     not checked further.
+//     Keys whose column counts differ, own columns the table lacks, and columns
+//     of a table that takes some from another table or type, are not checked further.
 //   - A view's dependencies are the RangeVars anywhere in its query, minus the
-//     names of the top-level WITH's CTEs, resolved against the view's schema
-//     when unqualified; system schemas, and system table and view names in
+//     names of the CTEs each can read, resolved against the view's
+//     schema when unqualified; system schemas, and system table and view names in
 //     any schema, are skipped.
 //
 // If a file fails parseSDL, the result holds only that file's SDLSyntaxError.
@@ -90,14 +91,25 @@ func CheckSDLIntegrity(files []SDLFile) map[string][]SDLFinding {
 	for _, file := range files {
 		texts[file.Path] = file.Text
 	}
-	symbols := make([]*sdlSymbols, 0, len(files))
+	parsed := make([][]omnipg.Statement, 0, len(files))
 	for _, file := range files {
 		stmts, syntaxError := parseSDL(file.Text)
 		if syntaxError != nil {
 			renderSDLIntegrityFinding(texts, file.Path, syntaxError)
 			return map[string][]SDLFinding{file.Path: {*syntaxError}}
 		}
-		symbols = append(symbols, buildSDLSymbols(file, stmts))
+		parsed = append(parsed, stmts)
+	}
+	return checkSDLIntegrity(files, parsed)
+}
+
+// checkSDLIntegrity is CheckSDLIntegrity on the statements of each file.
+func checkSDLIntegrity(files []SDLFile, parsed [][]omnipg.Statement) map[string][]SDLFinding {
+	texts := make(map[string]string, len(files))
+	symbols := make([]*sdlSymbols, 0, len(files))
+	for i, file := range files {
+		texts[file.Path] = file.Text
+		symbols = append(symbols, buildSDLSymbols(file, parsed[i]))
 	}
 
 	merged := mergeSDLSymbols(symbols)
@@ -127,6 +139,8 @@ type sdlSymbols struct {
 	indexOrder []*sdlIndex
 	views      map[string]*sdlView
 	viewOrder  []string
+	// relations holds the other relations a view can read.
+	relations map[string]bool
 	// schemaConstraints holds named PRIMARY KEY and UNIQUE constraints by
 	// schema, unique within it; tableConstraints holds named CHECK and
 	// FOREIGN KEY constraints by qualified table, unique within it.
@@ -142,9 +156,11 @@ type sdlTable struct {
 	name        string
 	columns     map[string]bool
 	columnOrder []string
-	primaryKeys []*sdlConstraint
-	constraints []*sdlConstraint
-	start       int
+	// takesColumns is whether the table has columns its CREATE TABLE does not list.
+	takesColumns bool
+	primaryKeys  []*sdlConstraint
+	constraints  []*sdlConstraint
+	start        int
 }
 
 type sdlIndex struct {
@@ -174,7 +190,8 @@ type sdlConstraint struct {
 
 type sdlMerged struct {
 	tables map[string]*sdlTable
-	views  map[string]bool
+	// relations holds the views and the other relations a view can read.
+	relations map[string]bool
 }
 
 func sdlQualifiedName(schema, name string) string {
@@ -197,6 +214,7 @@ func buildSDLSymbols(file SDLFile, stmts []omnipg.Statement) *sdlSymbols {
 		tables:            make(map[string]*sdlTable),
 		indexes:           make(map[string]*sdlIndex),
 		views:             make(map[string]*sdlView),
+		relations:         make(map[string]bool),
 		schemaConstraints: make(map[string]map[string]*sdlConstraint),
 		tableConstraints:  make(map[string]map[string]*sdlConstraint),
 	}
@@ -208,10 +226,24 @@ func buildSDLSymbols(file SDLFile, stmts []omnipg.Statement) *sdlSymbols {
 			st.addIndexStmt(n)
 		case *ast.ViewStmt:
 			st.addViewStmt(n)
+		case *ast.CreateTableAsStmt:
+			if n.Into != nil {
+				st.addRelation(n.Into.Rel)
+			}
+		case *ast.CreateForeignTableStmt:
+			st.addRelation(n.Base.Relation)
+		case *ast.CreateSeqStmt:
+			st.addRelation(n.Sequence)
 		default:
 		}
 	}
 	return st
+}
+
+func (st *sdlSymbols) addRelation(rel *ast.RangeVar) {
+	if rel != nil {
+		st.relations[sdlQualifiedName(rel.Schemaname, rel.Relname)] = true
+	}
 }
 
 func (st *sdlSymbols) addCreateStmt(n *ast.CreateStmt) {
@@ -238,6 +270,8 @@ func (st *sdlSymbols) addCreateStmt(n *ast.CreateStmt) {
 		name:    tableName,
 		columns: make(map[string]bool),
 		start:   start,
+
+		takesColumns: n.InhRelations != nil || n.Partbound != nil || n.OfTypename != nil,
 	}
 	st.tables[key] = table
 	st.tableOrder = append(st.tableOrder, table)
@@ -395,8 +429,8 @@ func (st *sdlSymbols) addViewStmt(n *ast.ViewStmt) {
 
 func mergeSDLSymbols(symbols []*sdlSymbols) *sdlMerged {
 	merged := &sdlMerged{
-		tables: make(map[string]*sdlTable),
-		views:  make(map[string]bool),
+		tables:    make(map[string]*sdlTable),
+		relations: make(map[string]bool),
 	}
 	for _, st := range symbols {
 		for key, table := range st.tables {
@@ -405,8 +439,9 @@ func mergeSDLSymbols(symbols []*sdlSymbols) *sdlMerged {
 			}
 		}
 		for key := range st.views {
-			merged.views[key] = true
+			merged.relations[key] = true
 		}
+		maps.Copy(merged.relations, st.relations)
 	}
 	return merged
 }
@@ -533,7 +568,7 @@ func (st *sdlSymbols) appendForeignKeys(findings []SDLFinding, merged *sdlMerged
 			}
 			for i, column := range constraint.columns {
 				refColumn := constraint.refColumns[i]
-				if !table.columns[column] || refTable.columns[refColumn] {
+				if !table.columns[column] || refTable.columns[refColumn] || refTable.takesColumns {
 					continue
 				}
 				findings = append(findings, SDLFinding{
@@ -565,7 +600,7 @@ func (st *sdlSymbols) appendViewDependencies(findings []SDLFinding, merged *sdlM
 				continue
 			}
 			refKey := sdlQualifiedName(dep.schema, dep.table)
-			if merged.tables[refKey] != nil || merged.views[refKey] {
+			if merged.tables[refKey] != nil || merged.relations[refKey] {
 				continue
 			}
 			findings = append(findings, SDLFinding{
@@ -587,34 +622,52 @@ type sdlRelation struct {
 }
 
 // sdlViewDependencies returns the distinct RangeVars in query, in walk order,
-// except those naming a CTE of query's own WITH clause.
+// except those naming a CTE they can read.
 func sdlViewDependencies(query ast.Node, defaultSchema string) []sdlRelation {
-	cteNames := make(map[string]bool)
-	if sel, ok := query.(*ast.SelectStmt); ok && sel != nil && sel.WithClause != nil && sel.WithClause.Ctes != nil {
-		for _, item := range sel.WithClause.Ctes.Items {
-			if cte, ok := item.(*ast.CommonTableExpr); ok {
+	var refs []sdlRelation
+	seen := make(map[string]bool)
+	var visit func(query ast.Node, cteNames map[string]bool)
+	visit = func(query ast.Node, cteNames map[string]bool) {
+		with := getWithClause(query)
+		if with != nil && with.Ctes != nil {
+			cteNames = maps.Clone(cteNames)
+			// A CTE reads the ones before it, and under RECURSIVE every one.
+			var ctes []*ast.CommonTableExpr
+			for _, item := range with.Ctes.Items {
+				if cte, ok := item.(*ast.CommonTableExpr); ok {
+					ctes = append(ctes, cte)
+					cteNames[cte.Ctename] = cteNames[cte.Ctename] || with.Recursive
+				}
+			}
+			for _, cte := range ctes {
+				visit(cte.Ctequery, cteNames)
 				cteNames[cte.Ctename] = true
 			}
 		}
-	}
-
-	var refs []sdlRelation
-	seen := make(map[string]bool)
-	ast.Inspect(query, func(n ast.Node) bool {
-		rv, ok := n.(*ast.RangeVar)
-		if !ok || rv.Relname == "" || cteNames[rv.Relname] {
+		ast.Inspect(query, func(n ast.Node) bool {
+			if n == ast.Node(with) {
+				return false
+			}
+			if sel, ok := n.(*ast.SelectStmt); ok && n != query && sel.WithClause != nil {
+				visit(sel, cteNames)
+				return false
+			}
+			rv, ok := n.(*ast.RangeVar)
+			if !ok || rv.Relname == "" || rv.Schemaname == "" && cteNames[rv.Relname] {
+				return true
+			}
+			schema := rv.Schemaname
+			if schema == "" {
+				schema = defaultSchema
+			}
+			key := schema + "." + rv.Relname
+			if !seen[key] {
+				seen[key] = true
+				refs = append(refs, sdlRelation{schema: schema, table: rv.Relname})
+			}
 			return true
-		}
-		schema := rv.Schemaname
-		if schema == "" {
-			schema = defaultSchema
-		}
-		key := schema + "." + rv.Relname
-		if !seen[key] {
-			seen[key] = true
-			refs = append(refs, sdlRelation{schema: schema, table: rv.Relname})
-		}
-		return true
-	})
+		})
+	}
+	visit(query, map[string]bool{})
 	return refs
 }

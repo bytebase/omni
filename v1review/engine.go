@@ -696,7 +696,8 @@ type TemplateNamingConfig[N any] struct {
 }
 
 // TemplateNaming judges a template naming rule (NAMING_INDEX_*) statement by
-// statement against Original. Bytebase checks the template's tokens.
+// statement against Original. A template holding a token the rule gives no
+// value to is an error.
 func (e *Engine[N]) TemplateNaming(cfg TemplateNamingConfig[N]) Rule[N] {
 	pos := cfg.Pos
 	if pos == nil {
@@ -719,6 +720,9 @@ func (e *Engine[N]) TemplateNaming(cfg TemplateNamingConfig[N]) Rule[N] {
 		payload, maxLength, err := requireNaming(in, "naming_payload is required for this rule")
 		if err != nil {
 			return nil, err
+		}
+		if token := UnknownTemplateToken(in.Type, payload.Format); token != "" {
+			return nil, fmt.Errorf("invalid template %s for rule %s", token, in.Type)
 		}
 		tcfg := TemplateConfig{Format: payload.Format, MaxLength: maxLength}
 		schema := in.Original.OrZero()

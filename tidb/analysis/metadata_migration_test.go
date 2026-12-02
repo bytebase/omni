@@ -49,8 +49,35 @@ func TestEngineMetadataMigrationTiDBRefusesAChangedUnloadableObject(t *testing.T
 	}
 }
 
+func TestEngineMetadataMigrationTiDBAutoRandom(t *testing.T) {
+	snapshot := func(value string) *analysis.Database {
+		return &analysis.Database{Name: "d", ObjectCaseSensitive: true, Metadata: &metadata.DatabaseSchemaMetadata{Name: "d", Schemas: []*metadata.SchemaMetadata{{
+			Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "bigint", Default: value}}}},
+		}}}}
+	}
+	plain, random := snapshot(""), snapshot("AUTO_RANDOM(5)")
+	for _, tc := range []struct {
+		from, to *analysis.Database
+		want     string
+	}{
+		{plain, random, "ALTER TABLE `t` MODIFY COLUMN `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(5) */"},
+		{random, plain, "ALTER TABLE `t` MODIFY COLUMN `id` bigint NOT NULL"},
+	} {
+		got, err := Engine.MetadataMigration(context.Background(), analysis.MetadataMigrationRequest{From: tc.from, To: tc.to})
+		if err != nil || got != tc.want {
+			t.Errorf("migration = %q, %v, want %q", got, err, tc.want)
+		}
+	}
+}
+
 func TestEngineExtractMetadataTiDB(t *testing.T) {
 	ctx := context.Background()
+	if meta, err := Engine.ExtractMetadata(ctx, "  \n"); err != nil || len(meta.GetSchemas()) != 0 {
+		t.Fatalf("empty script = %v, %v", meta, err)
+	}
+	if _, err := Engine.ExtractMetadata(ctx, "CREATE TABLE ("); err == nil {
+		t.Fatal("a syntax error is accepted")
+	}
 	meta, err := Engine.ExtractMetadata(ctx, "CREATE TABLE t (id INT PRIMARY KEY);\nCREATE VIEW v AS SELECT id FROM t;")
 	if err != nil || meta.GetName() != "" || len(meta.GetSchemas()) != 1 || len(meta.GetSchemas()[0].GetViews()) != 1 {
 		t.Fatalf("scratch database = %v, %v", meta, err)

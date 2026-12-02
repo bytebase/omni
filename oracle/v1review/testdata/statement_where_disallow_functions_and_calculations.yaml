@@ -667,6 +667,37 @@
         line: 2
         column: 0
       endposition: null
+- statement: |
+    BEGIN
+      FOR i IN 1..2 LOOP
+        UPDATE tech_book SET creator = 'x' WHERE UPPER(name) = 'A';
+      END LOOP;
+    END;
+  want:
+    - status: 2
+      code: 234
+      title: STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS
+      content: 'Function "UPPER" is applied to indexed column "NAME" in the WHERE clause, which prevents index usage'
+      startposition:
+        line: 3
+        column: 0
+      endposition: null
+- statement: |
+    BEGIN
+      CASE
+        WHEN 1 = 1 THEN
+          DELETE FROM tech_book WHERE ABS(id) > 5;
+      END CASE;
+    END;
+  want:
+    - status: 2
+      code: 234
+      title: STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS
+      content: 'Function "ABS" is applied to indexed column "ID" in the WHERE clause, which prevents index usage'
+      startposition:
+        line: 4
+        column: 0
+      endposition: null
 
 # ---- Round 3 fixes --------------------------------------------------------
 

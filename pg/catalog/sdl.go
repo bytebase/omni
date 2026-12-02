@@ -1086,15 +1086,15 @@ func buildAlterTableAddConstraint(rel *nodes.RangeVar, cons *nodes.Constraint) *
 // Returns the first disallowed statement as an error.
 func validateSDL(stmts []nodes.Node) error {
 	for _, stmt := range stmts {
-		if err := validateSDLStmt(stmt); err != nil {
+		if err := ValidateSDLStatement(stmt); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// validateSDLStmt validates a single statement for SDL compliance.
-func validateSDLStmt(stmt nodes.Node) error {
+// ValidateSDLStatement returns an error for a statement LoadSDL refuses.
+func ValidateSDLStatement(stmt nodes.Node) error {
 	switch s := stmt.(type) {
 	// ---- Allowed DDL statements ----
 	case *nodes.CreateStmt:

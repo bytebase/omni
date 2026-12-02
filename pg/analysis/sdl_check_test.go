@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/v1review/code"
 )
 
 func TestCheckSDLStyle(t *testing.T) {
@@ -199,11 +202,9 @@ func TestCheckSDLStyleSyntaxError(t *testing.T) {
 	}{
 		{"CREATE TABLE public.t (a int;", "syntax error: unmatched opening parenthesis", 22},
 		{"CREATE TABLE public.t (a int));", "syntax error: unmatched closing parenthesis", 29},
-		// The balance check skips strings, dollar quotes and comments, but
-		// ignores backslash escapes and does not nest block comments.
-		{"CREATE TABLE public.t (a text DEFAULT E'\\'(');", "syntax error: unmatched opening parenthesis", 42},
-		{"/* /* */ ( */ CREATE TABLE public.t (a int);", "syntax error: unmatched opening parenthesis", 9},
-		{`CREATE TABLE public."t(" (id int);`, "syntax error: unmatched opening parenthesis", 22},
+		{"CREATE TABLE public.t (a text DEFAULT E'\\'(');", "", 0},
+		{"/* /* */ ( */ CREATE TABLE public.t (a int);", "", 0},
+		{`CREATE TABLE public."t(" (id int);`, "", 0},
 		{"CREATE TABLE public.t (a text DEFAULT '(', b text DEFAULT $x$)$x$); -- (", "", 0},
 		{"CREATE TABLEX public.t (a int);", `syntax error at or near "TABLEX"`, 7},
 	}
@@ -227,4 +228,75 @@ func withoutMessages(findings []SDLFinding) []SDLFinding {
 		findings[i].Line, findings[i].Title, findings[i].Content = 0, "", ""
 	}
 	return findings
+}
+
+func TestCheckSDL(t *testing.T) {
+	const keyed = "CREATE TABLE public.a (id int, CONSTRAINT a_pk PRIMARY KEY (id));\n"
+	for _, tc := range []struct {
+		sql  string
+		want []analysis.SDLFinding
+	}{
+		{sql: keyed + "CREATE EXTENSION hstore; ALTER TABLE public.a ENABLE ROW LEVEL SECURITY; ALTER TABLE public.a FORCE ROW LEVEL SECURITY;\n" +
+			"ALTER INDEX public.i ATTACH PARTITION public.j; CREATE TYPE public.mood AS ENUM ('ok'); SELECT 1 INTO public.c;"},
+		// A statement the classifier does not name is not judged.
+		{sql: "GRANT SELECT ON public.a TO b; SELECT 1; SET search_path = public;"},
+		{sql: "CREATE TABLE b (id int);\nDROP\nTABLE a;", want: []analysis.SDLFinding{{Code: code.StatementDisallowedInSDL, Title: "DROP_TABLE", Line: 3}}},
+		{sql: "ALTER TABLE a ADD c int; ALTER TYPE mood ADD VALUE 'sad'; CREATE DATABASE d; INSERT INTO a VALUES (1); DO $$ BEGIN END $$;", want: []analysis.SDLFinding{
+			{Code: code.StatementDisallowedInSDL, Title: "ALTER_TABLE", Line: 1},
+			{Code: code.StatementDisallowedInSDL, Title: "ALTER_TYPE", Line: 1},
+			{Code: code.StatementDisallowedInSDL, Title: "CREATE_DATABASE", Line: 1},
+			{Code: code.StatementDisallowedInSDL, Title: "INSERT", Line: 1},
+			{Code: code.StatementDisallowedInSDL, Title: "EXECUTE", Line: 1},
+		}},
+		{sql: "CREATE TABLE a AS WITH d AS (DELETE FROM t RETURNING *) SELECT * FROM d; ALTER TABLE a ENABLE ROW LEVEL SECURITY, ADD c int;", want: []analysis.SDLFinding{
+			{Code: code.StatementDisallowedInSDL, Title: "DELETE", Line: 1},
+			{Code: code.StatementDisallowedInSDL, Title: "ALTER_TABLE", Line: 1},
+		}},
+		{sql: keyed + "CREATE TABLE b (id int UNIQUE, CONSTRAINT b_fk FOREIGN KEY (id) REFERENCES public.x (id));", want: []analysis.SDLFinding{
+			{Code: code.SDLRequireSchemaName, Title: "sdl.require-schema-name", Line: 2},
+			{Code: code.SDLDisallowColumnConstraint, Title: "sdl.disallow-column-constraint", Line: 2},
+			{Code: code.SDLForeignKeyTableNotFound, Title: "Foreign key references non-existent table", Line: 2},
+		}},
+		{sql: "CREATE TABLE public.a (id int);\nCREATE TABLE public.b (id int));", want: []analysis.SDLFinding{
+			{Code: code.StatementSyntaxError, Title: "SQL syntax error", Line: 2},
+		}},
+	} {
+		got := Engine.CheckSDL([]analysis.SDLFile{{Path: "a", Text: tc.sql}})[0]
+		require.Len(t, got, len(tc.want), tc.sql)
+		for i, f := range got {
+			if f.Code == code.StatementDisallowedInSDL {
+				require.Equal(t, "Disallowed statement in SDL file", f.Title)
+				f.Title = strings.TrimSuffix(strings.TrimPrefix(strings.Split(f.Content, "\n")[0], "Statement type '"), "' is not allowed in SDL files.")
+			}
+			require.True(t, f.Error)
+			f.Error, f.Content = false, ""
+			require.Equal(t, tc.want[i], f, tc.sql)
+		}
+	}
+}
+
+func TestCheckSDLFiles(t *testing.T) {
+	const table = "CREATE TABLE public.t (id int);"
+	got := Engine.CheckSDL([]SDLFile{{Path: "a", Text: table}, {Path: "b", Text: table}, {Path: "c", Text: "DROP TABLE t;"}, {Path: "c", Text: table}})
+	require.Len(t, got, 4)
+	require.Empty(t, got[0])
+	require.Equal(t, code.SDLDuplicateTableName, got[1][0].Code)
+	require.Equal(t, code.StatementDisallowedInSDL, got[2][0].Code)
+	require.Equal(t, code.SDLDuplicateTableName, got[3][0].Code)
+}
+
+func TestSDLReviewCodes(t *testing.T) {
+	for c, want := range map[SDLCode]code.Code{
+		SDLTableWithoutSchema: code.SDLRequireSchemaName, SDLForeignKeyWithoutSchema: code.SDLRequireSchemaName,
+		SDLColumnConstraint: code.SDLDisallowColumnConstraint, SDLUnnamedConstraint: code.SDLRequireConstraintName,
+		SDLUnnamedIndex:   code.SDLRequireIndexName,
+		SDLDuplicateTable: code.SDLDuplicateTableName, SDLDuplicateTableAcrossFiles: code.SDLDuplicateTableName,
+		SDLDuplicateViewAcrossFiles: code.SDLDuplicateTableName, SDLDuplicateColumn: code.SDLDuplicateColumnName,
+		SDLDuplicateConstraint: code.SDLDuplicateConstraintName, SDLDuplicateConstraintAcrossFiles: code.SDLDuplicateConstraintName,
+		SDLDuplicateIndex: code.SDLDuplicateIndexName, SDLDuplicateIndexAcrossFiles: code.SDLDuplicateIndexName,
+		SDLMultiplePrimaryKeys: code.SDLMultiplePrimaryKey, SDLForeignKeyTableNotFound: code.SDLForeignKeyTableNotFound,
+		SDLForeignKeyColumnNotFound: code.SDLForeignKeyColumnNotFound, SDLViewDependencyNotFound: code.SDLViewDependencyNotFound,
+	} {
+		require.Equal(t, want, sdlReviewCode(c), c)
+	}
 }
