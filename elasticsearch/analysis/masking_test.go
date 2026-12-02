@@ -100,6 +100,29 @@ func TestMaskSourceField(t *testing.T) {
 			t.Errorf("maskSourceField(%q) = %s, %v; want %s", tc.field, got, err, tc.want)
 		}
 	}
+	tagged := &document.Schema{Tag: "mask"}
+	for name, tc := range map[string]struct {
+		schema             *document.Schema
+		field, value, want string
+	}{
+		"tagged whole":                       {schema: tagged, field: "email", value: `"a@x"`, want: `"***"`},
+		"tagged whole, an object":            {schema: tagged, field: "contact", value: `{"phone":"1"}`, want: `"***"`},
+		"tagged whole, with properties":      {schema: &document.Schema{Tag: "mask", Properties: map[string]*document.Schema{"name": {}, "other": {Tag: "none"}}}, field: "other", value: `"o"`, want: `"***"`},
+		"tagged whole, a tag nothing masks":  {schema: &document.Schema{Tag: "none", Properties: map[string]*document.Schema{"email": tagged}}, field: "id", value: `9007199254740993`, want: `9007199254740993`},
+		"array of documents tagged whole":    {schema: &document.Schema{Type: document.Array, Items: tagged}, field: "email", value: `"a@x"`, want: `"***"`},
+		"array of documents":                 {schema: &document.Schema{Type: document.Array, Items: maskingSchema()}, field: "email", value: `"a@x"`, want: `"***"`},
+		"array of documents, untagged field": {schema: &document.Schema{Type: document.Array, Items: maskingSchema()}, field: "name", value: `"A"`, want: `"A"`},
+		"array of no items":                  {schema: &document.Schema{Type: document.Array}, field: "email", value: `"a@x"`, want: `"a@x"`},
+		"no properties":                      {schema: &document.Schema{}, field: "email", value: `"a@x"`, want: `"a@x"`},
+	} {
+		if got, err := maskSourceField(tc.field, tc.value, tc.schema, maskTag); err != nil || got != tc.want {
+			t.Errorf("%s: maskSourceField = %s, %v; want %s", name, got, err, tc.want)
+		}
+	}
+	unmaskable := errors.New("cannot mask")
+	if got, err := maskSourceField("email", `"a@x"`, tagged, func(string, any) (any, bool, error) { return nil, true, unmaskable }); got != "" || !errors.Is(err, unmaskable) {
+		t.Errorf("maskSourceField of an unmaskable value = %s, %v", got, err)
+	}
 	if _, err := maskSourceField("email", `{`, maskingSchema(), maskTag); err == nil || !strings.HasPrefix(err.Error(), `failed to unmarshal field "email": `) {
 		t.Errorf("unmarshal error = %v", err)
 	}
