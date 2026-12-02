@@ -1,12 +1,15 @@
 package v1review_test
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/pg/ast"
+	pgv1review "github.com/bytebase/omni/pg/v1review"
 	"github.com/bytebase/omni/v1review"
 	"github.com/bytebase/omni/v1review/code"
 	"github.com/bytebase/omni/v1review/v1reviewtest"
@@ -194,4 +197,15 @@ func TestObjectOwnerCheckLive(t *testing.T) {
 	if got := reviewed(&v1review.Live{}); got != "Rule check failed: POSTGRES: the live connection cannot probe the database, so this rule did not run" {
 		t.Errorf("no connection: %q", got)
 	}
+}
+
+// TestObjectOwnerCheckWithoutSchema pins V1's failure, which Bytebase reports
+// as the rule's error, over reporting advice from no snapshot.
+func TestObjectOwnerCheckWithoutSchema(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("no panic")
+		}
+	}()
+	_, _ = pgv1review.Engine.LiveRules["STATEMENT_OBJECT_OWNER_CHECK"](context.Background(), &v1review.Input[ast.Node]{}, &v1review.Live{TenantMode: true})
 }

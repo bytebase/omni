@@ -55,6 +55,8 @@ func rowLimit(
 // be read, the synced database owner.
 func objectOwnerCheck(e *v1review.Engine[ast.Node]) v1review.LiveRule[ast.Node] {
 	return func(ctx context.Context, in *v1review.Input[ast.Node], live *v1review.Live) ([]v1review.Advice, error) {
+		// No synced schema panics, as the V1 advisor did, and Bytebase recovers
+		// it into the rule's error.
 		currentRole := in.DBSchema.Owner
 		if !live.TenantMode {
 			prober, err := live.RequireProber()
