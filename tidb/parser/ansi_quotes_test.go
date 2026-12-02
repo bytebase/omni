@@ -26,6 +26,14 @@ func TestParseInSessionANSIQuotes(t *testing.T) {
 		t.Errorf(`after the session runs a statement, "x" is %T, want a string`, target)
 	}
 
+	list, err = ParseInSession(`SELECT @"saved"`, &ansiSession{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ref, ok := list.Items[0].(*nodes.SelectStmt).TargetList[0].(*nodes.VariableRef); !ok || ref.Name != "saved" {
+		t.Errorf(`@"saved" is %#v, want the variable saved`, list.Items[0].(*nodes.SelectStmt).TargetList[0])
+	}
+
 	for _, sql := range []string{
 		`CREATE TABLE t (a INT COMMENT "c")`,
 		`CREATE TABLE t (a VARCHAR(1) DEFAULT "x")`,

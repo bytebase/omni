@@ -7,6 +7,10 @@ import (
 	obparser "github.com/bytebase/omni/oceanbase/parser"
 )
 
+// maxParseSessionValue bounds the strings a parse session holds: no sql_mode
+// is longer, and a script cannot make the check build a string of its choice.
+const maxParseSessionValue = 4096
+
 // parseSession is the session a script's statements are lexed in: it follows
 // the session sql_mode through the script's SET statements, so that the
 // statements after one that turns ANSI_QUOTES on read '"' as an identifier
@@ -77,7 +81,7 @@ func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 func (s *parseSession) value(expr nodes.ExprNode) (string, bool) {
 	switch e := expr.(type) {
 	case *nodes.StringLit:
-		return e.Value, true
+		return e.Value, len(e.Value) <= maxParseSessionValue
 	case *nodes.ColumnRef:
 		return e.Column, e.Table == ""
 	case *nodes.IntLit:
@@ -103,6 +107,9 @@ func (s *parseSession) value(expr nodes.ExprNode) (string, bool) {
 		for _, arg := range e.Args {
 			part, ok := s.value(arg)
 			if !ok {
+				return "", false
+			}
+			if sb.Len()+len(part) > maxParseSessionValue {
 				return "", false
 			}
 			sb.WriteString(part)

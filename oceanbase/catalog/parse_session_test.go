@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	gomysql "github.com/go-sql-driver/mysql"
@@ -38,6 +39,7 @@ var parseSessionScripts = []string{
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "a""b" ("c\d" INT, "_utf8mb4" INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE /*!50000 "a\" */ (c INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; SELECT "count"(*);`,
+	`SET sql_mode = 'ANSI_QUOTES'; SET @"saved" = @@sql_mode; SET sql_mode = ''; SET sql_mode = @"saved"; CREATE TABLE "t" (a INT);`,
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE USER 'u' "@localhost";`,
 	`CREATE TABLE t (a INT); SET sql_mode = 'ANSI_QUOTES'; CREATE VIEW "v" AS SELECT "a" AS "b" FROM "t";`,
 	`SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT) /*! WEIRD */;`,
@@ -104,5 +106,12 @@ func TestExecFollowsSQLMode(t *testing.T) {
 	}
 	if tbl := c.GetDatabase("d").Tables["t"]; tbl == nil || tbl.GetColumn("a") == nil {
 		t.Errorf(`CREATE TABLE "t" ("a" INT) under ANSI_QUOTES made no table t with column a`)
+	}
+}
+
+func TestParseSessionBoundsValues(t *testing.T) {
+	script := "SET @x = 'a';" + strings.Repeat("SET @x = CONCAT(@x, @x);", 40) + `SET sql_mode = 'ANSI_QUOTES'; CREATE TABLE "t" (a INT);`
+	if _, err := obparser.ParseInSession(script, NewParseSession()); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -3,39 +3,126 @@ package catalog
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	nodes "github.com/bytebase/omni/mysql/ast"
 	mysqlparser "github.com/bytebase/omni/mysql/parser"
 )
 
-// parseSession is the session a script's statements are lexed in: it runs the
-// script's SET statements on a scratch catalog, so that the statements after
-// one that turns ANSI_QUOTES on read '"' as an identifier quote.
+// maxParseSessionValue bounds the strings a parse session holds: no sql_mode
+// is longer, and a script cannot make the check build a string of its choice.
+const maxParseSessionValue = 4096
+
+// parseSession is the session a script's statements are lexed in: it follows
+// the session sql_mode through the script's SET statements, so that the
+// statements after one that turns ANSI_QUOTES on read '"' as an identifier
+// quote. It reads a mode written as a string, a name, a number, DEFAULT,
+// @@sql_mode, a user variable set to one of these, or their CONCAT or REPLACE;
+// any other value, or a mode the server refuses, leaves the mode as it was.
 type parseSession struct {
-	scratch *Catalog
+	sqlMode string
+	vars    map[string]userVarValue // user variables holding an sql_mode
 }
 
 // NewParseSession returns a parser session in the default sql_mode.
 func NewParseSession() mysqlparser.Session {
-	return &parseSession{scratch: New()}
+	return &parseSession{sqlMode: "DEFAULT", vars: map[string]userVarValue{}}
 }
 
-// parseSession starts a parser session from the catalog's own session.
+// parseSession starts a parser session in the catalog's own sql_mode.
 func (c *Catalog) parseSession() *parseSession {
-	s := New()
-	s.session.SQLMode, s.globalSQLMode = c.session.SQLMode, c.globalSQLMode
-	s.userVars = maps.Clone(c.userVars)
-	return &parseSession{scratch: s}
+	return &parseSession{sqlMode: c.session.SQLMode, vars: map[string]userVarValue{}}
 }
 
 func (s *parseSession) ANSIQuotes() bool {
-	return slices.Contains(strings.Split(expandSQLModeForRead(s.scratch.session.SQLMode), ","), "ANSI_QUOTES")
+	return slices.Contains(strings.Split(expandSQLModeForRead(s.sqlMode), ","), "ANSI_QUOTES")
 }
 
 func (s *parseSession) Exec(stmt nodes.Node, _ string) {
-	// A SET the server refuses leaves the session as it was, as here.
-	if set, ok := stmt.(*nodes.SetStmt); ok {
-		_ = s.scratch.execSet(set)
+	set, ok := stmt.(*nodes.SetStmt)
+	if !ok {
+		return
 	}
+	// MySQL reads every value as the session was before the statement, and a
+	// statement with an assignment it refuses changes nothing.
+	sqlMode, vars := s.sqlMode, maps.Clone(s.vars)
+	scope := setScopeSession
+	for _, a := range set.Assignments {
+		if a.Column == nil {
+			continue
+		}
+		if name, ok := strings.CutPrefix(a.Column.Column, "@"); ok && !strings.HasPrefix(name, "@") {
+			if v, ok := s.value(a.Value); ok {
+				vars[toLower(name)] = v
+			} else {
+				delete(vars, toLower(name))
+			}
+			continue
+		}
+		if normalizeSetVariableName(a.Column) != "sql_mode" || resolveSetAssignmentScope(a, &scope) != setScopeSession {
+			continue
+		}
+		if isDefaultSetKeywordOrIdent(a.Value) {
+			sqlMode = "DEFAULT"
+			continue
+		}
+		v, ok := s.value(a.Value)
+		if !ok {
+			continue
+		}
+		mode, err := validateAndNormalizeSQLMode(v)
+		if err != nil {
+			return
+		}
+		sqlMode = mode
+	}
+	s.sqlMode, s.vars = sqlMode, vars
+}
+
+// value is the value an expression sets, if the session can tell.
+func (s *parseSession) value(expr nodes.ExprNode) (userVarValue, bool) {
+	switch e := expr.(type) {
+	case *nodes.StringLit:
+		return userVarValue{kind: userVarString, str: e.Value}, len(e.Value) <= maxParseSessionValue
+	case *nodes.ColumnRef:
+		return userVarValue{kind: userVarString, str: e.Column}, e.Table == "" && e.Schema == ""
+	case *nodes.IntLit:
+		return userVarValue{kind: userVarNumeric, str: strconv.FormatInt(e.Value, 10)}, true
+	case *nodes.VariableRef:
+		if !e.System {
+			v, ok := s.vars[toLower(e.Name)]
+			return v, ok
+		}
+		if !strings.EqualFold(e.Name, "sql_mode") || strings.EqualFold(e.Scope, "GLOBAL") {
+			return userVarValue{}, false
+		}
+		return userVarValue{kind: userVarString, str: expandSQLModeForRead(s.sqlMode)}, true
+	case *nodes.FuncCallExpr:
+		if e.Schema != "" {
+			return userVarValue{}, false
+		}
+		var args []string
+		for _, arg := range e.Args {
+			v, ok := s.value(arg)
+			if !ok || v.kind != userVarString {
+				return userVarValue{}, false
+			}
+			args = append(args, v.str)
+		}
+		var str string
+		switch {
+		case strings.EqualFold(e.Name, "CONCAT") && len(args) > 0:
+			str = strings.Join(args, "")
+		case strings.EqualFold(e.Name, "REPLACE") && len(args) == 3 && args[1] != "":
+			if len(args[0])+strings.Count(args[0], args[1])*(len(args[2])-len(args[1])) > maxParseSessionValue {
+				return userVarValue{}, false
+			}
+			str = strings.ReplaceAll(args[0], args[1], args[2])
+		default:
+			return userVarValue{}, false
+		}
+		return userVarValue{kind: userVarString, str: str}, len(str) <= maxParseSessionValue
+	}
+	return userVarValue{}, false
 }

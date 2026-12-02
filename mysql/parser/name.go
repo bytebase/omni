@@ -1058,7 +1058,8 @@ func (p *Parser) isLvalueIdentToken() bool {
 	return p.cur.Type == tokIDENT || (p.cur.Type >= 700 && isLvalueKeyword(p.cur.Type))
 }
 
-// atQuotedUserVar reports whether p.cur starts @'name' or @"name". The lexer gives the @ alone,
+// atQuotedUserVar reports whether p.cur starts @'name' or @"name", which ANSI_QUOTES reads
+// as an identifier. The lexer gives the @ alone,
 // since 'user'@'host' takes the same text: a string directly after it is the name, and a
 // space makes it something else.
 func (p *Parser) atQuotedUserVar() bool {
@@ -1066,7 +1067,7 @@ func (p *Parser) atQuotedUserVar() bool {
 		return false
 	}
 	next := p.peekNext()
-	return next.Type == tokSCONST && next.Loc == p.cur.End
+	return (next.Type == tokSCONST || p.ansiQuotedAt(next)) && next.Loc == p.cur.End
 }
 
 // isVariableRef returns true if the current token is a variable reference.
@@ -1114,4 +1115,9 @@ func eqFold(s, t string) bool {
 		}
 	}
 	return true
+}
+
+// ansiQuotedAt reports whether tok is an identifier quoted in '"' under ANSI_QUOTES.
+func (p *Parser) ansiQuotedAt(tok Token) bool {
+	return tok.Type == tokIDENT && p.lexer.ansiQuotes && p.byteAt(tok.Loc) == '"'
 }
