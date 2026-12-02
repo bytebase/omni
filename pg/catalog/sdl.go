@@ -62,9 +62,9 @@ func LoadSDL(sql string) (*Catalog, error) {
 		}
 	}
 
-	// Execute in topologically sorted order. SDL declares schema objects only and
-	// does not declare external FDW/server objects, so permit foreign tables to
-	// reference servers managed outside the SDL snapshot during load.
+	// Execute in topologically sorted order. An extension the catalog does not
+	// bundle provides wrappers it cannot see, and an SDL may leave out the
+	// servers its foreign tables use, so permit references to either.
 	c.allowImplicitForeignServer = true
 	defer func() { c.allowImplicitForeignServer = false }()
 	// Roles are cluster objects SDL cannot declare, so a policy's roles are taken as given.
@@ -77,11 +77,17 @@ func LoadSDL(sql string) (*Catalog, error) {
 			}
 		}
 	}
+	// A constraint comment waits for the foreign keys deferred below.
+	var constraintComments []nodes.Node
 	for _, stmt := range ordered {
 		// Before executing a CompositeTypeStmt, remove its shell type so
 		// DefineRelation does not see a conflicting type name.
 		if ct, ok := stmt.(*nodes.CompositeTypeStmt); ok && ct.Typevar != nil {
 			c.removeShellType(ct.Typevar)
+		}
+		if cs, ok := stmt.(*nodes.CommentStmt); ok && cs.Objtype == nodes.OBJECT_TABCONSTRAINT {
+			constraintComments = append(constraintComments, stmt)
+			continue
 		}
 		if err := c.ProcessUtility(stmt); err != nil {
 			return c, err
@@ -89,7 +95,7 @@ func LoadSDL(sql string) (*Catalog, error) {
 	}
 
 	// Execute deferred FK constraints as ALTER TABLE ADD CONSTRAINT.
-	for _, fk := range deferred {
+	for _, fk := range append(deferred, constraintComments...) {
 		if err := c.ProcessUtility(fk); err != nil {
 			return c, err
 		}
@@ -140,6 +146,7 @@ func collectDeclaredObjects(stmts []nodes.Node) map[string]bool {
 			}
 		case *nodes.CreateRangeStmt:
 			declared[qualifiedNameFromList(s.TypeName)] = true
+			declared[rangeMultirangeName(s)] = true
 		case *nodes.CreateFunctionStmt:
 			declared[functionIdentity(s)] = true
 		case *nodes.CreateEventTrigStmt:
@@ -163,6 +170,8 @@ func collectDeclaredObjects(stmts []nodes.Node) map[string]bool {
 			if s.Base.Relation != nil {
 				declared[qualifiedRangeVar(s.Base.Relation)] = true
 			}
+		case *nodes.CreateFdwStmt, *nodes.CreateForeignServerStmt:
+			declared[stmtName(s)] = true
 		}
 	}
 	return declared
@@ -189,6 +198,54 @@ func serialSequenceNames(s *nodes.CreateStmt) []string {
 		}
 	}
 	return names
+}
+
+// rangeSubtypeDiffIdentity is the function identity a range's subtype_diff
+// names: the overload that takes two of the subtype, not one that takes the
+// range itself.
+func rangeSubtypeDiffIdentity(s *nodes.CreateRangeStmt) string {
+	var subtype, diff *nodes.TypeName
+	if s.Params != nil {
+		for _, item := range s.Params.Items {
+			if de, ok := item.(*nodes.DefElem); ok {
+				if tn, ok := de.Arg.(*nodes.TypeName); ok {
+					switch de.Defname {
+					case "subtype":
+						subtype = tn
+					case "subtype_diff":
+						diff = tn
+					default:
+					}
+				}
+			}
+		}
+	}
+	if subtype == nil || diff == nil {
+		return ""
+	}
+	arg := typeNameToString(subtype)
+	return typeNameQualified(diff) + "(" + arg + "," + arg + ")"
+}
+
+// rangeMultirangeName is the qualified name of the multirange type a range
+// declaration creates beside the range.
+func rangeMultirangeName(s *nodes.CreateRangeStmt) string {
+	schema, name := qualifiedName(s.TypeName)
+	if schema == "" {
+		schema = "public"
+	}
+	if s.Params != nil {
+		for _, item := range s.Params.Items {
+			if de, ok := item.(*nodes.DefElem); ok && de.Defname == "multirange_type_name" {
+				mrSchema, mrName := splitDefElemQualifiedName(de)
+				if mrSchema == "" {
+					mrSchema = "public"
+				}
+				return mrSchema + "." + mrName
+			}
+		}
+	}
+	return schema + "." + makeMultirangeTypeName(name)
 }
 
 // qualifiedNameFromList extracts a qualified name from a List of String nodes.
@@ -382,11 +439,21 @@ type dep struct {
 // stmtPriority assigns a priority layer to each statement type for ordering.
 // Lower priority = created first.
 func stmtPriority(stmt nodes.Node) int {
-	switch stmt.(type) {
+	switch s := stmt.(type) {
 	case *nodes.CreateSchemaStmt:
 		return 0
 	case *nodes.CreateExtensionStmt:
 		return 1
+	case *nodes.DefineStmt:
+		// A collation comes before the types and columns that sort with it.
+		if s.Kind == nodes.OBJECT_COLLATION {
+			return 1
+		}
+		return 10
+	case *nodes.CreateFdwStmt:
+		return 2
+	case *nodes.CreateForeignServerStmt:
+		return 3
 	case *nodes.CreateEnumStmt, *nodes.CreateDomainStmt, *nodes.CompositeTypeStmt, *nodes.CreateRangeStmt:
 		return 2
 	case *nodes.CreateSeqStmt:
@@ -463,6 +530,10 @@ func stmtName(stmt nodes.Node) string {
 		if s.Base.Relation != nil {
 			return qualifiedRangeVar(s.Base.Relation)
 		}
+	case *nodes.CreateFdwStmt:
+		return "fdw:" + s.Fdwname
+	case *nodes.CreateForeignServerStmt:
+		return "server:" + s.Servername
 	}
 	return ""
 }
@@ -485,11 +556,17 @@ func extractDeps(stmts []nodes.Node, declared map[string]bool) []dep {
 		}
 	}
 	for i, stmt := range stmts {
-		if s, ok := stmt.(*nodes.CreateStmt); ok {
-			for _, seq := range serialSequenceNames(s) {
-				if _, ok := nameToIdx[seq]; !ok {
-					nameToIdx[seq] = i
-				}
+		var also []string
+		switch s := stmt.(type) {
+		case *nodes.CreateStmt:
+			also = serialSequenceNames(s)
+		case *nodes.CreateRangeStmt:
+			also = []string{rangeMultirangeName(s)}
+		default:
+		}
+		for _, name := range also {
+			if _, ok := nameToIdx[name]; !ok {
+				nameToIdx[name] = i
 			}
 		}
 	}
@@ -656,6 +733,38 @@ func extractRefs(stmt nodes.Node, declared map[string]bool) (refs []string, fkRe
 		// Structural deps from subtype.
 		fr, rr, tr := collectStructuralDepsFromRangeType(s)
 		addExprDeps(fr, rr, tr)
+		addRef(rangeSubtypeDiffIdentity(s))
+
+	case *nodes.CreateForeignTableStmt:
+		// As a table's: column types, defaults and checks.
+		refs, fkRefs = extractRefs(&s.Base, declared)
+		addRef("server:" + s.Servername)
+
+	case *nodes.CreateForeignServerStmt:
+		addRef("fdw:" + s.Fdwname)
+
+	case *nodes.CreateFdwStmt:
+		// The handler and validator, by the signatures CREATE FOREIGN DATA
+		// WRAPPER requires of them. functionIdentity drops a text[]'s brackets.
+		if s.FuncOptions != nil {
+			for _, item := range s.FuncOptions.Items {
+				de, ok := item.(*nodes.DefElem)
+				if !ok {
+					continue
+				}
+				names, ok := de.Arg.(*nodes.List)
+				if !ok {
+					continue
+				}
+				switch strings.ToLower(de.Defname) {
+				case "handler":
+					addRef(qualifiedNameFromList(names) + "()")
+				case "validator":
+					addRef(qualifiedNameFromList(names) + "(text,oid)")
+				default:
+				}
+			}
+		}
 
 	case *nodes.AlterSeqStmt:
 		// OWNED BY: look for "owned_by" in options.
@@ -1021,6 +1130,10 @@ func validateSDLStmt(stmt nodes.Node) error {
 	case *nodes.CreateCastStmt:
 		return nil
 	case *nodes.CreateForeignTableStmt:
+		return nil
+	case *nodes.CreateFdwStmt:
+		return nil
+	case *nodes.CreateForeignServerStmt:
 		return nil
 	case *nodes.CommentStmt:
 		return nil

@@ -123,3 +123,27 @@ ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;
 		t.Fatalf("replaces = %q", replaces)
 	}
 }
+
+func TestPGSDLChangesNameForeignWrapperAndServerDrops(t *testing.T) {
+	source := `CREATE FOREIGN DATA WRAPPER plain;
+CREATE SERVER remote FOREIGN DATA WRAPPER plain;
+CREATE FOREIGN TABLE public.ft (id integer) SERVER remote;
+`
+	findings, err := Engine.SDLChanges(context.Background(), analysis.SDLMigrationRequest{Source: source})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var drops []string
+	for _, finding := range findings {
+		drops = append(drops, finding.Content)
+	}
+	slices.Sort(drops)
+	want := []string{
+		"Dropping foreign data wrapper 'plain' will drop the servers that use it.",
+		"Dropping server 'remote' will drop the foreign tables and user mappings that use it.",
+		"Dropping table 'public.ft' will result in data loss.",
+	}
+	if !slices.Equal(drops, want) {
+		t.Fatalf("drops = %q", drops)
+	}
+}

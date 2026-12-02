@@ -338,8 +338,22 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		}
 		key = commentKey{ObjType: 'R', ObjOID: rule.OID}
 
-	case nodes.OBJECT_COLLATION,
-		nodes.OBJECT_CONVERSION,
+	case nodes.OBJECT_COLLATION:
+		list, ok := stmt.Object.(*nodes.List)
+		if !ok {
+			return fmt.Errorf("unsupported comment target for collation")
+		}
+		_, oid, err := c.resolveCollationList(list)
+		if err != nil {
+			return err
+		}
+		if oid == 0 {
+			// A built-in collation's comment is not part of a schema.
+			return nil
+		}
+		key = commentKey{ObjType: 'L', ObjOID: oid}
+
+	case nodes.OBJECT_CONVERSION,
 		nodes.OBJECT_OPERATOR,
 		nodes.OBJECT_OPCLASS,
 		nodes.OBJECT_OPFAMILY,

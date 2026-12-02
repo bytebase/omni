@@ -887,6 +887,9 @@ message ExcludeConstraintMetadata {
   // The expression is the full EXCLUDE constraint definition including "EXCLUDE" keyword.
   // Example: "EXCLUDE USING gist (room_id WITH =, during WITH &&)"
   string expression = 2;
+
+  // The comment on the constraint, PostgreSQL's COMMENT ON CONSTRAINT.
+  string comment = 3;
 }
 
 message ExternalTableMetadata {
@@ -941,6 +944,9 @@ message ExternalTableMetadata {
   // AUTO_REFRESH), such as "OFF", "IMMEDIATE" or an interval. Empty when the
   // engine states none.
   string auto_refresh = 12;
+
+  // The comment on the table, PostgreSQL's COMMENT ON FOREIGN TABLE.
+  string comment = 13;
 }
 
 // TablePartitionMetadata is the metadata for table partitions.

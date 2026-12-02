@@ -77,6 +77,27 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 		})
 	}
 
+	// Foreign data wrappers and servers follow the extensions that provide
+	// their handlers, before the foreign tables that name them.
+	if len(metadata.ForeignDataWrappers) > 0 || len(metadata.ForeignServers) > 0 {
+		var buf strings.Builder
+		for _, wrapper := range metadata.ForeignDataWrappers {
+			if err := writeForeignDataWrapper(&buf, wrapper); err != nil {
+				return nil, fmt.Errorf("failed to generate foreign data wrapper SDL for %s: %w", wrapper.Name, err)
+			}
+		}
+		for _, server := range metadata.ForeignServers {
+			if err := writeForeignServer(&buf, server); err != nil {
+				return nil, fmt.Errorf("failed to generate foreign server SDL for %s: %w", server.Name, err)
+			}
+		}
+		files = append(files, DefinitionFile{
+			Name:    "foreign_servers.sql",
+			Content: buf.String(),
+		})
+	}
+	foreignPartitions := collectForeignPartitionIDs(metadata.Schemas, collectExternalTables(metadata.Schemas))
+
 	// Generate files for each schema
 	for _, schemaMetadata := range metadata.Schemas {
 		if schemaMetadata.SkipDump {
@@ -106,9 +127,25 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 			}
 		}
 
+		var collations strings.Builder
+		for _, collation := range schemaMetadata.Collations {
+			if collation.SkipDump {
+				continue
+			}
+			if err := writeCollation(&collations, schemaName, collation); err != nil {
+				return nil, fmt.Errorf("failed to generate collation SDL for %s.%s: %w", schemaName, collation.Name, err)
+			}
+		}
+		if collations.Len() > 0 {
+			files = append(files, DefinitionFile{
+				Name:    fmt.Sprintf("schemas/%s/collations.sql", schemaName),
+				Content: collations.String(),
+			})
+		}
+
 		// Generate a single file for all enum and composite types in this
 		// schema, listed before table files: table columns may use these types.
-		if len(schemaMetadata.EnumTypes) > 0 || len(schemaMetadata.CompositeTypes) > 0 || len(schemaMetadata.Domains) > 0 {
+		if len(schemaMetadata.EnumTypes) > 0 || len(schemaMetadata.CompositeTypes) > 0 || len(schemaMetadata.Domains) > 0 || len(schemaMetadata.RangeTypes) > 0 {
 			var buf strings.Builder
 			hasTypes := false
 			for i, enumType := range schemaMetadata.EnumTypes {
@@ -168,7 +205,9 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 			}
 
 			var domains strings.Builder
-			writeDomainsSDL(&domains, collectSchemaTypes(schemaMetadata))
+			if err := writeDomainsAndRangesSDL(&domains, collectSchemaTypes(schemaMetadata)); err != nil {
+				return nil, fmt.Errorf("failed to generate type SDL for schema %s: %w", schemaName, err)
+			}
 			if domains.Len() > 0 {
 				if hasTypes {
 					buf.WriteString("\n")
@@ -224,6 +263,9 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 					}
 				}
 			}
+			if err := writeTableConstraintCommentsSDL(&buf, schemaName, table, tablesMissingColumns); err != nil {
+				return nil, fmt.Errorf("failed to generate constraint comments for %s.%s: %w", schemaName, table.Name, err)
+			}
 
 			// Write CREATE INDEX statements for non-constraint indexes
 			if err := writeIndexesSDL(&buf, schemaName, table); err != nil {
@@ -240,8 +282,8 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 			// INDEX would target a nonexistent index.
 			if !tableMissingColumnMetadata(table) {
 				for _, index := range table.Indexes {
-					// Only write comment for standalone indexes (not primary key or unique constraint indexes)
-					if !index.Primary && !index.Unique {
+					// A key constraint's comment is the constraint's, written above.
+					if !index.Primary && !(index.Unique && index.IsConstraint) {
 						if len(index.Comment) > 0 {
 							if err := writeIndexCommentSDL(&buf, schemaName, index); err != nil {
 								return nil, fmt.Errorf("failed to generate index comment for %s.%s: %w", schemaName, index.Name, err)
@@ -313,6 +355,19 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 			})
 		}
 
+		for _, table := range schemaMetadata.ExternalTables {
+			var buf strings.Builder
+			if err := writeForeignTablesSDL(&buf, &metadatapb.SchemaMetadata{Name: schemaName, ExternalTables: []*metadatapb.ExternalTableMetadata{table}}, foreignPartitions); err != nil {
+				return nil, fmt.Errorf("failed to generate foreign table SDL for %s.%s: %w", schemaName, table.Name, err)
+			}
+			if buf.Len() > 0 {
+				files = append(files, DefinitionFile{
+					Name:    fmt.Sprintf("schemas/%s/foreign_tables/%s.sql", schemaName, table.Name),
+					Content: buf.String(),
+				})
+			}
+		}
+
 		// Generate view files
 		for _, view := range schemaMetadata.Views {
 			if view.SkipDump {
@@ -331,6 +386,9 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 				if err := writeViewCommentSDL(&buf, schemaName, view); err != nil {
 					return nil, fmt.Errorf("failed to generate view comment for %s.%s: %w", schemaName, view.Name, err)
 				}
+			}
+			if err := writeRelationColumnCommentsSDL(&buf, schemaName, view.Name, view.Columns); err != nil {
+				return nil, fmt.Errorf("failed to generate column comments for %s.%s: %w", schemaName, view.Name, err)
 			}
 
 			files = append(files, DefinitionFile{
@@ -357,6 +415,9 @@ func MultiFileDefinition(metadata *metadatapb.DatabaseSchemaMetadata) ([]Definit
 				if err := writeMaterializedViewCommentSDL(&buf, schemaName, materializedView); err != nil {
 					return nil, fmt.Errorf("failed to generate materialized view comment for %s.%s: %w", schemaName, materializedView.Name, err)
 				}
+			}
+			if err := writeRelationColumnCommentsSDL(&buf, schemaName, materializedView.Name, materializedView.Columns); err != nil {
+				return nil, fmt.Errorf("failed to generate column comments for %s.%s: %w", schemaName, materializedView.Name, err)
 			}
 
 			// Write indexes on materialized view

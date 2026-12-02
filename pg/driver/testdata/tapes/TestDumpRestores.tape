@@ -6961,7 +6961,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -6974,6 +6975,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -6983,6 +6985,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -7117,7 +7121,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -7128,6 +7133,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -7136,6 +7142,8 @@
 : string
 | []
 : int64 4294967805
+: string
+|
 < row
 : string
 | audit
@@ -7144,6 +7152,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294967806
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -22804,7 +22814,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -22817,6 +22828,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -22826,6 +22838,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -22960,7 +22974,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -22971,6 +22986,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -22979,6 +22995,8 @@
 : string
 | []
 : int64 4294968394
+: string
+|
 < row
 : string
 | audit
@@ -22987,6 +23005,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294968395
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -38049,7 +38069,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -38062,6 +38083,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -38071,6 +38093,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -38205,7 +38229,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -38216,6 +38241,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -38224,6 +38250,8 @@
 : string
 | []
 : int64 4294967779
+: string
+|
 < row
 : string
 | audit
@@ -38232,6 +38260,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294967780
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -53782,7 +53812,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -53795,6 +53826,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -53804,6 +53836,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -53938,7 +53972,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -53949,6 +53984,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -53957,6 +53993,8 @@
 : string
 | []
 : int64 4294968339
+: string
+|
 < row
 : string
 | audit
@@ -53965,6 +54003,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294968340
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -68974,7 +69014,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -68987,6 +69028,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -68996,6 +69038,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -69130,7 +69174,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -69141,6 +69186,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -69149,6 +69195,8 @@
 : string
 | []
 : int64 4294967781
+: string
+|
 < row
 : string
 | audit
@@ -69157,6 +69205,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294967782
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -84743,7 +84793,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -84756,6 +84807,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -84765,6 +84817,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -84899,7 +84953,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -84910,6 +84965,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -84918,6 +84974,8 @@
 : string
 | []
 : int64 4294968343
+: string
+|
 < row
 : string
 | audit
@@ -84926,6 +84984,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294968344
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -99971,7 +100031,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -99984,6 +100045,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -99993,6 +100055,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -100127,7 +100191,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -100138,6 +100203,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -100146,6 +100212,8 @@
 : string
 | []
 : int64 4294967783
+: string
+|
 < row
 : string
 | audit
@@ -100154,6 +100222,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294967784
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -115616,7 +115686,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -115629,6 +115700,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -115638,6 +115710,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -115772,7 +115846,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -115783,6 +115858,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -115791,6 +115867,8 @@
 : string
 | []
 : int64 4294968350
+: string
+|
 < row
 : string
 | audit
@@ -115799,6 +115877,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294968351
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -130739,7 +130819,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -130752,6 +130833,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -130761,6 +130843,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -130895,7 +130979,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -130906,6 +130991,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -130914,6 +131000,8 @@
 : string
 | []
 : int64 4294967795
+: string
+|
 < row
 : string
 | audit
@@ -130922,6 +131010,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294967796
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -146562,7 +146652,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -146575,6 +146666,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -146584,6 +146676,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -146718,7 +146812,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -146729,6 +146824,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -146737,6 +146833,8 @@
 : string
 | []
 : int64 4294968374
+: string
+|
 < row
 : string
 | audit
@@ -146745,6 +146843,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294968375
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -161839,7 +161939,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -161852,6 +161953,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -161861,6 +161963,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -161995,7 +162099,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -162006,6 +162111,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -162014,6 +162120,8 @@
 : string
 | []
 : int64 4294967795
+: string
+|
 < row
 : string
 | audit
@@ -162022,6 +162130,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294967796
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -177662,7 +177772,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -177675,6 +177786,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -177684,6 +177796,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -177818,7 +177932,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -177829,6 +177944,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -177837,6 +177953,8 @@
 : string
 | []
 : int64 4294968374
+: string
+|
 < row
 : string
 | audit
@@ -177845,6 +177963,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294968375
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -193007,7 +193127,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -193020,6 +193141,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -193029,6 +193151,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -193163,7 +193287,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -193174,6 +193299,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -193182,6 +193308,8 @@
 : string
 | []
 : int64 4294967829
+: string
+|
 < row
 : string
 | audit
@@ -193190,6 +193318,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294967830
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -209296,7 +209426,8 @@
 : bool false
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+| 	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -209309,6 +209440,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "coalesce" "TEXT"
 < row
 : string
 | app
@@ -209318,6 +209450,8 @@
 | booking_no_overlap
 : string
 | EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED
+: string
+|
 > query
 |
 | SELECT
@@ -209452,7 +209586,8 @@
 | loopback
 > query
 |
-| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+| SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+| 	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 | FROM pg_catalog.pg_foreign_table t
 | 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -209463,6 +209598,7 @@
 < column "relname" "NAME"
 < column "coalesce" "TEXT"
 < column "oid" "OID"
+< column "coalesce" "TEXT"
 < row
 : string
 | audit
@@ -209471,6 +209607,8 @@
 : string
 | []
 : int64 4294968442
+: string
+|
 < row
 : string
 | audit
@@ -209479,6 +209617,8 @@
 : string
 | ["schema_name=public","table_name=orders"]
 : int64 4294968443
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,

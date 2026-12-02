@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"errors"
 	"maps"
 	"slices"
 	"sort"
@@ -77,7 +78,7 @@ func (c *Catalog) resolveFdwFuncOptions(funcOpts *nodes.List) (handler, validato
 			if hasHandler {
 				return "", "", 0, 0, false, false, errInvalidParameterValue("conflicting or redundant options")
 			}
-			handler, handlerOID, err = c.resolveRoutineRef(de, nil, FDWHANDLEROID, "fdw_handler")
+			handler, handlerOID, err = c.resolveFdwRoutine(de, nil, FDWHANDLEROID, "fdw_handler")
 			if err != nil {
 				return "", "", 0, 0, false, false, err
 			}
@@ -86,7 +87,7 @@ func (c *Catalog) resolveFdwFuncOptions(funcOpts *nodes.List) (handler, validato
 			if hasValidator {
 				return "", "", 0, 0, false, false, errInvalidParameterValue("conflicting or redundant options")
 			}
-			validator, validatorOID, err = c.resolveRoutineRef(de, []uint32{TEXTARRAYOID, OIDOID}, VOIDOID, "void")
+			validator, validatorOID, err = c.resolveFdwRoutine(de, []uint32{TEXTARRAYOID, OIDOID}, VOIDOID, "void")
 			if err != nil {
 				return "", "", 0, 0, false, false, err
 			}
@@ -111,6 +112,18 @@ func splitDefElemQualifiedName(de *nodes.DefElem) (schemaName, objName string) {
 		return "", v.Str
 	}
 	return "", ""
+}
+
+// resolveFdwRoutine resolves a wrapper's handler or validator. Where a server
+// may name a wrapper the catalog does not hold, a wrapper may name a routine it
+// does not hold: one an extension the catalog does not bundle provides.
+func (c *Catalog) resolveFdwRoutine(de *nodes.DefElem, expectedArgs []uint32, expectedRet uint32, retTypeName string) (string, uint32, error) {
+	name, oid, err := c.resolveRoutineRef(de, expectedArgs, expectedRet, retTypeName)
+	var catErr *Error
+	if err != nil && c.allowImplicitForeignServer && errors.As(err, &catErr) && catErr.Code == CodeUndefinedFunction {
+		return formatCatalogOptionName(de), 0, nil
+	}
+	return name, oid, err
 }
 
 func (c *Catalog) resolveRoutineRef(de *nodes.DefElem, expectedArgs []uint32, expectedRet uint32, retTypeName string) (string, uint32, error) {
@@ -470,7 +483,7 @@ func (c *Catalog) CreateForeignServerStmt(stmt *nodes.CreateForeignServerStmt) e
 		}
 		return errDuplicateObject("server", stmt.Servername)
 	}
-	if stmt.Fdwname == "" || c.fdws[stmt.Fdwname] == nil {
+	if stmt.Fdwname == "" || c.fdws[stmt.Fdwname] == nil && !c.allowImplicitForeignServer {
 		return errUndefinedObject("foreign-data wrapper", stmt.Fdwname)
 	}
 	var opts []string

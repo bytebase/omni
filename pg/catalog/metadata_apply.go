@@ -3591,6 +3591,8 @@ func applyCommentDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 					setColumnComment(ext.Columns, colName, c.To)
 				} else if v := findView(sm, relName); v != nil {
 					setColumnComment(v.Columns, colName, c.To)
+				} else if mv := findMaterializedView(sm, relName); mv != nil {
+					setColumnComment(mv.Columns, colName, c.To)
 				} else {
 					for _, ct := range sm.CompositeTypes {
 						if ct.Name == relName {
@@ -3610,6 +3612,10 @@ func applyCommentDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 				if tbl := findTable(sm, relName); tbl != nil {
 					tbl.Comment = c.To
 					continue
+				}
+				// A foreign partition is also its parent's partition, below.
+				if ext := findExternalTable(sm, relName); ext != nil {
+					ext.Comment = c.To
 				}
 			}
 			if p := findPartitionInSchema(result, schemaName, relName); p != nil {
@@ -3700,6 +3706,19 @@ func applyCommentDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore, cat
 				if rt.Name == typeName {
 					rt.Comment = c.To
 					break
+				}
+			}
+		case 'L':
+			schemaName, collName, ok := commentParts2(c)
+			if !ok {
+				continue
+			}
+			if sm := findSchema(result, schemaName); sm != nil {
+				for _, coll := range sm.Collations {
+					if coll.Name == collName {
+						coll.Comment = c.To
+						break
+					}
 				}
 			}
 		case 's':
@@ -3890,6 +3909,12 @@ func constraintCommentSlot(tbl *metadatapb.TableMetadata, cat *Catalog, con *Con
 				return &chk.Comment
 			}
 		}
+	case ConstraintExclude:
+		for _, ex := range tbl.ExcludeConstraints {
+			if ex.Name == con.Name {
+				return &ex.Comment
+			}
+		}
 	default:
 	}
 	return nil
@@ -3909,6 +3934,12 @@ func setAddedConstraintCommentOnTable(tbl *metadatapb.TableMetadata, cat *Catalo
 }
 
 func setConstraintCommentOnTable(tbl *metadatapb.TableMetadata, conName, comment string) {
+	for _, ex := range tbl.ExcludeConstraints {
+		if ex.Name == conName {
+			ex.Comment = comment
+			return
+		}
+	}
 	for _, fk := range tbl.ForeignKeys {
 		if fk.Name == conName {
 			fk.Comment = comment
@@ -5143,4 +5174,13 @@ func qualifyNextvalDefault(cat *Catalog, def string) string {
 		return def
 	}
 	return prefix + quoteWalkThroughIdent(seq.Schema.Name) + "." + quoteWalkThroughIdent(seq.Name) + suffix
+}
+
+func findMaterializedView(sm *metadatapb.SchemaMetadata, name string) *metadatapb.MaterializedViewMetadata {
+	for _, mv := range sm.GetMaterializedViews() {
+		if mv.Name == name {
+			return mv
+		}
+	}
+	return nil
 }

@@ -707,3 +707,82 @@ func TestTriggerSDLMultiFileOutput(t *testing.T) {
 	assert.Contains(t, usersFileContent, "CREATE TRIGGER audit_trigger")
 	assert.Contains(t, usersFileContent, "AFTER INSERT ON public.users")
 }
+
+// TestSDLSchemaObjects renders a snapshot holding collations, range types,
+// foreign data wrappers, servers and tables, and comments on constraints and
+// view columns, as SDL in one file and in many. Each must state every object,
+// and the two must plan nothing against each other.
+func TestSDLSchemaObjects(t *testing.T) {
+	deterministic := false
+	metadata := &metadatapb.DatabaseSchemaMetadata{
+		ForeignDataWrappers: []*metadatapb.ForeignDataWrapperMetadata{{Name: "plain", Options: []string{"debug=true"}}},
+		ForeignServers:      []*metadatapb.ForeignServerMetadata{{Name: "remote", Fdw: "plain", Options: []string{"host=localhost"}}},
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Name:       "app",
+			Collations: []*metadatapb.CollationMetadata{{Name: "ci", Provider: "i", Locale: "und-u-ks-level2", Deterministic: &deterministic, Comment: "case-insensitive"}},
+			RangeTypes: []*metadatapb.RangeTypeMetadata{{Name: "floatrange", Subtype: "double precision", SubtypeDiff: "float8mi", MultirangeName: "app.floatmultirange", Comment: "floats"}},
+			ExternalTables: []*metadatapb.ExternalTableMetadata{{
+				Name:               "ft",
+				ExternalServerName: "remote",
+				Columns:            []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Comment: "remote id"}},
+				Options:            []string{"table_name=t"},
+				Comment:            "remote rows",
+			}},
+			Tables: []*metadatapb.TableMetadata{{
+				Name: "t",
+				Columns: []*metadatapb.ColumnMetadata{
+					{Name: "id", Type: "integer"},
+					{Name: "r", Type: "app.floatrange", Nullable: true},
+					{Name: "n", Type: "text", Nullable: true, Collation: "ci", CollationSchema: "app"},
+					{Name: "during", Type: "tsrange", Nullable: true},
+				},
+				Indexes: []*metadatapb.IndexMetadata{
+					{Name: "t_pkey", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}, Definition: "CREATE UNIQUE INDEX t_pkey ON app.t USING btree (id);", Comment: "key"},
+					{Name: "t_n", Unique: true, Expressions: []string{"n"}, Definition: "CREATE UNIQUE INDEX t_n ON app.t USING btree (n);", Comment: "unique n"},
+					{Name: "t_ex", IsConstraint: true, Type: "gist", Expressions: []string{"during"}, Definition: "CREATE INDEX t_ex ON app.t USING gist (during);", Comment: "overlap index"},
+				},
+				CheckConstraints:   []*metadatapb.CheckConstraintMetadata{{Name: "t_id", Expression: "(id > 0)", Comment: "positive"}},
+				ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{{Name: "t_ex", Expression: "EXCLUDE USING gist (during WITH &&)", Comment: "no overlap"}},
+			}},
+			Views: []*metadatapb.ViewMetadata{{
+				Name:       "v",
+				Definition: " SELECT id FROM app.t;",
+				Columns:    []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Nullable: true, Comment: "view id"}},
+			}},
+		}},
+	}
+	single, err := DatabaseDefinition(metadata, DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	files, err := MultiFileDefinition(metadata)
+	require.NoError(t, err)
+	var multi strings.Builder
+	for _, file := range files {
+		multi.WriteString(file.Content + "\n")
+	}
+	for _, sdl := range []string{single, multi.String()} {
+		for _, want := range []string{
+			`CREATE FOREIGN DATA WRAPPER "plain" OPTIONS (debug 'true');`,
+			`CREATE SERVER "remote" FOREIGN DATA WRAPPER "plain" OPTIONS (host 'localhost');`,
+			`CREATE COLLATION "app"."ci" (provider = icu, locale = 'und-u-ks-level2', deterministic = false);`,
+			`COMMENT ON COLLATION "app"."ci" IS 'case-insensitive';`,
+			`subtype_diff = float8mi`,
+			`COMMENT ON TYPE "app"."floatrange" IS 'floats';`,
+			`CREATE FOREIGN TABLE "app"."ft"`,
+			`COMMENT ON FOREIGN TABLE "app"."ft" IS 'remote rows';`,
+			`COMMENT ON COLUMN "app"."ft"."id" IS 'remote id';`,
+			`COMMENT ON CONSTRAINT "t_pkey" ON "app"."t" IS 'key';`,
+			`COMMENT ON CONSTRAINT "t_id" ON "app"."t" IS 'positive';`,
+			`COMMENT ON CONSTRAINT "t_ex" ON "app"."t" IS 'no overlap';`,
+			`COMMENT ON INDEX "app"."t_n" IS 'unique n';`,
+			`COMMENT ON INDEX "app"."t_ex" IS 'overlap index';`,
+			`COMMENT ON COLUMN "app"."v"."id" IS 'view id';`,
+		} {
+			assert.Contains(t, sdl, want)
+		}
+	}
+	for _, pair := range [][2]string{{single, multi.String()}, {multi.String(), single}} {
+		plan, err := BuildSDLMigrationPlan(pair[0], pair[1], SDLMigrationOptions{})
+		require.NoError(t, err)
+		require.Nil(t, plan)
+	}
+}

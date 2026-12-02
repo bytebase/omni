@@ -351,7 +351,8 @@ func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata,
 }
 
 var listExcludeConstraintsQuery = `
-SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true)
+SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
+	COALESCE(pg_catalog.obj_description(con.oid, 'pg_constraint'), '')
     FROM pg_catalog.pg_constraint con
         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -371,7 +372,7 @@ func getExcludeConstraints(txn *sql.Tx) (map[tableKey][]*metadatapb.ExcludeConst
 	for rows.Next() {
 		var excludeMetadata metadatapb.ExcludeConstraintMetadata
 		var schemaName, tableName string
-		if err := rows.Scan(&schemaName, &tableName, &excludeMetadata.Name, &excludeMetadata.Expression); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &excludeMetadata.Name, &excludeMetadata.Expression, &excludeMetadata.Comment); err != nil {
 			return nil, err
 		}
 		// Expression keeps full definition including "EXCLUDE" keyword
@@ -633,9 +634,11 @@ WHERE NOT EXISTS (
 ORDER BY s.srvname;`
 
 // listForeignTableOptionsQuery reads the options a foreign table states itself,
-// apart from the server's; array_to_json has the same reason as above.
+// apart from the server's, and its comment; array_to_json has the same reason
+// as above.
 var listForeignTableOptionsQuery = `
-SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid
+SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
+	COALESCE(pg_catalog.obj_description(c.oid, 'pg_class'), '')
 FROM pg_catalog.pg_foreign_table t
 	JOIN pg_catalog.pg_class c ON c.oid = t.ftrelid
 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -682,6 +685,7 @@ func getForeignServers(txn *sql.Tx) ([]*metadatapb.ForeignServerMetadata, error)
 type foreignTableOptions struct {
 	options []string
 	oid     int
+	comment string
 }
 
 func getForeignTableOptions(txn *sql.Tx) (map[tableKey]foreignTableOptions, error) {
@@ -693,16 +697,16 @@ func getForeignTableOptions(txn *sql.Tx) (map[tableKey]foreignTableOptions, erro
 
 	optionsMap := make(map[tableKey]foreignTableOptions)
 	for rows.Next() {
-		var schemaName, tableName, optionsJSON string
+		var schemaName, tableName, optionsJSON, comment string
 		var oid int
-		if err := rows.Scan(&schemaName, &tableName, &optionsJSON, &oid); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &optionsJSON, &oid, &comment); err != nil {
 			return nil, err
 		}
 		options, err := decodeOptionList(optionsJSON)
 		if err != nil {
 			return nil, fmt.Errorf("foreign table %q.%q options: %w", schemaName, tableName, err)
 		}
-		optionsMap[tableKey{Schema: schemaName, Table: tableName}] = foreignTableOptions{options: options, oid: oid}
+		optionsMap[tableKey{Schema: schemaName, Table: tableName}] = foreignTableOptions{options: options, oid: oid, comment: comment}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -971,6 +975,7 @@ func getForeignTables(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 			SkipDump:           extensionDepend[facts.oid],
 			CheckConstraints:   checksMap[key],
 			Triggers:           triggerMap[key],
+			Comment:            facts.comment,
 		})
 		tableOidMap[facts.oid] = &tableKeyWithColumns{Schema: table.schema, Table: table.table, Columns: columnMap[key]}
 	}

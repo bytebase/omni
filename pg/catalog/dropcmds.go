@@ -902,6 +902,7 @@ func (c *Catalog) removeCollationObjects(stmt *nodes.DropStmt) error {
 			delete(t.schema.Collations, t.name)
 			c.removeDepsOn('L', t.oid)
 		}
+		c.removeComments('L', t.oid)
 	}
 	return nil
 }

@@ -108,8 +108,10 @@ type Catalog struct {
 	eventTriggerByName map[string]*EventTrigger
 
 	// Foreign data wrappers and servers.
-	fdws                       map[string]*ForeignDataWrapper
-	foreignServers             map[string]*ForeignServer
+	fdws           map[string]*ForeignDataWrapper
+	foreignServers map[string]*ForeignServer
+	// allowImplicitForeignServer lets a server name a wrapper, and a foreign
+	// table a server, that the catalog does not hold.
 	allowImplicitForeignServer bool
 
 	// Comments.

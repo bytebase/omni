@@ -375,10 +375,13 @@ CREATE TABLE parent (
 CREATE TABLE child (
     id integer CONSTRAINT child_id_check CHECK (id > 0),
     parent_id integer,
+    during tsrange,
     CONSTRAINT child_uncommented CHECK (id <> 42),
-    CONSTRAINT child_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id)
+    CONSTRAINT child_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id),
+    CONSTRAINT child_no_overlap EXCLUDE USING gist (during WITH &&)
 );
 COMMENT ON CONSTRAINT child_id_check ON child IS 'a child has a positive id';
+COMMENT ON CONSTRAINT child_no_overlap ON child IS 'children do not overlap';
 COMMENT ON CONSTRAINT child_parent_fk ON child IS 'the parent of a child';
 COMMENT ON CONSTRAINT parent_id_check ON parent IS 'a parent''s id is positive
 and the note keeps its line break';`)
@@ -394,6 +397,9 @@ and the note keeps its line break';`)
 		for _, fk := range table.ForeignKeys {
 			out = append(out, "fk "+fk.Name+": "+fk.Comment)
 		}
+		for _, exclude := range table.ExcludeConstraints {
+			out = append(out, "exclude "+exclude.Name+": "+exclude.Comment)
+		}
 		return out
 	}
 	got := map[string][]string{
@@ -402,7 +408,7 @@ and the note keeps its line break';`)
 	}
 	want := map[string][]string{
 		"parent": {"check parent_id_check: a parent's id is positive\nand the note keeps its line break"},
-		"child":  {"check child_id_check: a child has a positive id", "check child_uncommented: ", "fk child_parent_fk: the parent of a child"},
+		"child":  {"check child_id_check: a child has a positive id", "check child_uncommented: ", "fk child_parent_fk: the parent of a child", "exclude child_no_overlap: children do not overlap"},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("constraint comments (-want +got):\n%s", diff)
@@ -1129,6 +1135,74 @@ func TestSyncedSerialAndMatViewOptionsMigrate(t *testing.T) {
 	}
 }
 
+// TestSyncedSchemaObjectsMigrate migrates through the synced SDL from nothing
+// to a schema, and between two schemas that differ in collations, range
+// types, foreign data wrappers, servers and tables, and in comments on them,
+// on constraints and on view columns. The metadata migration refuses changes to collations, range types
+// and foreign tables, and the catalog does not bundle postgres_fdw, whose
+// wrapper the DDL's server names, so only the SDL is held to them.
+func TestSyncedSchemaObjectsMigrate(t *testing.T) {
+	checkSyncedMigrations(t, testcontainer.Default, "omni_schema_objects_create", "", schemaObjectsSchema, "sdl")
+	checkSyncedMigrations(t, testcontainer.Default, "omni_schema_objects", schemaObjectsSchema, schemaObjectsSchema+schemaObjectsChange, "sdl")
+}
+
+const schemaObjectsSchema = `
+CREATE SCHEMA so;
+CREATE EXTENSION postgres_fdw;
+CREATE COLLATION so.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+COMMENT ON COLLATION so.ci IS 'case-insensitive';
+CREATE COLLATION so.c (provider = libc, locale = 'C');
+CREATE FUNCTION so.time_diff(x time, y time) RETURNS float8 LANGUAGE sql STRICT IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))';
+CREATE TYPE so.timerange AS RANGE (subtype = time, subtype_diff = so.time_diff);
+CREATE TYPE so.floatrange AS RANGE (subtype = float8, subtype_diff = float8mi);
+COMMENT ON TYPE so.floatrange IS 'floats';
+CREATE TYPE so.textrange AS RANGE (subtype = text, collation = so.c);
+CREATE FOREIGN DATA WRAPPER so_plain OPTIONS (debug 'true');
+CREATE FUNCTION so.check_options(text[], oid) RETURNS void LANGUAGE plpgsql AS 'BEGIN END';
+CREATE FOREIGN DATA WRAPPER so_checked VALIDATOR so.check_options;
+CREATE FOREIGN DATA WRAPPER so_handled HANDLER postgres_fdw_handler VALIDATOR postgres_fdw_validator;
+CREATE SERVER so_remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'x');
+CREATE SERVER so_local TYPE 'pg' VERSION '17' FOREIGN DATA WRAPPER so_plain;
+CREATE FUNCTION so.token() RETURNS text LANGUAGE sql AS $$ SELECT 'x'::text $$;
+CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci DEFAULT so.token(), CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
+COMMENT ON FOREIGN TABLE so.ft IS 'remote rows';
+COMMENT ON COLUMN so.ft.id IS 'remote id';
+COMMENT ON CONSTRAINT ft_id ON so.ft IS 'positive';
+CREATE TABLE so.t (id int PRIMARY KEY, r so.floatrange, w so.timerange, tr so.textrange, n text COLLATE so.ci, u int CONSTRAINT t_u UNIQUE, CONSTRAINT t_id CHECK (id > 0));
+COMMENT ON CONSTRAINT t_pkey ON so.t IS 'key';
+COMMENT ON CONSTRAINT t_u ON so.t IS 'unique u';
+COMMENT ON CONSTRAINT t_id ON so.t IS 'positive';
+CREATE UNIQUE INDEX t_u_id ON so.t (u, id);
+COMMENT ON INDEX so.t_u_id IS 'plain unique index';
+CREATE TABLE so.c (tid int CONSTRAINT c_t REFERENCES so.t, during tsrange, CONSTRAINT c_ex EXCLUDE USING gist (during WITH &&));
+COMMENT ON CONSTRAINT c_t ON so.c IS 'to t';
+COMMENT ON CONSTRAINT c_ex ON so.c IS 'no overlap';
+COMMENT ON INDEX so.c_ex IS 'overlap index';
+CREATE VIEW so.v AS SELECT id, n FROM so.t;
+COMMENT ON COLUMN so.v.id IS 'view id';
+CREATE MATERIALIZED VIEW so.mv AS SELECT id FROM so.t;
+COMMENT ON COLUMN so.mv.id IS 'mv id';
+`
+
+const schemaObjectsChange = `
+COMMENT ON COLLATION so.ci IS 'ci';
+CREATE COLLATION so.de (provider = icu, locale = 'de-DE');
+COMMENT ON TYPE so.floatrange IS NULL;
+CREATE TYPE so.smallrange AS RANGE (subtype = int2);
+ALTER FOREIGN DATA WRAPPER so_plain OPTIONS (SET debug 'false');
+ALTER SERVER so_local OPTIONS (ADD host 'h');
+CREATE SERVER so_extra FOREIGN DATA WRAPPER so_plain;
+CREATE FOREIGN TABLE so.ft2 (k int) SERVER so_extra;
+COMMENT ON FOREIGN TABLE so.ft IS 'remote';
+COMMENT ON COLUMN so.ft.name IS 'remote name';
+COMMENT ON CONSTRAINT t_pkey ON so.t IS 'primary';
+COMMENT ON CONSTRAINT c_ex ON so.c IS 'disjoint';
+COMMENT ON CONSTRAINT c_t ON so.c IS NULL;
+COMMENT ON COLUMN so.v.n IS 'view n';
+COMMENT ON COLUMN so.v.id IS NULL;
+COMMENT ON COLUMN so.mv.id IS 'mv key';
+`
+
 // TestSyncedSerialNamesMigrate migrates to serial columns whose sequence names
 // need quoting, in the search path and out of it.
 func TestSyncedSerialNamesMigrate(t *testing.T) {
@@ -1238,11 +1312,14 @@ func TestSyncedRebuildsKeepDependents(t *testing.T) {
 
 // checkSyncedMigrations migrates a database synced from one schema to the
 // other, each way, through the metadata migration, the synced SDL and the
-// DDL. Each migration must apply, leave the server as the target is, and leave
-// nothing for a second migration to do.
-func checkSyncedMigrations(t *testing.T, role, name, from, to string) {
+// DDL, or through kinds of them. Each migration must apply, leave the server
+// as the target is, and leave nothing for a second migration to do.
+func checkSyncedMigrations(t *testing.T, role, name, from, to string, kinds ...string) {
 	t.Helper()
 	ctx := context.Background()
+	if len(kinds) == 0 {
+		kinds = []string{"metadata", "sdl", "ddl"}
+	}
 	for _, dir := range []struct{ name, from, to string }{
 		{"forward", from, to},
 		{"reverse", to, from},
@@ -1253,10 +1330,12 @@ func checkSyncedMigrations(t *testing.T, role, name, from, to string) {
 			t.Fatal(err)
 		}
 		ddl := "COMMENT ON SCHEMA public IS 'standard public schema';\n" + dir.to
-		if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
-			t.Fatal(err)
-		} else if plan != nil && plan.SQL() != "" {
-			t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
+		if slices.Contains(kinds, "ddl") {
+			if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
+				t.Fatal(err)
+			} else if plan != nil && plan.SQL() != "" {
+				t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
+			}
 		}
 		sdlTo := func(target string) func(*metadatapb.DatabaseSchemaMetadata) (string, error) {
 			return func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
@@ -1278,7 +1357,7 @@ func checkSyncedMigrations(t *testing.T, role, name, from, to string) {
 			"sdl": sdlTo(want),
 			"ddl": sdlTo(ddl),
 		}
-		for _, kind := range []string{"metadata", "sdl", "ddl"} {
+		for _, kind := range kinds {
 			source := syncSetup(t, role, name+"_"+dir.name+"_"+kind, dir.from)
 			migration, err := migrations[kind](source.meta)
 			if err != nil {

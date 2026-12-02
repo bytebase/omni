@@ -100,6 +100,33 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 		}
 	}
 
+	// Foreign data wrappers and servers are database objects, declared beside
+	// the extensions that provide their handlers.
+	for _, wrapper := range metadata.ForeignDataWrappers {
+		if err := writeForeignDataWrapper(&buf, wrapper); err != nil {
+			return "", err
+		}
+	}
+	for _, server := range metadata.ForeignServers {
+		if err := writeForeignServer(&buf, server); err != nil {
+			return "", err
+		}
+	}
+
+	for _, schema := range metadata.Schemas {
+		if schema.SkipDump {
+			continue
+		}
+		for _, collation := range schema.Collations {
+			if collation.SkipDump {
+				continue
+			}
+			if err := writeCollation(&buf, schema.Name, collation); err != nil {
+				return "", err
+			}
+		}
+	}
+
 	// Build a map of serial and identity sequences that should be skipped
 	// Serial sequences are identified by checking if their owner columns match the serial pattern
 	// Identity sequences are identified by checking if their owner columns have IdentityGeneration set
@@ -176,8 +203,11 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	if err := writeCompositeTypesSection(&buf, collectCompositeTypes(metadata.Schemas)); err != nil {
 		return "", err
 	}
-	writeDomainsSDL(&buf, collectTypes(metadata.Schemas))
+	if err := writeDomainsAndRangesSDL(&buf, collectTypes(metadata.Schemas)); err != nil {
+		return "", err
+	}
 	tables := collectTableMap(metadata.Schemas)
+	foreignPartitions := collectForeignPartitionIDs(metadata.Schemas, collectExternalTables(metadata.Schemas))
 
 	// Write all sequences before tables to ensure they exist before any table references them.
 	// Skip sequences that belong to serial or identity columns as they will be implicitly created.
@@ -283,6 +313,10 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 				}
 			}
 
+			if err := writeTableConstraintCommentsSDL(&buf, schema.Name, table, tablesMissingColumns); err != nil {
+				return "", err
+			}
+
 			// Write CREATE INDEX statements for non-constraint indexes
 			if err := writeIndexesSDL(&buf, schema.Name, table); err != nil {
 				return "", err
@@ -298,8 +332,8 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 			// INDEX would target a nonexistent index.
 			if !tableMissingColumnMetadata(table) {
 				for _, index := range table.Indexes {
-					// Only write comment for standalone indexes (not primary key or unique constraint indexes)
-					if !index.Primary && !index.Unique {
+					// A key constraint's comment is the constraint's, written above.
+					if !index.Primary && !(index.Unique && index.IsConstraint) {
 						if len(index.Comment) > 0 {
 							if err := writeIndexCommentSDL(&buf, schema.Name, index); err != nil {
 								return "", err
@@ -353,6 +387,10 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 			}
 		}
 
+		if err := writeForeignTablesSDL(&buf, schema, foreignPartitions); err != nil {
+			return "", err
+		}
+
 		// Write views after tables
 		for _, view := range schema.Views {
 			if view.SkipDump {
@@ -372,6 +410,9 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 				if err := writeViewCommentSDL(&buf, schema.Name, view); err != nil {
 					return "", err
 				}
+			}
+			if err := writeRelationColumnCommentsSDL(&buf, schema.Name, view.Name, view.Columns); err != nil {
+				return "", err
 			}
 		}
 
@@ -394,6 +435,9 @@ func databaseSDL(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 				if err := writeMaterializedViewCommentSDL(&buf, schema.Name, materializedView); err != nil {
 					return "", err
 				}
+			}
+			if err := writeRelationColumnCommentsSDL(&buf, schema.Name, materializedView.Name, materializedView.Columns); err != nil {
+				return "", err
 			}
 
 			// Write indexes on materialized view
@@ -733,18 +777,109 @@ func sdlColumns(table *metadatapb.TableMetadata, tables map[string]*metadatapb.T
 	return columns
 }
 
-// writeDomainsSDL writes the domains among types, each after the types it is
-// declared over.
-func writeDomainsSDL(b *strings.Builder, types []qualifiedType) {
+// writeDomainsAndRangesSDL writes the domains and range types among types,
+// each after the types it is declared over.
+func writeDomainsAndRangesSDL(b *strings.Builder, types []qualifiedType) error {
 	for _, t := range orderTypes(types) {
-		if t.Domain == nil {
+		switch {
+		case t.Domain != nil:
+			name := fmt.Sprintf(`"%s"."%s"`, escapeIdentifier(t.Schema), escapeIdentifier(t.Domain.Name))
+			writeCreateDomain(b, name, t.Domain, true)
+			b.WriteString(";\n\n")
+			writeDomainComments(b, name, t.Domain)
+		case t.RangeType != nil:
+			if err := writeRangeType(b, t.Schema, t.RangeType, true); err != nil {
+				return err
+			}
+		default:
+		}
+	}
+	return nil
+}
+
+// writeForeignTablesSDL writes a schema's foreign tables with their comments and
+// triggers. A foreign table that is a partition is written with its parent.
+func writeForeignTablesSDL(out io.Writer, schema *metadatapb.SchemaMetadata, foreignPartitions map[string]bool) error {
+	for _, table := range schema.ExternalTables {
+		if table.SkipDump || foreignPartitions[getObjectID(schema.Name, table.Name)] {
 			continue
 		}
-		name := fmt.Sprintf(`"%s"."%s"`, escapeIdentifier(t.Schema), escapeIdentifier(t.Domain.Name))
-		writeCreateDomain(b, name, t.Domain, true)
-		b.WriteString(";\n\n")
-		writeDomainComments(b, name, t.Domain)
+		if err := writeForeignTable(out, schema.Name, table, table.CheckConstraints); err != nil {
+			return err
+		}
+		if err := writeForeignTableComment(out, schema.Name, table); err != nil {
+			return err
+		}
+		if err := writeRelationColumnCommentsSDL(out, schema.Name, table.Name, table.Columns); err != nil {
+			return err
+		}
+		for _, check := range table.CheckConstraints {
+			if len(check.Comment) > 0 {
+				if err := writeConstraintComment(out, schema.Name, table.Name, check.Name, check.Comment); err != nil {
+					return err
+				}
+			}
+		}
+		for _, trigger := range table.Triggers {
+			if trigger.SkipDump {
+				continue
+			}
+			if err := writeTriggerSDL(out, schema.Name, table.Name, trigger); err != nil {
+				return err
+			}
+			if _, err := io.WriteString(out, ";\n\n"); err != nil {
+				return err
+			}
+			if err := writeTriggerCommentSDL(out, schema.Name, table.Name, trigger); err != nil {
+				return err
+			}
+		}
 	}
+	return nil
+}
+
+func writeRelationColumnCommentsSDL(out io.Writer, schemaName, relation string, columns []*metadatapb.ColumnMetadata) error {
+	for _, column := range columns {
+		if len(column.Comment) > 0 {
+			if err := writeColumnCommentSDL(out, schemaName, relation, column); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// writeTableConstraintCommentsSDL writes the comments of the key, check,
+// exclusion and foreign key constraints the table's definition declares.
+func writeTableConstraintCommentsSDL(out io.Writer, schemaName string, table *metadatapb.TableMetadata, tablesMissingColumns map[string]bool) error {
+	if tableMissingColumnMetadata(table) {
+		return nil
+	}
+	for _, index := range table.Indexes {
+		if index.Comment != "" && (index.Primary || index.Unique && index.IsConstraint) {
+			if err := writeConstraintComment(out, schemaName, table.Name, index.Name, index.Comment); err != nil {
+				return err
+			}
+		}
+	}
+	for _, check := range table.CheckConstraints {
+		if check.Comment != "" {
+			if err := writeConstraintComment(out, schemaName, table.Name, check.Name, check.Comment); err != nil {
+				return err
+			}
+		}
+	}
+	if err := writeExcludeConstraintComments(out, schemaName, table.Name, table.ExcludeConstraints); err != nil {
+		return err
+	}
+	for _, fk := range table.ForeignKeys {
+		if fk.Comment != "" && !tablesMissingColumns[getObjectID(fk.ReferencedSchema, fk.ReferencedTable)] {
+			if err := writeConstraintComment(out, schemaName, table.Name, fk.Name, fk.Comment); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // collectTableMap maps every table of schemas by getObjectID.

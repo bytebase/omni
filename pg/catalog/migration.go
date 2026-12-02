@@ -1528,6 +1528,19 @@ func generateCollationDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						Priority:      PriorityType + 1,
 					})
 				}
+				// The drop takes the comment; a changed one is planned by the comment diff.
+				if comment := to.comments[commentKey{ObjType: 'L', ObjOID: entry.To.OID}]; comment != "" && comment == from.comments[commentKey{ObjType: 'L', ObjOID: entry.From.OID}] {
+					ops = append(ops, MigrationOp{
+						Type:          OpComment,
+						SchemaName:    entry.SchemaName,
+						ObjectName:    entry.SchemaName + "." + entry.Name,
+						SQL:           fmt.Sprintf("COMMENT ON COLLATION %s IS %s", qn, quoteLiteral(comment)),
+						Transactional: true,
+						Phase:         PhaseMain,
+						ObjType:       'L',
+						Priority:      PriorityMetadata,
+					})
+				}
 			} else if entry.From.OwnerName != entry.To.OwnerName && entry.To.OwnerName != "" {
 				ops = append(ops, MigrationOp{
 					Type:          OpAlterCollation,
