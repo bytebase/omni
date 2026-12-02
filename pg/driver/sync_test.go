@@ -1135,16 +1135,27 @@ func TestSyncedSerialAndMatViewOptionsMigrate(t *testing.T) {
 	}
 }
 
-// TestSyncedSchemaObjectsMigrate migrates through the synced SDL from nothing
-// to a schema, and between two schemas that differ in collations, range
+// TestSyncedSchemaObjectsMigrate migrates through the synced SDL from a schema
+// holding one object of each kind to a schema replacing them, and between two schemas that differ in collations, range
 // types, foreign data wrappers, servers and tables, and in comments on them,
 // on constraints and on view columns. The metadata migration refuses changes to collations, range types
 // and foreign tables, and the catalog does not bundle postgres_fdw, whose
 // wrapper the DDL's server names, so only the SDL is held to them.
 func TestSyncedSchemaObjectsMigrate(t *testing.T) {
-	checkSyncedMigrations(t, testcontainer.Default, "omni_schema_objects_create", "", schemaObjectsSchema, "sdl")
+	checkSyncedMigrations(t, testcontainer.Default, "omni_schema_objects_create", schemaObjectsOneEach, schemaObjectsSchema, "sdl")
 	checkSyncedMigrations(t, testcontainer.Default, "omni_schema_objects", schemaObjectsSchema, schemaObjectsSchema+schemaObjectsChange, "sdl")
 }
+
+// schemaObjectsOneEach declares one object of each kind an SDL manages only
+// once it declares one, so a migration away from it drops them.
+const schemaObjectsOneEach = `
+CREATE SCHEMA so;
+CREATE FOREIGN DATA WRAPPER so_min;
+CREATE SERVER so_min_srv FOREIGN DATA WRAPPER so_min;
+CREATE FOREIGN TABLE so.min_ft (id int) SERVER so_min_srv;
+CREATE COLLATION so.min_c (provider = libc, locale = 'C');
+CREATE TYPE so.min_r AS RANGE (subtype = int4);
+`
 
 const schemaObjectsSchema = `
 CREATE SCHEMA so;
