@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 	pgparser "github.com/bytebase/omni/pg/parser"
@@ -35,6 +36,10 @@ func LoadSDLOrSQL(text string) (*Catalog, error) {
 // LoadSDLOrSQL, diffs them, generates a MigrationPlan, and filters out any
 // operations targeting schemas listed in opts.SkipSchemas.
 //
+// Foreign data wrappers, servers, foreign tables, collations and range types
+// are managed per kind: a target SDL that declares none of a kind leaves that
+// kind's existing objects alone, as an SDL written before SDL declared them does.
+//
 // Returns (nil, nil) when there are no remaining changes. When operations are
 // filtered by opts.SkipSchemas, the filtered plan is validated against the
 // source catalog (with the skipped schemas intact) so cross-schema dependency
@@ -49,6 +54,7 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 		return nil, fmt.Errorf("failed to load target schema: %w", err)
 	}
 	diff := Diff(from, to)
+	skippedKinds := skipUnmanagedKinds(from, to, diff)
 	if diff.IsEmpty() {
 		return nil, nil
 	}
@@ -62,6 +68,11 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 		return nil, err
 	}
 	plan := GenerateMigration(from, to, diff)
+	// validateFilteredPlan replays on from, so the unmanaged-kind replay gets a copy.
+	var source *Catalog
+	if skippedKinds {
+		source = from.Clone()
+	}
 	if len(skipSchemas) > 0 {
 		var kept []MigrationOp
 		skippedAny := false
@@ -82,7 +93,33 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 	if len(plan.Ops) == 0 {
 		return nil, nil
 	}
+	if skippedKinds {
+		if err := validateKeptUnmanagedKinds(source, plan); err != nil {
+			return nil, err
+		}
+	}
 	return plan, nil
+}
+
+// validateKeptUnmanagedKinds replays plan on c, the source, where the objects
+// of the kinds the target leaves alone remain, so a statement they make fail,
+// such as dropping a type a kept foreign table uses, is reported instead of
+// planned.
+func validateKeptUnmanagedKinds(c *Catalog, plan *MigrationPlan) error {
+	c.allowImplicitForeignServer = true
+	results, err := c.Exec(plan.SQL(), nil)
+	if err == nil {
+		for _, r := range results {
+			if r.Error != nil {
+				err = r.Error
+				break
+			}
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("the migration conflicts with the foreign data wrappers, servers, foreign tables, collations or range types it keeps because the SDL declares none of their kind: %w", err)
+	}
+	return nil
 }
 
 // validateFilteredPlan replays the filtered migration plan against the source
@@ -380,4 +417,76 @@ func checkSkippedEnumValueAdditions(c *Catalog, diff *SchemaDiff, planSQL string
 		})
 	}
 	return validationErr
+}
+
+// skipUnmanagedKinds removes from diff each kind among foreign data wrappers,
+// servers, foreign tables, collations and range types that the target SDL
+// declares no object of, with the grants on that kind's objects. A foreign
+// table or range type whose name the target gives another relation or type is
+// still dropped, to make way for it. It reports whether it removed anything.
+func skipUnmanagedKinds(from, to *Catalog, diff *SchemaDiff) bool {
+	diff.refine = func(from, to *Catalog, d *SchemaDiff) { skipUnmanagedKinds(from, to, d) }
+	before := len(diff.ForeignDataWrappers) + len(diff.ForeignServers) + len(diff.Collations) + len(diff.ForeignTables) + len(diff.Ranges) + len(diff.Grants)
+	var wrappers, servers, collations, ranges bool
+	for _, fdw := range to.fdws {
+		wrappers = wrappers || !to.isExtensionMember(fdw.OID)
+	}
+	for _, srv := range to.foreignServers {
+		servers = servers || !to.isExtensionMember(srv.OID)
+	}
+	for _, s := range to.UserSchemas() {
+		for _, uc := range s.Collations {
+			collations = collations || !to.isExtensionMember(uc.OID)
+		}
+	}
+	for oid := range to.rangeTypes {
+		ranges = ranges || !to.isExtensionMember(oid)
+	}
+	foreignTables := len(buildForeignTableMap(to)) > 0
+	if !wrappers {
+		diff.ForeignDataWrappers = nil
+	}
+	if !servers {
+		diff.ForeignServers = nil
+	}
+	if !collations {
+		diff.Collations = nil
+	}
+	if !foreignTables {
+		diff.ForeignTables = slices.DeleteFunc(diff.ForeignTables, func(e RelationDiffEntry) bool {
+			return e.Action != DiffDrop || !relationNameTaken(to, e.SchemaName, e.Name)
+		})
+	}
+	if !ranges {
+		diff.Ranges = slices.DeleteFunc(diff.Ranges, func(e RangeDiffEntry) bool {
+			s := to.GetSchema(e.SchemaName)
+			return e.Action != DiffDrop || s == nil || to.typeByName[typeKey{ns: s.OID, name: e.Name}] == nil
+		})
+	}
+	// A range's multirange type goes with it.
+	rangeOIDs := make(map[uint32]bool)
+	for oid, rt := range from.rangeTypes {
+		rangeOIDs[oid], rangeOIDs[rt.MultirangeOID] = true, true
+	}
+	diff.Grants = slices.DeleteFunc(diff.Grants, func(e GrantDiffEntry) bool {
+		switch e.From.ObjType {
+		case 'r':
+			rel := from.GetRelationByOID(e.From.ObjOID)
+			return !foreignTables && rel != nil && rel.RelKind == 'f' && !relationNameTaken(to, rel.Schema.Name, rel.Name)
+		case 'T':
+			return !ranges && rangeOIDs[e.From.ObjOID]
+		default:
+			return false
+		}
+	})
+	return len(diff.ForeignDataWrappers)+len(diff.ForeignServers)+len(diff.Collations)+len(diff.ForeignTables)+len(diff.Ranges)+len(diff.Grants) != before
+}
+
+// relationNameTaken reports whether c holds a relation or sequence of that name.
+func relationNameTaken(c *Catalog, schema, name string) bool {
+	if c.GetRelation(schema, name) != nil {
+		return true
+	}
+	s := c.GetSchema(schema)
+	return s != nil && s.Sequences[name] != nil
 }

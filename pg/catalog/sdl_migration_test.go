@@ -522,3 +522,108 @@ CREATE FUNCTION public.f() RETURNS bigint LANGUAGE sql BEGIN ATOMIC ` + body + `
 		}
 	}
 }
+
+// TestBuildSDLMigrationPlanSkipsUnmanagedKinds holds that a target SDL that
+// declares no object of a kind among foreign data wrappers, servers, foreign
+// tables, collations and range types plans nothing for that kind, its grants
+// included, each kind on its own. An object of another kind the target gives
+// the same name still replaces it.
+func TestBuildSDLMigrationPlanSkipsUnmanagedKinds(t *testing.T) {
+	source := `CREATE TABLE public.t (id int);
+CREATE FOREIGN DATA WRAPPER plain;
+CREATE SERVER s1 FOREIGN DATA WRAPPER plain;
+CREATE SERVER s2 FOREIGN DATA WRAPPER plain;
+CREATE FOREIGN TABLE public.ft (id int) SERVER s1;
+CREATE COLLATION public.c1 (provider = libc, locale = 'C');
+COMMENT ON COLLATION public.c1 IS 'c';
+CREATE TYPE public.r1 AS RANGE (subtype = int4);
+GRANT SELECT ON public.ft TO PUBLIC;
+GRANT USAGE ON TYPE public.r1 TO PUBLIC;
+GRANT USAGE ON TYPE public.r1_multirange TO PUBLIC;
+`
+	for _, tc := range []struct {
+		name, target, want string
+	}{
+		{"none declared", `CREATE TABLE public.t (id int);`, ""},
+		{"one server declared", `CREATE TABLE public.t (id int);
+CREATE SERVER s1 FOREIGN DATA WRAPPER plain;`, `DROP SERVER s2 CASCADE`},
+		{"one range declared", `CREATE TABLE public.t (id int);
+CREATE TYPE public.r2 AS RANGE (subtype = int8);`, `DROP TYPE "public"."r1";
+CREATE TYPE "public"."r2" AS RANGE (SUBTYPE = bigint)`},
+		{"one collation declared", `CREATE TABLE public.t (id int);
+CREATE COLLATION public.c2 (provider = libc, locale = 'POSIX');`, `DROP COLLATION "public"."c1";
+CREATE COLLATION "public"."c2" (LOCALE = 'POSIX', PROVIDER = 'libc')`},
+		{"one foreign table declared", `CREATE TABLE public.t (id int);
+CREATE FOREIGN TABLE public.ft2 (id int) SERVER s1;`, `DROP FOREIGN TABLE "public"."ft" CASCADE;
+CREATE FOREIGN TABLE "public"."ft2" (
+    "id" integer
+) SERVER s1`},
+		{"one wrapper declared", `CREATE TABLE public.t (id int);
+CREATE FOREIGN DATA WRAPPER other;`, `DROP FOREIGN DATA WRAPPER plain CASCADE;
+CREATE FOREIGN DATA WRAPPER other;
+ALTER FOREIGN DATA WRAPPER other OWNER TO postgres`},
+		{"an enum replaces a range", `CREATE TABLE public.t (id int);
+CREATE TYPE public.r1 AS ENUM ('a');`, `DROP TYPE "public"."r1";
+CREATE TYPE "public"."r1" AS ENUM ('a')`},
+		{"a sequence replaces a foreign table", `CREATE TABLE public.t (id int);
+CREATE SEQUENCE public.ft;`, `DROP FOREIGN TABLE "public"."ft" CASCADE;
+CREATE SEQUENCE "public"."ft"
+    INCREMENT BY 1
+    MINVALUE 1
+    MAXVALUE 9223372036854775807
+    START WITH 1
+    CACHE 1
+    NO CYCLE`},
+		{"a table replaces a foreign table", `CREATE TABLE public.t (id int);
+CREATE TABLE public.ft (id int);`, `DROP FOREIGN TABLE "public"."ft" CASCADE;
+CREATE TABLE "public"."ft" (
+    "id" integer
+)`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan, err := BuildSDLMigrationPlan(source, tc.target, SDLMigrationOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := ""
+			if plan != nil {
+				got = plan.SQL()
+			}
+			if got != tc.want {
+				t.Errorf("plan:\n%s\nwant:\n%s", got, tc.want)
+			}
+		})
+	}
+	// A range renamed in place is planned from a catalog the rename changed,
+	// which must leave the wrapper and server alone too.
+	plan, err := BuildSDLMigrationPlan(`CREATE TYPE public.r1 AS RANGE (subtype = int4);
+CREATE FOREIGN DATA WRAPPER plain;
+CREATE SERVER s1 FOREIGN DATA WRAPPER plain;`, `CREATE TYPE public.r2 AS RANGE (subtype = int4);`, SDLMigrationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := plan.SQL(); got != `ALTER TYPE "public"."r1" RENAME TO "r2";
+ALTER TYPE "public"."r1_multirange" RENAME TO "r2_multirange"` {
+		t.Errorf("renamed range plan:\n%s", got)
+	}
+
+	// A kept foreign table still uses a type the target drops.
+	_, err = BuildSDLMigrationPlan(`CREATE TYPE public.e AS ENUM ('a');
+CREATE FOREIGN TABLE public.ft (v public.e) SERVER s1;`, `CREATE TABLE public.t (id int);`, SDLMigrationOptions{})
+	if err == nil || !strings.Contains(err.Error(), "the migration conflicts with") {
+		t.Errorf("dropping a type a kept foreign table uses: err %v", err)
+	}
+
+	// The skipped schemas' replay does not leave the source changed for this one.
+	plan, err = BuildSDLMigrationPlan(`CREATE SCHEMA backup;
+CREATE TABLE backup.b (id int);
+CREATE FOREIGN TABLE public.ft (id int) SERVER s1;`, `CREATE TABLE public.t (id int);`, SDLMigrationOptions{SkipSchemas: []string{"backup"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := plan.SQL(); got != `CREATE TABLE "public"."t" (
+    "id" integer
+)` {
+		t.Errorf("plan with a skipped schema:\n%s", got)
+	}
+}

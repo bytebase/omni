@@ -392,7 +392,12 @@ CREATE SCHEMA app;
 			t.Errorf("the plan from nothing lacks %q:\n%s", want, plan.SQL())
 		}
 	}
-	plan, err = BuildSDLMigrationPlan(sdl, "", SDLMigrationOptions{})
+	// The target declares one object of each kind, so the SDL manages them.
+	plan, err = BuildSDLMigrationPlan(sdl, `CREATE FOREIGN DATA WRAPPER x;
+CREATE SERVER xs FOREIGN DATA WRAPPER x;
+CREATE FOREIGN TABLE public.xt (id int) SERVER xs;
+CREATE COLLATION public.xc (provider = libc, locale = 'C');
+CREATE TYPE public.xr AS RANGE (subtype = int4);`, SDLMigrationOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}

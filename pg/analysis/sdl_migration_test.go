@@ -129,7 +129,15 @@ func TestPGSDLChangesNameForeignWrapperAndServerDrops(t *testing.T) {
 CREATE SERVER remote FOREIGN DATA WRAPPER plain;
 CREATE FOREIGN TABLE public.ft (id integer) SERVER remote;
 `
-	findings, err := Engine.SDLChanges(context.Background(), analysis.SDLMigrationRequest{Source: source})
+	// The target declares a wrapper, a server and a foreign table, so the SDL
+	// manages those kinds. Its schema shifts the catalog's OIDs, which the diff
+	// would otherwise match as renames.
+	target := `CREATE SCHEMA other;
+CREATE FOREIGN DATA WRAPPER other;
+CREATE SERVER other_srv FOREIGN DATA WRAPPER other;
+CREATE FOREIGN TABLE public.ft2 (id integer) SERVER other_srv;
+`
+	findings, err := Engine.SDLChanges(context.Background(), analysis.SDLMigrationRequest{Source: source, Target: target})
 	if err != nil {
 		t.Fatal(err)
 	}

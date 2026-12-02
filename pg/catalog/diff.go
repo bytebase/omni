@@ -221,6 +221,10 @@ type SchemaDiff struct {
 	ForeignServers      []ForeignServerDiffEntry
 	Comments            []CommentDiffEntry
 	Grants              []GrantDiffEntry
+
+	// refine, when set, filters a diff GenerateMigration computes again from
+	// a catalog it has changed, as this diff was filtered.
+	refine func(from, to *Catalog, d *SchemaDiff)
 }
 
 // IsEmpty returns true if there are no differences.

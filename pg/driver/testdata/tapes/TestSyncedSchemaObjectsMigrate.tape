@@ -2152,6 +2152,13 @@
 == TestSyncedSchemaObjectsMigrate default#2
 > exec
 |
+| CREATE SCHEMA so;
+| CREATE FOREIGN DATA WRAPPER so_min;
+| CREATE SERVER so_min_srv FOREIGN DATA WRAPPER so_min;
+| CREATE FOREIGN TABLE so.min_ft (id int) SERVER so_min_srv;
+| CREATE COLLATION so.min_c (provider = libc, locale = 'C');
+| CREATE TYPE so.min_r AS RANGE (subtype = int4);
+|
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -2269,6 +2276,13 @@
 | pg_database_owner
 : string
 | standard public schema
+< row
+: int64 4294967332
+: string
+| so
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -2339,6 +2353,37 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 > query
 |
 | SELECT
@@ -2552,6 +2597,15 @@
 < column "foreign_table_name" "NAME"
 < column "foreign_server_catalog" "NAME"
 < column "foreign_server_name" "NAME"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| omni_schema_objects_create_forward_sdl
+: string
+| so_min_srv
 > query
 |
 | SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
@@ -2567,6 +2621,16 @@
 < column "coalesce" "TEXT"
 < column "oid" "OID"
 < column "coalesce" "TEXT"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| []
+: int64 4294967333
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -2794,6 +2858,42 @@
 < result
 < column "function_oid" "OID"
 < column "table_oid" "OID"
+< row
+: int64 4294967334
+: int64 0
+< row
+: int64 4294967334
+: int64 0
+< row
+: int64 4294967335
+: int64 0
+< row
+: int64 4294967335
+: int64 0
+< row
+: int64 4294967336
+: int64 0
+< row
+: int64 4294967336
+: int64 0
+< row
+: int64 4294967337
+: int64 0
+< row
+: int64 4294967337
+: int64 0
+< row
+: int64 4294967337
+: int64 0
+< row
+: int64 4294967338
+: int64 0
+< row
+: int64 4294967338
+: int64 0
+< row
+: int64 4294967338
+: int64 0
 > query
 |
 | select p.oid, n.nspname as function_schema,
@@ -2996,6 +3096,22 @@
 < column "deterministic" "BOOL"
 < column "rules" "TEXT"
 < column "comment" "TEXT"
+< row
+: int64 4294967339
+: string
+| so
+: string
+| min_c
+: string
+| c
+: string
+| C
+: string
+| C
+: null
+: bool true
+: null
+: null
 > query
 |
 | SELECT
@@ -3033,6 +3149,21 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
+< row
+: int64 4294967340
+: string
+| so
+: string
+| min_r
+: string
+| integer
+: null
+: null
+: null
+: null
+: string
+| so.min_r_multirange
+: null
 > query
 |
 | SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
@@ -3124,6 +3255,15 @@
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
+< row
+: string
+| so_min
+: string
+|
+: string
+|
+: string
+| []
 > query
 |
 | SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
@@ -3141,10 +3281,23 @@
 < column "coalesce" "TEXT"
 < column "srvtype" "TEXT"
 < column "srvversion" "TEXT"
+< row
+: string
+| so_min_srv
+: string
+| so_min
+: string
+| []
+: null
+: null
 > commit
 < ok
 > exec
-| CREATE SCHEMA so;
+| DROP FOREIGN TABLE "so"."min_ft" CASCADE;
+| DROP SERVER so_min_srv CASCADE;
+| DROP FOREIGN DATA WRAPPER so_min CASCADE;
+| DROP COLLATION "so"."min_c";
+| DROP TYPE "so"."min_r";
 | CREATE EXTENSION "postgres_fdw" WITH SCHEMA "public" VERSION '1.1';
 | CREATE COLLATION "so"."c" (LC_COLLATE = 'C', LC_CTYPE = 'C', PROVIDER = 'libc');
 | CREATE COLLATION "so"."ci" (DETERMINISTIC = false, LOCALE = 'und-u-ks-level2', PROVIDER = 'icu');
@@ -3312,17 +3465,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967332
+: int64 4294967341
 < row
-: int64 4294967333
+: int64 4294967342
 < row
-: int64 4294967334
+: int64 4294967343
 < row
-: int64 4294967335
+: int64 4294967344
 < row
-: int64 4294967336
+: int64 4294967345
 < row
-: int64 4294967337
+: int64 4294967346
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -3347,7 +3500,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967338
+: int64 4294967332
 : string
 | so
 : string
@@ -4244,7 +4397,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967339
+: int64 4294967347
 : string
 | remote rows
 > query
@@ -4327,7 +4480,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967340
+: int64 4294967348
 : string
 | so
 : string
@@ -4344,7 +4497,7 @@
 : string
 | []
 < row
-: int64 4294967341
+: int64 4294967349
 : string
 | so
 : string
@@ -4419,7 +4572,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967342
+: int64 4294967350
 : string
 | so
 : string
@@ -4547,7 +4700,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967343
+: int64 4294967351
 : string
 | so
 : string
@@ -4616,70 +4769,10 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967344
-: int64 0
-< row
-: int64 4294967344
-: int64 0
-< row
-: int64 4294967345
-: int64 0
-< row
-: int64 4294967345
-: int64 0
-< row
-: int64 4294967346
-: int64 0
-< row
-: int64 4294967346
-: int64 0
-< row
-: int64 4294967347
-: int64 0
-< row
-: int64 4294967347
-: int64 0
-< row
-: int64 4294967347
-: int64 0
-< row
-: int64 4294967348
-: int64 0
-< row
-: int64 4294967348
-: int64 0
-< row
-: int64 4294967348
-: int64 0
-< row
-: int64 4294967349
-: int64 0
-< row
-: int64 4294967349
-: int64 0
-< row
-: int64 4294967350
-: int64 0
-< row
-: int64 4294967350
-: int64 0
-< row
-: int64 4294967351
-: int64 0
-< row
-: int64 4294967351
-: int64 0
-< row
 : int64 4294967352
 : int64 0
 < row
 : int64 4294967352
-: int64 0
-< row
-: int64 4294967352
-: int64 0
-< row
-: int64 4294967353
 : int64 0
 < row
 : int64 4294967353
@@ -4700,6 +4793,12 @@
 : int64 4294967355
 : int64 0
 < row
+: int64 4294967355
+: int64 0
+< row
+: int64 4294967356
+: int64 0
+< row
 : int64 4294967356
 : int64 0
 < row
@@ -4712,16 +4811,70 @@
 : int64 4294967357
 : int64 0
 < row
-: int64 4294967357
-: int64 0
-< row
 : int64 4294967358
 : int64 0
 < row
 : int64 4294967358
 : int64 0
 < row
-: int64 4294967358
+: int64 4294967359
+: int64 0
+< row
+: int64 4294967359
+: int64 0
+< row
+: int64 4294967360
+: int64 0
+< row
+: int64 4294967360
+: int64 0
+< row
+: int64 4294967360
+: int64 0
+< row
+: int64 4294967361
+: int64 0
+< row
+: int64 4294967361
+: int64 0
+< row
+: int64 4294967361
+: int64 0
+< row
+: int64 4294967362
+: int64 0
+< row
+: int64 4294967362
+: int64 0
+< row
+: int64 4294967363
+: int64 0
+< row
+: int64 4294967363
+: int64 0
+< row
+: int64 4294967364
+: int64 0
+< row
+: int64 4294967364
+: int64 0
+< row
+: int64 4294967365
+: int64 0
+< row
+: int64 4294967365
+: int64 0
+< row
+: int64 4294967365
+: int64 0
+< row
+: int64 4294967366
+: int64 0
+< row
+: int64 4294967366
+: int64 0
+< row
+: int64 4294967366
 : int64 0
 > query
 |
@@ -4760,7 +4913,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967336
+: int64 4294967345
 : string
 | public
 : string
@@ -4776,7 +4929,7 @@
 |
 : null
 < row
-: int64 4294967337
+: int64 4294967346
 : string
 | public
 : string
@@ -4792,7 +4945,7 @@
 |
 : null
 < row
-: int64 4294967335
+: int64 4294967344
 : string
 | public
 : string
@@ -4808,7 +4961,7 @@
 |
 : null
 < row
-: int64 4294967332
+: int64 4294967341
 : string
 | public
 : string
@@ -4824,7 +4977,7 @@
 |
 : null
 < row
-: int64 4294967333
+: int64 4294967342
 : string
 | public
 : string
@@ -4840,7 +4993,7 @@
 |
 : null
 < row
-: int64 4294967359
+: int64 4294967367
 : string
 | so
 : string
@@ -4855,7 +5008,7 @@
 |
 : null
 < row
-: int64 4294967360
+: int64 4294967368
 : string
 | so
 : string
@@ -4871,7 +5024,7 @@
 |
 : null
 < row
-: int64 4294967361
+: int64 4294967369
 : string
 | so
 : string
@@ -5061,7 +5214,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967362
+: int64 4294967370
 : string
 | so
 : string
@@ -5077,7 +5230,7 @@
 : null
 : null
 < row
-: int64 4294967363
+: int64 4294967371
 : string
 | so
 : string
@@ -5130,7 +5283,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967364
+: int64 4294967372
 : string
 | so
 : string
@@ -5147,7 +5300,7 @@
 : string
 | floats
 < row
-: int64 4294967365
+: int64 4294967373
 : string
 | so
 : string
@@ -5163,7 +5316,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967366
+: int64 4294967374
 : string
 | so
 : string
@@ -5339,6 +5492,13 @@
 == TestSyncedSchemaObjectsMigrate default#3
 > exec
 |
+| CREATE SCHEMA so;
+| CREATE FOREIGN DATA WRAPPER so_min;
+| CREATE SERVER so_min_srv FOREIGN DATA WRAPPER so_min;
+| CREATE FOREIGN TABLE so.min_ft (id int) SERVER so_min_srv;
+| CREATE COLLATION so.min_c (provider = libc, locale = 'C');
+| CREATE TYPE so.min_r AS RANGE (subtype = int4);
+|
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -5465,6 +5625,13 @@
 | pg_database_owner
 : string
 | standard public schema
+< row
+: int64 4294967375
+: string
+| so
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -5535,6 +5702,37 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 > query
 |
 | SELECT
@@ -5748,6 +5946,15 @@
 < column "foreign_table_name" "NAME"
 < column "foreign_server_catalog" "NAME"
 < column "foreign_server_name" "NAME"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| omni_schema_objects_create_reverse_target
+: string
+| so_min_srv
 > query
 |
 | SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
@@ -5763,6 +5970,16 @@
 < column "coalesce" "TEXT"
 < column "oid" "OID"
 < column "coalesce" "TEXT"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| []
+: int64 4294967376
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -5990,6 +6207,42 @@
 < result
 < column "function_oid" "OID"
 < column "table_oid" "OID"
+< row
+: int64 4294967377
+: int64 0
+< row
+: int64 4294967377
+: int64 0
+< row
+: int64 4294967378
+: int64 0
+< row
+: int64 4294967378
+: int64 0
+< row
+: int64 4294967379
+: int64 0
+< row
+: int64 4294967379
+: int64 0
+< row
+: int64 4294967380
+: int64 0
+< row
+: int64 4294967380
+: int64 0
+< row
+: int64 4294967380
+: int64 0
+< row
+: int64 4294967381
+: int64 0
+< row
+: int64 4294967381
+: int64 0
+< row
+: int64 4294967381
+: int64 0
 > query
 |
 | select p.oid, n.nspname as function_schema,
@@ -6192,6 +6445,22 @@
 < column "deterministic" "BOOL"
 < column "rules" "TEXT"
 < column "comment" "TEXT"
+< row
+: int64 4294967382
+: string
+| so
+: string
+| min_c
+: string
+| c
+: string
+| C
+: string
+| C
+: null
+: bool true
+: null
+: null
 > query
 |
 | SELECT
@@ -6229,6 +6498,21 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
+< row
+: int64 4294967383
+: string
+| so
+: string
+| min_r
+: string
+| integer
+: null
+: null
+: null
+: null
+: string
+| so.min_r_multirange
+: null
 > query
 |
 | SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
@@ -6320,6 +6604,15 @@
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
+< row
+: string
+| so_min
+: string
+|
+: string
+|
+: string
+| []
 > query
 |
 | SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
@@ -6337,6 +6630,15 @@
 < column "coalesce" "TEXT"
 < column "srvtype" "TEXT"
 < column "srvversion" "TEXT"
+< row
+: string
+| so_min_srv
+: string
+| so_min
+: string
+| []
+: null
+: null
 > commit
 < ok
 
@@ -6492,17 +6794,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967367
+: int64 4294967384
 < row
-: int64 4294967368
+: int64 4294967385
 < row
-: int64 4294967369
+: int64 4294967386
 < row
-: int64 4294967370
+: int64 4294967387
 < row
-: int64 4294967371
+: int64 4294967388
 < row
-: int64 4294967372
+: int64 4294967389
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -6527,7 +6829,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967373
+: int64 4294967390
 : string
 | so
 : string
@@ -7424,7 +7726,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967374
+: int64 4294967391
 : string
 | remote rows
 > query
@@ -7507,7 +7809,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967375
+: int64 4294967392
 : string
 | so
 : string
@@ -7524,7 +7826,7 @@
 : string
 | []
 < row
-: int64 4294967376
+: int64 4294967393
 : string
 | so
 : string
@@ -7599,7 +7901,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967377
+: int64 4294967394
 : string
 | so
 : string
@@ -7727,7 +8029,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967378
+: int64 4294967395
 : string
 | so
 : string
@@ -7796,112 +8098,112 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967379
+: int64 4294967396
 : int64 0
 < row
-: int64 4294967379
+: int64 4294967396
 : int64 0
 < row
-: int64 4294967380
+: int64 4294967397
 : int64 0
 < row
-: int64 4294967380
+: int64 4294967397
 : int64 0
 < row
-: int64 4294967381
+: int64 4294967398
 : int64 0
 < row
-: int64 4294967381
+: int64 4294967398
 : int64 0
 < row
-: int64 4294967382
+: int64 4294967399
 : int64 0
 < row
-: int64 4294967382
+: int64 4294967399
 : int64 0
 < row
-: int64 4294967382
+: int64 4294967399
 : int64 0
 < row
-: int64 4294967383
+: int64 4294967400
 : int64 0
 < row
-: int64 4294967383
+: int64 4294967400
 : int64 0
 < row
-: int64 4294967383
+: int64 4294967400
 : int64 0
 < row
-: int64 4294967384
+: int64 4294967401
 : int64 0
 < row
-: int64 4294967384
+: int64 4294967401
 : int64 0
 < row
-: int64 4294967385
+: int64 4294967402
 : int64 0
 < row
-: int64 4294967385
+: int64 4294967402
 : int64 0
 < row
-: int64 4294967386
+: int64 4294967403
 : int64 0
 < row
-: int64 4294967386
+: int64 4294967403
 : int64 0
 < row
-: int64 4294967387
+: int64 4294967404
 : int64 0
 < row
-: int64 4294967387
+: int64 4294967404
 : int64 0
 < row
-: int64 4294967387
+: int64 4294967404
 : int64 0
 < row
-: int64 4294967388
+: int64 4294967405
 : int64 0
 < row
-: int64 4294967388
+: int64 4294967405
 : int64 0
 < row
-: int64 4294967388
+: int64 4294967405
 : int64 0
 < row
-: int64 4294967389
+: int64 4294967406
 : int64 0
 < row
-: int64 4294967389
+: int64 4294967406
 : int64 0
 < row
-: int64 4294967390
+: int64 4294967407
 : int64 0
 < row
-: int64 4294967390
+: int64 4294967407
 : int64 0
 < row
-: int64 4294967391
+: int64 4294967408
 : int64 0
 < row
-: int64 4294967391
+: int64 4294967408
 : int64 0
 < row
-: int64 4294967392
+: int64 4294967409
 : int64 0
 < row
-: int64 4294967392
+: int64 4294967409
 : int64 0
 < row
-: int64 4294967392
+: int64 4294967409
 : int64 0
 < row
-: int64 4294967393
+: int64 4294967410
 : int64 0
 < row
-: int64 4294967393
+: int64 4294967410
 : int64 0
 < row
-: int64 4294967393
+: int64 4294967410
 : int64 0
 > query
 |
@@ -7940,7 +8242,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967371
+: int64 4294967388
 : string
 | public
 : string
@@ -7956,7 +8258,7 @@
 |
 : null
 < row
-: int64 4294967372
+: int64 4294967389
 : string
 | public
 : string
@@ -7972,7 +8274,7 @@
 |
 : null
 < row
-: int64 4294967370
+: int64 4294967387
 : string
 | public
 : string
@@ -7988,7 +8290,7 @@
 |
 : null
 < row
-: int64 4294967367
+: int64 4294967384
 : string
 | public
 : string
@@ -8004,7 +8306,7 @@
 |
 : null
 < row
-: int64 4294967368
+: int64 4294967385
 : string
 | public
 : string
@@ -8020,7 +8322,7 @@
 |
 : null
 < row
-: int64 4294967394
+: int64 4294967411
 : string
 | so
 : string
@@ -8035,7 +8337,7 @@
 |
 : null
 < row
-: int64 4294967395
+: int64 4294967412
 : string
 | so
 : string
@@ -8051,7 +8353,7 @@
 |
 : null
 < row
-: int64 4294967396
+: int64 4294967413
 : string
 | so
 : string
@@ -8241,7 +8543,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967397
+: int64 4294967414
 : string
 | so
 : string
@@ -8257,7 +8559,7 @@
 : null
 : null
 < row
-: int64 4294967398
+: int64 4294967415
 : string
 | so
 : string
@@ -8310,7 +8612,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967399
+: int64 4294967416
 : string
 | so
 : string
@@ -8327,7 +8629,7 @@
 : string
 | floats
 < row
-: int64 4294967400
+: int64 4294967417
 : string
 | so
 : string
@@ -8343,7 +8645,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967401
+: int64 4294967418
 : string
 | so
 : string
@@ -8535,7 +8837,15 @@
 | DROP TYPE "so"."timerange";
 | DROP FUNCTION "so"."time_diff"(time without time zone, time without time zone);
 | DROP EXTENSION "postgres_fdw";
-| DROP SCHEMA so CASCADE
+| CREATE COLLATION "so"."min_c" (LC_COLLATE = 'C', LC_CTYPE = 'C', PROVIDER = 'libc');
+| CREATE TYPE "so"."min_r" AS RANGE (SUBTYPE = integer);
+| CREATE FOREIGN DATA WRAPPER so_min;
+| CREATE SERVER so_min_srv FOREIGN DATA WRAPPER so_min;
+| CREATE FOREIGN TABLE "so"."min_ft" (
+|     "id" integer
+| ) SERVER so_min_srv;
+| ALTER FOREIGN DATA WRAPPER so_min OWNER TO postgres;
+| ALTER SERVER so_min_srv OWNER TO postgres
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -8671,6 +8981,13 @@
 | pg_database_owner
 : string
 | standard public schema
+< row
+: int64 4294967390
+: string
+| so
+: string
+| postgres
+: null
 > query
 |
 | SELECT
@@ -8741,6 +9058,37 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 > query
 |
 | SELECT
@@ -8954,6 +9302,15 @@
 < column "foreign_table_name" "NAME"
 < column "foreign_server_catalog" "NAME"
 < column "foreign_server_name" "NAME"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| omni_schema_objects_create_reverse_sdl
+: string
+| so_min_srv
 > query
 |
 | SELECT n.nspname, c.relname, COALESCE(array_to_json(t.ftoptions)::text, '[]'), c.oid,
@@ -8969,6 +9326,16 @@
 < column "coalesce" "TEXT"
 < column "oid" "OID"
 < column "coalesce" "TEXT"
+< row
+: string
+| so
+: string
+| min_ft
+: string
+| []
+: int64 4294967419
+: string
+|
 > query
 |
 | SELECT n.nspname, c.relname, pol.polname, NOT pol.polpermissive,
@@ -9196,6 +9563,42 @@
 < result
 < column "function_oid" "OID"
 < column "table_oid" "OID"
+< row
+: int64 4294967420
+: int64 0
+< row
+: int64 4294967420
+: int64 0
+< row
+: int64 4294967421
+: int64 0
+< row
+: int64 4294967421
+: int64 0
+< row
+: int64 4294967422
+: int64 0
+< row
+: int64 4294967422
+: int64 0
+< row
+: int64 4294967423
+: int64 0
+< row
+: int64 4294967423
+: int64 0
+< row
+: int64 4294967423
+: int64 0
+< row
+: int64 4294967424
+: int64 0
+< row
+: int64 4294967424
+: int64 0
+< row
+: int64 4294967424
+: int64 0
 > query
 |
 | select p.oid, n.nspname as function_schema,
@@ -9398,6 +9801,22 @@
 < column "deterministic" "BOOL"
 < column "rules" "TEXT"
 < column "comment" "TEXT"
+< row
+: int64 4294967425
+: string
+| so
+: string
+| min_c
+: string
+| c
+: string
+| C
+: string
+| C
+: null
+: bool true
+: null
+: null
 > query
 |
 | SELECT
@@ -9435,6 +9854,21 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
+< row
+: int64 4294967426
+: string
+| so
+: string
+| min_r
+: string
+| integer
+: null
+: null
+: null
+: null
+: string
+| so.min_r_multirange
+: null
 > query
 |
 | SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
@@ -9526,6 +9960,15 @@
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
 < column "coalesce" "TEXT"
+< row
+: string
+| so_min
+: string
+|
+: string
+|
+: string
+| []
 > query
 |
 | SELECT s.srvname, w.fdwname, COALESCE(array_to_json(s.srvoptions)::text, '[]'), s.srvtype, s.srvversion
@@ -9543,6 +9986,15 @@
 < column "coalesce" "TEXT"
 < column "srvtype" "TEXT"
 < column "srvversion" "TEXT"
+< row
+: string
+| so_min_srv
+: string
+| so_min
+: string
+| []
+: null
+: null
 > commit
 < ok
 
@@ -9724,17 +10176,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967402
+: int64 4294967427
 < row
-: int64 4294967403
+: int64 4294967428
 < row
-: int64 4294967404
+: int64 4294967429
 < row
-: int64 4294967405
+: int64 4294967430
 < row
-: int64 4294967406
+: int64 4294967431
 < row
-: int64 4294967407
+: int64 4294967432
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -9759,7 +10211,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967408
+: int64 4294967433
 : string
 | so
 : string
@@ -10696,7 +11148,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967409
+: int64 4294967434
 : string
 | remote
 < row
@@ -10706,7 +11158,7 @@
 | ft2
 : string
 | []
-: int64 4294967410
+: int64 4294967435
 : string
 |
 > query
@@ -10789,7 +11241,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967411
+: int64 4294967436
 : string
 | so
 : string
@@ -10806,7 +11258,7 @@
 : string
 | []
 < row
-: int64 4294967412
+: int64 4294967437
 : string
 | so
 : string
@@ -10881,7 +11333,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967413
+: int64 4294967438
 : string
 | so
 : string
@@ -11009,7 +11461,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967414
+: int64 4294967439
 : string
 | so
 : string
@@ -11078,148 +11530,148 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967415
+: int64 4294967440
 : int64 0
 < row
-: int64 4294967415
+: int64 4294967440
 : int64 0
 < row
-: int64 4294967416
+: int64 4294967441
 : int64 0
 < row
-: int64 4294967416
+: int64 4294967441
 : int64 0
 < row
-: int64 4294967417
+: int64 4294967442
 : int64 0
 < row
-: int64 4294967417
+: int64 4294967442
 : int64 0
 < row
-: int64 4294967418
+: int64 4294967443
 : int64 0
 < row
-: int64 4294967418
+: int64 4294967443
 : int64 0
 < row
-: int64 4294967418
+: int64 4294967443
 : int64 0
 < row
-: int64 4294967419
+: int64 4294967444
 : int64 0
 < row
-: int64 4294967419
+: int64 4294967444
 : int64 0
 < row
-: int64 4294967419
+: int64 4294967444
 : int64 0
 < row
-: int64 4294967420
+: int64 4294967445
 : int64 0
 < row
-: int64 4294967420
+: int64 4294967445
 : int64 0
 < row
-: int64 4294967421
+: int64 4294967446
 : int64 0
 < row
-: int64 4294967421
+: int64 4294967446
 : int64 0
 < row
-: int64 4294967422
+: int64 4294967447
 : int64 0
 < row
-: int64 4294967422
+: int64 4294967447
 : int64 0
 < row
-: int64 4294967423
+: int64 4294967448
 : int64 0
 < row
-: int64 4294967423
+: int64 4294967448
 : int64 0
 < row
-: int64 4294967423
+: int64 4294967448
 : int64 0
 < row
-: int64 4294967424
+: int64 4294967449
 : int64 0
 < row
-: int64 4294967424
+: int64 4294967449
 : int64 0
 < row
-: int64 4294967424
+: int64 4294967449
 : int64 0
 < row
-: int64 4294967425
+: int64 4294967450
 : int64 0
 < row
-: int64 4294967425
+: int64 4294967450
 : int64 0
 < row
-: int64 4294967426
+: int64 4294967451
 : int64 0
 < row
-: int64 4294967426
+: int64 4294967451
 : int64 0
 < row
-: int64 4294967427
+: int64 4294967452
 : int64 0
 < row
-: int64 4294967427
+: int64 4294967452
 : int64 0
 < row
-: int64 4294967428
+: int64 4294967453
 : int64 0
 < row
-: int64 4294967428
+: int64 4294967453
 : int64 0
 < row
-: int64 4294967428
+: int64 4294967453
 : int64 0
 < row
-: int64 4294967429
+: int64 4294967454
 : int64 0
 < row
-: int64 4294967429
+: int64 4294967454
 : int64 0
 < row
-: int64 4294967429
+: int64 4294967454
 : int64 0
 < row
-: int64 4294967430
+: int64 4294967455
 : int64 0
 < row
-: int64 4294967430
+: int64 4294967455
 : int64 0
 < row
-: int64 4294967431
+: int64 4294967456
 : int64 0
 < row
-: int64 4294967431
+: int64 4294967456
 : int64 0
 < row
-: int64 4294967432
+: int64 4294967457
 : int64 0
 < row
-: int64 4294967432
+: int64 4294967457
 : int64 0
 < row
-: int64 4294967433
+: int64 4294967458
 : int64 0
 < row
-: int64 4294967433
+: int64 4294967458
 : int64 0
 < row
-: int64 4294967433
+: int64 4294967458
 : int64 0
 < row
-: int64 4294967434
+: int64 4294967459
 : int64 0
 < row
-: int64 4294967434
+: int64 4294967459
 : int64 0
 < row
-: int64 4294967434
+: int64 4294967459
 : int64 0
 > query
 |
@@ -11258,7 +11710,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967406
+: int64 4294967431
 : string
 | public
 : string
@@ -11274,7 +11726,7 @@
 |
 : null
 < row
-: int64 4294967407
+: int64 4294967432
 : string
 | public
 : string
@@ -11290,7 +11742,7 @@
 |
 : null
 < row
-: int64 4294967405
+: int64 4294967430
 : string
 | public
 : string
@@ -11306,7 +11758,7 @@
 |
 : null
 < row
-: int64 4294967402
+: int64 4294967427
 : string
 | public
 : string
@@ -11322,7 +11774,7 @@
 |
 : null
 < row
-: int64 4294967403
+: int64 4294967428
 : string
 | public
 : string
@@ -11338,7 +11790,7 @@
 |
 : null
 < row
-: int64 4294967435
+: int64 4294967460
 : string
 | so
 : string
@@ -11353,7 +11805,7 @@
 |
 : null
 < row
-: int64 4294967436
+: int64 4294967461
 : string
 | so
 : string
@@ -11369,7 +11821,7 @@
 |
 : null
 < row
-: int64 4294967437
+: int64 4294967462
 : string
 | so
 : string
@@ -11559,7 +12011,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967438
+: int64 4294967463
 : string
 | so
 : string
@@ -11575,7 +12027,7 @@
 : null
 : null
 < row
-: int64 4294967439
+: int64 4294967464
 : string
 | so
 : string
@@ -11591,7 +12043,7 @@
 : string
 | ci
 < row
-: int64 4294967440
+: int64 4294967465
 : string
 | so
 : string
@@ -11643,7 +12095,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967441
+: int64 4294967466
 : string
 | so
 : string
@@ -11659,7 +12111,7 @@
 | so.floatmultirange
 : null
 < row
-: int64 4294967442
+: int64 4294967467
 : string
 | so
 : string
@@ -11674,7 +12126,7 @@
 | so.smallmultirange
 : null
 < row
-: int64 4294967443
+: int64 4294967468
 : string
 | so
 : string
@@ -11690,7 +12142,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967444
+: int64 4294967469
 : string
 | so
 : string
@@ -12042,17 +12494,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967445
+: int64 4294967470
 < row
-: int64 4294967446
+: int64 4294967471
 < row
-: int64 4294967447
+: int64 4294967472
 < row
-: int64 4294967448
+: int64 4294967473
 < row
-: int64 4294967449
+: int64 4294967474
 < row
-: int64 4294967450
+: int64 4294967475
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -12077,7 +12529,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967451
+: int64 4294967476
 : string
 | so
 : string
@@ -12974,7 +13426,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967452
+: int64 4294967477
 : string
 | remote rows
 > query
@@ -13057,7 +13509,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967453
+: int64 4294967478
 : string
 | so
 : string
@@ -13074,7 +13526,7 @@
 : string
 | []
 < row
-: int64 4294967454
+: int64 4294967479
 : string
 | so
 : string
@@ -13149,7 +13601,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967455
+: int64 4294967480
 : string
 | so
 : string
@@ -13277,7 +13729,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967456
+: int64 4294967481
 : string
 | so
 : string
@@ -13346,112 +13798,112 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967457
+: int64 4294967482
 : int64 0
 < row
-: int64 4294967457
+: int64 4294967482
 : int64 0
 < row
-: int64 4294967458
+: int64 4294967483
 : int64 0
 < row
-: int64 4294967458
+: int64 4294967483
 : int64 0
 < row
-: int64 4294967459
+: int64 4294967484
 : int64 0
 < row
-: int64 4294967459
+: int64 4294967484
 : int64 0
 < row
-: int64 4294967460
+: int64 4294967485
 : int64 0
 < row
-: int64 4294967460
+: int64 4294967485
 : int64 0
 < row
-: int64 4294967460
+: int64 4294967485
 : int64 0
 < row
-: int64 4294967461
+: int64 4294967486
 : int64 0
 < row
-: int64 4294967461
+: int64 4294967486
 : int64 0
 < row
-: int64 4294967461
+: int64 4294967486
 : int64 0
 < row
-: int64 4294967462
+: int64 4294967487
 : int64 0
 < row
-: int64 4294967462
+: int64 4294967487
 : int64 0
 < row
-: int64 4294967463
+: int64 4294967488
 : int64 0
 < row
-: int64 4294967463
+: int64 4294967488
 : int64 0
 < row
-: int64 4294967464
+: int64 4294967489
 : int64 0
 < row
-: int64 4294967464
+: int64 4294967489
 : int64 0
 < row
-: int64 4294967465
+: int64 4294967490
 : int64 0
 < row
-: int64 4294967465
+: int64 4294967490
 : int64 0
 < row
-: int64 4294967465
+: int64 4294967490
 : int64 0
 < row
-: int64 4294967466
+: int64 4294967491
 : int64 0
 < row
-: int64 4294967466
+: int64 4294967491
 : int64 0
 < row
-: int64 4294967466
+: int64 4294967491
 : int64 0
 < row
-: int64 4294967467
+: int64 4294967492
 : int64 0
 < row
-: int64 4294967467
+: int64 4294967492
 : int64 0
 < row
-: int64 4294967468
+: int64 4294967493
 : int64 0
 < row
-: int64 4294967468
+: int64 4294967493
 : int64 0
 < row
-: int64 4294967469
+: int64 4294967494
 : int64 0
 < row
-: int64 4294967469
+: int64 4294967494
 : int64 0
 < row
-: int64 4294967470
+: int64 4294967495
 : int64 0
 < row
-: int64 4294967470
+: int64 4294967495
 : int64 0
 < row
-: int64 4294967470
+: int64 4294967495
 : int64 0
 < row
-: int64 4294967471
+: int64 4294967496
 : int64 0
 < row
-: int64 4294967471
+: int64 4294967496
 : int64 0
 < row
-: int64 4294967471
+: int64 4294967496
 : int64 0
 > query
 |
@@ -13490,7 +13942,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967449
+: int64 4294967474
 : string
 | public
 : string
@@ -13506,7 +13958,7 @@
 |
 : null
 < row
-: int64 4294967450
+: int64 4294967475
 : string
 | public
 : string
@@ -13522,7 +13974,7 @@
 |
 : null
 < row
-: int64 4294967448
+: int64 4294967473
 : string
 | public
 : string
@@ -13538,7 +13990,7 @@
 |
 : null
 < row
-: int64 4294967445
+: int64 4294967470
 : string
 | public
 : string
@@ -13554,7 +14006,7 @@
 |
 : null
 < row
-: int64 4294967446
+: int64 4294967471
 : string
 | public
 : string
@@ -13570,7 +14022,7 @@
 |
 : null
 < row
-: int64 4294967472
+: int64 4294967497
 : string
 | so
 : string
@@ -13585,7 +14037,7 @@
 |
 : null
 < row
-: int64 4294967473
+: int64 4294967498
 : string
 | so
 : string
@@ -13601,7 +14053,7 @@
 |
 : null
 < row
-: int64 4294967474
+: int64 4294967499
 : string
 | so
 : string
@@ -13791,7 +14243,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967475
+: int64 4294967500
 : string
 | so
 : string
@@ -13807,7 +14259,7 @@
 : null
 : null
 < row
-: int64 4294967476
+: int64 4294967501
 : string
 | so
 : string
@@ -13860,7 +14312,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967477
+: int64 4294967502
 : string
 | so
 : string
@@ -13877,7 +14329,7 @@
 : string
 | floats
 < row
-: int64 4294967478
+: int64 4294967503
 : string
 | so
 : string
@@ -13893,7 +14345,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967479
+: int64 4294967504
 : string
 | so
 : string
@@ -14216,17 +14668,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967445
+: int64 4294967470
 < row
-: int64 4294967446
+: int64 4294967471
 < row
-: int64 4294967447
+: int64 4294967472
 < row
-: int64 4294967448
+: int64 4294967473
 < row
-: int64 4294967449
+: int64 4294967474
 < row
-: int64 4294967450
+: int64 4294967475
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -14251,7 +14703,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967451
+: int64 4294967476
 : string
 | so
 : string
@@ -15188,7 +15640,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967452
+: int64 4294967477
 : string
 | remote
 < row
@@ -15198,7 +15650,7 @@
 | ft2
 : string
 | []
-: int64 4294967480
+: int64 4294967505
 : string
 |
 > query
@@ -15281,7 +15733,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967453
+: int64 4294967478
 : string
 | so
 : string
@@ -15298,7 +15750,7 @@
 : string
 | []
 < row
-: int64 4294967454
+: int64 4294967479
 : string
 | so
 : string
@@ -15373,7 +15825,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967455
+: int64 4294967480
 : string
 | so
 : string
@@ -15501,7 +15953,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967456
+: int64 4294967481
 : string
 | so
 : string
@@ -15570,120 +16022,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967457
-: int64 0
-< row
-: int64 4294967457
-: int64 0
-< row
-: int64 4294967458
-: int64 0
-< row
-: int64 4294967458
-: int64 0
-< row
-: int64 4294967459
-: int64 0
-< row
-: int64 4294967459
-: int64 0
-< row
-: int64 4294967460
-: int64 0
-< row
-: int64 4294967460
-: int64 0
-< row
-: int64 4294967460
-: int64 0
-< row
-: int64 4294967461
-: int64 0
-< row
-: int64 4294967461
-: int64 0
-< row
-: int64 4294967461
-: int64 0
-< row
-: int64 4294967462
-: int64 0
-< row
-: int64 4294967462
-: int64 0
-< row
-: int64 4294967463
-: int64 0
-< row
-: int64 4294967463
-: int64 0
-< row
-: int64 4294967464
-: int64 0
-< row
-: int64 4294967464
-: int64 0
-< row
-: int64 4294967465
-: int64 0
-< row
-: int64 4294967465
-: int64 0
-< row
-: int64 4294967465
-: int64 0
-< row
-: int64 4294967466
-: int64 0
-< row
-: int64 4294967466
-: int64 0
-< row
-: int64 4294967466
-: int64 0
-< row
-: int64 4294967467
-: int64 0
-< row
-: int64 4294967467
-: int64 0
-< row
-: int64 4294967468
-: int64 0
-< row
-: int64 4294967468
-: int64 0
-< row
-: int64 4294967469
-: int64 0
-< row
-: int64 4294967469
-: int64 0
-< row
-: int64 4294967470
-: int64 0
-< row
-: int64 4294967470
-: int64 0
-< row
-: int64 4294967470
-: int64 0
-< row
-: int64 4294967471
-: int64 0
-< row
-: int64 4294967471
-: int64 0
-< row
-: int64 4294967471
-: int64 0
-< row
-: int64 4294967481
-: int64 0
-< row
-: int64 4294967481
-: int64 0
-< row
 : int64 4294967482
 : int64 0
 < row
@@ -15702,9 +16040,6 @@
 : int64 4294967484
 : int64 0
 < row
-: int64 4294967484
-: int64 0
-< row
 : int64 4294967485
 : int64 0
 < row
@@ -15712,6 +16047,123 @@
 : int64 0
 < row
 : int64 4294967485
+: int64 0
+< row
+: int64 4294967486
+: int64 0
+< row
+: int64 4294967486
+: int64 0
+< row
+: int64 4294967486
+: int64 0
+< row
+: int64 4294967487
+: int64 0
+< row
+: int64 4294967487
+: int64 0
+< row
+: int64 4294967488
+: int64 0
+< row
+: int64 4294967488
+: int64 0
+< row
+: int64 4294967489
+: int64 0
+< row
+: int64 4294967489
+: int64 0
+< row
+: int64 4294967490
+: int64 0
+< row
+: int64 4294967490
+: int64 0
+< row
+: int64 4294967490
+: int64 0
+< row
+: int64 4294967491
+: int64 0
+< row
+: int64 4294967491
+: int64 0
+< row
+: int64 4294967491
+: int64 0
+< row
+: int64 4294967492
+: int64 0
+< row
+: int64 4294967492
+: int64 0
+< row
+: int64 4294967493
+: int64 0
+< row
+: int64 4294967493
+: int64 0
+< row
+: int64 4294967494
+: int64 0
+< row
+: int64 4294967494
+: int64 0
+< row
+: int64 4294967495
+: int64 0
+< row
+: int64 4294967495
+: int64 0
+< row
+: int64 4294967495
+: int64 0
+< row
+: int64 4294967496
+: int64 0
+< row
+: int64 4294967496
+: int64 0
+< row
+: int64 4294967496
+: int64 0
+< row
+: int64 4294967506
+: int64 0
+< row
+: int64 4294967506
+: int64 0
+< row
+: int64 4294967507
+: int64 0
+< row
+: int64 4294967507
+: int64 0
+< row
+: int64 4294967508
+: int64 0
+< row
+: int64 4294967508
+: int64 0
+< row
+: int64 4294967509
+: int64 0
+< row
+: int64 4294967509
+: int64 0
+< row
+: int64 4294967509
+: int64 0
+< row
+: int64 4294967510
+: int64 0
+< row
+: int64 4294967510
+: int64 0
+< row
+: int64 4294967510
 : int64 0
 > query
 |
@@ -15750,7 +16202,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967449
+: int64 4294967474
 : string
 | public
 : string
@@ -15766,7 +16218,7 @@
 |
 : null
 < row
-: int64 4294967450
+: int64 4294967475
 : string
 | public
 : string
@@ -15782,7 +16234,7 @@
 |
 : null
 < row
-: int64 4294967448
+: int64 4294967473
 : string
 | public
 : string
@@ -15798,7 +16250,7 @@
 |
 : null
 < row
-: int64 4294967445
+: int64 4294967470
 : string
 | public
 : string
@@ -15814,7 +16266,7 @@
 |
 : null
 < row
-: int64 4294967446
+: int64 4294967471
 : string
 | public
 : string
@@ -15830,7 +16282,7 @@
 |
 : null
 < row
-: int64 4294967472
+: int64 4294967497
 : string
 | so
 : string
@@ -15845,7 +16297,7 @@
 |
 : null
 < row
-: int64 4294967473
+: int64 4294967498
 : string
 | so
 : string
@@ -15861,7 +16313,7 @@
 |
 : null
 < row
-: int64 4294967474
+: int64 4294967499
 : string
 | so
 : string
@@ -16051,7 +16503,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967475
+: int64 4294967500
 : string
 | so
 : string
@@ -16067,7 +16519,7 @@
 : null
 : null
 < row
-: int64 4294967476
+: int64 4294967501
 : string
 | so
 : string
@@ -16083,7 +16535,7 @@
 : string
 | ci
 < row
-: int64 4294967486
+: int64 4294967511
 : string
 | so
 : string
@@ -16135,7 +16587,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967477
+: int64 4294967502
 : string
 | so
 : string
@@ -16151,7 +16603,7 @@
 | so.floatmultirange
 : null
 < row
-: int64 4294967487
+: int64 4294967512
 : string
 | so
 : string
@@ -16166,7 +16618,7 @@
 | so.smallmultirange
 : null
 < row
-: int64 4294967478
+: int64 4294967503
 : string
 | so
 : string
@@ -16182,7 +16634,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967479
+: int64 4294967504
 : string
 | so
 : string
@@ -16543,17 +16995,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967488
+: int64 4294967513
 < row
-: int64 4294967489
+: int64 4294967514
 < row
-: int64 4294967490
+: int64 4294967515
 < row
-: int64 4294967491
+: int64 4294967516
 < row
-: int64 4294967492
+: int64 4294967517
 < row
-: int64 4294967493
+: int64 4294967518
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -16578,7 +17030,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967494
+: int64 4294967519
 : string
 | so
 : string
@@ -17475,7 +17927,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967495
+: int64 4294967520
 : string
 | remote rows
 > query
@@ -17558,7 +18010,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967496
+: int64 4294967521
 : string
 | so
 : string
@@ -17575,7 +18027,7 @@
 : string
 | []
 < row
-: int64 4294967497
+: int64 4294967522
 : string
 | so
 : string
@@ -17650,7 +18102,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967498
+: int64 4294967523
 : string
 | so
 : string
@@ -17778,7 +18230,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967499
+: int64 4294967524
 : string
 | so
 : string
@@ -17847,112 +18299,112 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967500
+: int64 4294967525
 : int64 0
 < row
-: int64 4294967500
+: int64 4294967525
 : int64 0
 < row
-: int64 4294967501
+: int64 4294967526
 : int64 0
 < row
-: int64 4294967501
+: int64 4294967526
 : int64 0
 < row
-: int64 4294967502
+: int64 4294967527
 : int64 0
 < row
-: int64 4294967502
+: int64 4294967527
 : int64 0
 < row
-: int64 4294967503
+: int64 4294967528
 : int64 0
 < row
-: int64 4294967503
+: int64 4294967528
 : int64 0
 < row
-: int64 4294967503
+: int64 4294967528
 : int64 0
 < row
-: int64 4294967504
+: int64 4294967529
 : int64 0
 < row
-: int64 4294967504
+: int64 4294967529
 : int64 0
 < row
-: int64 4294967504
+: int64 4294967529
 : int64 0
 < row
-: int64 4294967505
+: int64 4294967530
 : int64 0
 < row
-: int64 4294967505
+: int64 4294967530
 : int64 0
 < row
-: int64 4294967506
+: int64 4294967531
 : int64 0
 < row
-: int64 4294967506
+: int64 4294967531
 : int64 0
 < row
-: int64 4294967507
+: int64 4294967532
 : int64 0
 < row
-: int64 4294967507
+: int64 4294967532
 : int64 0
 < row
-: int64 4294967508
+: int64 4294967533
 : int64 0
 < row
-: int64 4294967508
+: int64 4294967533
 : int64 0
 < row
-: int64 4294967508
+: int64 4294967533
 : int64 0
 < row
-: int64 4294967509
+: int64 4294967534
 : int64 0
 < row
-: int64 4294967509
+: int64 4294967534
 : int64 0
 < row
-: int64 4294967509
+: int64 4294967534
 : int64 0
 < row
-: int64 4294967510
+: int64 4294967535
 : int64 0
 < row
-: int64 4294967510
+: int64 4294967535
 : int64 0
 < row
-: int64 4294967511
+: int64 4294967536
 : int64 0
 < row
-: int64 4294967511
+: int64 4294967536
 : int64 0
 < row
-: int64 4294967512
+: int64 4294967537
 : int64 0
 < row
-: int64 4294967512
+: int64 4294967537
 : int64 0
 < row
-: int64 4294967513
+: int64 4294967538
 : int64 0
 < row
-: int64 4294967513
+: int64 4294967538
 : int64 0
 < row
-: int64 4294967513
+: int64 4294967538
 : int64 0
 < row
-: int64 4294967514
+: int64 4294967539
 : int64 0
 < row
-: int64 4294967514
+: int64 4294967539
 : int64 0
 < row
-: int64 4294967514
+: int64 4294967539
 : int64 0
 > query
 |
@@ -17991,7 +18443,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967492
+: int64 4294967517
 : string
 | public
 : string
@@ -18007,7 +18459,7 @@
 |
 : null
 < row
-: int64 4294967493
+: int64 4294967518
 : string
 | public
 : string
@@ -18023,7 +18475,7 @@
 |
 : null
 < row
-: int64 4294967491
+: int64 4294967516
 : string
 | public
 : string
@@ -18039,7 +18491,7 @@
 |
 : null
 < row
-: int64 4294967488
+: int64 4294967513
 : string
 | public
 : string
@@ -18055,7 +18507,7 @@
 |
 : null
 < row
-: int64 4294967489
+: int64 4294967514
 : string
 | public
 : string
@@ -18071,7 +18523,7 @@
 |
 : null
 < row
-: int64 4294967515
+: int64 4294967540
 : string
 | so
 : string
@@ -18086,7 +18538,7 @@
 |
 : null
 < row
-: int64 4294967516
+: int64 4294967541
 : string
 | so
 : string
@@ -18102,7 +18554,7 @@
 |
 : null
 < row
-: int64 4294967517
+: int64 4294967542
 : string
 | so
 : string
@@ -18292,7 +18744,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967518
+: int64 4294967543
 : string
 | so
 : string
@@ -18308,7 +18760,7 @@
 : null
 : null
 < row
-: int64 4294967519
+: int64 4294967544
 : string
 | so
 : string
@@ -18361,7 +18813,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967520
+: int64 4294967545
 : string
 | so
 : string
@@ -18378,7 +18830,7 @@
 : string
 | floats
 < row
-: int64 4294967521
+: int64 4294967546
 : string
 | so
 : string
@@ -18394,7 +18846,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967522
+: int64 4294967547
 : string
 | so
 : string
@@ -18772,17 +19224,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967523
+: int64 4294967548
 < row
-: int64 4294967524
+: int64 4294967549
 < row
-: int64 4294967525
+: int64 4294967550
 < row
-: int64 4294967526
+: int64 4294967551
 < row
-: int64 4294967527
+: int64 4294967552
 < row
-: int64 4294967528
+: int64 4294967553
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -18807,7 +19259,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967529
+: int64 4294967554
 : string
 | so
 : string
@@ -19744,7 +20196,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967530
+: int64 4294967555
 : string
 | remote
 < row
@@ -19754,7 +20206,7 @@
 | ft2
 : string
 | []
-: int64 4294967531
+: int64 4294967556
 : string
 |
 > query
@@ -19837,7 +20289,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967532
+: int64 4294967557
 : string
 | so
 : string
@@ -19854,7 +20306,7 @@
 : string
 | []
 < row
-: int64 4294967533
+: int64 4294967558
 : string
 | so
 : string
@@ -19929,7 +20381,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967534
+: int64 4294967559
 : string
 | so
 : string
@@ -20057,7 +20509,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967535
+: int64 4294967560
 : string
 | so
 : string
@@ -20126,148 +20578,148 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967536
+: int64 4294967561
 : int64 0
 < row
-: int64 4294967536
+: int64 4294967561
 : int64 0
 < row
-: int64 4294967537
+: int64 4294967562
 : int64 0
 < row
-: int64 4294967537
+: int64 4294967562
 : int64 0
 < row
-: int64 4294967538
+: int64 4294967563
 : int64 0
 < row
-: int64 4294967538
+: int64 4294967563
 : int64 0
 < row
-: int64 4294967539
+: int64 4294967564
 : int64 0
 < row
-: int64 4294967539
+: int64 4294967564
 : int64 0
 < row
-: int64 4294967539
+: int64 4294967564
 : int64 0
 < row
-: int64 4294967540
+: int64 4294967565
 : int64 0
 < row
-: int64 4294967540
+: int64 4294967565
 : int64 0
 < row
-: int64 4294967540
+: int64 4294967565
 : int64 0
 < row
-: int64 4294967541
+: int64 4294967566
 : int64 0
 < row
-: int64 4294967541
+: int64 4294967566
 : int64 0
 < row
-: int64 4294967542
+: int64 4294967567
 : int64 0
 < row
-: int64 4294967542
+: int64 4294967567
 : int64 0
 < row
-: int64 4294967543
+: int64 4294967568
 : int64 0
 < row
-: int64 4294967543
+: int64 4294967568
 : int64 0
 < row
-: int64 4294967544
+: int64 4294967569
 : int64 0
 < row
-: int64 4294967544
+: int64 4294967569
 : int64 0
 < row
-: int64 4294967544
+: int64 4294967569
 : int64 0
 < row
-: int64 4294967545
+: int64 4294967570
 : int64 0
 < row
-: int64 4294967545
+: int64 4294967570
 : int64 0
 < row
-: int64 4294967545
+: int64 4294967570
 : int64 0
 < row
-: int64 4294967546
+: int64 4294967571
 : int64 0
 < row
-: int64 4294967546
+: int64 4294967571
 : int64 0
 < row
-: int64 4294967547
+: int64 4294967572
 : int64 0
 < row
-: int64 4294967547
+: int64 4294967572
 : int64 0
 < row
-: int64 4294967548
+: int64 4294967573
 : int64 0
 < row
-: int64 4294967548
+: int64 4294967573
 : int64 0
 < row
-: int64 4294967549
+: int64 4294967574
 : int64 0
 < row
-: int64 4294967549
+: int64 4294967574
 : int64 0
 < row
-: int64 4294967549
+: int64 4294967574
 : int64 0
 < row
-: int64 4294967550
+: int64 4294967575
 : int64 0
 < row
-: int64 4294967550
+: int64 4294967575
 : int64 0
 < row
-: int64 4294967550
+: int64 4294967575
 : int64 0
 < row
-: int64 4294967551
+: int64 4294967576
 : int64 0
 < row
-: int64 4294967551
+: int64 4294967576
 : int64 0
 < row
-: int64 4294967552
+: int64 4294967577
 : int64 0
 < row
-: int64 4294967552
+: int64 4294967577
 : int64 0
 < row
-: int64 4294967553
+: int64 4294967578
 : int64 0
 < row
-: int64 4294967553
+: int64 4294967578
 : int64 0
 < row
-: int64 4294967554
+: int64 4294967579
 : int64 0
 < row
-: int64 4294967554
+: int64 4294967579
 : int64 0
 < row
-: int64 4294967554
+: int64 4294967579
 : int64 0
 < row
-: int64 4294967555
+: int64 4294967580
 : int64 0
 < row
-: int64 4294967555
+: int64 4294967580
 : int64 0
 < row
-: int64 4294967555
+: int64 4294967580
 : int64 0
 > query
 |
@@ -20306,7 +20758,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967527
+: int64 4294967552
 : string
 | public
 : string
@@ -20322,7 +20774,7 @@
 |
 : null
 < row
-: int64 4294967528
+: int64 4294967553
 : string
 | public
 : string
@@ -20338,7 +20790,7 @@
 |
 : null
 < row
-: int64 4294967526
+: int64 4294967551
 : string
 | public
 : string
@@ -20354,7 +20806,7 @@
 |
 : null
 < row
-: int64 4294967523
+: int64 4294967548
 : string
 | public
 : string
@@ -20370,7 +20822,7 @@
 |
 : null
 < row
-: int64 4294967524
+: int64 4294967549
 : string
 | public
 : string
@@ -20386,7 +20838,7 @@
 |
 : null
 < row
-: int64 4294967556
+: int64 4294967581
 : string
 | so
 : string
@@ -20401,7 +20853,7 @@
 |
 : null
 < row
-: int64 4294967557
+: int64 4294967582
 : string
 | so
 : string
@@ -20417,7 +20869,7 @@
 |
 : null
 < row
-: int64 4294967558
+: int64 4294967583
 : string
 | so
 : string
@@ -20607,7 +21059,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967559
+: int64 4294967584
 : string
 | so
 : string
@@ -20623,7 +21075,7 @@
 : null
 : null
 < row
-: int64 4294967560
+: int64 4294967585
 : string
 | so
 : string
@@ -20639,7 +21091,7 @@
 : string
 | ci
 < row
-: int64 4294967561
+: int64 4294967586
 : string
 | so
 : string
@@ -20691,7 +21143,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967562
+: int64 4294967587
 : string
 | so
 : string
@@ -20707,7 +21159,7 @@
 | so.floatmultirange
 : null
 < row
-: int64 4294967563
+: int64 4294967588
 : string
 | so
 : string
@@ -20722,7 +21174,7 @@
 | so.smallmultirange
 : null
 < row
-: int64 4294967564
+: int64 4294967589
 : string
 | so
 : string
@@ -20738,7 +21190,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967565
+: int64 4294967590
 : string
 | so
 : string
@@ -21085,17 +21537,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967523
+: int64 4294967548
 < row
-: int64 4294967524
+: int64 4294967549
 < row
-: int64 4294967525
+: int64 4294967550
 < row
-: int64 4294967526
+: int64 4294967551
 < row
-: int64 4294967527
+: int64 4294967552
 < row
-: int64 4294967528
+: int64 4294967553
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -21120,7 +21572,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967529
+: int64 4294967554
 : string
 | so
 : string
@@ -22017,7 +22469,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967530
+: int64 4294967555
 : string
 | remote rows
 > query
@@ -22100,7 +22552,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967532
+: int64 4294967557
 : string
 | so
 : string
@@ -22117,7 +22569,7 @@
 : string
 | []
 < row
-: int64 4294967533
+: int64 4294967558
 : string
 | so
 : string
@@ -22192,7 +22644,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967534
+: int64 4294967559
 : string
 | so
 : string
@@ -22320,7 +22772,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967535
+: int64 4294967560
 : string
 | so
 : string
@@ -22389,112 +22841,112 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967536
+: int64 4294967561
 : int64 0
 < row
-: int64 4294967536
+: int64 4294967561
 : int64 0
 < row
-: int64 4294967537
+: int64 4294967562
 : int64 0
 < row
-: int64 4294967537
+: int64 4294967562
 : int64 0
 < row
-: int64 4294967538
+: int64 4294967563
 : int64 0
 < row
-: int64 4294967538
+: int64 4294967563
 : int64 0
 < row
-: int64 4294967539
+: int64 4294967564
 : int64 0
 < row
-: int64 4294967539
+: int64 4294967564
 : int64 0
 < row
-: int64 4294967539
+: int64 4294967564
 : int64 0
 < row
-: int64 4294967540
+: int64 4294967565
 : int64 0
 < row
-: int64 4294967540
+: int64 4294967565
 : int64 0
 < row
-: int64 4294967540
+: int64 4294967565
 : int64 0
 < row
-: int64 4294967541
+: int64 4294967566
 : int64 0
 < row
-: int64 4294967541
+: int64 4294967566
 : int64 0
 < row
-: int64 4294967542
+: int64 4294967567
 : int64 0
 < row
-: int64 4294967542
+: int64 4294967567
 : int64 0
 < row
-: int64 4294967543
+: int64 4294967568
 : int64 0
 < row
-: int64 4294967543
+: int64 4294967568
 : int64 0
 < row
-: int64 4294967544
+: int64 4294967569
 : int64 0
 < row
-: int64 4294967544
+: int64 4294967569
 : int64 0
 < row
-: int64 4294967544
+: int64 4294967569
 : int64 0
 < row
-: int64 4294967545
+: int64 4294967570
 : int64 0
 < row
-: int64 4294967545
+: int64 4294967570
 : int64 0
 < row
-: int64 4294967545
+: int64 4294967570
 : int64 0
 < row
-: int64 4294967546
+: int64 4294967571
 : int64 0
 < row
-: int64 4294967546
+: int64 4294967571
 : int64 0
 < row
-: int64 4294967547
+: int64 4294967572
 : int64 0
 < row
-: int64 4294967547
+: int64 4294967572
 : int64 0
 < row
-: int64 4294967548
+: int64 4294967573
 : int64 0
 < row
-: int64 4294967548
+: int64 4294967573
 : int64 0
 < row
-: int64 4294967549
+: int64 4294967574
 : int64 0
 < row
-: int64 4294967549
+: int64 4294967574
 : int64 0
 < row
-: int64 4294967549
+: int64 4294967574
 : int64 0
 < row
-: int64 4294967550
+: int64 4294967575
 : int64 0
 < row
-: int64 4294967550
+: int64 4294967575
 : int64 0
 < row
-: int64 4294967550
+: int64 4294967575
 : int64 0
 > query
 |
@@ -22533,7 +22985,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967527
+: int64 4294967552
 : string
 | public
 : string
@@ -22549,7 +23001,7 @@
 |
 : null
 < row
-: int64 4294967528
+: int64 4294967553
 : string
 | public
 : string
@@ -22565,7 +23017,7 @@
 |
 : null
 < row
-: int64 4294967526
+: int64 4294967551
 : string
 | public
 : string
@@ -22581,7 +23033,7 @@
 |
 : null
 < row
-: int64 4294967523
+: int64 4294967548
 : string
 | public
 : string
@@ -22597,7 +23049,7 @@
 |
 : null
 < row
-: int64 4294967524
+: int64 4294967549
 : string
 | public
 : string
@@ -22613,7 +23065,7 @@
 |
 : null
 < row
-: int64 4294967556
+: int64 4294967581
 : string
 | so
 : string
@@ -22628,7 +23080,7 @@
 |
 : null
 < row
-: int64 4294967557
+: int64 4294967582
 : string
 | so
 : string
@@ -22644,7 +23096,7 @@
 |
 : null
 < row
-: int64 4294967558
+: int64 4294967583
 : string
 | so
 : string
@@ -22834,7 +23286,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967559
+: int64 4294967584
 : string
 | so
 : string
@@ -22850,7 +23302,7 @@
 : null
 : null
 < row
-: int64 4294967560
+: int64 4294967585
 : string
 | so
 : string
@@ -22903,7 +23355,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967562
+: int64 4294967587
 : string
 | so
 : string
@@ -22920,7 +23372,7 @@
 : string
 | floats
 < row
-: int64 4294967564
+: int64 4294967589
 : string
 | so
 : string
@@ -22936,7 +23388,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967565
+: int64 4294967590
 : string
 | so
 : string
