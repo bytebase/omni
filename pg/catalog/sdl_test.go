@@ -334,20 +334,22 @@ CREATE POLICY p ON public.t TO app_reader, "Mixed ""Role""" USING (id > 0);`)
 // TestLoadSDLSchemaObjects loads collations, range types, foreign data
 // wrappers, servers and foreign tables written in an order that names each
 // before it is declared, with a server on a wrapper, and a wrapper on a
-// handler, that an extension the catalog does not bundle provides. A comment on a collation or a foreign key must
-// load and be planned like any other.
+// handler, that an extension the catalog does not bundle provides. A comment
+// on a collation or a foreign key must load and be planned like any other.
 func TestLoadSDLSchemaObjects(t *testing.T) {
 	sdl := `
 COMMENT ON CONSTRAINT c_t ON app.c IS 'to t';
 COMMENT ON COLLATION app.ci IS 'case-insensitive';
 CREATE TABLE app.c (tid int CONSTRAINT c_t REFERENCES app.t, during app.timerange);
-CREATE FOREIGN TABLE app.ft (id int, name text COLLATE app.ci) SERVER remote OPTIONS (table_name 't');
+CREATE FOREIGN TABLE app.ft (id int, name text COLLATE app.ci DEFAULT app.token(), CONSTRAINT ft_id CHECK (app.positive(id))) SERVER remote OPTIONS (table_name 't');
 CREATE SERVER remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost');
 CREATE SERVER local FOREIGN DATA WRAPPER plain;
 CREATE FOREIGN DATA WRAPPER plain OPTIONS (debug 'true');
 CREATE FOREIGN DATA WRAPPER checked VALIDATOR app.check_options;
 CREATE FOREIGN DATA WRAPPER handled HANDLER postgres_fdw_handler;
 CREATE FUNCTION app.check_options(text[], oid) RETURNS void LANGUAGE plpgsql AS 'BEGIN END';
+CREATE FUNCTION app.token() RETURNS text LANGUAGE sql AS $$ SELECT 'x'::text $$;
+CREATE FUNCTION app.positive(n int) RETURNS boolean LANGUAGE sql AS $$ SELECT n > 0 $$;
 CREATE TYPE app.timerange AS RANGE (subtype = time, subtype_diff = app.time_diff);
 CREATE TYPE app.textrange AS RANGE (subtype = text, collation = app.c);
 CREATE TABLE app.t (id int PRIMARY KEY, n text COLLATE app.ci);

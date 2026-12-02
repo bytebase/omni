@@ -19,7 +19,8 @@
 | CREATE FOREIGN DATA WRAPPER so_handled HANDLER postgres_fdw_handler VALIDATOR postgres_fdw_validator;
 | CREATE SERVER so_remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'x');
 | CREATE SERVER so_local TYPE 'pg' VERSION '17' FOREIGN DATA WRAPPER so_plain;
-| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci, CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
+| CREATE FUNCTION so.token() RETURNS text LANGUAGE sql AS $$ SELECT 'x'::text $$;
+| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci DEFAULT so.token(), CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
 | COMMENT ON FOREIGN TABLE so.ft IS 'remote rows';
 | COMMENT ON COLUMN so.ft.id IS 'remote id';
 | COMMENT ON CONSTRAINT ft_id ON so.ft IS 'positive';
@@ -343,7 +344,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -1681,6 +1683,21 @@
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
 |
 : null
+< row
+: int64 4294967326
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
+|
+: null
 > query
 |
 | 	SELECT
@@ -1857,7 +1874,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967326
+: int64 4294967327
 : string
 | so
 : string
@@ -1873,7 +1890,7 @@
 : null
 : null
 < row
-: int64 4294967327
+: int64 4294967328
 : string
 | so
 : string
@@ -1926,7 +1943,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967328
+: int64 4294967329
 : string
 | so
 : string
@@ -1943,7 +1960,7 @@
 : string
 | floats
 < row
-: int64 4294967329
+: int64 4294967330
 : string
 | so
 : string
@@ -1959,7 +1976,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967330
+: int64 4294967331
 : string
 | so
 : string
@@ -3144,6 +3161,10 @@
 | STRICT
 | AS $$SELECT EXTRACT(EPOCH FROM (x - y))$$;
 | CREATE TYPE "so"."timerange" AS RANGE (SUBTYPE = time without time zone, SUBTYPE_DIFF = so.time_diff);
+| CREATE FUNCTION "so"."token"()
+| RETURNS text
+| LANGUAGE sql
+| AS $$ SELECT 'x'::text $$;
 | CREATE FOREIGN DATA WRAPPER so_checked VALIDATOR so.check_options;
 | CREATE FOREIGN DATA WRAPPER so_handled HANDLER public.postgres_fdw_handler VALIDATOR public.postgres_fdw_validator;
 | CREATE FOREIGN DATA WRAPPER so_plain OPTIONS (debug 'true');
@@ -3166,7 +3187,7 @@
 | );
 | CREATE FOREIGN TABLE "so"."ft" (
 |     "id" integer NOT NULL,
-|     "name" text COLLATE "so"."ci",
+|     "name" text COLLATE "so"."ci" DEFAULT so.token(),
 |     CONSTRAINT "ft_id" CHECK ((id > 0))
 | ) SERVER so_remote OPTIONS (table_name 't');
 | ALTER TABLE so.c ADD CONSTRAINT c_ex EXCLUDE USING gist (during WITH &&);
@@ -3291,8 +3312,6 @@
 < row
 : int64 13671
 < row
-: int64 4294967331
-< row
 : int64 4294967332
 < row
 : int64 4294967333
@@ -3302,6 +3321,8 @@
 : int64 4294967335
 < row
 : int64 4294967336
+< row
+: int64 4294967337
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -3326,7 +3347,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967337
+: int64 4294967338
 : string
 | so
 : string
@@ -3510,7 +3531,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -4222,7 +4244,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967338
+: int64 4294967339
 : string
 | remote rows
 > query
@@ -4305,7 +4327,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967339
+: int64 4294967340
 : string
 | so
 : string
@@ -4322,7 +4344,7 @@
 : string
 | []
 < row
-: int64 4294967340
+: int64 4294967341
 : string
 | so
 : string
@@ -4397,7 +4419,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967341
+: int64 4294967342
 : string
 | so
 : string
@@ -4525,7 +4547,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967342
+: int64 4294967343
 : string
 | so
 : string
@@ -4594,12 +4616,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967343
-: int64 0
-< row
-: int64 4294967343
-: int64 0
-< row
 : int64 4294967344
 : int64 0
 < row
@@ -4618,9 +4634,6 @@
 : int64 4294967346
 : int64 0
 < row
-: int64 4294967346
-: int64 0
-< row
 : int64 4294967347
 : int64 0
 < row
@@ -4628,6 +4641,9 @@
 : int64 0
 < row
 : int64 4294967347
+: int64 0
+< row
+: int64 4294967348
 : int64 0
 < row
 : int64 4294967348
@@ -4654,9 +4670,6 @@
 : int64 4294967351
 : int64 0
 < row
-: int64 4294967351
-: int64 0
-< row
 : int64 4294967352
 : int64 0
 < row
@@ -4664,6 +4677,9 @@
 : int64 0
 < row
 : int64 4294967352
+: int64 0
+< row
+: int64 4294967353
 : int64 0
 < row
 : int64 4294967353
@@ -4690,9 +4706,6 @@
 : int64 4294967356
 : int64 0
 < row
-: int64 4294967356
-: int64 0
-< row
 : int64 4294967357
 : int64 0
 < row
@@ -4700,6 +4713,15 @@
 : int64 0
 < row
 : int64 4294967357
+: int64 0
+< row
+: int64 4294967358
+: int64 0
+< row
+: int64 4294967358
+: int64 0
+< row
+: int64 4294967358
 : int64 0
 > query
 |
@@ -4738,7 +4760,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967335
+: int64 4294967336
 : string
 | public
 : string
@@ -4754,7 +4776,7 @@
 |
 : null
 < row
-: int64 4294967336
+: int64 4294967337
 : string
 | public
 : string
@@ -4770,7 +4792,7 @@
 |
 : null
 < row
-: int64 4294967334
+: int64 4294967335
 : string
 | public
 : string
@@ -4786,7 +4808,7 @@
 |
 : null
 < row
-: int64 4294967331
+: int64 4294967332
 : string
 | public
 : string
@@ -4802,7 +4824,7 @@
 |
 : null
 < row
-: int64 4294967332
+: int64 4294967333
 : string
 | public
 : string
@@ -4818,7 +4840,7 @@
 |
 : null
 < row
-: int64 4294967358
+: int64 4294967359
 : string
 | so
 : string
@@ -4833,7 +4855,7 @@
 |
 : null
 < row
-: int64 4294967359
+: int64 4294967360
 : string
 | so
 : string
@@ -4846,6 +4868,21 @@
 |  LANGUAGE sql
 |  IMMUTABLE STRICT
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
+|
+: null
+< row
+: int64 4294967361
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
 |
 : null
 > query
@@ -5024,7 +5061,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967360
+: int64 4294967362
 : string
 | so
 : string
@@ -5040,7 +5077,7 @@
 : null
 : null
 < row
-: int64 4294967361
+: int64 4294967363
 : string
 | so
 : string
@@ -5093,7 +5130,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967362
+: int64 4294967364
 : string
 | so
 : string
@@ -5110,7 +5147,7 @@
 : string
 | floats
 < row
-: int64 4294967363
+: int64 4294967365
 : string
 | so
 : string
@@ -5126,7 +5163,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967364
+: int64 4294967366
 : string
 | so
 : string
@@ -6322,7 +6359,8 @@
 | CREATE FOREIGN DATA WRAPPER so_handled HANDLER postgres_fdw_handler VALIDATOR postgres_fdw_validator;
 | CREATE SERVER so_remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'x');
 | CREATE SERVER so_local TYPE 'pg' VERSION '17' FOREIGN DATA WRAPPER so_plain;
-| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci, CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
+| CREATE FUNCTION so.token() RETURNS text LANGUAGE sql AS $$ SELECT 'x'::text $$;
+| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci DEFAULT so.token(), CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
 | COMMENT ON FOREIGN TABLE so.ft IS 'remote rows';
 | COMMENT ON COLUMN so.ft.id IS 'remote id';
 | COMMENT ON CONSTRAINT ft_id ON so.ft IS 'positive';
@@ -6454,10 +6492,6 @@
 < row
 : int64 13671
 < row
-: int64 4294967365
-< row
-: int64 4294967366
-< row
 : int64 4294967367
 < row
 : int64 4294967368
@@ -6465,6 +6499,10 @@
 : int64 4294967369
 < row
 : int64 4294967370
+< row
+: int64 4294967371
+< row
+: int64 4294967372
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -6489,7 +6527,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967371
+: int64 4294967373
 : string
 | so
 : string
@@ -6673,7 +6711,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -7385,7 +7424,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967372
+: int64 4294967374
 : string
 | remote rows
 > query
@@ -7468,7 +7507,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967373
+: int64 4294967375
 : string
 | so
 : string
@@ -7485,7 +7524,7 @@
 : string
 | []
 < row
-: int64 4294967374
+: int64 4294967376
 : string
 | so
 : string
@@ -7560,7 +7599,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967375
+: int64 4294967377
 : string
 | so
 : string
@@ -7688,7 +7727,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967376
+: int64 4294967378
 : string
 | so
 : string
@@ -7757,18 +7796,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967377
-: int64 0
-< row
-: int64 4294967377
-: int64 0
-< row
-: int64 4294967378
-: int64 0
-< row
-: int64 4294967378
-: int64 0
-< row
 : int64 4294967379
 : int64 0
 < row
@@ -7781,12 +7808,6 @@
 : int64 4294967380
 : int64 0
 < row
-: int64 4294967380
-: int64 0
-< row
-: int64 4294967381
-: int64 0
-< row
 : int64 4294967381
 : int64 0
 < row
@@ -7797,6 +7818,12 @@
 : int64 0
 < row
 : int64 4294967382
+: int64 0
+< row
+: int64 4294967382
+: int64 0
+< row
+: int64 4294967383
 : int64 0
 < row
 : int64 4294967383
@@ -7817,12 +7844,6 @@
 : int64 4294967385
 : int64 0
 < row
-: int64 4294967385
-: int64 0
-< row
-: int64 4294967386
-: int64 0
-< row
 : int64 4294967386
 : int64 0
 < row
@@ -7833,6 +7854,12 @@
 : int64 0
 < row
 : int64 4294967387
+: int64 0
+< row
+: int64 4294967387
+: int64 0
+< row
+: int64 4294967388
 : int64 0
 < row
 : int64 4294967388
@@ -7853,16 +7880,28 @@
 : int64 4294967390
 : int64 0
 < row
-: int64 4294967390
-: int64 0
-< row
 : int64 4294967391
 : int64 0
 < row
 : int64 4294967391
 : int64 0
 < row
-: int64 4294967391
+: int64 4294967392
+: int64 0
+< row
+: int64 4294967392
+: int64 0
+< row
+: int64 4294967392
+: int64 0
+< row
+: int64 4294967393
+: int64 0
+< row
+: int64 4294967393
+: int64 0
+< row
+: int64 4294967393
 : int64 0
 > query
 |
@@ -7901,7 +7940,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967369
+: int64 4294967371
 : string
 | public
 : string
@@ -7917,7 +7956,7 @@
 |
 : null
 < row
-: int64 4294967370
+: int64 4294967372
 : string
 | public
 : string
@@ -7933,7 +7972,7 @@
 |
 : null
 < row
-: int64 4294967368
+: int64 4294967370
 : string
 | public
 : string
@@ -7949,7 +7988,7 @@
 |
 : null
 < row
-: int64 4294967365
+: int64 4294967367
 : string
 | public
 : string
@@ -7965,7 +8004,7 @@
 |
 : null
 < row
-: int64 4294967366
+: int64 4294967368
 : string
 | public
 : string
@@ -7981,7 +8020,7 @@
 |
 : null
 < row
-: int64 4294967392
+: int64 4294967394
 : string
 | so
 : string
@@ -7996,7 +8035,7 @@
 |
 : null
 < row
-: int64 4294967393
+: int64 4294967395
 : string
 | so
 : string
@@ -8009,6 +8048,21 @@
 |  LANGUAGE sql
 |  IMMUTABLE STRICT
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
+|
+: null
+< row
+: int64 4294967396
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
 |
 : null
 > query
@@ -8187,7 +8241,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967394
+: int64 4294967397
 : string
 | so
 : string
@@ -8203,7 +8257,7 @@
 : null
 : null
 < row
-: int64 4294967395
+: int64 4294967398
 : string
 | so
 : string
@@ -8256,7 +8310,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967396
+: int64 4294967399
 : string
 | so
 : string
@@ -8273,7 +8327,7 @@
 : string
 | floats
 < row
-: int64 4294967397
+: int64 4294967400
 : string
 | so
 : string
@@ -8289,7 +8343,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967398
+: int64 4294967401
 : string
 | so
 : string
@@ -8469,6 +8523,7 @@
 | DROP SERVER so_remote CASCADE;
 | DROP TABLE "so"."c" CASCADE;
 | DROP TABLE "so"."t" CASCADE;
+| DROP FUNCTION "so"."token"();
 | DROP FOREIGN DATA WRAPPER so_checked CASCADE;
 | DROP FUNCTION "so"."check_options"(text[], oid);
 | DROP FOREIGN DATA WRAPPER so_handled CASCADE;
@@ -9510,7 +9565,8 @@
 | CREATE FOREIGN DATA WRAPPER so_handled HANDLER postgres_fdw_handler VALIDATOR postgres_fdw_validator;
 | CREATE SERVER so_remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'x');
 | CREATE SERVER so_local TYPE 'pg' VERSION '17' FOREIGN DATA WRAPPER so_plain;
-| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci, CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
+| CREATE FUNCTION so.token() RETURNS text LANGUAGE sql AS $$ SELECT 'x'::text $$;
+| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci DEFAULT so.token(), CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
 | COMMENT ON FOREIGN TABLE so.ft IS 'remote rows';
 | COMMENT ON COLUMN so.ft.id IS 'remote id';
 | COMMENT ON CONSTRAINT ft_id ON so.ft IS 'positive';
@@ -9668,17 +9724,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967399
-< row
-: int64 4294967400
-< row
-: int64 4294967401
-< row
 : int64 4294967402
 < row
 : int64 4294967403
 < row
 : int64 4294967404
+< row
+: int64 4294967405
+< row
+: int64 4294967406
+< row
+: int64 4294967407
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -9703,7 +9759,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967405
+: int64 4294967408
 : string
 | so
 : string
@@ -9887,7 +9943,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -10639,7 +10696,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967406
+: int64 4294967409
 : string
 | remote
 < row
@@ -10649,7 +10706,7 @@
 | ft2
 : string
 | []
-: int64 4294967407
+: int64 4294967410
 : string
 |
 > query
@@ -10732,7 +10789,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967408
+: int64 4294967411
 : string
 | so
 : string
@@ -10749,7 +10806,7 @@
 : string
 | []
 < row
-: int64 4294967409
+: int64 4294967412
 : string
 | so
 : string
@@ -10824,7 +10881,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967410
+: int64 4294967413
 : string
 | so
 : string
@@ -10952,7 +11009,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967411
+: int64 4294967414
 : string
 | so
 : string
@@ -11021,34 +11078,10 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967412
-: int64 0
-< row
-: int64 4294967412
-: int64 0
-< row
-: int64 4294967413
-: int64 0
-< row
-: int64 4294967413
-: int64 0
-< row
-: int64 4294967414
-: int64 0
-< row
-: int64 4294967414
-: int64 0
-< row
 : int64 4294967415
 : int64 0
 < row
 : int64 4294967415
-: int64 0
-< row
-: int64 4294967415
-: int64 0
-< row
-: int64 4294967416
 : int64 0
 < row
 : int64 4294967416
@@ -11069,6 +11102,12 @@
 : int64 4294967418
 : int64 0
 < row
+: int64 4294967418
+: int64 0
+< row
+: int64 4294967419
+: int64 0
+< row
 : int64 4294967419
 : int64 0
 < row
@@ -11079,12 +11118,6 @@
 : int64 0
 < row
 : int64 4294967420
-: int64 0
-< row
-: int64 4294967420
-: int64 0
-< row
-: int64 4294967421
 : int64 0
 < row
 : int64 4294967421
@@ -11105,6 +11138,12 @@
 : int64 4294967423
 : int64 0
 < row
+: int64 4294967423
+: int64 0
+< row
+: int64 4294967424
+: int64 0
+< row
 : int64 4294967424
 : int64 0
 < row
@@ -11115,12 +11154,6 @@
 : int64 0
 < row
 : int64 4294967425
-: int64 0
-< row
-: int64 4294967425
-: int64 0
-< row
-: int64 4294967426
 : int64 0
 < row
 : int64 4294967426
@@ -11141,6 +11174,12 @@
 : int64 4294967428
 : int64 0
 < row
+: int64 4294967428
+: int64 0
+< row
+: int64 4294967429
+: int64 0
+< row
 : int64 4294967429
 : int64 0
 < row
@@ -11153,16 +11192,34 @@
 : int64 4294967430
 : int64 0
 < row
-: int64 4294967430
-: int64 0
-< row
 : int64 4294967431
 : int64 0
 < row
 : int64 4294967431
 : int64 0
 < row
-: int64 4294967431
+: int64 4294967432
+: int64 0
+< row
+: int64 4294967432
+: int64 0
+< row
+: int64 4294967433
+: int64 0
+< row
+: int64 4294967433
+: int64 0
+< row
+: int64 4294967433
+: int64 0
+< row
+: int64 4294967434
+: int64 0
+< row
+: int64 4294967434
+: int64 0
+< row
+: int64 4294967434
 : int64 0
 > query
 |
@@ -11201,7 +11258,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967403
+: int64 4294967406
 : string
 | public
 : string
@@ -11217,7 +11274,7 @@
 |
 : null
 < row
-: int64 4294967404
+: int64 4294967407
 : string
 | public
 : string
@@ -11233,7 +11290,7 @@
 |
 : null
 < row
-: int64 4294967402
+: int64 4294967405
 : string
 | public
 : string
@@ -11249,7 +11306,7 @@
 |
 : null
 < row
-: int64 4294967399
+: int64 4294967402
 : string
 | public
 : string
@@ -11265,7 +11322,7 @@
 |
 : null
 < row
-: int64 4294967400
+: int64 4294967403
 : string
 | public
 : string
@@ -11281,7 +11338,7 @@
 |
 : null
 < row
-: int64 4294967432
+: int64 4294967435
 : string
 | so
 : string
@@ -11296,7 +11353,7 @@
 |
 : null
 < row
-: int64 4294967433
+: int64 4294967436
 : string
 | so
 : string
@@ -11309,6 +11366,21 @@
 |  LANGUAGE sql
 |  IMMUTABLE STRICT
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
+|
+: null
+< row
+: int64 4294967437
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
 |
 : null
 > query
@@ -11487,7 +11559,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967434
+: int64 4294967438
 : string
 | so
 : string
@@ -11503,7 +11575,7 @@
 : null
 : null
 < row
-: int64 4294967435
+: int64 4294967439
 : string
 | so
 : string
@@ -11519,7 +11591,7 @@
 : string
 | ci
 < row
-: int64 4294967436
+: int64 4294967440
 : string
 | so
 : string
@@ -11571,7 +11643,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967437
+: int64 4294967441
 : string
 | so
 : string
@@ -11587,7 +11659,7 @@
 | so.floatmultirange
 : null
 < row
-: int64 4294967438
+: int64 4294967442
 : string
 | so
 : string
@@ -11602,7 +11674,7 @@
 | so.smallmultirange
 : null
 < row
-: int64 4294967439
+: int64 4294967443
 : string
 | so
 : string
@@ -11618,7 +11690,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967440
+: int64 4294967444
 : string
 | so
 : string
@@ -11819,7 +11891,8 @@
 | CREATE FOREIGN DATA WRAPPER so_handled HANDLER postgres_fdw_handler VALIDATOR postgres_fdw_validator;
 | CREATE SERVER so_remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'x');
 | CREATE SERVER so_local TYPE 'pg' VERSION '17' FOREIGN DATA WRAPPER so_plain;
-| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci, CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
+| CREATE FUNCTION so.token() RETURNS text LANGUAGE sql AS $$ SELECT 'x'::text $$;
+| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci DEFAULT so.token(), CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
 | COMMENT ON FOREIGN TABLE so.ft IS 'remote rows';
 | COMMENT ON COLUMN so.ft.id IS 'remote id';
 | COMMENT ON CONSTRAINT ft_id ON so.ft IS 'positive';
@@ -11969,17 +12042,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967441
-< row
-: int64 4294967442
-< row
-: int64 4294967443
-< row
-: int64 4294967444
-< row
 : int64 4294967445
 < row
 : int64 4294967446
+< row
+: int64 4294967447
+< row
+: int64 4294967448
+< row
+: int64 4294967449
+< row
+: int64 4294967450
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -12004,7 +12077,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967447
+: int64 4294967451
 : string
 | so
 : string
@@ -12188,7 +12261,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -12900,7 +12974,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967448
+: int64 4294967452
 : string
 | remote rows
 > query
@@ -12983,7 +13057,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967449
+: int64 4294967453
 : string
 | so
 : string
@@ -13000,7 +13074,7 @@
 : string
 | []
 < row
-: int64 4294967450
+: int64 4294967454
 : string
 | so
 : string
@@ -13075,7 +13149,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967451
+: int64 4294967455
 : string
 | so
 : string
@@ -13203,7 +13277,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967452
+: int64 4294967456
 : string
 | so
 : string
@@ -13272,36 +13346,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967453
-: int64 0
-< row
-: int64 4294967453
-: int64 0
-< row
-: int64 4294967454
-: int64 0
-< row
-: int64 4294967454
-: int64 0
-< row
-: int64 4294967455
-: int64 0
-< row
-: int64 4294967455
-: int64 0
-< row
-: int64 4294967456
-: int64 0
-< row
-: int64 4294967456
-: int64 0
-< row
-: int64 4294967456
-: int64 0
-< row
-: int64 4294967457
-: int64 0
-< row
 : int64 4294967457
 : int64 0
 < row
@@ -13326,7 +13370,7 @@
 : int64 4294967460
 : int64 0
 < row
-: int64 4294967461
+: int64 4294967460
 : int64 0
 < row
 : int64 4294967461
@@ -13335,7 +13379,7 @@
 : int64 4294967461
 : int64 0
 < row
-: int64 4294967462
+: int64 4294967461
 : int64 0
 < row
 : int64 4294967462
@@ -13362,6 +13406,9 @@
 : int64 4294967465
 : int64 0
 < row
+: int64 4294967465
+: int64 0
+< row
 : int64 4294967466
 : int64 0
 < row
@@ -13377,7 +13424,34 @@
 : int64 4294967467
 : int64 0
 < row
-: int64 4294967467
+: int64 4294967468
+: int64 0
+< row
+: int64 4294967468
+: int64 0
+< row
+: int64 4294967469
+: int64 0
+< row
+: int64 4294967469
+: int64 0
+< row
+: int64 4294967470
+: int64 0
+< row
+: int64 4294967470
+: int64 0
+< row
+: int64 4294967470
+: int64 0
+< row
+: int64 4294967471
+: int64 0
+< row
+: int64 4294967471
+: int64 0
+< row
+: int64 4294967471
 : int64 0
 > query
 |
@@ -13416,7 +13490,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967445
+: int64 4294967449
 : string
 | public
 : string
@@ -13432,7 +13506,7 @@
 |
 : null
 < row
-: int64 4294967446
+: int64 4294967450
 : string
 | public
 : string
@@ -13448,7 +13522,7 @@
 |
 : null
 < row
-: int64 4294967444
+: int64 4294967448
 : string
 | public
 : string
@@ -13464,7 +13538,7 @@
 |
 : null
 < row
-: int64 4294967441
+: int64 4294967445
 : string
 | public
 : string
@@ -13480,7 +13554,7 @@
 |
 : null
 < row
-: int64 4294967442
+: int64 4294967446
 : string
 | public
 : string
@@ -13496,7 +13570,7 @@
 |
 : null
 < row
-: int64 4294967468
+: int64 4294967472
 : string
 | so
 : string
@@ -13511,7 +13585,7 @@
 |
 : null
 < row
-: int64 4294967469
+: int64 4294967473
 : string
 | so
 : string
@@ -13524,6 +13598,21 @@
 |  LANGUAGE sql
 |  IMMUTABLE STRICT
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
+|
+: null
+< row
+: int64 4294967474
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
 |
 : null
 > query
@@ -13702,7 +13791,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967470
+: int64 4294967475
 : string
 | so
 : string
@@ -13718,7 +13807,7 @@
 : null
 : null
 < row
-: int64 4294967471
+: int64 4294967476
 : string
 | so
 : string
@@ -13771,7 +13860,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967472
+: int64 4294967477
 : string
 | so
 : string
@@ -13788,7 +13877,7 @@
 : string
 | floats
 < row
-: int64 4294967473
+: int64 4294967478
 : string
 | so
 : string
@@ -13804,7 +13893,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967474
+: int64 4294967479
 : string
 | so
 : string
@@ -14127,17 +14216,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967441
-< row
-: int64 4294967442
-< row
-: int64 4294967443
-< row
-: int64 4294967444
-< row
 : int64 4294967445
 < row
 : int64 4294967446
+< row
+: int64 4294967447
+< row
+: int64 4294967448
+< row
+: int64 4294967449
+< row
+: int64 4294967450
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -14162,7 +14251,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967447
+: int64 4294967451
 : string
 | so
 : string
@@ -14346,7 +14435,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -15098,7 +15188,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967448
+: int64 4294967452
 : string
 | remote
 < row
@@ -15108,7 +15198,7 @@
 | ft2
 : string
 | []
-: int64 4294967475
+: int64 4294967480
 : string
 |
 > query
@@ -15191,7 +15281,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967449
+: int64 4294967453
 : string
 | so
 : string
@@ -15208,7 +15298,7 @@
 : string
 | []
 < row
-: int64 4294967450
+: int64 4294967454
 : string
 | so
 : string
@@ -15283,7 +15373,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967451
+: int64 4294967455
 : string
 | so
 : string
@@ -15411,7 +15501,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967452
+: int64 4294967456
 : string
 | so
 : string
@@ -15480,36 +15570,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967453
-: int64 0
-< row
-: int64 4294967453
-: int64 0
-< row
-: int64 4294967454
-: int64 0
-< row
-: int64 4294967454
-: int64 0
-< row
-: int64 4294967455
-: int64 0
-< row
-: int64 4294967455
-: int64 0
-< row
-: int64 4294967456
-: int64 0
-< row
-: int64 4294967456
-: int64 0
-< row
-: int64 4294967456
-: int64 0
-< row
-: int64 4294967457
-: int64 0
-< row
 : int64 4294967457
 : int64 0
 < row
@@ -15534,7 +15594,7 @@
 : int64 4294967460
 : int64 0
 < row
-: int64 4294967461
+: int64 4294967460
 : int64 0
 < row
 : int64 4294967461
@@ -15543,7 +15603,7 @@
 : int64 4294967461
 : int64 0
 < row
-: int64 4294967462
+: int64 4294967461
 : int64 0
 < row
 : int64 4294967462
@@ -15570,6 +15630,9 @@
 : int64 4294967465
 : int64 0
 < row
+: int64 4294967465
+: int64 0
+< row
 : int64 4294967466
 : int64 0
 < row
@@ -15585,43 +15648,70 @@
 : int64 4294967467
 : int64 0
 < row
-: int64 4294967467
+: int64 4294967468
 : int64 0
 < row
-: int64 4294967476
+: int64 4294967468
 : int64 0
 < row
-: int64 4294967476
+: int64 4294967469
 : int64 0
 < row
-: int64 4294967477
+: int64 4294967469
 : int64 0
 < row
-: int64 4294967477
+: int64 4294967470
 : int64 0
 < row
-: int64 4294967478
+: int64 4294967470
 : int64 0
 < row
-: int64 4294967478
+: int64 4294967470
 : int64 0
 < row
-: int64 4294967479
+: int64 4294967471
 : int64 0
 < row
-: int64 4294967479
+: int64 4294967471
 : int64 0
 < row
-: int64 4294967479
+: int64 4294967471
 : int64 0
 < row
-: int64 4294967480
+: int64 4294967481
 : int64 0
 < row
-: int64 4294967480
+: int64 4294967481
 : int64 0
 < row
-: int64 4294967480
+: int64 4294967482
+: int64 0
+< row
+: int64 4294967482
+: int64 0
+< row
+: int64 4294967483
+: int64 0
+< row
+: int64 4294967483
+: int64 0
+< row
+: int64 4294967484
+: int64 0
+< row
+: int64 4294967484
+: int64 0
+< row
+: int64 4294967484
+: int64 0
+< row
+: int64 4294967485
+: int64 0
+< row
+: int64 4294967485
+: int64 0
+< row
+: int64 4294967485
 : int64 0
 > query
 |
@@ -15660,7 +15750,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967445
+: int64 4294967449
 : string
 | public
 : string
@@ -15676,7 +15766,7 @@
 |
 : null
 < row
-: int64 4294967446
+: int64 4294967450
 : string
 | public
 : string
@@ -15692,7 +15782,7 @@
 |
 : null
 < row
-: int64 4294967444
+: int64 4294967448
 : string
 | public
 : string
@@ -15708,7 +15798,7 @@
 |
 : null
 < row
-: int64 4294967441
+: int64 4294967445
 : string
 | public
 : string
@@ -15724,7 +15814,7 @@
 |
 : null
 < row
-: int64 4294967442
+: int64 4294967446
 : string
 | public
 : string
@@ -15740,7 +15830,7 @@
 |
 : null
 < row
-: int64 4294967468
+: int64 4294967472
 : string
 | so
 : string
@@ -15755,7 +15845,7 @@
 |
 : null
 < row
-: int64 4294967469
+: int64 4294967473
 : string
 | so
 : string
@@ -15768,6 +15858,21 @@
 |  LANGUAGE sql
 |  IMMUTABLE STRICT
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
+|
+: null
+< row
+: int64 4294967474
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
 |
 : null
 > query
@@ -15946,7 +16051,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967470
+: int64 4294967475
 : string
 | so
 : string
@@ -15962,7 +16067,7 @@
 : null
 : null
 < row
-: int64 4294967471
+: int64 4294967476
 : string
 | so
 : string
@@ -15978,7 +16083,7 @@
 : string
 | ci
 < row
-: int64 4294967481
+: int64 4294967486
 : string
 | so
 : string
@@ -16030,7 +16135,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967472
+: int64 4294967477
 : string
 | so
 : string
@@ -16046,7 +16151,7 @@
 | so.floatmultirange
 : null
 < row
-: int64 4294967482
+: int64 4294967487
 : string
 | so
 : string
@@ -16061,7 +16166,7 @@
 | so.smallmultirange
 : null
 < row
-: int64 4294967473
+: int64 4294967478
 : string
 | so
 : string
@@ -16077,7 +16182,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967474
+: int64 4294967479
 : string
 | so
 : string
@@ -16278,7 +16383,8 @@
 | CREATE FOREIGN DATA WRAPPER so_handled HANDLER postgres_fdw_handler VALIDATOR postgres_fdw_validator;
 | CREATE SERVER so_remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'x');
 | CREATE SERVER so_local TYPE 'pg' VERSION '17' FOREIGN DATA WRAPPER so_plain;
-| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci, CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
+| CREATE FUNCTION so.token() RETURNS text LANGUAGE sql AS $$ SELECT 'x'::text $$;
+| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci DEFAULT so.token(), CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
 | COMMENT ON FOREIGN TABLE so.ft IS 'remote rows';
 | COMMENT ON COLUMN so.ft.id IS 'remote id';
 | COMMENT ON CONSTRAINT ft_id ON so.ft IS 'positive';
@@ -16437,17 +16543,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967483
-< row
-: int64 4294967484
-< row
-: int64 4294967485
-< row
-: int64 4294967486
-< row
-: int64 4294967487
-< row
 : int64 4294967488
+< row
+: int64 4294967489
+< row
+: int64 4294967490
+< row
+: int64 4294967491
+< row
+: int64 4294967492
+< row
+: int64 4294967493
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -16472,7 +16578,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967489
+: int64 4294967494
 : string
 | so
 : string
@@ -16656,7 +16762,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -17368,7 +17475,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967490
+: int64 4294967495
 : string
 | remote rows
 > query
@@ -17451,7 +17558,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967491
+: int64 4294967496
 : string
 | so
 : string
@@ -17468,7 +17575,7 @@
 : string
 | []
 < row
-: int64 4294967492
+: int64 4294967497
 : string
 | so
 : string
@@ -17543,7 +17650,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967493
+: int64 4294967498
 : string
 | so
 : string
@@ -17671,7 +17778,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967494
+: int64 4294967499
 : string
 | so
 : string
@@ -17740,42 +17847,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967495
-: int64 0
-< row
-: int64 4294967495
-: int64 0
-< row
-: int64 4294967496
-: int64 0
-< row
-: int64 4294967496
-: int64 0
-< row
-: int64 4294967497
-: int64 0
-< row
-: int64 4294967497
-: int64 0
-< row
-: int64 4294967498
-: int64 0
-< row
-: int64 4294967498
-: int64 0
-< row
-: int64 4294967498
-: int64 0
-< row
-: int64 4294967499
-: int64 0
-< row
-: int64 4294967499
-: int64 0
-< row
-: int64 4294967499
-: int64 0
-< row
 : int64 4294967500
 : int64 0
 < row
@@ -17846,6 +17917,42 @@
 : int64 0
 < row
 : int64 4294967509
+: int64 0
+< row
+: int64 4294967510
+: int64 0
+< row
+: int64 4294967510
+: int64 0
+< row
+: int64 4294967511
+: int64 0
+< row
+: int64 4294967511
+: int64 0
+< row
+: int64 4294967512
+: int64 0
+< row
+: int64 4294967512
+: int64 0
+< row
+: int64 4294967513
+: int64 0
+< row
+: int64 4294967513
+: int64 0
+< row
+: int64 4294967513
+: int64 0
+< row
+: int64 4294967514
+: int64 0
+< row
+: int64 4294967514
+: int64 0
+< row
+: int64 4294967514
 : int64 0
 > query
 |
@@ -17884,7 +17991,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967487
+: int64 4294967492
 : string
 | public
 : string
@@ -17900,7 +18007,7 @@
 |
 : null
 < row
-: int64 4294967488
+: int64 4294967493
 : string
 | public
 : string
@@ -17916,7 +18023,7 @@
 |
 : null
 < row
-: int64 4294967486
+: int64 4294967491
 : string
 | public
 : string
@@ -17932,7 +18039,7 @@
 |
 : null
 < row
-: int64 4294967483
+: int64 4294967488
 : string
 | public
 : string
@@ -17948,7 +18055,7 @@
 |
 : null
 < row
-: int64 4294967484
+: int64 4294967489
 : string
 | public
 : string
@@ -17964,7 +18071,7 @@
 |
 : null
 < row
-: int64 4294967510
+: int64 4294967515
 : string
 | so
 : string
@@ -17979,7 +18086,7 @@
 |
 : null
 < row
-: int64 4294967511
+: int64 4294967516
 : string
 | so
 : string
@@ -17992,6 +18099,21 @@
 |  LANGUAGE sql
 |  IMMUTABLE STRICT
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
+|
+: null
+< row
+: int64 4294967517
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
 |
 : null
 > query
@@ -18170,7 +18292,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967512
+: int64 4294967518
 : string
 | so
 : string
@@ -18186,7 +18308,7 @@
 : null
 : null
 < row
-: int64 4294967513
+: int64 4294967519
 : string
 | so
 : string
@@ -18239,7 +18361,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967514
+: int64 4294967520
 : string
 | so
 : string
@@ -18256,7 +18378,7 @@
 : string
 | floats
 < row
-: int64 4294967515
+: int64 4294967521
 : string
 | so
 : string
@@ -18272,7 +18394,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967516
+: int64 4294967522
 : string
 | so
 : string
@@ -18464,7 +18586,8 @@
 | CREATE FOREIGN DATA WRAPPER so_handled HANDLER postgres_fdw_handler VALIDATOR postgres_fdw_validator;
 | CREATE SERVER so_remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'x');
 | CREATE SERVER so_local TYPE 'pg' VERSION '17' FOREIGN DATA WRAPPER so_plain;
-| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci, CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
+| CREATE FUNCTION so.token() RETURNS text LANGUAGE sql AS $$ SELECT 'x'::text $$;
+| CREATE FOREIGN TABLE so.ft (id int NOT NULL, name text COLLATE so.ci DEFAULT so.token(), CONSTRAINT ft_id CHECK (id > 0)) SERVER so_remote OPTIONS (table_name 't');
 | COMMENT ON FOREIGN TABLE so.ft IS 'remote rows';
 | COMMENT ON COLUMN so.ft.id IS 'remote id';
 | COMMENT ON CONSTRAINT ft_id ON so.ft IS 'positive';
@@ -18649,17 +18772,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967517
+: int64 4294967523
 < row
-: int64 4294967518
+: int64 4294967524
 < row
-: int64 4294967519
+: int64 4294967525
 < row
-: int64 4294967520
+: int64 4294967526
 < row
-: int64 4294967521
+: int64 4294967527
 < row
-: int64 4294967522
+: int64 4294967528
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -18684,7 +18807,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967523
+: int64 4294967529
 : string
 | so
 : string
@@ -18868,7 +18991,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -19620,7 +19744,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967524
+: int64 4294967530
 : string
 | remote
 < row
@@ -19630,7 +19754,7 @@
 | ft2
 : string
 | []
-: int64 4294967525
+: int64 4294967531
 : string
 |
 > query
@@ -19713,7 +19837,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967526
+: int64 4294967532
 : string
 | so
 : string
@@ -19730,7 +19854,7 @@
 : string
 | []
 < row
-: int64 4294967527
+: int64 4294967533
 : string
 | so
 : string
@@ -19805,7 +19929,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967528
+: int64 4294967534
 : string
 | so
 : string
@@ -19933,7 +20057,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967529
+: int64 4294967535
 : string
 | so
 : string
@@ -20002,48 +20126,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967530
-: int64 0
-< row
-: int64 4294967530
-: int64 0
-< row
-: int64 4294967531
-: int64 0
-< row
-: int64 4294967531
-: int64 0
-< row
-: int64 4294967532
-: int64 0
-< row
-: int64 4294967532
-: int64 0
-< row
-: int64 4294967533
-: int64 0
-< row
-: int64 4294967533
-: int64 0
-< row
-: int64 4294967533
-: int64 0
-< row
-: int64 4294967534
-: int64 0
-< row
-: int64 4294967534
-: int64 0
-< row
-: int64 4294967534
-: int64 0
-< row
-: int64 4294967535
-: int64 0
-< row
-: int64 4294967535
-: int64 0
-< row
 : int64 4294967536
 : int64 0
 < row
@@ -20062,9 +20144,6 @@
 : int64 4294967538
 : int64 0
 < row
-: int64 4294967538
-: int64 0
-< row
 : int64 4294967539
 : int64 0
 < row
@@ -20072,6 +20151,9 @@
 : int64 0
 < row
 : int64 4294967539
+: int64 0
+< row
+: int64 4294967540
 : int64 0
 < row
 : int64 4294967540
@@ -20098,9 +20180,6 @@
 : int64 4294967543
 : int64 0
 < row
-: int64 4294967543
-: int64 0
-< row
 : int64 4294967544
 : int64 0
 < row
@@ -20108,6 +20187,9 @@
 : int64 0
 < row
 : int64 4294967544
+: int64 0
+< row
+: int64 4294967545
 : int64 0
 < row
 : int64 4294967545
@@ -20134,9 +20216,6 @@
 : int64 4294967548
 : int64 0
 < row
-: int64 4294967548
-: int64 0
-< row
 : int64 4294967549
 : int64 0
 < row
@@ -20144,6 +20223,51 @@
 : int64 0
 < row
 : int64 4294967549
+: int64 0
+< row
+: int64 4294967550
+: int64 0
+< row
+: int64 4294967550
+: int64 0
+< row
+: int64 4294967550
+: int64 0
+< row
+: int64 4294967551
+: int64 0
+< row
+: int64 4294967551
+: int64 0
+< row
+: int64 4294967552
+: int64 0
+< row
+: int64 4294967552
+: int64 0
+< row
+: int64 4294967553
+: int64 0
+< row
+: int64 4294967553
+: int64 0
+< row
+: int64 4294967554
+: int64 0
+< row
+: int64 4294967554
+: int64 0
+< row
+: int64 4294967554
+: int64 0
+< row
+: int64 4294967555
+: int64 0
+< row
+: int64 4294967555
+: int64 0
+< row
+: int64 4294967555
 : int64 0
 > query
 |
@@ -20182,7 +20306,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967521
+: int64 4294967527
 : string
 | public
 : string
@@ -20198,7 +20322,7 @@
 |
 : null
 < row
-: int64 4294967522
+: int64 4294967528
 : string
 | public
 : string
@@ -20214,7 +20338,7 @@
 |
 : null
 < row
-: int64 4294967520
+: int64 4294967526
 : string
 | public
 : string
@@ -20230,7 +20354,7 @@
 |
 : null
 < row
-: int64 4294967517
+: int64 4294967523
 : string
 | public
 : string
@@ -20246,7 +20370,7 @@
 |
 : null
 < row
-: int64 4294967518
+: int64 4294967524
 : string
 | public
 : string
@@ -20262,7 +20386,7 @@
 |
 : null
 < row
-: int64 4294967550
+: int64 4294967556
 : string
 | so
 : string
@@ -20277,7 +20401,7 @@
 |
 : null
 < row
-: int64 4294967551
+: int64 4294967557
 : string
 | so
 : string
@@ -20290,6 +20414,21 @@
 |  LANGUAGE sql
 |  IMMUTABLE STRICT
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
+|
+: null
+< row
+: int64 4294967558
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
 |
 : null
 > query
@@ -20468,7 +20607,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967552
+: int64 4294967559
 : string
 | so
 : string
@@ -20484,7 +20623,7 @@
 : null
 : null
 < row
-: int64 4294967553
+: int64 4294967560
 : string
 | so
 : string
@@ -20500,7 +20639,7 @@
 : string
 | ci
 < row
-: int64 4294967554
+: int64 4294967561
 : string
 | so
 : string
@@ -20552,7 +20691,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967555
+: int64 4294967562
 : string
 | so
 : string
@@ -20568,7 +20707,7 @@
 | so.floatmultirange
 : null
 < row
-: int64 4294967556
+: int64 4294967563
 : string
 | so
 : string
@@ -20583,7 +20722,7 @@
 | so.smallmultirange
 : null
 < row
-: int64 4294967557
+: int64 4294967564
 : string
 | so
 : string
@@ -20599,7 +20738,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967558
+: int64 4294967565
 : string
 | so
 : string
@@ -20946,17 +21085,17 @@
 < row
 : int64 13671
 < row
-: int64 4294967517
+: int64 4294967523
 < row
-: int64 4294967518
+: int64 4294967524
 < row
-: int64 4294967519
+: int64 4294967525
 < row
-: int64 4294967520
+: int64 4294967526
 < row
-: int64 4294967521
+: int64 4294967527
 < row
-: int64 4294967522
+: int64 4294967528
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -20981,7 +21120,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967523
+: int64 4294967529
 : string
 | so
 : string
@@ -21165,7 +21304,8 @@
 : null
 : null
 : int64 2
-: null
+: string
+| so.token()
 : string
 |
 : null
@@ -21877,7 +22017,7 @@
 | ft
 : string
 | ["table_name=t"]
-: int64 4294967524
+: int64 4294967530
 : string
 | remote rows
 > query
@@ -21960,7 +22100,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967526
+: int64 4294967532
 : string
 | so
 : string
@@ -21977,7 +22117,7 @@
 : string
 | []
 < row
-: int64 4294967527
+: int64 4294967533
 : string
 | so
 : string
@@ -22052,7 +22192,7 @@
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
 < row
-: int64 4294967528
+: int64 4294967534
 : string
 | so
 : string
@@ -22180,7 +22320,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967529
+: int64 4294967535
 : string
 | so
 : string
@@ -22249,48 +22389,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967530
-: int64 0
-< row
-: int64 4294967530
-: int64 0
-< row
-: int64 4294967531
-: int64 0
-< row
-: int64 4294967531
-: int64 0
-< row
-: int64 4294967532
-: int64 0
-< row
-: int64 4294967532
-: int64 0
-< row
-: int64 4294967533
-: int64 0
-< row
-: int64 4294967533
-: int64 0
-< row
-: int64 4294967533
-: int64 0
-< row
-: int64 4294967534
-: int64 0
-< row
-: int64 4294967534
-: int64 0
-< row
-: int64 4294967534
-: int64 0
-< row
-: int64 4294967535
-: int64 0
-< row
-: int64 4294967535
-: int64 0
-< row
 : int64 4294967536
 : int64 0
 < row
@@ -22309,9 +22407,6 @@
 : int64 4294967538
 : int64 0
 < row
-: int64 4294967538
-: int64 0
-< row
 : int64 4294967539
 : int64 0
 < row
@@ -22319,6 +22414,9 @@
 : int64 0
 < row
 : int64 4294967539
+: int64 0
+< row
+: int64 4294967540
 : int64 0
 < row
 : int64 4294967540
@@ -22345,9 +22443,6 @@
 : int64 4294967543
 : int64 0
 < row
-: int64 4294967543
-: int64 0
-< row
 : int64 4294967544
 : int64 0
 < row
@@ -22355,6 +22450,51 @@
 : int64 0
 < row
 : int64 4294967544
+: int64 0
+< row
+: int64 4294967545
+: int64 0
+< row
+: int64 4294967545
+: int64 0
+< row
+: int64 4294967545
+: int64 0
+< row
+: int64 4294967546
+: int64 0
+< row
+: int64 4294967546
+: int64 0
+< row
+: int64 4294967547
+: int64 0
+< row
+: int64 4294967547
+: int64 0
+< row
+: int64 4294967548
+: int64 0
+< row
+: int64 4294967548
+: int64 0
+< row
+: int64 4294967549
+: int64 0
+< row
+: int64 4294967549
+: int64 0
+< row
+: int64 4294967549
+: int64 0
+< row
+: int64 4294967550
+: int64 0
+< row
+: int64 4294967550
+: int64 0
+< row
+: int64 4294967550
 : int64 0
 > query
 |
@@ -22393,7 +22533,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967521
+: int64 4294967527
 : string
 | public
 : string
@@ -22409,7 +22549,7 @@
 |
 : null
 < row
-: int64 4294967522
+: int64 4294967528
 : string
 | public
 : string
@@ -22425,7 +22565,7 @@
 |
 : null
 < row
-: int64 4294967520
+: int64 4294967526
 : string
 | public
 : string
@@ -22441,7 +22581,7 @@
 |
 : null
 < row
-: int64 4294967517
+: int64 4294967523
 : string
 | public
 : string
@@ -22457,7 +22597,7 @@
 |
 : null
 < row
-: int64 4294967518
+: int64 4294967524
 : string
 | public
 : string
@@ -22473,7 +22613,7 @@
 |
 : null
 < row
-: int64 4294967550
+: int64 4294967556
 : string
 | so
 : string
@@ -22488,7 +22628,7 @@
 |
 : null
 < row
-: int64 4294967551
+: int64 4294967557
 : string
 | so
 : string
@@ -22501,6 +22641,21 @@
 |  LANGUAGE sql
 |  IMMUTABLE STRICT
 | AS $function$SELECT EXTRACT(EPOCH FROM (x - y))$function$
+|
+: null
+< row
+: int64 4294967558
+: string
+| so
+: string
+| token
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION so.token()
+|  RETURNS text
+|  LANGUAGE sql
+| AS $function$ SELECT 'x'::text $function$
 |
 : null
 > query
@@ -22679,7 +22834,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967552
+: int64 4294967559
 : string
 | so
 : string
@@ -22695,7 +22850,7 @@
 : null
 : null
 < row
-: int64 4294967553
+: int64 4294967560
 : string
 | so
 : string
@@ -22748,7 +22903,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967555
+: int64 4294967562
 : string
 | so
 : string
@@ -22765,7 +22920,7 @@
 : string
 | floats
 < row
-: int64 4294967557
+: int64 4294967564
 : string
 | so
 : string
@@ -22781,7 +22936,7 @@
 | so.textmultirange
 : null
 < row
-: int64 4294967558
+: int64 4294967565
 : string
 | so
 : string

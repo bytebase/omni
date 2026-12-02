@@ -673,6 +673,10 @@ func extractRefs(stmt nodes.Node, declared map[string]bool) (refs []string, fkRe
 		fr, rr, tr := collectStructuralDepsFromRangeType(s)
 		addExprDeps(fr, rr, tr)
 
+	case *nodes.CreateForeignTableStmt:
+		// As a table's: column types, defaults and checks.
+		return extractRefs(&s.Base, declared)
+
 	case *nodes.CreateFdwStmt:
 		// The handler and validator functions.
 		var fr []string
