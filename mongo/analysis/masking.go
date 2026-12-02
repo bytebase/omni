@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -9,12 +10,190 @@ import (
 	"github.com/bytebase/omni/document"
 )
 
-// Maskable reports whether masking can find every field of the documents a
+// Masking decides how the schemas of an instance's databases mask the
+// statements run in one of them.
+type Masking struct {
+	current string
+	load    func(database string) (*document.Database, error)
+	loaded  map[string]*document.Database
+}
+
+// NewMasking returns the Masking of the statements run in database current.
+// load returns a database of the instance, and runs once per database. A
+// view's definition is its options as ExpandViews reads them.
+func NewMasking(current string, load func(database string) (*document.Database, error)) *Masking {
+	return &Masking{current: current, load: load, loaded: map[string]*document.Database{}}
+}
+
+// MaskingRefusal says why masking does not cover a statement: for Read or
+// Condition when one is set, or else because the statement reads a collection
+// with a schema by an operation, a stage (UnsupportedStage) or a projection
+// whose result masking cannot place.
+type MaskingRefusal struct {
+	// Read is a collection with a tagged field, its Database named, whose
+	// documents masking cannot find in the result.
+	Read *Namespace
+	// Condition tests a tagged field, so a result would tell its value.
+	Condition *MaskedCondition
+}
+
+// Check returns why masking does not cover a statement, nil when it does,
+// which is also the answer for a nil analysis. A statement it refuses is not
+// to be run: an error or the time it takes could tell a masked value.
+func (m *Masking) Check(a *StatementAnalysis) (*MaskingRefusal, error) {
+	if a == nil {
+		return nil, nil
+	}
+	if a.Collection != "" {
+		schema, err := m.schema(a.Collection)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get object schema for collection %q: %w", a.Collection, err)
+		}
+		if schema != nil && !a.maskable() {
+			return &MaskingRefusal{}, nil
+		}
+	}
+	if read, err := m.uncoveredRead(a); err != nil {
+		return nil, err
+	} else if read != nil {
+		return &MaskingRefusal{Read: read}, nil
+	}
+	if a.Collection == "" || !a.maskable() {
+		return nil, nil
+	}
+	source, joined, err := m.schemas(a)
+	if err != nil {
+		return nil, err
+	}
+	if condition := a.maskedCondition(source, joined); condition != nil {
+		return &MaskingRefusal{Condition: condition}, nil
+	}
+	return nil, nil
+}
+
+// ResultSchema returns the schema that masks the documents a statement
+// returns, nil when nothing does.
+func (m *Masking) ResultSchema(a *StatementAnalysis) (*document.Schema, error) {
+	if a == nil || a.Collection == "" || !a.maskable() {
+		return nil, nil
+	}
+	source, joined, err := m.schemas(a)
+	if err != nil {
+		return nil, err
+	}
+	return a.resultSchema(source, joined), nil
+}
+
+// uncoveredRead returns a read whose result may hold documents of a collection
+// with a tagged field that masking does not find, which is any read of it but
+// those maskedReads names; nil when there is none.
+func (m *Masking) uncoveredRead(a *StatementAnalysis) (*Namespace, error) {
+	covered := map[Namespace]int{}
+	for _, read := range a.maskedReads() {
+		covered[m.qualify(read)]++
+	}
+	for _, read := range a.Reads {
+		read := m.qualify(read)
+		var loadErr error
+		expanded, err := ExpandViews([]Namespace{read}, func(ns Namespace) (string, bool) {
+			db, err := m.database(ns.Database)
+			if err != nil {
+				loadErr = err
+				return "", false
+			}
+			return viewDefinition(db, ns.Collection)
+		})
+		if loadErr != nil {
+			return nil, loadErr
+		}
+		if err != nil {
+			return &read, nil
+		}
+		for i, ns := range expanded {
+			db, err := m.database(ns.Database)
+			if err != nil {
+				return nil, err
+			}
+			if !db.Schema(ns.Collection).Tagged() {
+				continue
+			}
+			// The read itself is covered once per place masking finds it; what
+			// a view reads never is, since a view has no schema.
+			if i == 0 && covered[ns] > 0 {
+				covered[ns]--
+				continue
+			}
+			return &ns, nil
+		}
+	}
+	return nil, nil
+}
+
+// schemas returns the schemas of a maskable read's collection and of each
+// collection it joins, in the order of its Joins.
+func (m *Masking) schemas(a *StatementAnalysis) (*document.Schema, []*document.Schema, error) {
+	source, err := m.schema(a.Collection)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to get object schema for collection %q: %w", a.Collection, err)
+	}
+	var joined []*document.Schema
+	for _, join := range a.Joins {
+		schema, err := m.schema(join.Collection)
+		if err != nil {
+			return nil, nil, fmt.Errorf("failed to get object schema for joined collection %q: %w", join.Collection, err)
+		}
+		joined = append(joined, schema)
+	}
+	return source, joined, nil
+}
+
+func (m *Masking) schema(collection string) (*document.Schema, error) {
+	db, err := m.database(m.current)
+	if err != nil {
+		return nil, err
+	}
+	return db.Schema(collection), nil
+}
+
+func (m *Masking) database(name string) (*document.Database, error) {
+	if db, ok := m.loaded[name]; ok {
+		return db, nil
+	}
+	db, err := m.load(name)
+	if err != nil {
+		return nil, err
+	}
+	m.loaded[name] = db
+	return db, nil
+}
+
+func (m *Masking) qualify(ns Namespace) Namespace {
+	if ns.Database == "" {
+		ns.Database = m.current
+	}
+	return ns
+}
+
+// viewDefinition returns the definition of a database's view, false for a
+// collection.
+func viewDefinition(db *document.Database, name string) (string, bool) {
+	definition, ok := "", false
+	for _, schema := range db.Metadata.GetSchemas() {
+		for _, view := range schema.GetViews() {
+			if view.GetName() == name {
+				definition, ok = view.GetDefinition(), true
+			}
+		}
+	}
+	return definition, ok
+}
+
+// maskable reports whether masking can find every field of the documents a
 // read returns by the schemas of the collections it reads: a find or findOne
 // whose projection only includes or excludes fields, or an aggregate whose
 // stages keep each field where its collection holds it, apart from the
 // documents each join adds.
-func (a *StatementAnalysis) Maskable() bool {
+func (a *StatementAnalysis) maskable() bool {
 	switch a.Operation {
 	case OpFind, OpFindOne, OpAggregate:
 		return a.UnsupportedStage == ""
@@ -23,14 +202,14 @@ func (a *StatementAnalysis) Maskable() bool {
 	}
 }
 
-// MaskedReads returns, for a maskable read, the reads whose documents its
+// maskedReads returns, for a maskable read, the reads whose documents its
 // result holds where masking finds them: its collection's documents
 // themselves, and those of each collection a $lookup or $graphLookup joins,
 // an array at the top-level field its "as" names. A join into a dotted "as"
 // nests that array, so it is not among them. Each Database is "", the one
 // the statement runs in.
-func (a *StatementAnalysis) MaskedReads() []Namespace {
-	if !a.Maskable() {
+func (a *StatementAnalysis) maskedReads() []Namespace {
+	if !a.maskable() {
 		return nil
 	}
 	reads := []Namespace{{Collection: a.Collection}}
@@ -42,13 +221,13 @@ func (a *StatementAnalysis) MaskedReads() []Namespace {
 	return reads
 }
 
-// ResultSchema returns the schema of the documents a maskable read returns:
+// resultSchema returns the schema of the documents a maskable read returns:
 // source, its collection's, with the documents of each join an array at the
 // field its "as" names, by joined[i] for Joins[i]. A source with no schema
 // starts from an empty one, so its joins are still masked; a source the
 // schema tags whole stays as it is, and a join whose schema is nil is left
 // out.
-func (a *StatementAnalysis) ResultSchema(source *document.Schema, joined []*document.Schema) *document.Schema {
+func (a *StatementAnalysis) resultSchema(source *document.Schema, joined []*document.Schema) *document.Schema {
 	return withJoins(source, a.Joins, joined)
 }
 
@@ -81,13 +260,13 @@ type MaskedCondition struct {
 	Tag   string
 }
 
-// MaskedCondition returns the first condition of a maskable read that tests
-// a tagged field, by the schemas ResultSchema takes, or nil. Each condition
+// maskedCondition returns the first condition of a maskable read that tests
+// a tagged field, by the schemas resultSchema takes, or nil. Each condition
 // is placed in the document it tests, which holds the joins before it. A
 // condition on a field holding a tagged field compares that field too, and
 // an OpaquePredicate may test any field of a document with a tagged one.
-func (a *StatementAnalysis) MaskedCondition(source *document.Schema, joined []*document.Schema) *MaskedCondition {
-	if a.OpaquePredicate != "" && a.ResultSchema(source, joined).Tagged() {
+func (a *StatementAnalysis) maskedCondition(source *document.Schema, joined []*document.Schema) *MaskedCondition {
+	if a.OpaquePredicate != "" && a.resultSchema(source, joined).Tagged() {
 		return &MaskedCondition{Path: a.OpaquePredicate, Opaque: true}
 	}
 	for _, predicate := range a.Predicates {

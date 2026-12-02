@@ -1,10 +1,9 @@
-package analysis_test
+package analysis
 
 import (
 	"slices"
 	"testing"
 
-	"github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -27,7 +26,7 @@ func TestRequestTargets(t *testing.T) {
 		{"POST", "/x/_msearch", "{\n  \"index\": \"orders\"\n}\n{\n  \"query\": {\"match_all\": {}}\n}\n{}\n{}\n", [][]string{{"orders"}, {"x"}}},
 		{"PUT", "/users/_doc/1", `{}`, nil},
 	} {
-		got := analysis.AnalyzeRequest(tc.method, tc.url, tc.body).Targets
+		got := AnalyzeRequest(tc.method, tc.url, tc.body).Targets
 		if !slices.EqualFunc(got, tc.want, slices.Equal) {
 			t.Errorf("%s %s: Targets = %q, want %q", tc.method, tc.url, got, tc.want)
 		}
@@ -72,7 +71,7 @@ func TestExpandIndices(t *testing.T) {
 		{[][]string{{"users"}, {"*", "-users"}}, known},
 		{[][]string{{"orders"}, nil}, known},
 	} {
-		if got := analysis.ExpandIndices(tc.targets, meta); !slices.Equal(got, tc.want) {
+		if got := ExpandIndices(tc.targets, meta); !slices.Equal(got, tc.want) {
 			t.Errorf("ExpandIndices(%q) = %q, want %q", tc.targets, got, tc.want)
 		}
 	}
@@ -102,7 +101,7 @@ func TestSourceFiltering(t *testing.T) {
 		if tc.body == "" {
 			method = "GET"
 		}
-		a := analysis.AnalyzeRequest(method, tc.url, tc.body)
+		a := AnalyzeRequest(method, tc.url, tc.body)
 		if !slices.Equal(a.SourceFields, tc.includes) || !slices.Equal(a.SourceExcludes, tc.excludes) || a.SourceDisabled != tc.disabled {
 			t.Errorf("%s %s: includes %q excludes %q disabled %v, want %q %q %v", tc.url, tc.body, a.SourceFields, a.SourceExcludes, a.SourceDisabled, tc.includes, tc.excludes, tc.disabled)
 		}
@@ -147,10 +146,10 @@ func TestResolveTables(t *testing.T) {
 		{"GET", "/_msearch", "{\"index\":\"orders\"}\n{}\n{\"index\":\"people\"}\n{}", []string{"orders", "users"}, nil},
 		{"GET", "/orders/_msearch", "{\"index\":\"orders\",\"expand_wildcards\":\"all\"}\n{}\n{\"index\":\"o*\"}\n{}", []string{"orders"}, []string{"o*"}},
 	} {
-		request := analysis.AnalyzeRequest(tc.method, tc.url, tc.body)
-		tables, unresolved := analysis.ResolveTables(request.Targets, request.ExpandsHidden, meta)
+		request := AnalyzeRequest(tc.method, tc.url, tc.body)
+		tables, unresolved := resolveTables(request.Targets, request.ExpandsHidden, meta)
 		if !slices.Equal(tables, tc.tables) || !slices.Equal(unresolved, tc.unresolved) {
-			t.Errorf("%s %s: ResolveTables = %q, %q, want %q, %q", tc.method, tc.url, tables, unresolved, tc.tables, tc.unresolved)
+			t.Errorf("%s %s: resolveTables = %q, %q, want %q, %q", tc.method, tc.url, tables, unresolved, tc.tables, tc.unresolved)
 		}
 	}
 }
@@ -173,9 +172,9 @@ func TestIndexTable(t *testing.T) {
 		{".ds-metrics-2026.11.26-000001", "", false},
 		{"ds-logs-000001", "", false},
 	} {
-		got, ok := analysis.IndexTable(tc.index, known)
+		got, ok := indexTable(tc.index, known)
 		if got != tc.want || ok != tc.ok {
-			t.Errorf("IndexTable(%q) = %q, %v, want %q, %v", tc.index, got, ok, tc.want, tc.ok)
+			t.Errorf("indexTable(%q) = %q, %v, want %q, %v", tc.index, got, ok, tc.want, tc.ok)
 		}
 	}
 }

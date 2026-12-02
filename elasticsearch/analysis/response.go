@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// DocumentMasker masks the documents of one index that a response returns.
-type DocumentMasker interface {
+// documentMasker masks the documents of one index that a response returns.
+type documentMasker interface {
 	// Source masks a document's _source.
 	Source(source any) (any, error)
 	// Field masks one value the response returns for a dotted field path: an
@@ -17,11 +17,11 @@ type DocumentMasker interface {
 	Field(path string, value any) (any, error)
 }
 
-// ErrUnmaskable is wrapped by the error MaskResponse returns for a value of a
+// ErrUnmaskable is wrapped by the error MaskRow returns for a value of a
 // masked index that it cannot tell the field of.
 var ErrUnmaskable = errors.New("cannot be masked")
 
-// MaskResponse masks the documents one row of a response to a request of api
+// maskResponse masks the documents one row of a response to a request of api
 // holds, in place. The row is the one elasticsearch/driver answers with: a
 // column per top-level key of the response, each value JSON-encoded. A hit or
 // document is masked by maskers(index) for the index its _index names ("" when
@@ -32,9 +32,9 @@ var ErrUnmaskable = errors.New("cannot be masked")
 // fields columns, an _explain read and an update the document their get
 // column holds, the last three by the _index column, and a bulk request the
 // get of each item of its items column by the item's _index. A _source read (APIMaskGetSource) answers the
-// document's top-level fields as columns and names no index, so it is the
-// caller's to mask; MaskResponse leaves it, and any empty value, as it is.
-func MaskResponse(api MaskableAPI, columns, values []string, sortFields [][]string, maskers func(index string) (DocumentMasker, error)) error {
+// document's top-level fields as columns and names no index, so maskSource
+// masks it; maskResponse leaves it, and any empty value, as it is.
+func maskResponse(api MaskableAPI, columns, values []string, sortFields [][]string, maskers func(index string) (documentMasker, error)) error {
 	docIndex := ""
 	for i, column := range columns {
 		if column == "_index" && i < len(values) {
@@ -100,7 +100,7 @@ func unmarshalKeepingNumbers(text string, v any) error {
 
 // maskHitsColumn masks the hits of a search's hits column,
 // {"total":...,"hits":[...]}.
-func maskHitsColumn(value string, sortKeys []string, maskers func(string) (DocumentMasker, error)) (string, error) {
+func maskHitsColumn(value string, sortKeys []string, maskers func(string) (documentMasker, error)) (string, error) {
 	var hits map[string]any
 	if err := unmarshalKeepingNumbers(value, &hits); err != nil {
 		return "", fmt.Errorf("failed to unmarshal hits column: %w", err)
@@ -121,7 +121,7 @@ func maskHitsColumn(value string, sortKeys []string, maskers func(string) (Docum
 
 // maskResponsesColumn masks the hits of each search a multi-search's
 // responses column holds, each by its own search's sort.
-func maskResponsesColumn(value string, sortFields [][]string, maskers func(string) (DocumentMasker, error)) (string, error) {
+func maskResponsesColumn(value string, sortFields [][]string, maskers func(string) (documentMasker, error)) (string, error) {
 	var responses []any
 	if err := unmarshalKeepingNumbers(value, &responses); err != nil {
 		return "", fmt.Errorf("failed to unmarshal responses column: %w", err)
@@ -153,7 +153,7 @@ func maskResponsesColumn(value string, sortFields [][]string, maskers func(strin
 // maskDocumentColumn masks a column of a _doc read, an _explain read or an
 // update: a _doc read's _source or fields, or the get of the others, which
 // holds the document's _source and fields.
-func maskDocumentColumn(column, value, index string, maskers func(string) (DocumentMasker, error)) (string, error) {
+func maskDocumentColumn(column, value, index string, maskers func(string) (documentMasker, error)) (string, error) {
 	masker, err := maskers(index)
 	if err != nil {
 		return "", err
@@ -183,7 +183,7 @@ func maskDocumentColumn(column, value, index string, maskers func(string) (Docum
 }
 
 // maskDocsColumn masks each document a multi-get's docs column holds.
-func maskDocsColumn(value string, maskers func(string) (DocumentMasker, error)) (string, error) {
+func maskDocsColumn(value string, maskers func(string) (documentMasker, error)) (string, error) {
 	var docs []any
 	if err := unmarshalKeepingNumbers(value, &docs); err != nil {
 		return "", fmt.Errorf("failed to unmarshal docs column: %w", err)
@@ -213,7 +213,7 @@ func maskDocsColumn(value string, maskers func(string) (DocumentMasker, error)) 
 
 // maskItemsColumn masks the document each bulk item's get holds: an item is
 // {"<action>": {"_index": ..., "get": {...}}}.
-func maskItemsColumn(value string, maskers func(string) (DocumentMasker, error)) (string, error) {
+func maskItemsColumn(value string, maskers func(string) (documentMasker, error)) (string, error) {
 	var items []any
 	if err := unmarshalKeepingNumbers(value, &items); err != nil {
 		return "", fmt.Errorf("failed to unmarshal items column: %w", err)
@@ -250,7 +250,7 @@ func maskItemsColumn(value string, maskers func(string) (DocumentMasker, error))
 
 // maskDocument masks a document's _source and the stored fields its fields
 // holds.
-func maskDocument(doc map[string]any, masker DocumentMasker) error {
+func maskDocument(doc map[string]any, masker documentMasker) error {
 	if source := doc["_source"]; source != nil {
 		masked, err := masker.Source(source)
 		if err != nil {
@@ -266,7 +266,7 @@ func maskDocument(doc map[string]any, masker DocumentMasker) error {
 // field's text. The fields API returns a nested field's values as objects
 // grouped under its path, so an object value the field leaves as it is is
 // masked by the paths of its members.
-func maskFields(doc map[string]any, section string, masker DocumentMasker) error {
+func maskFields(doc map[string]any, section string, masker documentMasker) error {
 	paths, ok := doc[section].(map[string]any)
 	if !ok {
 		return nil
@@ -281,7 +281,7 @@ func maskFields(doc map[string]any, section string, masker DocumentMasker) error
 	return nil
 }
 
-func maskFieldValue(path string, value any, masker DocumentMasker) (any, error) {
+func maskFieldValue(path string, value any, masker documentMasker) (any, error) {
 	switch value := value.(type) {
 	case []any:
 		for i, item := range value {
@@ -319,7 +319,7 @@ func maskFieldValue(path string, value any, masker DocumentMasker) (any, error) 
 // maskHits masks each hit by the masker of the index it names in _index, so a
 // search over several indices, an alias or a data stream masks every hit by
 // its own index.
-func maskHits(hits []any, sortKeys []string, maskers func(string) (DocumentMasker, error)) error {
+func maskHits(hits []any, sortKeys []string, maskers func(string) (documentMasker, error)) error {
 	for i, hit := range hits {
 		hit, ok := hit.(map[string]any)
 		if !ok {
@@ -342,7 +342,7 @@ func maskHits(hits []any, sortKeys []string, maskers func(string) (DocumentMaske
 // maskHit masks a hit's _source, fields, highlight, sort and inner hits. A
 // hit's sort holds one value per sort clause, in order, and a trailing one
 // for a tiebreaker the search adds, such as a point in time's _shard_doc.
-func maskHit(hit map[string]any, sortKeys []string, masker DocumentMasker) error {
+func maskHit(hit map[string]any, sortKeys []string, masker documentMasker) error {
 	if err := maskDocument(hit, nestedMasker(hit, masker)); err != nil {
 		return err
 	}
@@ -404,7 +404,7 @@ func maskHit(hit map[string]any, sortKeys []string, masker DocumentMasker) error
 // _source is the nested object its _nested names, a chain of fields each
 // relative to the one before, so it is masked as that object placed at its
 // path in a document. Its fields and highlight name full paths.
-func nestedMasker(hit map[string]any, masker DocumentMasker) DocumentMasker {
+func nestedMasker(hit map[string]any, masker documentMasker) documentMasker {
 	var path []string
 	for nested, ok := hit["_nested"].(map[string]any); ok; nested, ok = nested["_nested"].(map[string]any) {
 		field, _ := nested["field"].(string)
@@ -413,11 +413,11 @@ func nestedMasker(hit map[string]any, masker DocumentMasker) DocumentMasker {
 	if len(path) == 0 {
 		return masker
 	}
-	return nestedSource{DocumentMasker: masker, path: path}
+	return nestedSource{documentMasker: masker, path: path}
 }
 
 type nestedSource struct {
-	DocumentMasker
+	documentMasker
 	path []string
 }
 
@@ -426,7 +426,7 @@ func (n nestedSource) Source(source any) (any, error) {
 	for i := len(n.path) - 1; i >= 0; i-- {
 		doc = map[string]any{n.path[i]: doc}
 	}
-	masked, err := n.DocumentMasker.Source(doc)
+	masked, err := n.documentMasker.Source(doc)
 	if err != nil {
 		return nil, err
 	}

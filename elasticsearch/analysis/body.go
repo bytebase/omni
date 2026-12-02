@@ -123,7 +123,7 @@ func detectBlockedFeatures(parsed map[string]any) []BlockedFeature {
 
 // innerHitsBlocked returns, in order, the blocked features of every
 // inner_hits in a search body: an inner hit blocks what a search does, and
-// its own sort, whose values MaskResponse cannot tell the field of and whose
+// its own sort, whose values maskResponse cannot tell the field of and whose
 // script would run before the response is refused.
 func innerHitsBlocked(v any) []BlockedFeature {
 	var blocked []BlockedFeature
