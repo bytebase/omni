@@ -21,11 +21,11 @@ type ResolveOptions struct {
 	SearchPath []string
 	// Catalog reads the instance's synced metadata. GetDatabase must be set.
 	Catalog Catalog
-	// ThroughViews follows a column read from a view into the view's
-	// definition, so its lineage names the view's column and every column
-	// the definition reads for it. CockroachDB's result-set metadata names
-	// the table column behind a view's column; PostgreSQL's stops at the
-	// view.
+	// ThroughViews follows a column read from a view or a materialized view
+	// into its definition, so a result or predicate column names the view's
+	// column and every column the definition reads for it, as the engine's
+	// spans do. A view that could not be analyzed reads all its synced
+	// dependency columns. PostgreSQL's own result metadata stops at the view.
 	ThroughViews bool
 }
 
@@ -37,8 +37,11 @@ type ResolveOptions struct {
 // access, with no Results.
 func ResolveQuerySpan(ctx context.Context, statement string, opts ResolveOptions) (*ResolvedSpan, error) {
 	e := newQuerySpanExtractor(opts.DefaultDatabase, opts.SearchPath, opts.Catalog)
-	e.throughViews = opts.ThroughViews
-	return e.getQuerySpan(ctx, statement)
+	span, err := e.getQuerySpan(ctx, statement)
+	if err != nil || !opts.ThroughViews {
+		return span, err
+	}
+	return e.throughViews(span), nil
 }
 
 // querySpanExtractor extracts query span information using the omni parser
@@ -48,8 +51,9 @@ type querySpanExtractor struct {
 	catalog         Catalog
 	defaultDatabase string
 	searchPath      []string
-	// throughViews is ResolveOptions.ThroughViews.
-	throughViews bool
+	// standInRelations holds the load report's keys of the relations the
+	// catalog installed as stand-ins, whose bodies read nothing.
+	standInRelations map[string]bool
 	// scriptSearchPath, when set, records the search path change of each
 	// statement resolved, for the script's next statement.
 	scriptSearchPath *searchPathTracker
@@ -98,6 +102,7 @@ func newQuerySpanExtractor(defaultDatabase string, searchPath []string, cat Cata
 		funcBodyCache:     make(map[uint32]*funcBodyAnalysis),
 		snapshotFuncs:     make(map[string][]snapshotFunc),
 		standInFuncs:      make(map[string]bool),
+		standInRelations:  make(map[string]bool),
 		funcSourceColumns: make(ColumnSet),
 		predicateColumns:  make(ColumnSet),
 	}
@@ -140,6 +145,9 @@ func (e *querySpanExtractor) initCatalog() error {
 		if name, ok := strings.CutPrefix(key, "func:"); ok {
 			name, _, _ = strings.Cut(name, "|")
 			e.standInFuncs[strings.ToLower(name)] = true
+		}
+		if name, ok := strings.CutPrefix(key, "rel:"); ok {
+			e.standInRelations[name] = true
 		}
 	}
 
@@ -905,7 +913,6 @@ func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.
 		if rel.RelKind == 'c' {
 			return
 		}
-		e.resolveViewColumn(rel, v.AttNum, result, visited)
 		// A whole-row reference (AttNum == 0, e.g. to_jsonb(t1)) reads every
 		// column of the relation.
 		if v.AttNum == 0 {
@@ -1051,27 +1058,6 @@ func (e *querySpanExtractor) resolveVar(queryStack []*catalog.Query, v *catalog.
 
 	default:
 		// Unknown RTE kind — skip.
-	}
-}
-
-// resolveViewColumn adds, under ThroughViews, the columns view rel's
-// definition reads for its column attNum, or for all its columns when attNum
-// is 0. A materialized view stores its rows, so its columns are its own.
-func (e *querySpanExtractor) resolveViewColumn(rel *catalog.Relation, attNum int16, result ColumnSet, visited map[queryExprKey]bool) {
-	if !e.throughViews || rel.RelKind != 'v' || rel.AnalyzedQuery == nil {
-		return
-	}
-	stack := []*catalog.Query{rel.AnalyzedQuery}
-	if attNum != 0 {
-		if te := outputColumn(rel.AnalyzedQuery, int(attNum)); te != nil {
-			e.walkExprWithVisited(stack, te.Expr, result, visited)
-		}
-		return
-	}
-	for _, te := range rel.AnalyzedQuery.TargetList {
-		if !te.ResJunk {
-			e.walkExprWithVisited(stack, te.Expr, result, visited)
-		}
 	}
 }
 
