@@ -220,6 +220,19 @@
 : bytes
 | auto_increment
 > query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client, @@SESSION.character_set_connection
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< column "@@SESSION.character_set_connection" "VARCHAR"
+< row
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
+> query
 | SELECT
 | 		42 AS i,
 | 		3.5 AS f,

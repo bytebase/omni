@@ -1,6 +1,19 @@
 -- pin: default oceanbase/oceanbase-ce:4.3.5.6-106000012026040916 sha256:31086a6900c21c479c2bcd942b6a28c53b17a51f4e9b9eb8eafcc596adfcd2e3 v4.3.5_CE_BP6
 
 == TestQueryTemporalKinds/default-loc default#1
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client, @@SESSION.character_set_connection
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< column "@@SESSION.character_set_connection" "VARCHAR"
+< row
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
 > exec
 | DROP TABLE IF EXISTS qtimes;
 < ok 0 0
@@ -42,6 +55,19 @@
 : null
 
 == TestQueryTemporalKinds/loc-plus8 default#1
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client, @@SESSION.character_set_connection
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< column "@@SESSION.character_set_connection" "VARCHAR"
+< row
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4
 > exec
 | DROP TABLE IF EXISTS qtimes;
 < ok 0 0

@@ -65,6 +65,16 @@
 | END
 < ok 0 0
 > query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+> query
 | /*app=bytebase*/ SELECT
 | 				(SELECT COUNT(*) FROM eitems),
 | 				(SELECT COUNT(*) FROM eitems WHERE id = 10),
@@ -150,6 +160,16 @@
 |   SELECT COUNT(*) INTO n FROM eitems;
 | END
 < ok 0 0
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | /*app=bytebase*/ SELECT
 | 				(SELECT COUNT(*) FROM eitems),

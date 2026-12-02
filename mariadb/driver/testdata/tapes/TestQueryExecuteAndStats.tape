@@ -113,6 +113,16 @@
 > rollback
 < ok
 > query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+> query
 | SELECT
 | 				42 AS i,
 | 				3.5 AS f,
@@ -333,6 +343,16 @@
 | Using where
 > rollback
 < ok
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | SELECT
 | 				42 AS i,

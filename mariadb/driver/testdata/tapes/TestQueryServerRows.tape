@@ -7,6 +7,16 @@
 | CREATE PROCEDURE rcount() BEGIN SELECT COUNT(*) AS n FROM ritems; END
 < ok 0 0
 > query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+> query
 | INSERT INTO ritems VALUES (4, 1) RETURNING id;
 < result
 < column "id" "INT" "int32"
@@ -38,9 +48,29 @@
 < column "n" "BIGINT" "int64"
 < row
 : int64 2
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | CALL rcount();
 < ok 0 0
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | SELECT id, d FROM ritems ORDER BY id;
 < result
@@ -78,9 +108,29 @@
 | status
 : bytes
 | OK
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | CREATE TEMPORARY TABLE leak (id INT);
 < ok 0 0
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > query
 | SELECT * FROM leak;
 < error

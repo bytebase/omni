@@ -1,6 +1,16 @@
 -- pin: default mariadb:11.8.8 sha256:24e76fcec8c003a0362d0dd53f4806e7e79458d7fdeaf47437760e19496f5a9c mariadb-11.8.8
 
 == TestQueryColumnKinds default#1
+> query
+| SELECT @@SESSION.sql_mode, @@SESSION.character_set_client
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< column "@@SESSION.character_set_client" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
 > exec
 | CREATE TABLE qkinds (
 |   id BIGINT PRIMARY KEY,
