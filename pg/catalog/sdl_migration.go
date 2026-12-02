@@ -35,6 +35,10 @@ func LoadSDLOrSQL(text string) (*Catalog, error) {
 // LoadSDLOrSQL, diffs them, generates a MigrationPlan, and filters out any
 // operations targeting schemas listed in opts.SkipSchemas.
 //
+// Foreign data wrappers, servers, foreign tables, collations and range types
+// are managed per kind: a target SDL that declares none of a kind leaves that
+// kind's existing objects alone, as an SDL written before SDL declared them does.
+//
 // Returns (nil, nil) when there are no remaining changes. When operations are
 // filtered by opts.SkipSchemas, the filtered plan is validated against the
 // source catalog (with the skipped schemas intact) so cross-schema dependency
@@ -49,6 +53,7 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 		return nil, fmt.Errorf("failed to load target schema: %w", err)
 	}
 	diff := Diff(from, to)
+	skipUnmanagedKinds(to, diff)
 	if diff.IsEmpty() {
 		return nil, nil
 	}
@@ -380,4 +385,40 @@ func checkSkippedEnumValueAdditions(c *Catalog, diff *SchemaDiff, planSQL string
 		})
 	}
 	return validationErr
+}
+
+// skipUnmanagedKinds removes from diff each kind among foreign data wrappers,
+// servers, foreign tables, collations and range types that the target SDL
+// declares no object of.
+func skipUnmanagedKinds(to *Catalog, diff *SchemaDiff) {
+	var wrappers, servers, collations, ranges bool
+	for _, fdw := range to.fdws {
+		wrappers = wrappers || !to.isExtensionMember(fdw.OID)
+	}
+	for _, srv := range to.foreignServers {
+		servers = servers || !to.isExtensionMember(srv.OID)
+	}
+	for _, s := range to.UserSchemas() {
+		for _, uc := range s.Collations {
+			collations = collations || !to.isExtensionMember(uc.OID)
+		}
+	}
+	for oid := range to.rangeTypes {
+		ranges = ranges || !to.isExtensionMember(oid)
+	}
+	if !wrappers {
+		diff.ForeignDataWrappers = nil
+	}
+	if !servers {
+		diff.ForeignServers = nil
+	}
+	if len(buildForeignTableMap(to)) == 0 {
+		diff.ForeignTables = nil
+	}
+	if !collations {
+		diff.Collations = nil
+	}
+	if !ranges {
+		diff.Ranges = nil
+	}
 }
