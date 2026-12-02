@@ -54,7 +54,7 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 		return nil, fmt.Errorf("failed to load target schema: %w", err)
 	}
 	diff := Diff(from, to)
-	skipUnmanagedKinds(from, to, diff)
+	skippedKinds := skipUnmanagedKinds(from, to, diff)
 	if diff.IsEmpty() {
 		return nil, nil
 	}
@@ -88,7 +88,34 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 	if len(plan.Ops) == 0 {
 		return nil, nil
 	}
+	if skippedKinds {
+		if err := validateKeptUnmanagedKinds(from, plan); err != nil {
+			return nil, err
+		}
+	}
 	return plan, nil
+}
+
+// validateKeptUnmanagedKinds replays plan on a copy of the source, where the
+// objects of the kinds the target leaves alone remain, so a statement they
+// make fail, such as dropping a type a kept foreign table uses, is reported
+// instead of planned.
+func validateKeptUnmanagedKinds(from *Catalog, plan *MigrationPlan) error {
+	c := from.Clone()
+	c.allowImplicitForeignServer = true
+	results, err := c.Exec(plan.SQL(), nil)
+	if err == nil {
+		for _, r := range results {
+			if r.Error != nil {
+				err = r.Error
+				break
+			}
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("the migration conflicts with the foreign data wrappers, servers, foreign tables, collations or range types it keeps because the SDL declares none of their kind: %w", err)
+	}
+	return nil
 }
 
 // validateFilteredPlan replays the filtered migration plan against the source
@@ -392,9 +419,10 @@ func checkSkippedEnumValueAdditions(c *Catalog, diff *SchemaDiff, planSQL string
 // servers, foreign tables, collations and range types that the target SDL
 // declares no object of, with the grants on that kind's objects. A foreign
 // table or range type whose name the target gives another relation or type is
-// still dropped, to make way for it.
-func skipUnmanagedKinds(from, to *Catalog, diff *SchemaDiff) {
-	diff.refine = skipUnmanagedKinds
+// still dropped, to make way for it. It reports whether it removed anything.
+func skipUnmanagedKinds(from, to *Catalog, diff *SchemaDiff) bool {
+	diff.refine = func(from, to *Catalog, d *SchemaDiff) { skipUnmanagedKinds(from, to, d) }
+	before := len(diff.ForeignDataWrappers) + len(diff.ForeignServers) + len(diff.Collations) + len(diff.ForeignTables) + len(diff.Ranges) + len(diff.Grants)
 	var wrappers, servers, collations, ranges bool
 	for _, fdw := range to.fdws {
 		wrappers = wrappers || !to.isExtensionMember(fdw.OID)
@@ -422,7 +450,7 @@ func skipUnmanagedKinds(from, to *Catalog, diff *SchemaDiff) {
 	}
 	if !foreignTables {
 		diff.ForeignTables = slices.DeleteFunc(diff.ForeignTables, func(e RelationDiffEntry) bool {
-			return e.Action != DiffDrop || to.GetRelation(e.SchemaName, e.Name) == nil
+			return e.Action != DiffDrop || !relationNameTaken(to, e.SchemaName, e.Name)
 		})
 	}
 	if !ranges {
@@ -431,15 +459,30 @@ func skipUnmanagedKinds(from, to *Catalog, diff *SchemaDiff) {
 			return e.Action != DiffDrop || s == nil || to.typeByName[typeKey{ns: s.OID, name: e.Name}] == nil
 		})
 	}
+	// A range's multirange type goes with it.
+	rangeOIDs := make(map[uint32]bool)
+	for oid, rt := range from.rangeTypes {
+		rangeOIDs[oid], rangeOIDs[rt.MultirangeOID] = true, true
+	}
 	diff.Grants = slices.DeleteFunc(diff.Grants, func(e GrantDiffEntry) bool {
 		switch e.From.ObjType {
 		case 'r':
 			rel := from.GetRelationByOID(e.From.ObjOID)
-			return !foreignTables && rel != nil && rel.RelKind == 'f' && to.GetRelation(rel.Schema.Name, rel.Name) == nil
+			return !foreignTables && rel != nil && rel.RelKind == 'f' && !relationNameTaken(to, rel.Schema.Name, rel.Name)
 		case 'T':
-			return !ranges && from.rangeTypes[e.From.ObjOID] != nil
+			return !ranges && rangeOIDs[e.From.ObjOID]
 		default:
 			return false
 		}
 	})
+	return len(diff.ForeignDataWrappers)+len(diff.ForeignServers)+len(diff.Collations)+len(diff.ForeignTables)+len(diff.Ranges)+len(diff.Grants) != before
+}
+
+// relationNameTaken reports whether c holds a relation or sequence of that name.
+func relationNameTaken(c *Catalog, schema, name string) bool {
+	if c.GetRelation(schema, name) != nil {
+		return true
+	}
+	s := c.GetSchema(schema)
+	return s != nil && s.Sequences[name] != nil
 }

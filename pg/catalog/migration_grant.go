@@ -96,7 +96,7 @@ func generateGrantDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 func grantDroppedWithRelationChange(from, to *Catalog, diff *SchemaDiff, g Grant) bool {
 	if g.ObjType == 'T' && diff != nil {
 		for _, entry := range diff.Ranges {
-			if entry.Action == DiffDrop && entry.From != nil && entry.From.OID == g.ObjOID {
+			if entry.Action == DiffDrop && entry.From != nil && (entry.From.OID == g.ObjOID || entry.From.MultirangeOID == g.ObjOID) {
 				return true
 			}
 		}

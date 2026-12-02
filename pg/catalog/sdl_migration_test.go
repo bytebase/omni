@@ -539,6 +539,7 @@ COMMENT ON COLLATION public.c1 IS 'c';
 CREATE TYPE public.r1 AS RANGE (subtype = int4);
 GRANT SELECT ON public.ft TO PUBLIC;
 GRANT USAGE ON TYPE public.r1 TO PUBLIC;
+GRANT USAGE ON TYPE public.r1_multirange TO PUBLIC;
 `
 	for _, tc := range []struct {
 		name, target, want string
@@ -564,6 +565,15 @@ ALTER FOREIGN DATA WRAPPER other OWNER TO postgres`},
 		{"an enum replaces a range", `CREATE TABLE public.t (id int);
 CREATE TYPE public.r1 AS ENUM ('a');`, `DROP TYPE "public"."r1";
 CREATE TYPE "public"."r1" AS ENUM ('a')`},
+		{"a sequence replaces a foreign table", `CREATE TABLE public.t (id int);
+CREATE SEQUENCE public.ft;`, `DROP FOREIGN TABLE "public"."ft" CASCADE;
+CREATE SEQUENCE "public"."ft"
+    INCREMENT BY 1
+    MINVALUE 1
+    MAXVALUE 9223372036854775807
+    START WITH 1
+    CACHE 1
+    NO CYCLE`},
 		{"a table replaces a foreign table", `CREATE TABLE public.t (id int);
 CREATE TABLE public.ft (id int);`, `DROP FOREIGN TABLE "public"."ft" CASCADE;
 CREATE TABLE "public"."ft" (
@@ -595,5 +605,12 @@ CREATE SERVER s1 FOREIGN DATA WRAPPER plain;`, `CREATE TYPE public.r2 AS RANGE (
 	if got := plan.SQL(); got != `ALTER TYPE "public"."r1" RENAME TO "r2";
 ALTER TYPE "public"."r1_multirange" RENAME TO "r2_multirange"` {
 		t.Errorf("renamed range plan:\n%s", got)
+	}
+
+	// A kept foreign table still uses a type the target drops.
+	_, err = BuildSDLMigrationPlan(`CREATE TYPE public.e AS ENUM ('a');
+CREATE FOREIGN TABLE public.ft (v public.e) SERVER s1;`, `CREATE TABLE public.t (id int);`, SDLMigrationOptions{})
+	if err == nil || !strings.Contains(err.Error(), "the migration conflicts with") {
+		t.Errorf("dropping a type a kept foreign table uses: err %v", err)
 	}
 }
