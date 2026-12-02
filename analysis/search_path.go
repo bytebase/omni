@@ -2,6 +2,16 @@ package analysis
 
 import "strings"
 
+// WithSearchPath returns statement preceded by the SET LOCAL search_path
+// statement that gives a PostgreSQL-compatible session schemas.
+func WithSearchPath(statement string, schemas []string) string {
+	quoted := make([]string, len(schemas))
+	for i, schema := range schemas {
+		quoted[i] = `"` + strings.ReplaceAll(schema, `"`, `""`) + `"`
+	}
+	return "SET LOCAL search_path TO " + strings.Join(quoted, ", ") + ";\n" + statement
+}
+
 // SearchPath returns the schemas a PostgreSQL-compatible search_path setting
 // names, in order, as SearchPathEntries reads them, with $user and system
 // schemas left out.

@@ -101,9 +101,9 @@ BEGIN; SET LOCAL search_path = app; UPDATE t SET a = 1; ROLLBACK; UPDATE t SET a
 BEGIN; SET search_path = app; ROLLBACK; UPDATE t SET a = 3;
 SET search_path = app; DISCARD ALL; UPDATE t SET a = 4`, nil)
 	require.Equal(t, []DMLStatement{
-		{Text: "DELETE FROM t;", Shape: "DELETE FROM t ;", SearchPath: []string{"app"}},
+		{Text: "SET LOCAL search_path TO \"app\";\nDELETE FROM t;", Shape: "SET LOCAL search_path TO \"app\";\nDELETE FROM t ;"},
 		{Text: "DELETE FROM t;", Shape: "DELETE FROM t ;"},
-		{Text: "UPDATE t SET a = 1;", Shape: "UPDATE t SET a = ? ;", SearchPath: []string{"app"}},
+		{Text: "SET LOCAL search_path TO \"app\";\nUPDATE t SET a = 1;", Shape: "SET LOCAL search_path TO \"app\";\nUPDATE t SET a = ? ;"},
 		{Text: "UPDATE t SET a = 2;", Shape: "UPDATE t SET a = ? ;"},
 		{Text: "UPDATE t SET a = 3;", Shape: "UPDATE t SET a = ? ;"},
 		{Text: "UPDATE t SET a = 4;", Shape: "UPDATE t SET a = ? ;"},
@@ -189,11 +189,7 @@ UPDATE t SET c = 13;`
 	changes := changesOf(t, statement, []string{"public"})
 	var formatted []string
 	for _, stmt := range changes.DMLStatements {
-		text := stmt.Text
-		if stmt.SearchPath != nil {
-			text = WithSearchPath(text, stmt.SearchPath)
-		}
-		formatted = append(formatted, text)
+		formatted = append(formatted, stmt.Text)
 	}
 	require.Equal(t, []string{
 		"UPDATE t SET c = 1;",

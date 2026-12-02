@@ -36,15 +36,14 @@ type StatementChanges struct {
 
 // DMLStatement is a DML statement whose affected rows the caller estimates.
 type DMLStatement struct {
-	// Text is the statement as the caller runs it.
+	// Text is the statement as the caller runs it. A statement that runs
+	// after an earlier one changed the search path starts with the
+	// WithSearchPath statement that restores it.
 	Text string
-	// Shape is Text's StatementShape under the engine's lexical rules, so
-	// statements with one Shape and SearchPath differ only in literals,
-	// spacing, and comments.
+	// Shape is Text with literals, spacing, and comments normalized under the
+	// engine's lexical rules, so statements with one Shape differ only in
+	// those.
 	Shape string
-	// SearchPath is the search path the statement runs under when an earlier
-	// statement changed it, and nil when it runs under the initial one.
-	SearchPath []string
 }
 
 // Changes is what a script changes.

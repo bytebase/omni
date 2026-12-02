@@ -47,7 +47,7 @@ func ExtractChangedResources(statement, database, schema string) (*StatementChan
 		changes.DMLCount++
 		text := strings.TrimSpace(sampleText(segments, stmt))
 		if replay := paths.Current(); len(replay) > 0 {
-			text = withSearchPath(text, replay)
+			text = analysis.WithSearchPath(text, replay)
 		}
 		changes.DMLStatements = append(changes.DMLStatements, text)
 	}
@@ -179,20 +179,10 @@ func (p *scriptSearchPath) current() []string {
 	return p.initial
 }
 
-// searchPathPrefix starts the statement withSearchPath puts before a DML statement.
+// searchPathPrefix starts the statement analysis.WithSearchPath puts before a DML statement.
 const searchPathPrefix = "SET LOCAL search_path TO "
 
-// withSearchPath returns statement prefixed by the SET LOCAL that gives the
-// EXPLAIN connection the search path it was sampled under.
-func withSearchPath(statement string, schemas []string) string {
-	quoted := make([]string, len(schemas))
-	for i, schema := range schemas {
-		quoted[i] = `"` + strings.ReplaceAll(schema, `"`, `""`) + `"`
-	}
-	return searchPathPrefix + strings.Join(quoted, ", ") + ";\n" + statement
-}
-
-// SplitSearchPath returns the SET LOCAL search_path statement that withSearchPath
+// SplitSearchPath returns the SET LOCAL search_path statement that analysis.WithSearchPath
 // put before statement, or "" when there is none, and the statement after it.
 func SplitSearchPath(statement string) (string, string) {
 	if !strings.HasPrefix(statement, searchPathPrefix) {

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
 	pganalysis "github.com/bytebase/omni/pg/analysis"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
@@ -56,7 +57,7 @@ func TestCountAffectedRows(t *testing.T) {
 				ANALYZE app.only_in_app;
 			`)
 			d.db.SetMaxOpenConns(1)
-			rows, err := d.CountAffectedRows(ctx, pganalysis.WithSearchPath("DELETE FROM only_in_app;", []string{"app"}))
+			rows, err := d.CountAffectedRows(ctx, analysis.WithSearchPath("DELETE FROM only_in_app;", []string{"app"}))
 			if err != nil || rows != 50 {
 				t.Fatalf("WithSearchPath rows = %d, err = %v", rows, err)
 			}

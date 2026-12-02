@@ -1,17 +1,21 @@
 package elasticsearch
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/analysis"
+)
 
 // QueryType classifies an Elasticsearch REST request for cost and routing decisions.
-type QueryType int
+type QueryType = analysis.QueryType
 
 const (
-	QueryTypeUnknown         QueryType = iota // 0
-	QueryTypeSelect                           // 1 — Read-only data query
-	QueryTypeExplain                          // 2 — Query explanation
-	QueryTypeSelectInfoSchema                 // 3 — Read-only cluster/node metadata
-	QueryTypeDDL                              // 4 — Index/alias/mapping management
-	QueryTypeDML                              // 5 — Document write (index, update, delete)
+	QueryTypeUnknown          = analysis.QueryTypeUnknown
+	QueryTypeSelect           = analysis.Select           // Read-only data query
+	QueryTypeExplain          = analysis.Explain          // Query explanation
+	QueryTypeSelectInfoSchema = analysis.SelectInfoSchema // Read-only cluster/node metadata
+	QueryTypeDDL              = analysis.DDL              // Index/alias/mapping management
+	QueryTypeDML              = analysis.DML              // Document write (index, update, delete)
 )
 
 // readOnlyPostEndpoints lists URL patterns that are read-only despite using POST.
