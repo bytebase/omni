@@ -229,3 +229,26 @@ func TestDialHostUsesDial(t *testing.T) {
 	_, isTLS := dialed.Conn.(*tls.Conn)
 	require.False(t, isTLS, "want the connection Config.Dial answered, got %T", dialed.Conn)
 }
+
+func TestDialHostReportsATCPRemoteAddr(t *testing.T) {
+	near, far := net.Pipe()
+	defer far.Close()
+	d := &hostDialer{config: driver.Config{Dial: func(context.Context, string, string) (net.Conn, error) {
+		return near, nil
+	}}}
+	host, err := gocql.NewHostInfoFromAddrPort(net.ParseIP("10.0.0.7"), 9042)
+	require.NoError(t, err)
+	dialed, err := d.DialHost(context.Background(), host)
+	require.NoError(t, err)
+	defer dialed.Conn.Close()
+	require.Equal(t, &net.TCPAddr{IP: net.ParseIP("10.0.0.7"), Port: 9042}, dialed.Conn.RemoteAddr())
+
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer listener.Close()
+	tcp, err := net.Dial("tcp", listener.Addr().String())
+	require.NoError(t, err)
+	defer tcp.Close()
+	require.Same(t, tcp, withTCPRemoteAddr(tcp, "10.0.0.7:9042"), "a TCP connection keeps its own address")
+	require.Equal(t, &net.TCPAddr{}, withTCPRemoteAddr(near, "no port").RemoteAddr())
+}

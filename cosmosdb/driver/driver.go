@@ -29,8 +29,9 @@
 // Params["emulator"] = "true" says the endpoint is the Cosmos DB emulator,
 // whose metadata the driver reads over the emulator's REST API. Bytebase
 // selected that path from its own dev flag on a localhost endpoint; here the
-// caller says it, and supplies the emulator's account key and a Config.TLS
-// that accepts the certificate the emulator signs itself.
+// caller says it. Unless the caller sets them, the emulator's credential is
+// masterkey with its well-known account key, and its Config.TLS accepts the
+// certificate the emulator signs itself.
 //
 // Config.TLS supplies the TLS settings for the endpoint's host and makes TLS
 // required; nil leaves the client's own transport, which is how a server's
@@ -142,6 +143,9 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 // azcosmos client, with the emulator's REST listing when the caller named the
 // emulator. Open is this client with the account and database kept.
 func NewClient(cfg driver.Config) (Client, error) {
+	if isEmulator(cfg) {
+		cfg = emulatorDefaults(cfg)
+	}
 	httpClient, err := newHTTPClient(cfg)
 	if err != nil {
 		return nil, err

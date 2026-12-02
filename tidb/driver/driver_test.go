@@ -29,6 +29,12 @@ func TestConnConfigAndSupportsCheckConstraint(t *testing.T) {
 		t.Fatalf("unexpected defaults: %+v", mc)
 	}
 
+	noUser := baseConfig()
+	noUser.User = ""
+	if _, err := connConfig(noUser); err == nil || err.Error() != "user must be set" {
+		t.Errorf("no user: err = %v, want user must be set", err)
+	}
+
 	for _, key := range []string{"allowAllFiles", "ALLOWALLFILES", " allowAllFiles "} {
 		bad := baseConfig()
 		bad.Params = map[string]string{key: "true"}
