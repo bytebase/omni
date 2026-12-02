@@ -103,6 +103,26 @@ func TestTransformDMLToSelectRefuses(t *testing.T) {
 	require.Equal(t, []string{"d"}, DataModifyingCTENames(parseScript(t, "WITH d AS (DELETE FROM o RETURNING *), s AS (SELECT 1) SELECT 1")[0].AST))
 }
 
+func TestPrependStatements(t *testing.T) {
+	for script, want := range map[string]string{
+		"":         "",
+		"  \n\t  ": "",
+		"SELECT 1": "",
+		"SET timezone = 'UTC'; SET work_mem = '256MB'":                                 "",
+		"CREATE TABLE role (id int); UPDATE users SET role = 'a'":                      "",
+		"  SET    role   =   'admin'  ;  ":                                             "SET    role   =   'admin'  ",
+		"Set Role = 'admin';":                                                          "Set Role = 'admin'",
+		"SET role = none;":                                                             "SET role = none",
+		"SET\trole\t=\n'admin'; -- Set admin role":                                     "SET\trole\t=\n'admin'",
+		"SET search_path TO DEFAULT;":                                                  "SET search_path TO DEFAULT",
+		`SET search_path = "schema with spaces", '$user';`:                             `SET search_path = "schema with spaces", '$user'`,
+		"SET work_mem = '1MB'; SET role = 'admin'; SET search_path = public; SELECT 1": "SET role = 'admin'",
+		"SET search_path = public; SET role = 'admin'; SELECT 1":                       "SET search_path = public",
+	} {
+		require.Equal(t, want, PrependStatements(parseScript(t, script)), script)
+	}
+}
+
 func TestRestoreSQL(t *testing.T) {
 	table := &metadata.TableMetadata{
 		Name: "t",

@@ -33,6 +33,7 @@ var (
 	_ driver.Executor     = (*Driver)(nil)
 	_ driver.Prober       = (*Driver)(nil)
 	_ driver.RowEstimator = (*Driver)(nil)
+	_ driver.BinlogReader = (*Driver)(nil)
 )
 
 // Driver is an open MariaDB driver: a pool of connections to one server and

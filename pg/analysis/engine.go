@@ -301,8 +301,9 @@ var (
 )
 
 // Backups resolves the script's tables along the default database's search
-// path and backs them up into the request's backup schema. A backup starts at
-// a 0-based column and ends at a 1-based one.
+// path and backs them up into the request's backup schema. Each backup runs the
+// script's first SET role or SET search_path before it. A backup starts at a
+// 0-based column and ends at a 1-based one.
 func (engine) Backups(ctx context.Context, request analysis.BackupRequest, script string) ([]analysis.Backup, error) {
 	stmts, err := pg.Parse(script)
 	if err != nil {
@@ -331,13 +332,17 @@ func (engine) Backups(ctx context.Context, request analysis.BackupRequest, scrip
 	if err != nil {
 		return nil, err
 	}
+	prepend := PrependStatements(stmts)
+	if prepend != "" {
+		prepend += ";"
+	}
 	positions := analysis.NewPositions(script)
 	result := make([]analysis.Backup, 0, len(backups))
 	for _, backup := range backups {
 		start := positions.At(backup.StartOffset)
 		start.Column--
 		result = append(result, analysis.Backup{
-			Statement:    backup.Statement,
+			Statement:    prepend + backup.Statement,
 			SourceSchema: backup.SourceSchema,
 			SourceTable:  backup.SourceTableName,
 			BackupTable:  backup.TargetTableName,

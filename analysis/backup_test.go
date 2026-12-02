@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/metadata"
@@ -106,5 +107,19 @@ func TestTruncateCommentCountsCharacters(t *testing.T) {
 	}
 	if got := TruncateComment("ab", 2); got != "ab" {
 		t.Fatalf("TruncateComment = %q", got)
+	}
+}
+
+func TestBackupCommentNames(t *testing.T) {
+	quoted := "a'b\"c`d\\ é"
+	for _, names := range [][]string{{"app", "t"}, {"app", "dbo", "t"}, {quoted, quoted}, {quoted, quoted, quoted}} {
+		if got := BackupCommentNames(BackupCommentText("task 1", names...)); !slices.Equal(got, names) {
+			t.Errorf("BackupCommentNames = %q, want %q", got, names)
+		}
+	}
+	for _, text := range []string{"", "a table of orders", BackupCommentText("task 1", "t"), BackupCommentText("task 1", "app", "a,b(c)")} {
+		if got := BackupCommentNames(text); got != nil {
+			t.Errorf("BackupCommentNames(%q) = %q, want none", text, got)
+		}
 	}
 }
