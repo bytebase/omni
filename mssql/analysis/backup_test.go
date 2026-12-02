@@ -32,7 +32,7 @@ func parseScript(t *testing.T, script string) []ParsedStatement {
 
 func TestTransformDMLToSelect(t *testing.T) {
 	script := "UPDATE t SET a = 1 WHERE b = 1;\nDELETE x FROM s.u AS x WHERE x.c = 2;\nUPDATE t SET a = 2 WHERE b = 2;\nDELETE FROM #tmp;"
-	got, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, nil)
+	got, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,19 +74,22 @@ func TestTransformDMLToSelectUse(t *testing.T) {
 		"DELETE FROM t; USE other",
 		"USE other; DELETE FROM #tmp",
 	} {
-		if _, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, nil); err != nil {
+		if _, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil); err != nil {
 			t.Errorf("%q: %v", script, err)
 		}
 	}
 	// Under a case-sensitive collation, DB is another database, as it is
 	// wherever a database has that exact name.
-	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", true, nil); err == nil {
+	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", true, false, nil); err == nil {
 		t.Error("USE DB under a case-sensitive collation: got no error")
 	}
-	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, []string{"db", "DB"}); err == nil {
+	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, true, []string{"db"}); err == nil {
+		t.Error("USE DB under a case-sensitive server collation: got no error")
+	}
+	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, false, []string{"db", "DB"}); err == nil {
 		t.Error("USE DB with a database named DB: got no error")
 	}
-	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, []string{"db", "other"}); err != nil {
+	if _, err := TransformDMLToSelect(parseScript(t, "USE DB; DELETE FROM t"), "db", "bbarchive", "pre", false, false, []string{"db", "other"}); err != nil {
 		t.Errorf("USE DB with no database named DB: %v", err)
 	}
 }
@@ -100,7 +103,7 @@ func TestTransformDMLToSelectRefuses(t *testing.T) {
 		"USE other\nGO\nUPDATE db.dbo.t SET a = 1",
 		"USE db; USE other; DELETE FROM t",
 	} {
-		if _, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, nil); err == nil {
+		if _, err := TransformDMLToSelect(parseScript(t, script), "db", "bbarchive", "pre", false, false, nil); err == nil {
 			t.Errorf("%q: got no error", script)
 		}
 	}
@@ -182,7 +185,7 @@ func TestRestoreSQL(t *testing.T) {
 func TestTransformDMLToSelectReportsTheFirstFailingTable(t *testing.T) {
 	stmts := parseScript(t, "UPDATE t1 SET a = 1; DELETE FROM t1; UPDATE t2 SET a = 1; DELETE FROM t2;")
 	for range 50 {
-		_, err := TransformDMLToSelect(stmts, "db", "bbarchive", "pre", false, nil)
+		_, err := TransformDMLToSelect(stmts, "db", "bbarchive", "pre", false, false, nil)
 		if err == nil || !strings.Contains(err.Error(), "t1") || strings.Contains(err.Error(), "t2") {
 			t.Fatalf("got %v, want the error of t1", err)
 		}

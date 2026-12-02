@@ -22,6 +22,10 @@ type BackupRequest struct {
 	// TablePrefix starts each backup table's name.
 	TablePrefix   string
 	CaseSensitive bool
+	// CaseSensitiveDatabaseNames is the instance's
+	// driver.Instance.CaseSensitiveDatabaseNames: a database name matches only
+	// as written. Only SQL Server reads it.
+	CaseSensitiveDatabaseNames bool
 	// Version is the server version as the engine's own type, or nil.
 	Version any
 	Catalog Catalog
