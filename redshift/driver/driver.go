@@ -99,10 +99,11 @@ import (
 )
 
 var (
-	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
-	_ driver.Executor = (*Driver)(nil)
+	_ driver.Driver       = (*Driver)(nil)
+	_ driver.Syncer       = (*Driver)(nil)
+	_ driver.Querier      = (*Driver)(nil)
+	_ driver.Executor     = (*Driver)(nil)
+	_ driver.RowEstimator = (*Driver)(nil)
 )
 
 // ParamDatashare is the Config.Params key that marks a datashare database:
