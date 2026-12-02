@@ -165,6 +165,8 @@ func TestOpenSyncDatabaseHandshake1049AndKillOnCancel(t *testing.T) {
 						writeSingleCell(c, "67108864")
 					case strings.Contains(sql, "CONNECTION_ID()"):
 						writeSingleCell(c, "77")
+					case strings.Contains(sql, "@@SESSION.sql_mode"):
+						writeSingleCell(c, "STRICT_TRANS_TABLES")
 					case strings.Contains(sql, "SLEEP"):
 						close(sleepStarted)
 						var b [1]byte

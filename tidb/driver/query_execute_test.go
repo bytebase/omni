@@ -13,6 +13,7 @@ import (
 
 	"github.com/bytebase/omni/driver"
 	tidbanalysis "github.com/bytebase/omni/tidb/analysis"
+	"github.com/bytebase/omni/tidb/internal/testcontainer"
 )
 
 type stepLogger struct {
@@ -395,5 +396,89 @@ func TestProbeAndDryRun(t *testing.T) {
 	afterRollback, err := sess.Query(ctx, "SELECT COUNT(*) FROM t", driver.QueryOptions{})
 	if err != nil || len(afterRollback) != 1 || afterRollback[0].Err != nil || len(afterRollback[0].Rows) != 1 || afterRollback[0].Rows[0][0].Int64 != 0 {
 		t.Fatalf("post-rollback count = %+v, %v", afterRollback, err)
+	}
+}
+
+// TestQueryKeepsLexicalSQLModeOff: a query session turns ANSI_QUOTES,
+// NO_BACKSLASH_ESCAPES and the combination modes that include ANSI_QUOTES off
+// whether the server's default sql_mode or a SET turned them on, so the server
+// reads each statement as its query span does.
+func TestQueryKeepsLexicalSQLModeOff(t *testing.T) {
+	ctx := context.Background()
+	const dbName = "omni_qe_sql_mode"
+	d := openTestDriver(t, dbName)
+	execCorpus(t, d.db, "CREATE TABLE people (id INT, ssn VARCHAR(16));\n\nINSERT INTO people VALUES (1, '123-45-6789');")
+
+	var globalMode string
+	if err := d.db.QueryRowContext(ctx, "SELECT @@GLOBAL.sql_mode").Scan(&globalMode); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.db.ExecContext(ctx, "SET GLOBAL sql_mode = 'ANSI,NO_BACKSLASH_ESCAPES,STRICT_TRANS_TABLES'"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := d.db.ExecContext(context.Background(), "SET GLOBAL sql_mode = '"+globalMode+"'"); err != nil {
+			t.Errorf("restore the global sql_mode: %v", err)
+		}
+	})
+	// A connection opened after the SET GLOBAL takes the new mode.
+	db := testcontainer.OpenWith(t, testcontainer.Options{Database: dbName})
+	t.Cleanup(func() { _ = db.Close() })
+	sess, err := (&Driver{db: db, databaseName: dbName}).Session(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+
+	query := func(script string) []*driver.Result {
+		t.Helper()
+		res, err := sess.Query(ctx, script, driver.QueryOptions{})
+		if err != nil {
+			t.Fatalf("%q: %v", script, err)
+		}
+		return res
+	}
+	sessionMode := func() string {
+		t.Helper()
+		res := query("SELECT @@sql_mode;")
+		if len(res) != 1 || res[0].Err != nil {
+			t.Fatalf("sql_mode = %+v", res)
+		}
+		return res[0].Rows[0][0].String
+	}
+	if got, want := sessionMode(), "REAL_AS_FLOAT,PIPES_AS_CONCAT,IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES"; got != want {
+		t.Fatalf("session sql_mode = %q, want %q", got, want)
+	}
+	// The query span reads "ssn" as a string, and everything up to the comment
+	// in the second statement as one string.
+	reads := []struct{ script, want string }{
+		{`SELECT "ssn" FROM people;`, "ssn"},
+		{"SELECT 'x\\', ssn, ' -- '\n AS y FROM people;", "x', ssn, "},
+		// A SET_VAR hint's sql_mode, the statement's own or a binding's, reaches
+		// the parse of the statement after it.
+		{"SELECT /*+ SET_VAR(sql_mode='ANSI_QUOTES') */ 1;\nSELECT \"ssn\" FROM people;", "ssn"},
+		{"CREATE SESSION BINDING FOR SELECT * FROM people WHERE id = 1 USING SELECT /*+ SET_VAR(sql_mode='NO_BACKSLASH_ESCAPES') */ * FROM people WHERE id = 1;\nSELECT * FROM people WHERE id = 1;\nSELECT 'x\\', ssn, ' -- '\n AS y FROM people;", "x', ssn, "},
+	}
+	for _, read := range reads {
+		res := query(read.script)
+		last := res[len(res)-1]
+		if last.Err != nil {
+			t.Errorf("%q = %+v", read.script, res)
+		} else if len(last.Columns) != 1 || last.Rows[0][0].String != read.want {
+			t.Errorf("%q returned %+v %+v, want the one string column %q", read.script, last.Columns, last.Rows, read.want)
+		}
+	}
+
+	for _, set := range []struct{ script, after string }{
+		{"SET sql_mode = 'NO_BACKSLASH_ESCAPES,ONLY_FULL_GROUP_BY';\nSELECT 1;", "ONLY_FULL_GROUP_BY"},
+		{"SET sql_mode = 'ORACLE';\nSELECT 1;", "PIPES_AS_CONCAT,IGNORE_SPACE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER"},
+	} {
+		res := query(set.script)
+		if len(res) != 1 || !errors.Is(res[0].Err, errLexicalMode) {
+			t.Errorf("%q = %+v, want errLexicalMode and the script stopped", set.script, res)
+		}
+		if got := sessionMode(); got != set.after {
+			t.Errorf("sql_mode after %q = %q, want %q", set.script, got, set.after)
+		}
 	}
 }

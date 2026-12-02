@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	sqldriver "database/sql/driver"
+	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,7 +16,9 @@ import (
 )
 
 // Session opens one server connection held until Close so session variables
-// and temporary tables persist across Query calls.
+// and temporary tables persist across Query calls. The session starts with the
+// lexical sql_mode flags off even when the server's default sql_mode has them:
+// see keepLexicalModesOff.
 func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 	conn, err := d.db.Conn(ctx)
 	if err != nil {
@@ -25,7 +29,12 @@ func (d *Driver) Session(ctx context.Context) (driver.Session, error) {
 		_ = conn.Close()
 		return nil, err
 	}
-	return &session{driver: d, conn: conn, connID: connID}, nil
+	s := &session{driver: d, conn: conn, connID: connID}
+	if _, err := s.keepLexicalModesOff(ctx); err != nil {
+		discardConn(conn)
+		return nil, err
+	}
+	return s, nil
 }
 
 type session struct {
@@ -51,10 +60,42 @@ func discardConn(conn *sql.Conn) {
 	_ = conn.Raw(func(any) error { return sqldriver.ErrBadConn })
 }
 
+// lexicalModes are the sql_mode flags under which MariaDB reads a statement's
+// text differently from omni: ANSI_QUOTES makes "x" a name, and
+// NO_BACKSLASH_ESCAPES makes a backslash in a string a plain character. The
+// combination modes that include ANSI_QUOTES turn it on again whenever the mode
+// is set, and ORACLE also switches the server to another grammar.
+var lexicalModes = []string{"ANSI_QUOTES", "NO_BACKSLASH_ESCAPES", "ANSI", "ORACLE", "MSSQL", "DB2", "POSTGRESQL", "MAXDB"}
+
+var errLexicalMode = errors.New("a query session cannot set ANSI_QUOTES, NO_BACKSLASH_ESCAPES or a combination mode that includes ANSI_QUOTES in sql_mode, because its statements are split and analyzed without them; the modes were turned off again")
+
+// keepLexicalModesOff turns lexicalModes off in the session's sql_mode, keeping
+// its other flags, and reports whether any was on. Every statement is split,
+// rewritten and analyzed in the default lexical mode, and under these flags
+// text the analysis reads as a string can be a column the server returns.
+func (s *session) keepLexicalModesOff(ctx context.Context) (bool, error) {
+	var mode string
+	if err := s.conn.QueryRowContext(ctx, "SELECT @@SESSION.sql_mode").Scan(&mode); err != nil {
+		return false, err
+	}
+	modes := strings.Split(mode, ",")
+	kept := slices.DeleteFunc(slices.Clone(modes), func(m string) bool {
+		return slices.Contains(lexicalModes, strings.ToUpper(strings.TrimSpace(m)))
+	})
+	if len(kept) == len(modes) {
+		return false, nil
+	}
+	_, err := s.conn.ExecContext(ctx, "SET SESSION sql_mode = '"+strings.Join(kept, ",")+"'")
+	return true, err
+}
+
 // Query runs each non-empty statement of script in order on the session's
 // connection. Errors returned by MariaDB unwrap to *mysql.MySQLError. A
 // script the parser cannot read is the call's error and no statement of it
 // runs: every statement is parsed before the first is sent.
+//
+// A statement that is not a read-only query and leaves a lexicalModes flag on
+// fails with errLexicalMode once the flag is off again, and the script stops.
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
 	rawStmts := splitCommands(script)
 	if len(rawStmts) == 0 {
@@ -64,6 +105,9 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	type preparedStmt struct {
 		text        string
 		returnsData bool
+		// read is a statement omni parsed as a read-only query, which leaves
+		// the session's sql_mode as it was.
+		read bool
 	}
 	prepared := make([]preparedStmt, 0, len(rawStmts))
 	for _, cmd := range rawStmts {
@@ -85,20 +129,31 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		if len(parsed.Items) == 0 {
 			continue
 		}
-		_, returnsData := mariadbanalysis.ValidateQuery(parsed.Items)
+		readOnly, returnsData := mariadbanalysis.ValidateQuery(parsed.Items)
+		read := readOnly && returnsData
 		// A statement the read-only whitelist does not name may still answer
 		// with rows, and masking withholds the rows of a statement whose
 		// columns the caller's analysis cannot trace.
 		if serverReturnsRows(parsed.Items[0]) {
 			returnsData = !opts.MaskingEnabled
 		}
-		prepared = append(prepared, preparedStmt{text: statement, returnsData: returnsData})
+		prepared = append(prepared, preparedStmt{text: statement, returnsData: returnsData, read: read})
 	}
 
 	var results []*driver.Result
 	for _, stmt := range prepared {
 		startTime := time.Now()
 		res, err := s.runStatement(ctx, stmt.text, stmt.returnsData, opts.MaxResultBytes)
+		if !stmt.read {
+			// A failed statement keeps its own error, but the check still runs.
+			turnedOff, checkErr := s.keepLexicalModesOff(ctx)
+			if err == nil {
+				err = checkErr
+				if err == nil && turnedOff {
+					err = errLexicalMode
+				}
+			}
+		}
 		stop := false
 		if err != nil {
 			s.driver.killQueryOnCancel(err, s.connID)

@@ -113,6 +113,13 @@
 > rollback
 < ok
 > query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+> query
 | SELECT
 | 				42 AS i,
 | 				3.5 AS f,
@@ -186,6 +193,13 @@
 < row
 : bytes
 | kept
+> query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > query
 | SELECT COUNT(*) FROM items WHERE id = 99;
 < result
@@ -334,6 +348,13 @@
 > rollback
 < ok
 > query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+> query
 | SELECT
 | 				42 AS i,
 | 				3.5 AS f,
@@ -400,6 +421,13 @@
 < row
 : bytes
 | kept
+> query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 > query
 | SELECT COUNT(*) FROM items WHERE id = 99;
 < result

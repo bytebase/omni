@@ -220,6 +220,13 @@
 : bytes
 | auto_increment
 > query
+| SELECT @@SESSION.sql_mode
+< result
+< column "@@SESSION.sql_mode" "VARCHAR"
+< row
+: bytes
+| STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER
+> query
 | SELECT
 | 		42 AS i,
 | 		3.5 AS f,

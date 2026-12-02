@@ -354,6 +354,8 @@ func TestOpenSessionKillQueryOnCancel(t *testing.T) {
 						writeSingleCell(c, "67108864")
 					case strings.Contains(sql, "CONNECTION_ID()"):
 						writeSingleCell(c, "42")
+					case strings.Contains(sql, "@@SESSION.sql_mode"):
+						writeSingleCell(c, "STRICT_TRANS_TABLES")
 					case strings.Contains(sql, "SLEEP"):
 						close(sleepStarted)
 						<-connClosed(c)
@@ -552,6 +554,10 @@ func TestSessionCloseDiscardsTheConnection(t *testing.T) {
 					}
 					if strings.Contains(sql, "CONNECTION_ID()") {
 						writeSingleCell(c, "7")
+						continue
+					}
+					if strings.Contains(sql, "@@SESSION.sql_mode") {
+						writeSingleCell(c, "STRICT_TRANS_TABLES")
 						continue
 					}
 					_, _ = c.Write(appendPacket(nil, 1, []byte{0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00}))
@@ -993,6 +999,8 @@ func TestQueryReportsAnErrorAfterAResultSet(t *testing.T) {
 						writeSingleCell(c, "67108864")
 					case strings.Contains(sql, "CONNECTION_ID()"):
 						writeSingleCell(c, "7")
+					case strings.Contains(sql, "@@SESSION.sql_mode"):
+						writeSingleCell(c, "STRICT_TRANS_TABLES")
 					case strings.Contains(sql, "CALL"):
 						// One result set, then the error the procedure raised.
 						var out []byte
