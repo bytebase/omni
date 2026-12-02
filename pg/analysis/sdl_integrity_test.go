@@ -174,6 +174,14 @@ func TestCheckSDLIntegrityFile(t *testing.T) {
 			},
 		},
 		{
+			name: "a CTE reads the ones before it, and itself under RECURSIVE",
+			sql: "CREATE VIEW v AS WITH a AS (SELECT * FROM a), b AS (SELECT * FROM a) SELECT * FROM a, b;\n" +
+				"CREATE VIEW w AS SELECT * FROM (WITH RECURSIVE c AS (SELECT * FROM c, d), d AS (SELECT 1) SELECT * FROM c) x;",
+			want: []SDLFinding{
+				{Code: SDLViewDependencyNotFound, Start: 1, Schema: "public", Name: "v", RefSchema: "public", RefTable: "a"},
+			},
+		},
+		{
 			name: "view JOIN with one existing and one missing table reports only the missing table",
 			sql: "CREATE TABLE public.users (id int);\n" +
 				"CREATE VIEW public.user_orders AS SELECT u.id, o.id AS order_id FROM public.users u JOIN public.orders o ON u.id = o.user_id;",

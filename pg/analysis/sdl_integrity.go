@@ -77,7 +77,7 @@ type SDLFile = analysis.SDLFile
 //     Keys whose column counts differ, own columns the table lacks, and columns
 //     of a table that takes some from another table or type, are not checked further.
 //   - A view's dependencies are the RangeVars anywhere in its query, minus the
-//     names of the CTEs of the queries around each, resolved against the view's
+//     names of the CTEs each can read, resolved against the view's
 //     schema when unqualified; system schemas, and system table and view names in
 //     any schema, are skipped.
 //
@@ -611,21 +611,32 @@ type sdlRelation struct {
 }
 
 // sdlViewDependencies returns the distinct RangeVars in query, in walk order,
-// except those naming a CTE of a query around them.
+// except those naming a CTE they can read.
 func sdlViewDependencies(query ast.Node, defaultSchema string) []sdlRelation {
 	var refs []sdlRelation
 	seen := make(map[string]bool)
 	var visit func(query ast.Node, cteNames map[string]bool)
 	visit = func(query ast.Node, cteNames map[string]bool) {
-		if with := getWithClause(query); with != nil && with.Ctes != nil {
+		with := getWithClause(query)
+		if with != nil && with.Ctes != nil {
 			cteNames = maps.Clone(cteNames)
+			// A CTE reads the ones before it, and under RECURSIVE every one.
+			var ctes []*ast.CommonTableExpr
 			for _, item := range with.Ctes.Items {
 				if cte, ok := item.(*ast.CommonTableExpr); ok {
-					cteNames[cte.Ctename] = true
+					ctes = append(ctes, cte)
+					cteNames[cte.Ctename] = cteNames[cte.Ctename] || with.Recursive
 				}
+			}
+			for _, cte := range ctes {
+				visit(cte.Ctequery, cteNames)
+				cteNames[cte.Ctename] = true
 			}
 		}
 		ast.Inspect(query, func(n ast.Node) bool {
+			if n == ast.Node(with) {
+				return false
+			}
 			if sel, ok := n.(*ast.SelectStmt); ok && n != query && sel.WithClause != nil {
 				visit(sel, cteNames)
 				return false
