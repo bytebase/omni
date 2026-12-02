@@ -1,0 +1,117 @@
+// Package code holds the V1 advice codes the v1review rules report. The
+// values are Bytebase's SQL Review V1 advice codes and never change.
+package code
+
+// Code is a V1 advice code.
+type Code int32
+
+// V1 advice codes.
+const (
+	Internal                                    Code = 1
+	CompatibilityDropDatabase                   Code = 101
+	CompatibilityRenameTable                    Code = 102
+	CompatibilityDropTable                      Code = 103
+	CompatibilityRenameColumn                   Code = 104
+	CompatibilityDropColumn                     Code = 105
+	CompatibilityAddPrimaryKey                  Code = 106
+	CompatibilityAddUniqueKey                   Code = 107
+	CompatibilityAddForeignKey                  Code = 108
+	CompatibilityAddCheck                       Code = 109
+	CompatibilityAlterCheck                     Code = 110
+	CompatibilityAlterColumn                    Code = 111
+	CompatibilityDropSchema                     Code = 112
+	StatementNoWhere                            Code = 202
+	StatementSelectAll                          Code = 203
+	StatementLeadingWildcardLike                Code = 204
+	StatementDisallowCommit                     Code = 206
+	StatementRedundantAlterTable                Code = 207
+	StatementAddColumnWithDefault               Code = 210
+	StatementAddCheckWithValidation             Code = 211
+	StatementAddNotNull                         Code = 212
+	StatementDisallowCascade                    Code = 213
+	StatementCreateWithoutSchemaName            Code = 216
+	StatementCheckSetRoleVariable               Code = 217
+	StatementWhereNoEqualNull                   Code = 221
+	StatementWhereMaximumLogicalOperatorCount   Code = 225
+	StatementAddFKWithValidation                Code = 229
+	StatementNonTransactional                   Code = 230
+	StatementAddColumnWithPosition              Code = 231
+	StatementDisallowCrossDBQueries             Code = 233
+	StatementDisallowFunctionsAndCalculations   Code = 234
+	StatementNoMaxExecutionTime                 Code = 235
+	StatementNoAlgorithmOption                  Code = 236
+	StatementNoLockOption                       Code = 237
+	StatementDisallowTruncate                   Code = 257
+	NamingTableConventionMismatch               Code = 301
+	NamingColumnConventionMismatch              Code = 302
+	NamingIndexConventionMismatch               Code = 303
+	NamingUKConventionMismatch                  Code = 304
+	NamingFKConventionMismatch                  Code = 305
+	NamingPKConventionMismatch                  Code = 306
+	NamingAutoIncrementColumnConventionMismatch Code = 307
+	NameIsKeywordIdentifier                     Code = 308
+	NamingCaseMismatch                          Code = 309
+	NamingNotFullyQualifiedName                 Code = 310
+	NoRequiredColumn                            Code = 401
+	ColumnCannotNull                            Code = 402
+	ChangeColumnType                            Code = 403
+	NotNullColumnWithNoDefault                  Code = 404
+	UseChangeColumnStatement                    Code = 406
+	ChangeColumnOrder                           Code = 407
+	AutoIncrementColumnNotInteger               Code = 410
+	DisabledColumnType                          Code = 411
+	SetColumnCharset                            Code = 414
+	CharLengthExceedsLimit                      Code = 415
+	AutoIncrementColumnInitialValueNotMatch     Code = 416
+	AutoIncrementColumnSigned                   Code = 417
+	DefaultCurrentTimeColumnCountExceedsLimit   Code = 418
+	OnUpdateCurrentTimeColumnCountExceedsLimit  Code = 419
+	NoDefault                                   Code = 420
+	VarcharLengthExceedsLimit                   Code = 422
+	DropIndexColumn                             Code = 424
+	DropColumn                                  Code = 425
+	NotInnoDBEngine                             Code = 501
+	TableNoPK                                   Code = 601
+	TableHasFK                                  Code = 602
+	TableDropNamingConventionMismatch           Code = 603
+	CreateTablePartition                        Code = 608
+	CreateTableTrigger                          Code = 610
+	TotalTextLengthExceedsLimit                 Code = 611
+	DisallowSetCharset                          Code = 612
+	TableDisallowDDL                            Code = 613
+	TableDisallowDML                            Code = 614
+	TableExceedLimitSize                        Code = 615
+	NoCharset                                   Code = 616
+	NoCollation                                 Code = 617
+	DatabaseNotEmpty                            Code = 701
+	NotCurrentDatabase                          Code = 702
+	DatabaseNotExists                           Code = 704
+	IndexKeyNumberExceedsLimit                  Code = 802
+	IndexPKType                                 Code = 803
+	IndexTypeNoBlob                             Code = 804
+	DuplicateColumnInIndex                      Code = 812
+	IndexCountExceedsLimit                      Code = 813
+	CreateIndexUnconcurrently                   Code = 814
+	DuplicateIndexInTable                       Code = 815
+	IndexTypeNotAllowed                         Code = 816
+	RedundantIndex                              Code = 817
+	DropIndexUnconcurrently                     Code = 818
+	DisabledCharset                             Code = 1001
+	CommentEmpty                                Code = 1032
+	UpdateUseLimit                              Code = 1102
+	InsertUseLimit                              Code = 1103
+	UpdateUseOrderBy                            Code = 1104
+	DeleteUseOrderBy                            Code = 1105
+	DeleteUseLimit                              Code = 1106
+	InsertNotSpecifyColumn                      Code = 1107
+	InsertUseOrderByRand                        Code = 1108
+	DisabledCollation                           Code = 1201
+	CommentTooLong                              Code = 1301
+	DisallowCreateProcedure                     Code = 1401
+	DisallowCreateEvent                         Code = 1501
+	DisallowCreateView                          Code = 1601
+	DisallowCreateFunction                      Code = 1701
+	DisabledFunction                            Code = 1702
+	SchemaNotExists                             Code = 1901
+	BuiltinPriorBackupCheck                     Code = 2001
+)
