@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 
 	nodes "github.com/bytebase/omni/pg/ast"
 	pgparser "github.com/bytebase/omni/pg/parser"
@@ -53,7 +54,7 @@ func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions
 		return nil, fmt.Errorf("failed to load target schema: %w", err)
 	}
 	diff := Diff(from, to)
-	skipUnmanagedKinds(to, diff)
+	skipUnmanagedKinds(from, to, diff)
 	if diff.IsEmpty() {
 		return nil, nil
 	}
@@ -389,8 +390,11 @@ func checkSkippedEnumValueAdditions(c *Catalog, diff *SchemaDiff, planSQL string
 
 // skipUnmanagedKinds removes from diff each kind among foreign data wrappers,
 // servers, foreign tables, collations and range types that the target SDL
-// declares no object of.
-func skipUnmanagedKinds(to *Catalog, diff *SchemaDiff) {
+// declares no object of, with the grants on that kind's objects. A foreign
+// table or range type whose name the target gives another relation or type is
+// still dropped, to make way for it.
+func skipUnmanagedKinds(from, to *Catalog, diff *SchemaDiff) {
+	diff.refine = skipUnmanagedKinds
 	var wrappers, servers, collations, ranges bool
 	for _, fdw := range to.fdws {
 		wrappers = wrappers || !to.isExtensionMember(fdw.OID)
@@ -406,19 +410,36 @@ func skipUnmanagedKinds(to *Catalog, diff *SchemaDiff) {
 	for oid := range to.rangeTypes {
 		ranges = ranges || !to.isExtensionMember(oid)
 	}
+	foreignTables := len(buildForeignTableMap(to)) > 0
 	if !wrappers {
 		diff.ForeignDataWrappers = nil
 	}
 	if !servers {
 		diff.ForeignServers = nil
 	}
-	if len(buildForeignTableMap(to)) == 0 {
-		diff.ForeignTables = nil
-	}
 	if !collations {
 		diff.Collations = nil
 	}
-	if !ranges {
-		diff.Ranges = nil
+	if !foreignTables {
+		diff.ForeignTables = slices.DeleteFunc(diff.ForeignTables, func(e RelationDiffEntry) bool {
+			return e.Action != DiffDrop || to.GetRelation(e.SchemaName, e.Name) == nil
+		})
 	}
+	if !ranges {
+		diff.Ranges = slices.DeleteFunc(diff.Ranges, func(e RangeDiffEntry) bool {
+			s := to.GetSchema(e.SchemaName)
+			return e.Action != DiffDrop || s == nil || to.typeByName[typeKey{ns: s.OID, name: e.Name}] == nil
+		})
+	}
+	diff.Grants = slices.DeleteFunc(diff.Grants, func(e GrantDiffEntry) bool {
+		switch e.From.ObjType {
+		case 'r':
+			rel := from.GetRelationByOID(e.From.ObjOID)
+			return !foreignTables && rel != nil && rel.RelKind == 'f' && to.GetRelation(rel.Schema.Name, rel.Name) == nil
+		case 'T':
+			return !ranges && from.rangeTypes[e.From.ObjOID] != nil
+		default:
+			return false
+		}
+	})
 }

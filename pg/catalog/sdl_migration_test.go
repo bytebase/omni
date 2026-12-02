@@ -525,8 +525,9 @@ CREATE FUNCTION public.f() RETURNS bigint LANGUAGE sql BEGIN ATOMIC ` + body + `
 
 // TestBuildSDLMigrationPlanSkipsUnmanagedKinds holds that a target SDL that
 // declares no object of a kind among foreign data wrappers, servers, foreign
-// tables, collations and range types plans nothing for that kind, each kind
-// on its own.
+// tables, collations and range types plans nothing for that kind, its grants
+// included, each kind on its own. An object of another kind the target gives
+// the same name still replaces it.
 func TestBuildSDLMigrationPlanSkipsUnmanagedKinds(t *testing.T) {
 	source := `CREATE TABLE public.t (id int);
 CREATE FOREIGN DATA WRAPPER plain;
@@ -536,6 +537,8 @@ CREATE FOREIGN TABLE public.ft (id int) SERVER s1;
 CREATE COLLATION public.c1 (provider = libc, locale = 'C');
 COMMENT ON COLLATION public.c1 IS 'c';
 CREATE TYPE public.r1 AS RANGE (subtype = int4);
+GRANT SELECT ON public.ft TO PUBLIC;
+GRANT USAGE ON TYPE public.r1 TO PUBLIC;
 `
 	for _, tc := range []struct {
 		name, target, want string
@@ -558,6 +561,14 @@ CREATE FOREIGN TABLE "public"."ft2" (
 CREATE FOREIGN DATA WRAPPER other;`, `DROP FOREIGN DATA WRAPPER plain CASCADE;
 CREATE FOREIGN DATA WRAPPER other;
 ALTER FOREIGN DATA WRAPPER other OWNER TO postgres`},
+		{"an enum replaces a range", `CREATE TABLE public.t (id int);
+CREATE TYPE public.r1 AS ENUM ('a');`, `DROP TYPE "public"."r1";
+CREATE TYPE "public"."r1" AS ENUM ('a')`},
+		{"a table replaces a foreign table", `CREATE TABLE public.t (id int);
+CREATE TABLE public.ft (id int);`, `DROP FOREIGN TABLE "public"."ft" CASCADE;
+CREATE TABLE "public"."ft" (
+    "id" integer
+)`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			plan, err := BuildSDLMigrationPlan(source, tc.target, SDLMigrationOptions{})
@@ -572,5 +583,17 @@ ALTER FOREIGN DATA WRAPPER other OWNER TO postgres`},
 				t.Errorf("plan:\n%s\nwant:\n%s", got, tc.want)
 			}
 		})
+	}
+	// A range renamed in place is planned from a catalog the rename changed,
+	// which must leave the wrapper and server alone too.
+	plan, err := BuildSDLMigrationPlan(`CREATE TYPE public.r1 AS RANGE (subtype = int4);
+CREATE FOREIGN DATA WRAPPER plain;
+CREATE SERVER s1 FOREIGN DATA WRAPPER plain;`, `CREATE TYPE public.r2 AS RANGE (subtype = int4);`, SDLMigrationOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := plan.SQL(); got != `ALTER TYPE "public"."r1" RENAME TO "r2";
+ALTER TYPE "public"."r1_multirange" RENAME TO "r2_multirange"` {
+		t.Errorf("renamed range plan:\n%s", got)
 	}
 }

@@ -210,7 +210,11 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 	// A renamed or moved range keeps its OID. Rename it first, then plan the
 	// rest from the renamed catalog, so nothing that depends on it is rebuilt.
 	if renamed, renameOps := renameRetainedRanges(from, to, diff); renamed != nil {
-		plan := GenerateMigration(renamed, to, Diff(renamed, to))
+		next := Diff(renamed, to)
+		if diff.refine != nil {
+			diff.refine(renamed, to, next)
+		}
+		plan := GenerateMigration(renamed, to, next)
 		plan.Ops = append(renameOps, plan.Ops...)
 		return plan
 	}
