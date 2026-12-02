@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"sort"
+	"strings"
 )
 
 // diffColumns compares columns between two versions of a relation.
@@ -60,8 +61,40 @@ func diffColumns(from, to *Catalog, fromRel, toRel *Relation) []ColumnDiffEntry 
 		}
 		return result[i].Action < result[j].Action
 	})
+	// ADD COLUMN appends, so added columns keep the target's order among
+	// themselves.
+	var added []int
+	for i, e := range result {
+		if e.Action == DiffAdd {
+			added = append(added, i)
+		}
+	}
+	addedCols := make([]ColumnDiffEntry, len(added))
+	for k, i := range added {
+		addedCols[k] = result[i]
+	}
+	sort.SliceStable(addedCols, func(i, j int) bool { return addedCols[i].To.AttNum < addedCols[j].To.AttNum })
+	for k, i := range added {
+		result[i] = addedCols[k]
+	}
 
 	return result
+}
+
+// nextvalDefaultKey writes a nextval default's sequence qualified and quoted
+// only where needed, so 'qs.seq' and '"qs"."seq"' compare equal.
+func nextvalDefaultKey(c *Catalog, def string) string {
+	const prefix, suffix = "nextval('", "'::regclass)"
+	def = qualifyNextvalDefault(c, def)
+	lit, ok := strings.CutPrefix(def, prefix)
+	if lit, ok = strings.CutSuffix(lit, suffix); !ok || strings.Contains(lit, "'") {
+		return def
+	}
+	schema, name, ok := regclassName(lit)
+	if !ok || schema == "" {
+		return def
+	}
+	return prefix + quoteWalkThroughIdent(schema) + "." + quoteWalkThroughIdent(name) + suffix
 }
 
 // identityOptionsChanged reports whether a kept identity column's sequence
@@ -93,7 +126,7 @@ func columnsChanged(from, to *Catalog, a, b *Column) bool {
 		// A nextval default names its sequence qualified or not depending on
 		// how it entered the catalog (sync writes it qualified); compare the
 		// sequence it resolves to.
-		if a.Default != b.Default && qualifyNextvalDefault(from, a.Default) != qualifyNextvalDefault(to, b.Default) {
+		if a.Default != b.Default && nextvalDefaultKey(from, a.Default) != nextvalDefaultKey(to, b.Default) {
 			return true
 		}
 	}

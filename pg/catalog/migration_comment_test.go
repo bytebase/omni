@@ -379,3 +379,64 @@ func TestMigrationComment(t *testing.T) {
 		}
 	})
 }
+
+func TestMigrationDropsCommentWithObject(t *testing.T) {
+	for _, tt := range []struct{ name, from, to string }{
+		{"table", `CREATE TABLE t (id int); COMMENT ON TABLE t IS 'x';`, ``},
+		{"column", `CREATE TABLE t (id int, c int); COMMENT ON COLUMN t.c IS 'x';`, `CREATE TABLE t (id int);`},
+		{"column of a dropped table", `CREATE TABLE t (id int); COMMENT ON COLUMN t.id IS 'x';`, ``},
+		{"view", `CREATE VIEW v AS SELECT 1 AS a; COMMENT ON VIEW v IS 'x';`, ``},
+		{"materialized view", `CREATE MATERIALIZED VIEW m AS SELECT 1 AS a; COMMENT ON MATERIALIZED VIEW m IS 'x';`, ``},
+		{"function", `CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1'; COMMENT ON FUNCTION f() IS 'x';`, ``},
+		{"procedure", `CREATE PROCEDURE p() LANGUAGE sql AS 'SELECT 1'; COMMENT ON PROCEDURE p() IS 'x';`, ``},
+		{"type", `CREATE TYPE e AS ENUM ('a'); COMMENT ON TYPE e IS 'x';`, ``},
+		{"domain constraint", `CREATE DOMAIN d AS int CONSTRAINT d_ck CHECK (VALUE > 0); COMMENT ON CONSTRAINT d_ck ON DOMAIN d IS 'x';`, ``},
+		{"schema and its table", `CREATE SCHEMA s; COMMENT ON SCHEMA s IS 'x'; CREATE TABLE s.t (id int); COMMENT ON TABLE s.t IS 'y';`, ``},
+		{"sequence", `CREATE SEQUENCE q; COMMENT ON SEQUENCE q IS 'x';`, ``},
+		{"index", `CREATE TABLE t (id int); CREATE INDEX i ON t (id); COMMENT ON INDEX i IS 'x';`, `CREATE TABLE t (id int);`},
+		{"constraint", `CREATE TABLE t (id int CONSTRAINT ck CHECK (id > 0)); COMMENT ON CONSTRAINT ck ON t IS 'x';`, `CREATE TABLE t (id int);`},
+		{"trigger", `CREATE TABLE t (id int); CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';
+			CREATE TRIGGER tg BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION f(); COMMENT ON TRIGGER tg ON t IS 'x';`,
+			`CREATE TABLE t (id int); CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';`},
+		{"policy", `CREATE TABLE t (id int); CREATE POLICY p ON t USING (true); COMMENT ON POLICY p ON t IS 'x';`, `CREATE TABLE t (id int);`},
+		{"rule", `CREATE TABLE t (id int); CREATE RULE r AS ON INSERT TO t DO INSTEAD NOTHING; COMMENT ON RULE r ON t IS 'x';`, `CREATE TABLE t (id int);`},
+		{"event trigger", `CREATE FUNCTION f() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+			CREATE EVENT TRIGGER e ON ddl_command_start EXECUTE FUNCTION f(); COMMENT ON EVENT TRIGGER e IS 'x';`,
+			`CREATE FUNCTION f() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := generateMigrationSQL(t, tt.from, tt.to); strings.Contains(got, "COMMENT ON") {
+				t.Errorf("a dropped object's comment is set again:\n%s", got)
+			}
+		})
+	}
+}
+
+func TestMigrationClearsCommentOfKeptObject(t *testing.T) {
+	const trigFn = `CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';`
+	for _, tt := range []struct{ name, ddl, comment string }{
+		{"table", `CREATE TABLE t (id int);`, `COMMENT ON TABLE t IS 'x';`},
+		{"table with a period", `CREATE TABLE "t.x" (id int);`, `COMMENT ON TABLE "t.x" IS 'x';`},
+		{"column", `CREATE TABLE t (id int, c int);`, `COMMENT ON COLUMN t.c IS 'x';`},
+		{"view", `CREATE VIEW v AS SELECT 1 AS a;`, `COMMENT ON VIEW v IS 'x';`},
+		{"function", `CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1';`, `COMMENT ON FUNCTION f() IS 'x';`},
+		{"enum", `CREATE TYPE e AS ENUM ('a');`, `COMMENT ON TYPE e IS 'x';`},
+		{"composite type", `CREATE TYPE c AS (a int);`, `COMMENT ON TYPE c IS 'x';`},
+		{"domain", `CREATE DOMAIN d AS int;`, `COMMENT ON DOMAIN d IS 'x';`},
+		{"domain constraint", `CREATE DOMAIN d AS int CONSTRAINT d_ck CHECK (VALUE > 0);`, `COMMENT ON CONSTRAINT d_ck ON DOMAIN d IS 'x';`},
+		{"schema", `CREATE SCHEMA s;`, `COMMENT ON SCHEMA s IS 'x';`},
+		{"sequence", `CREATE SEQUENCE q;`, `COMMENT ON SEQUENCE q IS 'x';`},
+		{"index", `CREATE TABLE t (id int); CREATE INDEX i ON t (id);`, `COMMENT ON INDEX i IS 'x';`},
+		{"constraint", `CREATE TABLE t (id int CONSTRAINT ck CHECK (id > 0));`, `COMMENT ON CONSTRAINT ck ON t IS 'x';`},
+		{"trigger", `CREATE TABLE t (id int); ` + trigFn + ` CREATE TRIGGER tg BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION f();`, `COMMENT ON TRIGGER tg ON t IS 'x';`},
+		{"policy", `CREATE TABLE t (id int); CREATE POLICY p ON t USING (true);`, `COMMENT ON POLICY p ON t IS 'x';`},
+		{"rule", `CREATE TABLE t (id int); CREATE RULE r AS ON INSERT TO t DO INSTEAD NOTHING;`, `COMMENT ON RULE r ON t IS 'x';`},
+		{"event trigger", `CREATE FUNCTION f() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END'; CREATE EVENT TRIGGER e ON ddl_command_start EXECUTE FUNCTION f();`, `COMMENT ON EVENT TRIGGER e IS 'x';`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := generateMigrationSQL(t, tt.ddl+tt.comment, tt.ddl); !strings.HasSuffix(got, " IS NULL") {
+				t.Errorf("the comment is not cleared:\n%s", got)
+			}
+		})
+	}
+}

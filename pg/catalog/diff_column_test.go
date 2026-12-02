@@ -402,3 +402,28 @@ func TestDiffColumn(t *testing.T) {
 		})
 	}
 }
+
+func TestDiffNextvalDefaultSpelling(t *testing.T) {
+	const schema = `CREATE SCHEMA qs; CREATE SCHEMA "Q"; CREATE SEQUENCE qs.seq; CREATE SEQUENCE "Q"."S";`
+	for _, tt := range []struct {
+		from, to string
+		same     bool
+	}{
+		{`nextval('qs.seq')`, `nextval('"qs"."seq"')`, true},
+		{`nextval('QS.Seq')`, `nextval('qs.seq')`, true},
+		{`nextval('"Q"."S"')`, `nextval('"Q"."S"')`, true},
+		{`nextval('"Q"."S"')`, `nextval('qs.seq')`, false},
+	} {
+		from, err := LoadSQL(schema + `CREATE TABLE qs.t (id int DEFAULT ` + tt.from + `);`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		to, err := LoadSQL(schema + `CREATE TABLE qs.t (id int DEFAULT ` + tt.to + `);`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if same := len(Diff(from, to).Relations) == 0; same != tt.same {
+			t.Errorf("%s and %s: same = %v, want %v", tt.from, tt.to, same, tt.same)
+		}
+	}
+}

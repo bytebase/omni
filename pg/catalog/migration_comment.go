@@ -40,12 +40,8 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 			if commentDroppedWithForeignTable(from, diff, entry) || commentDroppedWithNotNullConstraint(from, to, entry) {
 				continue
 			}
-			// Dropping a constraint drops its comment.
-			if _, found := constraintTypeOf(to, entry); entry.ObjType == 'c' && !found {
-				continue
-			}
-			// So does dropping a policy.
-			if entry.ObjType == 'p' && !policyExists(to, entry) {
+			// Dropping an object drops its comment.
+			if !commentObjectExists(from, to, entry) {
 				continue
 			}
 			sql := formatCommentEntrySQL(from, entry, "")
@@ -69,6 +65,106 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	})
 
 	return ops
+}
+
+// commentObjectExists reports whether c holds the object a comment entry
+// names. A column is matched by its name in from, since entries carry its
+// attribute number there.
+func commentObjectExists(from, c *Catalog, entry CommentDiffEntry) bool {
+	if c == nil {
+		return false
+	}
+	schemaName, name, _ := commentParts2(entry)
+	schema := c.GetSchema(schemaName)
+	switch entry.ObjType {
+	case 'r':
+		rel := c.GetRelation(schemaName, name)
+		if rel == nil || entry.SubID == 0 {
+			return rel != nil
+		}
+		fromRel := from.GetRelation(schemaName, name)
+		if fromRel == nil {
+			return false
+		}
+		i := indexOfAttNum(fromRel, entry.SubID)
+		if i < 0 {
+			return false
+		}
+		_, ok := rel.colByName[fromRel.Columns[i].Name]
+		return ok
+	case 'i':
+		return schema != nil && schema.Indexes[name] != nil
+	case 's':
+		return schema != nil && schema.Sequences[name] != nil
+	case 't':
+		return schema != nil && c.typeByName[typeKey{ns: schema.OID, name: name}] != nil
+	case 'n':
+		name := entry.ObjDescription
+		if len(entry.objParts) > 0 {
+			name = entry.objParts[0]
+		}
+		return c.GetSchema(name) != nil
+	case 'f':
+		for _, up := range c.userProcs {
+			if up != nil && funcIdentity(c, up) == entry.ObjDescription {
+				return true
+			}
+		}
+		return false
+	case 'c':
+		_, found := constraintTypeOf(c, entry)
+		return found
+	case 'p':
+		return policyExists(c, entry)
+	case 'g', 'R':
+		s, table, sub, ok := commentParts3(entry)
+		rel := c.GetRelation(s, table)
+		if !ok || rel == nil {
+			return false
+		}
+		if entry.ObjType == 'g' {
+			for _, trig := range c.triggersByRel[rel.OID] {
+				if trig.Name == sub {
+					return true
+				}
+			}
+			return false
+		}
+		for _, r := range c.rules {
+			if r.OwnerRelOID == rel.OID && r.Name == sub {
+				return true
+			}
+		}
+		return false
+	case 'd':
+		s, domain, sub, ok := commentParts3(entry)
+		sc := c.GetSchema(s)
+		if !ok || sc == nil {
+			return false
+		}
+		bt := c.typeByName[typeKey{ns: sc.OID, name: domain}]
+		if bt == nil || c.domainTypes[bt.OID] == nil {
+			return false
+		}
+		for _, dc := range c.domainTypes[bt.OID].Constraints {
+			if dc.Name == sub {
+				return true
+			}
+		}
+		return false
+	case 'E':
+		name := entry.ObjDescription
+		if len(entry.objParts) > 0 {
+			name = entry.objParts[0]
+		}
+		for _, evt := range c.eventTriggers {
+			if evt.Name == name {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }
 
 func commentOnForeignKey(to *Catalog, entry CommentDiffEntry) bool {

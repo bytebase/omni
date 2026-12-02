@@ -310,3 +310,55 @@ func TestMigrationComment(t *testing.T) {
 		}
 	})
 }
+
+func TestMigrationDropsCommentWithObject(t *testing.T) {
+	for _, tt := range []struct{ name, from, to string }{
+		{"table", `CREATE TABLE t (id int); COMMENT ON TABLE t IS 'x';`, ``},
+		{"column", `CREATE TABLE t (id int, c int); COMMENT ON COLUMN t.c IS 'x';`, `CREATE TABLE t (id int);`},
+		{"column of a dropped table", `CREATE TABLE t (id int); COMMENT ON COLUMN t.id IS 'x';`, ``},
+		{"view", `CREATE VIEW v AS SELECT 1 AS a; COMMENT ON VIEW v IS 'x';`, ``},
+		{"function", `CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1'; COMMENT ON FUNCTION f() IS 'x';`, ``},
+		{"schema and its table", `CREATE SCHEMA s; COMMENT ON SCHEMA s IS 'x'; CREATE TABLE s.t (id int); COMMENT ON TABLE s.t IS 'y';`, ``},
+		{"constraint", `CREATE TABLE t (id int CONSTRAINT pk PRIMARY KEY); COMMENT ON CONSTRAINT pk ON t IS 'x';`, `CREATE TABLE t (id int);`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			from, err := LoadSQL(tt.from)
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQL(tt.to)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := GenerateMigration(from, to, Diff(from, to)).SQL(); strings.Contains(got, "COMMENT ON") {
+				t.Errorf("a dropped object's comment is set again:\n%s", got)
+			}
+		})
+	}
+}
+
+func TestMigrationClearsCommentOfKeptObject(t *testing.T) {
+	for _, tt := range []struct{ name, ddl, comment string }{
+		{"table", `CREATE TABLE t (id int);`, `COMMENT ON TABLE t IS 'x';`},
+		{"table with a period", `CREATE TABLE "t.x" (id int);`, `COMMENT ON TABLE "t.x" IS 'x';`},
+		{"column", `CREATE TABLE t (id int, c int);`, `COMMENT ON COLUMN t.c IS 'x';`},
+		{"view", `CREATE VIEW v AS SELECT 1 AS a;`, `COMMENT ON VIEW v IS 'x';`},
+		{"function", `CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1';`, `COMMENT ON FUNCTION f() IS 'x';`},
+		{"schema", `CREATE SCHEMA s;`, `COMMENT ON SCHEMA s IS 'x';`},
+		{"constraint", `CREATE TABLE t (id int CONSTRAINT pk PRIMARY KEY);`, `COMMENT ON CONSTRAINT pk ON t IS 'x';`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			from, err := LoadSQL(tt.ddl + tt.comment)
+			if err != nil {
+				t.Fatal(err)
+			}
+			to, err := LoadSQL(tt.ddl)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := GenerateMigration(from, to, Diff(from, to)).SQL(); !strings.HasSuffix(got, " IS NULL") {
+				t.Errorf("the comment is not cleared:\n%s", got)
+			}
+		})
+	}
+}
