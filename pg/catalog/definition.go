@@ -4385,10 +4385,7 @@ func writeIndexKeyList(out io.Writer, index *metadatapb.IndexMetadata) error {
 			}
 		}
 
-		// expression is expected to be in canonical pg_get_indexdef form —
-		// see IndexMetadata.expressions. Callers repair historical rows that
-		// pre-date the contract before rendering.
-		if _, err := io.WriteString(out, expression); err != nil {
+		if _, err := io.WriteString(out, canonicalIndexKeyExpression(expression)); err != nil {
 			return err
 		}
 
