@@ -310,6 +310,9 @@ func TestEngineBackupsRoundTripThroughRestoreSQL(t *testing.T) {
 	if len(backups) != 1 || backups[0].SourceSchema != "public" || backups[0].Start != (analysis.Position{Line: 2, Column: 0}) || backups[0].End != (analysis.Position{Line: 2, Column: 19}) {
 		t.Fatalf("backups = %+v", backups)
 	}
+	if !strings.HasPrefix(backups[0].Statement, "SET ROLE admin;CREATE TABLE ") {
+		t.Fatalf("backup = %s", backups[0].Statement)
+	}
 	sql, err := Engine.RestoreSQL(context.Background(), analysis.RestoreRequest{
 		Script: script, SourceDatabase: "db", SourceTable: "t", BackupSchema: "bbdataarchive", BackupTable: backups[0].BackupTable,
 		Start: backups[0].Start, End: backups[0].End, Catalog: backupEngineCatalog(),

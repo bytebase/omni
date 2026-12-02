@@ -364,8 +364,7 @@ type backupQuery struct {
 // search_path, so along the search path that SET gives, or the synced one
 // with $user the role or the session user.
 //
-// bytebase: backend/runner/taskrun/database_migrate_executor.go —
-// getPrependStatements
+// bytebase: pg/analysis Engine.Backups — PrependStatements
 func backupQueryOf(stmts []statement, schema *metadata.DatabaseSchemaMetadata, sessionUser string) backupQuery {
 	q := backupQuery{schema: schema}
 	user := sessionUser

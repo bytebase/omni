@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
@@ -76,9 +77,26 @@ type BackupCommenter interface {
 
 // BackupCommentText is a backup table's comment: the label, then the source's
 // names in parentheses, as in "task 1, source table (db, t)". Bytebase reads
-// the names back to apply the source table's masking to the backup.
+// the names back with BackupCommentNames to apply the source table's masking
+// to the backup.
 func BackupCommentText(label string, names ...string) string {
 	return label + ", source table (" + strings.Join(names, ", ") + ")"
+}
+
+var backupCommentNames = regexp.MustCompile(`\(([^,()]+),\s*([^,()]+)(?:,\s*([^,()]+))?\)`)
+
+// BackupCommentNames returns the two or three names of a BackupCommentText,
+// or nil for another text. The names are not escaped in the text, so one
+// holding ',', '(' or ')' cannot be read back.
+func BackupCommentNames(text string) []string {
+	matches := backupCommentNames.FindStringSubmatch(text)
+	if matches == nil {
+		return nil
+	}
+	if matches[3] == "" {
+		return matches[1:3]
+	}
+	return matches[1:]
 }
 
 // RestoreRequest is one backup to restore.

@@ -285,8 +285,7 @@ type backupGroup struct {
 // transaction it rolls back.
 //
 // bytebase: backend/plugin/parser/pg/backup.go — prepareTransformation,
-// generateSQLForTable; backend/runner/taskrun/database_migrate_executor.go —
-// getPrependStatements
+// generateSQLForTable; pg/analysis Engine.Backups
 func backupTruth(t *testing.T, conn *sql.Conn, change string, schema *metadata.DatabaseSchemaMetadata) []backupGroup {
 	t.Helper()
 	type item struct {

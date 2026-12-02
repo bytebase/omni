@@ -66,3 +66,27 @@ type ColumnExtraLookup interface {
 	// ColumnExtra returns the column's extra, or the server's error.
 	ColumnExtra(ctx context.Context, database, table, column string) (string, error)
 }
+
+// BinlogReader is implemented by a driver whose engine replicates through a
+// binary log (MySQL, MariaDB), for a caller that must know whether the
+// driver's account can read that log as a replica does.
+type BinlogReader interface {
+	// BinlogAccess returns what the server and the account's grants say, or
+	// the error of the query that did not answer.
+	BinlogAccess(ctx context.Context) (BinlogAccess, error)
+}
+
+// BinlogAccess is an account's access to its server's binary log. A field
+// that is false leaves the ones after it unread.
+type BinlogAccess struct {
+	// Enabled reports that the server writes a binary log.
+	Enabled bool
+	// Listable reports that the account may list the binary logs, which takes
+	// REPLICATION CLIENT.
+	Listable bool
+	// Granted reports that the account's grants name REPLICATION SLAVE or ALL
+	// PRIVILEGES.
+	Granted bool
+	// Format is binlog_format as the server states it.
+	Format string
+}
