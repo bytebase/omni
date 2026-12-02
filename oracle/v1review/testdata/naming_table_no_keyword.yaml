@@ -1,0 +1,83 @@
+- statement: CREATE TABLE "table"(id int, name varchar(255))
+  want:
+    - status: 2
+      code: 308
+      title: NAMING_TABLE_NO_KEYWORD
+      content: Table name "table" is a keyword identifier and should be avoided.
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE "rlcmidzlevbivwvcntihenpoibtsdfasdfasdfiutqeb"(id int, name varchar(255))
+- statement: CREATE TABLE avg(id int, name varchar(255))
+  want:
+    - status: 2
+      code: 308
+      title: NAMING_TABLE_NO_KEYWORD
+      content: Table name "AVG" is a keyword identifier and should be avoided.
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: ALTER TABLE tech_book RENAME TO avg
+  want:
+    - status: 2
+      code: 308
+      title: NAMING_TABLE_NO_KEYWORD
+      content: Table name "AVG" is a keyword identifier and should be avoided.
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: |-
+    create table techBook(id int);
+    ALTER TABLE techBook RENAME TO tech_book_tmp;
+- statement: CREATE TABLE "DATE" AS SELECT 1 AS id FROM dual
+  want:
+    - status: 2
+      code: 308
+      title: NAMING_TABLE_NO_KEYWORD
+      content: Table name "DATE" is a keyword identifier and should be avoided.
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE shop."Level" (id NUMBER)
+  want:
+    - status: 2
+      code: 308
+      title: NAMING_TABLE_NO_KEYWORD
+      content: Table name "Level" is a keyword identifier and should be avoided.
+      startposition:
+        line: 1
+        column: 0
+      endposition: null
+- statement: CREATE TABLE "LEVEL".t_order ("DATE" DATE)
+- statement: ALTER TABLE tech_book RENAME COLUMN id TO "LEVEL"
+- statement: RENAME tech_book TO "LEVEL"
+- statement: CREATE VIEW "LEVEL" AS SELECT 1 AS id FROM dual
+- statement: EXPLAIN PLAN FOR CREATE TABLE "LEVEL" AS SELECT 1 AS id FROM dual
+- statement: CREATE SCHEMA AUTHORIZATION shop CREATE TABLE "LEVEL" (id NUMBER)
+- statement: |-
+    CREATE TABLE t1 (id NUMBER);
+    CREATE TABLE
+      "DATE" (id NUMBER);
+    ALTER TABLE t1
+      RENAME TO "LEVEL";
+  want:
+    - status: 2
+      code: 308
+      title: NAMING_TABLE_NO_KEYWORD
+      content: Table name "DATE" is a keyword identifier and should be avoided.
+      startposition:
+        line: 2
+        column: 0
+      endposition: null
+    - status: 2
+      code: 308
+      title: NAMING_TABLE_NO_KEYWORD
+      content: Table name "LEVEL" is a keyword identifier and should be avoided.
+      startposition:
+        line: 5
+        column: 0
+      endposition: null
