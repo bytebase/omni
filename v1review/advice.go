@@ -95,6 +95,8 @@ type Payload struct {
 	Naming      *NamingPayload
 	NamingCase  *CaseConfig
 	Comment     *CommentPayload
+	// Unread is set for a payload of a kind no rule reads.
+	Unread bool
 }
 
 // NumberPayload is the V1 NumberRulePayload.

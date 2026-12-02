@@ -56,3 +56,47 @@ func TestTemplateConfigExpand(t *testing.T) {
 		t.Errorf("empty format: %v, %v", re, err)
 	}
 }
+
+func TestCheckPayload(t *testing.T) {
+	number := func(n int) Payload { return Payload{Number: &NumberPayload{Number: n}} }
+	naming := func(format string, maxLength int) Payload {
+		return Payload{Naming: &NamingPayload{Format: format, MaxLength: maxLength}}
+	}
+	for _, tc := range []struct {
+		ruleType string
+		payload  Payload
+		want     string
+	}{
+		{"NAMING_TABLE", naming("^[a-z]+$", 0), ""},
+		{"NAMING_TABLE", naming("", 63), ""},
+		{"NAMING_TABLE", number(1), "rule NAMING_TABLE requires naming payload"},
+		{"NAMING_TABLE", naming("", 0), "naming rule must specify either format or max_length for rule NAMING_TABLE"},
+		{"NAMING_TABLE", naming("(", 0), "invalid naming rule format pattern \"(\" for rule NAMING_TABLE: error parsing regexp: missing closing ): `(`"},
+		{"NAMING_COLUMN", naming("a", -1), "naming rule max_length cannot be negative for rule NAMING_COLUMN, got -1"},
+		{"NAMING_INDEX_FK", naming("^fk_{{referencing_table}}(", 0), ""},
+		{"NAMING_INDEX_FK", naming("^fk_{{table}}", 0), "invalid template token {{table}} for rule NAMING_INDEX_FK"},
+		{"TABLE_DROP_NAMING_CONVENTION", naming("_{{table}}", 0), "invalid template token {{table}} for rule TABLE_DROP_NAMING_CONVENTION"},
+		{"STATEMENT_INSERT_ROW_LIMIT", number(1), ""},
+		{"STATEMENT_INSERT_ROW_LIMIT", Payload{}, "rule STATEMENT_INSERT_ROW_LIMIT requires number payload"},
+		{"STATEMENT_INSERT_ROW_LIMIT", number(0), "number payload must be positive for rule STATEMENT_INSERT_ROW_LIMIT, got 0"},
+		{"COLUMN_REQUIRED", Payload{StringArray: &StringArrayPayload{List: []string{"id"}}}, ""},
+		{"COLUMN_REQUIRED", Payload{}, "rule COLUMN_REQUIRED requires string array payload"},
+		{"COLUMN_REQUIRED", Payload{StringArray: &StringArrayPayload{}}, "string array payload cannot be empty for rule COLUMN_REQUIRED"},
+		{"TABLE_COMMENT", Payload{Comment: &CommentPayload{MaxLength: 1}}, ""},
+		{"TABLE_COMMENT", Payload{}, "rule TABLE_COMMENT requires comment convention payload"},
+		{"TABLE_COMMENT", Payload{Comment: &CommentPayload{}}, "comment convention max_length must be positive for rule TABLE_COMMENT, got 0"},
+		{"NAMING_IDENTIFIER_CASE", Payload{NamingCase: &CaseConfig{}}, ""},
+		{"NAMING_IDENTIFIER_CASE", Payload{}, "rule NAMING_IDENTIFIER_CASE requires naming case payload"},
+		{"TABLE_REQUIRE_PK", Payload{}, ""},
+		{"TABLE_REQUIRE_PK", number(1), "rule TABLE_REQUIRE_PK should not have a payload"},
+		{"TABLE_REQUIRE_PK", Payload{Unread: true}, "rule TABLE_REQUIRE_PK should not have a payload"},
+	} {
+		got := ""
+		if err := CheckPayload(tc.ruleType, tc.payload); err != nil {
+			got = err.Error()
+		}
+		if got != tc.want {
+			t.Errorf("CheckPayload(%s, %+v) = %q, want %q", tc.ruleType, tc.payload, got, tc.want)
+		}
+	}
+}

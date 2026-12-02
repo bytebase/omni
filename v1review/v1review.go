@@ -25,6 +25,7 @@
 package v1review
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -153,6 +154,73 @@ func UnknownTemplateToken(ruleType, format string) string {
 		}
 	}
 	return ""
+}
+
+// CheckPayload returns why p cannot configure the rule of ruleType, or nil. A
+// rule type that reads no payload refuses every one.
+func CheckPayload(ruleType string, p Payload) error {
+	switch ruleType {
+	case "NAMING_TABLE", "NAMING_COLUMN", "NAMING_COLUMN_AUTO_INCREMENT",
+		"NAMING_INDEX_FK", "NAMING_INDEX_IDX", "NAMING_INDEX_UK", "NAMING_INDEX_PK", "TABLE_DROP_NAMING_CONVENTION":
+		if p.Naming == nil {
+			return fmt.Errorf("rule %s requires naming payload", ruleType)
+		}
+		if p.Naming.Format == "" && p.Naming.MaxLength <= 0 {
+			return fmt.Errorf("naming rule must specify either format or max_length for rule %s", ruleType)
+		}
+		switch ruleType {
+		case "NAMING_TABLE", "NAMING_COLUMN", "NAMING_COLUMN_AUTO_INCREMENT":
+			if _, err := regexp.Compile(p.Naming.Format); err != nil {
+				return fmt.Errorf("invalid naming rule format pattern %q for rule %s: %w", p.Naming.Format, ruleType, err)
+			}
+		default:
+			if token := UnknownTemplateToken(ruleType, p.Naming.Format); token != "" {
+				return fmt.Errorf("invalid template token %s for rule %s", token, ruleType)
+			}
+		}
+		if p.Naming.MaxLength < 0 {
+			return fmt.Errorf("naming rule max_length cannot be negative for rule %s, got %d", ruleType, p.Naming.MaxLength)
+		}
+
+	case "STATEMENT_INSERT_ROW_LIMIT", "STATEMENT_AFFECTED_ROW_LIMIT", "STATEMENT_WHERE_MAXIMUM_LOGICAL_OPERATOR_COUNT",
+		"STATEMENT_MAXIMUM_STATEMENTS_IN_TRANSACTION", "BUILTIN_STATEMENT_MAXIMUM_SQL_SIZE", "COLUMN_MAXIMUM_CHARACTER_LENGTH",
+		"COLUMN_MAXIMUM_VARCHAR_LENGTH", "COLUMN_AUTO_INCREMENT_INITIAL_VALUE", "INDEX_KEY_NUMBER_LIMIT", "INDEX_TOTAL_NUMBER_LIMIT",
+		"TABLE_TEXT_FIELDS_TOTAL_LENGTH", "TABLE_LIMIT_SIZE", "SYSTEM_COMMENT_LENGTH", "ADVICE_ONLINE_MIGRATION":
+		if p.Number == nil {
+			return fmt.Errorf("rule %s requires number payload", ruleType)
+		}
+		if p.Number.Number <= 0 {
+			return fmt.Errorf("number payload must be positive for rule %s, got %d", ruleType, p.Number.Number)
+		}
+
+	case "COLUMN_REQUIRED", "COLUMN_TYPE_DISALLOW_LIST", "INDEX_PRIMARY_KEY_TYPE_ALLOWLIST", "INDEX_TYPE_ALLOW_LIST",
+		"SYSTEM_CHARSET_ALLOWLIST", "SYSTEM_COLLATION_ALLOWLIST", "SYSTEM_FUNCTION_DISALLOWED_LIST", "TABLE_DISALLOW_DDL", "TABLE_DISALLOW_DML":
+		if p.StringArray == nil {
+			return fmt.Errorf("rule %s requires string array payload", ruleType)
+		}
+		if len(p.StringArray.List) == 0 {
+			return fmt.Errorf("string array payload cannot be empty for rule %s", ruleType)
+		}
+
+	case "COLUMN_COMMENT", "TABLE_COMMENT":
+		if p.Comment == nil {
+			return fmt.Errorf("rule %s requires comment convention payload", ruleType)
+		}
+		if p.Comment.MaxLength <= 0 {
+			return fmt.Errorf("comment convention max_length must be positive for rule %s, got %d", ruleType, p.Comment.MaxLength)
+		}
+
+	case "NAMING_IDENTIFIER_CASE":
+		if p.NamingCase == nil {
+			return fmt.Errorf("rule %s requires naming case payload", ruleType)
+		}
+
+	default:
+		if p != (Payload{}) {
+			return fmt.Errorf("rule %s should not have a payload", ruleType)
+		}
+	}
+	return nil
 }
 
 // TemplateConfig configures a naming rule whose pattern depends on the object
