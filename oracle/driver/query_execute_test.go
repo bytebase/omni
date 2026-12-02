@@ -544,7 +544,7 @@ func commandSteps(t *testing.T, script string, responses ...string) []string {
 	var steps []string
 	i := 0
 	for _, statement := range oracleparser.Split(script) {
-		if statement.Empty() {
+		if statement.Empty() || statement.Kind == oracleparser.SegmentSQLPlusCommand {
 			continue
 		}
 		if i >= len(responses) {
@@ -569,19 +569,25 @@ func TestExecute(t *testing.T) {
 	d := openTestDriver(t)
 	execCorpus(t, d.db, querySetup)
 
+	// SQL*Plus commands are skipped, in a script and in a query alike.
 	script := `
 INSERT INTO OMNI_APP.Q (ID, LABEL) VALUES (4, 'd');
 UPDATE OMNI_APP.Q SET LABEL = 'e' WHERE ID = 4;
+BEGIN NULL; END;
+/
+PROMPT inserting
+INSERT INTO OMNI_APP.Q (ID, LABEL) VALUES (5, 'f');
 `
 	log := &stepLogger{}
 	affected, err := d.Execute(ctx, script, omnidriver.ExecuteOptions{Transaction: omnidriver.Transactional, Log: log})
 	if err != nil {
 		t.Fatalf("execute failed: %v", err)
 	}
-	if affected != 2 {
-		t.Errorf("affected = %d, want 2", affected)
+	// Oracle counts one row for a block.
+	if affected != 4 {
+		t.Errorf("affected = %d, want 4", affected)
 	}
-	want := append([]string{"tx:BEGIN"}, commandSteps(t, script, "resp:1:[1]", "resp:1:[1]")...)
+	want := append([]string{"tx:BEGIN"}, commandSteps(t, script, "resp:1:[1]", "resp:1:[1]", "resp:1:[1]", "resp:1:[1]")...)
 	want = append(want, "tx:COMMIT")
 	if diff := cmp.Diff(want, log.steps); diff != "" {
 		t.Errorf("steps (-want +got):\n%s", diff)
@@ -593,11 +599,14 @@ UPDATE OMNI_APP.Q SET LABEL = 'e' WHERE ID = 4;
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
-	results, err := s.Query(ctx, "SELECT LABEL FROM OMNI_APP.Q WHERE ID = 4", omnidriver.QueryOptions{})
+	results, err := s.Query(ctx, "BEGIN NULL; END;\n/\nPROMPT done\nSELECT LABEL FROM OMNI_APP.Q WHERE ID = 4", omnidriver.QueryOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := results[0].Rows[0][0]; got.Kind != omnidriver.String || got.String != "e" {
+	if len(results) != 2 {
+		t.Fatalf("results = %d, want the block's and the query's", len(results))
+	}
+	if got := results[1].Rows[0][0]; got.Kind != omnidriver.String || got.String != "e" {
 		t.Errorf("label = %+v, want e", got)
 	}
 }

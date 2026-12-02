@@ -12,7 +12,8 @@ import (
 
 // Execute runs each statement of script under opts.Transaction and returns the
 // rows they affected in total, reporting each step to opts.Log as it goes.
-// Oracle has no CREATE DATABASE, so opts.CreateDatabase is refused.
+// Oracle has no CREATE DATABASE, so opts.CreateDatabase is refused. SQL*Plus
+// commands in the script are skipped.
 func (d *Driver) Execute(ctx context.Context, script string, opts omnidriver.ExecuteOptions) (int64, error) {
 	if opts.CreateDatabase {
 		return 0, errors.New("create database is not supported for Oracle")
@@ -25,7 +26,7 @@ func (d *Driver) Execute(ctx context.Context, script string, opts omnidriver.Exe
 	// as it does in SQL*Plus.
 	var commands []omnidriver.Command
 	for _, statement := range oracleparser.Split(script) {
-		if statement.Empty() {
+		if statement.Empty() || statement.Kind == oracleparser.SegmentSQLPlusCommand {
 			continue
 		}
 		commands = append(commands, omnidriver.Command{
@@ -154,30 +155,20 @@ func logTransactionControl(log omnidriver.ExecuteLogger, op omnidriver.Transacti
 	}
 }
 
-// WithoutSQLPlusCommands blanks the SQL*Plus commands of a script, which
-// Oracle does not execute over a session. They are blanked rather than
-// removed, so every other statement keeps its byte offsets and a logged range
-// still names the script's own text.
-func WithoutSQLPlusCommands(script string) string {
-	var commands []oracleparser.Segment
-	for _, segment := range oracleparser.Split(script) {
-		if segment.Kind == oracleparser.SegmentSQLPlusCommand {
-			commands = append(commands, segment)
-		}
-	}
-	if len(commands) == 0 {
-		return script
-	}
+// withoutSQLPlusCommands blanks the SQL*Plus commands of a script, which
+// Oracle does not execute over a session. They are blanked rather than removed,
+// so every other statement keeps its byte offsets, and their line breaks stay,
+// so a / before one is still alone on its line.
+func withoutSQLPlusCommands(script string) string {
 	blanked := []byte(script)
-	for _, command := range commands {
-		end := command.ByteEnd
-		// The command's line break goes with it, so the next statement starts
-		// at its own first character.
-		for end < len(blanked) && (blanked[end] == '\r' || blanked[end] == '\n') {
-			end++
+	for _, segment := range oracleparser.Split(script) {
+		if segment.Kind != oracleparser.SegmentSQLPlusCommand {
+			continue
 		}
-		for i := command.ByteStart; i < end; i++ {
-			blanked[i] = ' '
+		for i := segment.ByteStart; i < segment.ByteEnd; i++ {
+			if blanked[i] != '\r' && blanked[i] != '\n' {
+				blanked[i] = ' '
+			}
 		}
 	}
 	return string(blanked)

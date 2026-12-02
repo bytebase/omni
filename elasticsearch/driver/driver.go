@@ -12,7 +12,7 @@
 //
 // Config.Host is the endpoint's host, optionally with its own scheme
 // (https://search.example.com) and port; Config.Port applies when the host
-// carries neither and defaults to 9200. Config.User and Config.Password are the
+// carries no port, and defaults to 9200 when it carries no scheme either. Config.User and Config.Password are the
 // basic-auth login. Config.TLS makes the endpoint https and answers for its
 // host. Config.Dial opens the endpoint's connection in place of net.Dialer, so
 // an SSH tunnel or a cloud connector reaches it, and TLS is negotiated over
@@ -187,6 +187,9 @@ func endpoint(host, port string, secure bool) (*url.URL, error) {
 		}
 		if secure && base.Scheme != "https" {
 			return nil, fmt.Errorf("address %q is %s, but TLS is required", host, base.Scheme)
+		}
+		if base.Port() == "" && port != "" {
+			base.Host = net.JoinHostPort(base.Hostname(), port)
 		}
 		return base, nil
 	}

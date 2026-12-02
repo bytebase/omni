@@ -9,30 +9,10 @@ import (
 	"github.com/bytebase/omni/driver"
 )
 
-// Activity is the session running a query under an application name.
-type Activity struct {
-	Session *BackendSession
-}
-
-// BackendSession is one row of crdb_internal.cluster_queries with the start of
-// the session that runs it.
-type BackendSession struct {
-	// PID is the session ID, which CockroachDB writes as hexadecimal text.
-	PID             string
-	Query           string
-	State           *string
-	Database        *string
-	User            *string
-	ApplicationName string
-	ClientAddr      *string
-	BackendStart    *time.Time
-	QueryStart      *time.Time
-}
-
 // Activity reads the query running under applicationName from CockroachDB's
 // own catalog. Its pg_stat_activity view answers no rows and it has no
 // pg_blocking_pids, so PostgreSQL's query does not apply.
-func (d *Driver) Activity(ctx context.Context, applicationName string) (*Activity, error) {
+func (d *Driver) Activity(ctx context.Context, applicationName string) (*driver.Activity, error) {
 	session, err := d.Session(ctx)
 	if err != nil {
 		return nil, err
@@ -59,7 +39,7 @@ func (d *Driver) Activity(ctx context.Context, applicationName string) (*Activit
 	if err != nil {
 		return nil, err
 	}
-	activity := &Activity{}
+	activity := &driver.Activity{}
 	if len(results) > 0 {
 		if results[0].Err != nil {
 			return nil, results[0].Err
@@ -70,13 +50,13 @@ func (d *Driver) Activity(ctx context.Context, applicationName string) (*Activit
 }
 
 // activitySession is the last row of result running under applicationName.
-func activitySession(result *driver.Result, applicationName string) *BackendSession {
-	var target *BackendSession
+func activitySession(result *driver.Result, applicationName string) *driver.BackendSession {
+	var target *driver.BackendSession
 	for _, row := range result.Rows {
 		if len(row) < 9 {
 			continue
 		}
-		s := BackendSession{
+		s := driver.BackendSession{
 			PID:             valueString(row[0]),
 			Query:           valueString(row[1]),
 			State:           optionalString(row[2]),

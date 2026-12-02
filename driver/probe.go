@@ -1,6 +1,9 @@
 package driver
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // PrivateDatabaseLinkOwner is implemented by a driver whose engine lets a
 // statement reach another database over a link the session's account owns,
@@ -24,6 +27,49 @@ type AllNodesQuerier interface {
 	// QueryAllNodes returns one Result per command of script, whose rows are
 	// every node's answer, ordered by node address.
 	QueryAllNodes(ctx context.Context, script string, opts QueryOptions) ([]*Result, error)
+}
+
+// SessionChecker is implemented by a Session that can serve the next Query after
+// some failures and not after others. A session that does not implement it is
+// spent by a Query that returned an error, and by nothing else.
+type SessionChecker interface {
+	// Usable reports whether the session can run another Query after one that
+	// returned results and err.
+	Usable(ctx context.Context, results []*Result, err error) bool
+}
+
+// ActivityReader is implemented by a driver whose engine can describe the
+// session that carries an application name.
+type ActivityReader interface {
+	Activity(ctx context.Context, applicationName string) (*Activity, error)
+}
+
+// Activity is the session running under an application name, nil when there is
+// none, and, where the engine reports locks between sessions, the sessions it
+// blocks and the sessions blocking it.
+type Activity struct {
+	Session          *BackendSession
+	BlockedSessions  []*BackendSession
+	BlockingSessions []*BackendSession
+}
+
+// BackendSession is one server session. A field the engine does not report, or
+// hides from the login, is nil.
+type BackendSession struct {
+	PID             string
+	BlockedByPIDs   []string
+	Query           string
+	State           *string
+	WaitEventType   *string
+	WaitEvent       *string
+	Database        *string
+	User            *string
+	ApplicationName string
+	ClientAddr      *string
+	ClientPort      *string
+	BackendStart    *time.Time
+	XactStart       *time.Time
+	QueryStart      *time.Time
 }
 
 // Prober is implemented by a driver whose engine can show how it would run a

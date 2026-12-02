@@ -20,6 +20,38 @@ import (
 	omnidriver "github.com/bytebase/omni/driver"
 )
 
+func TestOptionsParams(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		options Options
+		params  map[string]string
+		want    map[string]string
+	}{
+		{name: "nothing set", want: map[string]string{}},
+		{name: "service name", options: Options{ServiceName: "ORCLPDB1"}, want: map[string]string{"SERVICE_NAME": "ORCLPDB1"}},
+		{name: "SID", options: Options{SID: "ORCL"}, want: map[string]string{"SID": "ORCL"}},
+		{
+			name:    "params keep their spelling",
+			options: Options{ServiceName: "ORCLPDB1"},
+			params:  map[string]string{"WALLET": "/opt/oracle/wallet", "prefetch_rows": "500"},
+			want:    map[string]string{"SERVICE_NAME": "ORCLPDB1", "WALLET": "/opt/oracle/wallet", "prefetch_rows": "500"},
+		},
+		{name: "a SID in params wins", options: Options{SID: "ORCL"}, params: map[string]string{"sid": "STANDBY"}, want: map[string]string{"sid": "STANDBY"}},
+		{name: "a service name in params wins", options: Options{ServiceName: "ORCLPDB1"}, params: map[string]string{"service_name": "OTHER"}, want: map[string]string{"service_name": "OTHER"}},
+		{name: "an empty entry still wins", options: Options{ServiceName: "ORCLPDB1"}, params: map[string]string{"Service_Name": ""}, want: map[string]string{"Service_Name": ""}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			given := maps.Clone(tc.params)
+			if got := tc.options.params(tc.params); !maps.Equal(got, tc.want) {
+				t.Errorf("params = %v, want %v", got, tc.want)
+			}
+			if !maps.Equal(given, tc.params) {
+				t.Errorf("the caller's params changed to %v", tc.params)
+			}
+		})
+	}
+}
+
 func TestConnectionOptions(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -436,18 +468,19 @@ func TestWithoutSQLPlusCommands(t *testing.T) {
 	}{
 		{script: "SELECT 1 FROM DUAL", want: "SELECT 1 FROM DUAL"},
 		{script: "", want: ""},
-		{script: "SET DEFINE OFF\nSELECT 1 AS A FROM DUAL", want: "               SELECT 1 AS A FROM DUAL"},
-		{script: "SET DEFINE OFF\r\nSELECT 1 FROM DUAL;", want: "                SELECT 1 FROM DUAL;"},
-		{script: "SET DEFINE OFF\n\n\nSELECT 1 FROM DUAL;", want: "                 SELECT 1 FROM DUAL;"},
-		{script: "SELECT 1 FROM DUAL;\nPROMPT done\nSELECT 2 FROM DUAL;", want: "SELECT 1 FROM DUAL;             SELECT 2 FROM DUAL;"},
+		{script: "SET DEFINE OFF\nSELECT 1 AS A FROM DUAL", want: "              \nSELECT 1 AS A FROM DUAL"},
+		{script: "SET DEFINE OFF\r\nSELECT 1 FROM DUAL;", want: "              \r\nSELECT 1 FROM DUAL;"},
+		{script: "SET DEFINE OFF\n\n\nSELECT 1 FROM DUAL;", want: "              \n\n\nSELECT 1 FROM DUAL;"},
+		{script: "SELECT 1 FROM DUAL;\nPROMPT done\nSELECT 2 FROM DUAL;", want: "SELECT 1 FROM DUAL;\n           \nSELECT 2 FROM DUAL;"},
+		{script: "BEGIN NULL; END;\n/\nPROMPT done\nSELECT 1 FROM DUAL;", want: "BEGIN NULL; END;\n/\n           \nSELECT 1 FROM DUAL;"},
 		{script: "SET DEFINE OFF", want: "              "},
 	} {
-		got := WithoutSQLPlusCommands(tc.script)
+		got := withoutSQLPlusCommands(tc.script)
 		if got != tc.want {
-			t.Errorf("WithoutSQLPlusCommands(%q) = %q, want %q", tc.script, got, tc.want)
+			t.Errorf("withoutSQLPlusCommands(%q) = %q, want %q", tc.script, got, tc.want)
 		}
 		if len(got) != len(tc.script) {
-			t.Errorf("WithoutSQLPlusCommands(%q) changed the length", tc.script)
+			t.Errorf("withoutSQLPlusCommands(%q) changed the length", tc.script)
 		}
 	}
 }

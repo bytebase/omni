@@ -75,15 +75,20 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 		if opts.Explain {
 			statement = hiveanalysis.ExplainStatement(statement, opts.ExplainFormat)
 		}
+		planFormat, isPlan := hiveanalysis.PlanFormat(statement)
+		limit := opts.Limit
+		if isPlan {
+			limit = 0
+		}
 		start := time.Now()
-		result, err := queryRows(ctx, s.conn, statement, opts.MaxResultBytes)
+		result, err := queryRows(ctx, s.conn, statement, opts.MaxResultBytes, limit)
 		if err != nil {
 			// A statement that fails ends the script.
 			results = append(results, &driver.Result{Statement: statement, Err: err, Latency: time.Since(start)})
 			break
 		}
-		if format, ok := hiveanalysis.PlanFormat(statement); ok {
-			result.Plan = &driver.Plan{Format: format}
+		if isPlan {
+			result.Plan = &driver.Plan{Format: planFormat}
 		}
 		results = append(results, result)
 	}
@@ -98,7 +103,7 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 
 // queryStatement runs one statement on the driver's pool, for the sync.
 func (d *Driver) queryStatement(ctx context.Context, statement string, maxResultBytes int64) (*driver.Result, error) {
-	return queryRows(ctx, d.db, statement, maxResultBytes)
+	return queryRows(ctx, d.db, statement, maxResultBytes, 0)
 }
 
 // queryer runs a statement: the driver's pool, or one session's connection.
@@ -106,9 +111,9 @@ type queryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-// queryRows runs one statement and reads its rows, stopping once the rows pass
-// maxResultBytes.
-func queryRows(ctx context.Context, q queryer, statement string, maxResultBytes int64) (*driver.Result, error) {
+// queryRows runs one statement and reads its rows, stopping at limit rows or
+// once the rows pass maxResultBytes; 0 is no cap for either.
+func queryRows(ctx context.Context, q queryer, statement string, maxResultBytes int64, limit int) (*driver.Result, error) {
 	startTime := time.Now()
 
 	rows, err := q.QueryContext(ctx, statement)
@@ -149,6 +154,9 @@ func queryRows(ctx context.Context, q queryer, statement string, maxResultBytes 
 				result.Truncated = true
 				break
 			}
+		}
+		if limit > 0 && len(result.Rows) >= limit {
+			break
 		}
 	}
 	if err := rows.Err(); err != nil {

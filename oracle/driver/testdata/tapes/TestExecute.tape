@@ -47,9 +47,21 @@
 |
 | UPDATE OMNI_APP.Q SET LABEL = 'e' WHERE ID = 4
 < ok 1 0
+> exec
+|
+| BEGIN NULL; END;
+< ok 1 0
+> exec
+| INSERT INTO OMNI_APP.Q (ID, LABEL) VALUES (5, 'f')
+< ok 1 0
 > commit
 < ok
+> exec
+| BEGIN NULL; END;
+< ok 1 0
 > query
+|
+|            
 | SELECT LABEL FROM OMNI_APP.Q WHERE ID = 4
 < result
 < column "LABEL" "NCHAR" "string"
