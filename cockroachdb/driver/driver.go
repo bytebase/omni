@@ -33,17 +33,15 @@ import (
 )
 
 var (
-	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Syncer   = (*Driver)(nil)
-	_ driver.Dumper   = (*Driver)(nil)
-	_ driver.Querier  = (*Driver)(nil)
-	_ driver.Executor = (*Driver)(nil)
+	_ driver.Driver       = (*Driver)(nil)
+	_ driver.Syncer       = (*Driver)(nil)
+	_ driver.Dumper       = (*Driver)(nil)
+	_ driver.Querier      = (*Driver)(nil)
+	_ driver.Executor     = (*Driver)(nil)
+	_ driver.RowEstimator = (*Driver)(nil)
 
-	// These are the two methods Bytebase's plancheck runner type-asserts on a
-	// CockroachDB driver, beyond the contract interfaces.
-	_ interface {
-		CountAffectedRows(context.Context, string) (int64, error)
-	} = (*Driver)(nil)
+	// Bytebase's plancheck runner also type-asserts this method on a
+	// CockroachDB driver.
 	_ interface {
 		GetCurrentDatabaseOwner(context.Context) (string, error)
 	} = (*Driver)(nil)

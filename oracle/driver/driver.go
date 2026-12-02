@@ -44,11 +44,13 @@ import (
 )
 
 var (
-	_ omnidriver.Driver   = (*Driver)(nil)
-	_ omnidriver.Syncer   = (*Driver)(nil)
-	_ omnidriver.Dumper   = (*Driver)(nil)
-	_ omnidriver.Querier  = (*Driver)(nil)
-	_ omnidriver.Executor = (*Driver)(nil)
+	_ omnidriver.Driver       = (*Driver)(nil)
+	_ omnidriver.Syncer       = (*Driver)(nil)
+	_ omnidriver.Dumper       = (*Driver)(nil)
+	_ omnidriver.Querier      = (*Driver)(nil)
+	_ omnidriver.Executor     = (*Driver)(nil)
+	_ omnidriver.Prober       = (*Driver)(nil)
+	_ omnidriver.RowEstimator = (*Driver)(nil)
 
 	_ omnidriver.PrivateDatabaseLinkOwner = (*Driver)(nil)
 )

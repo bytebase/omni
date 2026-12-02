@@ -25,3 +25,44 @@ type AllNodesQuerier interface {
 	// every node's answer, ordered by node address.
 	QueryAllNodes(ctx context.Context, script string, opts QueryOptions) ([]*Result, error)
 }
+
+// Prober is implemented by a driver whose engine can show how it would run a
+// statement without keeping what the statement does, as a review rule needs
+// for a plan or a dry run. Probe opens a session of its own, runs
+// opts.PreExecutions and then statement on it, inside a transaction it rolls
+// back unless opts.Autocommit, and closes the session.
+type Prober interface {
+	// Probe returns the statement's result, or the error of the step that
+	// stopped it. Each engine's Probe documents which result of a
+	// multi-result statement it returns, whether a pre-execution's own
+	// statement error stops it, and whether a statement that returned no
+	// result is an empty Result or an error.
+	Probe(ctx context.Context, statement string, opts ProbeOptions) (*Result, error)
+}
+
+// ProbeOptions applies to one Prober.Probe call.
+type ProbeOptions struct {
+	// PreExecutions run before the statement on the same session, in order,
+	// such as the settings the statement is planned under.
+	PreExecutions []string
+	// Autocommit runs the statement outside a transaction, for a statement
+	// the engine refuses inside one. An engine that cannot run a probe in
+	// one of the two shapes refuses it with an error.
+	Autocommit bool
+}
+
+// RowEstimator is implemented by a driver whose engine's planner can estimate
+// the rows a change modifies, so a caller can bound a change before running it.
+type RowEstimator interface {
+	// CountAffectedRows returns the planner's estimate of the rows statement
+	// modifies: exactly one INSERT, UPDATE or DELETE.
+	CountAffectedRows(ctx context.Context, statement string) (int64, error)
+}
+
+// ColumnExtraLookup is implemented by a driver that reads a column's catalog
+// extra (MySQL's INFORMATION_SCHEMA.COLUMNS.EXTRA, such as STORED GENERATED),
+// a lookup that binds values a Session.Query script cannot carry.
+type ColumnExtraLookup interface {
+	// ColumnExtra returns the column's extra, or the server's error.
+	ColumnExtra(ctx context.Context, database, table, column string) (string, error)
+}
