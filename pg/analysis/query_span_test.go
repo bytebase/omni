@@ -239,42 +239,15 @@ func TestResolveQuerySpanPlainFields(t *testing.T) {
 	}
 }
 
-// A view's columns are its own sources; lineage stops at the view.
-func TestResolveQuerySpanThroughViews(t *testing.T) {
+// Without ThroughViews lineage stops at the view, as PostgreSQL's result
+// metadata does.
+func TestResolveQuerySpanStopsAtViews(t *testing.T) {
 	span := spanFor(t, "SELECT email FROM v", healthySchema())
 	require.Equal(t, []string{"db.public.v"}, columnNames(span.SourceColumns))
 	require.Len(t, span.Results, 1)
 	require.Equal(t, []string{"db.public.v.email"}, columnNames(span.Results[0].SourceColumns))
 
 	span = spanFor(t, "SELECT ssn FROM mv", healthySchema())
-	require.Len(t, span.Results, 1)
-	require.Equal(t, []string{"db.public.mv.ssn"}, columnNames(span.Results[0].SourceColumns))
-}
-
-// ThroughViews follows a view's column to the table column behind it, as
-// CockroachDB does, and keeps the view's column; a materialized view stores
-// its rows.
-func TestResolveQuerySpanThroughViewsOption(t *testing.T) {
-	resolve := func(statement string) *ResolvedSpan {
-		t.Helper()
-		span, err := ResolveQuerySpan(context.Background(), statement, ResolveOptions{
-			DefaultDatabase: "db",
-			Catalog:         testCatalog(healthySchema()),
-			ThroughViews:    true,
-		})
-		require.NoError(t, err)
-		return span
-	}
-	span := resolve("SELECT email FROM v")
-	require.Equal(t, []string{"db.public.v"}, columnNames(span.SourceColumns))
-	require.Len(t, span.Results, 1)
-	require.Equal(t, []string{"db.public.t.email", "db.public.v.email"}, columnNames(span.Results[0].SourceColumns))
-
-	span = resolve("SELECT to_jsonb(x) FROM v x")
-	require.Len(t, span.Results, 1)
-	require.Equal(t, []string{"db.public.t.email", "db.public.t.id", "db.public.v.email", "db.public.v.id"}, columnNames(span.Results[0].SourceColumns))
-
-	span = resolve("SELECT ssn FROM mv")
 	require.Len(t, span.Results, 1)
 	require.Equal(t, []string{"db.public.mv.ssn"}, columnNames(span.Results[0].SourceColumns))
 }

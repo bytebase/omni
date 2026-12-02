@@ -35,7 +35,8 @@ How PostgreSQL's answers are read, all in `span_test.go` and
   number, read as its name (`ctid`).
 - PostgreSQL's span stops at a view: the RowDescription names the view's
   column, and the view's rule depends on the view, not on what the view
-  reads. omni's span stops there too.
+  reads. `ResolveQuerySpan` stops there too unless `ThroughViews` is set; the
+  engine's spans go through views.
 - The tables are a temporary view's dependencies, not `EXPLAIN`'s scans:
   the plan replaces a view with what it reads and drops relations the
   planner removes (a constant-false condition, an unused LEFT JOIN), while

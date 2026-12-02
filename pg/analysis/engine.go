@@ -166,8 +166,9 @@ var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement against the default database's search
 // path, narrowed to the default schema when one is set, and then as the
-// script's earlier statements changed it. A syntax error is positioned in its
-// statement's own text.
+// script's earlier statements changed it. A column read from a view also names
+// the columns behind it. A syntax error is positioned in its statement's own
+// text.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	if request.Catalog.GetDatabase == nil {
 		return nil, errors.New("the catalog cannot look databases up")
@@ -215,7 +216,7 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 		}
 		return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement, err)
 	}
-	return span, nil
+	return e.throughViews(span), nil
 }
 
 // spanSyntaxError positions a span's syntax error one byte before the parser's
