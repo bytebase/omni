@@ -200,6 +200,33 @@ func serialSequenceNames(s *nodes.CreateStmt) []string {
 	return names
 }
 
+// rangeSubtypeDiffIdentity is the function identity a range's subtype_diff
+// names: the overload that takes two of the subtype, not one that takes the
+// range itself.
+func rangeSubtypeDiffIdentity(s *nodes.CreateRangeStmt) string {
+	var subtype, diff *nodes.TypeName
+	if s.Params != nil {
+		for _, item := range s.Params.Items {
+			if de, ok := item.(*nodes.DefElem); ok {
+				if tn, ok := de.Arg.(*nodes.TypeName); ok {
+					switch de.Defname {
+					case "subtype":
+						subtype = tn
+					case "subtype_diff":
+						diff = tn
+					default:
+					}
+				}
+			}
+		}
+	}
+	if subtype == nil || diff == nil {
+		return ""
+	}
+	arg := typeNameToString(subtype)
+	return typeNameQualified(diff) + "(" + arg + "," + arg + ")"
+}
+
 // rangeMultirangeName is the qualified name of the multirange type a range
 // declaration creates beside the range.
 func rangeMultirangeName(s *nodes.CreateRangeStmt) string {
@@ -706,6 +733,7 @@ func extractRefs(stmt nodes.Node, declared map[string]bool) (refs []string, fkRe
 		// Structural deps from subtype.
 		fr, rr, tr := collectStructuralDepsFromRangeType(s)
 		addExprDeps(fr, rr, tr)
+		addRef(rangeSubtypeDiffIdentity(s))
 
 	case *nodes.CreateForeignTableStmt:
 		// As a table's: column types, defaults and checks.

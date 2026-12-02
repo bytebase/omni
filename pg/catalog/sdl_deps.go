@@ -323,20 +323,13 @@ func collectStructuralDepsFromRangeType(s *nodes.CreateRangeStmt) (funcRefs, rel
 		if !ok {
 			continue
 		}
-		tn, ok := de.Arg.(*nodes.TypeName)
-		if !ok {
-			continue
-		}
-		switch de.Defname {
-		case "subtype":
-			if name := typeNameQualified(tn); name != "" {
-				typeRefs = append(typeRefs, name)
+		if de.Defname == "subtype" {
+			if tn, ok := de.Arg.(*nodes.TypeName); ok {
+				name := typeNameQualified(tn)
+				if name != "" {
+					typeRefs = append(typeRefs, name)
+				}
 			}
-		case "subtype_diff":
-			if name := typeNameQualified(tn); name != "" {
-				funcRefs = append(funcRefs, name)
-			}
-		default:
 		}
 	}
 	return

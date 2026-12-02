@@ -355,6 +355,7 @@ CREATE TYPE app.timerange AS RANGE (subtype = time, subtype_diff = app.time_diff
 CREATE TYPE app.textrange AS RANGE (subtype = text, collation = app.c);
 CREATE TABLE app.t (id int PRIMARY KEY, n text COLLATE app.ci);
 CREATE FUNCTION app.time_diff(x time, y time) RETURNS float8 LANGUAGE sql STRICT IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))';
+CREATE FUNCTION app.time_diff(x app.timerange, y app.timerange) RETURNS float8 LANGUAGE sql STRICT IMMUTABLE AS 'SELECT 0';
 CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
 CREATE COLLATION app.c (provider = libc, locale = 'C');
 CREATE EXTENSION postgres_fdw;

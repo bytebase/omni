@@ -181,6 +181,7 @@ func refuseUnsupportedExternalTableChanges(oldMeta, newMeta *metadatapb.Database
 			for _, ext := range s.GetExternalTables() {
 				cp := proto.CloneOf(ext)
 				if cp != nil {
+					cp.Comment = ""
 					for _, col := range cp.GetColumns() {
 						if col != nil {
 							col.Comment = ""

@@ -8387,3 +8387,35 @@ func TestMetadataMigrationKeepsCommentOfRecreatedPolicy(t *testing.T) {
 CREATE POLICY "p_read" ON "rls"."secrets" FOR UPDATE TO PUBLIC USING ((id > 0));
 COMMENT ON POLICY "p_read" ON "rls"."secrets" IS 'it''s mine'`, migration)
 }
+
+// TestMetadataMigrationCommentsForeignTableAndExclusion migrates comments on a
+// foreign table and on an exclusion constraint, which the preflight that
+// refuses foreign table changes must let through.
+func TestMetadataMigrationCommentsForeignTableAndExclusion(t *testing.T) {
+	snapshot := func(comment string) *metadatapb.DatabaseSchemaMetadata {
+		return &metadatapb.DatabaseSchemaMetadata{
+			Name:                "postgres",
+			ForeignDataWrappers: []*metadatapb.ForeignDataWrapperMetadata{{Name: "plain"}},
+			ForeignServers:      []*metadatapb.ForeignServerMetadata{{Name: "srv", Fdw: "plain"}},
+			Schemas: []*metadatapb.SchemaMetadata{{
+				Name: "public",
+				Tables: []*metadatapb.TableMetadata{{
+					Name:               "c",
+					Columns:            []*metadatapb.ColumnMetadata{{Name: "during", Type: "tsrange", Position: 1, Nullable: true}},
+					Indexes:            []*metadatapb.IndexMetadata{{Name: "c_ex", Type: "gist", IsConstraint: true, Expressions: []string{"during"}, Definition: "CREATE INDEX c_ex ON public.c USING gist (during);"}},
+					ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{{Name: "c_ex", Expression: "EXCLUDE USING gist (during WITH &&)", Comment: comment}},
+				}},
+				ExternalTables: []*metadatapb.ExternalTableMetadata{{
+					Name:               "ft",
+					ExternalServerName: "srv",
+					Columns:            []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Position: 1, Nullable: true}},
+					Comment:            comment,
+				}},
+			}},
+		}
+	}
+	got, err := testMetadataMigration(snapshot(""), snapshot("noted"))
+	require.NoError(t, err)
+	require.Equal(t, `COMMENT ON CONSTRAINT "c_ex" ON "public"."c" IS 'noted';
+COMMENT ON FOREIGN TABLE "public"."ft" IS 'noted'`, got)
+}
