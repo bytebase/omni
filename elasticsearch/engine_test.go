@@ -1,9 +1,12 @@
 package elasticsearch
 
 import (
+	"context"
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 )
 
 func TestEngineStatementRanges(t *testing.T) {
@@ -59,5 +62,27 @@ func TestEngineDiagnose(t *testing.T) {
 				t.Fatalf("Diagnose = %+v", diagnostics)
 			}
 		})
+	}
+}
+
+func TestEngineQuerySpans(t *testing.T) {
+	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{
+		{Text: "GET /users/_search\n{\"query\":{\"match\":{\"contact.email\":\"a\"}},\"aggs\":{\"s\":{\"terms\":{\"field\":\"status\"}}}}"},
+		{Text: "DELETE /users"},
+	})
+	if err != nil || len(spans) != 2 {
+		t.Fatalf("QuerySpans = %v, %v", spans, err)
+	}
+	search := spans[0].Document.(*esanalysis.RequestAnalysis)
+	if spans[0].Type != analysis.Select || search.Index != "users" ||
+		!slices.Equal(search.BlockedFeatures, []esanalysis.BlockedFeature{esanalysis.BlockedFeatureAggs}) ||
+		!slices.Equal(search.PredicateFields, []string{"contact.email"}) {
+		t.Fatalf("search span = %+v, %+v", spans[0], search)
+	}
+	if spans[1].Type != analysis.DDL {
+		t.Fatalf("DELETE type = %v", spans[1].Type)
+	}
+	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "GET /users/_search\n{"}}); err == nil {
+		t.Fatal("QuerySpans(invalid) returned no error")
 	}
 }

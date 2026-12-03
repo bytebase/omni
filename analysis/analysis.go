@@ -128,4 +128,18 @@ type ResolvedSpan struct {
 	// FunctionNotSupportedError is set when the query calls a function whose
 	// lineage the engine cannot trace.
 	FunctionNotSupportedError *FunctionNotSupportedError
+	// Document is a document engine's analysis of the statement, which masks
+	// the documents it returns: Cosmos DB's *cosmosdb/analysis.QueryAnalysis,
+	// MongoDB's *mongo/analysis.StatementAnalysis for a single read, and
+	// Elasticsearch's *elasticsearch/analysis.RequestAnalysis.
+	Document any
+}
+
+// LookupFailure returns NotFoundError, or LookupError when no resource is
+// missing, or nil.
+func (s *ResolvedSpan) LookupFailure() error {
+	if s.NotFoundError != nil {
+		return s.NotFoundError
+	}
+	return s.LookupError
 }

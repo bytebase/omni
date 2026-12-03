@@ -1,6 +1,10 @@
 package elasticsearch
 
-import "github.com/bytebase/omni/analysis"
+import (
+	"context"
+
+	"github.com/bytebase/omni/analysis"
+)
 
 // Engine is Elasticsearch's implementation of the omni/analysis capability
 // interfaces.
@@ -9,9 +13,10 @@ var Engine engine
 type engine struct{}
 
 var (
-	_ analysis.StrictSplitter  = Engine
-	_ analysis.StatementRanger = Engine
-	_ analysis.Diagnoser       = Engine
+	_ analysis.StrictSplitter    = Engine
+	_ analysis.StatementRanger   = Engine
+	_ analysis.Diagnoser         = Engine
+	_ analysis.QuerySpanResolver = Engine
 )
 
 // SplitStrict returns no statement for a script that holds no request, and
@@ -49,4 +54,22 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 		})
 	}
 	return converted
+}
+
+// QuerySpans classifies each request and carries its masking analysis as the
+// span's Document.
+func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	var spans []*analysis.ResolvedSpan
+	for _, statement := range statements {
+		span, err := GetQuerySpan(statement.Text)
+		if err != nil {
+			return nil, err
+		}
+		resolved := &analysis.ResolvedSpan{Type: span.Type}
+		if span.ElasticsearchAnalysis != nil {
+			resolved.Document = span.ElasticsearchAnalysis
+		}
+		spans = append(spans, resolved)
+	}
+	return spans, nil
 }

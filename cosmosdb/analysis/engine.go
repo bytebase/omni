@@ -1,6 +1,8 @@
 package analysis
 
 import (
+	"context"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cosmosdb"
 )
@@ -12,8 +14,9 @@ var Engine engine
 type engine struct{}
 
 var (
-	_ analysis.StrictSplitter = Engine
-	_ analysis.QueryValidator = Engine
+	_ analysis.StrictSplitter    = Engine
+	_ analysis.QueryValidator    = Engine
+	_ analysis.QuerySpanResolver = Engine
 )
 
 // SplitStrict returns the one query cosmosdb.Parse accepts, and its error for
@@ -38,4 +41,22 @@ func (engine) SplitStrict(script string) ([]analysis.Statement, error) {
 // ValidateQuery returns the parser's own error for a script it rejects.
 func (engine) ValidateQuery(script string) (bool, bool, error) {
 	return ValidateQuery(script)
+}
+
+// QuerySpans returns each query's analysis as its span's Document, which is
+// nil for a blank statement. The span names no tables.
+func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	var spans []*analysis.ResolvedSpan
+	for _, statement := range statements {
+		a, err := AnalyzeQuery(statement.Text)
+		if err != nil {
+			return nil, err
+		}
+		span := &analysis.ResolvedSpan{}
+		if a != nil {
+			span.Document = a
+		}
+		spans = append(spans, span)
+	}
+	return spans, nil
 }
