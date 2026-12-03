@@ -1,0 +1,32 @@
+PUT /people
+{"settings": {"number_of_shards": 1, "number_of_replicas": 0}, "mappings": {"runtime": {"ssn_rt": {"type": "keyword", "script": {"source": "emit(doc['ssn'].value)"}}, "comp": {"type": "composite", "script": "emit(['a': doc['ssn'].value])", "fields": {"a": {"type": "keyword"}}}}, "properties": {"ssn": {"type": "keyword", "copy_to": "all_text", "fields": {"raw": {"type": "text"}}}, "ssn_alias": {"type": "alias", "path": "ssn"}, "name": {"type": "text"}, "addr": {"properties": {"zip": {"type": "keyword", "copy_to": ["all_text"]}}}, "all_text": {"type": "text", "fields": {"kw": {"type": "keyword"}}}, "kids": {"type": "nested", "properties": {"kssn": {"type": "keyword"}}}, "attributes": {"type": "passthrough", "priority": 10, "properties": {"pssn": {"type": "keyword"}}}, "loc": {"type": "geo_point"}, "attrs": {"type": "flattened"}}}}
+
+POST /people/_doc/1?refresh=true
+{"ssn": "Ann 123-45-6789", "name": "Ann", "kids": [{"kssn": "kid-6789"}], "attributes": {"pssn": "pt-6789"}, "loc": {"lat": 1, "lon": 2}, "attrs": {"k": "v"}}
+
+PUT /orders
+{"settings": {"number_of_shards": 1, "number_of_replicas": 0}, "mappings": {"runtime": {"order_rt": {"type": "keyword", "script": {"source": "emit(doc['status'].value)"}}}, "properties": {"status": {"type": "keyword"}}}}
+
+POST /orders/_doc/1?refresh=true
+{"status": "open"}
+
+PUT /closed-one
+{"settings": {"number_of_shards": 1, "number_of_replicas": 0}, "mappings": {"properties": {"c": {"type": "keyword"}}}}
+
+POST /closed-one/_close
+
+PUT /_index_template/omni-logs
+{"index_patterns": ["logs-omni-*"], "data_stream": {}, "priority": 500, "template": {"settings": {"number_of_shards": 1, "number_of_replicas": 0}, "mappings": {"properties": {"@timestamp": {"type": "date"}, "user": {"type": "keyword"}}}}}
+
+PUT /_data_stream/logs-omni-app
+
+PUT /logs-omni-app/_create/1?refresh=true
+{"@timestamp": "2026-11-25T00:00:00Z", "user": "first-6789"}
+
+PUT /_index_template/omni-logs
+{"index_patterns": ["logs-omni-*"], "data_stream": {}, "priority": 500, "template": {"settings": {"number_of_shards": 1, "number_of_replicas": 0}, "mappings": {"properties": {"@timestamp": {"type": "date"}, "user": {"type": "keyword"}, "user_alias": {"type": "alias", "path": "user"}}}}}
+
+POST /logs-omni-app/_rollover
+
+PUT /logs-omni-app/_create/2?refresh=true
+{"@timestamp": "2026-11-25T00:00:01Z", "user": "second-6789"}
