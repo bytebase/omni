@@ -72,10 +72,10 @@ func (p *predicates) block(feature BlockedFeature) {
 }
 
 // extractPredicates reads every query of a search body: query, post_filter,
-// each rescore's rescore_query, each knn's filter, and the highlight_query of
-// each highlight, the search's and every inner hit's, and of each of their
-// fields. A retriever or a
-// sub-search holds queries it does not read.
+// each rescore's rescore_query, each knn's filter, each sort's nested filter,
+// and the highlight_query of each highlight, the search's and every inner
+// hit's, and of each of their fields. A retriever or a sub-search holds
+// queries it does not read.
 func extractPredicates(parsed map[string]any) *predicates {
 	p := &predicates{}
 	if q, ok := parsed["query"]; ok {
@@ -106,6 +106,13 @@ func extractPredicates(parsed map[string]any) *predicates {
 		}
 		if filter, ok := knn["filter"]; ok {
 			p.queries(filter)
+		}
+	}
+	for _, clause := range objects(parsed["sort"]) {
+		for _, options := range clause {
+			if options, ok := options.(map[string]any); ok {
+				p.sortFilters(options)
+			}
 		}
 	}
 	for _, highlight := range append([]any{parsed["highlight"]}, innerHitsHighlights(parsed)...) {
@@ -161,6 +168,20 @@ func (p *predicates) highlight(v any) {
 					p.query(q)
 				}
 			}
+		}
+	}
+}
+
+// sortFilters reads the filter of a sort clause's nested option, and of each
+// nested option within it: which nested objects match it decides a document's
+// sort value and so its place. Elasticsearch 6 names it nested_filter.
+func (p *predicates) sortFilters(options map[string]any) {
+	if q, ok := options["nested_filter"]; ok {
+		p.query(q)
+	}
+	for nested, ok := options["nested"].(map[string]any); ok; nested, ok = nested["nested"].(map[string]any) {
+		if q, ok := nested["filter"]; ok {
+			p.query(q)
 		}
 	}
 }
