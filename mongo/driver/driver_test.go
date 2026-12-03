@@ -9,7 +9,6 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"errors"
-	"maps"
 	"math/big"
 	"net"
 	"net/url"
@@ -135,13 +134,7 @@ func TestConnectionURI(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := tt.cfg
-			if tt.srv {
-				cfg.Params = maps.Clone(cfg.Params)
-				if cfg.Params == nil {
-					cfg.Params = map[string]string{}
-				}
-				cfg.Params[ParamSRV] = "true"
-			}
+			cfg.Options = Options{SRV: tt.srv}
 			got, err := connectionURI(cfg)
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)

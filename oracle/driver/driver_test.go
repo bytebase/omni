@@ -29,27 +29,29 @@ import (
 	omnidriver "github.com/bytebase/omni/driver"
 )
 
-func TestWithDefaults(t *testing.T) {
+func TestOptionsParams(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		params map[string]string
-		want   map[string]string
+		name    string
+		options Options
+		params  map[string]string
+		want    map[string]string
 	}{
 		{name: "nothing set", want: map[string]string{}},
-		{name: "service name", params: map[string]string{ParamDefaultServiceName: "ORCLPDB1"}, want: map[string]string{"SERVICE_NAME": "ORCLPDB1"}},
-		{name: "SID", params: map[string]string{ParamDefaultSID: "ORCL"}, want: map[string]string{"SID": "ORCL"}},
+		{name: "service name", options: Options{ServiceName: "ORCLPDB1"}, want: map[string]string{"SERVICE_NAME": "ORCLPDB1"}},
+		{name: "SID", options: Options{SID: "ORCL"}, want: map[string]string{"SID": "ORCL"}},
 		{
-			name:   "params keep their spelling",
-			params: map[string]string{ParamDefaultServiceName: "ORCLPDB1", "WALLET": "/opt/oracle/wallet", "prefetch_rows": "500"},
-			want:   map[string]string{"SERVICE_NAME": "ORCLPDB1", "WALLET": "/opt/oracle/wallet", "prefetch_rows": "500"},
+			name:    "params keep their spelling",
+			options: Options{ServiceName: "ORCLPDB1"},
+			params:  map[string]string{"WALLET": "/opt/oracle/wallet", "prefetch_rows": "500"},
+			want:    map[string]string{"SERVICE_NAME": "ORCLPDB1", "WALLET": "/opt/oracle/wallet", "prefetch_rows": "500"},
 		},
-		{name: "a SID in params wins", params: map[string]string{ParamDefaultSID: "ORCL", "sid": "STANDBY"}, want: map[string]string{"sid": "STANDBY"}},
-		{name: "a service name in params wins", params: map[string]string{ParamDefaultServiceName: "ORCLPDB1", "service_name": "OTHER"}, want: map[string]string{"service_name": "OTHER"}},
-		{name: "an empty entry still wins", params: map[string]string{ParamDefaultServiceName: "ORCLPDB1", "Service_Name": ""}, want: map[string]string{"Service_Name": ""}},
+		{name: "a SID in params wins", options: Options{SID: "ORCL"}, params: map[string]string{"sid": "STANDBY"}, want: map[string]string{"sid": "STANDBY"}},
+		{name: "a service name in params wins", options: Options{ServiceName: "ORCLPDB1"}, params: map[string]string{"service_name": "OTHER"}, want: map[string]string{"service_name": "OTHER"}},
+		{name: "an empty entry still wins", options: Options{ServiceName: "ORCLPDB1"}, params: map[string]string{"Service_Name": ""}, want: map[string]string{"Service_Name": ""}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			given := maps.Clone(tc.params)
-			if got := withDefaults(omnidriver.Config{Params: tc.params}).Params; !maps.Equal(got, tc.want) {
+			if got := tc.options.params(tc.params); !maps.Equal(got, tc.want) {
 				t.Errorf("params = %v, want %v", got, tc.want)
 			}
 			if !maps.Equal(given, tc.params) {

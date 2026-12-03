@@ -318,10 +318,7 @@ func live(t testing.TB, emulator bool, text string) (string, error) {
 		Database: testcontainer.Database,
 		Password: testcontainer.EmulatorKey,
 		TLS:      testcontainer.InsecureTLS,
-		Params:   map[string]string{ParamAuth: AuthMasterKey},
-	}
-	if emulator {
-		cfg.Params[ParamEmulator] = "true"
+		Options:  Options{Auth: AuthMasterKey, Emulator: emulator},
 	}
 	c, err := NewClient(cfg)
 	if err != nil {

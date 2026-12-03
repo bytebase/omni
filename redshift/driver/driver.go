@@ -39,11 +39,10 @@
 // network connection in place of net.Dialer, so an SSH tunnel or a cloud
 // connector reaches the cluster, and a Dial that names its own endpoint may
 // leave Host and Port empty. Config.Params are libpq and pgx connection
-// keywords, applied last so they override the settings above; ParamDatashare is
-// this driver's own flag and is not sent to the server.
+// keywords, applied last so they override the settings above.
 //
-// Params[ParamDatashare] = "true" marks a database a datashare (consumer)
-// database received. Redshift refuses to write one, so Execute refuses the
+// Options.Datashare marks a database a datashare (consumer) database received.
+// Redshift refuses to write one, so Execute refuses the
 // script instead of sending it; the sync reads SVV_ALL_SCHEMAS, SVV_ALL_TABLES
 // and SVV_ALL_COLUMNS, which name the objects inside a shared database, rather
 // than the pg_catalog views a datashare does not publish; and an interactive
@@ -106,10 +105,13 @@ var (
 	_ driver.RowEstimator = (*Driver)(nil)
 )
 
-// ParamDatashare is the Config.Params key that marks a datashare database:
-// "true" makes the driver read the SVV_ALL_* views, strip the database name
-// from interactive statements, and refuse Execute.
-const ParamDatashare = "datashare"
+// Options are Redshift's own settings, passed as driver.Config.Options.
+type Options struct {
+	// Datashare marks a datashare database: the driver reads the SVV_ALL_*
+	// views, strips the database name from interactive statements, and
+	// refuses Execute.
+	Datashare bool
+}
 
 // defaultDatabase is the database a Config with none connects to, Redshift's
 // own default.
@@ -129,30 +131,24 @@ func ExplainFormats() []string {
 }
 
 // Engine is Redshift's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the server and database cfg names. Open does not
 // reach the server; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
-	connConfig, err := connConfig(cfg)
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		return nil, err
+	}
+	connConfig, err := connConfig(cfg, opts)
 	if err != nil {
 		return nil, err
 	}
 	return &Driver{
 		db:           stdlib.OpenDB(*connConfig),
 		databaseName: connConfig.Database,
-		datashare:    isDatashare(cfg),
+		datashare:    opts.Datashare,
 	}, nil
-}
-
-// isDatashare reports whether cfg marks its database as a datashare.
-func isDatashare(cfg driver.Config) bool {
-	switch strings.ToLower(strings.TrimSpace(cfg.Params[ParamDatashare])) {
-	case "1", "t", "true", "y", "yes":
-		return true
-	default:
-		return false
-	}
 }
 
 // connConfig is the pgx configuration Open connects with.
@@ -165,7 +161,7 @@ func isDatashare(cfg driver.Config) bool {
 // need it, applied last so they override the above. Unless they name them,
 // queries run with default_query_exec_mode=exec and no statement cache, which
 // connection poolers in front of a cluster need.
-func connConfig(cfg driver.Config) (*pgx.ConnConfig, error) {
+func connConfig(cfg driver.Config, opts Options) (*pgx.ConnConfig, error) {
 	if cfg.User == "" && cfg.Params["user"] == "" {
 		return nil, fmt.Errorf("user must be set")
 	}
@@ -186,11 +182,6 @@ func connConfig(cfg driver.Config) (*pgx.ConnConfig, error) {
 		dsn = append(dsn, "sslmode=require")
 	}
 	for key, value := range cfg.Params {
-		if key == ParamDatashare {
-			// A startup parameter the server does not know is a connection
-			// error, and this flag is read here rather than by Redshift.
-			continue
-		}
 		dsn = append(dsn, key+"="+value)
 	}
 	connConfig, err := pgx.ParseConfig(strings.Join(dsn, " "))
@@ -254,7 +245,7 @@ func connConfig(cfg driver.Config) (*pgx.ConnConfig, error) {
 		connConfig.RuntimeParams["application_name"] = cfg.ApplicationName
 	}
 	// A datashare database has no read-only transactions to ask for.
-	if cfg.ReadOnly && !isDatashare(cfg) {
+	if cfg.ReadOnly && !opts.Datashare {
 		connConfig.RuntimeParams["default_transaction_read_only"] = "true"
 	}
 	return connConfig, nil

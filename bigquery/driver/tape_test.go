@@ -668,7 +668,7 @@ func (r *liveRecorder) ensureLive(ctx context.Context) (*liveClient, error) {
 	d, err := Open(ctx, driver.Config{
 		Database: r.dataset,
 		Password: cfg.Password,
-		Params:   map[string]string{ParamProject: cfg.Project},
+		Options:  Options{Project: cfg.Project},
 	})
 	if err != nil {
 		return nil, err

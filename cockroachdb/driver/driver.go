@@ -66,7 +66,7 @@ func ExplainFormats() []string {
 }
 
 // Engine is CockroachDB's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[driver.NoOptions](Open, ExplainFormats)
 
 // Open returns a driver for the server and database cfg names. Open does not
 // reach the server; Ping does.

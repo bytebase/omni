@@ -53,7 +53,7 @@ func ExplainFormats() []string {
 }
 
 // Engine is TiDB's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[driver.NoOptions](Open, ExplainFormats)
 
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.

@@ -17,11 +17,11 @@
 // host. Config.Dial opens the endpoint's connection in place of net.Dialer, so
 // an SSH tunnel or a cloud connector reaches it, and TLS is negotiated over
 // what Dial returns. Config.AccessKeyProvider signs each request with AWS
-// Signature Version 4 for Params' ParamRegion, as a managed OpenSearch domain
+// Signature Version 4 for Options.Region, as a managed OpenSearch domain
 // requires, and makes the endpoint https.
 //
 // Config.Database does nothing: an Elasticsearch cluster is one namespace, and
-// SyncDatabase reads it whole. Params' other keys, Config.ApplicationName,
+// SyncDatabase reads it whole. Config.Params, Config.ApplicationName,
 // Config.ReadOnly and Config.EngineVersion do nothing either, and neither do
 // QueryOptions' Schema, Limit, ExplainFormat and MaskingEnabled: Elasticsearch
 // has no schemas, no statement to rewrite with a row limit, one plan format,
@@ -80,16 +80,16 @@ var (
 	_ driver.Executor = (*Driver)(nil)
 )
 
-// The Params keys of the driver's own settings.
-const (
-	// ParamOpenSearch, "true", selects OpenSearch's security API for the
-	// instance's users (/_plugins/_security/api/internalusers). The rest of the
-	// protocol is Elasticsearch's.
-	ParamOpenSearch = "openSearch"
-	// ParamRegion is a managed OpenSearch domain's region, which a request
+// Options are Elasticsearch's own settings, passed as driver.Config.Options.
+type Options struct {
+	// OpenSearch selects OpenSearch's security API for the instance's users
+	// (/_plugins/_security/api/internalusers). The rest of the protocol is
+	// Elasticsearch's.
+	OpenSearch bool
+	// Region is a managed OpenSearch domain's region, which a request
 	// Config.AccessKeyProvider signs names.
-	ParamRegion = "region"
-)
+	Region string
+}
 
 // Driver is one open Elasticsearch endpoint.
 type Driver struct {
@@ -110,12 +110,12 @@ func ExplainFormats() []string {
 }
 
 // Engine is Elasticsearch's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the endpoint cfg names. It does not reach the
 // endpoint; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
-	openSearch, err := cfg.TakeBoolParam(ParamOpenSearch)
+	opts, err := driver.OptionsOf[Options](cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	}
 	httpClient := &http.Client{Transport: transport}
 	if cfg.AccessKeyProvider != nil {
-		signed, err := newSignedTransport(transport, cfg.Params[ParamRegion], cfg.AccessKeyProvider)
+		signed, err := newSignedTransport(transport, opts.Region, cfg.AccessKeyProvider)
 		if err != nil {
 			return nil, err
 		}
@@ -152,7 +152,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	}
 	return &Driver{
 		client:     &liveClient{base: base, http: httpClient, auth: auth},
-		openSearch: openSearch,
+		openSearch: opts.OpenSearch,
 		transport:  transport,
 	}, nil
 }

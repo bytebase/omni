@@ -195,13 +195,13 @@ func TestOpenCarriesTheLogin(t *testing.T) {
 	require.Equal(t, "/_cat/indices?format=json&pretty", gotRoute)
 }
 
-// TestOpenSelectsOpenSearch holds ParamOpenSearch to the security API's path.
+// TestOpenSelectsOpenSearch holds Options.OpenSearch to the security API's path.
 func TestOpenSelectsOpenSearch(t *testing.T) {
-	d, err := Open(context.Background(), driver.Config{Host: "search.example.com", Params: map[string]string{ParamOpenSearch: "true"}})
+	d, err := Open(context.Background(), driver.Config{Host: "search.example.com", Options: Options{OpenSearch: true}})
 	require.NoError(t, err)
 	require.Equal(t, "/_plugins/_security/api/internalusers", d.securityRoute())
-	_, err = Open(context.Background(), driver.Config{Host: "search.example.com", Params: map[string]string{ParamOpenSearch: "yes"}})
-	require.ErrorContains(t, err, "invalid openSearch parameter")
+	_, err = Open(context.Background(), driver.Config{Host: "search.example.com", Options: &Options{OpenSearch: true}})
+	require.ErrorIs(t, err, driver.ErrWrongOptions)
 }
 
 // TestOpenDialsThroughConfigDial holds the endpoint to Config.Dial: the driver

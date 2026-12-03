@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"strings"
 
 	"cloud.google.com/go/spanner"
 	spannerdb "cloud.google.com/go/spanner/admin/database/apiv1"
@@ -65,20 +64,6 @@ type client interface {
 	// it. readWrite plans a statement that a single-use read-only transaction
 	// cannot read, such as DML, in a read-write transaction that is rolled back.
 	AnalyzeQuery(ctx context.Context, statement string, readWrite bool) (*sppb.QueryPlan, error)
-}
-
-// ParamEmulator says the endpoint is the Cloud Spanner emulator, which accepts
-// any caller over plaintext gRPC: 1, true or yes. It is what a recording sets to
-// reach the pinned server, and it sends no credential.
-const ParamEmulator = "emulator"
-
-// isEmulator reports whether the caller said the endpoint is the emulator.
-func isEmulator(cfg driver.Config) bool {
-	switch strings.ToLower(cfg.Params[ParamEmulator]) {
-	case "1", "true", "yes":
-		return true
-	}
-	return false
 }
 
 // Database is one database ListDatabases or GetDatabase reported.
@@ -149,8 +134,8 @@ type liveClient struct {
 // newClient builds the clients cfg describes. It does not reach the server; Ping
 // does. It is the one place the contract's values become Google Cloud client
 // options.
-func newClient(ctx context.Context, cfg driver.Config) (client, error) {
-	options, err := clientOptions(cfg)
+func newClient(ctx context.Context, cfg driver.Config, opts Options) (client, error) {
+	options, err := clientOptions(cfg, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +145,7 @@ func newClient(ctx context.Context, cfg driver.Config) (client, error) {
 	}
 	live := &liveClient{
 		admin:        admin,
-		instancePath: InstancePath(cfg.Params[ParamProject], cfg.Params[ParamInstance]),
+		instancePath: InstancePath(opts.Project, opts.Instance),
 	}
 	if cfg.Database != "" {
 		// An instance's client exports native metrics to Cloud Monitoring unless
@@ -168,7 +153,7 @@ func newClient(ctx context.Context, cfg driver.Config) (client, error) {
 		// names the emulator gets a client that exports none, which is what the
 		// client does for itself when it finds an emulator in its environment.
 		clientConfig := spanner.ClientConfig{}
-		if isEmulator(cfg) {
+		if opts.Emulator {
 			clientConfig.DisableNativeMetrics = true
 		}
 		data, err := spanner.NewClientWithConfig(ctx, DatabasePath(live.instancePath, cfg.Database), clientConfig, options...)
@@ -184,9 +169,9 @@ func newClient(ctx context.Context, cfg driver.Config) (client, error) {
 // clientOptions is the client configuration cfg asks for: the credential, the
 // endpoint, TLS, and the caller's dialer, in that order. The emulator gets no
 // credential, because the client refuses one beside WithoutAuthentication.
-func clientOptions(cfg driver.Config) ([]option.ClientOption, error) {
+func clientOptions(cfg driver.Config, opts Options) ([]option.ClientOption, error) {
 	var options []option.ClientOption
-	if !isEmulator(cfg) {
+	if !opts.Emulator {
 		credential, err := credentialOption(cfg.Password)
 		if err != nil {
 			return nil, err
@@ -203,7 +188,7 @@ func clientOptions(cfg driver.Config) ([]option.ClientOption, error) {
 	// The emulator accepts any caller and serves plaintext, so it is reached
 	// without a credential and without TLS. A caller that also supplies TLS
 	// settings gets them: an emulator behind a terminator is still TLS.
-	if isEmulator(cfg) {
+	if opts.Emulator {
 		options = append(options, option.WithoutAuthentication())
 		if cfg.TLS == nil {
 			options = append(options, option.WithGRPCDialOption(

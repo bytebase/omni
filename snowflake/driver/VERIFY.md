@@ -443,7 +443,7 @@ means the harness is comparing something narrower than the driver does.
 | `SHOW SHARES`, `SHOW STREAMS` and `SHOW TASKS` are read by column name, and a column the answer does not state leaves its field empty | Bytebase read fixed positions, so a server that states fewer columns filled the first field with the wrong one |
 | a NULL in a sync answer is its zero value: `TABLES.ROW_COUNT`, a stream's comment, a task's schedule and its predecessor array | Bytebase scanned those columns into plain values, so the whole sync failed on `converting NULL to int64 is unsupported` for a table no scan had measured |
 | a rewritten `EXPLAIN` result is marked as a plan; Bytebase marked only a statement the user wrote as `EXPLAIN` | the rows are a plan either way |
-| a private key is `Params[ParamPrivateKey]` with its passphrase beside it, not a data source field | the contract carries engine-specific settings in `Params`, as `cosmosdb/driver` does for credentials |
+| a private key is `Options.PrivateKey` with its passphrase beside it, not a data source field | the contract carries engine-specific settings in the engine's `Options`, as `cosmosdb/driver` does for credentials |
 | a caller's `Dial` or `TLS` is installed as the client's HTTP transport | gosnowflake takes a transport rather than a dialer; through one, it checks no certificate revocation, so OCSP fail-open applies only when this driver builds the transport |
 | a missing database is `driver.ErrNotFound`; Bytebase wrapped its own `NotFound` error | the contract's error, which `errors.Is` reads |
 

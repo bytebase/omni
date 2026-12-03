@@ -232,11 +232,7 @@ func TestOpenRefusesPostgres(t *testing.T) {
 			Host:     host,
 			Port:     port,
 			Database: database,
-			Params: map[string]string{
-				ParamProject:  "p",
-				ParamInstance: "i",
-				ParamEmulator: "1",
-			},
+			Options:  Options{Project: "p", Instance: "i", Emulator: true},
 		})
 	}
 

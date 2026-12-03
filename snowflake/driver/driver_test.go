@@ -77,14 +77,10 @@ func TestSnowConfigBuildsTheConnection(t *testing.T) {
 		{
 			name: "the port and the session's region, warehouse and role come from the caller",
 			cfg: driver.Config{
-				User: "dba",
-				Host: "xy12345",
-				Port: "8443",
-				Params: map[string]string{
-					ParamRegion:    "eu-central-1",
-					ParamWarehouse: "wh",
-					ParamRole:      "analyst",
-				},
+				User:    "dba",
+				Host:    "xy12345",
+				Port:    "8443",
+				Options: Options{Region: "eu-central-1", Warehouse: "wh", Role: "analyst"},
 			},
 			want: func(t *testing.T, got *gosnowflake.Config) {
 				if got.Port != 8443 {
@@ -134,25 +130,6 @@ func TestSnowConfigBuildsTheConnection(t *testing.T) {
 				}
 				if *format != "YYYY-MM-DD HH24:MI:SS" {
 					t.Errorf("timestamp_output_format = %q", *format)
-				}
-			},
-		},
-		{
-			name: "the parameters this driver reads are not passed on",
-			cfg: driver.Config{
-				User: "dba",
-				Host: "xy12345",
-				Params: map[string]string{
-					ParamRegion:    "eu-central-1",
-					ParamWarehouse: "wh",
-					ParamRole:      "analyst",
-				},
-			},
-			want: func(t *testing.T, got *gosnowflake.Config) {
-				for _, name := range []string{ParamRegion, ParamWarehouse, ParamRole} {
-					if _, ok := got.Params[name]; ok {
-						t.Errorf("Params holds %q, which the driver reads itself", name)
-					}
 				}
 			},
 		},
@@ -288,9 +265,9 @@ func TestSnowConfigRefusesWhatCannotNameAnAccount(t *testing.T) {
 		{
 			name: "an encrypted key without its passphrase",
 			cfg: driver.Config{
-				User:   "dba",
-				Host:   "xy12345",
-				Params: map[string]string{ParamPrivateKey: encryptedKey(t)},
+				User:    "dba",
+				Host:    "xy12345",
+				Options: Options{PrivateKey: encryptedKey(t)},
 			},
 			wantErr: "private key is encrypted, but no passphrase was provided",
 		},
@@ -308,7 +285,7 @@ func TestSnowConfigRefusesWhatCannotNameAnAccount(t *testing.T) {
 }
 
 // TestSnowConfigReadsAKeyPairLogin covers the key-pair credential: a private key
-// in Params makes the login a JWT one and the password unused.
+// in Options makes the login a JWT one and the password unused.
 func TestSnowConfigReadsAKeyPairLogin(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -322,7 +299,7 @@ func TestSnowConfigReadsAKeyPairLogin(t *testing.T) {
 		User:     "dba",
 		Password: "unused",
 		Host:     "xy12345",
-		Params:   map[string]string{ParamPrivateKey: pemBlock("PRIVATE KEY", der)},
+		Options:  Options{PrivateKey: pemBlock("PRIVATE KEY", der)},
 	})
 	if err != nil {
 		t.Fatalf("snowConfig: %v", err)

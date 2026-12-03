@@ -116,7 +116,7 @@ func TestConnConfigBuildsTheConnection(t *testing.T) {
 				Host:     "redshift.example.com",
 				Port:     "5439",
 				ReadOnly: true,
-				Params:   map[string]string{ParamDatashare: "true"},
+				Options:  Options{Datashare: true},
 			},
 			want: func(t *testing.T, got *pgx.ConnConfig) {
 				if _, ok := got.RuntimeParams["default_transaction_read_only"]; ok {
@@ -186,21 +186,6 @@ func TestConnConfigBuildsTheConnection(t *testing.T) {
 			},
 		},
 		{
-			name: "a datashare flag is not a server setting",
-			cfg: driver.Config{
-				User:     "dba",
-				Host:     "redshift.example.com",
-				Port:     "5439",
-				Database: "shared",
-				Params:   map[string]string{ParamDatashare: "true"},
-			},
-			want: func(t *testing.T, got *pgx.ConnConfig) {
-				if value, ok := got.RuntimeParams[ParamDatashare]; ok {
-					t.Errorf("RuntimeParams[%q] = %q: the flag is this driver's, and Redshift refuses a parameter it does not know", ParamDatashare, value)
-				}
-			},
-		},
-		{
 			name: "the application name and Params reach the session",
 			cfg: driver.Config{
 				User:            "dba",
@@ -249,7 +234,7 @@ func TestConnConfigBuildsTheConnection(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := connConfig(tc.cfg)
+			got, err := connConfig(tc.cfg, optionsOf(t, tc.cfg))
 			if err != nil {
 				t.Fatalf("connConfig: %v", err)
 			}
@@ -289,7 +274,7 @@ func TestConnConfigRefusesWhatCannotNameAServer(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := connConfig(tc.cfg)
+			_, err := connConfig(tc.cfg, optionsOf(t, tc.cfg))
 			if err == nil {
 				t.Fatal("connConfig accepted the configuration")
 			}
@@ -304,16 +289,13 @@ func TestConnConfigRefusesWhatCannotNameAServer(t *testing.T) {
 // the database's kind for the sync, the queries and Execute to read.
 func TestOpenReportsADatashare(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		param string
-		want  bool
+		name    string
+		options any
+		want    bool
 	}{
 		{name: "unset"},
-		{name: "true", param: "true", want: true},
-		{name: "1", param: "1", want: true},
-		{name: "yes in another case", param: "YES", want: true},
-		{name: "false", param: "false"},
-		{name: "empty", param: ""},
+		{name: "true", options: Options{Datashare: true}, want: true},
+		{name: "false", options: Options{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := driver.Config{
@@ -321,7 +303,7 @@ func TestOpenReportsADatashare(t *testing.T) {
 				Host:     "redshift.example.com",
 				Port:     "5439",
 				Database: "shared",
-				Params:   map[string]string{ParamDatashare: tc.param},
+				Options:  tc.options,
 			}
 			d, err := Open(context.Background(), cfg)
 			if err != nil {
@@ -336,4 +318,14 @@ func TestOpenReportsADatashare(t *testing.T) {
 			}
 		})
 	}
+}
+
+// optionsOf is the Options cfg carries, as Open reads them.
+func optionsOf(t *testing.T, cfg driver.Config) Options {
+	t.Helper()
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return opts
 }

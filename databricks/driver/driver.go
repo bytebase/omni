@@ -46,10 +46,10 @@
 // says, and this driver supports token authentication only, which is what
 // Bytebase's driver supported. Config.Database is the catalog unqualified names
 // resolve in and SyncDatabase reads; empty leaves the workspace's default
-// catalog. Config.Params[ParamWarehouseID] is the SQL warehouse every statement
-// runs on; "warehouse_id" is accepted as an alias. Config.User does nothing: a
-// personal access token has no login name beside it. OAuth credentials are the
-// caller's to exchange; what arrives here is the token.
+// catalog. Options.WarehouseID is the SQL warehouse every statement runs on.
+// Config.Params do nothing. Config.User does nothing: a personal access token
+// has no login name beside it. OAuth credentials are the caller's to exchange;
+// what arrives here is the token.
 //
 // Config.TLS supplies the TLS settings for the workspace's host and makes TLS
 // required, so a caller can pin a certificate. Config.Dial opens the
@@ -126,13 +126,11 @@ var (
 	_ driver.Executor = (*Driver)(nil)
 )
 
-// The names this driver reads out of driver.Config.Params.
-const (
-	// ParamWarehouseID is the SQL warehouse every statement runs on.
-	ParamWarehouseID = "warehouseId"
-	// paramWarehouseIDAlias is the spelling Bytebase's DataSource field uses.
-	paramWarehouseIDAlias = "warehouse_id"
-)
+// Options are Databricks's own settings, passed as driver.Config.Options.
+type Options struct {
+	// WarehouseID is the SQL warehouse every statement runs on.
+	WarehouseID string
+}
 
 // Driver is an open Databricks driver: one workspace client, the SQL warehouse
 // statements run on, and the catalog its syncs and unqualified names use.
@@ -149,7 +147,7 @@ func ExplainFormats() []string {
 }
 
 // Engine is Databricks's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the workspace and catalog cfg names. It builds the
 // SDK client but does not reach the workspace; Ping does.
@@ -183,12 +181,13 @@ func workspaceConfig(cfg driver.Config) (*databricks.Config, string, error) {
 	if token == "" {
 		return nil, "", errors.New("token must be set: Config.Password carries the personal access token")
 	}
-	warehouseID := strings.TrimSpace(param(cfg.Params, ParamWarehouseID))
-	if warehouseID == "" {
-		warehouseID = strings.TrimSpace(param(cfg.Params, paramWarehouseIDAlias))
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		return nil, "", err
 	}
+	warehouseID := strings.TrimSpace(opts.WarehouseID)
 	if warehouseID == "" {
-		return nil, "", fmt.Errorf("warehouse ID must be set: Config.Params[%q]", ParamWarehouseID)
+		return nil, "", errors.New("warehouse ID must be set: Options.WarehouseID")
 	}
 
 	workspaceConfig := &databricks.Config{
@@ -255,16 +254,6 @@ func hostnameOf(host string) (string, error) {
 		return "", fmt.Errorf("invalid host %q: no hostname", host)
 	}
 	return parsed.Hostname(), nil
-}
-
-// param reads a connection parameter by name, case-insensitively.
-func param(params map[string]string, name string) string {
-	for key, value := range params {
-		if strings.EqualFold(key, name) {
-			return value
-		}
-	}
-	return ""
 }
 
 // Ping asks the workspace for its root folder, which is what Bytebase's driver

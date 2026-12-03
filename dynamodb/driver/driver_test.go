@@ -54,7 +54,7 @@ func TestEndpoint(t *testing.T) {
 		{
 			// No host: fall back to the AWS SDK default (real AWS) endpoint.
 			name: "no_host_uses_default_aws",
-			cfg:  driver.Config{Params: map[string]string{ParamRegion: "ap-northeast-1"}},
+			cfg:  driver.Config{Options: Options{Region: "ap-northeast-1"}},
 			want: "",
 		},
 		{
@@ -194,7 +194,7 @@ func TestOpenRejectsPlaintextWithTLS(t *testing.T) {
 	_, err := Open(context.Background(), driver.Config{
 		Host:     "http://localhost",
 		Port:     "8000",
-		Params:   map[string]string{ParamRegion: testRegion},
+		Options:  Options{Region: testRegion},
 		User:     "any",
 		Password: "any",
 		TLS:      func(string) (*tls.Config, error) { return &tls.Config{}, nil },
@@ -207,7 +207,7 @@ func TestOpenRejectsPlaintextWithTLS(t *testing.T) {
 func TestOpenAndClose(t *testing.T) {
 	setHermeticAWSEnv(t)
 	d, err := Open(context.Background(), driver.Config{
-		Params:   map[string]string{ParamRegion: testRegion, ParamAccountID: testAccountID},
+		Options:  Options{Region: testRegion, AccountID: testAccountID},
 		User:     testcontainer.AccessKeyID,
 		Password: testcontainer.SecretAccessKey,
 	})

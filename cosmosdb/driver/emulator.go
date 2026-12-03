@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -25,16 +24,11 @@ const emulatorKey = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8m
 // emulatorDefaults fills what every emulator answers the same way: the
 // masterkey credential with the well-known key, and TLS that accepts the
 // certificate the emulator signs itself. A value the caller set is kept.
-func emulatorDefaults(cfg driver.Config) driver.Config {
-	params := maps.Clone(cfg.Params)
-	if params == nil {
-		params = map[string]string{}
+func emulatorDefaults(cfg driver.Config, opts Options) (driver.Config, Options) {
+	if opts.Auth == "" {
+		opts.Auth = AuthMasterKey
 	}
-	if params[ParamAuth] == "" {
-		params[ParamAuth] = AuthMasterKey
-	}
-	cfg.Params = params
-	if cfg.Password == "" && strings.EqualFold(params[ParamAuth], AuthMasterKey) {
+	if cfg.Password == "" && opts.Auth == AuthMasterKey {
 		cfg.Password = emulatorKey
 	}
 	if cfg.TLS == nil {
@@ -45,7 +39,7 @@ func emulatorDefaults(cfg driver.Config) driver.Config {
 			}, nil
 		}
 	}
-	return cfg
+	return cfg, opts
 }
 
 // emulatorRESTClient makes direct REST API calls to the Cosmos DB emulator,

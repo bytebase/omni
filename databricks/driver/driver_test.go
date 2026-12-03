@@ -22,7 +22,7 @@ func TestWorkspaceConfig(t *testing.T) {
 		cfg, warehouseID, err := workspaceConfig(driver.Config{
 			Host:     "https://dbc-00000000-0000.cloud.databricks.com/",
 			Password: "dapi-token",
-			Params:   map[string]string{ParamWarehouseID: "warehouse-1"},
+			Options:  Options{WarehouseID: "warehouse-1"},
 		})
 		if err != nil {
 			t.Fatalf("workspaceConfig: %v", err)
@@ -47,26 +47,12 @@ func TestWorkspaceConfig(t *testing.T) {
 		}
 	})
 
-	t.Run("warehouse_id is accepted as an alias", func(t *testing.T) {
-		_, warehouseID, err := workspaceConfig(driver.Config{
-			Host:     "dbc.example.com",
-			Password: "token",
-			Params:   map[string]string{"WAREHOUSE_ID": "warehouse-2"},
-		})
-		if err != nil {
-			t.Fatalf("workspaceConfig: %v", err)
-		}
-		if warehouseID != "warehouse-2" {
-			t.Errorf("warehouse = %q, want warehouse-2", warehouseID)
-		}
-	})
-
 	t.Run("TLS is asked for the workspace host", func(t *testing.T) {
 		asked := ""
 		cfg, _, err := workspaceConfig(driver.Config{
 			Host:     "https://dbc.example.com/",
 			Password: "token",
-			Params:   map[string]string{ParamWarehouseID: "warehouse-1"},
+			Options:  Options{WarehouseID: "warehouse-1"},
 			TLS: func(host string) (*tls.Config, error) {
 				asked = host
 				return &tls.Config{ServerName: host}, nil
@@ -91,7 +77,7 @@ func TestWorkspaceConfig(t *testing.T) {
 		_, _, err := workspaceConfig(driver.Config{
 			Host:     "http://dbc.example.com",
 			Password: "token",
-			Params:   map[string]string{ParamWarehouseID: "warehouse-1"},
+			Options:  Options{WarehouseID: "warehouse-1"},
 			TLS: func(string) (*tls.Config, error) {
 				return &tls.Config{}, nil
 			},
@@ -105,7 +91,7 @@ func TestWorkspaceConfig(t *testing.T) {
 		cfg, _, err := workspaceConfig(driver.Config{
 			Host:     "dbc.example.com",
 			Password: "token",
-			Params:   map[string]string{ParamWarehouseID: "warehouse-1"},
+			Options:  Options{WarehouseID: "warehouse-1"},
 			Dial: func(context.Context, string, string) (net.Conn, error) {
 				return nil, errors.New("dialed")
 			},
@@ -136,12 +122,12 @@ func TestWorkspaceConfigRefusesWhatCannotNameAWorkspace(t *testing.T) {
 	}{
 		{
 			name:    "no host",
-			cfg:     driver.Config{Password: "token", Params: map[string]string{ParamWarehouseID: "w"}},
+			cfg:     driver.Config{Password: "token", Options: Options{WarehouseID: "w"}},
 			wantErr: "host must be set",
 		},
 		{
 			name:    "no token",
-			cfg:     driver.Config{Host: "dbc.example.com", Params: map[string]string{ParamWarehouseID: "w"}},
+			cfg:     driver.Config{Host: "dbc.example.com", Options: Options{WarehouseID: "w"}},
 			wantErr: "token must be set",
 		},
 		{

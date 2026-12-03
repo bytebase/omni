@@ -35,9 +35,9 @@ func TestClose(t *testing.T) {
 // the project and the instance are the two parts the contract has no field for.
 func TestOpenRequiresTheResourceName(t *testing.T) {
 	a := require.New(t)
-	_, err := Open(context.Background(), driver.Config{Params: map[string]string{ParamInstance: "i"}})
+	_, err := Open(context.Background(), driver.Config{Options: Options{Instance: "i"}})
 	a.EqualError(err, "project ID cannot be empty")
-	_, err = Open(context.Background(), driver.Config{Params: map[string]string{ParamProject: "p"}})
+	_, err = Open(context.Background(), driver.Config{Options: Options{Project: "p"}})
 	a.EqualError(err, "instance ID cannot be empty")
 }
 
@@ -425,16 +425,16 @@ func TestCredentialOption(t *testing.T) {
 // beside WithoutAuthentication, so the emulator's options leave out the caller's.
 func TestClientOptionsSendTheEmulatorNoCredential(t *testing.T) {
 	credential := `{"type":"service_account","project_id":"p"}`
-	options, err := clientOptions(driver.Config{Password: credential})
+	options, err := clientOptions(driver.Config{Password: credential}, Options{})
 	require.NoError(t, err)
 	require.Len(t, options, 1)
 
-	emulator := map[string]string{ParamEmulator: "true"}
-	options, err = clientOptions(driver.Config{Password: credential, Params: emulator})
+	emulator := Options{Emulator: true}
+	options, err = clientOptions(driver.Config{Password: credential}, emulator)
 	require.NoError(t, err)
 	// WithoutAuthentication and the plaintext transport.
 	require.Len(t, options, 2)
-	_, err = clientOptions(driver.Config{Password: "not json", Params: emulator})
+	_, err = clientOptions(driver.Config{Password: "not json"}, emulator)
 	require.NoError(t, err)
 }
 
