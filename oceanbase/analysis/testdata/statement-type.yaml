@@ -92,3 +92,42 @@
 - statement: DO SLEEP(1);
   want:
     - STATEMENT_TYPE_UNSPECIFIED
+- statement: INSERT INTO t1 VALUES (1, 'a');
+  want:
+    - INSERT
+- statement: INSERT /*+ PARALLEL(4) */ INTO t1 SELECT * FROM t2;
+  want:
+    - INSERT
+- statement: UPDATE t1 SET c1 = 'x' WHERE id = 1;
+  want:
+    - UPDATE
+- statement: DELETE FROM t1 WHERE id = 1;
+  want:
+    - DELETE
+- statement: CREATE TABLE t4 (id INT PRIMARY KEY, c1 INT) PARTITION BY RANGE(id) SUBPARTITION BY HASH(c1) SUBPARTITIONS 4 (PARTITION p0 VALUES LESS THAN (100), PARTITION p1 VALUES LESS THAN MAXVALUE);
+  want:
+    - CREATE_TABLE
+- statement: CREATE TABLE t6 (id INT, dt DATE) PARTITION BY RANGE COLUMNS(dt) (PARTITION p0 VALUES LESS THAN ('2020-01-01'));
+  want:
+    - CREATE_TABLE
+- statement: ALTER TABLE t1 ADD COLUMN c2 INT;
+  want:
+    - ALTER_TABLE
+- statement: ALTER TABLE t1 MODIFY COLUMN c1 VARCHAR(20);
+  want:
+    - ALTER_TABLE
+- statement: ALTER TABLE t1 ADD PARTITION (PARTITION p2 VALUES LESS THAN (200));
+  want:
+    - ALTER_TABLE
+- statement: CREATE INDEX idx ON t1 (c1);
+  want:
+    - CREATE_INDEX
+- statement: DROP INDEX idx ON t1;
+  want:
+    - DROP_INDEX
+- statement: TRUNCATE TABLE t1;
+  want:
+    - TRUNCATE
+- statement: SET SESSION ob_query_timeout = 10000000;
+  want:
+    - STATEMENT_TYPE_UNSPECIFIED
