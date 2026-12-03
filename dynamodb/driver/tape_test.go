@@ -459,7 +459,7 @@ func live(t testing.TB, endpoint func(testing.TB) (string, error), text string) 
 	}
 	d, err := Open(context.Background(), driver.Config{
 		Host:     url,
-		Params:   map[string]string{ParamRegion: testcontainer.Region},
+		Options:  Options{Region: testcontainer.Region},
 		User:     testcontainer.AccessKeyID,
 		Password: testcontainer.SecretAccessKey,
 	})

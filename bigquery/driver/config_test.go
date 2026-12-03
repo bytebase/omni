@@ -29,23 +29,23 @@ func TestClientConfigBuildsTheConnection(t *testing.T) {
 		},
 		{
 			name:        "a project alone is enough, and the endpoint is the library's own",
-			cfg:         driver.Config{Params: map[string]string{ParamProject: "example-project"}},
+			cfg:         driver.Config{Options: Options{Project: "example-project"}},
 			wantProject: "example-project",
 		},
 		{
 			name: "the project is trimmed, and a dataset is not a project",
 			cfg: driver.Config{
 				Database: "analytics",
-				Params:   map[string]string{ParamProject: "  example-project  "},
+				Options:  Options{Project: "  example-project  "},
 			},
 			wantProject: "example-project",
 		},
 		{
 			name: "a host and port name the endpoint",
 			cfg: driver.Config{
-				Host:   "bigquery.example.com",
-				Port:   "443",
-				Params: map[string]string{ParamProject: "example-project"},
+				Host:    "bigquery.example.com",
+				Port:    "443",
+				Options: Options{Project: "example-project"},
 			},
 			wantProject:  "example-project",
 			wantEndpoint: "bigquery.example.com:443",
@@ -54,8 +54,8 @@ func TestClientConfigBuildsTheConnection(t *testing.T) {
 		{
 			name: "a host that already carries its port is kept whole",
 			cfg: driver.Config{
-				Host:   "bigquery.example.com:8443",
-				Params: map[string]string{ParamProject: "example-project"},
+				Host:    "bigquery.example.com:8443",
+				Options: Options{Project: "example-project"},
 			},
 			wantProject:  "example-project",
 			wantEndpoint: "bigquery.example.com:8443",
@@ -66,7 +66,7 @@ func TestClientConfigBuildsTheConnection(t *testing.T) {
 			cfg: driver.Config{
 				Host:     "bigquery.example.com",
 				Password: `{"type": "service_account", "project_id": "example-project"}`,
-				Params:   map[string]string{ParamProject: "example-project"},
+				Options:  Options{Project: "example-project"},
 			},
 			wantProject:  "example-project",
 			wantEndpoint: "bigquery.example.com",
@@ -76,7 +76,7 @@ func TestClientConfigBuildsTheConnection(t *testing.T) {
 			name: "a credential the library cannot read is refused before a client exists",
 			cfg: driver.Config{
 				Password: `{"type": "not_a_credential"}`,
-				Params:   map[string]string{ParamProject: "example-project"},
+				Options:  Options{Project: "example-project"},
 			},
 			wantErr: `unsupported GCP credential type: "not_a_credential"`,
 		},
@@ -159,8 +159,8 @@ func TestEndpointOf(t *testing.T) {
 func TestClientConfigRefusesACredentialButKeepsTheProject(t *testing.T) {
 	_, err := clientConfigOf(driver.Config{
 		Password: "{}",
-		Params:   map[string]string{ParamProject: "example-project"},
+		Options:  Options{Project: "example-project"},
 	})
 	require.Error(t, err)
-	require.False(t, strings.Contains(err.Error(), ParamProject+" must be set"))
+	require.False(t, strings.Contains(err.Error(), "project must be set"))
 }

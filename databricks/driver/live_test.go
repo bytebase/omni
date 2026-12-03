@@ -78,7 +78,7 @@ func configFromDSN(dsn string) (driver.Config, error) {
 		Host:     host,
 		Password: token,
 		Database: query.Get("catalog"),
-		Params:   map[string]string{ParamWarehouseID: warehouseID},
+		Options:  Options{WarehouseID: warehouseID},
 	}, nil
 }
 

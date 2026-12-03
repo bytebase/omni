@@ -3,7 +3,6 @@ package driver
 import (
 	"context"
 	"errors"
-	"maps"
 	"math"
 	"net"
 	"slices"
@@ -79,13 +78,9 @@ func (ws *wireServer) config() driver.Config {
 	}
 }
 
-// withParam is cfg with Params' key set to value.
-func withParam(cfg driver.Config, key, value string) driver.Config {
-	cfg.Params = maps.Clone(cfg.Params)
-	if cfg.Params == nil {
-		cfg.Params = map[string]string{}
-	}
-	cfg.Params[key] = value
+// withOptions is cfg with opts as its Options.
+func withOptions(cfg driver.Config, opts Options) driver.Config {
+	cfg.Options = opts
 	return cfg
 }
 
@@ -221,7 +216,7 @@ func (ws *wireServer) loop(b *pgproto3.Backend, pid uint32) {
 func TestOpenTenantModeFailureClosesPool(t *testing.T) {
 	cfg := baseConfig()
 	cfg.Host, cfg.Port = "127.0.0.1", "1"
-	if _, err := Open(context.Background(), withParam(cfg, ParamTenantMode, "true")); err == nil {
+	if _, err := Open(context.Background(), withOptions(cfg, Options{TenantMode: true})); err == nil {
 		t.Fatal("Open in TenantMode against closed port succeeded")
 	}
 
@@ -235,7 +230,7 @@ func TestOpenTenantModeFailureClosesPool(t *testing.T) {
 		}
 		return wireReply{err: &pgproto3.ErrorResponse{Severity: "ERROR", Code: "42501", Message: "permission denied to set role"}}
 	})
-	if _, err := Open(context.Background(), withParam(ws.config(), ParamTenantMode, "true")); err == nil || !strings.Contains(err.Error(), "permission denied") {
+	if _, err := Open(context.Background(), withOptions(ws.config(), Options{TenantMode: true})); err == nil || !strings.Contains(err.Error(), "permission denied") {
 		t.Fatalf("Open when SET ROLE fails = %v, want permission denied", err)
 	}
 }
@@ -257,7 +252,7 @@ func TestOpenTenantModeSetsOwnerRole(t *testing.T) {
 		return wireReply{tags: []string{"SET"}}
 	})
 
-	d, err := Open(context.Background(), withParam(ws.config(), ParamTenantMode, "true"))
+	d, err := Open(context.Background(), withOptions(ws.config(), Options{TenantMode: true}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -738,7 +733,7 @@ func TestExecutePgxMultiResultAndLockRetry(t *testing.T) {
 		}
 	})
 
-	d, err := Open(context.Background(), withParam(ws.config(), ParamTenantMode, "true"))
+	d, err := Open(context.Background(), withOptions(ws.config(), Options{TenantMode: true}))
 	if err != nil {
 		t.Fatal(err)
 	}

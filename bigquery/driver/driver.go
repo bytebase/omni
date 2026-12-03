@@ -45,7 +45,7 @@
 //
 // # The connection
 //
-// Config.Params[ParamProject] names the Google Cloud project and is required.
+// Options.Project names the Google Cloud project and is required.
 // Config.Database is the dataset the driver is open on: it is the default
 // dataset of every statement the driver sends, the dataset SyncDatabase reads,
 // and the name a synced database reports. An empty Config.Database leaves
@@ -194,7 +194,7 @@ func ExplainFormats() []string {
 }
 
 // Engine is BigQuery's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the project cfg names. Open does not reach the
 // service; Ping does.

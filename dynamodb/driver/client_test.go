@@ -29,7 +29,7 @@ func endpointConfig(host string) driver.Config {
 		Host:     host,
 		User:     "AKIDEXAMPLE",
 		Password: "secret",
-		Params:   map[string]string{ParamRegion: "us-east-1"},
+		Options:  Options{Region: "us-east-1"},
 	}
 }
 
@@ -164,7 +164,7 @@ func TestCallerAccountHonorsTheDialer(t *testing.T) {
 	d, err := Open(context.Background(), driver.Config{
 		User:     "AKIDEXAMPLE",
 		Password: "secret",
-		Params:   map[string]string{ParamRegion: "us-east-1"},
+		Options:  Options{Region: "us-east-1"},
 		Dial: func(_ context.Context, _, address string) (net.Conn, error) {
 			dialed.Add(1)
 			return nil, errors.New("dialer reached " + address)

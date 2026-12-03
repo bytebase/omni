@@ -95,8 +95,8 @@ type StatementAnswer struct {
 // newClient is the live client: the SDK client, reached over Config's
 // endpoint, region and credentials. The driver's tests record through it, so a
 // recording asks the pinned endpoint with the code a deployed driver runs.
-func newClient(ctx context.Context, cfg driver.Config) (client, error) {
-	awsConfig, err := newAWSConfig(ctx, cfg)
+func newClient(ctx context.Context, cfg driver.Config, opts Options) (client, error) {
+	awsConfig, err := newAWSConfig(ctx, cfg, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -147,9 +147,9 @@ func newClient(ctx context.Context, cfg driver.Config) (client, error) {
 
 // newAWSConfig is the AWS configuration the SDK client is built from: the
 // region Config names, and Config's credentials when it carries a key pair.
-func newAWSConfig(ctx context.Context, cfg driver.Config) (aws.Config, error) {
+func newAWSConfig(ctx context.Context, cfg driver.Config, opts Options) (aws.Config, error) {
 	options := []func(*awsconfig.LoadOptions) error{
-		awsconfig.WithRegion(cfg.Params[ParamRegion]),
+		awsconfig.WithRegion(opts.Region),
 	}
 	// Only use static credentials when an access key is set. A caller that
 	// leaves Config.User empty has resolved the credential elsewhere (an
@@ -157,7 +157,7 @@ func newAWSConfig(ctx context.Context, cfg driver.Config) (aws.Config, error) {
 	// the SDK's default chain reads it.
 	if cfg.User != "" {
 		options = append(options, awsconfig.WithCredentialsProvider(
-			credentials.NewStaticCredentialsProvider(cfg.User, cfg.Password, cfg.Params[ParamSessionToken]),
+			credentials.NewStaticCredentialsProvider(cfg.User, cfg.Password, opts.SessionToken),
 		))
 	}
 	awsConfig, err := awsconfig.LoadDefaultConfig(ctx, options...)

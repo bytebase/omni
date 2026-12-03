@@ -50,7 +50,7 @@ func TestOpenSignsWithSigV4(t *testing.T) {
 		Host:              server.URL,
 		TLS:               func(string) (*tls.Config, error) { return &tls.Config{RootCAs: roots}, nil },
 		AccessKeyProvider: staticAccessKey,
-		Params:            map[string]string{ParamOpenSearch: "true", ParamRegion: "us-west-2"},
+		Options:           Options{OpenSearch: true, Region: "us-west-2"},
 	})
 	require.NoError(t, err)
 	defer d.Close()
@@ -61,7 +61,7 @@ func TestOpenSignsWithSigV4(t *testing.T) {
 	_, err = Open(context.Background(), driver.Config{Host: "search.example.com", AccessKeyProvider: staticAccessKey})
 	require.ErrorContains(t, err, "region is required for AWS IAM authentication")
 
-	_, err = Open(context.Background(), driver.Config{Host: "http://search.example.com", AccessKeyProvider: staticAccessKey, Params: map[string]string{ParamRegion: "us-west-2"}})
+	_, err = Open(context.Background(), driver.Config{Host: "http://search.example.com", AccessKeyProvider: staticAccessKey, Options: Options{Region: "us-west-2"}})
 	require.ErrorContains(t, err, "but TLS is required")
 }
 

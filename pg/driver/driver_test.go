@@ -363,15 +363,17 @@ func TestOwnerRoleStatementSwitchesRole(t *testing.T) {
 }
 
 func TestOpenNeon(t *testing.T) {
-	d, err := Open(context.Background(), withParam(baseConfig(), ParamNeon, "true"))
+	d, err := Open(context.Background(), withOptions(baseConfig(), Options{Neon: true}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = d.Close() }()
 	if !d.neon {
-		t.Error("Open dropped ParamNeon")
+		t.Error("Open dropped Options.Neon")
 	}
-	if _, err := Open(context.Background(), withParam(baseConfig(), ParamNeon, "yes please")); err == nil {
-		t.Error("Open accepted a ParamNeon that is not a boolean")
+	cfg := baseConfig()
+	cfg.Options = &Options{Neon: true}
+	if _, err := Open(context.Background(), cfg); !errors.Is(err, driver.ErrWrongOptions) {
+		t.Errorf("Open(*Options) = %v, want ErrWrongOptions", err)
 	}
 }

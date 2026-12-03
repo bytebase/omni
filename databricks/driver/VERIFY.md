@@ -67,7 +67,7 @@ export DATABRICKS_DSN='databricks://dbc-00000000-0000.cloud.databricks.com?token
 
 `databricks/driver.live_test.go` parses `databricks://` and `https://` hosts,
 `warehouse_id` (or `warehouseId`) and `catalog`. `Open` reads the token from
-`driver.Config.Password`, the warehouse from `Params["warehouseId"]` and the
+`driver.Config.Password`, the warehouse from `Options.WarehouseID` and the
 catalog from `Config.Database`; nothing reads the environment in production.
 
 Record what the workspace answers, because that is the pin:

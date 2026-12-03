@@ -12,10 +12,13 @@ import (
 	"github.com/bytebase/omni/driver"
 )
 
-// ParamProject is the Config.Params key that names the Google Cloud project:
-// BigQuery addresses every object as project.dataset.table, and the client
-// library signs every request for a project.
-const ParamProject = "project"
+// Options are BigQuery's own settings, passed as driver.Config.Options.
+type Options struct {
+	// Project is the Google Cloud project: BigQuery addresses every object as
+	// project.dataset.table, and the client library signs every request for a
+	// project.
+	Project string
+}
 
 // clientConfig is what Open builds out of driver.Config before a client exists.
 // It is a separate value so that the settings a caller supplies can be read
@@ -32,7 +35,7 @@ type clientConfig struct {
 
 // clientConfigOf reads the settings Open hands the client library.
 //
-// Project comes from Params[ParamProject] and is required: no BigQuery request
+// Project comes from Options.Project and is required: no BigQuery request
 // can be built without one, and Config.Database is a dataset, not a project.
 // Host and Port optionally name the endpoint, which is how a Private Service
 // Connect endpoint or a proxy is reached; an empty Host leaves the library's
@@ -41,9 +44,13 @@ type clientConfig struct {
 // leaves the Google authentication library's default chain, which reads the
 // environment, the well-known file or an attached service account.
 func clientConfigOf(cfg driver.Config) (*clientConfig, error) {
-	project := strings.TrimSpace(cfg.Params[ParamProject])
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		return nil, err
+	}
+	project := strings.TrimSpace(opts.Project)
 	if project == "" {
-		return nil, fmt.Errorf("%s must be set: BigQuery addresses every object as project.dataset.table", ParamProject)
+		return nil, errors.New("project must be set: BigQuery addresses every object as project.dataset.table")
 	}
 	c := &clientConfig{project: project, endpoint: endpointOf(cfg.Host, cfg.Port)}
 	if c.endpoint != "" {

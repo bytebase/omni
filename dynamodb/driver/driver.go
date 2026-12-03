@@ -18,15 +18,9 @@
 // the region, which is how real AWS is reached; anything else is a
 // DynamoDB-compatible endpoint such as DynamoDB Local.
 //
-// Config.Params carry what the AWS SDK needs and the contract has no field for:
-//
-//	region        the AWS region. The SDK signs every request for a region and
-//	              requires one even when the endpoint is a local one.
-//	sessionToken  the session token of a temporary credential, when
-//	              Config.User and Config.Password are one.
-//	accountId     the AWS account ID SyncInstance names the pseudo database
-//	              from. When it is absent, SyncInstance asks STS for the
-//	              account the credential belongs to, as Bytebase's driver did.
+// Options carry what the AWS SDK needs and the contract has no field for: the
+// region, a temporary credential's session token, and the account ID.
+// Config.Params do nothing.
 //
 // Config.User and Config.Password are the access key ID and secret access key.
 // An empty Config.User means the caller resolved the credential elsewhere, and
@@ -41,7 +35,7 @@
 // keeps the account ID Bytebase reported and the same {account_id}-{region}
 // name. STS is a second service the endpoint in Config does not name, and the
 // call reaches STS's own endpoint; a caller that already knows the account
-// passes Params[ParamAccountID] and no STS call is made. A failed identity call
+// passes Options.AccountID and no STS call is made. A failed identity call
 // is reported as Bytebase reported it, "failed to get caller identity: ...",
 // and an identity carrying no account as "account id is empty in the caller
 // identity".
@@ -106,16 +100,19 @@ var (
 	_ driver.Executor = (*Driver)(nil)
 )
 
-// The names this driver reads out of driver.Config.Params.
-const (
-	// ParamRegion is the AWS region the SDK signs requests for.
-	ParamRegion = "region"
-	// ParamSessionToken is the session token of a temporary credential.
-	ParamSessionToken = "sessionToken"
-	// ParamAccountID is the AWS account ID SyncInstance builds the pseudo
-	// database name from.
-	ParamAccountID = "accountId"
-)
+// Options are DynamoDB's own settings, passed as driver.Config.Options.
+type Options struct {
+	// Region is the AWS region. The SDK signs every request for a region and
+	// requires one even when the endpoint is a local one.
+	Region string
+	// SessionToken is the session token of a temporary credential, when
+	// Config.User and Config.Password are one.
+	SessionToken string
+	// AccountID is the AWS account ID SyncInstance names the pseudo database
+	// from. When it is empty, SyncInstance asks STS for the account the
+	// credential belongs to, as Bytebase's driver did.
+	AccountID string
+}
 
 // Driver is an open DynamoDB driver: one client to one endpoint, and the
 // pseudo database name its syncs report.
@@ -134,20 +131,24 @@ func ExplainFormats() []string {
 }
 
 // Engine is DynamoDB's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the endpoint cfg names. It does not reach the
 // endpoint; Ping does.
 func Open(ctx context.Context, cfg driver.Config) (*Driver, error) {
-	client, err := newClient(ctx, cfg)
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		return nil, err
+	}
+	client, err := newClient(ctx, cfg, opts)
 	if err != nil {
 		return nil, err
 	}
 	return &Driver{
 		client:       client,
 		databaseName: cfg.Database,
-		accountID:    cfg.Params[ParamAccountID],
-		region:       cfg.Params[ParamRegion],
+		accountID:    opts.AccountID,
+		region:       opts.Region,
 	}, nil
 }
 

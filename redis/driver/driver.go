@@ -30,8 +30,8 @@
 // always named. Config.Database is the
 // numeric database index the session selects, as Redis writes it ("0" through
 // "15" on a default server); empty means 0. Config.User and Config.Password are
-// the login, which for Sentinel is the master's; Params' ParamSentinelUser and
-// ParamSentinelPassword are the sentinels' own when they differ.
+// the login, which for Sentinel is the master's; Options.SentinelUser and
+// Options.SentinelPassword are the sentinels' own when they differ.
 //
 // Config.TLS answers for every host the driver dials, a cluster's nodes and a
 // sentinel's replicas included: the driver dials each connection itself rather
@@ -40,10 +40,10 @@
 // SSH tunnel or a cloud connector reaches the server, and TLS is negotiated over
 // what it returns.
 //
-// Params' ParamTopology selects the topology, because it decides which client the
+// Options.Topology selects the topology, because it decides which client the
 // driver builds — go-redis has one for a server, one for a sentinel deployment
-// and one for a cluster — rather than a setting that client applies. Params'
-// other keys, Config.ApplicationName and Config.ReadOnly do nothing: go-redis
+// and one for a cluster — rather than a setting that client applies.
+// Config.Params, Config.ApplicationName and Config.ReadOnly do nothing: go-redis
 // takes no connection string this driver fills, and Redis has no application
 // name and no read-only session. Config.EngineVersion goes too: Bytebase's sync always asked
 // the server and failed when it did not answer, so no stored version stands in.
@@ -117,17 +117,17 @@ const (
 	Cluster Topology = "CLUSTER"
 )
 
-// The Params keys of the driver's own settings.
-const (
-	// ParamTopology is the server's Topology: Standalone when absent.
-	ParamTopology = "topology"
-	// ParamMasterName is the master the sentinels monitor. Sentinel only.
-	ParamMasterName = "masterName"
-	// ParamSentinelUser and ParamSentinelPassword are the sentinels' login,
-	// where it differs from Config.User and Config.Password. Sentinel only.
-	ParamSentinelUser     = "sentinelUser"
-	ParamSentinelPassword = "sentinelPassword"
-)
+// Options are Redis's own settings, passed as driver.Config.Options.
+type Options struct {
+	// Topology is the server's topology: Standalone when empty.
+	Topology Topology
+	// MasterName is the master the sentinels monitor. Sentinel only.
+	MasterName string
+	// SentinelUser and SentinelPassword are the sentinels' login, where it
+	// differs from Config.User and Config.Password. Sentinel only.
+	SentinelUser     string
+	SentinelPassword string
+}
 
 // Driver is an open Redis driver.
 type Driver struct {
@@ -147,12 +147,15 @@ func ExplainFormats() []string {
 }
 
 // Engine is Redis's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the server cfg names. It does not reach the server;
 // Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
-	topology := Topology(cfg.Params[ParamTopology])
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		return nil, err
+	}
 	database, err := databaseIndex(cfg.Database)
 	if err != nil {
 		return nil, err
@@ -163,7 +166,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 		return nil, err
 	}
 	d := &Driver{databaseName: strconv.Itoa(database)}
-	switch topology {
+	switch opts.Topology {
 	case "", Standalone:
 		if len(addresses) > 1 {
 			return nil, fmt.Errorf("a standalone Redis takes one host, but %d were given", len(addresses))
@@ -188,11 +191,11 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 			return nil, errors.New("a sentinel deployment needs the sentinels' addresses")
 		}
 		options := &redis.FailoverOptions{
-			MasterName:            cfg.Params[ParamMasterName],
+			MasterName:            opts.MasterName,
 			Username:              cfg.User,
 			Password:              cfg.Password,
-			SentinelUsername:      cfg.Params[ParamSentinelUser],
-			SentinelPassword:      cfg.Params[ParamSentinelPassword],
+			SentinelUsername:      opts.SentinelUser,
+			SentinelPassword:      opts.SentinelPassword,
 			SentinelAddrs:         addresses,
 			DB:                    database,
 			Dialer:                dialer,
@@ -223,7 +226,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 		}
 		d.client = &liveClient{client: redis.NewClusterClient(options)}
 	default:
-		return nil, fmt.Errorf("unsupported redis type %s", topology)
+		return nil, fmt.Errorf("unsupported redis type %s", opts.Topology)
 	}
 	return d, nil
 }

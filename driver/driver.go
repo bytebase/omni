@@ -24,12 +24,13 @@
 // the QueryOptions.ExplainFormat names its Explain plans in, the default
 // first; none means a caller must not set Explain, and
 //
-//	var Engine = driver.NewEngine(Open, ExplainFormats)
+//	var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 //
 // the two as one value, so a caller keeps every engine in one table. A setting
-// of the driver's own that no field of Config carries is a Params key the
-// package declares as a Param constant, and the driver takes it out of Params
-// before its client reads them.
+// of the driver's own that no field of Config carries is a field of the
+// package's Options struct, which travels as Config.Options rather than as a
+// Params key, since Params may hold what a user typed. An engine with no such
+// setting uses NoOptions.
 //
 // A capability only some engines have, or one that a session rather than the
 // driver answers, is a probe interface in probe.go: a caller that must know it
@@ -48,9 +49,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net"
-	"strconv"
 
 	"github.com/bytebase/omni/metadata"
 )
@@ -110,6 +109,12 @@ type Config struct {
 	// session parameter where the protocol has one.
 	Params map[string]string
 
+	// Options are the engine's own settings: a value of the engine package's
+	// Options type, such as pg/driver.Options. Nil means each setting's
+	// default. Engine.Open refuses a value of any other type with
+	// ErrWrongOptions.
+	Options any
+
 	// ApplicationName identifies the session to the server, where the
 	// protocol carries one (pg: application_name).
 	ApplicationName string
@@ -129,30 +134,26 @@ type AccessKey struct {
 	SessionToken string
 }
 
-// TakeParam returns the value of Params' key and removes the key from c's
-// Params without changing the caller's map, so a driver setting does not reach
-// the engine's client.
-func (c *Config) TakeParam(key string) (string, bool) {
-	value, ok := c.Params[key]
-	if ok {
-		c.Params = maps.Clone(c.Params)
-		delete(c.Params, key)
+// ErrWrongOptions reports a Config.Options value of a type the engine does not
+// take, such as another engine's Options.
+var ErrWrongOptions = errors.New("driver options of the wrong type")
+
+// OptionsOf returns cfg.Options as an O: the zero O when it is nil, and
+// ErrWrongOptions when it holds any other type.
+func OptionsOf[O any](cfg Config) (O, error) {
+	var zero O
+	switch opts := cfg.Options.(type) {
+	case nil:
+		return zero, nil
+	case O:
+		return opts, nil
+	default:
+		return zero, fmt.Errorf("%w: %T, want %T", ErrWrongOptions, cfg.Options, zero)
 	}
-	return value, ok
 }
 
-// TakeBoolParam is TakeParam for a boolean setting, false when absent.
-func (c *Config) TakeBoolParam(key string) (bool, error) {
-	value, ok := c.TakeParam(key)
-	if !ok {
-		return false, nil
-	}
-	b, err := strconv.ParseBool(value)
-	if err != nil {
-		return false, fmt.Errorf("invalid %s parameter %q: want true or false", key, value)
-	}
-	return b, nil
-}
+// NoOptions is the Options type of an engine with no settings of its own.
+type NoOptions struct{}
 
 // Engine is an engine package's Open and ExplainFormats as one value.
 type Engine interface {
@@ -161,17 +162,21 @@ type Engine interface {
 }
 
 // NewEngine returns the Engine whose Open and ExplainFormats are open and
-// explainFormats.
-func NewEngine[D Driver](open func(context.Context, Config) (D, error), explainFormats func() []string) Engine {
-	return engine[D]{open: open, explainFormats: explainFormats}
+// explainFormats. O is the engine's Options type: Open refuses a Config whose
+// Options is neither nil nor an O before calling open.
+func NewEngine[O any, D Driver](open func(context.Context, Config) (D, error), explainFormats func() []string) Engine {
+	return engine[O, D]{open: open, explainFormats: explainFormats}
 }
 
-type engine[D Driver] struct {
+type engine[O any, D Driver] struct {
 	open           func(context.Context, Config) (D, error)
 	explainFormats func() []string
 }
 
-func (e engine[D]) Open(ctx context.Context, cfg Config) (Driver, error) {
+func (e engine[O, D]) Open(ctx context.Context, cfg Config) (Driver, error) {
+	if _, err := OptionsOf[O](cfg); err != nil {
+		return nil, err
+	}
 	d, err := e.open(ctx, cfg)
 	if err != nil {
 		// A nil *Driver in the interface would not compare equal to nil.
@@ -180,7 +185,7 @@ func (e engine[D]) Open(ctx context.Context, cfg Config) (Driver, error) {
 	return d, nil
 }
 
-func (e engine[D]) ExplainFormats() []string {
+func (e engine[O, D]) ExplainFormats() []string {
 	return e.explainFormats()
 }
 

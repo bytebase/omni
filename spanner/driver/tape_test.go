@@ -388,12 +388,7 @@ func live(t testing.TB, instance, database, text string) (string, error) {
 	c, err := newClient(ctx, driver.Config{
 		Host:     testcontainer.Host(t),
 		Database: database,
-		Params: map[string]string{
-			ParamProject:  testcontainer.Project,
-			ParamInstance: instance,
-			ParamEmulator: "1",
-		},
-	})
+	}, Options{Project: testcontainer.Project, Instance: instance, Emulator: true})
 	if err != nil {
 		return "", err
 	}

@@ -18,14 +18,12 @@
 // caller can still open a database to create or drop it; SyncDatabase reports
 // it as driver.ErrNotFound. A creation creates a GoogleSQL database.
 //
-// Config.Params carry the two parts of the resource name the contract has no
-// field for:
-//
-//	project   the Google Cloud project the instance lives in.
-//	instance  the Spanner instance.
-//
-// Config.Database is the database name, and together the three name the database
-// resource projects/<project>/instances/<instance>/databases/<database>.
+// Options carry the two parts of the resource name the contract has no field
+// for: Options.Project, the Google Cloud project the instance lives in, and
+// Options.Instance, the Spanner instance. Config.Database is the database name,
+// and together the three name the database resource
+// projects/<project>/instances/<instance>/databases/<database>. Config.Params do
+// nothing.
 //
 // Config.Password is the resolved credential: a Google Cloud credential JSON
 // document, of the kind a service account, an external account, an
@@ -48,10 +46,9 @@
 // against the system roots. Config.Dial opens the connections the client makes,
 // so an SSH tunnel or a cloud connector reaches the endpoint unchanged.
 //
-// Config.Params[driver.ParamEmulator] ("emulator") names the Cloud Spanner
-// emulator: it accepts any caller over plaintext gRPC, so the driver sends no
-// credential and no TLS, and asks its client not to export metrics, which an
-// emulator has no service for. It is what a recording sets; a real instance
+// Options.Emulator names the Cloud Spanner emulator: it accepts any caller over
+// plaintext gRPC, so the driver sends no credential and no TLS, and asks its
+// client not to export metrics, which an emulator has no service for. It is what a recording sets; a real instance
 // needs none of it.
 //
 // Config.ApplicationName, Config.ReadOnly and Config.EngineVersion do nothing:
@@ -160,13 +157,16 @@ var (
 	_ driver.Executor = (*Driver)(nil)
 )
 
-// The names this driver reads out of driver.Config.Params.
-const (
-	// ParamProject is the Google Cloud project the instance lives in.
-	ParamProject = "project"
-	// ParamInstance is the Spanner instance.
-	ParamInstance = "instance"
-)
+// Options are Spanner's own settings, passed as driver.Config.Options.
+type Options struct {
+	// Project is the Google Cloud project the instance lives in.
+	Project string
+	// Instance is the Spanner instance.
+	Instance string
+	// Emulator says the endpoint is the Cloud Spanner emulator, which accepts
+	// any caller over plaintext gRPC, so the driver sends it no credential.
+	Emulator bool
+}
 
 // Driver is an open Spanner driver: one database of one instance, with a client
 // for its data and one for its schema.
@@ -187,26 +187,30 @@ func ExplainFormats() []string {
 }
 
 // Engine is Spanner's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the instance and database cfg names. It reads the
 // database's dialect and refuses a PostgreSQL-dialect database, and does not
 // otherwise reach the server; Ping does.
 func Open(ctx context.Context, cfg driver.Config) (*Driver, error) {
-	if cfg.Params[ParamProject] == "" {
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		return nil, err
+	}
+	if opts.Project == "" {
 		return nil, errors.New("project ID cannot be empty")
 	}
-	if cfg.Params[ParamInstance] == "" {
+	if opts.Instance == "" {
 		return nil, errors.New("instance ID cannot be empty")
 	}
-	c, err := newClient(ctx, cfg)
+	c, err := newClient(ctx, cfg, opts)
 	if err != nil {
 		return nil, err
 	}
 	d := &Driver{
 		client:       c,
 		databaseName: cfg.Database,
-		instancePath: InstancePath(cfg.Params[ParamProject], cfg.Params[ParamInstance]),
+		instancePath: InstancePath(opts.Project, opts.Instance),
 	}
 	if cfg.Database != "" {
 		database, err := c.GetDatabase(ctx, d.databasePath(""))

@@ -205,10 +205,7 @@ func TestSyncDatabaseDatashare(t *testing.T) {
 	// The share is reached with the same login, marked as a share.
 	shareCfg := cfg
 	shareCfg.Database = shared
-	if shareCfg.Params == nil {
-		shareCfg.Params = map[string]string{}
-	}
-	shareCfg.Params[ParamDatashare] = "true"
+	shareCfg.Options = Options{Datashare: true}
 	share, err := Open(ctx, shareCfg)
 	if err != nil {
 		t.Fatalf("Open %q: %v", shared, err)

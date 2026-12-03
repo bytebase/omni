@@ -113,7 +113,7 @@ func TestOpen(t *testing.T) {
 	tests := []struct {
 		name             string
 		cfg              driver.Config
-		params           map[string]string
+		opts             Options
 		wantDatabaseName string
 		wantErr          string
 	}{
@@ -145,25 +145,25 @@ func TestOpen(t *testing.T) {
 		{
 			name:    "a topology Redis has no client for",
 			cfg:     driver.Config{Host: "redis.example.com", Port: "6379"},
-			params:  map[string]string{ParamTopology: "REPLICATED"},
+			opts:    Options{Topology: "REPLICATED"},
 			wantErr: "unsupported redis type REPLICATED",
 		},
 		{
 			name:             "a sentinel",
 			cfg:              driver.Config{Host: "sentinel1,sentinel2", Port: "26379", User: "master-user", Password: "master-pass"},
-			params:           map[string]string{ParamTopology: string(Sentinel), ParamMasterName: "mymaster", ParamSentinelUser: "sentinel-user", ParamSentinelPassword: "sentinel-pass"},
+			opts:             Options{Topology: Sentinel, MasterName: "mymaster", SentinelUser: "sentinel-user", SentinelPassword: "sentinel-pass"},
 			wantDatabaseName: "0",
 		},
 		{
 			name:             "a cluster",
 			cfg:              driver.Config{Host: "node1:6379,node2:6379"},
-			params:           map[string]string{ParamTopology: string(Cluster)},
+			opts:             Options{Topology: Cluster},
 			wantDatabaseName: "0",
 		},
 		{
 			name:    "a cluster with a database index it does not have",
 			cfg:     driver.Config{Host: "node1:6379,node2:6379", Database: "3"},
-			params:  map[string]string{ParamTopology: string(Cluster)},
+			opts:    Options{Topology: Cluster},
 			wantErr: "a Redis Cluster has database 0 only, but 3 was given",
 		},
 		{
@@ -171,7 +171,7 @@ func TestOpen(t *testing.T) {
 			cfg: driver.Config{
 				Dial: func(context.Context, string, string) (net.Conn, error) { return nil, errors.New("no connection") },
 			},
-			params:  map[string]string{ParamTopology: string(Cluster)},
+			opts:    Options{Topology: Cluster},
 			wantErr: "a Redis Cluster needs its nodes' addresses",
 		},
 		{
@@ -179,7 +179,7 @@ func TestOpen(t *testing.T) {
 			cfg: driver.Config{
 				Dial: func(context.Context, string, string) (net.Conn, error) { return nil, errors.New("no connection") },
 			},
-			params:  map[string]string{ParamTopology: string(Sentinel), ParamMasterName: "mymaster"},
+			opts:    Options{Topology: Sentinel, MasterName: "mymaster"},
 			wantErr: "a sentinel deployment needs the sentinels' addresses",
 		},
 		{
@@ -194,7 +194,7 @@ func TestOpen(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := tc.cfg
-			cfg.Params = tc.params
+			cfg.Options = tc.opts
 			d, err := Open(context.Background(), cfg)
 			if tc.wantErr != "" {
 				require.ErrorContains(t, err, tc.wantErr)

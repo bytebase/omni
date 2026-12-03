@@ -53,16 +53,15 @@
 //
 // The credential arrives as values, as a cloud SDK engine's does.
 // Config.User and Config.Password are a login. A key-pair login is
-// Params[ParamPrivateKey], a PKCS#8 private key in PEM, with
-// Params[ParamPrivateKeyPassphrase] for an encrypted one; a private key makes
+// Options.PrivateKey, a PKCS#8 private key in PEM, with
+// Options.PrivateKeyPassphrase for an encrypted one; a private key makes
 // Config.Password ignored, as it did in Bytebase's driver, where the key-pair
 // login carried no password. Config.User is required either way: Snowflake
 // names the login in both.
 //
-// Params carry the settings the contract has no field for: ParamRegion,
-// ParamWarehouse and ParamRole are the account's region and the session's
-// warehouse and role, and every other name is passed to gosnowflake as one of
-// its own connection parameters, such as timestamp_output_format.
+// Options.Region, Options.Warehouse and Options.Role are the account's region
+// and the session's warehouse and role. Config.Params are passed to gosnowflake
+// as its own connection parameters, such as timestamp_output_format.
 //
 // Config.TLS supplies the TLS settings for the endpoint and makes the driver
 // build the HTTP transport the client uses; it is called once, with the
@@ -152,22 +151,21 @@ var (
 	_ driver.SessionChecker = (*session)(nil)
 )
 
-// The names this driver reads out of driver.Config.Params.
-const (
-	// ParamPrivateKey is a PKCS#8 private key in PEM, which makes the login a
+// Options are Snowflake's own settings, passed as driver.Config.Options.
+type Options struct {
+	// PrivateKey is a PKCS#8 private key in PEM, which makes the login a
 	// key-pair one.
-	ParamPrivateKey = "privateKey"
-	// ParamPrivateKeyPassphrase is the passphrase of an encrypted
-	// ParamPrivateKey.
-	ParamPrivateKeyPassphrase = "privateKeyPassphrase"
-	// ParamRegion is the account's region, for an account name that does not
-	// carry one.
-	ParamRegion = "region"
-	// ParamWarehouse is the warehouse a statement runs in.
-	ParamWarehouse = "warehouse"
-	// ParamRole is the role the session runs as.
-	ParamRole = "role"
-)
+	PrivateKey string
+	// PrivateKeyPassphrase is the passphrase of an encrypted PrivateKey.
+	PrivateKeyPassphrase string
+	// Region is the account's region, for an account name that does not carry
+	// one.
+	Region string
+	// Warehouse is the warehouse a statement runs in.
+	Warehouse string
+	// Role is the role the session runs as.
+	Role string
+}
 
 // Driver is an open Snowflake driver: a pool of client connections to one
 // account and database.
@@ -183,7 +181,7 @@ func ExplainFormats() []string {
 }
 
 // Engine is Snowflake's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the account and database cfg names. Open does not
 // reach the account; Ping does.
@@ -203,9 +201,13 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 // Config.Host names the account, or account@host when a proxy endpoint answers
 // in front of it. Config.Database is written as a quoted identifier so a
 // database whose name holds a lower-case letter is the one the caller named.
-// A private key in Params makes the login a key-pair one and the password
-// unused. Every other Params name goes to the client untouched.
+// A private key in Options makes the login a key-pair one and the password
+// unused. Params go to the client untouched.
 func snowConfig(cfg driver.Config) (*gosnowflake.Config, error) {
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		return nil, err
+	}
 	if strings.TrimSpace(cfg.User) == "" {
 		return nil, errors.New("user must be set")
 	}
@@ -223,9 +225,9 @@ func snowConfig(cfg driver.Config) (*gosnowflake.Config, error) {
 		// without a caller's transport replacing it (see below).
 		OCSPFailOpen: gosnowflake.OCSPFailOpenTrue,
 		Application:  cfg.ApplicationName,
-		Region:       cfg.Params[ParamRegion],
-		Warehouse:    cfg.Params[ParamWarehouse],
-		Role:         cfg.Params[ParamRole],
+		Region:       opts.Region,
+		Warehouse:    opts.Warehouse,
+		Role:         opts.Role,
 	}
 	// A proxy endpoint is the host to dial; without one the client derives the
 	// account's host from the account name and the region.
@@ -244,8 +246,8 @@ func snowConfig(cfg driver.Config) (*gosnowflake.Config, error) {
 		}
 		config.Port = port
 	}
-	if privateKey := cfg.Params[ParamPrivateKey]; privateKey != "" {
-		key, err := decodeRSAPrivateKey(privateKey, cfg.Params[ParamPrivateKeyPassphrase])
+	if opts.PrivateKey != "" {
+		key, err := decodeRSAPrivateKey(opts.PrivateKey, opts.PrivateKeyPassphrase)
 		if err != nil {
 			return nil, err
 		}
@@ -256,10 +258,6 @@ func snowConfig(cfg driver.Config) (*gosnowflake.Config, error) {
 	}
 	params := make(map[string]*string, len(cfg.Params))
 	for key, value := range cfg.Params {
-		switch key {
-		case ParamPrivateKey, ParamPrivateKeyPassphrase, ParamRegion, ParamWarehouse, ParamRole:
-			continue
-		}
 		value := value
 		params[key] = &value
 	}

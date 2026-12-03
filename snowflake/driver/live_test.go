@@ -67,19 +67,7 @@ func liveConfig(t *testing.T) driver.Config {
 	if config.Port != 0 {
 		cfg.Port = strconv.Itoa(config.Port)
 	}
-	params := map[string]string{}
-	if config.Region != "" {
-		params[ParamRegion] = config.Region
-	}
-	if config.Warehouse != "" {
-		params[ParamWarehouse] = config.Warehouse
-	}
-	if config.Role != "" {
-		params[ParamRole] = config.Role
-	}
-	if len(params) > 0 {
-		cfg.Params = params
-	}
+	cfg.Options = Options{Region: config.Region, Warehouse: config.Warehouse, Role: config.Role}
 	return cfg
 }
 

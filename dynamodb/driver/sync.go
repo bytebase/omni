@@ -19,7 +19,7 @@ import (
 //
 // The account ID is the one fact DynamoDB itself does not answer, and this
 // driver asks STS for it as Bytebase's did when the caller passes none. A
-// caller that already knows it passes Params[ParamAccountID] and STS is not
+// caller that already knows it passes Options.AccountID and STS is not
 // asked. The error texts are the ones Bytebase reported.
 func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 	accountID := d.accountID

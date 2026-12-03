@@ -66,7 +66,7 @@ export BIGQUERY_DATASET=omni_record
 `BIGQUERY_PROJECT` defaults to the key's `project_id` and `BIGQUERY_DATASET` has no
 default, because a recording against a dataset nobody named is a golden nobody can
 read. The credential reaches the driver as `driver.Config.Password` (the JSON
-document) and the project as `Config.Params["project"]`, which is the shape
+document) and the project as `Options.Project`, which is the shape
 `spanner/driver` takes the same credential in: credential material crosses as a
 value, and the driver hands it to the client library.
 

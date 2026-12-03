@@ -17,16 +17,17 @@
 // sync reads and a query runs in. The account is not versioned: SyncInstance
 // reports no version because no query the account answers states one.
 //
-// Credentials arrive as values, named by Params["auth"]:
+// Credentials arrive as values, named by Options.Auth:
 //
-//	masterkey     Config.Password is the account key, which is also what the
-//	              emulator's well-known key is
-//	clientsecret  Config.User and Config.Password are an app registration's
-//	              client ID and secret, Params["tenantId"] its tenant
-//	default       azidentity's own chain: environment, workload identity,
-//	              managed identity, then the Azure CLI
+//	AuthMasterKey     Config.Password is the account key, which is also what
+//	                  the emulator's well-known key is
+//	AuthClientSecret  Config.User and Config.Password are an app
+//	                  registration's client ID and secret, Options.TenantID
+//	                  its tenant
+//	AuthDefault       azidentity's own chain: environment, workload identity,
+//	                  managed identity, then the Azure CLI
 //
-// Params["emulator"] = "true" says the endpoint is the Cosmos DB emulator,
+// Options.Emulator says the endpoint is the Cosmos DB emulator,
 // whose metadata the driver reads over the emulator's REST API. Bytebase
 // selected that path from its own dev flag on a localhost endpoint; here the
 // caller says it. Unless the caller sets them, the emulator's credential is
@@ -80,7 +81,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
@@ -95,24 +95,29 @@ var (
 	_ driver.Querier = (*Driver)(nil)
 )
 
-// The names this driver reads out of driver.Config.Params.
-const (
-	// ParamAuth names the form of the credential in Config.User and
-	// Config.Password.
-	ParamAuth = "auth"
-	// ParamTenantID is the tenant of a client-secret credential.
-	ParamTenantID = "tenantId"
-	// ParamEmulator says the endpoint is the Cosmos DB emulator, whose
-	// metadata the driver lists over its REST API.
-	ParamEmulator = "emulator"
+// Options are Cosmos DB's own settings, passed as driver.Config.Options.
+type Options struct {
+	// Auth names the form of the credential in Config.User and
+	// Config.Password: AuthDefault when empty, AuthMasterKey on the emulator.
+	Auth Auth
+	// TenantID is the tenant of an AuthClientSecret credential.
+	TenantID string
+	// Emulator says the endpoint is the Cosmos DB emulator, whose metadata the
+	// driver lists over its REST API.
+	Emulator bool
+}
 
+// Auth is the form of a credential.
+type Auth string
+
+const (
 	// AuthMasterKey is an account key, in Config.Password.
-	AuthMasterKey = "masterkey"
+	AuthMasterKey Auth = "masterkey"
 	// AuthClientSecret is an Azure AD app registration: Config.User is its
 	// client ID and Config.Password its secret.
-	AuthClientSecret = "clientsecret"
+	AuthClientSecret Auth = "clientsecret"
 	// AuthDefault is azidentity's default chain.
-	AuthDefault = "default"
+	AuthDefault Auth = "default"
 )
 
 // Driver is an open Cosmos DB driver: one client to one account, and the
@@ -130,7 +135,7 @@ func ExplainFormats() []string {
 }
 
 // Engine is Cosmos DB's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the account and database cfg names. It does not
 // reach the account; Ping does.
@@ -146,8 +151,12 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 // azcosmos client, with the emulator's REST listing when the caller named the
 // emulator. Open is this client with the account and database kept.
 func NewClient(cfg driver.Config) (Client, error) {
-	if isEmulator(cfg) {
-		cfg = emulatorDefaults(cfg)
+	opts, err := driver.OptionsOf[Options](cfg)
+	if err != nil {
+		return nil, err
+	}
+	if opts.Emulator {
+		cfg, opts = emulatorDefaults(cfg, opts)
 	}
 	httpClient, err := newHTTPClient(cfg)
 	if err != nil {
@@ -161,7 +170,7 @@ func NewClient(cfg driver.Config) (Client, error) {
 	}
 
 	var azClient *azcosmos.Client
-	switch strings.ToLower(cfg.Params[ParamAuth]) {
+	switch opts.Auth {
 	case AuthMasterKey:
 		if cfg.Password == "" {
 			return nil, errors.New("an account key must be set as the password")
@@ -172,11 +181,10 @@ func NewClient(cfg driver.Config) (Client, error) {
 		}
 		azClient, err = azcosmos.NewClientWithKey(cfg.Host, credential, options)
 	case AuthClientSecret:
-		tenantID := cfg.Params[ParamTenantID]
-		if tenantID == "" || cfg.User == "" || cfg.Password == "" {
-			return nil, fmt.Errorf("%s needs %s, a user and a password", AuthClientSecret, ParamTenantID)
+		if opts.TenantID == "" || cfg.User == "" || cfg.Password == "" {
+			return nil, fmt.Errorf("%s needs tenantId, a user and a password", AuthClientSecret)
 		}
-		credential, credErr := azidentity.NewClientSecretCredential(tenantID, cfg.User, cfg.Password, nil)
+		credential, credErr := azidentity.NewClientSecretCredential(opts.TenantID, cfg.User, cfg.Password, nil)
 		if credErr != nil {
 			return nil, fmt.Errorf("failed to create client secret credential: %w", credErr)
 		}
@@ -188,15 +196,15 @@ func NewClient(cfg driver.Config) (Client, error) {
 		}
 		azClient, err = azcosmos.NewClient(cfg.Host, credential, options)
 	default:
-		return nil, fmt.Errorf("unknown %s %q: want %s, %s or %s",
-			ParamAuth, cfg.Params[ParamAuth], AuthMasterKey, AuthClientSecret, AuthDefault)
+		return nil, fmt.Errorf("unknown Options.Auth %q: want %s, %s or %s",
+			opts.Auth, AuthMasterKey, AuthClientSecret, AuthDefault)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CosmosDB client: %w", err)
 	}
 
 	live := &liveClient{client: azClient}
-	if isEmulator(cfg) {
+	if opts.Emulator {
 		// The metadata listings below go over the emulator's REST API, whose
 		// queries do not run through the client's query path. Its own
 		// transport is the one the account client uses.
@@ -207,15 +215,6 @@ func NewClient(cfg driver.Config) (Client, error) {
 		live.emulator = rest
 	}
 	return live, nil
-}
-
-// isEmulator reports whether the caller said the endpoint is the emulator.
-func isEmulator(cfg driver.Config) bool {
-	switch strings.ToLower(cfg.Params[ParamEmulator]) {
-	case "1", "true", "yes":
-		return true
-	}
-	return false
 }
 
 // newHTTPClient returns the HTTP client the account is reached over, or nil

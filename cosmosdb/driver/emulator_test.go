@@ -11,8 +11,8 @@ import (
 )
 
 func TestEmulatorDefaults(t *testing.T) {
-	cfg := emulatorDefaults(driver.Config{Params: map[string]string{ParamEmulator: "true"}})
-	require.Equal(t, AuthMasterKey, cfg.Params[ParamAuth])
+	cfg, opts := emulatorDefaults(driver.Config{}, Options{Emulator: true})
+	require.Equal(t, AuthMasterKey, opts.Auth)
 	require.Equal(t, testcontainer.EmulatorKey, cfg.Password)
 	tlsConfig, err := cfg.TLS("localhost")
 	require.NoError(t, err)
@@ -21,20 +21,14 @@ func TestEmulatorDefaults(t *testing.T) {
 
 	// What the caller set is kept.
 	callerTLS := func(string) (*tls.Config, error) { return &tls.Config{ServerName: "caller"}, nil }
-	cfg = emulatorDefaults(driver.Config{
+	cfg, opts = emulatorDefaults(driver.Config{
 		User:     "client",
 		Password: "secret",
 		TLS:      callerTLS,
-		Params:   map[string]string{ParamEmulator: "true", ParamAuth: AuthClientSecret, ParamTenantID: "tenant"},
-	})
-	require.Equal(t, AuthClientSecret, cfg.Params[ParamAuth])
+	}, Options{Emulator: true, Auth: AuthClientSecret, TenantID: "tenant"})
+	require.Equal(t, AuthClientSecret, opts.Auth)
 	require.Equal(t, "secret", cfg.Password)
 	tlsConfig, err = cfg.TLS("localhost")
 	require.NoError(t, err)
 	require.Equal(t, "caller", tlsConfig.ServerName)
-
-	// The caller's map is not written to.
-	params := map[string]string{ParamEmulator: "true"}
-	emulatorDefaults(driver.Config{Params: params})
-	require.NotContains(t, params, ParamAuth)
 }

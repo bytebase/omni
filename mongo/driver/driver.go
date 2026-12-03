@@ -15,8 +15,8 @@
 // defaults, so a caller can override them. authSource defaults to admin and
 // appName to Config.ApplicationName, then bytebase.
 //
-// An SRV endpoint, mongodb+srv://, is an engine-specific setting: Params'
-// ParamSRV selects it, since a DNS seed list's domain is not a host list.
+// An SRV endpoint, mongodb+srv://, is an engine-specific setting: Options.SRV
+// selects it, since a DNS seed list's domain is not a host list.
 //
 // Config.TLS supplies the TLS settings for one host and makes TLS required: the
 // driver dials each server itself and asks for that server's settings, so a
@@ -62,9 +62,12 @@ var (
 	_ driver.Executor = (*Driver)(nil)
 )
 
-// ParamSRV, "true", dials a mongodb+srv:// endpoint instead of mongodb://:
-// Config.Host is then the DNS seed list's domain and carries no port.
-const ParamSRV = "srv"
+// Options are MongoDB's own settings, passed as driver.Config.Options.
+type Options struct {
+	// SRV dials a mongodb+srv:// endpoint instead of mongodb://: Config.Host
+	// is then the DNS seed list's domain and carries no port.
+	SRV bool
+}
 
 // Driver is an open MongoDB driver: one client to one database.
 type Driver struct {
@@ -74,7 +77,7 @@ type Driver struct {
 
 // connectionURI returns the connection string the client is opened with.
 func connectionURI(cfg driver.Config) (string, error) {
-	srv, err := cfg.TakeBoolParam(ParamSRV)
+	opts, err := driver.OptionsOf[Options](cfg)
 	if err != nil {
 		return "", err
 	}
@@ -84,7 +87,7 @@ func connectionURI(cfg driver.Config) (string, error) {
 		Scheme: "mongodb",
 		Path:   "/",
 	}
-	if srv {
+	if opts.SRV {
 		u.Scheme = "mongodb+srv"
 	}
 	authority, err := endpoint(cfg.Host, cfg.Port)
@@ -162,7 +165,7 @@ func ExplainFormats() []string {
 }
 
 // Engine is MongoDB's driver.Engine.
-var Engine = driver.NewEngine(Open, ExplainFormats)
+var Engine = driver.NewEngine[Options](Open, ExplainFormats)
 
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.

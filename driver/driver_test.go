@@ -6,33 +6,19 @@ import (
 	"testing"
 )
 
-func TestTakeParam(t *testing.T) {
-	params := map[string]string{"own": "true", "client": "x"}
-	cfg := Config{Params: params}
-	if value, ok := cfg.TakeParam("own"); !ok || value != "true" {
-		t.Fatalf("TakeParam = %q, %v", value, ok)
-	}
-	if _, ok := cfg.Params["own"]; ok || cfg.Params["client"] != "x" {
-		t.Errorf("Params after TakeParam = %v", cfg.Params)
-	}
-	if len(params) != 2 {
-		t.Errorf("TakeParam changed the caller's map: %v", params)
-	}
-	if _, ok := cfg.TakeParam("absent"); ok {
-		t.Error("TakeParam found an absent key")
-	}
-}
+type fakeOptions struct{ On bool }
 
-func TestTakeBoolParam(t *testing.T) {
-	cfg := Config{Params: map[string]string{"on": "true", "bad": "yes"}}
-	if b, err := cfg.TakeBoolParam("on"); err != nil || !b {
-		t.Errorf("TakeBoolParam(on) = %v, %v", b, err)
+func TestOptionsOf(t *testing.T) {
+	if got, err := OptionsOf[fakeOptions](Config{}); err != nil || got.On {
+		t.Errorf("OptionsOf(nil) = %v, %v", got, err)
 	}
-	if b, err := cfg.TakeBoolParam("absent"); err != nil || b {
-		t.Errorf("TakeBoolParam(absent) = %v, %v", b, err)
+	if got, err := OptionsOf[fakeOptions](Config{Options: fakeOptions{On: true}}); err != nil || !got.On {
+		t.Errorf("OptionsOf(own) = %v, %v", got, err)
 	}
-	if _, err := cfg.TakeBoolParam("bad"); err == nil {
-		t.Error("TakeBoolParam accepted yes")
+	for _, other := range []any{&fakeOptions{On: true}, NoOptions{}, "on"} {
+		if _, err := OptionsOf[fakeOptions](Config{Options: other}); !errors.Is(err, ErrWrongOptions) {
+			t.Errorf("OptionsOf(%T) = %v, want ErrWrongOptions", other, err)
+		}
 	}
 }
 
@@ -43,12 +29,28 @@ func (*fakeDriver) Close() error               { return nil }
 
 func TestNewEngineFailedOpenIsNil(t *testing.T) {
 	boom := errors.New("boom")
-	engine := NewEngine(func(context.Context, Config) (*fakeDriver, error) { return nil, boom }, func() []string { return []string{"JSON"} })
+	engine := NewEngine[NoOptions](func(context.Context, Config) (*fakeDriver, error) { return nil, boom }, func() []string { return []string{"JSON"} })
 	d, err := engine.Open(context.Background(), Config{})
 	if d != nil || !errors.Is(err, boom) {
 		t.Errorf("Open = %v, %v; want nil, boom", d, err)
 	}
 	if got := engine.ExplainFormats(); len(got) != 1 || got[0] != "JSON" {
 		t.Errorf("ExplainFormats = %v", got)
+	}
+}
+
+func TestNewEngineRefusesOtherOptions(t *testing.T) {
+	opened := false
+	engine := NewEngine[fakeOptions](func(context.Context, Config) (*fakeDriver, error) {
+		opened = true
+		return &fakeDriver{}, nil
+	}, func() []string { return nil })
+	if _, err := engine.Open(context.Background(), Config{Options: NoOptions{}}); !errors.Is(err, ErrWrongOptions) || opened {
+		t.Errorf("Open(NoOptions) = %v, opened %v; want ErrWrongOptions before opening", err, opened)
+	}
+	for _, own := range []any{nil, fakeOptions{On: true}} {
+		if _, err := engine.Open(context.Background(), Config{Options: own}); err != nil {
+			t.Errorf("Open(%T) = %v", own, err)
+		}
 	}
 }
