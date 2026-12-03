@@ -67,9 +67,15 @@ func TestMaskResult(t *testing.T) {
 		{query: `SELECT c.location.type AS t, c.location FROM c`, value: `{"t":"Point","location":{"type":"Point"}}`, want: `{"location":"***{\"type\":\"Point\"}","t":"***"}`},
 		{query: `SELECT VALUE c.location.type FROM c`, value: `"Point"`, want: `"***"`},
 		{query: `SELECT VALUE c.contact FROM c`, value: `{"phone":"1","city":"c"}`, want: `{"city":"c","phone":"***"}`},
+		{query: `SELECT * FROM c.contact`, value: `{"phone":"1","city":"c","email":"e"}`, want: `{"city":"c","email":"e","phone":"***"}`},
+		{query: `SELECT * FROM t IN c.cards`, value: `{"number":"1","brand":"v"}`, want: `{"brand":"v","number":"***"}`},
+		{query: `SELECT * FROM c.location`, value: `{"type":"Point"}`, want: `"***{\"type\":\"Point\"}"`},
 		{query: `SELECT VALUE c.cards FROM c`, value: `[{"number":"1","brand":"v"}]`, want: `[{"brand":"v","number":"***"}]`},
 		{query: `SELECT VALUE t FROM c JOIN t IN c.cards`, value: `{"number":"1","brand":"v"}`, want: `{"brand":"v","number":"***"}`},
-		{query: `SELECT VALUE {"e": c.email} FROM c`, value: `{"e":"a@x"}`, want: `"***{\"e\":\"a@x\"}"`},
+		{query: `SELECT VALUE {"e": c.email} FROM c`, value: `{"e":"a@x"}`, want: `{"e":"***"}`},
+		{query: `SELECT VALUE {"contact": c.contact, "k": c.contact, "n": c.name} FROM c`, value: `{"contact":{"phone":"1"},"k":{"phone":"2","city":"c"},"n":"A"}`, want: `{"contact":{"phone":"***"},"k":{"city":"c","phone":"***"},"n":"A"}`},
+		{query: `SELECT VALUE [c.email, c.contact, c.name] FROM c`, value: `["a@x",{"phone":"1"},"A"]`, want: `["***",{"phone":"***"},"A"]`},
+		{query: `SELECT VALUE {"o": {"e": c.email}} FROM c`, value: `{"o":{"e":"a@x"}}`, want: `{"o":{"e":"***"}}`},
 		{query: `SELECT VALUE c.contact FROM c`, value: ` {"city" : "c"} `, want: `{"city":"c"}`},
 		{query: `SELECT VALUE c.cards FROM c`, value: ` [] `, want: ` [] `},
 	}
@@ -140,10 +146,13 @@ func TestMaskResultTagOrder(t *testing.T) {
 	schema := object(map[string]*document.Schema{
 		"contact": {Type: document.Object, Tag: "contact", Properties: map[string]*document.Schema{"phone": {Tag: "phone"}, "city": {}}},
 		"cards":   {Type: document.Array, Items: &document.Schema{Type: document.Object, Tag: "card", Properties: map[string]*document.Schema{"brand": {}}}},
+		"decks":   {Type: document.Array, Tag: "decks", Items: &document.Schema{Type: document.Object, Tag: "deck", Properties: map[string]*document.Schema{"brand": {}}}},
 	})
 	tests := []struct{ query, value, want string }{
 		{query: `SELECT c.contact.phone AS p, c.contact.city AS t FROM c`, value: `{"p":"1","t":"c"}`, want: `{"p":"phone","t":"contact"}`},
 		{query: `SELECT c.cards[0].brand AS b FROM c`, value: `{"b":"v"}`, want: `{"b":"card"}`},
+		{query: `SELECT c.decks[0].brand AS b FROM c`, value: `{"b":"v"}`, want: `{"b":"deck"}`},
+		{query: `SELECT c.cards[0].nope AS n FROM c`, value: `{"n":"v"}`, want: `{"n":"card"}`},
 	}
 	for _, tc := range tests {
 		qa, err := analysis.AnalyzeQuery(tc.query)
@@ -180,6 +189,7 @@ func TestMaskResultErrors(t *testing.T) {
 func TestMaskedPredicateTag(t *testing.T) {
 	schema := object(map[string]*document.Schema{"a": object(map[string]*document.Schema{
 		"b": {Type: document.Array, Tag: "b", Items: object(map[string]*document.Schema{"c": {Tag: "c"}})},
+		"d": {Type: document.Array, Items: &document.Schema{Type: document.Object, Tag: "d", Properties: map[string]*document.Schema{"e": {}}}},
 	})})
 	container, a, b := analysis.ItemSelector("container"), analysis.ItemSelector("a"), analysis.ItemSelector("b")
 	tests := []struct {
@@ -189,6 +199,7 @@ func TestMaskedPredicateTag(t *testing.T) {
 		{path: analysis.FieldPath{container, a, b}, want: "b"},
 		{path: analysis.FieldPath{container, a, b, analysis.ArraySelector("1", 1), analysis.ItemSelector("c")}, want: "c"},
 		{path: analysis.FieldPath{container, a, analysis.ItemSelector("c")}},
+		{path: analysis.FieldPath{container, a, analysis.ItemSelector("d"), analysis.ItemSelector("e")}, want: "d"},
 		{path: analysis.FieldPath{container}, want: "b"},
 		{path: analysis.FieldPath{container, analysis.ItemSelector("x")}},
 	}
@@ -216,7 +227,10 @@ func TestMaskedPredicate(t *testing.T) {
 		{query: `SELECT * FROM c WHERE IS_DEFINED(c)`, path: "c"},
 		{query: `SELECT * FROM c WHERE c.contact.city = "c"`},
 		{query: `SELECT * FROM c WHERE c.cards[1].brand = "v" AND c.name IN ("A", "B")`},
-		{query: `SELECT * FROM c WHERE c.cards.number = "1"`},
+		{query: `SELECT * FROM c WHERE c.cards.number = "1"`, path: "c.cards.number"},
+		{query: `SELECT * FROM c JOIN t IN c.cards WHERE t.number = "1"`, path: "c.cards.number"},
+		{query: `SELECT * FROM c WHERE EXISTS(SELECT VALUE t FROM t IN c.cards WHERE t.number = "1")`, path: "c.cards.number"},
+		{query: `SELECT * FROM c JOIN t IN c.cards WHERE t.brand = "v"`},
 		{query: `SELECT c.email FROM c`},
 	}
 	for _, tc := range tests {

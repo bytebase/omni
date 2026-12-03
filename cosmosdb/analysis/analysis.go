@@ -33,6 +33,8 @@ type QueryAnalysis struct {
 	// Predicates is the field paths the query filters on: its WHERE clause's,
 	// and those of every subquery's WHERE clause.
 	Predicates []FieldPath
+	// value is the shape of a SELECT VALUE item, nil for any other query.
+	value *shape
 }
 
 // Analyze extracts field-level information from a parsed CosmosDB SELECT statement.
@@ -43,6 +45,9 @@ func Analyze(stmt *ast.SelectStmt) *QueryAnalysis {
 		SelectStar: out.star,
 		StarPaths:  copyPaths(out.starPaths),
 		Predicates: copyPaths(a.predicates),
+	}
+	if out.value && len(out.shapes) == 1 {
+		qa.value = out.shapes[0]
 	}
 	for i, name := range out.names {
 		qa.Projections = append(qa.Projections, Projection{Name: name, SourcePaths: copyPaths(out.shapes[i].paths(nil))})
