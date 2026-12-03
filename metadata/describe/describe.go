@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -59,10 +60,10 @@ type Renderers struct {
 	Sequence         func(string, *metadata.SequenceMetadata) (string, error)
 }
 
-// Objects lists the objects of database of the kinds Object names. engine is
-// the engine's name as Bytebase spells it (POSTGRES, MSSQL).
-func Objects(engine string, database *metadata.DatabaseSchemaMetadata, renderers Renderers) []*Object {
-	d := &describer{engine: engine, database: database, renderers: renderers}
+// Objects lists the objects of the kinds Object names in database, a
+// database of engine e.
+func Objects(e engine.Kind, database *metadata.DatabaseSchemaMetadata, renderers Renderers) []*Object {
+	d := &describer{engine: e, database: database, renderers: renderers}
 	for _, schema := range database.GetSchemas() {
 		d.addSchema(schema)
 	}
@@ -71,7 +72,7 @@ func Objects(engine string, database *metadata.DatabaseSchemaMetadata, renderers
 }
 
 type describer struct {
-	engine    string
+	engine    engine.Kind
 	database  *metadata.DatabaseSchemaMetadata
 	renderers Renderers
 	objects   []*Object
@@ -270,13 +271,13 @@ func (d *describer) statistics(table *metadata.TableMetadata) *Statistics {
 // nothing for a datashare database.
 func (d *describer) syncedStatistics() (rows, data, index bool) {
 	switch d.engine {
-	case "POSTGRES", "MYSQL", "MARIADB", "OCEANBASE", "TIDB", "STARROCKS", "DORIS", "MONGODB":
+	case engine.Postgres, engine.MySQL, engine.MariaDB, engine.OceanBase, engine.TiDB, engine.StarRocks, engine.Doris, engine.MongoDB:
 		return true, true, true
-	case "SNOWFLAKE", "CLICKHOUSE", "BIGQUERY", "HIVE", "ELASTICSEARCH":
+	case engine.Snowflake, engine.ClickHouse, engine.BigQuery, engine.Hive, engine.Elasticsearch:
 		return true, true, false
-	case "REDSHIFT":
+	case engine.Redshift:
 		return !d.database.GetDatashare(), false, false
-	case "MSSQL", "ORACLE", "COCKROACHDB", "DYNAMODB":
+	case engine.MSSQL, engine.Oracle, engine.CockroachDB, engine.DynamoDB:
 		return true, false, false
 	default:
 		return false, false, false

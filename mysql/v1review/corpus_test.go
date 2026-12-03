@@ -3,6 +3,7 @@ package v1review
 import (
 	"testing"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/mysql/analysis"
 	"github.com/bytebase/omni/mysql/ast"
 	"github.com/bytebase/omni/v1review"
@@ -11,7 +12,7 @@ import (
 
 func newCorpus() v1reviewtest.Corpus[ast.Node] {
 	return v1reviewtest.Corpus[ast.Node]{
-		Engine:          "MYSQL",
+		Engine:          engine.MySQL,
 		Rules:           Engine,
 		Parser:          analysis.Engine,
 		WalkThrough:     analysis.Engine,

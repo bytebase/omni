@@ -6,6 +6,7 @@ import (
 	"github.com/bytebase/omni/bigquery/analysis"
 	"github.com/bytebase/omni/bigquery/ast"
 	bigqueryv1review "github.com/bytebase/omni/bigquery/v1review"
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/v1review/v1reviewtest"
 )
 
@@ -13,7 +14,7 @@ import (
 // testdata, reviewed against the MySQL-family fixture.
 func TestCorpus(t *testing.T) {
 	v1reviewtest.Corpus[ast.Node]{
-		Engine: "BIGQUERY",
+		Engine: engine.BigQuery,
 		Rules:  bigqueryv1review.Engine,
 		Parser: analysis.Engine,
 		Node: func(n any) (ast.Node, bool) {

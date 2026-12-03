@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/v1review"
 	"github.com/bytebase/omni/v1review/code"
@@ -67,7 +68,7 @@ func fakeCorpus() Corpus[string] {
 		return list, nil
 	}
 	return Corpus[string]{
-		Engine:      "MYSQL",
+		Engine:      engine.MySQL,
 		Rules:       e,
 		Parser:      fakeAnalysis{},
 		WalkThrough: fakeAnalysis{},

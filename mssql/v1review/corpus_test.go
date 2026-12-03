@@ -3,6 +3,7 @@ package v1review_test
 import (
 	"testing"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/ast"
@@ -15,7 +16,7 @@ import (
 // testdata, reviewed against corpusDatabase.
 func TestCorpus(t *testing.T) {
 	v1reviewtest.Corpus[ast.Node]{
-		Engine: "MSSQL",
+		Engine: engine.MSSQL,
 		Rules:  mssqlv1review.Engine,
 		Parser: analysis.Engine,
 		Node: func(n any) (ast.Node, bool) {
