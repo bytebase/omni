@@ -12,7 +12,7 @@ each with omni's answer and the emulator's:
 | --- | --- | --- |
 | `results` | the names of `Results` | the field names of the query's `ResultSetMetadata.row_type`; an anonymous column is `""` |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | `~` for every column: the emulator states no column's source |
-| `tables` | the tables and views of `SourceColumns` | each table or view without which the query fails to resolve (below) |
+| `tables` | the tables and views of `SourceColumns` and `TablesBehindViews` | each table or view without which the query fails to resolve (below) |
 
 A query the emulator refuses has `error:<gRPC code>` in the expected cell of
 each of its rows; omni's refusal is `error:omni`.

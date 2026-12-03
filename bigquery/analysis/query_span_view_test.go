@@ -56,10 +56,12 @@ func viewTableNames(set ColumnSet) []string {
 }
 
 // TestViewListsItsTables: a view read lists the tables and views its
-// definition reads, through nested views, as BigQuery's dry run reports them.
+// definition reads, through nested views, as BigQuery's dry run reports them,
+// behind the view the statement names.
 func TestViewListsItsTables(t *testing.T) {
 	span := resolvePin(t, bigqueryResolveOptions(), "SELECT * FROM big_orders", "ds1", viewSchemas())
-	require.Equal(t, []string{"ds1.big_orders", "ds1.customer_orders", "ds1.customers", "ds1.orders"}, viewTableNames(span.SourceColumns))
+	require.Equal(t, []string{"ds1.big_orders"}, viewTableNames(span.SourceColumns))
+	require.Equal(t, []string{"ds1.customer_orders", "ds1.customers", "ds1.orders"}, viewTableNames(span.TablesBehindViews))
 	require.Nil(t, span.NotFoundError)
 }
 
@@ -91,7 +93,8 @@ func TestViewStarIsNoPlainField(t *testing.T) {
 // query is not refused for a dataset it does not name.
 func TestViewReadingAnUnheldDataset(t *testing.T) {
 	span := resolvePin(t, bigqueryResolveOptions(), "SELECT x FROM elsewhere", "ds1", viewSchemas())
-	require.Equal(t, []string{"ds1.elsewhere", "other.t"}, viewTableNames(span.SourceColumns))
+	require.Equal(t, []string{"ds1.elsewhere"}, viewTableNames(span.SourceColumns))
+	require.Equal(t, []string{"other.t"}, viewTableNames(span.TablesBehindViews))
 	require.Nil(t, span.NotFoundError)
 	require.Len(t, span.Results, 1)
 	require.Equal(t, []string{"elsewhere.x"}, sourcesOf(span.Results[0]), "other.t holds no columns the metadata lists")

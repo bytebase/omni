@@ -438,8 +438,11 @@ func TestEngineQuerySpansResolveAPublicSynonymToATableInAnotherSchema(t *testing
 
 func TestEngineQuerySpansResolveASynonymToAView(t *testing.T) {
 	span := oracleSynonymSpan(t, true, "SELECT A FROM SV")
-	if !reflect.DeepEqual(span.SourceColumns, analysis.ColumnSet{{Database: "APP", Table: "V"}: true, {Database: "APP", Table: "T"}: true}) {
+	if !reflect.DeepEqual(span.SourceColumns, analysis.ColumnSet{{Database: "APP", Table: "V"}: true}) {
 		t.Fatalf("source columns = %v", span.SourceColumns)
+	}
+	if !reflect.DeepEqual(span.TablesBehindViews, analysis.ColumnSet{{Database: "APP", Table: "T"}: true}) {
+		t.Fatalf("tables behind views = %v", span.TablesBehindViews)
 	}
 	if len(span.Results) != 1 || !reflect.DeepEqual(span.Results[0].SourceColumns, analysis.ColumnSet{{Database: "APP", Table: "T", Column: "A"}: true}) {
 		t.Fatalf("results = %+v", span.Results)

@@ -112,7 +112,7 @@ func (q *querySpanResolver) resolveSpan(single string, rawSpan *QuerySpan) (*Res
 	// (Column empty) — the legacy spans report accessed tables, not
 	// column-expanded source columns. Uses the table name AS WRITTEN in the
 	// query, with the dialect defaults filled in.
-	accessTables, err := q.toTableResources(rawSpan)
+	accessTables, behindViews, err := q.toTableResources(rawSpan)
 	if err != nil {
 		return nil, err
 	}
@@ -122,9 +122,10 @@ func (q *querySpanResolver) resolveSpan(single string, rawSpan *QuerySpan) (*Res
 	// SelectInfoSchema is a read so it is treated like Select here.
 	if queryType != Select && queryType != SelectInfoSchema {
 		return &ResolvedQuerySpan{
-			Type:          queryType,
-			SourceColumns: accessTables,
-			Results:       []ResolvedQuerySpanResult{},
+			Type:              queryType,
+			SourceColumns:     accessTables,
+			TablesBehindViews: behindViews,
+			Results:           []ResolvedQuerySpanResult{},
 		}, nil
 	}
 
@@ -148,8 +149,9 @@ func (q *querySpanResolver) resolveSpan(single string, rawSpan *QuerySpan) (*Res
 	}
 
 	span := &ResolvedQuerySpan{
-		Type:          queryType,
-		SourceColumns: accessTables,
+		Type:              queryType,
+		SourceColumns:     accessTables,
+		TablesBehindViews: behindViews,
 		// PredicateColumns is intentionally left empty: the legacy GoogleSQL
 		// extractors never populated predicate-column lineage (the recorded
 		// corpora have predicatecolumns: [] on every case). The walker DOES
@@ -272,31 +274,37 @@ func (q *querySpanResolver) resourceDatabase(written string) string {
 //
 // BigQuery keeps the table and schema names AS WRITTEN, and lists CTE
 // references too, as the legacy access-table listeners recorded every FROM
-// table path. A view read also lists the tables and views its definition reads,
+// table path. It also returns the tables and views each view read reads,
 // through nested views, as a dry run's referencedTables and
-// referencedLogicalViews do (testdata/span.tsv).
-func (q *querySpanResolver) toTableResources(span *QuerySpan) (ColumnSet, error) {
-	out := ColumnSet{}
+// referencedLogicalViews do (testdata/span.tsv), that the statement does not
+// name.
+func (q *querySpanResolver) toTableResources(span *QuerySpan) (ColumnSet, ColumnSet, error) {
+	named, behindViews := ColumnSet{}, ColumnSet{}
 	if span == nil {
-		return out, nil
+		return named, behindViews, nil
 	}
 	for _, t := range span.AccessTables {
 		r := ColumnResource{Database: q.resourceDatabase(t.Database), Schema: t.Schema, Table: t.Table}
-		out[r] = true
+		named[r] = true
 		if t.IsSystem {
 			continue
 		}
 		view, err := q.resolveView(t.Database, t.Table)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if view != nil {
-			for c := range view.span.SourceColumns {
-				out[c] = true
+			for _, read := range []ColumnSet{view.span.SourceColumns, view.span.TablesBehindViews} {
+				for c := range read {
+					behindViews[c] = true
+				}
 			}
 		}
 	}
-	return out, nil
+	for r := range named {
+		delete(behindViews, r)
+	}
+	return named, behindViews, nil
 }
 
 // addViewLineage adds, to each result read from a view's column, the lineage of

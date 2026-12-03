@@ -64,6 +64,7 @@ var testDB = &testDatabase{
 		"cycle1": "SELECT * FROM cycle2",
 		"cycle2": "SELECT * FROM cycle1",
 		"mixed":  "SELECT * FROM t1, mysql.user",
+		"stale":  "SELECT `db`.`t1`.`gone` AS `gone` FROM `db`.`t1`",
 	},
 }
 
@@ -148,6 +149,27 @@ func TestResolveQuerySpanNotFound(t *testing.T) {
 	span, err = resolve(t, "SELECT * FROM missing")
 	require.NoError(t, err)
 	require.EqualError(t, span.NotFoundError, "resource not found: database: db, schema: , table: missing")
+}
+
+// TestResolveQuerySpanView: a view is the statement's own table, and what the
+// view reads is behind it, also when the view outruns the synced metadata and
+// the caller re-syncs what it reads.
+func TestResolveQuerySpanView(t *testing.T) {
+	span, err := resolve(t, "SELECT * FROM v")
+	require.NoError(t, err)
+	require.Equal(t, "db.v.", renderSet(span.SourceColumns))
+	require.Equal(t, "db.t1.", renderSet(span.TablesBehindViews))
+
+	span, err = resolve(t, "SELECT * FROM stale")
+	require.NoError(t, err)
+	require.NotNil(t, span.NotFoundError)
+	require.Equal(t, "db.stale.", renderSet(span.SourceColumns))
+	require.Equal(t, "db.t1.", renderSet(span.TablesBehindViews))
+
+	span, err = resolve(t, "SELECT * FROM stale JOIN t1")
+	require.NoError(t, err)
+	require.NotNil(t, span.NotFoundError)
+	require.Equal(t, "db.stale.,db.t1.,db.t1.gone", renderSet(span.SourceColumns), "a table the statement names anchors the access check")
 }
 
 func TestResolveQuerySpanErrors(t *testing.T) {

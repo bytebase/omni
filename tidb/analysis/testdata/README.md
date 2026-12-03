@@ -11,7 +11,7 @@ aspect of the span, each with omni's answer and TiDB's:
 | --- | --- | --- |
 | `results` | the names of `Results` | each column definition's name in the result set of the prepared statement (`COM_STMT_PREPARE`) |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | the expression of each output column in the top projection of `EXPLAIN FORMAT = 'brief'`, or, where the plan has none, the column definition's `org_table` and `org_name` |
-| `tables` | the tables of `SourceColumns` | the `TABLE_NAMES` `information_schema.STATEMENTS_SUMMARY` records once the query ran |
+| `tables` | the tables of `SourceColumns` and `TablesBehindViews` | the `TABLE_NAMES` `information_schema.STATEMENTS_SUMMARY` records once the query ran |
 
 The corpus is mysql/analysis's. TiDB runs with `lower_case_table_names` 2, so
 the fixture has `MixedCase` and not also `mixedcase`, and

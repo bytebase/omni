@@ -89,8 +89,10 @@ func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answ
 		return span.Answer{Error: "omni"}
 	}
 	var a span.Answer
-	for c := range resolved.SourceColumns {
-		a.Tables = append(a.Tables, c.String())
+	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+		for c := range read {
+			a.Tables = append(a.Tables, c.String())
+		}
 	}
 	for _, r := range resolved.Results {
 		a.Results = append(a.Results, r.Name)

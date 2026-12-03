@@ -11,7 +11,7 @@ the span, each with omni's answer and SQL Server's:
 | --- | --- | --- |
 | `results` | the names of `Results` | `name` of each column `sys.dm_exec_describe_first_result_set(@sql, NULL, 1)` returns, but the hidden ones browse mode adds |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | `source_database`, `source_schema`, `source_table` and `source_column` of the same rows: browse information on, which names the table column a value is, read through any view |
-| `tables` | the tables of `SourceColumns` | the `Object` elements of the query's `SET SHOWPLAN_XML` plan, and the tables and views `sys.dm_sql_referenced_entities` names for a procedure made over the query, with the tables and views each view names, in turn |
+| `tables` | the tables of `SourceColumns` and `TablesBehindViews` | the `Object` elements of the query's `SET SHOWPLAN_XML` plan, and the tables and views `sys.dm_sql_referenced_entities` names for a procedure made over the query, with the tables and views each view names, in turn |
 
 The plan reads a view's tables and never names the view, which is why the
 procedure's references are read too.
@@ -62,6 +62,7 @@ is how its references are read.
 
 ## query-span/*.yaml
 
-Bytebase's query-span corpora; `TestQuerySpanCorpus` reproduces them. Their
-view cases named only the view among the tables read; span.tsv shows SQL
-Server reads the tables beneath it too, and those were added.
+Bytebase's query-span corpora; `TestQuerySpanCorpus` reproduces them. A view
+case names only the view among the tables read: the tables beneath it, which
+span.tsv shows SQL Server reads too, are `TablesBehindViews`, which the
+corpora do not record.

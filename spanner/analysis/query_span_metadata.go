@@ -108,16 +108,17 @@ func (q *querySpanResolver) resolveSpan(single string, rawSpan *QuerySpan) (*Res
 	// (Column empty) — the legacy spans report accessed tables, not
 	// column-expanded source columns. Uses the table name AS WRITTEN in the
 	// query, with the dialect defaults filled in.
-	accessTables := q.toTableResources(rawSpan)
+	accessTables, behindViews := q.toTableResources(rawSpan)
 
 	// Only a read-only query produces per-column results; DML/DDL/Explain/
 	// Unknown keep the accessed tables and no per-column lineage.
 	// SelectInfoSchema is a read so it is treated like Select here.
 	if queryType != Select && queryType != SelectInfoSchema {
 		return &ResolvedQuerySpan{
-			Type:          queryType,
-			SourceColumns: accessTables,
-			Results:       []ResolvedQuerySpanResult{},
+			Type:              queryType,
+			SourceColumns:     accessTables,
+			TablesBehindViews: behindViews,
+			Results:           []ResolvedQuerySpanResult{},
 		}, nil
 	}
 
@@ -139,8 +140,9 @@ func (q *querySpanResolver) resolveSpan(single string, rawSpan *QuerySpan) (*Res
 	q.addViewLineage(results)
 
 	span := &ResolvedQuerySpan{
-		Type:          queryType,
-		SourceColumns: accessTables,
+		Type:              queryType,
+		SourceColumns:     accessTables,
+		TablesBehindViews: behindViews,
 		// PredicateColumns is intentionally left empty: the legacy GoogleSQL
 		// extractors never populated predicate-column lineage (the recorded
 		// corpora have predicatecolumns: [] on every case). The walker DOES
@@ -219,17 +221,22 @@ func (q *querySpanResolver) resourceDatabase(written string) string {
 //
 // BigQuery keeps the table and schema names AS WRITTEN, and lists CTE
 // references too, as the legacy access-table listeners recorded every FROM
-// table path. Spanner lists no CTE, names a table as its metadata does (its
-// names are case-insensitive), and lists the tables and views every view read
-// reads, through nested views, as the emulator resolves them
-// (testdata/span.tsv).
-func (q *querySpanResolver) toTableResources(span *QuerySpan) ColumnSet {
-	out := ColumnSet{}
-	q.addTableResources(out, span, map[ColumnResource]bool{})
-	return out
+// table path. Spanner lists no CTE and names a table as its metadata does (its
+// names are case-insensitive). It also returns the tables and views every
+// view read reads, through nested views, as the emulator resolves them
+// (testdata/span.tsv), that the statement does not name.
+func (q *querySpanResolver) toTableResources(span *QuerySpan) (ColumnSet, ColumnSet) {
+	named, behindViews := ColumnSet{}, ColumnSet{}
+	q.addTableResources(named, behindViews, span, map[ColumnResource]bool{})
+	for r := range named {
+		delete(behindViews, r)
+	}
+	return named, behindViews
 }
 
-func (q *querySpanResolver) addTableResources(out ColumnSet, span *QuerySpan, views map[ColumnResource]bool) {
+// addTableResources adds the tables and views span reads to out, and those
+// behind each view among them to behindViews.
+func (q *querySpanResolver) addTableResources(out, behindViews ColumnSet, span *QuerySpan, views map[ColumnResource]bool) {
 	if span == nil {
 		return
 	}
@@ -246,7 +253,7 @@ func (q *querySpanResolver) addTableResources(out ColumnSet, span *QuerySpan, vi
 					// parses; one that does not adds no tables, and the view
 					// itself stays listed.
 					if viewSpan, err := GetQuerySpan(view.GetDefinition()); err == nil {
-						q.addTableResources(out, viewSpan, views)
+						q.addTableResources(behindViews, behindViews, viewSpan, views)
 					}
 				}
 			}

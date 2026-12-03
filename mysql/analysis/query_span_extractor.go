@@ -459,22 +459,21 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 
 	var results []QuerySpanResult
 	predicateColumns := ColumnSet{}
+	var behindViews ColumnSet
 	if queryType == Select {
 		q.accessTables = accessTables
-		// A query reads the tables behind each view it reads, as MySQL's
-		// plan does. Only the result carries them: the name fallback reads
-		// the tables the statement names.
-		accessTables = q.withViewTables(accessTables)
+		behindViews = q.tablesBehindViews(accessTables)
 		tableSource, err := q.extractSelectRoot(root)
 		if err != nil {
 			var resourceNotFound *NotFoundError
 			if errors.As(err, &resourceNotFound) {
 				return &ResolvedSpan{
-					Type:             Select,
-					SourceColumns:    accessTables,
-					Results:          []QuerySpanResult{},
-					PredicateColumns: q.predicateColumns,
-					NotFoundError:    resourceNotFound,
+					Type:              Select,
+					SourceColumns:     accessTables,
+					TablesBehindViews: behindViews,
+					Results:           []QuerySpanResult{},
+					PredicateColumns:  q.predicateColumns,
+					NotFoundError:     resourceNotFound,
 				}, nil
 			}
 			return nil, err
@@ -483,21 +482,24 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		predicateColumns = q.predicateColumns
 	}
 	return &ResolvedSpan{
-		Type:             queryType,
-		ExplainAnalyze:   explainAnalyze,
-		SourceColumns:    accessTables,
-		Results:          results,
-		PredicateColumns: predicateColumns,
+		Type:              queryType,
+		ExplainAnalyze:    explainAnalyze,
+		SourceColumns:     accessTables,
+		TablesBehindViews: behindViews,
+		Results:           results,
+		PredicateColumns:  predicateColumns,
 	}, nil
 }
 
-// withViewTables returns tables and, for each view among them, the tables
-// and views its definition reads, through views over views.
-func (q *querySpanExtractor) withViewTables(tables ColumnSet) ColumnSet {
-	out := make(ColumnSet, len(tables))
+// tablesBehindViews returns the tables and views that the views among tables
+// read, through views over views, as MySQL's plan reads them, leaving out
+// tables itself.
+func (q *querySpanExtractor) tablesBehindViews(tables ColumnSet) ColumnSet {
+	seen := make(ColumnSet, len(tables))
+	behind := ColumnSet{}
 	var queue []ColumnResource
 	for t := range tables {
-		out[t] = true
+		seen[t] = true
 		queue = append(queue, t)
 	}
 	for len(queue) > 0 {
@@ -514,13 +516,14 @@ func (q *querySpanExtractor) withViewTables(tables ColumnSet) ColumnSet {
 			continue
 		}
 		for read := range collectAccessTables(list.Items[0], database) {
-			if !out[read] {
-				out[read] = true
+			if !seen[read] {
+				seen[read] = true
+				behind[read] = true
 				queue = append(queue, read)
 			}
 		}
 	}
-	return out
+	return behind
 }
 
 // lookupView returns the view databaseName.name names, and its database as

@@ -44,10 +44,13 @@ type ResolvedSpan struct {
 	// ExplainAnalyze marks a statement that runs and also returns its plan, as
 	// under SET STATISTICS XML.
 	ExplainAnalyze bool
-	// SourceColumns holds the tables the statement accesses, as table-level
-	// resources (Column empty).
+	// SourceColumns holds the tables and views the statement names, as
+	// table-level resources (Column empty).
 	SourceColumns ColumnSet
-	Results       []QuerySpanResult
+	// TablesBehindViews holds the tables and views the views in SourceColumns
+	// read, through nested views, that SourceColumns does not hold.
+	TablesBehindViews ColumnSet
+	Results           []QuerySpanResult
 	// PredicateColumns holds the columns that decide which rows return.
 	PredicateColumns ColumnSet
 	// NotFoundError is set when a table the query names is not in the catalog.

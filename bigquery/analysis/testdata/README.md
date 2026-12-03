@@ -12,7 +12,7 @@ with omni's answer and BigQuery's:
 | --- | --- | --- |
 | `results` | the names of `Results` | the field names of the dry run's `schema` |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | `~` for every column: BigQuery states no column's source |
-| `tables` | the tables and views of `SourceColumns`, as `dataset.table` | the dry run's `referencedTables` and `referencedLogicalViews`, as `dataset.table` |
+| `tables` | the tables and views of `SourceColumns` and `TablesBehindViews`, as `dataset.table` | the dry run's `referencedTables` and `referencedLogicalViews`, as `dataset.table` |
 
 A query BigQuery refuses has `error:<reason>` (`invalidQuery`, `notFound`) in
 the expected cell of each of its rows; omni's refusal is `error:omni`.

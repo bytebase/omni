@@ -11,7 +11,7 @@ aspect of the span, each with omni's answer and MariaDB's:
 | --- | --- | --- |
 | `results` | the names of `Results` | the column names of the query's result set |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | the columns each select item names in the query MariaDB resolved: the fully qualified text of the note (1003) `EXPLAIN EXTENDED` leaves, after MariaDB merged views, derived tables and CTEs |
-| `tables` | the tables of `SourceColumns` | every table a FROM clause of that text names |
+| `tables` | the tables of `SourceColumns` and `TablesBehindViews` | every table a FROM clause of that text names |
 
 The corpus is mysql/analysis's, with `VALUES ROW(...)` spelled `VALUES (...)`.
 `TABLE` and `LATERAL`, which MariaDB lacks, stay as refused queries.

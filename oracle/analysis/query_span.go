@@ -382,11 +382,9 @@ func (q *querySpanExtractor) findTableSchemaInMetadata(instance, link string, db
 }
 
 // getColumnsForView resolves a view's columns from its definition and notes
-// the user tables and views the definition reads in q.viewTables. Oracle
-// checks a reader's privilege on the view alone, but Bytebase's access check
-// reads the span's tables, and a grant there must hold whichever view reads
-// a table. What a view reached through the database link link reads is
-// named through that link, on the instance it reaches.
+// the user tables and views the definition reads in q.viewTables. What a
+// view reached through the database link link reads is named through that
+// link, on the instance it reaches.
 func (q *querySpanExtractor) getColumnsForView(instance, link, defaultDatabase, definition string) ([]QuerySpanResult, error) {
 	newQ := newQuerySpanExtractor(defaultDatabase, instance, q.catalog)
 	span, err := newQ.getQuerySpan(definition)
@@ -396,16 +394,18 @@ func (q *querySpanExtractor) getColumnsForView(instance, link, defaultDatabase, 
 	if span.NotFoundError != nil {
 		return nil, span.NotFoundError
 	}
-	for column := range span.SourceColumns {
-		if column.Server == "" {
-			if systemSchemaMap[column.Database] {
-				continue
+	for _, read := range []ColumnSet{span.SourceColumns, span.TablesBehindViews} {
+		for column := range read {
+			if column.Server == "" {
+				if systemSchemaMap[column.Database] {
+					continue
+				}
+				if link != "" {
+					column.Instance, column.Server = instance, link
+				}
 			}
-			if link != "" {
-				column.Instance, column.Server = instance, link
-			}
+			q.viewTables[column] = true
 		}
-		q.viewTables[column] = true
 	}
 	return span.Results, nil
 }
@@ -500,10 +500,11 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 				}] = true
 			}
 			return &ResolvedSpan{
-				Type:          Select,
-				SourceColumns: columnSet,
-				Results:       []QuerySpanResult{},
-				NotFoundError: resourceNotFound,
+				Type:              Select,
+				SourceColumns:     columnSet,
+				TablesBehindViews: q.tablesBehindViews(columnSet),
+				Results:           []QuerySpanResult{},
+				NotFoundError:     resourceNotFound,
 			}, nil
 		}
 		return nil, err
@@ -512,9 +513,6 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	if tableSource != nil {
 		results = tableSource.GetQuerySpanResult()
 	}
-	for column := range q.viewTables {
-		columnSet[column] = true
-	}
 	if resourceNotFound := q.findMissingAccessTable(raw.Stmt, accessTables); resourceNotFound != nil {
 		if len(columnSet) == 0 {
 			columnSet[ColumnResource{
@@ -522,17 +520,31 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			}] = true
 		}
 		return &ResolvedSpan{
-			Type:          Select,
-			SourceColumns: columnSet,
-			Results:       []QuerySpanResult{},
-			NotFoundError: resourceNotFound,
+			Type:              Select,
+			SourceColumns:     columnSet,
+			TablesBehindViews: q.tablesBehindViews(columnSet),
+			Results:           []QuerySpanResult{},
+			NotFoundError:     resourceNotFound,
 		}, nil
 	}
 	return &ResolvedSpan{
-		Type:          Select,
-		SourceColumns: columnSet,
-		Results:       results,
+		Type:              Select,
+		SourceColumns:     columnSet,
+		TablesBehindViews: q.tablesBehindViews(columnSet),
+		Results:           results,
 	}, nil
+}
+
+// tablesBehindViews returns the tables and views the statement's views read,
+// as Oracle's plan and dependencies name them, that named does not hold.
+func (q *querySpanExtractor) tablesBehindViews(named ColumnSet) ColumnSet {
+	out := make(ColumnSet, len(q.viewTables))
+	for column := range q.viewTables {
+		if !named[column] {
+			out[column] = true
+		}
+	}
+	return out
 }
 
 func queryType(stmt oracleast.StmtNode, allSystem bool) QueryType {

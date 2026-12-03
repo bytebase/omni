@@ -179,12 +179,13 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 			return nil, err
 		}
 		spans = append(spans, &analysis.ResolvedSpan{
-			Type:             span.Type,
-			ExplainAnalyze:   span.ExplainAnalyze,
-			SourceColumns:    span.SourceColumns,
-			Results:          span.Results,
-			PredicateColumns: span.PredicateColumns,
-			NotFoundError:    span.NotFoundError,
+			Type:              span.Type,
+			ExplainAnalyze:    span.ExplainAnalyze,
+			SourceColumns:     span.SourceColumns,
+			TablesBehindViews: span.TablesBehindViews,
+			Results:           span.Results,
+			PredicateColumns:  span.PredicateColumns,
+			NotFoundError:     span.NotFoundError,
 		})
 	}
 	return spans, nil

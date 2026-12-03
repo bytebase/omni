@@ -320,23 +320,28 @@ func TestResolveQuerySpanAccessTables(t *testing.T) {
 	tests := []struct {
 		statement string
 		want      ColumnSet
+		// behind is what TablesBehindViews must hold.
+		behind ColumnSet
 	}{
-		{"SELECT COALESCE((SELECT a FROM t1), 0)", set(table("db", "t1"))},
-		{"SELECT NULLIF(a, (SELECT b FROM t1)) FROM t", set(table("db", "t"), table("db", "t1"))},
-		{"SELECT TOP ((SELECT COUNT(*) FROM t1)) a FROM t", set(table("db", "t"), table("db", "t1"))},
+		{"SELECT COALESCE((SELECT a FROM t1), 0)", set(table("db", "t1")), nil},
+		{"SELECT NULLIF(a, (SELECT b FROM t1)) FROM t", set(table("db", "t"), table("db", "t1")), nil},
+		{"SELECT TOP ((SELECT COUNT(*) FROM t1)) a FROM t", set(table("db", "t"), table("db", "t1")), nil},
 		// A CTE reference names no physical table, in every arm of a set
 		// operation, while a schema-qualified name still does.
-		{"WITH x AS (SELECT a FROM t) SELECT a FROM x UNION SELECT a FROM x UNION SELECT a FROM x", set(table("db", "t"))},
-		{"WITH x AS (SELECT a FROM t) SELECT x.a FROM x JOIN dbo.x AS y ON x.a = y.a", set(table("db", "t"), table("db", "x"))},
-		{"WITH x AS (SELECT a FROM t1) DELETE FROM t WHERE a IN (SELECT a FROM x)", set(table("db", "t"), table("db", "t1"))},
-		{"UPDATE t SET a = (SELECT a FROM t1)", set(table("db", "t"), table("db", "t1"))},
-		{"INSERT INTO t (a) VALUES ((SELECT a FROM t1))", set(table("db", "t"), table("db", "t1"))},
-		// A view names the user tables and views it reads, in any database.
-		{"SELECT a FROM v_filtered", set(table("db", "v_filtered"), table("db", "t"))},
-		{"SELECT a FROM v_other", set(table("db", "v_other"), table("other", "t2"))},
-		{"SELECT a FROM v_via", set(table("db", "v_via"), table("db", "v_other"), table("other", "t2"))},
-		{"SELECT a FROM v_back", set(table("db", "v_back"), table("other", "v_back"), table("db", "t"), table("other", "t3"))},
-		{"SELECT name FROM v_sys", set(table("db", "v_sys"))},
+		{"WITH x AS (SELECT a FROM t) SELECT a FROM x UNION SELECT a FROM x UNION SELECT a FROM x", set(table("db", "t")), nil},
+		{"WITH x AS (SELECT a FROM t) SELECT x.a FROM x JOIN dbo.x AS y ON x.a = y.a", set(table("db", "t"), table("db", "x")), nil},
+		{"WITH x AS (SELECT a FROM t1) DELETE FROM t WHERE a IN (SELECT a FROM x)", set(table("db", "t"), table("db", "t1")), nil},
+		{"UPDATE t SET a = (SELECT a FROM t1)", set(table("db", "t"), table("db", "t1")), nil},
+		{"INSERT INTO t (a) VALUES ((SELECT a FROM t1))", set(table("db", "t"), table("db", "t1")), nil},
+		// A view is the statement's own table; the user tables and views it
+		// reads, in any database, are behind it.
+		{"SELECT a FROM v_filtered", set(table("db", "v_filtered")), set(table("db", "t"))},
+		{"SELECT a FROM v_other", set(table("db", "v_other")), set(table("other", "t2"))},
+		{"SELECT a FROM v_via", set(table("db", "v_via")), set(table("db", "v_other"), table("other", "t2"))},
+		{"SELECT a FROM v_back", set(table("db", "v_back")), set(table("other", "v_back"), table("db", "t"), table("other", "t3"))},
+		{"SELECT name FROM v_sys", set(table("db", "v_sys")), nil},
+		// A table the statement names stays its own when a view reads it too.
+		{"SELECT v_filtered.a FROM v_filtered JOIN t ON v_filtered.a = t.a", set(table("db", "v_filtered"), table("db", "t")), nil},
 	}
 	for _, tc := range tests {
 		span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
@@ -345,6 +350,9 @@ func TestResolveQuerySpanAccessTables(t *testing.T) {
 		}
 		if !equalSet(span.SourceColumns, tc.want) {
 			t.Errorf("%q: got %v, want %v", tc.statement, span.SourceColumns, tc.want)
+		}
+		if !equalSet(span.TablesBehindViews, tc.behind) {
+			t.Errorf("%q: got behind views %v, want %v", tc.statement, span.TablesBehindViews, tc.behind)
 		}
 	}
 
