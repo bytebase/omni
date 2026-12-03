@@ -383,9 +383,13 @@ func TestMasking(t *testing.T) {
 		t.Errorf("MaskResult = %q, want %q", rows, want)
 	}
 
+	refused := analysis.NewMasking(analyze(`SELECT * FROM c WHERE c.contact.phone = "1"`), maskingSchema())
+	want := document.Refusal{Message: `using path "c.contact.phone" tagged by semantic type "mask" in WHERE clause is not allowed`, Condition: true}
 	var refusal *document.Refusal
-	err := analysis.NewMasking(analyze(`SELECT * FROM c WHERE c.contact.phone = "1"`), maskingSchema()).MaskResult(0, nil, nil, maskTag)
-	if want := (document.Refusal{Message: `using path "c.contact.phone" tagged by semantic type "mask" in WHERE clause is not allowed`, Condition: true}); !errors.As(err, &refusal) || *refusal != want {
+	if err := refused.Check(context.Background()); !errors.As(err, &refusal) || *refusal != want {
+		t.Errorf("Check of a query testing a masked path = %v, want %+v", err, want)
+	}
+	if err := refused.MaskResult(0, nil, nil, maskTag); !errors.As(err, &refusal) || *refusal != want {
 		t.Errorf("MaskResult of a query testing a masked path = %v, want %+v", err, want)
 	}
 	for _, queries := range [][]*analysis.QueryAnalysis{nil, append(analyze(`SELECT * FROM c`), analyze(`SELECT * FROM c`)...)} {

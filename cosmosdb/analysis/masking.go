@@ -22,8 +22,16 @@ type masking struct {
 	schema  *document.Schema
 }
 
-// Check covers every query: MaskResult refuses one that tests a masked path.
-func (*masking) Check(context.Context) error { return nil }
+// Check refuses a query that tests a masked path before it runs, as its
+// running time or error could tell the value.
+func (m *masking) Check(context.Context) error {
+	for _, a := range m.queries {
+		if refusal := a.predicateRefusal(m.schema); refusal != nil {
+			return refusal
+		}
+	}
+	return nil
+}
 
 // MaskResult masks each result by the request's one query, a row holding one
 // document.
@@ -32,8 +40,8 @@ func (m *masking) MaskResult(_ int, _ []string, rows [][]string, mask document.M
 		return errors.New("expected one span for CosmosDB")
 	}
 	a := m.queries[0]
-	if path, tag := a.MaskedPredicate(m.schema); tag != "" {
-		return &document.Refusal{Message: fmt.Sprintf("using path %q tagged by semantic type %q in WHERE clause is not allowed", path.String(), tag), Condition: true}
+	if refusal := a.predicateRefusal(m.schema); refusal != nil {
+		return refusal
 	}
 	for _, row := range rows {
 		if len(row) != 1 {
@@ -44,6 +52,13 @@ func (m *masking) MaskResult(_ int, _ []string, rows [][]string, mask document.M
 			return err
 		}
 		row[0] = masked
+	}
+	return nil
+}
+
+func (a *QueryAnalysis) predicateRefusal(schema *document.Schema) *document.Refusal {
+	if path, tag := a.MaskedPredicate(schema); tag != "" {
+		return &document.Refusal{Message: fmt.Sprintf("using path %q tagged by semantic type %q in WHERE clause is not allowed", path.String(), tag), Condition: true}
 	}
 	return nil
 }
