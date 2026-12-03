@@ -74,7 +74,7 @@ func TestEngineRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	nodes := []ast.Node(list.Items)
-	in := &v1review.Input[ast.Node]{Type: "STATEMENT_DISALLOW_TRUNCATE", Nodes: nodes, Payload: v1review.Payload{}, CurrentDatabase: "db"}
+	in := &v1review.Input[ast.Node]{Nodes: nodes, Request: v1review.Request{Type: "STATEMENT_DISALLOW_TRUNCATE", Payload: v1review.Payload{}, CurrentDatabase: "db"}}
 	for _, node := range nodes {
 		in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql, BaseLine: 2, Start: &v1review.Position{Line: 3, Column: 1}})
 	}
@@ -113,16 +113,15 @@ func TestWhereDisallowFunctionsResolvesSessionUserSearchPath(t *testing.T) {
 		{"", 0},
 		{"bob", 0},
 	} {
-		in := &v1review.Input[ast.Node]{
-			Type:  "STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS",
-			Nodes: nodes,
+		in := &v1review.Input[ast.Node]{Nodes: nodes, Request: v1review.Request{
+			Type: "STATEMENT_WHERE_DISALLOW_FUNCTIONS_AND_CALCULATIONS",
 			DBSchema: &metadata.DatabaseSchemaMetadata{Name: "db", SearchPath: `"$user", public`, Schemas: []*metadata.SchemaMetadata{
 				{Name: "public"},
 				{Name: "alice", Tables: []*metadata.TableMetadata{table}},
 			}},
 			ObjectCaseSensitive: true,
 			SessionUser:         tc.sessionUser,
-		}
+		}}
 		for _, node := range nodes {
 			in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql})
 		}

@@ -50,16 +50,22 @@ type Advice struct {
 	Warning bool
 }
 
-// Input is what Bytebase hands a Rule: the parsed statements, the rule's
-// payload, and the snapshots and facts the V1 advisors read from their
-// context.
+// Input is what Bytebase hands a Rule: the parsed statements and the
+// Request.
 type Input[N any] struct {
-	// Type is the rule type's name, such as "NAMING_TABLE".
-	Type string
 	// Statements are the script's parsed statements, and Nodes[i] is
 	// Statements[i].Node.
 	Statements []Statement[N]
 	Nodes      []N
+	Request
+}
+
+// Request is what a rule reads besides the statements: the rule's type and
+// payload, and the snapshots and facts the V1 advisors read from their
+// context.
+type Request struct {
+	// Type is the rule type's name, such as "NAMING_TABLE".
+	Type string
 	// Payload is the rule's payload.
 	Payload Payload
 	// Original and Final are the schema before and after the script, nil
@@ -80,11 +86,11 @@ type Input[N any] struct {
 }
 
 // DB returns the synced schema as a Schema, empty when there is none.
-func (in *Input[N]) DB() Schema {
-	if in.DBSchema == nil {
+func (r *Request) DB() Schema {
+	if r.DBSchema == nil {
 		return Schema{}
 	}
-	return Schema{Metadata: in.DBSchema, ObjectCaseSensitive: in.ObjectCaseSensitive}
+	return Schema{Metadata: r.DBSchema, ObjectCaseSensitive: r.ObjectCaseSensitive}
 }
 
 // Payload is a V1 rule payload. At most one field is set, as in Bytebase's

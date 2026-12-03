@@ -62,6 +62,17 @@ import (
 	"github.com/bytebase/omni/review"
 )
 
+// Engine is this package's review as a review.Reviewer.
+var Engine engine
+
+type engine struct{}
+
+func (engine) Review(ctx context.Context, sql string, opts review.Options, targets []review.Target) (*review.Result, error) {
+	return Review(ctx, sql, opts, targets)
+}
+
+func (engine) Rules() []review.Rule { return Rules }
+
 // Rules lists the rules this package implements, in evaluation order.
 // WalkThrough is not implemented.
 var Rules = []review.Rule{

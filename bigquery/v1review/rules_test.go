@@ -25,7 +25,7 @@ func TestEngineRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	nodes := []ast.Node(list.Stmts)
-	in := &v1review.Input[ast.Node]{Type: "STATEMENT_WHERE_REQUIRE_UPDATE_DELETE", Nodes: nodes, Payload: v1review.Payload{}}
+	in := &v1review.Input[ast.Node]{Nodes: nodes, Request: v1review.Request{Type: "STATEMENT_WHERE_REQUIRE_UPDATE_DELETE", Payload: v1review.Payload{}}}
 	for _, node := range nodes {
 		in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql, BaseLine: 2, Start: &v1review.Position{Line: 3, Column: 1}})
 	}

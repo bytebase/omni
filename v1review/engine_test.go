@@ -8,7 +8,7 @@ import (
 )
 
 func testInput(payload Payload, texts ...string) *Input[int] {
-	in := &Input[int]{Type: "RULE", Payload: payload}
+	in := &Input[int]{Request: Request{Type: "RULE", Payload: payload}}
 	line := 0
 	for i, text := range texts {
 		in.Statements = append(in.Statements, Statement[int]{Node: i, Text: text, BaseLine: line})
