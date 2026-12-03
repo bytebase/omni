@@ -235,6 +235,12 @@ func resolveTables(targets [][]string, expandsHidden bool, meta *metadata.Databa
 	return slices.Compact(tables), slices.Compact(unresolved)
 }
 
+// TableOfIndex returns the one of tables an index name reads: the name itself,
+// or the data stream whose backing or failure-store index it is.
+func TableOfIndex(index string, tables []string) (string, bool) {
+	return indexTable(index, func(name string) bool { return slices.Contains(tables, name) })
+}
+
 // indexTable returns the table an index name reads, where known reports
 // whether a sync stores a table of that name: the name itself, or the data
 // stream whose backing or failure-store index it is.

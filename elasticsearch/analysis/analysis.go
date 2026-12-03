@@ -85,7 +85,8 @@ type RequestAnalysis struct {
 	// SourceExcludes lists fields from the _source exclude list: the body's
 	// _source excludes and the URL's _source_excludes.
 	SourceExcludes []string
-	// RequestedFields lists fields from the top-level "fields" array.
+	// RequestedFields lists the field names and patterns of the top-level
+	// "fields" array.
 	RequestedFields []string
 	// HighlightFields lists field names from highlight.fields.
 	HighlightFields []string
@@ -98,10 +99,21 @@ type RequestAnalysis struct {
 	HasInnerHits bool
 	// PredicateFields lists field names referenced in the query predicate.
 	PredicateFields []string
+	// Searches holds, for each search the request runs (as SortFields), the
+	// fields its own query and fields parameter name, which PredicateFields
+	// and RequestedFields merge.
+	Searches []SearchFields
 	// ExpandsHidden is true when the request lets its wildcards reach hidden
 	// indices, a data stream's backing indices among them. It is set for
 	// every API.
 	ExpandsHidden bool
+}
+
+// SearchFields is the fields one search names: those its query tests and
+// the names and patterns of its fields parameter.
+type SearchFields struct {
+	PredicateFields []string
+	RequestedFields []string
 }
 
 // blockedEndpoints lists URL patterns that must be rejected when masking is
@@ -293,6 +305,7 @@ func AnalyzeRequest(method, url, body string) *RequestAnalysis {
 		}
 		result.HasInnerHits = bodyResult.HasInnerHits
 		result.PredicateFields = bodyResult.PredicateFields
+		result.Searches = bodyResult.Searches
 		if hasParam(query, "q") {
 			result.BlockedFeatures = appendNew(result.BlockedFeatures, BlockedFeatureQueryString)
 		}
