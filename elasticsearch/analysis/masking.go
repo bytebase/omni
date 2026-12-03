@@ -1,7 +1,9 @@
 package analysis
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -133,14 +135,95 @@ func (m *Masking) Check(a *RequestAnalysis, mappings Mappings) *MaskingRefusal {
 	return nil
 }
 
-// UnsyncedIndexError reports a document of an index that reads no synced
-// table, so nothing tells whether it is masked.
-type UnsyncedIndexError struct {
-	Index string
+// MappingReader reads the field mappings of tables, as elasticsearch/driver
+// does (Driver.FieldMappings).
+type MappingReader interface {
+	FieldMappings(ctx context.Context, tables []string) (Mappings, error)
 }
 
-func (e *UnsyncedIndexError) Error() string {
-	return fmt.Sprintf("index %q is not synced", e.Index)
+// Requests returns the masking of a request's statements, their analyses in
+// order, by the field mappings Check reads from reader, whose errors it
+// returns as they are.
+func (m *Masking) Requests(requests []*RequestAnalysis, reader MappingReader) document.Masking {
+	return &requestsMasking{masking: m, requests: requests, reader: reader}
+}
+
+type requestsMasking struct {
+	masking  *Masking
+	requests []*RequestAnalysis
+	reader   MappingReader
+	// mappings is, per request, the field mappings Check read for it.
+	mappings []Mappings
+}
+
+// Check reads the mappings of the masked tables each request reads, afresh,
+// and checks the request by them.
+func (r *requestsMasking) Check(ctx context.Context) error {
+	r.mappings = nil
+	for _, a := range r.requests {
+		var mappings Mappings
+		if tables := r.masking.TablesNeedingMapping(a); len(tables) > 0 {
+			var err error
+			if mappings, err = r.reader.FieldMappings(ctx, tables); err != nil {
+				return err
+			}
+		}
+		if refusal := r.masking.Check(a, mappings); refusal != nil {
+			return refusal.refusal()
+		}
+		r.mappings = append(r.mappings, mappings)
+	}
+	return nil
+}
+
+func (r *requestsMasking) MaskResult(i int, columns []string, rows [][]string, mask document.MaskFunc) error {
+	if i >= len(r.requests) {
+		return nil
+	}
+	var mappings Mappings
+	if i < len(r.mappings) {
+		mappings = r.mappings[i]
+	}
+	for _, row := range rows {
+		err := r.masking.MaskRow(r.requests[i], mappings, columns, row, mask)
+		var refusal *document.Refusal
+		switch {
+		case errors.As(err, &refusal):
+			return refusal
+		case errors.Is(err, ErrUnmaskable):
+			return &document.Refusal{Message: err.Error()}
+		case err != nil:
+			return fmt.Errorf("failed to mask ES response: %w", err)
+		}
+	}
+	return nil
+}
+
+// refusal returns the refusal for the user.
+func (r *MaskingRefusal) refusal() *document.Refusal {
+	switch {
+	case len(r.Unresolved) > 0:
+		return &document.Refusal{Message: fmt.Sprintf("cannot tell which indices %s read when data masking is configured; name synced indices, aliases or data streams, or sync the database", quoteNames(r.Unresolved))}
+	case len(r.Features) > 0:
+		names := make([]string, 0, len(r.Features))
+		for _, f := range r.Features {
+			names = append(names, blockedFeatureNames[f])
+		}
+		return &document.Refusal{Message: "the following features are not supported when data masking is configured: " + strings.Join(names, ", ")}
+	case len(r.SourceTables) > 0:
+		return &document.Refusal{Message: fmt.Sprintf("a _source read of %s is not supported when data masking is configured; name one index", quoteNames(r.SourceTables))}
+	case r.Tag != "" && r.TaggedField != "":
+		return &document.Refusal{Message: fmt.Sprintf("using field %q, which holds field %q tagged by semantic type %q, in query predicate is not allowed", r.Field, r.TaggedField, r.Tag), Condition: true}
+	case r.Tag != "":
+		return &document.Refusal{Message: fmt.Sprintf("using field %q tagged by semantic type %q in query predicate is not allowed", r.Field, r.Tag), Condition: true}
+	case r.ScriptSort:
+		return &document.Refusal{Message: fmt.Sprintf("the values of a script sort %v; sort by fields", ErrUnmaskable), Condition: true}
+	case r.RuntimeField != "":
+		return &document.Refusal{Message: fmt.Sprintf("using runtime field %q of index %q in a query, sort or fields parameter is not allowed when data masking is configured: its script may read masked fields", r.RuntimeField, r.Table), Condition: true}
+	case r.MissingMapping != "":
+		return &document.Refusal{Message: fmt.Sprintf("the field mapping of index %q, which has data masking configured, was not read", r.MissingMapping)}
+	}
+	return &document.Refusal{Message: "this Elasticsearch API is not supported when data masking is configured on the target index"}
 }
 
 // MaskRow masks, in place, one row of the response to a request, as
@@ -149,8 +232,9 @@ func (e *UnsyncedIndexError) Error() string {
 // _index, and a _source read, which names none, by that of the one table it
 // reads. A field a document names is masked through mappings, those Check
 // was given. An error leaves the row partly masked, not to be returned; it is
-// an UnsyncedIndexError or wraps ErrUnmaskable for a row masking does not
-// cover.
+// a *document.Refusal for a document of an index that reads no synced table,
+// so nothing tells whether it is masked, or wraps ErrUnmaskable for a row
+// masking does not cover.
 func (m *Masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values []string, mask document.MaskFunc) error {
 	if len(m.masked) == 0 || a == nil {
 		return nil
@@ -161,7 +245,7 @@ func (m *Masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values
 	return maskResponse(a.API, columns, values, a.SortFields, func(index string) (documentMasker, error) {
 		table, ok := indexTable(index, func(name string) bool { return m.known[name] })
 		if !ok {
-			return nil, &UnsyncedIndexError{Index: index}
+			return nil, &document.Refusal{Message: fmt.Sprintf("the result holds documents of index %q, which is not synced, and data masking is configured; sync the database and run the query again", index)}
 		}
 		schema := m.masked[table]
 		if schema == nil {

@@ -46,8 +46,8 @@ const (
 	BlockedFeatureInnerHitsSort                         // an inner_hits that sets its own sort
 )
 
-// BlockedFeatureNames maps BlockedFeature values to human-readable names.
-var BlockedFeatureNames = map[BlockedFeature]string{
+// blockedFeatureNames maps BlockedFeature values to human-readable names.
+var blockedFeatureNames = map[BlockedFeature]string{
 	BlockedFeatureAggs:            "aggregations",
 	BlockedFeatureSuggest:         "suggest",
 	BlockedFeatureScriptFields:    "script_fields",

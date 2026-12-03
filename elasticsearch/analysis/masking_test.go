@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"slices"
@@ -346,7 +347,7 @@ func TestMaskRow(t *testing.T) {
 			columns:  []string{"hits"},
 			values:   []string{`{"hits":[{"_index":"orders-new","_source":{"email":"n@x"}}]}`},
 			unsynced: true,
-			wantErr:  `index "orders-new" is not synced`,
+			wantErr:  `the result holds documents of index "orders-new", which is not synced, and data masking is configured; sync the database and run the query again`,
 		},
 		{
 			name:     "a hit that names no index",
@@ -354,7 +355,7 @@ func TestMaskRow(t *testing.T) {
 			columns:  []string{"hits"},
 			values:   []string{`{"hits":[{"_source":{"email":"u@x"}}]}`},
 			unsynced: true,
-			wantErr:  `index "" is not synced`,
+			wantErr:  `the result holds documents of index "", which is not synced, and data masking is configured; sync the database and run the query again`,
 		},
 		{
 			name:    "a script sort",
@@ -372,7 +373,7 @@ func TestMaskRow(t *testing.T) {
 				if err == nil || err.Error() != tc.wantErr {
 					t.Fatalf("MaskRow error = %v, want %s", err, tc.wantErr)
 				}
-				var unsynced *UnsyncedIndexError
+				var unsynced *document.Refusal
 				if errors.As(err, &unsynced) != tc.unsynced {
 					t.Errorf("MaskRow error is a %T", err)
 				}
@@ -747,5 +748,128 @@ func TestTablesNeedingMapping(t *testing.T) {
 	unmasked := NewMasking(&document.Database{Tables: []document.Table{{Name: "people", Schema: &document.Schema{}}}})
 	if got := unmasked.TablesNeedingMapping(AnalyzeRequest("GET", "/people/_search", "")); got != nil {
 		t.Errorf("TablesNeedingMapping with no tagged field = %q", got)
+	}
+}
+
+// mappingReader answers mappings and records the tables each read names; err
+// fails every read.
+type mappingReader struct {
+	mappings Mappings
+	err      error
+	reads    [][]string
+}
+
+func (r *mappingReader) FieldMappings(_ context.Context, tables []string) (Mappings, error) {
+	r.reads = append(r.reads, tables)
+	if r.err != nil {
+		return nil, r.err
+	}
+	out := Mappings{}
+	for _, table := range tables {
+		if mapping, ok := r.mappings[table]; ok {
+			out[table] = mapping
+		}
+	}
+	return out, nil
+}
+
+func testRequests(reader MappingReader, requests ...string) document.Masking {
+	var analyses []*RequestAnalysis
+	for _, request := range requests {
+		method, rest, _ := strings.Cut(request, " ")
+		url, body, _ := strings.Cut(rest, "\n")
+		analyses = append(analyses, AnalyzeRequest(method, url, body))
+	}
+	return testMasking().Requests(analyses, reader)
+}
+
+func TestRequestsMaskingCheck(t *testing.T) {
+	mappings := testMappings()
+	mappings["users"]["email_alias"] = &MappedField{Type: "alias", DerivedFrom: []string{"email"}}
+	mappings["users"]["email_rt"] = &MappedField{Type: "keyword", Runtime: true}
+	tests := []struct {
+		request   string
+		want      string
+		condition bool
+	}{
+		{request: "GET /users/_search"},
+		{request: "GET /newindex,other/_search", want: `cannot tell which indices "newindex", "other" read when data masking is configured; name synced indices, aliases or data streams, or sync the database`},
+		{request: "POST /_sql\n{\"query\":\"SELECT email FROM users\"}", want: "this Elasticsearch API is not supported when data masking is configured on the target index"},
+		{request: "GET /users/_search\n{\"aggs\":{\"a\":{\"terms\":{\"field\":\"email\"}}},\"suggest\":{}}", want: "the following features are not supported when data masking is configured: aggregations, suggest"},
+		{request: "GET /everything/_source/1", want: `a _source read of "orders", "users" is not supported when data masking is configured; name one index`},
+		{request: "GET /users/_search\n{\"query\":{\"term\":{\"email\":\"g\"}}}", want: `using field "email" tagged by semantic type "mask" in query predicate is not allowed`, condition: true},
+		{request: "GET /users/_search\n{\"sort\":{\"_script\":{\"type\":\"number\",\"script\":\"0\"}}}", want: "the values of a script sort cannot be masked; sort by fields", condition: true},
+		{request: "GET /users/_search\n{\"query\":{\"term\":{\"email_alias\":\"g\"}}}", want: `using field "email_alias", which holds field "email" tagged by semantic type "mask", in query predicate is not allowed`, condition: true},
+		{request: "GET /users/_search\n{\"sort\":[\"email_rt\"]}", want: `using runtime field "email_rt" of index "users" in a query, sort or fields parameter is not allowed when data masking is configured: its script may read masked fields`, condition: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.request, func(t *testing.T) {
+			err := testRequests(&mappingReader{mappings: mappings}, "GET /orders/_search", tc.request).Check(context.Background())
+			var refusal *document.Refusal
+			if tc.want == "" && err != nil || tc.want != "" && (!errors.As(err, &refusal) || *refusal != document.Refusal{Message: tc.want, Condition: tc.condition}) {
+				t.Errorf("Check = %v, want %q", err, tc.want)
+			}
+		})
+	}
+	err := testRequests(&mappingReader{mappings: Mappings{}}, "GET /users/_search\n{\"query\":{\"term\":{\"name\":\"a\"}}}").Check(context.Background())
+	if want := `the field mapping of index "users", which has data masking configured, was not read`; err == nil || err.Error() != want {
+		t.Errorf("Check with no mapping read = %v, want %s", err, want)
+	}
+}
+
+// TestRequestsMaskingReadsMappings reads, on each Check, the mapping of each
+// masked table a request reads and none for a request that reads none, and
+// returns the error of a read as it is.
+func TestRequestsMaskingReadsMappings(t *testing.T) {
+	reader := &mappingReader{mappings: testMappings()}
+	masking := testRequests(reader, "GET /orders/_search", "GET /everything/_search\n{\"query\":{\"term\":{\"email_alias2\":\"g\"}}}")
+	if err := masking.Check(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if want := [][]string{{"users"}}; !reflect.DeepEqual(reader.reads, want) {
+		t.Errorf("reads = %q, want %q", reader.reads, want)
+	}
+	reader.mappings["users"]["email_alias2"] = &MappedField{Type: "alias", DerivedFrom: []string{"email"}}
+	var refusal *document.Refusal
+	if err := masking.Check(context.Background()); !errors.As(err, &refusal) || !refusal.Condition {
+		t.Errorf("Check after the mapping changed = %v", err)
+	}
+
+	errDown := errors.New("down")
+	if err := testRequests(&mappingReader{err: errDown}, "GET /users/_search").Check(context.Background()); err != errDown {
+		t.Errorf("Check of a mapping that cannot be read = %v", err)
+	}
+}
+
+func TestRequestsMaskingMaskResult(t *testing.T) {
+	ctx := context.Background()
+	masking := testRequests(&mappingReader{mappings: testMappings()}, "GET /orders,users/_search", "GET /user*/_search")
+	if err := masking.Check(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows := [][]string{{`{"hits":[{"_index":"orders","_source":{"email":"o"}},{"_index":"users","_source":{"email":"u","n":9007199254740993}}]}`}}
+	if err := masking.MaskResult(0, []string{"hits"}, rows, maskTag); err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"hits":[{"_index":"orders","_source":{"email":"o"}},{"_index":"users","_source":{"email":"***","n":9007199254740993}}]}`; rows[0][0] != want {
+		t.Errorf("MaskResult = %s, want %s", rows[0][0], want)
+	}
+	if err := masking.MaskResult(2, []string{"hits"}, [][]string{{"{"}}, maskTag); err != nil {
+		t.Errorf("MaskResult of a result past the requests = %v", err)
+	}
+	tests := []struct {
+		value, want string
+		refusal     bool
+	}{
+		{value: `{"hits":[{"_index":"users-new","_source":{"email":"n"}}]}`, want: `the result holds documents of index "users-new", which is not synced, and data masking is configured; sync the database and run the query again`, refusal: true},
+		{value: `{"hits":[{"_index":"users","fields":{"email_copy":["u"]}}]}`, want: `failed to mask hit 0: field "email_copy" is not in the mapping of "users" read for the request, so its values cannot be masked; run the request again`, refusal: true},
+		{value: `{`, want: "failed to mask ES response: failed to unmarshal hits column: unexpected EOF"},
+	}
+	for _, tc := range tests {
+		err := masking.MaskResult(1, []string{"hits"}, [][]string{{`{"hits":[]}`}, {tc.value}}, maskTag)
+		var refusal *document.Refusal
+		if err == nil || err.Error() != tc.want || errors.As(err, &refusal) != tc.refusal {
+			t.Errorf("MaskResult of %s = %v, want %s", tc.value, err, tc.want)
+		}
 	}
 }

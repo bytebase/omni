@@ -1,13 +1,52 @@
 package analysis
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
 
 	"github.com/bytebase/omni/document"
 )
+
+// NewMasking returns the masking of a request's queries, which masks a
+// request of one query, by schema, that of the container the query reads.
+func NewMasking(queries []*QueryAnalysis, schema *document.Schema) document.Masking {
+	return &masking{queries: queries, schema: schema}
+}
+
+type masking struct {
+	queries []*QueryAnalysis
+	schema  *document.Schema
+}
+
+// Check covers every query: MaskResult refuses one that tests a masked path.
+func (*masking) Check(context.Context) error { return nil }
+
+// MaskResult masks each result by the request's one query, a row holding one
+// document.
+func (m *masking) MaskResult(_ int, _ []string, rows [][]string, mask document.MaskFunc) error {
+	if len(m.queries) != 1 {
+		return errors.New("expected one span for CosmosDB")
+	}
+	a := m.queries[0]
+	if path, tag := a.MaskedPredicate(m.schema); tag != "" {
+		return &document.Refusal{Message: fmt.Sprintf("using path %q tagged by semantic type %q in WHERE clause is not allowed", path.String(), tag), Condition: true}
+	}
+	for _, row := range rows {
+		if len(row) != 1 {
+			continue
+		}
+		masked, err := a.MaskResult(row[0], m.schema, mask)
+		if err != nil {
+			return err
+		}
+		row[0] = masked
+	}
+	return nil
+}
 
 // MaskedPredicate returns the first of the query's predicates whose path the
 // schema tags, or that holds a tagged field, with the first tag on the path or
