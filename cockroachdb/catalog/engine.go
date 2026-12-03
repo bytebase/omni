@@ -8,8 +8,9 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// Engine is CockroachDB's metadata migrator. It lives here rather than in
-// cockroachdb/analysis because this package imports that one.
+// Engine is CockroachDB's metadata migrator and definition writer. It lives
+// here rather than in cockroachdb/analysis because this package imports that
+// one.
 var Engine engine
 
 type engine struct{}
@@ -94,4 +95,47 @@ func (engine) SDLChanges(_ context.Context, request omnianalysis.SDLMigrationReq
 
 func sdlMigrationPlan(request omnianalysis.SDLMigrationRequest) (*MigrationPlan, error) {
 	return BuildSDLMigrationPlan(request.Source, request.Target, SDLMigrationOptions{SkipSchemas: request.SkipSchemas})
+}
+
+var (
+	_ omnianalysis.DatabaseDefiner         = Engine
+	_ omnianalysis.MultiFileDefiner        = Engine
+	_ omnianalysis.SchemaDefiner           = Engine
+	_ omnianalysis.TableDefiner            = Engine
+	_ omnianalysis.ViewDefiner             = Engine
+	_ omnianalysis.MaterializedViewDefiner = Engine
+	_ omnianalysis.FunctionDefiner         = Engine
+	_ omnianalysis.SequenceDefiner         = Engine
+)
+
+func (engine) DatabaseDefinition(database *metadatapb.DatabaseSchemaMetadata, options omnianalysis.DefinitionOptions) (string, error) {
+	return DatabaseDefinition(database, DefinitionOptions{SDLFormat: options.SDLFormat})
+}
+
+func (engine) MultiFileDefinition(database *metadatapb.DatabaseSchemaMetadata) ([]omnianalysis.DefinitionFile, error) {
+	return omnianalysis.DefinitionFiles(MultiFileDefinition(database))
+}
+
+func (engine) SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
+	return SchemaDefinition(schema)
+}
+
+func (engine) TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
+	return TableDefinition(schema, table, sequences)
+}
+
+func (engine) ViewDefinition(schema string, view *metadatapb.ViewMetadata) (string, error) {
+	return ViewDefinition(schema, view)
+}
+
+func (engine) MaterializedViewDefinition(schema string, view *metadatapb.MaterializedViewMetadata) (string, error) {
+	return MaterializedViewDefinition(schema, view)
+}
+
+func (engine) FunctionDefinition(schema string, function *metadatapb.FunctionMetadata) (string, error) {
+	return FunctionDefinition(schema, function)
+}
+
+func (engine) SequenceDefinition(schema string, sequence *metadatapb.SequenceMetadata) (string, error) {
+	return SequenceDefinition(schema, sequence)
 }

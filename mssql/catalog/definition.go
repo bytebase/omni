@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -1738,4 +1739,37 @@ func buildStorageParams(storage *metadata.StorageConfig) []string {
 		params = append(params, fmt.Sprintf("DATA_COMPRESSION = %s", storage.DataCompression))
 	}
 	return params
+}
+
+var (
+	_ omnianalysis.DatabaseDefiner  = Engine
+	_ omnianalysis.TableDefiner     = Engine
+	_ omnianalysis.ViewDefiner      = Engine
+	_ omnianalysis.FunctionDefiner  = Engine
+	_ omnianalysis.ProcedureDefiner = Engine
+)
+
+// DatabaseDefinition writes the restore script with each module's stored text:
+// SQL Server has no declarative form.
+func (engine) DatabaseDefinition(database *metadata.DatabaseSchemaMetadata, _ omnianalysis.DefinitionOptions) (string, error) {
+	return DatabaseDefinition(database, DefinitionOptions{StoredModuleText: true})
+}
+
+func (engine) TableDefinition(schema string, table *metadata.TableMetadata, sequences []*metadata.SequenceMetadata) (string, error) {
+	return GetTableDefinition(schema, table, sequences)
+}
+
+// ViewDefinition, FunctionDefinition and ProcedureDefinition write the module's
+// stored text as the sync read it, a view with a semicolon appended, and end
+// it with a GO batch separator.
+func (engine) ViewDefinition(_ string, view *metadata.ViewMetadata) (string, error) {
+	return view.GetDefinition() + ";\n\nGO\n\n", nil
+}
+
+func (engine) FunctionDefinition(_ string, function *metadata.FunctionMetadata) (string, error) {
+	return function.GetDefinition() + "\n\nGO\n\n", nil
+}
+
+func (engine) ProcedureDefinition(_ string, procedure *metadata.ProcedureMetadata) (string, error) {
+	return procedure.GetDefinition() + "\n\nGO\n\n", nil
 }
