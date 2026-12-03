@@ -36,17 +36,17 @@ var (
 	_ driver.ActivityReader = (*Driver)(nil)
 )
 
-// Options are PostgreSQL-specific settings for Open.
-type Options struct {
-	// TenantMode runs statements as the database's owner role rather than
-	// the login role, switching back to superuser only for statements
+// The Params keys of the driver's own settings, each "true" or "false".
+const (
+	// ParamTenantMode runs statements as the database's owner role rather
+	// than the login role, switching back to superuser only for statements
 	// PostgreSQL refuses a non-superuser (GRANT, CREATE EXTENSION, CREATE
 	// EVENT TRIGGER, COMMENT ON EXTENSION/EVENT TRIGGER).
-	TenantMode bool
-	// Neon marks a Neon server, which reserves the postgres database for the
-	// service, so SyncInstance leaves it out.
-	Neon bool
-}
+	ParamTenantMode = "tenantMode"
+	// ParamNeon marks a Neon server, which reserves the postgres database for
+	// the service, so SyncInstance leaves it out.
+	ParamNeon = "neon"
+)
 
 // Driver is an open PostgreSQL driver: a pool of connections to one
 // database.
@@ -70,12 +70,19 @@ func ExplainFormats() []string {
 	return []string{"TEXT", "JSON", "XML", "YAML"}
 }
 
+// Engine is PostgreSQL's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the server and database cfg names. Unless
-// Options.TenantMode is set, Open does not reach the server; Ping does.
-func Open(ctx context.Context, cfg driver.Config, opts ...Options) (*Driver, error) {
-	var opt Options
-	if len(opts) > 0 {
-		opt = opts[0]
+// ParamTenantMode is set, Open does not reach the server; Ping does.
+func Open(ctx context.Context, cfg driver.Config) (*Driver, error) {
+	tenantMode, err := cfg.TakeBoolParam(ParamTenantMode)
+	if err != nil {
+		return nil, err
+	}
+	neon, err := cfg.TakeBoolParam(ParamNeon)
+	if err != nil {
+		return nil, err
 	}
 	pgxConfig, err := connConfig(cfg)
 	if err != nil {
@@ -84,8 +91,8 @@ func Open(ctx context.Context, cfg driver.Config, opts ...Options) (*Driver, err
 	d := &Driver{
 		databaseName:  pgxConfig.Database,
 		engineVersion: cfg.EngineVersion,
-		tenantMode:    opt.TenantMode,
-		neon:          opt.Neon,
+		tenantMode:    tenantMode,
+		neon:          neon,
 		notices:       make(map[*pgconn.PgConn]*[]driver.Message),
 	}
 	pgxConfig.OnNotice = d.onNotice

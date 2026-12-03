@@ -148,6 +148,9 @@ func ExplainFormats() []string {
 	return []string{"TEXT"}
 }
 
+// Engine is Databricks's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the workspace and catalog cfg names. It builds the
 // SDK client but does not reach the workspace; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {

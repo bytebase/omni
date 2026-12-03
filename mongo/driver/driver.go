@@ -15,8 +15,8 @@
 // defaults, so a caller can override them. authSource defaults to admin and
 // appName to Config.ApplicationName, then bytebase.
 //
-// An SRV endpoint, mongodb+srv://, is an engine-specific setting: Options.SRV
-// selects it, since a DNS seed list's domain is not a host list.
+// An SRV endpoint, mongodb+srv://, is an engine-specific setting: Params'
+// ParamSRV selects it, since a DNS seed list's domain is not a host list.
 //
 // Config.TLS supplies the TLS settings for one host and makes TLS required: the
 // driver dials each server itself and asks for that server's settings, so a
@@ -62,12 +62,9 @@ var (
 	_ driver.Executor = (*Driver)(nil)
 )
 
-// Options are MongoDB-specific settings for Open.
-type Options struct {
-	// SRV dials a mongodb+srv:// endpoint instead of mongodb://: Config.Host
-	// is then the DNS seed list's domain and carries no port.
-	SRV bool
-}
+// ParamSRV, "true", dials a mongodb+srv:// endpoint instead of mongodb://:
+// Config.Host is then the DNS seed list's domain and carries no port.
+const ParamSRV = "srv"
 
 // Driver is an open MongoDB driver: one client to one database.
 type Driver struct {
@@ -76,14 +73,18 @@ type Driver struct {
 }
 
 // connectionURI returns the connection string the client is opened with.
-func connectionURI(cfg driver.Config, opts Options) (string, error) {
+func connectionURI(cfg driver.Config) (string, error) {
+	srv, err := cfg.TakeBoolParam(ParamSRV)
+	if err != nil {
+		return "", err
+	}
 	u := &url.URL{
 		// In RFC, there can be no tailing slash('/') in the path if the path is empty and the query is not empty.
 		// The Go driver throws "error parsing uri: must have a / before the query ?" without it.
 		Scheme: "mongodb",
 		Path:   "/",
 	}
-	if opts.SRV {
+	if srv {
 		u.Scheme = "mongodb+srv"
 	}
 	authority, err := endpoint(cfg.Host, cfg.Port)
@@ -160,14 +161,13 @@ func ExplainFormats() []string {
 	return []string{"JSON"}
 }
 
+// Engine is MongoDB's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.
-func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error) {
-	var opt Options
-	if len(opts) > 0 {
-		opt = opts[0]
-	}
-	connectionString, err := connectionURI(cfg, opt)
+func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
+	connectionString, err := connectionURI(cfg)
 	if err != nil {
 		return nil, err
 	}

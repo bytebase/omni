@@ -53,6 +53,9 @@ func ExplainFormats() []string {
 	return []string{"TEXT"}
 }
 
+// Engine is StarRocks's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {

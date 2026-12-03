@@ -133,6 +133,9 @@ func ExplainFormats() []string {
 	return nil
 }
 
+// Engine is DynamoDB's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the endpoint cfg names. It does not reach the
 // endpoint; Ping does.
 func Open(ctx context.Context, cfg driver.Config) (*Driver, error) {

@@ -22,7 +22,14 @@
 //	func ExplainFormats() []string
 //
 // the QueryOptions.ExplainFormat names its Explain plans in, the default
-// first; none means a caller must not set Explain.
+// first; none means a caller must not set Explain, and
+//
+//	var Engine = driver.NewEngine(Open, ExplainFormats)
+//
+// the two as one value, so a caller keeps every engine in one table. A setting
+// of the driver's own that no field of Config carries is a Params key the
+// package declares as a Param constant, and the driver takes it out of Params
+// before its client reads them.
 //
 // A capability only some engines have, or one that a session rather than the
 // driver answers, is a probe interface in probe.go: a caller that must know it
@@ -39,8 +46,11 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"io"
+	"maps"
 	"net"
+	"strconv"
 
 	"github.com/bytebase/omni/metadata"
 )
@@ -69,6 +79,13 @@ type Config struct {
 	// Password (mssql: an Entra ID access token for Azure SQL). It is called
 	// for each new connection. Nil means User and Password authenticate.
 	TokenProvider func(ctx context.Context) (string, error)
+
+	// AccessKeyProvider returns the cloud access key each request is signed
+	// with, for an engine that signs its requests instead of sending a login
+	// (elasticsearch: AWS Signature Version 4, which a managed OpenSearch
+	// domain requires). It is called for each request, so the caller caches
+	// and refreshes the key. Nil means User and Password authenticate.
+	AccessKeyProvider func(ctx context.Context) (AccessKey, error)
 
 	// TLS returns the TLS settings for one host the driver dials. Nil means
 	// the engine's default negotiation, which Params may tune (pg: libpq's
@@ -102,6 +119,69 @@ type Config struct {
 	// EngineVersion is the server version the caller last recorded. A driver
 	// asks the server and uses this only when the server does not answer.
 	EngineVersion string
+}
+
+// AccessKey is a cloud access key: AWS's access key ID, secret access key and,
+// for temporary credentials, session token.
+type AccessKey struct {
+	ID           string
+	Secret       string
+	SessionToken string
+}
+
+// TakeParam returns the value of Params' key and removes the key from c's
+// Params without changing the caller's map, so a driver setting does not reach
+// the engine's client.
+func (c *Config) TakeParam(key string) (string, bool) {
+	value, ok := c.Params[key]
+	if ok {
+		c.Params = maps.Clone(c.Params)
+		delete(c.Params, key)
+	}
+	return value, ok
+}
+
+// TakeBoolParam is TakeParam for a boolean setting, false when absent.
+func (c *Config) TakeBoolParam(key string) (bool, error) {
+	value, ok := c.TakeParam(key)
+	if !ok {
+		return false, nil
+	}
+	b, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, fmt.Errorf("invalid %s parameter %q: want true or false", key, value)
+	}
+	return b, nil
+}
+
+// Engine is an engine package's Open and ExplainFormats as one value.
+type Engine interface {
+	Open(ctx context.Context, cfg Config) (Driver, error)
+	ExplainFormats() []string
+}
+
+// NewEngine returns the Engine whose Open and ExplainFormats are open and
+// explainFormats.
+func NewEngine[D Driver](open func(context.Context, Config) (D, error), explainFormats func() []string) Engine {
+	return engine[D]{open: open, explainFormats: explainFormats}
+}
+
+type engine[D Driver] struct {
+	open           func(context.Context, Config) (D, error)
+	explainFormats func() []string
+}
+
+func (e engine[D]) Open(ctx context.Context, cfg Config) (Driver, error) {
+	d, err := e.open(ctx, cfg)
+	if err != nil {
+		// A nil *Driver in the interface would not compare equal to nil.
+		return nil, err
+	}
+	return d, nil
+}
+
+func (e engine[D]) ExplainFormats() []string {
+	return e.explainFormats()
 }
 
 // ErrNotFound reports that an object the call names does not exist on the
