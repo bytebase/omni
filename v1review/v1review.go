@@ -1,13 +1,13 @@
 // Package v1review is the contract between Bytebase SQL Review V1 and the
 // engine v1review packages (mysql/v1review, pg/v1review, ...). Bytebase keeps
-// V1's product surface: the rule registry, proto payloads, severity levels,
-// and the rules that read a live connection. The engine packages hold the
-// judgment ported from Bytebase's advisor (which parts of the SQL violate a
-// rule, decided from the engine's AST) and the advice V1 printed for it:
-// each engine's Engine holds a Rule per rule type that renders findings with
-// V1's codes, messages and positions. Bytebase converts a rule's payload
-// into a Payload, calls the Rule with the statements it already parsed, and
-// sets each advice's status from the rule's level.
+// V1's product surface: the rule configs, proto payloads, severity levels,
+// and the live connection. The engine packages hold the judgment ported from
+// Bytebase's advisor (which parts of the SQL violate a rule, decided from the
+// engine's AST) and the advice V1 printed for it: each engine's Engine holds
+// a Rule per rule type that renders findings with V1's codes, messages and
+// positions. Bytebase finds an engine's Engine as a Reviewer, converts a
+// rule's payload into a Payload, calls CheckRule with the statements it
+// already parsed, and sets each advice's status from the rule's level.
 //
 // Each rule is one function per engine, such as NamingTable, taking the
 // engine's statement nodes and the rule's config and returning findings. A

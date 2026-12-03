@@ -77,7 +77,7 @@ func TestEngineRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	nodes := []ast.Node(list.Items)
-	in := &v1review.Input[ast.Node]{Type: "STATEMENT_DISALLOW_COMMIT", Nodes: nodes, Payload: v1review.Payload{}, CurrentDatabase: "db"}
+	in := &v1review.Input[ast.Node]{Nodes: nodes, Request: v1review.Request{Type: "STATEMENT_DISALLOW_COMMIT", Payload: v1review.Payload{}, CurrentDatabase: "db"}}
 	for _, node := range nodes {
 		in.Statements = append(in.Statements, v1review.Statement[ast.Node]{Node: node, Text: sql, BaseLine: 2, Start: &v1review.Position{Line: 3, Column: 1}})
 	}

@@ -154,7 +154,7 @@ func (c Corpus[N]) ReviewLive(rule Rule, script string, live *v1review.Live) []*
 	}
 
 	positions := analysis.NewPositions(script)
-	in := &v1review.Input[N]{
+	in := &v1review.Input[N]{Request: v1review.Request{
 		Type:                rule.Type,
 		Payload:             rule.Payload,
 		Original:            c.schema(c.Database(), c.ObjectCaseSensitive),
@@ -162,7 +162,7 @@ func (c Corpus[N]) ReviewLive(rule Rule, script string, live *v1review.Live) []*
 		ObjectCaseSensitive: c.ObjectCaseSensitive,
 		CurrentDatabase:     c.CurrentDatabase,
 		SessionUser:         c.SessionUser,
-	}
+	}}
 	if rule.Type == "BUILTIN_PRIOR_BACKUP_CHECK" {
 		in.PriorBackup = c.PriorBackup
 	}

@@ -8,8 +8,10 @@
 //
 //	var Rules = []review.Rule{...}
 //	func Review(ctx context.Context, sql string, opts review.Options, targets []review.Target) (*review.Result, error)
+//	var Engine engine // a Reviewer: Review and Rules
 //
-// and the caller makes one call per (change, engine). Splitting, parsing,
+// and the caller makes one call per (change, engine), finding an engine's
+// review as the Reviewer among its omni values. Splitting, parsing,
 // evaluating the rules that depend on the SQL alone once, deduplicating
 // targets with equal inputs, concurrency, and merging findings across
 // targets are all internal to the engine package. The caller supplies
@@ -67,6 +69,13 @@ const (
 
 // ReviewFunc is the signature of every engine package's Review.
 type ReviewFunc func(ctx context.Context, sql string, opts Options, targets []Target) (*Result, error)
+
+// Reviewer is an engine package's review as one value: its Engine.
+type Reviewer interface {
+	Review(ctx context.Context, sql string, opts Options, targets []Target) (*Result, error)
+	// Rules lists the rules Review evaluates, in evaluation order.
+	Rules() []Rule
+}
 
 // Options applies to the whole change: the same for every target.
 type Options struct {

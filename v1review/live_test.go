@@ -60,7 +60,7 @@ func liveEngine(cfg v1review.RowLimitConfig[int]) *v1review.Engine[int] {
 }
 
 func input(payload v1review.Payload, texts ...string) *v1review.Input[int] {
-	in := &v1review.Input[int]{Type: "RULE", Payload: payload}
+	in := &v1review.Input[int]{Request: v1review.Request{Type: "RULE", Payload: payload}}
 	line := 0
 	for i, text := range texts {
 		in.Statements = append(in.Statements, v1review.Statement[int]{Node: i, Text: text, BaseLine: line})
