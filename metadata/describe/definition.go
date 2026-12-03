@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -347,12 +348,12 @@ func plainFact(label string, value string) string {
 	return label + ": " + value
 }
 
-func plainTable(engine string, schemaName string, table *metadata.TableMetadata) string {
+func plainTable(e engine.Kind, schemaName string, table *metadata.TableMetadata) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "TABLE %s (%s)", qualify(schemaName, table.GetName()), plainColumns(engine, table.GetColumns()))
+	fmt.Fprintf(&b, "TABLE %s (%s)", qualify(schemaName, table.GetName()), plainColumns(e, table.GetColumns()))
 	storage := table.GetEngine()
 	// Hive's sync writes HDFS for every table without reading its storage.
-	if engine == "HIVE" {
+	if e == engine.Hive {
 		storage = ""
 	}
 	for _, option := range []struct{ keyword, value string }{
@@ -446,9 +447,9 @@ func plainRules(rules []*metadata.RuleMetadata) string {
 
 // invisibleIndexes names the indexes the optimizer ignores. Only the syncs
 // below read visibility; another engine's index reads as invisible by default.
-func invisibleIndexes(engine string, indexes []*metadata.IndexMetadata) string {
-	switch engine {
-	case "MYSQL", "MARIADB", "OCEANBASE", "ORACLE", "TIDB":
+func invisibleIndexes(e engine.Kind, indexes []*metadata.IndexMetadata) string {
+	switch e {
+	case engine.MySQL, engine.MariaDB, engine.OceanBase, engine.Oracle, engine.TiDB:
 	default:
 		return ""
 	}
@@ -485,7 +486,7 @@ func disabledRules(rules []*metadata.RuleMetadata) string {
 
 func enableRule(rule *metadata.RuleMetadata) { rule.IsEnabled = true }
 
-func plainExternalTable(engine string, schemaName string, table *metadata.ExternalTableMetadata) string {
+func plainExternalTable(e engine.Kind, schemaName string, table *metadata.ExternalTableMetadata) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "EXTERNAL TABLE %s", qualify(schemaName, table.GetName()))
 	if server := table.GetExternalServerName(); server != "" {
@@ -494,23 +495,23 @@ func plainExternalTable(engine string, schemaName string, table *metadata.Extern
 	if database := table.GetExternalDatabaseName(); database != "" {
 		fmt.Fprintf(&b, " DATABASE %s", ident(database))
 	}
-	fmt.Fprintf(&b, " (%s)", plainColumns(engine, table.GetColumns()))
+	fmt.Fprintf(&b, " (%s)", plainColumns(e, table.GetColumns()))
 	return b.String()
 }
 
 // plainColumns writes the columns of a table on lines of their own.
-func plainColumns(engine string, columns []*metadata.ColumnMetadata) string {
-	return "\n" + list(columns, "", func(column *metadata.ColumnMetadata) string { return "  " + plainColumn(engine, column) + "\n" })
+func plainColumns(e engine.Kind, columns []*metadata.ColumnMetadata) string {
+	return "\n" + list(columns, "", func(column *metadata.ColumnMetadata) string { return "  " + plainColumn(e, column) + "\n" })
 }
 
 // syncsNullability reports whether the engine's sync reads column
 // nullability. Where it does not, every column would read as NOT NULL, so the
 // fallback writes no nullability at all.
-func syncsNullability(engine string) bool {
-	return engine != "HIVE" && engine != "DYNAMODB"
+func syncsNullability(e engine.Kind) bool {
+	return e != engine.Hive && e != engine.DynamoDB
 }
 
-func plainColumn(engine string, column *metadata.ColumnMetadata) string {
+func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %s", ident(column.GetName()), column.GetType())
 	if value := column.GetCharacterSet(); value != "" {
@@ -539,7 +540,7 @@ func plainColumn(engine string, column *metadata.ColumnMetadata) string {
 			b.WriteString(" IDENTITY")
 		}
 	}
-	if !column.GetNullable() && syncsNullability(engine) {
+	if !column.GetNullable() && syncsNullability(e) {
 		b.WriteString(" NOT NULL")
 	}
 	// The MySQL-family syncs keep AUTO_INCREMENT in the default. NULL is not

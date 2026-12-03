@@ -3,6 +3,7 @@ package v1review_test
 import (
 	"testing"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/redshift/analysis"
 	"github.com/bytebase/omni/redshift/ast"
 	redshiftv1review "github.com/bytebase/omni/redshift/v1review"
@@ -14,7 +15,7 @@ import (
 // testdata, reviewed against the MySQL-family fixture.
 func TestCorpus(t *testing.T) {
 	v1reviewtest.Corpus[ast.Node]{
-		Engine:          "REDSHIFT",
+		Engine:          engine.Redshift,
 		Rules:           redshiftv1review.Engine,
 		Parser:          analysis.Engine,
 		Database:        v1reviewtest.MySQLDatabase,

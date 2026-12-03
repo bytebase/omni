@@ -3,6 +3,7 @@ package v1review_test
 import (
 	"testing"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/snowflake/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
 	snowflakev1review "github.com/bytebase/omni/snowflake/v1review"
@@ -14,7 +15,7 @@ import (
 // testdata, reviewed against the MySQL-family fixture.
 func TestCorpus(t *testing.T) {
 	v1reviewtest.Corpus[ast.Node]{
-		Engine:          "SNOWFLAKE",
+		Engine:          engine.Snowflake,
 		Rules:           snowflakev1review.Engine,
 		Parser:          analysis.Engine,
 		Database:        v1reviewtest.MySQLDatabase,

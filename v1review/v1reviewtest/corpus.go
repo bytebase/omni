@@ -19,6 +19,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/v1review"
 	"github.com/bytebase/omni/v1review/code"
@@ -48,8 +49,7 @@ type Rule struct {
 
 // Corpus is an engine's corpora and what Bytebase reviews them with.
 type Corpus[N any] struct {
-	// Engine is the engine's name, as analysis.DatabaseNameCase takes it.
-	Engine string
+	Engine engine.Kind
 	Rules  *v1review.Engine[N]
 	Parser analysis.Parser
 	// WalkThrough, when set, replaces the final schema with the schema after

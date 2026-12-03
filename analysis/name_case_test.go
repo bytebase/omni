@@ -3,29 +3,30 @@ package analysis
 import (
 	"testing"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 )
 
 func TestObjectNamesCaseSensitive(t *testing.T) {
 	// Each engine's answer for lower_case_table_names 0, 1 and 2.
-	want := map[string][3]bool{
-		"MYSQL":     {true, false, false},
-		"MARIADB":   {true, false, false},
-		"OCEANBASE": {true, false, false},
-		"DORIS":     {true, false, false},
-		"TIDB":      {false, false, false},
-		"SPANNER":   {false, false, false},
-		"MSSQL":     {false, false, false},
-		"STARROCKS": {true, true, true},
-		"BIGQUERY":  {true, true, true},
-		"POSTGRES":  {true, true, true},
-		"ORACLE":    {true, true, true},
-		"":          {true, true, true},
+	want := map[engine.Kind][3]bool{
+		engine.MySQL:     {true, false, false},
+		engine.MariaDB:   {true, false, false},
+		engine.OceanBase: {true, false, false},
+		engine.Doris:     {true, false, false},
+		engine.TiDB:      {false, false, false},
+		engine.Spanner:   {false, false, false},
+		engine.MSSQL:     {false, false, false},
+		engine.StarRocks: {true, true, true},
+		engine.BigQuery:  {true, true, true},
+		engine.Postgres:  {true, true, true},
+		engine.Oracle:    {true, true, true},
+		0:                {true, true, true},
 	}
-	for engine, answers := range want {
+	for kind, answers := range want {
 		for lowerCaseTableNames, answer := range answers {
-			if got := ObjectNamesCaseSensitive(engine, int32(lowerCaseTableNames)); got != answer {
-				t.Errorf("ObjectNamesCaseSensitive(%q, %d) = %v, want %v", engine, lowerCaseTableNames, got, answer)
+			if got := ObjectNamesCaseSensitive(kind, int32(lowerCaseTableNames)); got != answer {
+				t.Errorf("ObjectNamesCaseSensitive(%v, %d) = %v, want %v", kind, lowerCaseTableNames, got, answer)
 			}
 		}
 	}
@@ -35,33 +36,33 @@ func TestDatabaseNameCase(t *testing.T) {
 	sensitive := &metadata.DatabaseSchemaMetadata{CaseSensitiveNames: true}
 	insensitive := &metadata.DatabaseSchemaMetadata{}
 	tests := []struct {
-		engine        string
+		kind          engine.Kind
 		serverObjects bool
 		database      *metadata.DatabaseSchemaMetadata
 		objects       bool
 		details       bool
 	}{
-		{"MSSQL", false, sensitive, true, true},
-		{"MSSQL", true, insensitive, false, false},
-		{"MSSQL", true, nil, false, false},
-		{"MYSQL", true, sensitive, true, false},
-		{"MYSQL", false, insensitive, false, false},
-		{"MARIADB", true, nil, true, false},
-		{"TIDB", false, nil, false, false},
-		{"OCEANBASE", true, nil, true, false},
-		{"DORIS", true, nil, true, false},
-		{"STARROCKS", true, nil, true, false},
-		{"SPANNER", false, nil, false, false},
-		{"BIGQUERY", true, nil, true, false},
-		{"POSTGRES", true, sensitive, true, true},
-		{"POSTGRES", false, insensitive, false, true},
-		{"ORACLE", true, nil, true, true},
-		{"SNOWFLAKE", true, nil, true, true},
+		{engine.MSSQL, false, sensitive, true, true},
+		{engine.MSSQL, true, insensitive, false, false},
+		{engine.MSSQL, true, nil, false, false},
+		{engine.MySQL, true, sensitive, true, false},
+		{engine.MySQL, false, insensitive, false, false},
+		{engine.MariaDB, true, nil, true, false},
+		{engine.TiDB, false, nil, false, false},
+		{engine.OceanBase, true, nil, true, false},
+		{engine.Doris, true, nil, true, false},
+		{engine.StarRocks, true, nil, true, false},
+		{engine.Spanner, false, nil, false, false},
+		{engine.BigQuery, true, nil, true, false},
+		{engine.Postgres, true, sensitive, true, true},
+		{engine.Postgres, false, insensitive, false, true},
+		{engine.Oracle, true, nil, true, true},
+		{engine.Snowflake, true, nil, true, true},
 	}
 	for _, tc := range tests {
-		objects, details := DatabaseNameCase(tc.engine, tc.serverObjects, tc.database)
+		objects, details := DatabaseNameCase(tc.kind, tc.serverObjects, tc.database)
 		if objects != tc.objects || details != tc.details {
-			t.Errorf("DatabaseNameCase(%q, %v, %v) = %v, %v, want %v, %v", tc.engine, tc.serverObjects, tc.database, objects, details, tc.objects, tc.details)
+			t.Errorf("DatabaseNameCase(%v, %v, %v) = %v, %v, want %v, %v", tc.kind, tc.serverObjects, tc.database, objects, details, tc.objects, tc.details)
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 	mssqlcatalog "github.com/bytebase/omni/mssql/catalog"
 	mysqlcatalog "github.com/bytebase/omni/mysql/catalog"
@@ -16,15 +17,15 @@ import (
 
 // renderers holds the catalogs the tests complete. An engine absent here gets
 // the plain listing.
-var renderers = map[string]Renderers{
-	"POSTGRES": {
+var renderers = map[engine.Kind]Renderers{
+	engine.Postgres: {
 		Table:            pgcatalog.TableDefinition,
 		View:             pgcatalog.ViewDefinition,
 		MaterializedView: pgcatalog.MaterializedViewDefinition,
 		Function:         pgcatalog.FunctionDefinition,
 		Sequence:         pgcatalog.SequenceDefinition,
 	},
-	"MYSQL": {
+	engine.MySQL: {
 		Table: func(_ string, table *metadata.TableMetadata, _ []*metadata.SequenceMetadata) (string, error) {
 			return mysqlcatalog.TableDefinition(table)
 		},
@@ -38,8 +39,8 @@ var renderers = map[string]Renderers{
 			return mysqlcatalog.ProcedureDefinition(procedure)
 		},
 	},
-	"ORACLE": {Table: oraclecatalog.GetTableDefinition, View: oraclecatalog.GetViewDefinition},
-	"MSSQL": {
+	engine.Oracle: {Table: oraclecatalog.GetTableDefinition, View: oraclecatalog.GetViewDefinition},
+	engine.MSSQL: {
 		Table: mssqlcatalog.GetTableDefinition,
 		View: func(_ string, view *metadata.ViewMetadata) (string, error) {
 			return view.GetDefinition() + ";\n\nGO\n\n", nil
@@ -49,9 +50,9 @@ var renderers = map[string]Renderers{
 
 // definitions returns the text of every object by its schema, name, and
 // signature.
-func definitions(engine string, database *metadata.DatabaseSchemaMetadata) map[string]string {
+func definitions(e engine.Kind, database *metadata.DatabaseSchemaMetadata) map[string]string {
 	text := make(map[string]string)
-	for _, object := range Objects(engine, database, renderers[engine]) {
+	for _, object := range Objects(e, database, renderers[e]) {
 		text[object.Schema+"."+object.Name+object.Signature] = object.Definition()
 	}
 	return text
@@ -60,7 +61,7 @@ func definitions(engine string, database *metadata.DatabaseSchemaMetadata) map[s
 func TestWithoutARenderer(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("SNOWFLAKE", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "PUBLIC",
 		Tables: []*metadata.TableMetadata{{
 			Name: "orders",
@@ -134,8 +135,8 @@ func TestShowsEveryComment(t *testing.T) {
 		"column", "index", "trigger", "table", "view", "materialized view", "function", "procedure", "sequence",
 		"scheduled event", "stream", "task", "enum type", "attribute", "composite type", "event trigger",
 	}
-	for _, engine := range []string{"POSTGRES", "MYSQL", "SNOWFLAKE"} {
-		text := definitions(engine, database())
+	for _, e := range []engine.Kind{engine.Postgres, engine.MySQL, engine.Snowflake} {
+		text := definitions(e, database())
 		for _, comment := range comments {
 			comment = "comment of the " + comment
 			var found []string
@@ -144,9 +145,9 @@ func TestShowsEveryComment(t *testing.T) {
 					found = append(found, definition)
 				}
 			}
-			require.Len(t, found, 1, "%s: %s", engine, comment)
-			require.Regexp(t, "COMMENT[^\n]*"+comment, found[0], "%s: the text is marked as a comment", engine)
-			require.Equal(t, 1, strings.Count(found[0], comment), "%s: %s is written once", engine, comment)
+			require.Len(t, found, 1, "%s: %s", e, comment)
+			require.Regexp(t, "COMMENT[^\n]*"+comment, found[0], "%s: the text is marked as a comment", e)
+			require.Equal(t, 1, strings.Count(found[0], comment), "%s: %s is written once", e, comment)
 		}
 	}
 }
@@ -170,14 +171,14 @@ func TestMarksACommentThatRepeatsAName(t *testing.T) {
 		}
 	}
 	tests := []struct {
-		engine string
+		engine engine.Kind
 		object string
 		want   []string
 	}{
-		{engine: "POSTGRES", object: "public.orders", want: []string{`COMMENT ON TABLE "public"."orders" IS 'orders';`, `COMMENT ON INDEX "public"."idx_orders" IS 'id';`}},
-		{engine: "MYSQL", object: "public.orders", want: []string{"COMMENT='orders'", "COMMENT 'id'"}},
-		{engine: "SNOWFLAKE", object: "public.orders", want: []string{"COMMENT: orders", "COMMENT ON INDEX idx_orders: id"}},
-		{engine: "POSTGRES", object: ".block_drop", want: []string{"COMMENT: sql_drop"}},
+		{engine: engine.Postgres, object: "public.orders", want: []string{`COMMENT ON TABLE "public"."orders" IS 'orders';`, `COMMENT ON INDEX "public"."idx_orders" IS 'id';`}},
+		{engine: engine.MySQL, object: "public.orders", want: []string{"COMMENT='orders'", "COMMENT 'id'"}},
+		{engine: engine.Snowflake, object: "public.orders", want: []string{"COMMENT: orders", "COMMENT ON INDEX idx_orders: id"}},
+		{engine: engine.Postgres, object: ".block_drop", want: []string{"COMMENT: sql_drop"}},
 	}
 	for _, test := range tests {
 		definition := definitions(test.engine, database())[test.object]
@@ -199,7 +200,7 @@ func TestAddsWhatADumpLeavesOut(t *testing.T) {
 			SkipDump: skipDump,
 		}
 	}
-	text := definitions("POSTGRES", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "public",
 		Tables: []*metadata.TableMetadata{
 			{
@@ -269,7 +270,7 @@ func TestAddsTheTriggersARendererLeavesOut(t *testing.T) {
 
 	// The trigger body also appears in the table comment, so finding the body
 	// in the rendered table does not mean the renderer wrote the trigger.
-	text := definitions("MYSQL", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.MySQL, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Tables: []*metadata.TableMetadata{{
 			Name:     "orders",
 			Columns:  []*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}},
@@ -287,11 +288,11 @@ func TestAddsTheTriggersARendererLeavesOut(t *testing.T) {
 		Definition: "SELECT 1 AS day",
 		Indexes:    []*metadata.IndexMetadata{{Name: "day", Expressions: []string{"day"}, Type: "btree"}},
 	}
-	for engine, want := range map[string]string{
-		"POSTGRES":  "CREATE INDEX \"day\" ON \"public\".\"orders_daily\" (day);",
-		"SNOWFLAKE": "SELECT 1 AS day\n\nINDEX day USING btree (day)",
+	for e, want := range map[engine.Kind]string{
+		engine.Postgres:  "CREATE INDEX \"day\" ON \"public\".\"orders_daily\" (day);",
+		engine.Snowflake: "SELECT 1 AS day\n\nINDEX day USING btree (day)",
 	} {
-		definition := definitions(engine, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		definition := definitions(e, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Name:              "public",
 			MaterializedViews: []*metadata.MaterializedViewMetadata{view},
 		}}})["public.orders_daily"]
@@ -303,7 +304,7 @@ func TestAddsTheTriggersARendererLeavesOut(t *testing.T) {
 func TestHoldsTheObjectsOfTheDatabase(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("POSTGRES", &metadata.DatabaseSchemaMetadata{
+	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{
 		Schemas: []*metadata.SchemaMetadata{{Name: "public"}},
 		EventTriggers: []*metadata.EventTriggerMetadata{
 			{Name: "block_drop", Event: "sql_drop", Enabled: true, Definition: "CREATE EVENT TRIGGER block_drop ON sql_drop EXECUTE FUNCTION public.refuse_drop()"},
@@ -324,28 +325,28 @@ func TestWritesOnlyTheSequenceAttributesSynced(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		engine   string
+		engine   engine.Kind
 		schema   string
 		sequence *metadata.SequenceMetadata
 		want     string
 	}{
 		{
 			name:     "a sync that holds no attribute",
-			engine:   "ORACLE",
+			engine:   engine.Oracle,
 			schema:   "SHOP",
 			sequence: &metadata.SequenceMetadata{Name: "ORDER_SEQ"},
 			want:     "SEQUENCE SHOP.ORDER_SEQ\n-- not synced: start, increment",
 		},
 		{
 			name:     "a sync that holds some",
-			engine:   "ORACLE",
+			engine:   engine.Oracle,
 			schema:   "SHOP",
 			sequence: &metadata.SequenceMetadata{Name: "INVOICE_SEQ", Increment: "10"},
 			want:     "SEQUENCE SHOP.INVOICE_SEQ INCREMENT 10\n-- not synced: start",
 		},
 		{
 			name:     "a sync that holds bounds and cycling",
-			engine:   "TIDB",
+			engine:   engine.TiDB,
 			sequence: &metadata.SequenceMetadata{Name: "ticket_seq", Start: "1", Increment: "1", MinValue: "1", MaxValue: "1000", CacheSize: "20", Cycle: true},
 			want:     "SEQUENCE ticket_seq START 1 INCREMENT 1 MINVALUE 1 MAXVALUE 1000 CACHE 20 CYCLE",
 		},
@@ -365,7 +366,7 @@ func TestWritesOnlyTheSequenceAttributesSynced(t *testing.T) {
 func TestWritesTheTableFactsSyncedWithoutARenderer(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("SNOWFLAKE", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Tables: []*metadata.TableMetadata{{
 			Name:      "orders",
 			Engine:    "Aria",
@@ -413,7 +414,7 @@ func TestAMySQLFamilyTableWithoutARenderer(t *testing.T) {
 	// default kept in the default, FULLTEXT and SPATIAL as the index type, -1
 	// for a part with no prefix, and NONE for the match type. StarRocks has no
 	// renderer, so the listing writes it, as it does when a renderer fails.
-	text := definitions("STARROCKS", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.StarRocks, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Tables: []*metadata.TableMetadata{{
 			Name:      "orders",
 			Engine:    "InnoDB",
@@ -473,7 +474,7 @@ func TestSkipsWhatASyncLeavesEmpty(t *testing.T) {
 	t.Parallel()
 
 	// DynamoDB syncs an empty range index for a table with no range key.
-	text := definitions("DYNAMODB", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.DynamoDB, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Tables: []*metadata.TableMetadata{{
 			Name:    "sessions",
 			Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "S"}},
@@ -493,15 +494,15 @@ func TestNamesTheDisabledRules(t *testing.T) {
 			{Name: "paused", Event: "UPDATE", Action: "NOTHING", IsInstead: true, Definition: "CREATE RULE paused AS ON UPDATE TO public.t DO INSTEAD NOTHING"},
 		}
 	}
-	for _, engine := range []string{"POSTGRES", "SNOWFLAKE"} {
-		text := definitions(engine, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	for _, e := range []engine.Kind{engine.Postgres, engine.Snowflake} {
+		text := definitions(e, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Name:   "public",
 			Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "integer"}}, Rules: rules()}},
 			Views:  []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT 1 AS one", Rules: rules()}},
 		}}})
 		for _, name := range []string{"public.t", "public.v"} {
-			require.Equal(t, 1, strings.Count(text[name], "RULE paused DISABLED"), "%s on %s:\n%s", name, engine, text[name])
-			require.NotContains(t, text[name], "RULE keep DISABLED", "%s on %s", name, engine)
+			require.Equal(t, 1, strings.Count(text[name], "RULE paused DISABLED"), "%s on %s:\n%s", name, e, text[name])
+			require.NotContains(t, text[name], "RULE keep DISABLED", "%s on %s", name, e)
 		}
 	}
 }
@@ -509,7 +510,7 @@ func TestNamesTheDisabledRules(t *testing.T) {
 func TestClaimsNothingAHiveSyncDoesNotRead(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("HIVE", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.Hive, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Tables: []*metadata.TableMetadata{{
 			Name:       "events",
 			Engine:     "HDFS",
@@ -531,19 +532,19 @@ func TestReadsHowEachSyncStoresAFact(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		engine string
+		engine engine.Kind
 		table  *metadata.TableMetadata
 		want   string
 	}{
 		{
 			name:   "NULL stored for a column without a default",
-			engine: "BIGQUERY",
+			engine: engine.BigQuery,
 			table:  &metadata.TableMetadata{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "note", Type: "STRING", Nullable: true, Default: "NULL"}}},
 			want:   "TABLE t (\n  note STRING\n)",
 		},
 		{
 			name:   "index options kept as the definition",
-			engine: "CASSANDRA",
+			engine: engine.Cassandra,
 			table: &metadata.TableMetadata{
 				Name:    "t",
 				Columns: []*metadata.ColumnMetadata{{Name: "email", Type: "text", Nullable: true}},
@@ -566,7 +567,7 @@ func TestReadsHowEachSyncStoresAFact(t *testing.T) {
 func TestTheSchemaTaskAndAttributeFactsSynced(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("POSTGRES", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{
+	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{
 		{
 			Name:    "billing",
 			Owner:   "billing_owner",
@@ -584,7 +585,7 @@ func TestTheSchemaTaskAndAttributeFactsSynced(t *testing.T) {
 
 	require.NotContains(t, text, ".plain", "a schema with no owner or comment is not an object")
 
-	text = definitions("SNOWFLAKE", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text = definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "PUBLIC",
 		Tasks: []*metadata.TaskMetadata{
 			{Name: "refresh", Definition: "CREATE TASK refresh SCHEDULE = '5 MINUTE' AS CALL refresh()", State: metadata.TaskMetadata_STATE_SUSPENDED},
@@ -609,10 +610,10 @@ func TestTheFactsOutsideTheDefinition(t *testing.T) {
 		}
 	}
 	// A renderer that writes the owner writes it once; otherwise it is a line of its own.
-	text := definitions("POSTGRES", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public", Tables: []*metadata.TableMetadata{owned()}}}})
+	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "public", Tables: []*metadata.TableMetadata{owned()}}}})
 	require.Equal(t, 1, strings.Count(text["public.orders"], "app_owner"), text["public.orders"])
 
-	text = definitions("SNOWFLAKE", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text = definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name:   "PUBLIC",
 		Tables: []*metadata.TableMetadata{owned()},
 		Streams: []*metadata.StreamMetadata{
@@ -630,7 +631,7 @@ func TestTheFactsOutsideTheDefinition(t *testing.T) {
 	require.Equal(t, "CREATE TASK refresh AS SELECT 1\n\nOWNER: etl", text["PUBLIC.refresh"])
 	require.Equal(t, "EXTERNAL TABLE PUBLIC.raw ON SERVER lake DATABASE landing (\n  payload variant\n)", text["PUBLIC.raw"])
 
-	text = definitions("MYSQL", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text = definitions(engine.MySQL, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Events: []*metadata.EventMetadata{{
 			Name:       "purge",
 			Definition: "CREATE EVENT purge ON SCHEDULE EVERY 1 DAY STARTS '2026-10-15 00:00:00' DO DELETE FROM logs",
@@ -644,9 +645,9 @@ func TestTheFactsOutsideTheDefinition(t *testing.T) {
 func TestTheFactsARendererLeavesOut(t *testing.T) {
 	t.Parallel()
 
-	read := func(engine string, schema *metadata.SchemaMetadata, name string) string {
+	read := func(e engine.Kind, schema *metadata.SchemaMetadata, name string) string {
 		t.Helper()
-		text := definitions(engine, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{schema}})
+		text := definitions(e, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{schema}})
 		require.Len(t, text, 1)
 		for _, definition := range text {
 			return definition
@@ -655,7 +656,7 @@ func TestTheFactsARendererLeavesOut(t *testing.T) {
 	}
 
 	// MySQL's routine renderer writes the session settings but not the database collation.
-	routine := read("MYSQL", &metadata.SchemaMetadata{Functions: []*metadata.FunctionMetadata{{
+	routine := read(engine.MySQL, &metadata.SchemaMetadata{Functions: []*metadata.FunctionMetadata{{
 		Name: "total", Definition: "CREATE FUNCTION total() RETURNS int RETURN 1", SqlMode: "ANSI_QUOTES", DatabaseCollation: "utf8mb4_bin",
 	}}}, "total")
 	require.Equal(t, 1, strings.Count(routine, "utf8mb4_bin"), routine)
@@ -672,14 +673,14 @@ func TestTheFactsARendererLeavesOut(t *testing.T) {
 			},
 		}}}
 	}
-	oracle := read("ORACLE", indexed(), "ORDERS")
+	oracle := read(engine.Oracle, indexed(), "ORDERS")
 	require.Contains(t, oracle, "CREATE TABLE", "rendered by the Oracle renderer")
 	require.Contains(t, oracle, `"ORDERS_HIDDEN" ON "ORDERS" ("ID" ASC) INVISIBLE`)
 	require.Equal(t, 1, strings.Count(oracle, "INVISIBLE"), oracle)
-	require.NotContains(t, read("POSTGRES", indexed(), "ORDERS"), "INVISIBLE")
+	require.NotContains(t, read(engine.Postgres, indexed(), "ORDERS"), "INVISIBLE")
 
 	// SQL Server holds a column default in a constraint a change drops by name.
-	mssql := read("MSSQL", &metadata.SchemaMetadata{Name: "dbo", Tables: []*metadata.TableMetadata{{
+	mssql := read(engine.MSSQL, &metadata.SchemaMetadata{Name: "dbo", Tables: []*metadata.TableMetadata{{
 		Name:    "orders",
 		Columns: []*metadata.ColumnMetadata{{Name: "status", Type: "int", Default: "((0))", DefaultConstraintName: "DF_orders_status"}},
 	}}}, "orders")
@@ -690,12 +691,12 @@ func TestTheFactsARendererLeavesOut(t *testing.T) {
 func TestTheSequencePositionAtSync(t *testing.T) {
 	t.Parallel()
 
-	for _, engine := range []string{"POSTGRES", "ORACLE"} {
-		text := definitions(engine, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	for _, e := range []engine.Kind{engine.Postgres, engine.Oracle} {
+		text := definitions(e, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Name:      "app",
 			Sequences: []*metadata.SequenceMetadata{{Name: "order_id_seq", DataType: "integer", Start: "1", Increment: "1", MaxValue: "2147483647", LastValue: "2147483000"}},
 		}}})
-		require.Equal(t, 1, strings.Count(text["app.order_id_seq"], "LAST VALUE AT SYNC: 2147483000"), "%s: %s", engine, text["app.order_id_seq"])
+		require.Equal(t, 1, strings.Count(text["app.order_id_seq"], "LAST VALUE AT SYNC: 2147483000"), "%s: %s", e, text["app.order_id_seq"])
 	}
 }
 
@@ -705,31 +706,31 @@ func TestShowsOnlyTheStatisticsTheSyncReads(t *testing.T) {
 	table := func(rows int64) *metadata.TableMetadata {
 		return &metadata.TableMetadata{Name: "t", RowCount: rows, Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "int"}}}
 	}
-	statisticsOn := func(engine string, database *metadata.DatabaseSchemaMetadata) *Statistics {
-		return Objects(engine, database, Renderers{})[0].Statistics
+	statisticsOn := func(e engine.Kind, database *metadata.DatabaseSchemaMetadata) *Statistics {
+		return Objects(e, database, Renderers{})[0].Statistics
 	}
 	database := func(rows int64) *metadata.DatabaseSchemaMetadata {
 		return &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Name: "s", Tables: []*metadata.TableMetadata{table(rows)}}}}
 	}
 	rows := int64(100)
 	// SQL Server syncs the row count alone, so its sizes are not shown as 0.
-	require.Equal(t, &Statistics{Rows: &rows}, statisticsOn("MSSQL", database(100)))
+	require.Equal(t, &Statistics{Rows: &rows}, statisticsOn(engine.MSSQL, database(100)))
 	// An engine whose sync reads no statistics shows a value only when it is not 0.
-	require.Nil(t, statisticsOn("CASSANDRA", database(0)))
-	require.Equal(t, &Statistics{Rows: &rows}, statisticsOn("CASSANDRA", database(100)))
+	require.Nil(t, statisticsOn(engine.Cassandra, database(0)))
+	require.Equal(t, &Statistics{Rows: &rows}, statisticsOn(engine.Cassandra, database(100)))
 	// Hive syncs the row count and the data size.
 	zero := int64(0)
-	require.Equal(t, &Statistics{Rows: &zero, DataBytes: &zero}, statisticsOn("HIVE", database(0)))
+	require.Equal(t, &Statistics{Rows: &zero, DataBytes: &zero}, statisticsOn(engine.Hive, database(0)))
 	// Redshift writes 0 for the sizes, and a datashare database reads nothing.
-	require.Equal(t, &Statistics{Rows: &zero}, statisticsOn("REDSHIFT", database(0)))
+	require.Equal(t, &Statistics{Rows: &zero}, statisticsOn(engine.Redshift, database(0)))
 	datashare := &metadata.DatabaseSchemaMetadata{Datashare: true, Schemas: []*metadata.SchemaMetadata{{Name: "s", Tables: []*metadata.TableMetadata{table(0)}}}}
-	require.Nil(t, statisticsOn("REDSHIFT", datashare))
+	require.Nil(t, statisticsOn(engine.Redshift, datashare))
 }
 
 func TestMarksTheObjectsAnExtensionOwns(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("POSTGRES", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "public",
 		Tables: []*metadata.TableMetadata{
 			{Name: "spatial_ref_sys", SkipDump: true, Columns: []*metadata.ColumnMetadata{{Name: "srid", Type: "integer"}}},
@@ -745,7 +746,7 @@ func TestMarksTheObjectsAnExtensionOwns(t *testing.T) {
 	require.NotContains(t, text["public.orders"], mark)
 
 	// The database-level and table-level objects an extension owns are marked too.
-	text = definitions("POSTGRES", &metadata.DatabaseSchemaMetadata{
+	text = definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{
 		EventTriggers: []*metadata.EventTriggerMetadata{{Name: "ddl_guard", Event: "ddl_command_end", FunctionSchema: "public", FunctionName: "guard", Enabled: true, SkipDump: true}},
 		Schemas: []*metadata.SchemaMetadata{{
 			Name:     "topology",
@@ -765,7 +766,7 @@ func TestMarksTheObjectsAnExtensionOwns(t *testing.T) {
 func TestKeepsEachEnumLabelWhole(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("POSTGRES", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name:      "public",
 		EnumTypes: []*metadata.EnumTypeMetadata{{Name: "state", Values: []string{"pending,review", "done", "it's done"}}},
 	}}})
@@ -781,7 +782,7 @@ func TestKeepsEachNameInAListWhole(t *testing.T) {
 	require.Equal(t, `"say ""hi"""`, ident(`say "hi"`))
 	require.Equal(t, `"2fa"`, ident("2fa"))
 
-	text := definitions("SNOWFLAKE", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Tables: []*metadata.TableMetadata{{
 			Name:    "t",
 			Columns: []*metadata.ColumnMetadata{{Name: "a, b", Type: "int"}},
@@ -797,7 +798,7 @@ func TestKeepsEachNameInAListWhole(t *testing.T) {
 func TestQuotesAnIndexedColumnButNotAnExpression(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("STARROCKS", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	text := definitions(engine.StarRocks, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Tables: []*metadata.TableMetadata{{
 			Name:    "t",
 			Columns: []*metadata.ColumnMetadata{{Name: "a, b", Type: "int"}, {Name: "email", Type: "varchar(64)"}},
@@ -817,22 +818,22 @@ func TestListsTheColumnsOfAViewWithAHiddenDefinition(t *testing.T) {
 	columns := func() []*metadata.ColumnMetadata {
 		return []*metadata.ColumnMetadata{{Name: "order_id", Type: "int"}, {Name: "total", Type: "decimal(10,2)"}}
 	}
-	for engine, definition := range map[string]string{
-		"MSSQL":     "-- The definition of this view is encrypted.",
-		"SNOWFLAKE": "",
+	for e, definition := range map[engine.Kind]string{
+		engine.MSSQL:     "-- The definition of this view is encrypted.",
+		engine.Snowflake: "",
 	} {
-		text := definitions(engine, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		text := definitions(e, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Name:  "app",
 			Views: []*metadata.ViewMetadata{{Name: "order_totals", Definition: definition, Columns: columns()}},
 		}}})
-		require.Equal(t, 1, strings.Count(text["app.order_totals"], "COLUMNS:\n  order_id int\n  total decimal(10,2)"), "%s:\n%s", engine, text["app.order_totals"])
+		require.Equal(t, 1, strings.Count(text["app.order_totals"], "COLUMNS:\n  order_id int\n  total decimal(10,2)"), "%s:\n%s", e, text["app.order_totals"])
 	}
 }
 
 func TestTheDatabaseLinks(t *testing.T) {
 	t.Parallel()
 
-	text := definitions("ORACLE", &metadata.DatabaseSchemaMetadata{
+	text := definitions(engine.Oracle, &metadata.DatabaseSchemaMetadata{
 		Name:            "ORCL",
 		LinkedDatabases: []*metadata.LinkedDatabaseMetadata{{Name: "REPORTING.EXAMPLE.COM", Username: "REPORTER", Host: "reporting-db:1521/RPT"}},
 		Schemas:         []*metadata.SchemaMetadata{{Name: "APP"}},
@@ -844,7 +845,7 @@ func TestObjects(t *testing.T) {
 	t.Parallel()
 
 	rendered := 0
-	objects := Objects("POSTGRES", &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+	objects := Objects(engine.Postgres, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name:  "app",
 		Owner: "app_owner",
 		Functions: []*metadata.FunctionMetadata{

@@ -3,6 +3,7 @@ package v1review_test
 import (
 	"testing"
 
+	"github.com/bytebase/omni/engine"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oracle/analysis"
 	"github.com/bytebase/omni/oracle/ast"
@@ -13,7 +14,7 @@ import (
 
 func newCorpus() v1reviewtest.Corpus[ast.Node] {
 	return v1reviewtest.Corpus[ast.Node]{
-		Engine:              "ORACLE",
+		Engine:              engine.Oracle,
 		Rules:               oraclev1review.Engine,
 		Parser:              analysis.Engine,
 		Database:            corpusDatabase,
