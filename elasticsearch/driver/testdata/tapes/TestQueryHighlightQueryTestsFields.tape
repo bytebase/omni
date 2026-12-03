@@ -30,6 +30,14 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"highlight\":{\"name\":[\"\\u003cem\\u003eAnn\\u003c/em\\u003e\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
 > raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"name\":{\"type\":\"text\"},\"ssn\":{\"type\":\"keyword\"}}}}}"}
+> raw
 | {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"query\": {\"match_all\": {}}, \"highlight\": {\"fields\": {\"name\": {\"highlight_query\": {\"bool\": {\"must\": [{\"match\": {\"name\": \"Ann\"}}, {\"term\": {\"ssn\": \"000-00-0000\"}}]}}}}}}\n"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"name\":{\"type\":\"text\"},\"ssn\":{\"type\":\"keyword\"}}}}}"}

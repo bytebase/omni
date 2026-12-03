@@ -354,6 +354,10 @@ POST /people/_doc/1?refresh=true
 
 		span, err := elasticsearch.GetQuerySpan(statement)
 		require.NoError(t, err)
-		require.Equal(t, &analysis.MaskingRefusal{Field: "ssn", Tag: "secret"}, masking.Check(span.ElasticsearchAnalysis))
+		a := span.ElasticsearchAnalysis
+		mappings, err := d.FieldMappings(context.Background(), masking.TablesNeedingMapping(a))
+		require.NoError(t, err)
+		require.Contains(t, mappings["people"], "ssn")
+		require.Equal(t, &analysis.MaskingRefusal{Field: "ssn", Tag: "secret"}, masking.Check(a, mappings))
 	}
 }
