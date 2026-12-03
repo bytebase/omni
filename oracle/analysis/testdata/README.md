@@ -12,7 +12,7 @@ omni's answer and Oracle's:
 | --- | --- | --- |
 | `results` | the names of `Results` | the column names of the query's cursor, as go-ora's describe information gives them |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | the domain Oracle gives each column of a view over the query: the test gives every table column a domain of its own, and Oracle carries a column's domain to an output that reads it |
-| `tables` | the tables of `SourceColumns` | the objects of the query's `EXPLAIN PLAN`, and the objects a view over the query depends on (`ALL_DEPENDENCIES`), read through synonyms and, in turn, through the views they name |
+| `tables` | the tables of `SourceColumns` and `TablesBehindViews` | the objects of the query's `EXPLAIN PLAN`, and the objects a view over the query depends on (`ALL_DEPENDENCIES`), read through synonyms and, in turn, through the views they name |
 
 A query Oracle refuses has `error:<ORA number>` in the expected cell of each of
 its rows. omni's refusal is named 904 for a missing column, 942 for a missing
@@ -88,6 +88,7 @@ omni gives a query on one no lineage.
 
 ## query-span/*.yaml
 
-Bytebase's query-span corpora; `TestQuerySpanCorpus` reproduces them. Two
-view cases named only the view among the tables read; span.tsv shows Oracle
-reads the tables beneath it too, and those were added.
+Bytebase's query-span corpora; `TestQuerySpanCorpus` reproduces them. A view
+case names only the view among the tables read: the tables beneath it, which
+span.tsv shows Oracle reads too, are `TablesBehindViews`, which the corpora do
+not record.

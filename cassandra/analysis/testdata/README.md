@@ -12,7 +12,7 @@ one per aspect of the span, each with omni's answer and Cassandra's:
 | --- | --- | --- |
 | `results` | the names of `Results` | the column names of the result metadata |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | the keyspace, table and name the result metadata gives each column, where the name is a column of that relation; `~` otherwise |
-| `tables` | the relations of `SourceColumns` | the keyspaces and tables the result metadata names |
+| `tables` | the relations of `SourceColumns` and `TablesBehindViews` | the keyspaces and tables the result metadata names |
 
 The session column is the session keyspace. 97 queries: plain columns,
 aliases, `*` (with static columns, counters and tuples), `DISTINCT`, `JSON`,

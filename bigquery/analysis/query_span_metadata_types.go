@@ -70,11 +70,15 @@ type ResolvedQuerySpanResult = analysis.QuerySpanResult
 
 // ResolvedQuerySpan is a query span resolved against metadata.
 type ResolvedQuerySpan struct {
-	Type             QueryType
-	SourceColumns    ColumnSet
-	PredicateColumns ColumnSet
-	Results          []ResolvedQuerySpanResult
-	NotFoundError    error
+	Type QueryType
+	// SourceColumns holds the tables and views the statement names.
+	SourceColumns ColumnSet
+	// TablesBehindViews holds the tables and views the views in SourceColumns
+	// read, through nested views, that SourceColumns does not hold.
+	TablesBehindViews ColumnSet
+	PredicateColumns  ColumnSet
+	Results           []ResolvedQuerySpanResult
+	NotFoundError     error
 }
 
 // ResourceNotFoundError reports a resource missing from the synced metadata.

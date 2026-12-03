@@ -92,10 +92,11 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 	e := &querySpanExtractor{
 		opts: opts,
 		querySpan: &ResolvedQuerySpan{
-			Type:             QueryTypeUnknown,
-			Results:          []ResolvedQuerySpanResult{},
-			SourceColumns:    ColumnSet{},
-			PredicateColumns: ColumnSet{},
+			Type:              QueryTypeUnknown,
+			Results:           []ResolvedQuerySpanResult{},
+			SourceColumns:     ColumnSet{},
+			TablesBehindViews: ColumnSet{},
+			PredicateColumns:  ColumnSet{},
 		},
 	}
 	return e.extract(stmts[0].AST)
@@ -451,10 +452,10 @@ func (e *querySpanExtractor) relation(keyspace, table string) relationInfo {
 }
 
 // addBaseTables adds the base tables a materialized view copies to the tables
-// the statement reads.
+// behind the views the statement reads.
 func (e *querySpanExtractor) addBaseTables(rel relationInfo, keyspace string) {
 	for _, dep := range rel.dependencies {
-		e.querySpan.SourceColumns[ColumnResource{Database: keyspace, Table: dep.GetTable()}] = true
+		e.querySpan.TablesBehindViews[ColumnResource{Database: keyspace, Table: dep.GetTable()}] = true
 	}
 }
 

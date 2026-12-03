@@ -128,7 +128,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		if err != nil {
 			return nil, err
 		}
-		resolved := &analysis.ResolvedSpan{Type: span.Type, SourceColumns: span.SourceColumns, Results: span.Results}
+		resolved := &analysis.ResolvedSpan{Type: span.Type, SourceColumns: span.SourceColumns, TablesBehindViews: span.TablesBehindViews, Results: span.Results}
 		errors.As(span.NotFoundError, &resolved.NotFoundError)
 		spans = append(spans, resolved)
 	}

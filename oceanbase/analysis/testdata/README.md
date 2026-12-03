@@ -12,7 +12,7 @@ omni's answer and OceanBase's:
 | --- | --- | --- |
 | `results` | the names of `Results` | each column definition's name in the result set of the prepared statement (`COM_STMT_PREPARE`) |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | the column a definition's `org_table` and `org_name` name, read through a view's stored definition |
-| `tables` | the tables of `SourceColumns` | every table and view OceanBase checks the SELECT privilege on when the query runs |
+| `tables` | the tables of `SourceColumns` and `TablesBehindViews` | every table and view OceanBase checks the SELECT privilege on when the query runs |
 
 The corpus is mysql/analysis's. OceanBase runs with `lower_case_table_names`
 1, so the fixture has `MixedCase` and not also `mixedcase`, and stores names

@@ -74,19 +74,24 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		// A plan carries the tables it reads. System tables are left out: they are
 		// not tracked databases, and a plain EXPLAIN may mix them with user tables.
 		if !explain.Analyze {
-			sourceColumns := q.getAccessTables(explain.Stmt, true)
-			for resource := range sourceColumns {
-				if isSystemResource(resource) {
-					delete(sourceColumns, resource)
+			sourceColumns, behindViews := q.getAccessTables(explain.Stmt, true)
+			for _, tables := range []ColumnSet{sourceColumns, behindViews} {
+				for resource := range tables {
+					if isSystemResource(resource) {
+						delete(tables, resource)
+					}
 				}
 			}
-			return &ResolvedSpan{Type: Explain, Results: []QuerySpanResult{}, SourceColumns: sourceColumns}, nil
+			return &ResolvedSpan{Type: Explain, Results: []QuerySpanResult{}, SourceColumns: sourceColumns, TablesBehindViews: behindViews}, nil
 		}
 		accessNode = explain.Stmt
 		includeUncached = true
 	}
-	accessTables := q.getAccessTables(accessNode, includeUncached)
-	allSystems, mixed := isMixedQuery(accessTables)
+	accessTables, behindViews := q.getAccessTables(accessNode, includeUncached)
+	// The tables behind a view are among the tables a query reads, so a view
+	// over user and system tables mixes them in the query itself.
+	readTables, _ := mergeColumnSet(accessTables, behindViews)
+	allSystems, mixed := isMixedQuery(readTables)
 	if mixed {
 		return nil, ErrMixUserSystemTables
 	}
@@ -94,20 +99,22 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	queryType, isExplainAnalyze := getQueryType(node, allSystems)
 	if skipQuerySpan(node, queryType) {
 		return &ResolvedSpan{
-			Type:           queryType,
-			ExplainAnalyze: isExplainAnalyze,
-			Results:        []QuerySpanResult{},
-			SourceColumns:  accessTables,
+			Type:              queryType,
+			ExplainAnalyze:    isExplainAnalyze,
+			Results:           []QuerySpanResult{},
+			SourceColumns:     accessTables,
+			TablesBehindViews: behindViews,
 		}, nil
 	}
 
 	// For EXPLAIN ANALYZE SELECT, we determine the query type and access tables from the inner SELECT statement.
 	if isExplainAnalyze {
 		return &ResolvedSpan{
-			Type:           queryType,
-			ExplainAnalyze: true,
-			Results:        []QuerySpanResult{},
-			SourceColumns:  accessTables,
+			Type:              queryType,
+			ExplainAnalyze:    true,
+			Results:           []QuerySpanResult{},
+			SourceColumns:     accessTables,
+			TablesBehindViews: behindViews,
 		}, nil
 	}
 
@@ -120,35 +127,65 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			for k := range accessTables {
 				sourceColumns[k] = true
 			}
+			behind := make(ColumnSet, len(behindViews)+1)
+			for k := range behindViews {
+				behind[k] = true
+			}
 			// Add the not-found target only when it carries a distinct ACL/resync anchor.
 			// For unqualified column-not-found, target.Table is empty and the FROM tables
 			// in accessTables already provide the right table-level ACL keys, so skip.
+			// A target only a view's definition reads anchors the resync and no ACL.
 			target := notFoundSyncTarget(resourceNotFound, q.defaultDatabase)
-			if len(sourceColumns) == 0 || target.Table != "" {
+			switch {
+			case !q.statementNames(accessNode, target):
+				behind[ColumnResource{Database: target.Database, Schema: target.Schema, Table: target.Table}] = true
+			case len(sourceColumns) == 0 || target.Table != "":
 				sourceColumns[target] = true
+			default:
 			}
 			return &ResolvedSpan{
-				Type:          queryType,
-				Results:       []QuerySpanResult{},
-				SourceColumns: sourceColumns,
-				NotFoundError: resourceNotFound,
+				Type:              queryType,
+				Results:           []QuerySpanResult{},
+				SourceColumns:     sourceColumns,
+				TablesBehindViews: behind,
+				NotFoundError:     resourceNotFound,
 			}, nil
 		}
 		return nil, err
 	}
 	if tableSource == nil {
 		return &ResolvedSpan{
-			Type:          queryType,
-			Results:       []QuerySpanResult{},
-			SourceColumns: accessTables,
+			Type:              queryType,
+			Results:           []QuerySpanResult{},
+			SourceColumns:     accessTables,
+			TablesBehindViews: behindViews,
 		}, nil
 	}
 
 	return &ResolvedSpan{
-		Type:          queryType,
-		Results:       tableSource.GetQuerySpanResult(),
-		SourceColumns: accessTables,
+		Type:              queryType,
+		Results:           tableSource.GetQuerySpanResult(),
+		SourceColumns:     accessTables,
+		TablesBehindViews: behindViews,
 	}, nil
+}
+
+// statementNames reports whether node itself names target's table, or with no
+// table its database, rather than reading it only through a view. TiDB
+// compares names without case.
+func (q *querySpanExtractor) statementNames(node ast.Node, target ColumnResource) bool {
+	c := &accessTableCollector{}
+	ast.Walk(c, node)
+	for _, table := range c.tables {
+		databaseName := table.Schema
+		if databaseName == "" {
+			databaseName = q.defaultDatabase
+		}
+		if strings.EqualFold(databaseName, target.Database) && (target.Table == "" || strings.EqualFold(table.Name, target.Table)) {
+			return true
+		}
+	}
+	return false
 }
 
 // notFoundSyncTarget derives a sync target for the resync loop, falling back to defaultDatabase when the error lacks one.
@@ -215,17 +252,22 @@ var systemDatabases = map[string]bool{
 	"metrics_schema": true,
 }
 
-func (q *querySpanExtractor) getAccessTables(node ast.Node, includeUncached bool) ColumnSet {
-	accessesMap := make(ColumnSet)
-	q.collectAccessTables(accessesMap, node, q.defaultDatabase, includeUncached, map[string]bool{})
-	return accessesMap
+// getAccessTables returns the tables and views node names, and the tables and
+// views behind the views among them that node does not name.
+func (q *querySpanExtractor) getAccessTables(node ast.Node, includeUncached bool) (ColumnSet, ColumnSet) {
+	named, behindViews := make(ColumnSet), make(ColumnSet)
+	q.collectAccessTables(named, behindViews, node, q.defaultDatabase, includeUncached, map[string]bool{})
+	for table := range named {
+		delete(behindViews, table)
+	}
+	return named, behindViews
 }
 
 // collectAccessTables adds to accesses the tables and views node reads, with
-// unqualified names in defaultDatabase, and the tables behind each view it
-// reads, as TiDB's plan reads them. A name the metadata has is spelled as the
-// metadata stores it, since TiDB compares names without case.
-func (q *querySpanExtractor) collectAccessTables(accesses ColumnSet, node ast.Node, defaultDatabase string, includeUncached bool, seenViews map[string]bool) {
+// unqualified names in defaultDatabase, and to behindViews the tables behind
+// each view it reads, as TiDB's plan reads them. A name the metadata has is
+// spelled as the metadata stores it, since TiDB compares names without case.
+func (q *querySpanExtractor) collectAccessTables(accesses, behindViews ColumnSet, node ast.Node, defaultDatabase string, includeUncached bool, seenViews map[string]bool) {
 	// A reference to a CTE in scope reads no table, even where a table of
 	// that name exists.
 	c := &accessTableCollector{}
@@ -257,7 +299,7 @@ func (q *querySpanExtractor) collectAccessTables(accesses ColumnSet, node ast.No
 			continue
 		}
 		for _, stmt := range list.Items {
-			q.collectAccessTables(accesses, stmt, storedDatabase, includeUncached, seenViews)
+			q.collectAccessTables(behindViews, behindViews, stmt, storedDatabase, includeUncached, seenViews)
 		}
 	}
 }

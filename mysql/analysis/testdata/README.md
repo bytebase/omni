@@ -11,7 +11,7 @@ aspect of the span, each with omni's answer and MySQL's:
 | --- | --- | --- |
 | `results` | the names of `Results` | each column definition's name in the result set of the prepared statement (`COM_STMT_PREPARE`) |
 | `lineage` | each result's `SourceColumns`, results separated by `\|` | the columns each select item names in the query MySQL resolved: the fully qualified text of `EXPLAIN FORMAT=JSON` (its `query`), after MySQL merged views and derived tables |
-| `tables` | the tables of `SourceColumns` | every table the plan of `EXPLAIN FORMAT=JSON` accesses (`schema_name`, `table_name`) |
+| `tables` | the tables of `SourceColumns` and `TablesBehindViews` | every table the plan of `EXPLAIN FORMAT=JSON` accesses (`schema_name`, `table_name`) |
 
 A query MySQL refuses has `error:<number>` in the expected cell of each of its
 rows. omni's refusal is the number MySQL gives for the same cause: 1064 for a

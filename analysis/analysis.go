@@ -102,10 +102,17 @@ type ResolvedSpan struct {
 	// ExplainAnalyze marks a statement that executes and also returns its plan
 	// (such as EXPLAIN ANALYZE or SET STATISTICS XML).
 	ExplainAnalyze bool
-	// SourceColumns holds the tables the statement accesses, as table-level
-	// resources (Column empty).
+	// SourceColumns holds the tables and views the statement names, as
+	// table-level resources (Column empty). Bytebase authorizes the statement
+	// on these alone, so it never holds what a view reads: a reader granted a
+	// view reads it whatever the view reads.
 	SourceColumns ColumnSet
-	Results       []QuerySpanResult
+	// TablesBehindViews holds the tables and views that the views in
+	// SourceColumns read, through nested views, and that SourceColumns does
+	// not hold. An engine's plan reads them too. Bytebase re-syncs their
+	// databases when a view's definition outruns the synced metadata.
+	TablesBehindViews ColumnSet
+	Results           []QuerySpanResult
 	// PredicateColumns holds the columns that decide which rows return.
 	PredicateColumns ColumnSet
 	// NotFoundError is set when a resource the query names is missing from the

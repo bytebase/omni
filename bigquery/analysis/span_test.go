@@ -77,8 +77,10 @@ func omniSpan(relations []testcontainer.SpanRelation, session, statement string)
 	}
 	var a span.Answer
 	tables := map[string]bool{}
-	for c := range resolved.SourceColumns {
-		tables[qualifySpan(c)] = true
+	for _, read := range []ColumnSet{resolved.SourceColumns, resolved.TablesBehindViews} {
+		for c := range read {
+			tables[qualifySpan(c)] = true
+		}
 	}
 	for name := range tables {
 		a.Tables = append(a.Tables, name)

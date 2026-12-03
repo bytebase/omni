@@ -315,18 +315,22 @@ func (q *querySpanExtractor) findRelation(database, schema, name string) (*catal
 // the catalog names it, which is the name a grant or a policy on it holds:
 // SQL Server reads dbo.SALARIES as dbo.salaries. A name the catalog does not
 // have, or that cannot be looked up, stays as written; resolving the
-// statement's columns reports the failure. A view also names the tables
-// and views it reads, as SQL Server's plan and references do, so an access
-// check on a table holds whichever view reads it.
-func (q *querySpanExtractor) resolveAccessTables(tables ColumnSet) ColumnSet {
-	out := make(ColumnSet, len(tables))
+// statement's columns reports the failure. It also returns the tables and
+// views the views among them read that the statement does not name, as SQL
+// Server's plan and references do.
+func (q *querySpanExtractor) resolveAccessTables(tables ColumnSet) (ColumnSet, ColumnSet) {
+	named := make(ColumnSet, len(tables))
+	behind := make(ColumnSet)
 	seen := map[string]bool{}
 	for r := range tables {
 		r, rel := q.resolveAccessTable(r)
-		out[r] = true
-		q.addViewReads(rel, out, seen)
+		named[r] = true
+		q.addViewReads(rel, behind, seen)
 	}
-	return out
+	for r := range named {
+		delete(behind, r)
+	}
+	return named, behind
 }
 
 // resolveAccessTable names r as the catalog does and returns the catalog's
@@ -753,8 +757,9 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	if mixed {
 		return nil, ErrMixUserSystemTables
 	}
+	var behindViews ColumnSet
 	if !allSystems {
-		accessTables = q.resolveAccessTables(accessTables)
+		accessTables, behindViews = q.resolveAccessTables(accessTables)
 	}
 
 	queryType := classifyQueryType(root, allSystems)
@@ -764,10 +769,11 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	// real SELECT.
 	if queryType != Select || !isSelect {
 		return &ResolvedSpan{
-			Type:          queryType,
-			SourceColumns: accessTables,
-			Results:       []QuerySpanResult{},
-			Untraced:      q.untracedError(root),
+			Type:              queryType,
+			SourceColumns:     accessTables,
+			TablesBehindViews: behindViews,
+			Results:           []QuerySpanResult{},
+			Untraced:          q.untracedError(root),
 		}, nil
 	}
 
@@ -776,21 +782,23 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		var resourceNotFound *NotFoundError
 		if errors.As(err, &resourceNotFound) {
 			return &ResolvedSpan{
-				Type:          Select,
-				SourceColumns: accessTables,
-				Results:       []QuerySpanResult{},
-				NotFoundError: resourceNotFound,
+				Type:              Select,
+				SourceColumns:     accessTables,
+				TablesBehindViews: behindViews,
+				Results:           []QuerySpanResult{},
+				NotFoundError:     resourceNotFound,
 			}, nil
 		}
 		return nil, err
 	}
 
 	return &ResolvedSpan{
-		Type:             Select,
-		SourceColumns:    accessTables,
-		Results:          pseudo.GetQuerySpanResult(),
-		PredicateColumns: q.predicateColumns,
-		Untraced:         q.untracedError(root),
+		Type:              Select,
+		SourceColumns:     accessTables,
+		TablesBehindViews: behindViews,
+		Results:           pseudo.GetQuerySpanResult(),
+		PredicateColumns:  q.predicateColumns,
+		Untraced:          q.untracedError(root),
 	}, nil
 }
 

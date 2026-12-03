@@ -575,20 +575,20 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	explainAnalyze := isExplain && explain.Analyze
 
 	var results []QuerySpanResult
+	var behindViews ColumnSet
 	if queryType == Select {
-		// A query reads the tables behind each view it reads, as OceanBase's
-		// plan does.
-		accessTables = q.withViewTables(accessTables)
+		behindViews = q.tablesBehindViews(accessTables)
 		tableSource, err := q.extractSelectRoot(root)
 		if err != nil {
 			var resourceNotFound *NotFoundError
 			if errors.As(err, &resourceNotFound) {
 				return &ResolvedSpan{
-					Type:             Select,
-					SourceColumns:    accessTables,
-					Results:          []QuerySpanResult{},
-					PredicateColumns: ColumnSet{},
-					NotFoundError:    resourceNotFound,
+					Type:              Select,
+					SourceColumns:     accessTables,
+					TablesBehindViews: behindViews,
+					Results:           []QuerySpanResult{},
+					PredicateColumns:  ColumnSet{},
+					NotFoundError:     resourceNotFound,
 				}, nil
 			}
 			return nil, err
@@ -596,11 +596,12 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		results = tableSource.GetQuerySpanResult()
 	}
 	return &ResolvedSpan{
-		Type:             queryType,
-		ExplainAnalyze:   explainAnalyze,
-		SourceColumns:    accessTables,
-		Results:          results,
-		PredicateColumns: ColumnSet{},
+		Type:              queryType,
+		ExplainAnalyze:    explainAnalyze,
+		SourceColumns:     accessTables,
+		TablesBehindViews: behindViews,
+		Results:           results,
+		PredicateColumns:  ColumnSet{},
 	}, nil
 }
 
@@ -648,13 +649,15 @@ func (q *querySpanExtractor) storedNames(tables ColumnSet) ColumnSet {
 	return out
 }
 
-// withViewTables returns tables and, for each view among them, the tables
-// and views its definition reads, through views over views.
-func (q *querySpanExtractor) withViewTables(tables ColumnSet) ColumnSet {
-	out := make(ColumnSet, len(tables))
+// tablesBehindViews returns the tables and views that the views among tables
+// read, through views over views, as OceanBase's plan reads them, leaving out
+// tables itself.
+func (q *querySpanExtractor) tablesBehindViews(tables ColumnSet) ColumnSet {
+	seen := make(ColumnSet, len(tables))
+	behind := ColumnSet{}
 	var queue []ColumnResource
 	for t := range tables {
-		out[t] = true
+		seen[t] = true
 		queue = append(queue, t)
 	}
 	for len(queue) > 0 {
@@ -671,13 +674,14 @@ func (q *querySpanExtractor) withViewTables(tables ColumnSet) ColumnSet {
 			continue
 		}
 		for read := range collectAccessTables(list.Items[0], database) {
-			if !out[read] {
-				out[read] = true
+			if !seen[read] {
+				seen[read] = true
+				behind[read] = true
 				queue = append(queue, read)
 			}
 		}
 	}
-	return out
+	return behind
 }
 
 // lookupView returns the view databaseName.name names, and its database as
