@@ -394,3 +394,37 @@ func TestMasking(t *testing.T) {
 		}
 	}
 }
+
+func TestMaskResultRootArraySchema(t *testing.T) {
+	// A container whose schema is an array reads each document as one of its
+	// items. A scalar shaped as no query returns is masked by the tags of
+	// every level, and stops at a level with none.
+	byName := func(tag string, _ any) (any, bool, error) { return tag, true, nil }
+	item := func(tag string) *document.Schema {
+		return &document.Schema{Type: document.Object, Tag: tag, Properties: map[string]*document.Schema{"v": {Tag: "mask"}}}
+	}
+	plain := &document.Schema{Type: document.Array, Items: item("")}
+	tagged := &document.Schema{Type: document.Array, Items: item("row")}
+	leaves := &document.Schema{Type: document.Array, Items: &document.Schema{Tag: "leaf"}}
+	tests := []struct {
+		schema             *document.Schema
+		query, value, want string
+	}{
+		{schema: plain, query: `SELECT c FROM c`, value: `"s"`, want: `"s"`},
+		{schema: plain, query: `SELECT x FROM c JOIN x IN c`, value: `"s"`, want: `"s"`},
+		{schema: plain, query: `SELECT c FROM c`, value: `{"c":{"v":"1"}}`, want: `{"c":{"v":"mask"}}`},
+		{schema: tagged, query: `SELECT (c ?? 1) AS x FROM c`, value: `"s"`, want: `"row"`},
+		{schema: tagged, query: `SELECT c[0] AS z FROM c`, value: `"s"`, want: `"row"`},
+		{schema: tagged, query: `SELECT VALUE c[0] FROM c`, value: `[{"v":"1"}]`, want: `"row"`},
+		{schema: leaves, query: `SELECT c FROM c`, value: `"s"`, want: `"leaf"`},
+	}
+	for _, tc := range tests {
+		qa, err := analysis.AnalyzeQuery(tc.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := qa.MaskResult(tc.value, tc.schema, byName); err != nil || got != tc.want {
+			t.Errorf("%s: MaskResult = %s, %v; want %s", tc.query, got, err, tc.want)
+		}
+	}
+}
