@@ -216,6 +216,14 @@ func TestMaskingCheck(t *testing.T) {
 		{method: "GET", url: "/users/_explain/1", body: `{"query":{"range":{"contact.phone":{"gte":"5"}}}}`, want: &MaskingRefusal{Field: "contact.phone", Tag: "mask"}},
 		{method: "GET", url: "/orders/_msearch", body: "{}\n{}\n{\"index\":\"users\"}\n{\"post_filter\":{\"term\":{\"email\":\"g\"}}}", want: &MaskingRefusal{Field: "email", Tag: "mask"}},
 		{method: "GET", url: "/users/_search", body: `{"sort":{"_script":{"type":"number","script":"doc['email'].value == 'g' ? 1 : 0"}}}`, want: &MaskingRefusal{ScriptSort: true}},
+		{method: "GET", url: "/users/_search", body: `{"query":{"match_all":{}},"highlight":{"highlight_query":{"term":{"email":"g"}},"fields":{"name":{}}}}`, want: &MaskingRefusal{Field: "email", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"highlight":{"fields":{"name":{},"email":{"highlight_query":{"prefix":{"email":"g"}}}}}}`, want: &MaskingRefusal{Field: "email", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"highlight":{"fields":[{"name":{}},{"contact.phone":{"highlight_query":{"range":{"contact.phone":{"gte":"5"}}}}}]}}`, want: &MaskingRefusal{Field: "contact.phone", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"query":{"nested":{"path":"votes","query":{"match_all":{}},"inner_hits":{"highlight":{"fields":{"votes.voter":{"highlight_query":{"term":{"votes.voter":"g"}}}}}}}}}`, want: &MaskingRefusal{Field: "votes.voter", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"collapse":{"field":"name","inner_hits":[{"name":"a","highlight":{"highlight_query":{"term":{"email":"g"}}}}]}}`, want: &MaskingRefusal{Field: "email", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"highlight":{"highlight_query":{"script":{"script":"doc['email'].value == 'g'"}}}}`, want: &MaskingRefusal{Features: []BlockedFeature{BlockedFeatureUnreadQuery}}},
+		{method: "GET", url: "/users/_search", body: `{"query":{"term":{"name":"a"}},"highlight":{"highlight_query":{"match":{"name":"a"}},"fields":{"email":{},"name":{"highlight_query":{"term":{"name":"b"}}}}}}`},
+		{method: "GET", url: "/orders/_search", body: `{"highlight":{"highlight_query":{"term":{"email":"g"}}}}`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.url+tc.body, func(t *testing.T) {

@@ -72,7 +72,9 @@ func (p *predicates) block(feature BlockedFeature) {
 }
 
 // extractPredicates reads every query of a search body: query, post_filter,
-// each rescore's rescore_query and each knn's filter. A retriever or a
+// each rescore's rescore_query, each knn's filter, and the highlight_query of
+// each highlight, the search's and every inner hit's, and of each of their
+// fields. A retriever or a
 // sub-search holds queries it does not read.
 func extractPredicates(parsed map[string]any) *predicates {
 	p := &predicates{}
@@ -106,12 +108,61 @@ func extractPredicates(parsed map[string]any) *predicates {
 			p.queries(filter)
 		}
 	}
+	for _, highlight := range append([]any{parsed["highlight"]}, innerHitsHighlights(parsed)...) {
+		p.highlight(highlight)
+	}
 	for _, key := range []string{"retriever", "sub_searches", "rank"} {
 		if _, ok := parsed[key]; ok {
 			p.block(BlockedFeatureUnreadQuery)
 		}
 	}
 	return p
+}
+
+// innerHitsHighlights returns the highlight of every inner_hits in a search
+// body.
+func innerHitsHighlights(v any) []any {
+	var highlights []any
+	switch v := v.(type) {
+	case map[string]any:
+		for key, child := range v {
+			if key == "inner_hits" {
+				for _, inner := range objects(child) {
+					if highlight, ok := inner["highlight"]; ok {
+						highlights = append(highlights, highlight)
+					}
+				}
+			}
+			highlights = append(highlights, innerHitsHighlights(child)...)
+		}
+	case []any:
+		for _, item := range v {
+			highlights = append(highlights, innerHitsHighlights(item)...)
+		}
+	}
+	return highlights
+}
+
+// highlight reads a highlight's highlight_query and each of its fields':
+// whether a fragment comes back tells whether the query matched. Its fields
+// are an object or a list of one-field objects.
+func (p *predicates) highlight(v any) {
+	highlight, ok := v.(map[string]any)
+	if !ok {
+		return
+	}
+	if q, ok := highlight["highlight_query"]; ok {
+		p.query(q)
+	}
+	for _, fields := range objects(highlight["fields"]) {
+		for _, options := range fields {
+			if options, ok := options.(map[string]any); ok {
+				if q, ok := options["highlight_query"]; ok {
+					p.query(q)
+				}
+			}
+		}
+	}
 }
 
 // objects returns a value that is one object or a list of them as a list.
