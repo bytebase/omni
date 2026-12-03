@@ -35,6 +35,8 @@ type QueryAnalysis struct {
 	Predicates []FieldPath
 	// value is the shape of a SELECT VALUE item, nil for any other query.
 	value *shape
+	// items is the shape of each projection, by its name.
+	items map[string]*shape
 }
 
 // Analyze extracts field-level information from a parsed CosmosDB SELECT statement.
@@ -50,6 +52,16 @@ func Analyze(stmt *ast.SelectStmt) *QueryAnalysis {
 		qa.value = out.shapes[0]
 	}
 	for i, name := range out.names {
+		if !out.value {
+			if qa.items == nil {
+				qa.items = map[string]*shape{}
+			}
+			if prev := qa.items[name]; prev != nil {
+				qa.items[name] = union([]*shape{prev, out.shapes[i]})
+			} else {
+				qa.items[name] = out.shapes[i]
+			}
+		}
 		qa.Projections = append(qa.Projections, Projection{Name: name, SourcePaths: copyPaths(out.shapes[i].paths(nil))})
 	}
 	return qa

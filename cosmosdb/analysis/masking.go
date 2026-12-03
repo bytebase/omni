@@ -62,7 +62,13 @@ func (a *QueryAnalysis) MaskResult(value string, schema *document.Schema, mask d
 	}
 	masked := make(map[string]any, len(doc))
 	for key, member := range doc {
-		m, err := maskProperty(key, member, sourcePaths[key], schema, mask)
+		var m any
+		var err error
+		if item := a.item(key); item != nil {
+			m, err = maskShape(member, item, schema, mask)
+		} else {
+			m, err = maskProperty(key, member, sourcePaths[key], schema, mask)
+		}
 		if err != nil {
 			return "", fmt.Errorf("failed to mask document: %v", err)
 		}
@@ -73,6 +79,15 @@ func (a *QueryAnalysis) MaskResult(value string, schema *document.Schema, mask d
 		return "", fmt.Errorf("failed to marshal masked document: %v", err)
 	}
 	return string(out), nil
+}
+
+// item returns the shape of the projection named key, nil when the query
+// projects none of that name or its value has no source.
+func (a *QueryAnalysis) item(key string) *shape {
+	if a == nil || a.items[key] == nil || len(nonEmpty(a.items[key].paths(nil))) == 0 {
+		return nil
+	}
+	return a.items[key]
 }
 
 // sourcePaths returns the source paths of each property the query projects,
@@ -160,41 +175,113 @@ func maskValue(value string, item *shape, schema *document.Schema, mask document
 	return string(out), nil
 }
 
-// maskShape masks a value of a known shape: an object or array literal's
-// members each by its own shape, and any other value as a projected property
-// is, by its sources.
+// maskShape masks a value of a known shape. A stored property is masked as
+// a projected property is, by its source. Any other value is masked whole by
+// the first of its sources whose tag masks, unless it is a literal or
+// ARRAY(SELECT ...), and else member by member: a literal's by its own
+// members, ARRAY(SELECT ...)'s by its element, and a value that is one of
+// several (??, ?:) or computed from several by those of every operand. A
+// scalar left over is masked as a projected property is, by all its sources.
 func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskFunc) (any, error) {
-	switch v := value.(type) {
-	case map[string]any:
-		if s.kind == objectShape {
-			for key, child := range v {
-				if m := s.member(key); m != nil {
-					masked, err := maskShape(child, m, schema, mask)
-					if err != nil {
-						return nil, err
-					}
-					v[key] = masked
-				}
-			}
-			return v, nil
+	paths := nonEmpty(s.paths(nil))
+	if s.kind == leafShape && len(paths) <= 1 {
+		if len(paths) == 0 {
+			return value, nil
 		}
-	case []any:
-		if s.kind == arrayShape && len(v) == len(s.members) {
-			for i, child := range v {
-				masked, err := maskShape(child, s.members[i], schema, mask)
-				if err != nil {
-					return nil, err
-				}
-				v[i] = masked
-			}
-			return v, nil
+		return maskProperty("", value, paths, schema, mask)
+	}
+	if s.kind != objectShape && s.kind != arrayShape && s.kind != elementsShape {
+		if masked, ok, err := maskByPaths(value, paths, schema, mask); ok || err != nil {
+			return masked, err
 		}
 	}
-	paths := nonEmpty(s.paths(nil))
+	switch v := value.(type) {
+	case map[string]any:
+		for key, child := range v {
+			masked, err := maskShape(child, memberOf(s, key), schema, mask)
+			if err != nil {
+				return nil, err
+			}
+			v[key] = masked
+		}
+		return v, nil
+	case []any:
+		for i, child := range v {
+			masked, err := maskShape(child, elementOf(s, i), schema, mask)
+			if err != nil {
+				return nil, err
+			}
+			v[i] = masked
+		}
+		return v, nil
+	}
 	if len(paths) == 0 {
 		return value, nil
 	}
 	return maskProperty("", value, paths, schema, mask)
+}
+
+// operands returns the shapes a value of s may take its structure from:
+// s itself, or each operand of a union or of a computed value, each once.
+func operands(s *shape) []*shape {
+	var out []*shape
+	seen := map[*shape]bool{}
+	stack := []*shape{s}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if seen[n] {
+			continue
+		}
+		seen[n] = true
+		if n.kind == unionShape || n.kind == opaqueShape {
+			for i := len(n.members) - 1; i >= 0; i-- {
+				stack = append(stack, n.members[i])
+			}
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// memberOf is the shape of property key of a value of s: an object
+// literal's member, and else that property of each source.
+func memberOf(s *shape, key string) *shape {
+	var members []*shape
+	for _, o := range operands(s) {
+		if o.kind == objectShape {
+			if m := o.member(key); m != nil {
+				members = append(members, m)
+			}
+			continue
+		}
+		var paths []FieldPath
+		for _, p := range o.paths(nil) {
+			paths = append(paths, extend(p, []Selector{ItemSelector(key)}))
+		}
+		members = append(members, leaf(paths))
+	}
+	return union(members)
+}
+
+// elementOf is the shape of element i of a value of s: an array literal's
+// element, ARRAY(SELECT ...)'s one element, and else the value itself, since
+// a stored array's elements are read at its own path.
+func elementOf(s *shape, i int) *shape {
+	var elements []*shape
+	for _, o := range operands(s) {
+		switch {
+		case o.kind == arrayShape && i < len(o.members):
+			elements = append(elements, o.members[i])
+		case o.kind == arrayShape:
+		case o.kind == elementsShape:
+			elements = append(elements, o.members[0])
+		default:
+			elements = append(elements, leaf(o.paths(nil)))
+		}
+	}
+	return union(elements)
 }
 
 // nonEmpty returns the paths that select something.
