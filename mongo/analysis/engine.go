@@ -1,10 +1,12 @@
 package analysis
 
 import (
+	"context"
 	"errors"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mongo"
+	"github.com/bytebase/omni/mongo/ast"
 	"github.com/bytebase/omni/mongo/parser"
 )
 
@@ -15,11 +17,12 @@ var Engine engine
 type engine struct{}
 
 var (
-	_ analysis.StrictSplitter  = Engine
-	_ analysis.Parser          = Engine
-	_ analysis.StatementRanger = Engine
-	_ analysis.Diagnoser       = Engine
-	_ analysis.Explainer       = Engine
+	_ analysis.StrictSplitter    = Engine
+	_ analysis.Parser            = Engine
+	_ analysis.StatementRanger   = Engine
+	_ analysis.Diagnoser         = Engine
+	_ analysis.Explainer         = Engine
+	_ analysis.QuerySpanResolver = Engine
 )
 
 // SplitStrict fails the whole script on a statement it cannot parse, so no
@@ -95,4 +98,32 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 // Explain ignores format: MongoDB states a plan as one document.
 func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
 	return ExplainStatement(statement)
+}
+
+// QuerySpans classifies each statement as ClassifyStatement does, and a
+// statement that is a single read carries its analysis as the span's Document.
+func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	var spans []*analysis.ResolvedSpan
+	for _, statement := range statements {
+		parsed, err := mongo.Parse(statement.Text)
+		if err != nil {
+			return nil, err
+		}
+		var nodes []ast.Node
+		for i := range parsed {
+			if !parsed[i].Empty() {
+				nodes = append(nodes, parsed[i].AST)
+			}
+		}
+		span := &analysis.ResolvedSpan{Type: DML}
+		if len(nodes) == 1 {
+			a := Analyze(nodes[0])
+			span.Type = QueryTypeOf(a)
+			if len(parsed) == 1 && a != nil && a.Operation.IsRead() {
+				span.Document = a
+			}
+		}
+		spans = append(spans, span)
+	}
+	return spans, nil
 }

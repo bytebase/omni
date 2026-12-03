@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -74,5 +75,32 @@ func TestEngineExplainIgnoresFormat(t *testing.T) {
 	}
 	if _, err := Engine.Explain("db.a.insertOne({})", analysis.ExplainFormatDefault); err == nil {
 		t.Fatal("Explain(insertOne) succeeded")
+	}
+}
+
+func TestEngineQuerySpans(t *testing.T) {
+	span := func(statement string) *analysis.ResolvedSpan {
+		t.Helper()
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: statement}})
+		if err != nil || len(spans) != 1 {
+			t.Fatalf("QuerySpans(%q) = %v, %v", statement, spans, err)
+		}
+		return spans[0]
+	}
+	find := span(`db["users"].findOne({"contact.phone": "123"})`)
+	if find.Type != analysis.Select || find.Document.(*StatementAnalysis).Operation != OpFindOne {
+		t.Fatalf("findOne span = %+v", find)
+	}
+	if got := span("db.users.getIndexes()").Type; got != analysis.SelectInfoSchema {
+		t.Fatalf("getIndexes type = %v", got)
+	}
+	// Only a single read carries an analysis.
+	for _, statement := range []string{`db.users.insertOne({name: "bob"})`, `db.users.find().explain()`, `db.users.find({}); db.users.findOne({})`} {
+		if got := span(statement).Document; got != nil {
+			t.Fatalf("QuerySpans(%q).Document = %+v", statement, got)
+		}
+	}
+	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "db.users.find({"}}); err == nil {
+		t.Fatal("QuerySpans(invalid) returned no error")
 	}
 }

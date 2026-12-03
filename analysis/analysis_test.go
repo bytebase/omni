@@ -259,3 +259,20 @@ func TestAliasAssignabilityContract(t *testing.T) {
 		t.Fatal("aliased ErrMixUserSystemTables identity mismatch")
 	}
 }
+
+func TestResolvedSpanLookupFailure(t *testing.T) {
+	notFound := &analysis.ResourceNotFoundError{Table: new("t")}
+	lookup := errors.New("column does not exist")
+	for _, tc := range []struct {
+		span analysis.ResolvedSpan
+		want error
+	}{
+		{analysis.ResolvedSpan{}, nil},
+		{analysis.ResolvedSpan{NotFoundError: notFound, LookupError: lookup}, notFound},
+		{analysis.ResolvedSpan{LookupError: lookup}, lookup},
+	} {
+		if got := tc.span.LookupFailure(); got != tc.want {
+			t.Fatalf("LookupFailure() = %v, want %v", got, tc.want)
+		}
+	}
+}
