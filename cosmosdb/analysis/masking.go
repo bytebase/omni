@@ -269,13 +269,13 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 func everyLevel(paths []FieldPath, schema *document.Schema) []FieldPath {
 	var out []FieldPath
 	for _, p := range paths {
+		o, _ := schemaByPath(schema, documentPath(p))
 		for {
 			out = append(out, p)
-			o, _ := schemaByPath(schema, documentPath(p))
 			if o == nil || o.Type != document.Array || o.Items == nil {
 				break
 			}
-			p = extend(p, []Selector{itemStep()})
+			o, p = o.Items, extend(p, []Selector{itemStep()})
 		}
 	}
 	return out
@@ -413,6 +413,10 @@ func schemaByPath(schema *document.Schema, steps []step) (*document.Schema, []st
 func walkPath(schema *document.Schema, steps []step, visit func(*document.Schema)) *document.Schema {
 	current := schema
 	for _, step := range steps {
+		if step.root {
+			current = walkItems(current, step.items, visit)
+			continue
+		}
 		for current.Type == document.Array && current.Items != nil {
 			current = current.Items
 			visit(current)
@@ -423,16 +427,22 @@ func walkPath(schema *document.Schema, steps []step, visit func(*document.Schema
 		}
 		current = child
 		visit(current)
-		// An array the schema does not declare one holds values of the
-		// schema itself, as document.Mask reads it.
-		for range step.items {
-			if current.Type == document.Array && current.Items != nil {
-				current = current.Items
-				visit(current)
-			}
-		}
+		current = walkItems(current, step.items, visit)
 	}
 	return current
+}
+
+// walkItems steps into the items of schema levels times. An array the schema
+// does not declare one holds values of the schema itself, as document.Mask
+// reads it.
+func walkItems(schema *document.Schema, levels int, visit func(*document.Schema)) *document.Schema {
+	for range levels {
+		if schema.Type == document.Array && schema.Items != nil {
+			schema = schema.Items
+			visit(schema)
+		}
+	}
+	return schema
 }
 
 func appendTag(tags []string, tag string) []string {
@@ -485,15 +495,17 @@ func firstTag(schema *document.Schema) string {
 	return ""
 }
 
-// step is a property a field path selects and how many array levels its
-// indexes, or an IN alias's items, step into below it.
+// step is a property a field path selects, or the alias for root, and how
+// many array levels its indexes, or an IN alias's items, step into below it.
 type step struct {
 	name  string
+	root  bool
 	items int
 }
 
 // documentPath returns the properties a field path selects below the alias
-// it starts at.
+// it starts at, after the array levels its indexes step into on the alias
+// itself.
 func documentPath(path FieldPath) []step {
 	var steps []step
 	for i, selector := range path {
@@ -501,10 +513,13 @@ func documentPath(path FieldPath) []step {
 			steps[len(steps)-1].items++
 			continue
 		}
-		steps = append(steps, step{name: selector.Name})
+		steps = append(steps, step{name: selector.Name, root: i == 0})
 	}
 	if len(steps) == 0 {
 		return nil
+	}
+	if steps[0].items > 0 {
+		return steps
 	}
 	return steps[1:]
 }
