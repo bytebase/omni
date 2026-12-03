@@ -8,28 +8,21 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/document"
-	"github.com/bytebase/omni/metadata"
 )
 
 // Masking decides how the schemas of a database's tables mask its requests.
 type Masking struct {
-	db       *document.Database
-	known    map[string]bool
-	mappings map[string]fieldMapping
-	masked   map[string]*document.Schema
+	db     *document.Database
+	known  map[string]bool
+	masked map[string]*document.Schema
 }
 
 // NewMasking returns the Masking of the requests run against db.
 func NewMasking(db *document.Database) *Masking {
-	m := &Masking{db: db, known: map[string]bool{}, mappings: map[string]fieldMapping{}, masked: map[string]*document.Schema{}}
+	m := &Masking{db: db, known: map[string]bool{}, masked: map[string]*document.Schema{}}
 	for _, schema := range db.Metadata.GetSchemas() {
 		for _, table := range schema.GetTables() {
 			m.known[table.GetName()] = true
-			mapping := fieldMapping{}
-			for _, column := range table.GetColumns() {
-				mapping[column.GetName()] = column
-			}
-			m.mappings[table.GetName()] = mapping
 		}
 	}
 	for _, table := range db.Tables {
@@ -61,41 +54,64 @@ type MaskingRefusal struct {
 	// RuntimeField is a runtime field of Table, whose script may read any
 	// field, that the request's query, sort or fields parameter names.
 	RuntimeField string
-	// UnsyncedField is a field the request's query, sort or fields parameter
-	// names that the synced mapping of Table does not hold: the mapping
-	// changed since the database was synced, or the sync did not record
-	// fields.
-	UnsyncedField string
-	// Table is the table of RuntimeField or UnsyncedField.
+	// Table is the table of RuntimeField.
 	Table string
+	// MissingMapping is a masked table the request names fields of whose
+	// mapping Check was not given.
+	MissingMapping string
+}
+
+// TablesNeedingMapping returns the masked tables whose field mappings Check
+// and MaskRow need for a request: those it reads, unless Check refuses it
+// whatever their fields. It is nil when the request reads no masked table,
+// and for a write or a _source read, whose answers name no field.
+func (m *Masking) TablesNeedingMapping(a *RequestAnalysis) []string {
+	if a == nil || a.API == APIMaskWrite || a.API == APIMaskGetSource {
+		return nil
+	}
+	masked, _ := m.readMasked(a)
+	return masked
+}
+
+// readMasked returns the masked tables a request reads, or the refusal of a
+// request that reads one and that masking does not cover whatever their
+// fields; neither when it reads none.
+func (m *Masking) readMasked(a *RequestAnalysis) ([]string, *MaskingRefusal) {
+	if len(m.masked) == 0 || a == nil || a.API == APIUnsupported {
+		return nil, nil
+	}
+	tables, unresolved := resolveTables(a.Targets, a.ExpandsHidden, m.db.Metadata)
+	if len(unresolved) > 0 {
+		return nil, &MaskingRefusal{Unresolved: unresolved}
+	}
+	masked := slices.DeleteFunc(slices.Clone(tables), func(table string) bool { return m.masked[table] == nil })
+	switch {
+	case len(masked) == 0:
+		return nil, nil
+	case a.API == APIBlocked:
+		return nil, &MaskingRefusal{}
+	case len(a.BlockedFeatures) > 0:
+		return nil, &MaskingRefusal{Features: a.BlockedFeatures}
+	case a.API == APIMaskGetSource && len(tables) > 1:
+		return nil, &MaskingRefusal{SourceTables: tables}
+	}
+	return masked, nil
 }
 
 // Check returns why masking does not cover a request, nil when it does, which
 // is also the answer for a nil analysis and while no table has a tagged field.
 // A name that reads no synced table is refused, since nothing tells whether it
-// is masked; the rest is refused only on a masked table. A request it refuses
-// is not to be run: an error or the time it takes could tell a masked value.
-func (m *Masking) Check(a *RequestAnalysis) *MaskingRefusal {
-	if len(m.masked) == 0 || a == nil || a.API == APIUnsupported {
-		return nil
-	}
-	tables, unresolved := resolveTables(a.Targets, a.ExpandsHidden, m.db.Metadata)
-	if len(unresolved) > 0 {
-		return &MaskingRefusal{Unresolved: unresolved}
-	}
-	masked := slices.DeleteFunc(slices.Clone(tables), func(table string) bool { return m.masked[table] == nil })
-	switch {
-	case len(masked) == 0:
-		return nil
-	case a.API == APIBlocked:
-		return &MaskingRefusal{}
-	case len(a.BlockedFeatures) > 0:
-		return &MaskingRefusal{Features: a.BlockedFeatures}
-	case a.API == APIMaskGetSource && len(tables) > 1:
-		return &MaskingRefusal{SourceTables: tables}
+// is masked; the rest is refused only on a masked table. mappings holds the
+// field mapping of each table TablesNeedingMapping names, read for this
+// request. A request it refuses is not to be run: an error or the time it
+// takes could tell a masked value.
+func (m *Masking) Check(a *RequestAnalysis, mappings Mappings) *MaskingRefusal {
+	masked, refusal := m.readMasked(a)
+	if len(masked) == 0 {
+		return refusal
 	}
 	for _, table := range masked {
-		if refusal := taggedPredicate(a.PredicateFields, m.masked[table], m.mappings[table]); refusal != nil {
+		if refusal := taggedPredicate(a.PredicateFields, m.masked[table], mappings[table]); refusal != nil {
 			return refusal
 		}
 	}
@@ -106,8 +122,7 @@ func (m *Masking) Check(a *RequestAnalysis) *MaskingRefusal {
 			scopeTables = slices.DeleteFunc(read, func(table string) bool { return m.masked[table] == nil })
 		}
 		for _, table := range scopeTables {
-			if refusal := scope.check(m.mappings[table]); refusal != nil {
-				refusal.Table = table
+			if refusal := scope.check(table, mappings[table]); refusal != nil {
 				return refusal
 			}
 		}
@@ -132,9 +147,11 @@ func (e *UnsyncedIndexError) Error() string {
 // elasticsearch/driver answers with: a column per top-level key, each value
 // JSON-encoded. A document is masked by the schema of the index it names in
 // _index, and a _source read, which names none, by that of the one table it
-// reads. An error leaves the row partly masked, not to be returned; it is an
-// UnsyncedIndexError or wraps ErrUnmaskable for a row masking does not cover.
-func (m *Masking) MaskRow(a *RequestAnalysis, columns, values []string, mask document.MaskFunc) error {
+// reads. A field a document names is masked through mappings, those Check
+// was given. An error leaves the row partly masked, not to be returned; it is
+// an UnsyncedIndexError or wraps ErrUnmaskable for a row masking does not
+// cover.
+func (m *Masking) MaskRow(a *RequestAnalysis, mappings Mappings, columns, values []string, mask document.MaskFunc) error {
 	if len(m.masked) == 0 || a == nil {
 		return nil
 	}
@@ -150,7 +167,7 @@ func (m *Masking) MaskRow(a *RequestAnalysis, columns, values []string, mask doc
 		if schema == nil {
 			return nil, nil
 		}
-		return schemaMasker{schema: schema, mapping: m.mappings[table], table: table, mask: mask}, nil
+		return schemaMasker{schema: schema, mapping: mappings[table], table: table, mask: mask}, nil
 	})
 }
 
@@ -202,11 +219,11 @@ func quoteNames(names []string) string {
 
 // schemaMasker masks the documents of an index, the table's, by its schema: a
 // _source by document.Mask, and a field's value by the first of the tags its
-// path reaches in the table's mapping (fieldMapping.tags) that masks, each
+// path reaches in the table's mapping (FieldMapping.tags) that masks, each
 // value an object or array holds on its own.
 type schemaMasker struct {
 	schema  *document.Schema
-	mapping fieldMapping
+	mapping FieldMapping
 	table   string
 	mask    document.MaskFunc
 }
@@ -221,7 +238,7 @@ func (m schemaMasker) Field(path string, value any) (any, error) {
 		if err.runtime {
 			return nil, fmt.Errorf("the values of runtime field %q of %q %w", err.field, m.table, ErrUnmaskable)
 		}
-		return nil, fmt.Errorf("field %q is not in the synced mapping of %q, so its values %w; sync the database", err.field, m.table, ErrUnmaskable)
+		return nil, fmt.Errorf("field %q is not in the mapping of %q read for the request, so its values %w; run the request again", err.field, m.table, ErrUnmaskable)
 	}
 	return maskLeaves(tags, value, m.mask)
 }
@@ -289,105 +306,6 @@ func fieldTags(path string, schema *document.Schema) []string {
 	return tags
 }
 
-// fieldMapping is the fields a table's synced mapping holds, by their full
-// dotted path, each as the column elasticsearch/driver's sync records it.
-type fieldMapping map[string]*metadata.ColumnMetadata
-
-// metadataFields are the fields Elasticsearch adds to every index, and the
-// sort keys that sort by no field (_script aside), which no mapping lists.
-var metadataFields = map[string]bool{
-	"_id": true, "_index": true, "_routing": true, "_ignored": true, "_tier": true,
-	"_source": true, "_seq_no": true, "_primary_term": true, "_version": true,
-	"_doc_count": true, "_field_names": true, "_data_stream_timestamp": true,
-	"_score": true, "_doc": true, "_shard_doc": true, "_geo_distance": true,
-}
-
-// fieldError names the field that keeps masking from telling what a name
-// reads: a runtime field, whose script may read any field, or one the synced
-// mapping does not hold.
-type fieldError struct {
-	field   string
-	runtime bool
-}
-
-// sources returns the fields whose values the engine serves under name, name
-// first: name itself and, recursively, each field its column derives from (an
-// alias's path, the fields that copy into it, the field a multi-field
-// indexes). A name the mapping does not hold below a field that is not an
-// object, such as a geo_point's coordinates or a flattened field's key, is
-// part of that field's value and reads what it reads; a metadata field reads
-// itself.
-func (m fieldMapping) sources(name string) ([]string, *fieldError) {
-	var out []string
-	seen := map[string]bool{}
-	var visit func(path string) *fieldError
-	visit = func(path string) *fieldError {
-		if seen[path] {
-			return nil
-		}
-		seen[path] = true
-		out = append(out, path)
-		column := m[path]
-		if column == nil {
-			if metadataFields[path] {
-				return nil
-			}
-			if owner := m.owner(path); owner != "" {
-				return visit(owner)
-			}
-			return &fieldError{field: path}
-		}
-		if column.GetGeneration() != nil {
-			return &fieldError{field: path, runtime: true}
-		}
-		for _, source := range column.GetDerivedFrom() {
-			if err := visit(source); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	err := visit(name)
-	return out, err
-}
-
-// owner returns the nearest field above path that the mapping holds when it
-// is not an object, so path names part of its value, and "" otherwise.
-func (m fieldMapping) owner(path string) string {
-	for i := strings.LastIndexByte(path, '.'); i > 0; i = strings.LastIndexByte(path[:i], '.') {
-		column := m[path[:i]]
-		if column == nil {
-			continue
-		}
-		switch column.GetType() {
-		case "object", "nested", "passthrough":
-			return ""
-		default:
-			return path[:i]
-		}
-	}
-	return ""
-}
-
-// tags returns the tags the schema gives, by fieldTags, on each field name
-// reaches (sources), and the first of those fields that has one.
-func (m fieldMapping) tags(name string, schema *document.Schema) ([]string, string, *fieldError) {
-	sources, err := m.sources(name)
-	if err != nil {
-		return nil, "", err
-	}
-	var tags []string
-	tagged := ""
-	for _, source := range sources {
-		sourceTags := fieldTags(source, schema)
-		if tagged == "" && len(sourceTags) > 0 {
-			tagged = source
-		}
-		tags = append(tags, sourceTags...)
-	}
-	return tags, tagged, nil
-}
-
 // fieldScope is fields a request names and the index expressions they are
 // read on, nil for every table the request reads.
 type fieldScope struct {
@@ -413,10 +331,10 @@ func (a *RequestAnalysis) fieldScopes() []fieldScope {
 
 // taggedPredicate returns the refusal of the first of fields a query tests
 // that reaches a tag on a masked table, by the table's schema and mapping
-// (fieldMapping.tags), nil when none does; a field the mapping cannot resolve
+// (FieldMapping.tags), nil when none does; a field the mapping cannot resolve
 // is read by its own path. It checks a multi-search's fields on every table
 // the request reads. A tag refuses whether or not it names a masking.
-func taggedPredicate(fields []string, schema *document.Schema, mapping fieldMapping) *MaskingRefusal {
+func taggedPredicate(fields []string, schema *document.Schema, mapping FieldMapping) *MaskingRefusal {
 	for _, field := range fields {
 		tags, tagged, err := mapping.tags(field, schema)
 		if err != nil {
@@ -434,44 +352,29 @@ func taggedPredicate(fields []string, schema *document.Schema, mapping fieldMapp
 }
 
 // check returns why masking cannot tell what the scope's fields read on a
-// masked table, by the table's mapping, nil when it can: a field the query,
-// sort or fields parameter names that is a runtime field or one the mapping
-// does not hold. A pattern of the fields parameter is checked on each field
-// of the mapping it matches.
-func (scope fieldScope) check(mapping fieldMapping) *MaskingRefusal {
-	refuse := func(err *fieldError) *MaskingRefusal {
-		if err.runtime {
-			return &MaskingRefusal{RuntimeField: err.field}
-		}
-		return &MaskingRefusal{UnsyncedField: err.field}
-	}
-	for _, field := range scope.predicates {
-		if _, err := mapping.sources(field); err != nil {
-			return refuse(err)
-		}
-	}
-	for _, key := range scope.sorts {
-		if key == "_script" {
-			continue
-		}
-		if _, err := mapping.sources(key); err != nil {
-			return refuse(err)
-		}
-	}
+// masked table, by the table's mapping, nil when it can: a runtime field the
+// query, sort or fields parameter names, a pattern of the fields parameter
+// that matches one, or fields named on a table whose mapping is missing. A
+// field the mapping does not hold is not in the index and reads nothing.
+func (scope fieldScope) check(table string, mapping FieldMapping) *MaskingRefusal {
+	names := slices.Concat(scope.predicates, slices.DeleteFunc(slices.Clone(scope.sorts), func(key string) bool { return key == "_script" }))
 	for _, pattern := range scope.requested {
 		if !strings.Contains(pattern, "*") {
-			if _, err := mapping.sources(pattern); err != nil {
-				return refuse(err)
-			}
+			names = append(names, pattern)
 			continue
 		}
 		for _, path := range slices.Sorted(maps.Keys(mapping)) {
-			if !wildcardMatch(pattern, path) {
-				continue
+			if wildcardMatch(pattern, path) {
+				names = append(names, path)
 			}
-			if _, err := mapping.sources(path); err != nil {
-				return refuse(err)
-			}
+		}
+	}
+	if mapping == nil && (len(names) > 0 || len(scope.requested) > 0) {
+		return &MaskingRefusal{MissingMapping: table}
+	}
+	for _, name := range names {
+		if _, err := mapping.sources(name); err != nil && err.runtime {
+			return &MaskingRefusal{RuntimeField: err.field, Table: table}
 		}
 	}
 	return nil

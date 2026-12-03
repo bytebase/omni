@@ -5,89 +5,11 @@
       "tables": [
         {
           "name": "alpha",
-          "columns": [
-            {
-              "name": "big",
-              "position": 1,
-              "type": "long"
-            },
-            {
-              "name": "errors",
-              "position": 2,
-              "type": "boolean"
-            },
-            {
-              "name": "items",
-              "position": 3,
-              "type": "object"
-            },
-            {
-              "name": "items.update",
-              "position": 4,
-              "type": "object"
-            },
-            {
-              "name": "items.update.error",
-              "position": 5,
-              "type": "object"
-            },
-            {
-              "name": "items.update.error.reason",
-              "position": 6,
-              "type": "text"
-            },
-            {
-              "name": "items.update.error.reason.keyword",
-              "position": 7,
-              "type": "keyword",
-              "derivedFrom": [
-                "items.update.error.reason"
-              ]
-            },
-            {
-              "name": "n",
-              "position": 8,
-              "type": "long"
-            },
-            {
-              "name": "name",
-              "position": 9,
-              "type": "text"
-            },
-            {
-              "name": "name.keyword",
-              "position": 10,
-              "type": "keyword",
-              "derivedFrom": [
-                "name"
-              ]
-            }
-          ],
           "rowCount": "5",
           "dataSize": "6758"
         },
         {
           "name": "beta",
-          "columns": [
-            {
-              "name": "n",
-              "position": 1,
-              "type": "long"
-            },
-            {
-              "name": "name",
-              "position": 2,
-              "type": "text"
-            },
-            {
-              "name": "name.keyword",
-              "position": 3,
-              "type": "keyword",
-              "derivedFrom": [
-                "name"
-              ]
-            }
-          ],
           "rowCount": "5",
           "dataSize": "5222"
         }

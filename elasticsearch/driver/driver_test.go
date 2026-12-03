@@ -322,7 +322,7 @@ func TestGetIndicesFiltersHiddenAndSortsByName(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = d.Close() }()
 
-	indices, _, err := d.getIndices(context.Background())
+	indices, err := d.getIndices(context.Background())
 	require.NoError(t, err)
 	require.Len(t, indices, 2)
 	require.Equal(t, "alpha", indices[0].Name)
@@ -357,7 +357,7 @@ func TestGetIndicesWithoutDataStreams(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = d.Close() }()
 
-	indices, _, err := d.getIndices(context.Background())
+	indices, err := d.getIndices(context.Background())
 	require.NoError(t, err)
 	require.Len(t, indices, 1)
 	require.Equal(t, "alpha", indices[0].Name)
@@ -373,7 +373,7 @@ func TestGetIndicesWithoutDataStreams(t *testing.T) {
 			_, _ = w.Write([]byte(`{"error":{"type":"security_exception"},"status":403}`))
 		}
 	})
-	_, _, err = d.getIndices(context.Background())
+	_, err = d.getIndices(context.Background())
 	require.ErrorContains(t, err, "failed to list data streams")
 }
 

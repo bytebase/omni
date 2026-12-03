@@ -19,43 +19,47 @@ import (
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/elasticsearch"
 	"github.com/bytebase/omni/elasticsearch/analysis"
-	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// TestSyncMappings holds the fields of each table testdata/mapping.http creates
-// to testdata/sync/mapping.json: every field of an index's mapping by its full
-// path, with what it derives from (an alias's path, the fields that copy into
-// it, the field a multi-field indexes, the sub-field a passthrough object's
-// field is also reached by) and each runtime field as a virtual generation; a
+// TestFieldMappings holds the mappings of the tables testdata/mapping.http
+// creates to testdata/mappings.json: every field of an index's mapping by its
+// full path, with what it derives from (an alias's path, the fields that copy
+// into it, the field a multi-field indexes, the sub-field a passthrough
+// object's field is also reached by) and whether it is a runtime field; a
 // closed index's; and a data stream's, the union of its backing indices',
-// where only the newer one maps user_alias.
-func TestSyncMappings(t *testing.T) {
+// where only the newer one maps user_alias. A name that is no index fails.
+func TestFieldMappings(t *testing.T) {
 	d := openDriver(t)
 	executeCorpus(t, d, mustRead(t, filepath.Join("testdata", "mapping.http")))
 
-	got, err := d.SyncDatabase(context.Background())
+	got, err := d.FieldMappings(context.Background(), []string{"closed-one", "logs-omni-app", "orders", "people"})
 	require.NoError(t, err)
-	writeOrCompareGolden(t, filepath.Join("testdata", "sync", "mapping.json"), got)
+	b, err := json.MarshalIndent(got, "", "  ")
+	require.NoError(t, err)
+	writeOrCompareBytes(t, filepath.Join("testdata", "mappings.json"), append(b, '\n'))
+
+	_, err = d.FieldMappings(context.Background(), []string{"people", "no-such-index"})
+	require.ErrorContains(t, err, "index_not_found_exception")
 }
 
 // TestReadMappingOfAType reads an Elasticsearch 6.x mapping, which nests the
 // fields under the index's one type.
 func TestReadMappingOfAType(t *testing.T) {
-	set := fieldSet{}
+	mapping := analysis.FieldMapping{}
 	readMapping(map[string]any{"_doc": map[string]any{"properties": map[string]any{
 		"ssn":       map[string]any{"type": "keyword", "copy_to": "all_text"},
 		"ssn_alias": map[string]any{"type": "alias", "path": "ssn"},
-	}}}, set)
-	var got []string
-	for _, column := range set.columns() {
-		got = append(got, fmt.Sprintf("%s:%s<%s", column.Name, column.Type, strings.Join(column.DerivedFrom, ",")))
-	}
-	require.Equal(t, []string{"all_text:<ssn", "ssn:keyword<", "ssn_alias:alias<ssn"}, got)
+	}}}, mapping)
+	require.Equal(t, analysis.FieldMapping{
+		"all_text":  {DerivedFrom: []string{"ssn"}},
+		"ssn":       {Type: "keyword"},
+		"ssn_alias": {Type: "alias", DerivedFrom: []string{"ssn"}},
+	}, mapping)
 }
 
-// TestGetFieldsBatchesIndices reads the mappings of many indices in requests
-// whose routes stay within the bound, every index read once.
-func TestGetFieldsBatchesIndices(t *testing.T) {
+// TestFieldMappingsBatchesIndices reads the mappings of many indices in
+// requests whose routes stay within the bound, every index read once.
+func TestFieldMappingsBatchesIndices(t *testing.T) {
 	var routes []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		routes = append(routes, r.URL.RequestURI())
@@ -72,25 +76,28 @@ func TestGetFieldsBatchesIndices(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = d.Close() }()
 
-	var tables []*metadatapb.TableMetadata
+	var tables []string
 	for i := range 300 {
-		tables = append(tables, &metadatapb.TableMetadata{Name: fmt.Sprintf("index-with-a-long-name-%03d", i)})
+		tables = append(tables, fmt.Sprintf("index-with-a-long-name-%03d", i))
 	}
-	require.NoError(t, d.getFields(context.Background(), tables, nil))
+	mappings, err := d.FieldMappings(context.Background(), tables)
+	require.NoError(t, err)
 	require.Greater(t, len(routes), 1)
 	for _, route := range routes {
 		require.LessOrEqual(t, len(route), maxMappingRouteLength)
 	}
-	for _, table := range tables {
-		require.Len(t, table.Columns, 1, table.Name)
-	}
+	require.ElementsMatch(t, tables, slices.Collect(maps.Keys(mappings)))
 }
 
 // TestMaskingOfDerivedFields runs, on testdata/mapping.http, requests that
 // read people's ssn and the logs' user through fields the mapping derives from
-// them, and holds that, with ssn, kids.kssn, attributes.pssn and user tagged,
-// masking refuses each before it runs or masks every value it returns. Each
-// request first runs unmasked, to show the value is there to mask.
+// them, as Bytebase does: it reads the mappings of the masked tables a request
+// reads, checks the request by them, runs it, and masks its answer by the same
+// mappings. With ssn, kids.kssn, attributes.pssn and user tagged, masking
+// refuses each request before it runs or masks every value it returns. Each
+// request also runs unmasked, to show the value is there to mask. The mapping
+// changes after the sync, which masking sees with no sync, and once between
+// the read of the mappings and the run, which leaves the answer unmaskable.
 func TestMaskingOfDerivedFields(t *testing.T) {
 	d := openDriver(t)
 	executeCorpus(t, d, mustRead(t, filepath.Join("testdata", "mapping.http")))
@@ -111,8 +118,6 @@ func TestMaskingOfDerivedFields(t *testing.T) {
 		}
 		return "***", true, nil
 	}
-	// Executing the mapping change only after the sync leaves ssn_alias2 out
-	// of the synced mapping.
 	executeCorpus(t, d, `PUT /people/_mapping
 {"properties": {"ssn_alias2": {"type": "alias", "path": "ssn"}}}`)
 	sess := openSession(t, d)
@@ -120,6 +125,9 @@ func TestMaskingOfDerivedFields(t *testing.T) {
 	tests := []struct {
 		name      string
 		statement string
+		// changeBeforeRun runs after the mappings are read, before the
+		// request.
+		changeBeforeRun string
 		// refusal is what Check refuses the request by, "" when it runs.
 		refusal string
 		// unmaskable is set when MaskRow refuses the response.
@@ -140,8 +148,12 @@ func TestMaskingOfDerivedFields(t *testing.T) {
 		{name: "a _source, which holds no derived field", statement: `GET /people/_search`, sourceOnly: true},
 		{name: "a data stream's alias", statement: `GET /logs-omni-app/_search
 {"_source": false, "fields": ["user_alias"]}`},
+		{name: "an alias added since the sync", statement: `GET /people/_search
+{"_source": false, "fields": ["ssn_alias2"]}`},
 		{name: "a predicate on an alias", statement: `GET /people/_search
 {"query": {"term": {"ssn_alias": "Ann 123-45-6789"}}}`, refusal: "tag"},
+		{name: "a predicate on an alias added since the sync", statement: `GET /people/_count
+{"query": {"term": {"ssn_alias2": "Ann 123-45-6789"}}}`, refusal: "tag", reveals: "count=1"},
 		{name: "a predicate on a copy_to target", statement: `GET /people/_count
 {"query": {"match": {"all_text": "123-45-6789"}}}`, refusal: "tag", reveals: "count=1"},
 		{name: "a runtime field requested", statement: `GET /people/_search
@@ -150,16 +162,18 @@ func TestMaskingOfDerivedFields(t *testing.T) {
 {"_source": false, "sort": ["ssn_rt"]}`, refusal: "runtime", unmaskable: true},
 		{name: "every field requested", statement: `GET /people/_search
 {"_source": false, "fields": ["*"]}`, refusal: "runtime", unmaskable: true},
-		{name: "an alias added since the sync", statement: `GET /people/_search
-{"_source": false, "fields": ["ssn_alias2"]}`, refusal: "unsynced", unmaskable: true},
-		{name: "a pattern that reaches an alias added since the sync", statement: `GET /people/_search
-{"_source": false, "fields": ["ssn_alias*"]}`, unmaskable: true},
+		{name: "an alias added after the mappings were read", statement: `GET /people/_search
+{"_source": false, "fields": ["ssn_alias*"]}`, changeBeforeRun: `PUT /people/_mapping
+{"properties": {"ssn_alias3": {"type": "alias", "path": "ssn"}}}`, unmaskable: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			span, err := elasticsearch.GetQuerySpan(tc.statement)
 			require.NoError(t, err)
-			refusal := masking.Check(span.ElasticsearchAnalysis)
+			a := span.ElasticsearchAnalysis
+			mappings, err := d.FieldMappings(context.Background(), masking.TablesNeedingMapping(a))
+			require.NoError(t, err)
+			refusal := masking.Check(a, mappings)
 			switch tc.refusal {
 			case "":
 				require.Nil(t, refusal)
@@ -169,9 +183,9 @@ func TestMaskingOfDerivedFields(t *testing.T) {
 			case "runtime":
 				require.NotNil(t, refusal)
 				require.NotEmpty(t, refusal.RuntimeField)
-			case "unsynced":
-				require.NotNil(t, refusal)
-				require.Equal(t, "ssn_alias2", refusal.UnsyncedField)
+			}
+			if tc.changeBeforeRun != "" {
+				executeCorpus(t, d, tc.changeBeforeRun)
 			}
 
 			results, err := sess.Query(context.Background(), tc.statement, driver.QueryOptions{})
@@ -201,7 +215,7 @@ func TestMaskingOfDerivedFields(t *testing.T) {
 				return
 			}
 
-			err = masking.MaskRow(span.ElasticsearchAnalysis, columns, values, mask)
+			err = masking.MaskRow(a, mappings, columns, values, mask)
 			if tc.unmaskable {
 				require.True(t, errors.Is(err, analysis.ErrUnmaskable), "MaskRow error = %v", err)
 				return

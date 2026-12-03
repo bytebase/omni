@@ -74,10 +74,6 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"[{\"index\":\"alpha\",\"docs.count\":\"5\",\"store.size\":\"6.6kb\"},{\"index\":\"beta\",\"docs.count\":\"5\",\"store.size\":\"5.1kb\"}]"}
 > raw
-| {"method":"GET","route":"/alpha,beta/_mapping?ignore_unavailable=true"}
-< raw
-| {"status":200,"contentType":"application/json","body":"{\"alpha\":{\"mappings\":{\"properties\":{\"big\":{\"type\":\"long\"},\"errors\":{\"type\":\"boolean\"},\"items\":{\"properties\":{\"update\":{\"properties\":{\"error\":{\"properties\":{\"reason\":{\"fields\":{\"keyword\":{\"ignore_above\":256,\"type\":\"keyword\"}},\"type\":\"text\"}}}}}}},\"n\":{\"type\":\"long\"},\"name\":{\"fields\":{\"keyword\":{\"ignore_above\":256,\"type\":\"keyword\"}},\"type\":\"text\"}}}},\"beta\":{\"mappings\":{\"properties\":{\"n\":{\"type\":\"long\"},\"name\":{\"fields\":{\"keyword\":{\"ignore_above\":256,\"type\":\"keyword\"}},\"type\":\"text\"}}}}}"}
-> raw
 | {"method":"GET","route":"/_alias"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"aliases\":{\".security\":{}}},\"alpha\":{\"aliases\":{}},\"beta\":{\"aliases\":{}},\"hidden-one\":{\"aliases\":{}}}"}

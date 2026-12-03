@@ -1,0 +1,143 @@
+{
+  "closed-one": {
+    "c": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": false
+    }
+  },
+  "logs-omni-app": {
+    "@timestamp": {
+      "Type": "date",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "user": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "user_alias": {
+      "Type": "alias",
+      "DerivedFrom": [
+        "user"
+      ],
+      "Runtime": false
+    }
+  },
+  "orders": {
+    "order_rt": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": true
+    },
+    "status": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": false
+    }
+  },
+  "people": {
+    "addr": {
+      "Type": "object",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "addr.zip": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "all_text": {
+      "Type": "text",
+      "DerivedFrom": [
+        "addr.zip",
+        "ssn"
+      ],
+      "Runtime": false
+    },
+    "all_text.kw": {
+      "Type": "keyword",
+      "DerivedFrom": [
+        "all_text"
+      ],
+      "Runtime": false
+    },
+    "attributes": {
+      "Type": "passthrough",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "attributes.pssn": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "attrs": {
+      "Type": "flattened",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "comp": {
+      "Type": "composite",
+      "DerivedFrom": null,
+      "Runtime": true
+    },
+    "comp.a": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": true
+    },
+    "kids": {
+      "Type": "nested",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "kids.kssn": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "loc": {
+      "Type": "geo_point",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "name": {
+      "Type": "text",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "pssn": {
+      "Type": "keyword",
+      "DerivedFrom": [
+        "attributes.pssn"
+      ],
+      "Runtime": false
+    },
+    "ssn": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": false
+    },
+    "ssn.raw": {
+      "Type": "text",
+      "DerivedFrom": [
+        "ssn"
+      ],
+      "Runtime": false
+    },
+    "ssn_alias": {
+      "Type": "alias",
+      "DerivedFrom": [
+        "ssn"
+      ],
+      "Runtime": false
+    },
+    "ssn_rt": {
+      "Type": "keyword",
+      "DerivedFrom": null,
+      "Runtime": true
+    }
+  }
+}

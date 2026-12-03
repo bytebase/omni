@@ -62,10 +62,6 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"[{\"index\":\".ds-logs-omni-app-0000.00.00-000001\",\"docs.count\":\"1\",\"store.size\":\"3.6kb\"},{\"index\":\".ds-logs-omni-app-0000.00.00-000002\",\"docs.count\":\"1\",\"store.size\":\"3.6kb\"},{\"index\":\"closed-one\",\"docs.count\":\"\",\"store.size\":\"\"},{\"index\":\"orders\",\"docs.count\":\"1\",\"store.size\":\"4kb\"},{\"index\":\"people\",\"docs.count\":\"2\",\"store.size\":\"7.9kb\"}]"}
 > raw
-| {"method":"GET","route":"/closed-one,logs-omni-app,orders,people/_mapping?ignore_unavailable=true"}
-< raw
-| {"status":200,"contentType":"application/json","body":"{\".ds-logs-omni-app-0000.00.00-000001\":{\"mappings\":{\"_data_stream_timestamp\":{\"enabled\":true},\"properties\":{\"@timestamp\":{\"type\":\"date\"},\"user\":{\"type\":\"keyword\"}}}},\".ds-logs-omni-app-0000.00.00-000002\":{\"mappings\":{\"_data_stream_timestamp\":{\"enabled\":true},\"properties\":{\"@timestamp\":{\"type\":\"date\"},\"user\":{\"type\":\"keyword\"},\"user_alias\":{\"path\":\"user\",\"type\":\"alias\"}}}},\"closed-one\":{\"mappings\":{\"properties\":{\"c\":{\"type\":\"keyword\"}}}},\"orders\":{\"mappings\":{\"properties\":{\"status\":{\"type\":\"keyword\"}},\"runtime\":{\"order_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['status'].value)\"},\"type\":\"keyword\"}}}},\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
-> raw
 | {"method":"GET","route":"/_alias"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"aliases\":{\".security\":{}}},\"closed-one\":{\"aliases\":{}},\"orders\":{\"aliases\":{}},\"people\":{\"aliases\":{}}}"}
@@ -74,50 +70,110 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"acknowledged\":true}"}
 > raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
 | {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"fields\": [\"ssn_alias\", \"ssn.raw\", \"all_text\", \"all_text.kw\", \"pssn\", \"kids.kssn\"]}\n"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"fields\":{\"all_text\":[\"Ann 123-45-6789\"],\"all_text.kw\":[\"Ann 123-45-6789\"],\"kids\":[{\"kssn\":[\"kid-6789\"]}],\"pssn\":[\"pt-6789\"],\"ssn.raw\":[\"Ann 123-45-6789\"],\"ssn_alias\":[\"Ann 123-45-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
 > raw
 | {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"sort\": [\"ssn_alias\"]}\n"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":null,\"sort\":[\"Ann 123-45-6789\"]}],\"max_score\":null,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
 > raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
 | {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"query\": {\"match\": {\"name\": \"Ann\"}}, \"highlight\": {\"require_field_match\": false, \"fields\": {\"all_text\": {\"number_of_fragments\": 0}, \"ssn.raw\": {\"number_of_fragments\": 0}}}}\n"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":0.2876821,\"highlight\":{\"all_text\":[\"\\u003cem\\u003eAnn\\u003c/em\\u003e 123-45-6789\"],\"ssn.raw\":[\"\\u003cem\\u003eAnn\\u003c/em\\u003e 123-45-6789\"]}}],\"max_score\":0.2876821,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
 > raw
 | {"method":"GET","route":"/people/_search"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"_source\":{\"attributes\":{\"pssn\":\"pt-6789\"},\"attrs\":{\"k\":\"v\"},\"kids\":[{\"kssn\":\"kid-6789\"}],\"loc\":{\"lat\":1,\"lon\":2},\"name\":\"Ann\",\"ssn\":\"Ann 123-45-6789\"}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
 > raw
+| {"method":"GET","route":"/logs-omni-app/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\".ds-logs-omni-app-0000.00.00-000001\":{\"mappings\":{\"_data_stream_timestamp\":{\"enabled\":true},\"properties\":{\"@timestamp\":{\"type\":\"date\"},\"user\":{\"type\":\"keyword\"}}}},\".ds-logs-omni-app-0000.00.00-000002\":{\"mappings\":{\"_data_stream_timestamp\":{\"enabled\":true},\"properties\":{\"@timestamp\":{\"type\":\"date\"},\"user\":{\"type\":\"keyword\"},\"user_alias\":{\"path\":\"user\",\"type\":\"alias\"}}}}}"}
+> raw
 | {"method":"GET","route":"/logs-omni-app/_search","body":"{\"_source\": false, \"fields\": [\"user_alias\"]}\n"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":2,\"total\":2},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\".ds-logs-omni-app-0000.00.00-000001\",\"_score\":1.0},{\"_id\":\"2\",\"_index\":\".ds-logs-omni-app-0000.00.00-000002\",\"_score\":1.0,\"fields\":{\"user_alias\":[\"second-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":2}},\"timed_out\":false,\"took\":0}"}
 > raw
-| {"method":"GET","route":"/people/_search","body":"{\"query\": {\"term\": {\"ssn_alias\": \"Ann 123-45-6789\"}}}\n"}
+| {"method":"GET","route":"/people/_mapping"}
 < raw
-| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":0.2876821,\"_source\":{\"attributes\":{\"pssn\":\"pt-6789\"},\"attrs\":{\"k\":\"v\"},\"kids\":[{\"kssn\":\"kid-6789\"}],\"loc\":{\"lat\":1,\"lon\":2},\"name\":\"Ann\",\"ssn\":\"Ann 123-45-6789\"}}],\"max_score\":0.2876821,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
-> raw
-| {"method":"GET","route":"/people/_count","body":"{\"query\": {\"match\": {\"all_text\": \"123-45-6789\"}}}\n"}
-< raw
-| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"count\":1}"}
-> raw
-| {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"fields\": [\"ssn_rt\"]}\n"}
-< raw
-| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"fields\":{\"ssn_rt\":[\"Ann 123-45-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
-> raw
-| {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"sort\": [\"ssn_rt\"]}\n"}
-< raw
-| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":null,\"sort\":[\"Ann 123-45-6789\"]}],\"max_score\":null,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
-> raw
-| {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"fields\": [\"*\"]}\n"}
-< raw
-| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"fields\":{\"all_text\":[\"Ann 123-45-6789\"],\"all_text.kw\":[\"Ann 123-45-6789\"],\"attributes.pssn\":[\"pt-6789\"],\"attrs\":[{\"k\":\"v\"}],\"comp.a\":[\"Ann 123-45-6789\"],\"kids\":[{\"kssn\":[\"kid-6789\"]}],\"loc\":[{\"coordinates\":[2.0,1.0],\"type\":\"Point\"}],\"name\":[\"Ann\"],\"pssn\":[\"pt-6789\"],\"ssn\":[\"Ann 123-45-6789\"],\"ssn.raw\":[\"Ann 123-45-6789\"],\"ssn_alias\":[\"Ann 123-45-6789\"],\"ssn_alias2\":[\"Ann 123-45-6789\"],\"ssn_rt\":[\"Ann 123-45-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
 > raw
 | {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"fields\": [\"ssn_alias2\"]}\n"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"fields\":{\"ssn_alias2\":[\"Ann 123-45-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
 > raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
+| {"method":"GET","route":"/people/_search","body":"{\"query\": {\"term\": {\"ssn_alias\": \"Ann 123-45-6789\"}}}\n"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":0.2876821,\"_source\":{\"attributes\":{\"pssn\":\"pt-6789\"},\"attrs\":{\"k\":\"v\"},\"kids\":[{\"kssn\":\"kid-6789\"}],\"loc\":{\"lat\":1,\"lon\":2},\"name\":\"Ann\",\"ssn\":\"Ann 123-45-6789\"}}],\"max_score\":0.2876821,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
+| {"method":"GET","route":"/people/_count","body":"{\"query\": {\"term\": {\"ssn_alias2\": \"Ann 123-45-6789\"}}}\n"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"count\":1}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
+| {"method":"GET","route":"/people/_count","body":"{\"query\": {\"match\": {\"all_text\": \"123-45-6789\"}}}\n"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"count\":1}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
+| {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"fields\": [\"ssn_rt\"]}\n"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"fields\":{\"ssn_rt\":[\"Ann 123-45-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
+| {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"sort\": [\"ssn_rt\"]}\n"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":null,\"sort\":[\"Ann 123-45-6789\"]}],\"max_score\":null,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
+| {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"fields\": [\"*\"]}\n"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"fields\":{\"all_text\":[\"Ann 123-45-6789\"],\"all_text.kw\":[\"Ann 123-45-6789\"],\"attributes.pssn\":[\"pt-6789\"],\"attrs\":[{\"k\":\"v\"}],\"comp.a\":[\"Ann 123-45-6789\"],\"kids\":[{\"kssn\":[\"kid-6789\"]}],\"loc\":[{\"coordinates\":[2.0,1.0],\"type\":\"Point\"}],\"name\":[\"Ann\"],\"pssn\":[\"pt-6789\"],\"ssn\":[\"Ann 123-45-6789\"],\"ssn.raw\":[\"Ann 123-45-6789\"],\"ssn_alias\":[\"Ann 123-45-6789\"],\"ssn_alias2\":[\"Ann 123-45-6789\"],\"ssn_rt\":[\"Ann 123-45-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+> raw
+| {"method":"GET","route":"/people/_mapping"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"mappings\":{\"properties\":{\"addr\":{\"properties\":{\"zip\":{\"copy_to\":[\"all_text\"],\"type\":\"keyword\"}}},\"all_text\":{\"fields\":{\"kw\":{\"type\":\"keyword\"}},\"type\":\"text\"},\"attributes\":{\"priority\":10,\"properties\":{\"pssn\":{\"type\":\"keyword\"}},\"type\":\"passthrough\"},\"attrs\":{\"type\":\"flattened\"},\"kids\":{\"properties\":{\"kssn\":{\"type\":\"keyword\"}},\"type\":\"nested\"},\"loc\":{\"type\":\"geo_point\"},\"name\":{\"type\":\"text\"},\"ssn\":{\"copy_to\":[\"all_text\"],\"fields\":{\"raw\":{\"type\":\"text\"}},\"type\":\"keyword\"},\"ssn_alias\":{\"path\":\"ssn\",\"type\":\"alias\"},\"ssn_alias2\":{\"path\":\"ssn\",\"type\":\"alias\"}},\"runtime\":{\"comp\":{\"fields\":{\"a\":{\"type\":\"keyword\"}},\"script\":{\"lang\":\"painless\",\"source\":\"emit(['a': doc['ssn'].value])\"},\"type\":\"composite\"},\"ssn_rt\":{\"script\":{\"lang\":\"painless\",\"source\":\"emit(doc['ssn'].value)\"},\"type\":\"keyword\"}}}}}"}
+> raw
+| {"method":"PUT","route":"/people/_mapping","body":"{\"properties\": {\"ssn_alias3\": {\"type\": \"alias\", \"path\": \"ssn\"}}}\n"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"acknowledged\":true}"}
+> raw
 | {"method":"GET","route":"/people/_search","body":"{\"_source\": false, \"fields\": [\"ssn_alias*\"]}\n"}
 < raw
-| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"fields\":{\"ssn_alias\":[\"Ann 123-45-6789\"],\"ssn_alias2\":[\"Ann 123-45-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}
+| {"status":200,"contentType":"application/json","body":"{\"_shards\":{\"failed\":0,\"skipped\":0,\"successful\":1,\"total\":1},\"hits\":{\"hits\":[{\"_id\":\"1\",\"_index\":\"people\",\"_score\":1.0,\"fields\":{\"ssn_alias\":[\"Ann 123-45-6789\"],\"ssn_alias2\":[\"Ann 123-45-6789\"],\"ssn_alias3\":[\"Ann 123-45-6789\"]}}],\"max_score\":1.0,\"total\":{\"relation\":\"eq\",\"value\":1}},\"timed_out\":false,\"took\":0}"}

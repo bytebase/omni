@@ -46,10 +46,6 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"[{\"index\":\".ds-logs-omni-app-0000.00.00-000001\",\"docs.count\":\"0\",\"store.size\":\"227b\"},{\"index\":\".ds-logs-omni-app-0000.00.00-000002\",\"docs.count\":\"2\",\"store.size\":\"3.8kb\"},{\"index\":\"alpha\",\"docs.count\":\"0\",\"store.size\":\"227b\"}]"}
 > raw
-| {"method":"GET","route":"/alpha,logs-omni-app/_mapping?ignore_unavailable=true"}
-< raw
-| {"status":200,"contentType":"application/json","body":"{\".ds-logs-omni-app-0000.00.00-000001\":{\"mappings\":{\"_data_stream_timestamp\":{\"enabled\":true},\"properties\":{\"@timestamp\":{\"type\":\"date\"},\"user\":{\"type\":\"keyword\"}}}},\".ds-logs-omni-app-0000.00.00-000002\":{\"mappings\":{\"_data_stream_timestamp\":{\"enabled\":true},\"properties\":{\"@timestamp\":{\"type\":\"date\"},\"user\":{\"type\":\"keyword\"}}}},\"alpha\":{\"mappings\":{}}}"}
-> raw
 | {"method":"GET","route":"/_alias"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"aliases\":{\".security\":{}}},\"alpha\":{\"aliases\":{}},\"logs-omni-app\":{\"aliases\":{\"app-logs\":{}}}}"}

@@ -1093,9 +1093,7 @@ message ColumnMetadata {
   // The comment is the comment of a column.
   string comment = 10;
 
-  // The generation is for generated columns, and for an Elasticsearch runtime
-  // field, whose values a script computes (TYPE_VIRTUAL, with the script's
-  // source as the expression when the mapping writes it inline).
+  // The generation is for generated columns.
   GenerationMetadata generation = 14;
 
   bool is_identity = 17;
@@ -1194,13 +1192,6 @@ message ColumnMetadata {
   // does (PostgreSQL attislocal false), so its own definition leaves the
   // column out.
   bool inherited = 33;
-
-  // The columns, by name, whose values the engine also serves under this one
-  // (Elasticsearch): the field a field alias names, each field whose copy_to
-  // names this one, the field this multi-field indexes, and the sub-field of a
-  // passthrough object this name also reaches. Empty for a column that holds
-  // only its own values.
-  repeated string derived_from = 34;
 }
 
 message GenerationMetadata {

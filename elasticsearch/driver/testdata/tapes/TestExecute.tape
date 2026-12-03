@@ -26,10 +26,6 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"[{\"index\":\"exec_items\",\"docs.count\":\"1\",\"store.size\":\"4.5kb\"}]"}
 > raw
-| {"method":"GET","route":"/exec_items/_mapping?ignore_unavailable=true"}
-< raw
-| {"status":200,"contentType":"application/json","body":"{\"exec_items\":{\"mappings\":{\"properties\":{\"note\":{\"fields\":{\"keyword\":{\"ignore_above\":256,\"type\":\"keyword\"}},\"type\":\"text\"}}}}}"}
-> raw
 | {"method":"GET","route":"/_alias"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"aliases\":{\".security\":{}}},\"exec_items\":{\"aliases\":{}}}"}
