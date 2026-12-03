@@ -54,7 +54,7 @@ func (a *QueryAnalysis) MaskResult(value string, schema *document.Schema, mask d
 	}
 	names, sourcePaths := a.sourcePaths()
 	doc := map[string]any{}
-	if err := json.Unmarshal([]byte(value), &doc); err != nil {
+	if err := document.Unmarshal(value, &doc); err != nil {
 		masked, err := maskScalar(value, names, sourcePaths, schema, mask)
 		if err != nil {
 			return "", fmt.Errorf("failed to mask scalar value: %v", err)
@@ -128,10 +128,18 @@ func maskProperty(key string, value any, paths []FieldPath, schema *document.Sch
 	return document.Mask(value, o, mask)
 }
 
-// maskByPaths masks value whole by the first of paths whose tag masks.
+// maskByPaths masks value whole by the first of paths whose tag masks. A
+// value that is not an array, read at an array's path, is one of its items,
+// so the items' tags mask it too, as document.Mask reads it.
 func maskByPaths(value any, paths []FieldPath, schema *document.Schema, mask document.MaskFunc) (any, bool, error) {
+	_, isArray := value.([]any)
 	for _, path := range paths {
-		_, tags := schemaByPath(schema, fieldNames(path))
+		o, tags := schemaByPath(schema, fieldNames(path))
+		for !isArray && o != nil && o.Type == document.Array {
+			if o = o.Items; o != nil {
+				tags = appendTag(tags, o.Tag)
+			}
+		}
 		if masked, ok, err := maskByTags(value, tags, mask); ok || err != nil {
 			return masked, ok, err
 		}
@@ -153,7 +161,7 @@ func maskByTags(value any, tags []string, mask document.MaskFunc) (any, bool, er
 // is when it is not JSON.
 func maskValue(value string, item *shape, schema *document.Schema, mask document.MaskFunc) (string, error) {
 	var parsed any
-	if json.Unmarshal([]byte(value), &parsed) != nil {
+	if document.Unmarshal(value, &parsed) != nil {
 		return value, nil
 	}
 	before, err := json.Marshal(parsed)
@@ -299,7 +307,7 @@ func nonEmpty(paths []FieldPath) []FieldPath {
 // when no source path masks it or it is not JSON.
 func maskScalar(value string, names []string, sourcePaths map[string][]FieldPath, schema *document.Schema, mask document.MaskFunc) (string, error) {
 	var parsed any
-	if err := json.Unmarshal([]byte(value), &parsed); err != nil {
+	if err := document.Unmarshal(value, &parsed); err != nil {
 		return value, nil
 	}
 	for _, name := range names {

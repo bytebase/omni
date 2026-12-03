@@ -120,20 +120,20 @@ func TestResultSchema(t *testing.T) {
 		}
 		return "***", true, nil
 	}
-	const doc = `{"email":"o","i":[{"email":"i"}],"u":[{"email":"e","name":"n"}]}`
+	const doc = `{"email":"o","i":[{"email":"i"}],"n":9007199254740993,"u":[{"email":"e","name":"n"}]}`
 	tests := []struct {
 		name   string
 		source *document.Schema
 		joined []*document.Schema
 		want   string
 	}{
-		{name: "source with no schema", joined: []*document.Schema{usersSchema, nil}, want: `{"email":"o","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
-		{name: "source with an empty schema", source: &document.Schema{Type: document.Object}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"o","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
-		{name: "source with a schema", source: usersSchema, joined: []*document.Schema{nil, usersSchema}, want: `{"email":"***","i":[{"email":"***"}],"u":[{"email":"e","name":"n"}]}`},
+		{name: "source with no schema", joined: []*document.Schema{usersSchema, nil}, want: `{"email":"o","i":[{"email":"i"}],"n":9007199254740993,"u":[{"email":"***","name":"n"}]}`},
+		{name: "source with an empty schema", source: &document.Schema{Type: document.Object}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"o","i":[{"email":"i"}],"n":9007199254740993,"u":[{"email":"***","name":"n"}]}`},
+		{name: "source with a schema", source: usersSchema, joined: []*document.Schema{nil, usersSchema}, want: `{"email":"***","i":[{"email":"***"}],"n":9007199254740993,"u":[{"email":"e","name":"n"}]}`},
 		{name: "source tagged whole", source: taggedField, joined: []*document.Schema{usersSchema, nil}, want: `"***"`},
-		{name: "source with a tag that names no masking", source: &document.Schema{Type: document.Object, Tag: "none", Properties: usersSchema.Properties}, joined: []*document.Schema{{Tag: "none", Properties: usersSchema.Properties}, nil}, want: `{"email":"***","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
-		{name: "source an array", source: &document.Schema{Type: document.Array, Items: usersSchema}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"***","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
-		{name: "source an array with a tag that names no masking", source: &document.Schema{Type: document.Array, Tag: "none", Items: usersSchema}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"***","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
+		{name: "source with a tag that names no masking", source: &document.Schema{Type: document.Object, Tag: "none", Properties: usersSchema.Properties}, joined: []*document.Schema{{Tag: "none", Properties: usersSchema.Properties}, nil}, want: `{"email":"***","i":[{"email":"i"}],"n":9007199254740993,"u":[{"email":"***","name":"n"}]}`},
+		{name: "source an array", source: &document.Schema{Type: document.Array, Items: usersSchema}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"***","i":[{"email":"i"}],"n":9007199254740993,"u":[{"email":"***","name":"n"}]}`},
+		{name: "source an array with a tag that names no masking", source: &document.Schema{Type: document.Array, Tag: "none", Items: usersSchema}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"***","i":[{"email":"i"}],"n":9007199254740993,"u":[{"email":"***","name":"n"}]}`},
 		{name: "no schemas", joined: []*document.Schema{nil, nil}, want: doc},
 	}
 	for _, tc := range tests {

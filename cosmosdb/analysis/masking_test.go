@@ -64,6 +64,10 @@ func TestMaskResult(t *testing.T) {
 		{query: `SELECT VALUE c.email FROM c`, value: `["a@x"]`, want: `"***[\"a@x\"]"`},
 		{query: `SELECT VALUE c.email FROM c`, value: `not json`, want: `not json`},
 		{query: `SELECT * FROM c`, value: ``, want: ``},
+		{query: `SELECT * FROM c`, value: `{"id":9007199254740993,"email":"a@x"}`, want: `{"email":"***","id":9007199254740993}`},
+		{query: `SELECT * FROM c.contact`, value: `{"id":9007199254740993,"phone":"1"}`, want: `{"id":9007199254740993,"phone":"***"}`},
+		{query: `SELECT VALUE [c.name, c.contact] FROM c`, value: `[9007199254740993,{"phone":"1"}]`, want: `[9007199254740993,{"phone":"***"}]`},
+		{query: `SELECT VALUE c.contact FROM c`, value: `{"id":9007199254740993,"phone":"1"}`, want: `{"id":9007199254740993,"phone":"***"}`},
 		{query: `SELECT c.location.type AS t, c.location FROM c`, value: `{"t":"Point","location":{"type":"Point"}}`, want: `{"location":"***{\"type\":\"Point\"}","t":"***"}`},
 		{query: `SELECT VALUE c.location.type FROM c`, value: `"Point"`, want: `"***"`},
 		{query: `SELECT VALUE c.contact FROM c`, value: `{"phone":"1","city":"c"}`, want: `{"city":"c","phone":"***"}`},
@@ -187,6 +191,29 @@ func TestMaskResultTagOrder(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got, err := qa.MaskResult(tc.value, schema, byName); err != nil || got != tc.want {
+			t.Errorf("%s: MaskResult = %s, %v; want %s", tc.query, got, err, tc.want)
+		}
+	}
+}
+
+func TestMaskResultArrayItemTags(t *testing.T) {
+	// The items of cards are tagged whole; a computed value that may hold
+	// one masks it whole too.
+	schema := maskingSchema()
+	schema.Properties["cards"].Items.Tag = "mask"
+	tests := []struct{ query, value, want string }{
+		{query: `SELECT (c.cards ?? c.country) AS x FROM c`, value: `{"x":[{"number":"1","brand":"v"}]}`, want: `{"x":["***{\"brand\":\"v\",\"number\":\"1\"}"]}`},
+		{query: `SELECT VALUE IIF(c.name = "A", c.cards, []) FROM c`, value: `[{"number":"1","brand":"v"}]`, want: `["***{\"brand\":\"v\",\"number\":\"1\"}"]`},
+		{query: `SELECT VALUE ARRAY_CONCAT(c.cards, [c.name]) FROM c`, value: `[{"number":"1"},"A"]`, want: `["***{\"number\":\"1\"}","***"]`},
+		{query: `SELECT VALUE t FROM c JOIN t IN c.cards`, value: `{"number":"1"}`, want: `"***{\"number\":\"1\"}"`},
+		{query: `SELECT c.cards FROM c`, value: `{"cards":[{"number":"1"}]}`, want: `{"cards":["***{\"number\":\"1\"}"]}`},
+	}
+	for _, tc := range tests {
+		qa, err := analysis.AnalyzeQuery(tc.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := qa.MaskResult(tc.value, schema, maskTag); err != nil || got != tc.want {
 			t.Errorf("%s: MaskResult = %s, %v; want %s", tc.query, got, err, tc.want)
 		}
 	}
