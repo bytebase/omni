@@ -263,6 +263,13 @@ func TestMaskingCheck(t *testing.T) {
 		{method: "GET", url: "/users/_search", body: `{"highlight":{"highlight_query":{"script":{"script":"doc['email'].value == 'g'"}}}}`, want: &MaskingRefusal{Features: []BlockedFeature{BlockedFeatureUnreadQuery}}},
 		{method: "GET", url: "/users/_search", body: `{"query":{"term":{"name":"a"}},"highlight":{"highlight_query":{"match":{"name":"a"}},"fields":{"email":{},"name":{"highlight_query":{"term":{"name":"b"}}}}}}`},
 		{method: "GET", url: "/orders/_search", body: `{"highlight":{"highlight_query":{"term":{"email":"g"}}}}`},
+		{method: "GET", url: "/users/_search", body: `{"sort":[{"name":"asc"},{"votes.at":{"order":"asc","missing":"_last","nested":{"path":"votes","filter":{"term":{"votes.voter":"g"}}}}}]}`, want: &MaskingRefusal{Field: "votes.voter", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"sort":{"votes.at":{"nested":{"path":"votes","nested":{"path":"votes.replies","filter":{"prefix":{"email":"g"}}}}}}}`, want: &MaskingRefusal{Field: "email", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"sort":[{"votes.at":{"nested_path":"votes","nested_filter":{"term":{"votes.voter":"g"}}}}]}`, want: &MaskingRefusal{Field: "votes.voter", Tag: "mask"}},
+		{method: "GET", url: "/users/_msearch", body: "{}\n{\"sort\":[{\"votes.at\":{\"nested\":{\"path\":\"votes\",\"filter\":{\"term\":{\"votes.voter\":\"g\"}}}}}]}", want: &MaskingRefusal{Field: "votes.voter", Tag: "mask"}},
+		{method: "GET", url: "/users/_search", body: `{"sort":[{"votes.at":{"nested":{"path":"votes","filter":{"script":{"script":"doc['votes.voter'].value == 'g'"}}}}}]}`, want: &MaskingRefusal{Features: []BlockedFeature{BlockedFeatureUnreadQuery}}},
+		{method: "GET", url: "/users/_search", body: `{"sort":[{"votes.at":{"nested":{"path":"votes","filter":{"term":{"votes.at":"1"}}}}}]}`},
+		{method: "GET", url: "/orders/_search", body: `{"sort":[{"votes.at":{"nested":{"path":"votes","filter":{"term":{"email":"g"}}}}}]}`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.url+tc.body, func(t *testing.T) {
