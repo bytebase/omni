@@ -3,7 +3,6 @@ package document_test
 import (
 	"encoding/json"
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/document"
@@ -64,6 +63,7 @@ func TestMaskJSON(t *testing.T) {
 		{name: "an unwound item below a tag that names no masking", schema: object(map[string]*document.Schema{"tags": {Type: document.Array, Tag: "none", Items: masked}}), input: `{"tags":"a"}`, want: `{"tags":"***"}`},
 		{name: "a tag that masks hides the tags below it", schema: object(map[string]*document.Schema{"profile": {Type: document.Object, Tag: "mask", Properties: map[string]*document.Schema{"ssn": masked}}}), input: `{"profile":{"ssn":"1"}}`, want: `{"profile":"***{\"ssn\":\"1\"}"}`},
 		{name: "a tagged root", schema: masked, input: `"raw"`, want: `"***"`},
+		{name: "a number keeps its digits", schema: object(map[string]*document.Schema{"email": masked}), input: `{"id":9007199254740993,"email":"a","f":1.50}`, want: `{"email":"***","f":1.50,"id":9007199254740993}`},
 		{name: "a root that is not an object", schema: object(map[string]*document.Schema{"a": masked}), input: `"raw"`, want: `"raw"`},
 		{name: "extended JSON", schema: object(map[string]*document.Schema{"_id": object(map[string]*document.Schema{"$oid": plain}), "email": masked}), input: `{"_id":{"$oid":"65"},"email":"a"}`, want: `{"_id":{"$oid":"65"},"email":"***"}`},
 	}
@@ -78,8 +78,13 @@ func TestMaskJSON(t *testing.T) {
 }
 
 func TestMaskJSONErrors(t *testing.T) {
-	if _, err := document.MaskJSON(`{`, masked, maskTag); err == nil || !strings.HasPrefix(err.Error(), "failed to unmarshal document: ") {
-		t.Errorf("unmarshal error = %v", err)
+	for text, want := range map[string]string{
+		`{`:         "failed to unmarshal document: unexpected end of JSON input",
+		`{"a":1} x`: "failed to unmarshal document: invalid character 'x' after top-level value",
+	} {
+		if _, err := document.MaskJSON(text, masked, maskTag); err == nil || err.Error() != want {
+			t.Errorf("MaskJSON(%s) error = %v, want %s", text, err, want)
+		}
 	}
 	failed := errors.New("failed")
 	fail := func(string, any) (any, bool, error) { return nil, true, failed }

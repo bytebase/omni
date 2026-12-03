@@ -7,6 +7,7 @@ package document
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/metadata"
 )
@@ -128,6 +129,18 @@ func Mask(value any, schema *Schema, mask MaskFunc) (any, error) {
 	return value, nil
 }
 
+// Unmarshal decodes JSON text as json.Unmarshal does, but keeps each number's
+// digits as a json.Number: a long past 2^53 read as a float64 would come back
+// rounded.
+func Unmarshal(text string, v any) error {
+	if !json.Valid([]byte(text)) {
+		return json.Unmarshal([]byte(text), v)
+	}
+	decoder := json.NewDecoder(strings.NewReader(text))
+	decoder.UseNumber()
+	return decoder.Decode(v)
+}
+
 // MaskJSON decodes text, masks it by schema and encodes it again. It returns
 // text as it is when text is empty or schema is nil.
 func MaskJSON(text string, schema *Schema, mask MaskFunc) (string, error) {
@@ -135,7 +148,7 @@ func MaskJSON(text string, schema *Schema, mask MaskFunc) (string, error) {
 		return text, nil
 	}
 	var value any
-	if err := json.Unmarshal([]byte(text), &value); err != nil {
+	if err := Unmarshal(text, &value); err != nil {
 		return "", fmt.Errorf("failed to unmarshal document: %w", err)
 	}
 	masked, err := Mask(value, schema, mask)

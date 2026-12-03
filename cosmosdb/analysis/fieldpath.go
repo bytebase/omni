@@ -6,7 +6,16 @@ import "strings"
 // Selector represents one step in a document property path.
 type Selector struct {
 	Name       string // property name
-	ArrayIndex int    // -1 for item access (.name), >= 0 for array index ([n])
+	ArrayIndex int    // -1 for item access (.name), >= 0 for array index ([n]), anyItem for each item
+}
+
+// anyItem is the ArrayIndex of a step into each item of an array, as an IN
+// alias reads them. It names no index, so String leaves it out.
+const anyItem = -2
+
+// itemStep steps into each item of an array.
+func itemStep() Selector {
+	return Selector{ArrayIndex: anyItem}
 }
 
 // ItemSelector creates a Selector for property access.
@@ -19,9 +28,10 @@ func ArraySelector(name string, index int) Selector {
 	return Selector{Name: name, ArrayIndex: index}
 }
 
-// IsArray returns true if this selector represents an array index access.
+// IsArray returns true if this selector represents an array index access,
+// or a step into each item.
 func (s Selector) IsArray() bool {
-	return s.ArrayIndex >= 0
+	return s.ArrayIndex >= 0 || s.ArrayIndex == anyItem
 }
 
 // FieldPath represents a path through a JSON document.
@@ -31,6 +41,9 @@ type FieldPath []Selector
 func (fp FieldPath) String() string {
 	var sb strings.Builder
 	for i, s := range fp {
+		if s.ArrayIndex == anyItem {
+			continue
+		}
 		if s.IsArray() {
 			sb.WriteString("[" + itoa(s.ArrayIndex) + "]")
 		} else {

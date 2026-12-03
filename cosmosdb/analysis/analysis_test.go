@@ -357,7 +357,7 @@ func TestAnalyzeNamesAndSubqueries(t *testing.T) {
 		{sql: `SELECT t.k FROM (SELECT VALUE [{"k": c.name}, {"k": c.nick}] FROM c) arr JOIN t IN arr`,
 			want: []proj{{"k", "c.name c.nick"}}},
 		{sql: `SELECT ARRAY_CONCAT([c.name], [c.nick])[1] AS n, ARRAY_SLICE([c.name, c.nick], 1, 1)[0] AS m FROM c`,
-			want: []proj{{"n", "c.name[1] c.nick[1]"}, {"m", "c.name[0] c.nick[0]"}}},
+			want: []proj{{"n", "c.name[1] c.nick[1] c.name c.nick"}, {"m", "c.name[0] c.nick[0] c.name c.nick"}}},
 		{sql: `SELECT * FROM (SELECT VALUE {"k": c.name} ?? {"k": c.nick, "j": c.n} FROM c) s`,
 			want: []proj{{"k", "c.name c.nick"}, {"j", "c.n"}}},
 		{sql: `SELECT s.k FROM (SELECT * FROM (SELECT VALUE {"k": c.name} ?? {"k": c.nick} FROM c) s) s`,

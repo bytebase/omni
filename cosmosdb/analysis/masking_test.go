@@ -64,6 +64,52 @@ func TestMaskResult(t *testing.T) {
 		{query: `SELECT VALUE c.email FROM c`, value: `["a@x"]`, want: `"***[\"a@x\"]"`},
 		{query: `SELECT VALUE c.email FROM c`, value: `not json`, want: `not json`},
 		{query: `SELECT * FROM c`, value: ``, want: ``},
+		{query: `SELECT * FROM c`, value: `{"id":9007199254740993,"email":"a@x"}`, want: `{"email":"***","id":9007199254740993}`},
+		{query: `SELECT * FROM c.contact`, value: `{"id":9007199254740993,"phone":"1"}`, want: `{"id":9007199254740993,"phone":"***"}`},
+		{query: `SELECT VALUE [c.name, c.contact] FROM c`, value: `[9007199254740993,{"phone":"1"}]`, want: `[9007199254740993,{"phone":"***"}]`},
+		{query: `SELECT VALUE c.contact FROM c`, value: `{"id":9007199254740993,"phone":"1"}`, want: `{"id":9007199254740993,"phone":"***"}`},
+		{query: `SELECT c.location.type AS t, c.location FROM c`, value: `{"t":"Point","location":{"type":"Point"}}`, want: `{"location":"***{\"type\":\"Point\"}","t":"***"}`},
+		{query: `SELECT VALUE c.location.type FROM c`, value: `"Point"`, want: `"***"`},
+		{query: `SELECT VALUE c.contact FROM c`, value: `{"phone":"1","city":"c"}`, want: `{"city":"c","phone":"***"}`},
+		{query: `SELECT * FROM c.contact`, value: `{"phone":"1","city":"c","email":"e"}`, want: `{"city":"c","email":"e","phone":"***"}`},
+		{query: `SELECT * FROM t IN c.cards`, value: `{"number":"1","brand":"v"}`, want: `{"brand":"v","number":"***"}`},
+		{query: `SELECT * FROM c.location`, value: `{"type":"Point"}`, want: `"***{\"type\":\"Point\"}"`},
+		{query: `SELECT VALUE c.cards FROM c`, value: `[{"number":"1","brand":"v"}]`, want: `[{"brand":"v","number":"***"}]`},
+		{query: `SELECT VALUE t FROM c JOIN t IN c.cards`, value: `{"number":"1","brand":"v"}`, want: `{"brand":"v","number":"***"}`},
+		{query: `SELECT VALUE {"e": c.email} FROM c`, value: `{"e":"a@x"}`, want: `"***{\"e\":\"a@x\"}"`},
+		{query: `SELECT VALUE {"contact": c.contact, "k": c.contact, "n": c.name} FROM c`, value: `{"contact":{"phone":"1"},"k":{"phone":"2","city":"c"},"n":"A"}`, want: `{"contact":{"phone":"***"},"k":{"city":"c","phone":"***"},"n":"A"}`},
+		{query: `SELECT VALUE [c.email, c.contact, c.name] FROM c`, value: `["a@x",{"phone":"1"},"A"]`, want: `"***[\"a@x\",{\"phone\":\"1\"},\"A\"]"`},
+		{query: `SELECT VALUE [c.contact, c.name] FROM c`, value: `[{"phone":"1"},"A"]`, want: `[{"phone":"***"},"A"]`},
+		{query: `SELECT VALUE {"o": {"e": c.email}} FROM c`, value: `{"o":{"e":"a@x"}}`, want: `"***{\"o\":{\"e\":\"a@x\"}}"`},
+		{query: `SELECT VALUE {"o": {"k": c.contact}} FROM c`, value: `{"o":{"k":{"phone":"1"}}}`, want: `{"o":{"k":{"phone":"***"}}}`},
+		{query: `SELECT VALUE ({"contact": c.contact} ?? {"contact": c.country}) FROM c`, value: `{"contact":{"phone":"1","city":"c"}}`, want: `{"contact":{"city":"c","phone":"***"}}`},
+		{query: `SELECT VALUE (c.name = "A" ? {"k": c.contact} : {"k": c.country}) FROM c`, value: `{"k":{"phone":"1"}}`, want: `{"k":{"phone":"***"}}`},
+		{query: `SELECT VALUE (c.contact ?? c.country) FROM c`, value: `{"phone":"1","city":"c"}`, want: `{"city":"c","phone":"***"}`},
+		{query: `SELECT VALUE (c.contact ?? c.country) FROM c`, value: `[{"phone":"1"}]`, want: `[{"phone":"***"}]`},
+		{query: `SELECT VALUE ARRAY_CONCAT([{"k": c.contact}], [c.name]) FROM c`, value: `[{"k":{"phone":"1"}},"A"]`, want: `[{"k":{"phone":"***"}},"A"]`},
+		{query: `SELECT VALUE ARRAY(SELECT VALUE {"n": t.number} FROM t IN c.cards) FROM c`, value: `[{"n":"1"},{"n":"2"}]`, want: `"***[{\"n\":\"1\"},{\"n\":\"2\"}]"`},
+		{query: `SELECT VALUE ARRAY(SELECT VALUE {"n": t.brand, "k": c.contact} FROM t IN c.cards) FROM c`, value: `[{"n":"v","k":{"phone":"1"}}]`, want: `[{"k":{"phone":"***"},"n":"v"}]`},
+		{query: `SELECT ARRAY_CONCAT([c.cards[0]], [c.cards[1]]) AS x FROM c`, value: `{"x":[{"number":"1","brand":"v"},{"number":"2","brand":"w"}]}`, want: `{"x":[{"brand":"v","number":"***"},{"brand":"w","number":"***"}]}`},
+		{query: `SELECT VALUE ARRAY_SLICE([c.contact, c.country], 1) FROM c`, value: `[{"phone":"1"}]`, want: `[{"phone":"***"}]`},
+		{query: `SELECT VALUE IIF(c.name = "A", [c.country], [c.contact]) FROM c`, value: `[{"phone":"1"}]`, want: `[{"phone":"***"}]`},
+		{query: `SELECT VALUE (c.country ?? [c.country, c.contact]) FROM c`, value: `[{"phone":"1"},{"phone":"2"}]`, want: `[{"phone":"***"},{"phone":"***"}]`},
+		{query: `SELECT * FROM (SELECT VALUE IIF(c.name = "A", {"contact": c.contact}, {"contact": c.country}) FROM c) s`, value: `{"contact":{"phone":"1","city":"c"}}`, want: `{"contact":{"city":"c","phone":"***"}}`},
+		{query: `SELECT * FROM (SELECT * FROM (SELECT VALUE IIF(c.name = "A", {"k": c.contact}, {"k": c.country}) FROM c) s) t`, value: `{"k":{"phone":"1"}}`, want: `{"k":{"phone":"***"}}`},
+		{query: `SELECT s.k FROM (SELECT VALUE IIF(c.name = "A", {"k": c.contact}, {"k": c.country}) FROM c) s`, value: `{"k":{"phone":"1"}}`, want: `{"k":{"phone":"***"}}`},
+		{query: `SELECT VALUE t.k FROM (SELECT VALUE ARRAY_CONCAT([{"k": c.contact}], [{"k": c.country}]) FROM c) arr JOIN t IN arr`, value: `{"phone":"1"}`, want: `{"phone":"***"}`},
+		{query: `SELECT VALUE t FROM t IN (SELECT VALUE [{"k": c.contact}] FROM c)`, value: `{"k":{"phone":"1"}}`, want: `{"k":{"phone":"***"}}`},
+		{query: `SELECT VALUE x.k FROM (SELECT * FROM (SELECT VALUE ({"k": c.contact} ?? c.country) FROM c) s) x`, value: `{"phone":"1"}`, want: `{"phone":"***"}`},
+		{query: `SELECT VALUE ARRAY(SELECT * FROM (SELECT VALUE IIF(c.name = "A", {"k": c.contact}, {"k": c.country}) FROM c) s) FROM c`, value: `[{"k":{"phone":"1"}}]`, want: `[{"k":{"phone":"***"}}]`},
+		{query: `SELECT VALUE ARRAY_CONCAT([c.country], [c.contact])[1] FROM c`, value: `{"phone":"1"}`, want: `{"phone":"***"}`},
+		{query: `SELECT VALUE ARRAY_CONCAT([{"k": c.country}], [{"k": c.contact}])[1].k FROM c`, value: `{"phone":"1"}`, want: `{"phone":"***"}`},
+		{query: `SELECT VALUE {"a": ARRAY_CONCAT([c.country], [c.contact])} FROM c`, value: `{"a":[{"phone":"1"},{"phone":"2"}]}`, want: `{"a":[{"phone":"***"},{"phone":"***"}]}`},
+		{query: `SELECT {"contact": c.contact} AS x, (c.contact ?? c.country) AS y FROM c`, value: `{"x":{"contact":{"phone":"1"}},"y":{"phone":"2","city":"c"}}`, want: `{"x":{"contact":{"phone":"***"}},"y":{"city":"c","phone":"***"}}`},
+		{query: `SELECT COUNT(1) AS email FROM c`, value: `{"email":3}`, want: `{"email":"***"}`},
+		{query: `SELECT VALUE (c.location ?? c.country) FROM c`, value: `{"type":"Point"}`, want: `"***{\"type\":\"Point\"}"`},
+		{query: `SELECT c.email AS e, c.name AS e FROM c`, value: `{"e":"a@x"}`, want: `{"e":"***"}`},
+		{query: `SELECT * FROM (SELECT VALUE (c.country ?? c.contact) FROM c) s`, value: `{"phone":"1","city":"c"}`, want: `{"city":"c","phone":"***"}`},
+		{query: `SELECT VALUE c.contact FROM c`, value: ` {"city" : "c"} `, want: `{"city":"c"}`},
+		{query: `SELECT VALUE c.cards FROM c`, value: ` [] `, want: ` [] `},
 	}
 	for _, tc := range tests {
 		t.Run(tc.query+" "+tc.value, func(t *testing.T) {
@@ -126,6 +172,100 @@ func TestMaskResultBelowUnmaskedTags(t *testing.T) {
 	}
 }
 
+func TestMaskResultTagOrder(t *testing.T) {
+	// Each tag masks a value as its own name.
+	byName := func(tag string, _ any) (any, bool, error) { return tag, true, nil }
+	schema := object(map[string]*document.Schema{
+		"contact": {Type: document.Object, Tag: "contact", Properties: map[string]*document.Schema{"phone": {Tag: "phone"}, "city": {}}},
+		"cards":   {Type: document.Array, Items: &document.Schema{Type: document.Object, Tag: "card", Properties: map[string]*document.Schema{"brand": {}}}},
+		"decks":   {Type: document.Array, Tag: "decks", Items: &document.Schema{Type: document.Object, Tag: "deck", Properties: map[string]*document.Schema{"brand": {}}}},
+	})
+	tests := []struct{ query, value, want string }{
+		{query: `SELECT c.contact.phone AS p, c.contact.city AS t FROM c`, value: `{"p":"1","t":"c"}`, want: `{"p":"phone","t":"contact"}`},
+		{query: `SELECT c.cards[0].brand AS b FROM c`, value: `{"b":"v"}`, want: `{"b":"card"}`},
+		{query: `SELECT c.decks[0].brand AS b FROM c`, value: `{"b":"v"}`, want: `{"b":"deck"}`},
+		{query: `SELECT c.cards[0].nope AS n FROM c`, value: `{"n":"v"}`, want: `{"n":"card"}`},
+	}
+	for _, tc := range tests {
+		qa, err := analysis.AnalyzeQuery(tc.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := qa.MaskResult(tc.value, schema, byName); err != nil || got != tc.want {
+			t.Errorf("%s: MaskResult = %s, %v; want %s", tc.query, got, err, tc.want)
+		}
+	}
+}
+
+func TestMaskResultArrayItemTags(t *testing.T) {
+	// The items of cards are tagged whole; a computed value that may hold
+	// one masks it whole too.
+	schema := maskingSchema()
+	schema.Properties["cards"].Items.Tag = "mask"
+	tests := []struct{ query, value, want string }{
+		{query: `SELECT (c.cards ?? c.country) AS x FROM c`, value: `{"x":[{"number":"1","brand":"v"}]}`, want: `{"x":["***{\"brand\":\"v\",\"number\":\"1\"}"]}`},
+		{query: `SELECT VALUE IIF(c.name = "A", c.cards, []) FROM c`, value: `[{"number":"1","brand":"v"}]`, want: `["***{\"brand\":\"v\",\"number\":\"1\"}"]`},
+		{query: `SELECT VALUE ARRAY_CONCAT(c.cards, [c.name]) FROM c`, value: `[{"number":"1"},"A"]`, want: `["***{\"number\":\"1\"}","***"]`},
+		{query: `SELECT VALUE t FROM c JOIN t IN c.cards`, value: `{"number":"1"}`, want: `"***{\"number\":\"1\"}"`},
+		{query: `SELECT c.cards FROM c`, value: `{"cards":[{"number":"1"}]}`, want: `{"cards":["***{\"number\":\"1\"}"]}`},
+	}
+	for _, tc := range tests {
+		qa, err := analysis.AnalyzeQuery(tc.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := qa.MaskResult(tc.value, schema, maskTag); err != nil || got != tc.want {
+			t.Errorf("%s: MaskResult = %s, %v; want %s", tc.query, got, err, tc.want)
+		}
+	}
+}
+
+func TestMaskResultNestedArrayItemTags(t *testing.T) {
+	// grid is an array of rows, each an array of cells: rows tagged "row" by
+	// gridRows, cells tagged "cell" by gridCells.
+	byName := func(tag string, _ any) (any, bool, error) { return tag, true, nil }
+	cell := &document.Schema{Type: document.Object, Properties: map[string]*document.Schema{"v": {}}}
+	gridRows := object(map[string]*document.Schema{"grid": {Type: document.Array, Items: &document.Schema{Type: document.Array, Tag: "row", Items: cell}}, "other": {}})
+	cellTagged := *cell
+	cellTagged.Tag = "cell"
+	gridCells := object(map[string]*document.Schema{"grid": {Type: document.Array, Items: &document.Schema{Type: document.Array, Items: &cellTagged}}, "other": {}})
+	tests := []struct {
+		schema             *document.Schema
+		query, value, want string
+	}{
+		{schema: gridRows, query: `SELECT (c.grid ?? c.other) AS x FROM c`, value: `{"x":[[{"v":1}],[{"v":2}]]}`, want: `{"x":["row","row"]}`},
+		{schema: gridRows, query: `SELECT c.grid AS x FROM c`, value: `{"x":[[{"v":1}]]}`, want: `{"x":["row"]}`},
+		{schema: gridRows, query: `SELECT VALUE IIF(c.v, c.grid, []) FROM c`, value: `[[{"v":1}]]`, want: `["row"]`},
+		{schema: gridRows, query: `SELECT VALUE r FROM c JOIN r IN c.grid`, value: `[{"v":1}]`, want: `"row"`},
+		{schema: gridRows, query: `SELECT c.grid[0] AS r FROM c`, value: `{"r":[{"v":1}]}`, want: `{"r":"row"}`},
+		{schema: gridCells, query: `SELECT (c.grid ?? c.other) AS x FROM c`, value: `{"x":[[{"v":1},{"v":2}]]}`, want: `{"x":[["cell","cell"]]}`},
+		{schema: gridCells, query: `SELECT VALUE x FROM c JOIN r IN c.grid JOIN x IN r`, value: `{"v":1}`, want: `"cell"`},
+		{schema: gridCells, query: `SELECT c.grid[0][1] AS x FROM c`, value: `{"x":{"v":1}}`, want: `{"x":"cell"}`},
+		// Values shaped as the query does not return them are still masked by
+		// the tags at every level their sources' schemas declare.
+		{schema: gridCells, query: `SELECT (c.grid ?? c.other) AS x FROM c`, value: `{"x":{"v":1}}`, want: `{"x":{"v":"cell"}}`},
+		{schema: gridCells, query: `SELECT VALUE IIF(c.v, c.grid, []) FROM c`, value: `"s"`, want: `"cell"`},
+		{schema: gridCells, query: `SELECT c.grid AS x FROM c`, value: `"s"`, want: `"cell"`},
+		{schema: gridRows, query: `SELECT c.other[0] AS x FROM c`, value: `{"x":"o"}`, want: `{"x":"o"}`},
+	}
+	for _, tc := range tests {
+		qa, err := analysis.AnalyzeQuery(tc.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := qa.MaskResult(tc.value, tc.schema, byName); err != nil || got != tc.want {
+			t.Errorf("%s: MaskResult = %s, %v; want %s", tc.query, got, err, tc.want)
+		}
+	}
+	qa, err := analysis.AnalyzeQuery(`SELECT * FROM c JOIN r IN c.grid JOIN x IN r WHERE x.v = 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, tag := qa.MaskedPredicate(gridCells); tag != "cell" {
+		t.Errorf("MaskedPredicate through two IN aliases = %q, want cell", tag)
+	}
+}
+
 func TestMaskResultErrors(t *testing.T) {
 	fail := func(string, any) (any, bool, error) { return nil, true, errors.New("failed") }
 	for query, want := range map[string]string{
@@ -150,6 +290,7 @@ func TestMaskResultErrors(t *testing.T) {
 func TestMaskedPredicateTag(t *testing.T) {
 	schema := object(map[string]*document.Schema{"a": object(map[string]*document.Schema{
 		"b": {Type: document.Array, Tag: "b", Items: object(map[string]*document.Schema{"c": {Tag: "c"}})},
+		"d": {Type: document.Array, Items: &document.Schema{Type: document.Object, Tag: "d", Properties: map[string]*document.Schema{"e": {}}}},
 	})})
 	container, a, b := analysis.ItemSelector("container"), analysis.ItemSelector("a"), analysis.ItemSelector("b")
 	tests := []struct {
@@ -157,9 +298,12 @@ func TestMaskedPredicateTag(t *testing.T) {
 		want string
 	}{
 		{path: analysis.FieldPath{container, a, b}, want: "b"},
-		{path: analysis.FieldPath{container, a, b, analysis.ArraySelector("1", 1), analysis.ItemSelector("c")}, want: "c"},
+		{path: analysis.FieldPath{container, a, b, analysis.ArraySelector("1", 1), analysis.ItemSelector("c")}, want: "b"},
 		{path: analysis.FieldPath{container, a, analysis.ItemSelector("c")}},
-		{path: analysis.FieldPath{container}},
+		{path: analysis.FieldPath{container, a, analysis.ItemSelector("d"), analysis.ItemSelector("e")}, want: "d"},
+		{path: analysis.FieldPath{container}, want: "b"},
+		{path: analysis.FieldPath{container, analysis.ItemSelector("x")}},
+		{path: analysis.FieldPath{container, a, analysis.ItemSelector("d"), analysis.ArraySelector("0", 0)}, want: "d"},
 	}
 	for _, tc := range tests {
 		qa := &analysis.QueryAnalysis{Predicates: []analysis.FieldPath{tc.path}}
@@ -179,8 +323,19 @@ func TestMaskedPredicate(t *testing.T) {
 		{query: `SELECT * FROM c WHERE CONTAINS(c.email, "a")`, path: "c.email"},
 		{query: `SELECT * FROM c WHERE c.cards[1].number = "1"`, path: "c.cards[1].number"},
 		{query: `SELECT * FROM c WHERE c.location.type = "Point"`, path: "c.location.type"},
+		{query: `SELECT * FROM c WHERE c.contact = {"phone": "1", "city": "c"}`, path: "c.contact"},
+		{query: `SELECT * FROM c WHERE ARRAY_CONTAINS(c.cards, {"number": "1"}, true)`, path: "c.cards"},
+		{query: `SELECT * FROM c WHERE c.cards[0] = {"number": "1"}`, path: "c.cards[0]"},
+		{query: `SELECT * FROM c WHERE IS_DEFINED(c)`, path: "c"},
+		{query: `SELECT * FROM (SELECT VALUE IIF(c.name = "A", {"k": c.contact}, {"k": c.country}) FROM c) s WHERE s.k.phone = "1"`, path: "c.contact.phone"},
+		{query: `SELECT * FROM (SELECT * FROM (SELECT VALUE {"k": c.contact} FROM c) x) s WHERE s.k.phone = "1"`, path: "c.contact.phone"},
+		{query: `SELECT * FROM (SELECT VALUE ARRAY_CONCAT([{"k": c.contact}], []) FROM c) arr JOIN t IN arr WHERE t.k.phone = "1"`, path: "c.contact.phone"},
+		{query: `SELECT * FROM c WHERE c.contact.city = "c"`},
 		{query: `SELECT * FROM c WHERE c.cards[1].brand = "v" AND c.name IN ("A", "B")`},
-		{query: `SELECT * FROM c WHERE c.cards.number = "1"`},
+		{query: `SELECT * FROM c WHERE c.cards.number = "1"`, path: "c.cards.number"},
+		{query: `SELECT * FROM c JOIN t IN c.cards WHERE t.number = "1"`, path: "c.cards.number"},
+		{query: `SELECT * FROM c WHERE EXISTS(SELECT VALUE t FROM t IN c.cards WHERE t.number = "1")`, path: "c.cards.number"},
+		{query: `SELECT * FROM c JOIN t IN c.cards WHERE t.brand = "v"`},
 		{query: `SELECT c.email FROM c`},
 	}
 	for _, tc := range tests {
