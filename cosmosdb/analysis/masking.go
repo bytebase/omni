@@ -3,12 +3,15 @@ package analysis
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/bytebase/omni/document"
 )
 
 // MaskedPredicate returns the first of the query's predicates whose path the
-// schema tags, with the first tag on the path; it returns "" when none does.
+// schema tags, or that holds a tagged field, with the first tag on the path or
+// else below it; it returns "" when none does.
 func (a *QueryAnalysis) MaskedPredicate(schema *document.Schema) (FieldPath, string) {
 	if a == nil {
 		return nil, ""
@@ -25,12 +28,20 @@ func (a *QueryAnalysis) MaskedPredicate(schema *document.Schema) (FieldPath, str
 // it, by the schema of the container it reads. A property the query projects
 // is masked whole by the first of its source paths whose tag masks, or else
 // walked by the schema of its first; any other property, as a SELECT * returns
-// it, by the container's property of its name. A value that is not an object,
-// as SELECT VALUE returns, is masked whole by the first source path of any
-// projection whose tag masks. The analysis may be nil.
+// it, by the container's property of its name. A SELECT VALUE item, which has
+// no name, is masked as a projected property is. Any other value that is not
+// an object is masked whole by the first source path of any projection whose
+// tag masks. The analysis may be nil.
 func (a *QueryAnalysis) MaskResult(value string, schema *document.Schema, mask document.MaskFunc) (string, error) {
 	if value == "" || schema == nil {
 		return value, nil
+	}
+	if a != nil && len(a.Projections) == 1 && a.Projections[0].Name == "" && len(nonEmpty(a.Projections[0].SourcePaths)) > 0 {
+		masked, err := maskValue(value, a.Projections[0].SourcePaths, schema, mask)
+		if err != nil {
+			return "", fmt.Errorf("failed to mask scalar value: %v", err)
+		}
+		return masked, nil
 	}
 	names, sourcePaths := a.sourcePaths()
 	doc := map[string]any{}
@@ -114,6 +125,44 @@ func maskByTags(value any, tags []string, mask document.MaskFunc) (any, bool, er
 	return value, false, nil
 }
 
+// maskValue masks the bare item a SELECT VALUE returns, leaving value as it
+// is when it is not JSON.
+func maskValue(value string, paths []FieldPath, schema *document.Schema, mask document.MaskFunc) (string, error) {
+	var parsed any
+	if json.Unmarshal([]byte(value), &parsed) != nil {
+		return value, nil
+	}
+	before, err := json.Marshal(parsed)
+	if err != nil {
+		return "", err
+	}
+	masked, err := maskProperty("", parsed, nonEmpty(paths), schema, mask)
+	if err != nil {
+		return "", err
+	}
+	out, err := json.Marshal(masked)
+	if err != nil {
+		return "", err
+	}
+	// An object is written as MaskResult writes a document; any other value
+	// is kept as the driver wrote it unless masked.
+	if _, ok := parsed.(map[string]any); !ok && string(out) == string(before) {
+		return value, nil
+	}
+	return string(out), nil
+}
+
+// nonEmpty returns the paths that select something.
+func nonEmpty(paths []FieldPath) []FieldPath {
+	var out []FieldPath
+	for _, path := range paths {
+		if len(path) > 0 {
+			out = append(out, path)
+		}
+	}
+	return out
+}
+
 // maskScalar masks a value that is not an object, leaving value as it is
 // when no source path masks it or it is not JSON.
 func maskScalar(value string, names []string, sourcePaths map[string][]FieldPath, schema *document.Schema, mask document.MaskFunc) (string, error) {
@@ -139,40 +188,49 @@ func maskScalar(value string, names []string, sourcePaths map[string][]FieldPath
 }
 
 // schemaByPath returns the schema of the property names select below the
-// alias and the tags that mask it, in order: the root's and that of the last
-// schema on the way, stepping into the items of an array of objects. The
-// schema is nil when it does not hold the path.
+// alias and the tags that may mask it, in order: the root's, the schema's own,
+// then those of the properties and items holding it, innermost first. It steps
+// into the items of an array of objects, and the schema is nil when it does
+// not hold the path.
 func schemaByPath(schema *document.Schema, names []string) (*document.Schema, []string) {
 	if schema == nil {
 		return nil, nil
 	}
-	var tags []string
-	if schema.Tag != "" {
-		tags = append(tags, schema.Tag)
-	}
+	var holding []string
 	outer, tag := schema, ""
 	for _, name := range names {
 		if outer.Type == document.Array && outer.Items != nil {
 			outer = outer.Items
+			holding = appendTag(holding, outer.Tag)
 		}
 		inner := outer.Properties[name]
 		if outer.Type != document.Object || inner == nil {
 			outer = nil
 			break
 		}
+		holding = appendTag(holding, tag)
 		outer, tag = inner, inner.Tag
 	}
-	if tag != "" {
-		tags = append(tags, tag)
+	tags := appendTag(appendTag(nil, schema.Tag), tag)
+	for i := len(holding) - 1; i >= 0; i-- {
+		tags = append(tags, holding[i])
 	}
 	return outer, tags
 }
 
+func appendTag(tags []string, tag string) []string {
+	if tag == "" {
+		return tags
+	}
+	return append(tags, tag)
+}
+
 // pathTag returns the first tag on a field path below the alias it starts
-// at, stepping into the items of an array an index follows.
+// at, stepping into the items of an array an index follows, or else the first
+// tag of a field the path holds.
 func pathTag(path FieldPath, schema *document.Schema) string {
 	steps := documentPath(path)
-	if len(steps) == 0 || schema == nil {
+	if path == nil || schema == nil {
 		return ""
 	}
 	if schema.Tag != "" {
@@ -196,6 +254,27 @@ func pathTag(path FieldPath, schema *document.Schema) string {
 		}
 		if current.Tag != "" {
 			return current.Tag
+		}
+	}
+	return firstTag(current)
+}
+
+// firstTag returns the first tag below schema, its items' before its
+// properties' and those in name order; a comparison of the value it describes
+// compares them.
+func firstTag(schema *document.Schema) string {
+	if schema == nil {
+		return ""
+	}
+	if schema.Tag != "" {
+		return schema.Tag
+	}
+	if tag := firstTag(schema.Items); tag != "" {
+		return tag
+	}
+	for _, name := range slices.Sorted(maps.Keys(schema.Properties)) {
+		if tag := firstTag(schema.Properties[name]); tag != "" {
+			return tag
 		}
 	}
 	return ""

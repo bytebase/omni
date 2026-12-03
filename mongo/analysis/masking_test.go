@@ -95,10 +95,18 @@ func TestMaskingCheckReads(t *testing.T) {
 		})
 	}
 
+	array := analysis.NewMasking("shop", func(string) (*document.Database, error) {
+		return &document.Database{Tables: []document.Table{{Name: "users", Schema: &document.Schema{Type: document.Array, Items: usersSchema}}}}, nil
+	})
+	got, err := array.Check(mustAnalyze(t, `db.users.aggregate([{$lookup: {from: "users", localField: "a", foreignField: "b", as: "u"}}, {$match: {email: "g"}}])`))
+	if want := (&analysis.MaskingRefusal{Condition: &analysis.MaskedCondition{Path: "email", Field: "email", Tag: "PII"}}); err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Check of a collection whose schema is an array = %+v, %v; want %+v", got, err, want)
+	}
+
 	if got, err := testMasking().Check(nil); got != nil || err != nil {
 		t.Errorf("Check(nil) = %+v, %v", got, err)
 	}
-	_, err := testMasking().Check(mustAnalyze(t, `db.orders.aggregate([{$lookup: {from: {db: "down", coll: "c"}, localField: "u", foreignField: "_id", as: "u"}}])`))
+	_, err = testMasking().Check(mustAnalyze(t, `db.orders.aggregate([{$lookup: {from: {db: "down", coll: "c"}, localField: "u", foreignField: "_id", as: "u"}}])`))
 	if !errors.Is(err, errDown) {
 		t.Errorf("Check of a database that does not load: %v", err)
 	}
@@ -124,6 +132,7 @@ func TestResultSchema(t *testing.T) {
 		{name: "source with a schema", source: usersSchema, joined: []*document.Schema{nil, usersSchema}, want: `{"email":"***","i":[{"email":"***"}],"u":[{"email":"e","name":"n"}]}`},
 		{name: "source tagged whole", source: taggedField, joined: []*document.Schema{usersSchema, nil}, want: `"***"`},
 		{name: "source with a tag that names no masking", source: &document.Schema{Type: document.Object, Tag: "none", Properties: usersSchema.Properties}, joined: []*document.Schema{{Tag: "none", Properties: usersSchema.Properties}, nil}, want: `{"email":"***","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
+		{name: "source an array", source: &document.Schema{Type: document.Array, Items: usersSchema}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"***","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
 		{name: "source an array with a tag that names no masking", source: &document.Schema{Type: document.Array, Tag: "none", Items: usersSchema}, joined: []*document.Schema{usersSchema, nil}, want: `{"email":"***","i":[{"email":"i"}],"u":[{"email":"***","name":"n"}]}`},
 		{name: "no schemas", joined: []*document.Schema{nil, nil}, want: doc},
 	}

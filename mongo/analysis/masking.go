@@ -225,8 +225,8 @@ func (a *StatementAnalysis) maskedReads() []Namespace {
 // source, its collection's, with the documents of each join an array at the
 // field its "as" names, by joined[i] for Joins[i]. A source with no schema
 // starts from an empty one, so its joins are still masked; a source the
-// schema tags whole keeps its tag, and a join whose schema is nil is left
-// out.
+// schema tags whole keeps its tag, one that is an array its items, and a join
+// whose schema is nil is left out.
 func (a *StatementAnalysis) resultSchema(source *document.Schema, joined []*document.Schema) *document.Schema {
 	return withJoins(source, a.Joins, joined)
 }
@@ -239,7 +239,7 @@ func withJoins(source *document.Schema, joins []JoinInfo, joined []*document.Sch
 	properties := map[string]*document.Schema{}
 	tag := ""
 	if source != nil {
-		if source.Tag != "" && source.Type == document.Array && source.Items != nil {
+		if source.Type == document.Array && source.Items != nil {
 			return &document.Schema{Type: document.Array, Tag: source.Tag, Items: withJoins(source.Items, joins, joined)}
 		}
 		maps.Copy(properties, source.Properties)
