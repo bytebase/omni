@@ -4,11 +4,15 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/document"
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/elasticsearch"
+	"github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/elasticsearch/internal/testcontainer"
 )
 
@@ -307,4 +311,53 @@ func openSession(t *testing.T, d *Driver) driver.Session {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close() })
 	return session
+}
+
+// TestQueryHighlightQueryTestsFields shows on the engine that a highlight_query
+// decides whether a hit's highlight holds a fragment, so whether the
+// highlight comes back tells whether the fields it tests match; masking reads
+// it as a predicate and refuses one that tests a masked field.
+func TestQueryHighlightQueryTestsFields(t *testing.T) {
+	d := openDriver(t)
+	executeCorpus(t, d, `PUT /people
+{"settings": {"number_of_shards": 1, "number_of_replicas": 0}, "mappings": {"properties": {"ssn": {"type": "keyword"}, "name": {"type": "text"}}}}
+
+POST /people/_doc/1?refresh=true
+{"ssn": "123-45-6789", "name": "Ann"}`)
+	synced, err := d.SyncDatabase(context.Background())
+	require.NoError(t, err)
+	masking := analysis.NewMasking(&document.Database{Metadata: synced, Tables: []document.Table{
+		{Name: "people", Schema: &document.Schema{Properties: map[string]*document.Schema{"ssn": {Tag: "secret"}}}},
+	}})
+	sess := openSession(t, d)
+	for _, tc := range []struct {
+		ssn       string
+		highlight bool
+	}{
+		{ssn: "123-45-6789", highlight: true},
+		{ssn: "000-00-0000", highlight: false},
+	} {
+		statement := fmt.Sprintf(`GET /people/_search
+{"_source": false, "query": {"match_all": {}}, "highlight": {"fields": {"name": {"highlight_query": {"bool": {"must": [{"match": {"name": "Ann"}}, {"term": {"ssn": %q}}]}}}}}}`, tc.ssn)
+		results, err := sess.Query(context.Background(), statement, driver.QueryOptions{})
+		require.NoError(t, err)
+		require.Len(t, results, 1)
+		require.NoError(t, results[0].Err)
+		hits := ""
+		for i, column := range results[0].Columns {
+			if column.Name == "hits" {
+				hits = results[0].Rows[0][i].String
+			}
+		}
+		require.Contains(t, hits, `"_id":"1"`)
+		require.Equal(t, tc.highlight, strings.Contains(hits, `"highlight"`), hits)
+
+		span, err := elasticsearch.GetQuerySpan(statement)
+		require.NoError(t, err)
+		a := span.ElasticsearchAnalysis
+		mappings, err := d.FieldMappings(context.Background(), masking.TablesNeedingMapping(a))
+		require.NoError(t, err)
+		require.Contains(t, mappings["people"], "ssn")
+		require.Equal(t, &analysis.MaskingRefusal{Field: "ssn", Tag: "secret"}, masking.Check(a, mappings))
+	}
 }
