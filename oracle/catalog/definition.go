@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oracle"
 	"github.com/bytebase/omni/oracle/ast"
@@ -2056,4 +2057,38 @@ func writeTablePartitions(buf *strings.Builder, partitions []*metadatapb.TablePa
 	}
 	_, err := buf.WriteString("\n)")
 	return err
+}
+
+var (
+	_ analysis.DatabaseDefiner         = Engine
+	_ analysis.TableDefiner            = Engine
+	_ analysis.ViewDefiner             = Engine
+	_ analysis.MaterializedViewDefiner = Engine
+	_ analysis.FunctionDefiner         = Engine
+	_ analysis.ProcedureDefiner        = Engine
+)
+
+// DatabaseDefinition writes the restore script: Oracle has no declarative form.
+func (engine) DatabaseDefinition(database *metadatapb.DatabaseSchemaMetadata, _ analysis.DefinitionOptions) (string, error) {
+	return DatabaseDefinition(database)
+}
+
+func (engine) TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
+	return GetTableDefinition(schema, table, sequences)
+}
+
+func (engine) ViewDefinition(schema string, view *metadatapb.ViewMetadata) (string, error) {
+	return GetViewDefinition(schema, view)
+}
+
+func (engine) MaterializedViewDefinition(schema string, view *metadatapb.MaterializedViewMetadata) (string, error) {
+	return GetMaterializedViewDefinition(schema, view)
+}
+
+func (engine) FunctionDefinition(schema string, function *metadatapb.FunctionMetadata) (string, error) {
+	return GetFunctionDefinition(schema, function)
+}
+
+func (engine) ProcedureDefinition(schema string, procedure *metadatapb.ProcedureMetadata) (string, error) {
+	return GetProcedureDefinition(schema, procedure)
 }

@@ -11,8 +11,9 @@ import (
 	"github.com/bytebase/omni/metadata"
 )
 
-// Engine is SQL Server's metadata migrator and extractor. It lives here rather
-// than in mssql/analysis because this package imports that one.
+// Engine is SQL Server's metadata migrator, extractor and definition writer.
+// It lives here rather than in mssql/analysis because this package imports
+// that one.
 var Engine engine
 
 type engine struct{}

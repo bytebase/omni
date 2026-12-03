@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -49,4 +50,26 @@ func TestDatabaseDefinitionStoredModuleText(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, normalized, "CREATE VIEW [dbo].[v] AS SELECT [dbo].[f]() AS x;\n\nGO\n\n")
 	require.Contains(t, normalized, "CREATE PROCEDURE [dbo].[p] AS SELECT 1;\n\nGO\n\n")
+}
+
+func TestEngineDefinitionKeepsStoredModuleText(t *testing.T) {
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:       "dbo",
+		Views:      []*metadata.ViewMetadata{{Name: "v", Definition: "ALTER VIEW [dbo].[v] AS SELECT 1;"}},
+		Procedures: []*metadata.ProcedureMetadata{{Name: "p", Definition: "ALTER PROCEDURE [dbo].[p] AS SELECT 1;"}},
+	}}}
+	got, err := Engine.DatabaseDefinition(meta, omnianalysis.DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	require.Contains(t, got, "ALTER VIEW [dbo].[v] AS SELECT 1;;")
+	require.Contains(t, got, "ALTER PROCEDURE [dbo].[p] AS SELECT 1;")
+
+	view, err := Engine.ViewDefinition("dbo", &metadata.ViewMetadata{Name: "v", Definition: "CREATE VIEW [dbo].[v] AS SELECT 1;"})
+	require.NoError(t, err)
+	require.Equal(t, "CREATE VIEW [dbo].[v] AS SELECT 1;;\n\nGO\n\n", view)
+	function, err := Engine.FunctionDefinition("dbo", &metadata.FunctionMetadata{Name: "f", Definition: "ALTER FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END"})
+	require.NoError(t, err)
+	require.Equal(t, "ALTER FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END\n\nGO\n\n", function)
+	procedure, err := Engine.ProcedureDefinition("dbo", &metadata.ProcedureMetadata{Name: "p", Definition: "CREATE PROCEDURE [dbo].[p] AS SELECT 1"})
+	require.NoError(t, err)
+	require.Equal(t, "CREATE PROCEDURE [dbo].[p] AS SELECT 1\n\nGO\n\n", procedure)
 }
