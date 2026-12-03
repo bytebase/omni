@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -82,6 +83,79 @@ func (m *Masking) ResultSchema(a *StatementAnalysis) (*document.Schema, error) {
 		return nil, err
 	}
 	return a.resultSchema(source, joined), nil
+}
+
+// Statements returns the masking of a request's statements, their analyses
+// in order, nil for a statement that is not a read.
+func (m *Masking) Statements(statements []*StatementAnalysis) document.Masking {
+	return &statementsMasking{masking: m, statements: statements}
+}
+
+type statementsMasking struct {
+	masking    *Masking
+	statements []*StatementAnalysis
+}
+
+func (s *statementsMasking) Check(context.Context) error {
+	for _, a := range s.statements {
+		refusal, err := s.masking.Check(a)
+		if err != nil {
+			return err
+		}
+		if refusal != nil {
+			return refusal.refusal(a)
+		}
+	}
+	return nil
+}
+
+// MaskResult masks the document each row holds in its first column.
+func (s *statementsMasking) MaskResult(i int, _ []string, rows [][]string, mask document.MaskFunc) error {
+	if i >= len(s.statements) {
+		return nil
+	}
+	schema, err := s.masking.ResultSchema(s.statements[i])
+	if err != nil || schema == nil {
+		return err
+	}
+	for _, row := range rows {
+		if len(row) == 0 || row[0] == "" {
+			continue
+		}
+		masked, err := document.MaskJSON(row[0], schema, mask)
+		if err != nil {
+			return fmt.Errorf("failed to mask MongoDB response: %w", err)
+		}
+		row[0] = masked
+	}
+	return nil
+}
+
+// refusal returns the refusal of statement a for the user.
+func (r *MaskingRefusal) refusal(a *StatementAnalysis) *document.Refusal {
+	if c := r.Condition; c != nil {
+		message := fmt.Sprintf("using field %q, which holds field %q tagged by semantic type %q, in query predicate is not allowed", c.Path, c.Field, c.Tag)
+		switch {
+		case c.Opaque:
+			message = fmt.Sprintf("using %q in query predicate is not allowed on a collection with fields tagged by a semantic type", c.Path)
+		case c.Field == c.Path:
+			message = fmt.Sprintf("using field %q tagged by semantic type %q in query predicate is not allowed", c.Path, c.Tag)
+		}
+		return &document.Refusal{Message: message, Condition: true}
+	}
+	switch {
+	case r.Read != nil:
+		return &document.Refusal{Message: fmt.Sprintf("the query reads collection %q of database %q, which has data masking, through a view, another database, $unionWith, $facet, a $lookup pipeline or a $lookup whose \"as\" is a dotted path; MongoDB dynamic masking supports reading it directly or joining it by localField and foreignField", r.Read.Collection, r.Read.Database)}
+	case a.Operation == OpAggregate && a.UnsupportedStage != "":
+		return &document.Refusal{Message: fmt.Sprintf("MongoDB aggregate() with stage %q on collection %q is not supported for dynamic masking. Supported operations are find(), findOne(), and aggregate() with shape-preserving stages only", a.UnsupportedStage, a.Collection)}
+	case a.Operation == OpFind || a.Operation == OpFindOne:
+		return &document.Refusal{Message: fmt.Sprintf("MongoDB %s() with a projection that computes a field on collection %q is not supported for dynamic masking. A projection may only include or exclude fields", a.MethodName, a.Collection)}
+	}
+	operation := a.MethodName
+	if operation == "" {
+		operation = "unknown"
+	}
+	return &document.Refusal{Message: fmt.Sprintf("MongoDB operation %q on collection %q is not supported for dynamic masking in this release. Supported operations are find() and findOne()", operation+"()", a.Collection)}
 }
 
 // uncoveredRead returns a read whose result may hold documents of a collection

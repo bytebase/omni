@@ -1,8 +1,10 @@
 package analysis_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -356,5 +358,39 @@ func TestMaskedPredicate(t *testing.T) {
 	var none *analysis.QueryAnalysis
 	if _, tag := none.MaskedPredicate(maskingSchema()); tag != "" {
 		t.Errorf("MaskedPredicate with no analysis = %q", tag)
+	}
+}
+
+func TestMasking(t *testing.T) {
+	analyze := func(query string) []*analysis.QueryAnalysis {
+		qa, err := analysis.AnalyzeQuery(query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return []*analysis.QueryAnalysis{qa}
+	}
+	masking := analysis.NewMasking(analyze(`SELECT * FROM c`), maskingSchema())
+	if err := masking.Check(context.Background()); err != nil {
+		t.Errorf("Check = %v", err)
+	}
+	rows := [][]string{{`{"name":"A","email":"a@x"}`}, {`{"email":"a@x"}`, ""}, {}}
+	for i := range 2 {
+		if err := masking.MaskResult(i, nil, rows, maskTag); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want := [][]string{{`{"email":"***","name":"A"}`}, {`{"email":"a@x"}`, ""}, {}}; !reflect.DeepEqual(rows, want) {
+		t.Errorf("MaskResult = %q, want %q", rows, want)
+	}
+
+	var refusal *document.Refusal
+	err := analysis.NewMasking(analyze(`SELECT * FROM c WHERE c.contact.phone = "1"`), maskingSchema()).MaskResult(0, nil, nil, maskTag)
+	if want := (document.Refusal{Message: `using path "c.contact.phone" tagged by semantic type "mask" in WHERE clause is not allowed`, Condition: true}); !errors.As(err, &refusal) || *refusal != want {
+		t.Errorf("MaskResult of a query testing a masked path = %v, want %+v", err, want)
+	}
+	for _, queries := range [][]*analysis.QueryAnalysis{nil, append(analyze(`SELECT * FROM c`), analyze(`SELECT * FROM c`)...)} {
+		if err := analysis.NewMasking(queries, maskingSchema()).MaskResult(0, nil, nil, maskTag); err == nil || err.Error() != "expected one span for CosmosDB" {
+			t.Errorf("MaskResult of %d queries = %v", len(queries), err)
+		}
 	}
 }

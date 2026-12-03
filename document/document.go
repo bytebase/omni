@@ -5,6 +5,7 @@
 package document
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -67,6 +68,31 @@ func (d *Database) Schema(table string) *Schema {
 // MaskFunc masks a value a schema tags with tag, or reports false when tag
 // names no masking.
 type MaskFunc func(tag string, value any) (any, bool, error)
+
+// Masking masks the results of a request's statements, for a caller that
+// knows no engine: each engine's analysis package builds one.
+type Masking interface {
+	// Check returns a *Refusal when masking does not cover one of the
+	// statements, which are then not to be run: an error or the time one takes
+	// could tell a masked value. Any other error is one of reading what masking
+	// needs.
+	Check(ctx context.Context) error
+	// MaskResult masks, in place, the rows of the result of statement i, each a
+	// value per column as the engine's driver writes it. A *Refusal answers the
+	// statement in place of its rows.
+	MaskResult(i int, columns []string, rows [][]string, mask MaskFunc) error
+}
+
+// Refusal says why masking does not cover a statement or its result, in a
+// message for the user.
+type Refusal struct {
+	Message string
+	// Condition is set for a statement that tests a masked value: the refusal
+	// is the statement's answer rather than the request's error.
+	Condition bool
+}
+
+func (r *Refusal) Error() string { return r.Message }
 
 // Tagged reports whether s or any schema below it has a tag.
 func (s *Schema) Tagged() bool {

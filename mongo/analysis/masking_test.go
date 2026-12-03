@@ -1,8 +1,10 @@
 package analysis_test
 
 import (
+	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/document"
@@ -203,5 +205,56 @@ func TestMaskingCheckConditions(t *testing.T) {
 				t.Errorf("Check = %+v, %v; want %+v", got, err, want)
 			}
 		})
+	}
+}
+
+func TestStatementsMaskingCheck(t *testing.T) {
+	tests := []struct {
+		statement string
+		want      *document.Refusal
+	}{
+		{statement: `db.users.find({name: "a"}, {name: 1})`},
+		{statement: `db.users.aggregate([{$group: {_id: "$email"}}])`, want: &document.Refusal{Message: `MongoDB aggregate() with stage "$group" on collection "users" is not supported for dynamic masking. Supported operations are find(), findOne(), and aggregate() with shape-preserving stages only`}},
+		{statement: `db.users.find({}, {leak: "$email"})`, want: &document.Refusal{Message: `MongoDB find() with a projection that computes a field on collection "users" is not supported for dynamic masking. A projection may only include or exclude fields`}},
+		{statement: `db.users.countDocuments({})`, want: &document.Refusal{Message: `MongoDB operation "countDocuments()" on collection "users" is not supported for dynamic masking in this release. Supported operations are find() and findOne()`}},
+		{statement: `db.usersView.find()`, want: &document.Refusal{Message: `the query reads collection "users" of database "shop", which has data masking, through a view, another database, $unionWith, $facet, a $lookup pipeline or a $lookup whose "as" is a dotted path; MongoDB dynamic masking supports reading it directly or joining it by localField and foreignField`}},
+		{statement: `db.users.find({email: "g"})`, want: &document.Refusal{Message: `using field "email" tagged by semantic type "PII" in query predicate is not allowed`, Condition: true}},
+		{statement: `db.users.find({contact: {phone: "5"}})`, want: &document.Refusal{Message: `using field "contact", which holds field "contact.phone" tagged by semantic type "PII", in query predicate is not allowed`, Condition: true}},
+		{statement: `db.users.find({$where: "this.email == 'g'"})`, want: &document.Refusal{Message: `using "$where" in query predicate is not allowed on a collection with fields tagged by a semantic type`, Condition: true}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.statement, func(t *testing.T) {
+			err := testMasking().Statements([]*analysis.StatementAnalysis{nil, mustAnalyze(t, `db.orders.find()`), mustAnalyze(t, tc.statement)}).Check(context.Background())
+			var got *document.Refusal
+			if tc.want == nil && err != nil || tc.want != nil && (!errors.As(err, &got) || *got != *tc.want) {
+				t.Errorf("Check = %v, want %+v", err, tc.want)
+			}
+		})
+	}
+	err := testMasking().Statements([]*analysis.StatementAnalysis{mustAnalyze(t, `db.orders.aggregate([{$lookup: {from: {db: "down", coll: "c"}, localField: "u", foreignField: "_id", as: "u"}}])`)}).Check(context.Background())
+	if !errors.Is(err, errDown) {
+		t.Errorf("Check of a database that does not load: %v", err)
+	}
+}
+
+func TestStatementsMaskingMaskResult(t *testing.T) {
+	mask := func(tag string, value any) (any, bool, error) { return "***", true, nil }
+	masking := testMasking().Statements([]*analysis.StatementAnalysis{mustAnalyze(t, `db.users.find()`), mustAnalyze(t, `db.orders.find()`)})
+	rows := [][]string{{`{"name":"n","email":"e"}`, `{"email":"e"}`}, {""}, {}}
+	if err := masking.MaskResult(0, nil, rows, mask); err != nil {
+		t.Fatal(err)
+	}
+	if want := [][]string{{`{"email":"***","name":"n"}`, `{"email":"e"}`}, {""}, {}}; !reflect.DeepEqual(rows, want) {
+		t.Errorf("MaskResult = %q, want %q", rows, want)
+	}
+	for i := range 3 {
+		rows := [][]string{{`{"email":"e"}`}}
+		if err := masking.MaskResult(i+1, nil, rows, mask); err != nil || rows[0][0] != `{"email":"e"}` {
+			t.Errorf("MaskResult of statement %d = %q, %v", i+1, rows, err)
+		}
+	}
+	err := masking.MaskResult(0, nil, [][]string{{"{"}}, mask)
+	if err == nil || !strings.HasPrefix(err.Error(), "failed to mask MongoDB response: ") {
+		t.Errorf("MaskResult of a document that does not decode: %v", err)
 	}
 }
