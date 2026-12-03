@@ -191,17 +191,28 @@ func (p *predicates) query(v any) {
 // interval's use_field, and terms_set's minimum_should_match field or script.
 var otherFieldParams = []string{"path", "indexed_shape", "use_field", "minimum_should_match_field", "minimum_should_match_script"}
 
-// geoParams are the keys of a geo query that are its parameters, beside the
-// one that names its field.
-var geoParams = map[string]bool{
-	"distance": true, "distance_type": true, "validation_method": true, "ignore_unmapped": true,
+// clauseParams are, for each clause whose keys are field names, the keys it
+// reads as its own parameters when they hold neither an object nor a list;
+// any other key names a field, as each clause's fromXContent reads it.
+var clauseParams = map[string]map[string]bool{
+	"terms":            {"boost": true, "_name": true},
+	"terms_set":        {"boost": true, "_name": true},
+	"range":            {"boost": true, "_name": true},
+	"geo_distance":     {"boost": true, "_name": true, "distance": true, "distance_type": true, "unit": true, "validation_method": true, "ignore_unmapped": true},
+	"geo_bounding_box": {"boost": true, "_name": true, "validation_method": true, "ignore_unmapped": true},
+	"geo_polygon":      {"boost": true, "_name": true, "validation_method": true, "ignore_unmapped": true},
+	"geo_shape":        {"boost": true, "_name": true, "ignore_unmapped": true},
 }
 
 // directFields reads a clause whose keys are field names.
 func (p *predicates) directFields(clauseType string, clauseObj map[string]any) {
 	for fieldName, value := range clauseObj {
-		if fieldName == "_name" || fieldName == "boost" || (strings.HasPrefix(clauseType, "geo_") && geoParams[fieldName]) {
-			continue
+		switch value.(type) {
+		case map[string]any, []any:
+		default:
+			if clauseParams[clauseType][fieldName] {
+				continue
+			}
 		}
 		p.fields = append(p.fields, fieldName)
 		if params, ok := value.(map[string]any); ok && slices.ContainsFunc(otherFieldParams, func(key string) bool { return containsKey(params, key) }) {

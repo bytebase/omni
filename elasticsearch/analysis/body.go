@@ -11,7 +11,7 @@ import (
 // analyzeRequestBody parses the JSON body and extracts fields and blocked
 // features.
 func analyzeRequestBody(body string) *RequestAnalysis {
-	result := &RequestAnalysis{SortFields: [][]string{sortKeys(body)}}
+	result := &RequestAnalysis{SortFields: [][]string{sortKeys(body)}, Searches: []SearchFields{{}}}
 
 	parsed := make(map[string]any)
 	if json.Unmarshal([]byte(body), &parsed) != nil {
@@ -26,6 +26,7 @@ func analyzeRequestBody(body string) *RequestAnalysis {
 	result.HighlightFields = extractHighlightFields(parsed)
 	result.HasInnerHits = containsKey(parsed, "inner_hits")
 	result.PredicateFields = predicates.fields
+	result.Searches[0] = SearchFields{PredicateFields: result.PredicateFields, RequestedFields: result.RequestedFields}
 
 	return result
 }
@@ -53,6 +54,7 @@ func analyzeMultiSearchBody(body string) *RequestAnalysis {
 		result.RequestedFields = appendNew(result.RequestedFields, search.RequestedFields...)
 		result.HighlightFields = appendNew(result.HighlightFields, search.HighlightFields...)
 		result.SortFields = append(result.SortFields, search.SortFields...)
+		result.Searches = append(result.Searches, search.Searches...)
 		result.PredicateFields = appendNew(result.PredicateFields, search.PredicateFields...)
 		result.HasInnerHits = result.HasInnerHits || search.HasInnerHits
 		if search.SourceDisabled {

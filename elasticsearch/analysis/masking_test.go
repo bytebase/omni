@@ -137,19 +137,18 @@ func TestSchemaMaskerBelowUnmaskedTags(t *testing.T) {
 		t.Errorf("Field error = %v", err)
 	}
 	// A condition is refused by the first tag, which may name no masking.
-	a := &RequestAnalysis{PredicateFields: []string{"contact.phone"}}
-	if got, want := a.checkFields(unmaskedTags(), maskingMapping()), (&MaskingRefusal{Field: "contact.phone", Tag: "none"}); !reflect.DeepEqual(got, want) {
-		t.Errorf("checkFields = %+v, want %+v", got, want)
+	if got, want := taggedPredicate([]string{"contact.phone"}, unmaskedTags(), maskingMapping()), (&MaskingRefusal{Field: "contact.phone", Tag: "none"}); !reflect.DeepEqual(got, want) {
+		t.Errorf("taggedPredicate = %+v, want %+v", got, want)
 	}
 }
 
 func TestRequestMaskedPredicate(t *testing.T) {
-	a := &RequestAnalysis{PredicateFields: []string{"name", "contact.phone", "email"}}
-	if got, want := a.checkFields(maskingSchema(), maskingMapping()), (&MaskingRefusal{Field: "contact.phone", Tag: "mask"}); !reflect.DeepEqual(got, want) {
-		t.Errorf("checkFields = %+v, want %+v", got, want)
+	fields := []string{"name", "contact.phone", "email"}
+	if got, want := taggedPredicate(fields, maskingSchema(), maskingMapping()), (&MaskingRefusal{Field: "contact.phone", Tag: "mask"}); !reflect.DeepEqual(got, want) {
+		t.Errorf("taggedPredicate = %+v, want %+v", got, want)
 	}
-	if got := a.checkFields(nil, maskingMapping()); got != nil {
-		t.Errorf("checkFields with no schema = %+v", got)
+	if got := taggedPredicate(fields, nil, maskingMapping()); got != nil {
+		t.Errorf("check with no schema = %+v", got)
 	}
 }
 
@@ -450,14 +449,15 @@ func TestFieldMappingSources(t *testing.T) {
 
 // derivedMasking is the Masking of people (masked, derivedMapping), orders (not
 // masked, with a runtime field), stale (masked, synced before fields were
-// recorded), the data stream logs-app (masked, derivedMapping) and empty
-// (masked, synced with no fields), with the alias everyone on people and
-// orders.
+// recorded), the data stream logs-app (masked, derivedMapping), empty (masked,
+// synced with no fields) and events (masking only actor), with the alias
+// everyone on people and orders.
 func derivedMasking() *Masking {
 	return NewMasking(&document.Database{
 		Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Tables: []*metadata.TableMetadata{
 				{Name: "empty"},
+				{Name: "events", Columns: []*metadata.ColumnMetadata{field("actor", "keyword"), field("ssn", "keyword")}},
 				{Name: "logs-app", Columns: derivedMapping()},
 				{Name: "orders", Columns: []*metadata.ColumnMetadata{field("status", "keyword"), field("ssn", "keyword"), runtimeField("order_rt")}},
 				{Name: "people", Columns: derivedMapping()},
@@ -467,6 +467,7 @@ func derivedMasking() *Masking {
 		}}},
 		Tables: []document.Table{
 			{Name: "empty", Schema: derivedSchema()},
+			{Name: "events", Schema: &document.Schema{Properties: map[string]*document.Schema{"actor": {Tag: "mask"}}}},
 			{Name: "logs-app", Schema: derivedSchema()},
 			{Name: "orders", Schema: &document.Schema{Properties: map[string]*document.Schema{"status": {}}}},
 			{Name: "people", Schema: derivedSchema()},
@@ -526,7 +527,16 @@ func TestMaskingCheckDerivedFields(t *testing.T) {
 		{name: "a pattern target", url: "/peo*,orders/_search", body: `{"query":{"term":{"ssn_alias":"1"}}}`, want: tagged("ssn_alias", "ssn")},
 		{name: "a script sort", url: "/people/_search", body: `{"sort":{"_script":{"type":"number","script":"0"}}}`, want: &MaskingRefusal{ScriptSort: true}},
 		{name: "a field named with an underscore", url: "/people/_search", body: `{"query":{"term":{"_ssn":"1"}}}`, want: unsynced("_ssn", "people")},
-		{name: "metadata fields", url: "/people/_search", body: `{"query":{"bool":{"filter":[{"term":{"_id":"1"}},{"terms":{"_index":["people"],"boost":2,"_name":"q"}}]}},"fields":["_id"],"sort":["_doc"]}`},
+		{name: "metadata fields", url: "/people/_search", body: `{"query":{"bool":{"filter":[{"term":{"_id":"1"}},{"terms":{"_index":["people"],"boost":2,"_name":"q"}},{"range":{"name":{"gte":"a"},"_name":"r"}}]}},"fields":["_id"],"sort":["_doc"]}`},
+		{name: "a multi-search, each search on its own index", url: "/_msearch", body: "{\"index\":\"orders\"}\n{\"query\":{\"term\":{\"status\":\"open\"}},\"fields\":[\"order_rt\"],\"sort\":[\"status\"]}\n{\"index\":\"people\"}\n{\"query\":{\"term\":{\"name\":\"a\"}}}\n"},
+		{name: "a multi-search's search on a masked index", url: "/_msearch", body: "{\"index\":\"orders\"}\n{\"query\":{\"term\":{\"status\":\"open\"}}}\n{\"index\":\"people\"}\n{\"fields\":[\"order_rt\"]}\n", want: unsynced("order_rt", "people")},
+		{name: "a multi-search whose last header has no body", url: "/_msearch", body: "{\"index\":\"people\"}\n{\"query\":{\"term\":{\"name\":\"a\"}}}\n{\"index\":\"orders\"}\n{\"query\":{\"term\":{\"status\":\"open\"}}}\n{\"index\":\"people\"}\n", want: unsynced("status", "people")},
+		{name: "a geo field named like a parameter of another geo query", url: "/people/_search", body: `{"query":{"geo_shape":{"distance":{"shape":{"type":"envelope","coordinates":[[0,10],[10,0]]}}}}}`, want: unsynced("distance", "people")},
+		{name: "a geo_distance field named like its parameter", url: "/people/_search", body: `{"query":{"geo_distance":{"distance":"1km","ignore_unmapped":{"lat":1,"lon":2}}}}`, want: unsynced("ignore_unmapped", "people")},
+		{name: "a field named boost", url: "/people/_search", body: `{"query":{"term":{"boost":"1"}}}`, want: unsynced("boost", "people")},
+		{name: "terms parameters", url: "/people/_search", body: `{"query":{"terms":{"name":["a"],"boost":2,"_name":"q"}}}`},
+		{name: "a tag on the second of two masked tables", url: "/events,people/_search", body: `{"query":{"term":{"ssn_alias":"1"}}}`, want: tagged("ssn_alias", "ssn")},
+		{name: "a tagged field of a table synced before fields", url: "/stale/_search", body: `{"query":{"term":{"ssn":"1"}}}`, want: tagged("ssn", "")},
 		{name: "the second of two masked tables", url: "/logs-app,stale/_search", body: `{"query":{"term":{"name":"a"}}}`, want: unsynced("name", "stale")},
 	}
 	for _, tc := range tests {

@@ -95,11 +95,21 @@ func (m *Masking) Check(a *RequestAnalysis) *MaskingRefusal {
 		return &MaskingRefusal{SourceTables: tables}
 	}
 	for _, table := range masked {
-		if refusal := a.checkFields(m.masked[table], m.mappings[table]); refusal != nil {
-			if refusal.RuntimeField != "" || refusal.UnsyncedField != "" {
-				refusal.Table = table
-			}
+		if refusal := taggedPredicate(a.PredicateFields, m.masked[table], m.mappings[table]); refusal != nil {
 			return refusal
+		}
+	}
+	for _, scope := range a.fieldScopes() {
+		scopeTables := masked
+		if scope.targets != nil {
+			read, _ := resolveTables(scope.targets, a.ExpandsHidden, m.db.Metadata)
+			scopeTables = slices.DeleteFunc(read, func(table string) bool { return m.masked[table] == nil })
+		}
+		for _, table := range scopeTables {
+			if refusal := scope.check(m.mappings[table]); refusal != nil {
+				refusal.Table = table
+				return refusal
+			}
 		}
 	}
 	if slices.ContainsFunc(a.SortFields, func(keys []string) bool { return slices.Contains(keys, "_script") }) {
@@ -378,24 +388,39 @@ func (m fieldMapping) tags(name string, schema *document.Schema) ([]string, stri
 	return tags, tagged, nil
 }
 
-// checkFields returns why masking does not cover the fields a request names
-// on a masked table, by the table's schema and mapping, nil when it does: a
-// field its query tests that reaches a tag (fieldMapping.tags), or a field its
-// query, sort or fields parameter names that is a runtime field or one the
-// mapping does not hold. A pattern of the fields parameter is checked on each
-// field of the mapping it matches. A tag refuses whether or not it names a
-// masking.
-func (a *RequestAnalysis) checkFields(schema *document.Schema, mapping fieldMapping) *MaskingRefusal {
-	refuse := func(err *fieldError) *MaskingRefusal {
-		if err.runtime {
-			return &MaskingRefusal{RuntimeField: err.field}
+// fieldScope is fields a request names and the index expressions they are
+// read on, nil for every table the request reads.
+type fieldScope struct {
+	targets               [][]string
+	predicates, requested []string
+	sorts                 []string
+}
+
+// fieldScopes returns each search's fields with the index expression it
+// reads, when the request's searches line up with its targets: a search, or a
+// multi-search whose every header has a body. Otherwise it returns every field
+// the request names, read on every table it reads.
+func (a *RequestAnalysis) fieldScopes() []fieldScope {
+	if n := len(a.Searches); n > 0 && n == len(a.Targets) && n == len(a.SortFields) {
+		scopes := make([]fieldScope, n)
+		for i, search := range a.Searches {
+			scopes[i] = fieldScope{targets: a.Targets[i : i+1], predicates: search.PredicateFields, requested: search.RequestedFields, sorts: a.SortFields[i]}
 		}
-		return &MaskingRefusal{UnsyncedField: err.field}
+		return scopes
 	}
-	for _, field := range a.PredicateFields {
+	return []fieldScope{{predicates: a.PredicateFields, requested: a.RequestedFields, sorts: slices.Concat(a.SortFields...)}}
+}
+
+// taggedPredicate returns the refusal of the first of fields a query tests
+// that reaches a tag on a masked table, by the table's schema and mapping
+// (fieldMapping.tags), nil when none does; a field the mapping cannot resolve
+// is read by its own path. It checks a multi-search's fields on every table
+// the request reads. A tag refuses whether or not it names a masking.
+func taggedPredicate(fields []string, schema *document.Schema, mapping fieldMapping) *MaskingRefusal {
+	for _, field := range fields {
 		tags, tagged, err := mapping.tags(field, schema)
 		if err != nil {
-			return refuse(err)
+			tags, tagged = fieldTags(field, schema), field
 		}
 		if len(tags) > 0 {
 			refusal := &MaskingRefusal{Field: field, Tag: tags[0]}
@@ -405,17 +430,35 @@ func (a *RequestAnalysis) checkFields(schema *document.Schema, mapping fieldMapp
 			return refusal
 		}
 	}
-	for _, keys := range a.SortFields {
-		for _, key := range keys {
-			if key == "_script" {
-				continue
-			}
-			if _, err := mapping.sources(key); err != nil {
-				return refuse(err)
-			}
+	return nil
+}
+
+// check returns why masking cannot tell what the scope's fields read on a
+// masked table, by the table's mapping, nil when it can: a field the query,
+// sort or fields parameter names that is a runtime field or one the mapping
+// does not hold. A pattern of the fields parameter is checked on each field
+// of the mapping it matches.
+func (scope fieldScope) check(mapping fieldMapping) *MaskingRefusal {
+	refuse := func(err *fieldError) *MaskingRefusal {
+		if err.runtime {
+			return &MaskingRefusal{RuntimeField: err.field}
+		}
+		return &MaskingRefusal{UnsyncedField: err.field}
+	}
+	for _, field := range scope.predicates {
+		if _, err := mapping.sources(field); err != nil {
+			return refuse(err)
 		}
 	}
-	for _, pattern := range a.RequestedFields {
+	for _, key := range scope.sorts {
+		if key == "_script" {
+			continue
+		}
+		if _, err := mapping.sources(key); err != nil {
+			return refuse(err)
+		}
+	}
+	for _, pattern := range scope.requested {
 		if !strings.Contains(pattern, "*") {
 			if _, err := mapping.sources(pattern); err != nil {
 				return refuse(err)
