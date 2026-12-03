@@ -16,14 +16,12 @@
 // basic-auth login. Config.TLS makes the endpoint https and answers for its
 // host. Config.Dial opens the endpoint's connection in place of net.Dialer, so
 // an SSH tunnel or a cloud connector reaches it, and TLS is negotiated over
-// what Dial returns. Options.SigV4 signs each request with the caller's AWS
-// credentials, as a managed OpenSearch domain requires. Options.Transport is
-// the caller's own round tripper, which dials and signs for itself; Open
-// refuses it together with Config.Dial or Options.SigV4, rather than letting
-// one of the two win silently.
+// what Dial returns. Config.AccessKeyProvider signs each request with AWS
+// Signature Version 4 for Params' ParamRegion, as a managed OpenSearch domain
+// requires, and makes the endpoint https.
 //
 // Config.Database does nothing: an Elasticsearch cluster is one namespace, and
-// SyncDatabase reads it whole. Config.Params, Config.ApplicationName,
+// SyncDatabase reads it whole. Params' other keys, Config.ApplicationName,
 // Config.ReadOnly and Config.EngineVersion do nothing either, and neither do
 // QueryOptions' Schema, Limit, ExplainFormat and MaskingEnabled: Elasticsearch
 // has no schemas, no statement to rewrite with a row limit, one plan format,
@@ -82,19 +80,16 @@ var (
 	_ driver.Executor = (*Driver)(nil)
 )
 
-// Options are Elasticsearch's own settings for Open.
-type Options struct {
-	// OpenSearch selects OpenSearch's security API for the instance's users
-	// (/ _plugins/_security/api/internalusers). The rest of the protocol is
-	// Elasticsearch's.
-	OpenSearch bool
-	// Transport sends every request in place of the default round tripper.
-	// A transport means https.
-	Transport http.RoundTripper
-	// SigV4 signs every request, for a managed OpenSearch domain. It means
-	// https, which such a domain requires.
-	SigV4 *SigV4
-}
+// The Params keys of the driver's own settings.
+const (
+	// ParamOpenSearch, "true", selects OpenSearch's security API for the
+	// instance's users (/_plugins/_security/api/internalusers). The rest of the
+	// protocol is Elasticsearch's.
+	ParamOpenSearch = "openSearch"
+	// ParamRegion is a managed OpenSearch domain's region, which a request
+	// Config.AccessKeyProvider signs names.
+	ParamRegion = "region"
+)
 
 // Driver is one open Elasticsearch endpoint.
 type Driver struct {
@@ -103,9 +98,7 @@ type Driver struct {
 	client client
 	// openSearch selects the security API's path for the instance's users.
 	openSearch bool
-	// transport is the one Open built, nil when the caller supplied one, so
-	// Close releases the idle connections the driver opened and none of the
-	// caller's.
+	// transport is the one Open built, whose idle connections Close releases.
 	transport *http.Transport
 }
 
@@ -116,47 +109,40 @@ func ExplainFormats() []string {
 	return []string{"JSON"}
 }
 
+// Engine is Elasticsearch's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the endpoint cfg names. It does not reach the
 // endpoint; Ping does.
-func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error) {
-	var opt Options
-	if len(opts) > 0 {
-		opt = opts[0]
+func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
+	openSearch, err := cfg.TakeBoolParam(ParamOpenSearch)
+	if err != nil {
+		return nil, err
 	}
-	if opt.Transport != nil && cfg.Dial != nil {
-		return nil, errors.New("Config.Dial and Options.Transport both open the endpoint's connections: the caller's transport dials, so Config.Dial cannot be honoured")
-	}
-	if opt.Transport != nil && opt.SigV4 != nil {
-		return nil, errors.New("Options.Transport and Options.SigV4 both send the endpoint's requests: sign inside the caller's transport, or let the driver build one")
-	}
-	secure := cfg.TLS != nil || opt.Transport != nil || opt.SigV4 != nil
+	secure := cfg.TLS != nil || cfg.AccessKeyProvider != nil
 	base, err := endpoint(cfg.Host, cfg.Port, secure)
 	if err != nil {
 		return nil, err
 	}
 
-	httpClient := &http.Client{Transport: opt.Transport}
-	var transport *http.Transport
-	if opt.Transport == nil {
-		tlsConfig, err := tlsSettings(cfg, base.Hostname())
+	tlsConfig, err := tlsSettings(cfg, base.Hostname())
+	if err != nil {
+		return nil, err
+	}
+	transport := &http.Transport{
+		MaxIdleConnsPerHost:   10,
+		IdleConnTimeout:       90 * time.Second,
+		ResponseHeaderTimeout: 5 * time.Second,
+		TLSClientConfig:       tlsConfig,
+		DialContext:           cfg.Dial,
+	}
+	httpClient := &http.Client{Transport: transport}
+	if cfg.AccessKeyProvider != nil {
+		signed, err := newSignedTransport(transport, cfg.Params[ParamRegion], cfg.AccessKeyProvider)
 		if err != nil {
 			return nil, err
 		}
-		transport = &http.Transport{
-			MaxIdleConnsPerHost:   10,
-			IdleConnTimeout:       90 * time.Second,
-			ResponseHeaderTimeout: 5 * time.Second,
-			TLSClientConfig:       tlsConfig,
-			DialContext:           cfg.Dial,
-		}
-		httpClient.Transport = transport
-		if opt.SigV4 != nil {
-			signed, err := newSignedTransport(transport, *opt.SigV4)
-			if err != nil {
-				return nil, err
-			}
-			httpClient.Transport = signed
-		}
+		httpClient.Transport = signed
 	}
 
 	auth := ""
@@ -166,7 +152,7 @@ func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error
 	}
 	return &Driver{
 		client:     &liveClient{base: base, http: httpClient, auth: auth},
-		openSearch: opt.OpenSearch,
+		openSearch: openSearch,
 		transport:  transport,
 	}, nil
 }
@@ -288,7 +274,7 @@ func (d *Driver) Ping(ctx context.Context) error {
 }
 
 // Close releases the idle connections of the transport Open built. Elasticsearch
-// keeps no session, and a caller's transport is the caller's to close.
+// keeps no session.
 func (d *Driver) Close() error {
 	if d.transport != nil {
 		d.transport.CloseIdleConnections()

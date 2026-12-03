@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"errors"
+	"maps"
 	"math/big"
 	"net"
 	"net/url"
@@ -41,7 +42,7 @@ func TestConnectionURI(t *testing.T) {
 	tests := []struct {
 		name string
 		cfg  driver.Config
-		opts Options
+		srv  bool
 		want string
 	}{
 		{
@@ -71,7 +72,7 @@ func TestConnectionURI(t *testing.T) {
 				Password: "passwd",
 				Database: "sampleDB",
 			},
-			opts: Options{SRV: true},
+			srv:  true,
 			want: "mongodb+srv://bytebase:passwd@cluster0.sample.mongodb.net/sampleDB?appName=bytebase&authSource=admin",
 		},
 		{
@@ -86,7 +87,7 @@ func TestConnectionURI(t *testing.T) {
 					"readPreferenceTags": "dc:ny",
 				},
 			},
-			opts: Options{SRV: true},
+			srv:  true,
 			want: "mongodb+srv://bytebase:passwd@cluster0.sample.mongodb.net/sampleDB?appName=bytebase&authSource=admin&readPreference=secondary&readPreferenceTags=dc%3Any",
 		},
 		{
@@ -117,7 +118,7 @@ func TestConnectionURI(t *testing.T) {
 				Params: map[string]string{"tls": "true"},
 				TLS:    func(string) (*tls.Config, error) { return &tls.Config{}, nil },
 			},
-			opts: Options{SRV: true},
+			srv:  true,
 			want: "mongodb+srv://cluster0.sample.mongodb.net/?appName=bytebase&authSource=admin&tls=false",
 		},
 		{
@@ -133,7 +134,15 @@ func TestConnectionURI(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := connectionURI(tt.cfg, tt.opts)
+			cfg := tt.cfg
+			if tt.srv {
+				cfg.Params = maps.Clone(cfg.Params)
+				if cfg.Params == nil {
+					cfg.Params = map[string]string{}
+				}
+				cfg.Params[ParamSRV] = "true"
+			}
+			got, err := connectionURI(cfg)
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
 		})
@@ -141,7 +150,7 @@ func TestConnectionURI(t *testing.T) {
 }
 
 func TestConnectionURIRequiresAHost(t *testing.T) {
-	_, err := connectionURI(driver.Config{}, Options{})
+	_, err := connectionURI(driver.Config{})
 	require.ErrorContains(t, err, "host must be set")
 }
 
@@ -155,7 +164,7 @@ func TestOpenCarriesTheCredentialsAndTLSIntoTheClient(t *testing.T) {
 		Password:        "p@ss/word?x=1",
 		Database:        "app",
 		ApplicationName: "bytebase-42",
-	}, Options{})
+	})
 	require.NoError(t, err)
 	parsed, err := url.Parse(uri)
 	require.NoError(t, err)

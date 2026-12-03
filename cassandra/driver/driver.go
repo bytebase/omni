@@ -93,6 +93,9 @@ func ExplainFormats() []string {
 	return nil
 }
 
+// Engine is Cassandra's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the cluster and keyspace cfg names. It does not
 // reach the cluster; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {

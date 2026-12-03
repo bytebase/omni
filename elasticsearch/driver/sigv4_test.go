@@ -17,13 +17,14 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
-	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/driver"
 )
 
-var staticSigV4Credentials = credentials.NewStaticCredentialsProvider("AKIAEXAMPLE", "secret-key", "session-token")
+func staticAccessKey(context.Context) (driver.AccessKey, error) {
+	return driver.AccessKey{ID: "AKIAEXAMPLE", Secret: "secret-key", SessionToken: "session-token"}, nil
+}
 
 type trackingBody struct {
 	io.Reader
@@ -46,31 +47,21 @@ func TestOpenSignsWithSigV4(t *testing.T) {
 	roots.AddCert(server.Certificate())
 
 	d, err := Open(context.Background(), driver.Config{
-		Host: server.URL,
-		TLS:  func(string) (*tls.Config, error) { return &tls.Config{RootCAs: roots}, nil },
-	}, Options{OpenSearch: true, SigV4: &SigV4{Region: "us-west-2", Credentials: staticSigV4Credentials}})
+		Host:              server.URL,
+		TLS:               func(string) (*tls.Config, error) { return &tls.Config{RootCAs: roots}, nil },
+		AccessKeyProvider: staticAccessKey,
+		Params:            map[string]string{ParamOpenSearch: "true", ParamRegion: "us-west-2"},
+	})
 	require.NoError(t, err)
 	defer d.Close()
 	require.NoError(t, d.Ping(context.Background()))
 	require.True(t, strings.HasPrefix(authorization, "AWS4-HMAC-SHA256 Credential=AKIAEXAMPLE/"), authorization)
 	require.Contains(t, authorization, "/us-west-2/es/aws4_request")
 
-	for _, tc := range []struct {
-		name  string
-		opts  Options
-		error string
-	}{
-		{"no region", Options{SigV4: &SigV4{Credentials: staticSigV4Credentials}}, "region is required for AWS IAM authentication"},
-		{"no credentials", Options{SigV4: &SigV4{Region: "us-west-2"}}, "AWS credentials provider is not configured"},
-		{"a transport too", Options{SigV4: &SigV4{Region: "us-west-2", Credentials: staticSigV4Credentials}, Transport: http.DefaultTransport}, "Options.Transport and Options.SigV4"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := Open(context.Background(), driver.Config{Host: "search.example.com"}, tc.opts)
-			require.ErrorContains(t, err, tc.error)
-		})
-	}
+	_, err = Open(context.Background(), driver.Config{Host: "search.example.com", AccessKeyProvider: staticAccessKey})
+	require.ErrorContains(t, err, "region is required for AWS IAM authentication")
 
-	_, err = Open(context.Background(), driver.Config{Host: "http://search.example.com"}, Options{SigV4: &SigV4{Region: "us-west-2", Credentials: staticSigV4Credentials}})
+	_, err = Open(context.Background(), driver.Config{Host: "http://search.example.com", AccessKeyProvider: staticAccessKey, Params: map[string]string{ParamRegion: "us-west-2"}})
 	require.ErrorContains(t, err, "but TLS is required")
 }
 
@@ -80,7 +71,7 @@ func TestSignedTransport(t *testing.T) {
 		transport, err := newSignedTransport(roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			sent = req
 			return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
-		}), SigV4{Region: "us-west-2", Credentials: staticSigV4Credentials})
+		}), "us-west-2", staticAccessKey)
 		require.NoError(t, err)
 
 		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "https://search.us-west-2.es.amazonaws.com/_cluster/health", nil)
@@ -113,7 +104,7 @@ func TestSignedTransport(t *testing.T) {
 			sentBody, readErr = io.ReadAll(req.Body)
 			require.NoError(t, readErr)
 			return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
-		}), SigV4{Region: "eu-central-1", Credentials: staticSigV4Credentials})
+		}), "eu-central-1", staticAccessKey)
 		require.NoError(t, err)
 
 		body := &trackingBody{Reader: strings.NewReader(payload)}
@@ -134,8 +125,7 @@ func TestSignedTransport(t *testing.T) {
 		require.NoError(t, err)
 		expected.Header.Set("Content-Type", "application/json")
 		expected.Header.Set("X-Amz-Content-Sha256", wantHash)
-		creds, err := staticSigV4Credentials.Retrieve(context.Background())
-		require.NoError(t, err)
+		creds := aws.Credentials{AccessKeyID: "AKIAEXAMPLE", SecretAccessKey: "secret-key", SessionToken: "session-token"}
 		require.NoError(t, v4.NewSigner().SignHTTP(context.Background(), creds, expected, wantHash, "es", "eu-central-1", signedAt))
 		require.Equal(t, expected.Header.Get("Authorization"), sent.Header.Get("Authorization"))
 	})
@@ -145,9 +135,9 @@ func TestSignedTransport(t *testing.T) {
 		transport, err := newSignedTransport(roundTripFunc(func(*http.Request) (*http.Response, error) {
 			sent = true
 			return nil, nil
-		}), SigV4{Region: "us-east-1", Credentials: aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) {
-			return aws.Credentials{}, errors.New("sts unavailable")
-		})})
+		}), "us-east-1", func(context.Context) (driver.AccessKey, error) {
+			return driver.AccessKey{}, errors.New("sts unavailable")
+		})
 		require.NoError(t, err)
 
 		body := &trackingBody{Reader: strings.NewReader("{}")}

@@ -182,6 +182,9 @@ func ExplainFormats() []string {
 	return []string{"TEXT", "JSON"}
 }
 
+// Engine is Snowflake's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the account and database cfg names. Open does not
 // reach the account; Ping does.
 func Open(_ context.Context, cfg driver.Config) (*Driver, error) {

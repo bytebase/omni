@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
-	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -196,37 +195,13 @@ func TestOpenCarriesTheLogin(t *testing.T) {
 	require.Equal(t, "/_cat/indices?format=json&pretty", gotRoute)
 }
 
-// TestOpenUsesTheTransport holds a caller's transport to the requests: a
-// managed OpenSearch domain signs each one, and the driver must not wrap it in
-// a transport of its own.
-func TestOpenUsesTheTransport(t *testing.T) {
-	var called int
-	var secure bool
-	d, err := Open(context.Background(), driver.Config{Host: "search.example.com"}, Options{
-		OpenSearch: true,
-		Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-			called++
-			secure = r.URL.Scheme == "https"
-			return &http.Response{
-				StatusCode: http.StatusOK,
-				Header:     http.Header{"Content-Type": {"application/json"}},
-				Body:       http.NoBody,
-			}, nil
-		}),
-	})
+// TestOpenSelectsOpenSearch holds ParamOpenSearch to the security API's path.
+func TestOpenSelectsOpenSearch(t *testing.T) {
+	d, err := Open(context.Background(), driver.Config{Host: "search.example.com", Params: map[string]string{ParamOpenSearch: "true"}})
 	require.NoError(t, err)
-	require.NoError(t, d.Ping(context.Background()))
-	require.Equal(t, 1, called)
-	require.True(t, secure, "a transport means https")
 	require.Equal(t, "/_plugins/_security/api/internalusers", d.securityRoute())
-
-	// The caller's transport dials, so a dialer beside it is refused rather
-	// than silently ignored.
-	_, err = Open(context.Background(), driver.Config{
-		Host: "search.example.com",
-		Dial: func(context.Context, string, string) (net.Conn, error) { return nil, errors.New("not dialed") },
-	}, Options{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) { return nil, nil })})
-	require.EqualError(t, err, "Config.Dial and Options.Transport both open the endpoint's connections: the caller's transport dials, so Config.Dial cannot be honoured")
+	_, err = Open(context.Background(), driver.Config{Host: "search.example.com", Params: map[string]string{ParamOpenSearch: "yes"}})
+	require.ErrorContains(t, err, "invalid openSearch parameter")
 }
 
 // TestOpenDialsThroughConfigDial holds the endpoint to Config.Dial: the driver

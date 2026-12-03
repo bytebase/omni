@@ -363,12 +363,15 @@ func TestOwnerRoleStatementSwitchesRole(t *testing.T) {
 }
 
 func TestOpenNeon(t *testing.T) {
-	d, err := Open(context.Background(), baseConfig(), Options{Neon: true})
+	d, err := Open(context.Background(), withParam(baseConfig(), ParamNeon, "true"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = d.Close() }()
 	if !d.neon {
-		t.Error("Open dropped Options.Neon")
+		t.Error("Open dropped ParamNeon")
+	}
+	if _, err := Open(context.Background(), withParam(baseConfig(), ParamNeon, "yes please")); err == nil {
+		t.Error("Open accepted a ParamNeon that is not a boolean")
 	}
 }

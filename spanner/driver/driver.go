@@ -186,6 +186,9 @@ func ExplainFormats() []string {
 	return []string{"JSON"}
 }
 
+// Engine is Spanner's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the instance and database cfg names. It reads the
 // database's dialect and refuses a PostgreSQL-dialect database, and does not
 // otherwise reach the server; Ping does.

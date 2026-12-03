@@ -193,6 +193,9 @@ func ExplainFormats() []string {
 	return []string{"TEXT"}
 }
 
+// Engine is BigQuery's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
+
 // Open returns a driver for the project cfg names. Open does not reach the
 // service; Ping does.
 func Open(ctx context.Context, cfg driver.Config) (*Driver, error) {

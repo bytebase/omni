@@ -98,39 +98,43 @@ func ExplainFormats() []string {
 	return []string{"TEXT", "JSON"}
 }
 
-// Options are Oracle's own settings for Open.
-type Options struct {
-	// ServiceName and SID name the database. Each yields to a Config.Params
-	// entry naming the same option in any spelling.
-	ServiceName string
-	SID         string
-}
+// The Params keys that name the database unless another Params entry names the
+// same option in any spelling.
+const (
+	ParamDefaultServiceName = "defaultServiceName"
+	ParamDefaultSID         = "defaultSID"
+)
 
-// params is params with the options' service name and SID, unless params names
-// them. go-ora upper-cases option keys, so two spellings of one option would
-// leave the winner to map iteration order.
-func (o Options) params(params map[string]string) map[string]string {
-	merged := make(map[string]string, len(params)+2)
-	named := make(map[string]bool, len(params))
-	for key, value := range params {
+// withDefaults is cfg with ParamDefaultServiceName and ParamDefaultSID taken out
+// of Params and applied as SERVICE_NAME and SID unless Params name them. go-ora
+// upper-cases option keys, so two spellings of one option would leave the
+// winner to map iteration order.
+func withDefaults(cfg omnidriver.Config) omnidriver.Config {
+	serviceName, _ := cfg.TakeParam(ParamDefaultServiceName)
+	sid, _ := cfg.TakeParam(ParamDefaultSID)
+	merged := make(map[string]string, len(cfg.Params)+2)
+	named := make(map[string]bool, len(cfg.Params))
+	for key, value := range cfg.Params {
 		merged[key] = value
 		named[strings.ToUpper(key)] = true
 	}
-	for option, value := range map[string]string{serviceOption: o.ServiceName, sidOption: o.SID} {
+	for option, value := range map[string]string{serviceOption: serviceName, sidOption: sid} {
 		if value != "" && !named[option] {
 			merged[option] = value
 		}
 	}
-	return merged
+	cfg.Params = merged
+	return cfg
 }
+
+// Engine is Oracle's driver.Engine.
+var Engine = omnidriver.NewEngine(Open, ExplainFormats)
 
 // Open returns a driver for the server, service and schema cfg names. It reaches
 // the server when Config.Database names a schema, so a schema the account cannot
 // switch to fails here rather than at the first statement.
-func Open(ctx context.Context, cfg omnidriver.Config, opts ...Options) (*Driver, error) {
-	if len(opts) > 0 {
-		cfg.Params = opts[0].params(cfg.Params)
-	}
+func Open(ctx context.Context, cfg omnidriver.Config) (*Driver, error) {
+	cfg = withDefaults(cfg)
 	// A caller-supplied dialer names the server itself, so the endpoint may be
 	// empty; the client still parses a URL, and an unused port satisfies it.
 	port := defaultPort

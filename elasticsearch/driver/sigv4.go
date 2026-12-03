@@ -2,6 +2,7 @@ package driver
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -11,17 +12,9 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
-)
 
-// SigV4 signs every request with AWS Signature Version 4, which a managed
-// OpenSearch domain requires in place of a basic-auth login.
-type SigV4 struct {
-	// Region is the domain's region.
-	Region string
-	// Credentials answers the keys each request is signed with; the caller
-	// caches and refreshes them.
-	Credentials aws.CredentialsProvider
-}
+	"github.com/bytebase/omni/driver"
+)
 
 // openSearchService is the service name a managed OpenSearch domain's
 // signature names.
@@ -30,32 +23,32 @@ const openSearchService = "es"
 // emptyPayloadSHA256 is the SHA-256 of an empty body.
 const emptyPayloadSHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
-// signedTransport signs each request with the caller's credentials before the
+// signedTransport signs each request with AWS Signature Version 4, which a
+// managed OpenSearch domain requires in place of a basic-auth login, before the
 // transport under it sends it.
 type signedTransport struct {
 	base   http.RoundTripper
 	signer *v4.Signer
-	sigV4  SigV4
+	region string
+	keys   func(context.Context) (driver.AccessKey, error)
 }
 
-func newSignedTransport(base http.RoundTripper, sigV4 SigV4) (*signedTransport, error) {
-	if sigV4.Region == "" {
+func newSignedTransport(base http.RoundTripper, region string, keys func(context.Context) (driver.AccessKey, error)) (*signedTransport, error) {
+	if region == "" {
 		return nil, errors.New("region is required for AWS IAM authentication")
 	}
-	if sigV4.Credentials == nil {
-		return nil, errors.New("AWS credentials provider is not configured")
-	}
-	return &signedTransport{base: base, signer: v4.NewSigner(), sigV4: sigV4}, nil
+	return &signedTransport{base: base, signer: v4.NewSigner(), region: region, keys: keys}, nil
 }
 
 // RoundTrip signs a clone of req, leaving the caller's request unchanged.
 func (t *signedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	ctx := req.Context()
-	creds, err := t.sigV4.Credentials.Retrieve(ctx)
+	key, err := t.keys(ctx)
 	if err != nil {
 		closeBody(req.Body)
 		return nil, err
 	}
+	creds := aws.Credentials{AccessKeyID: key.ID, SecretAccessKey: key.Secret, SessionToken: key.SessionToken}
 	signed := req.Clone(ctx)
 	payloadHash := emptyPayloadSHA256
 	if req.Body != nil && req.Body != http.NoBody {
@@ -73,7 +66,7 @@ func (t *signedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		signed.ContentLength = int64(len(body))
 	}
 	signed.Header.Set("X-Amz-Content-Sha256", payloadHash)
-	if err := t.signer.SignHTTP(ctx, creds, signed, payloadHash, openSearchService, t.sigV4.Region, time.Now().UTC()); err != nil {
+	if err := t.signer.SignHTTP(ctx, creds, signed, payloadHash, openSearchService, t.region, time.Now().UTC()); err != nil {
 		return nil, err
 	}
 	return t.base.RoundTrip(signed)

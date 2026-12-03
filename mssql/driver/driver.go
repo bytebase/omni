@@ -25,12 +25,13 @@
 // statement did not run.
 //
 // Config.TLS supplies the TLS configuration for one host, which the driver
-// hands to the client as is; with no TLS, Options and Params decide how the
-// client encrypts. Config.ReadOnly is ignored: the driver does not open a
+// hands to the client as is; with no TLS, the encryption settings below and the
+// client's parameters decide how it encrypts. Config.ReadOnly is ignored: the driver does not open a
 // read-only session.
 //
 // Config.Params are the client's connection string parameters, matched
-// case-insensitively. They override Host, Port, User, Password and
+// case-insensitively, apart from the driver's own encryption settings, the
+// Param constants. They override Host, Port, User, Password and
 // ApplicationName, and name the database only where Config.Database is empty.
 //
 // Config.TokenProvider opens the client's security-token connector: the token
@@ -96,24 +97,50 @@ func ExplainFormats() []string {
 	return []string{"TEXT", "XML"}
 }
 
-// Options are SQL Server's own settings for Open.
-type Options struct {
-	// Encrypt requires an encrypted connection. Params may then ask for more,
-	// encrypt=strict or a verified certificate, but not for less.
-	Encrypt bool
-	// VerifyServerCertificate verifies the server's certificate. Encrypt only.
+// The Params keys of the driver's own encryption settings.
+const (
+	// ParamRequireEncryption, "true", requires an encrypted connection. The
+	// client's parameters may then ask for more, encrypt=strict or a verified
+	// certificate, but not for less.
+	ParamRequireEncryption = "requireEncryption"
+	// ParamVerifyServerCertificate, "true", verifies the server's certificate.
+	// ParamRequireEncryption only.
+	ParamVerifyServerCertificate = "verifyServerCertificate"
+	// ParamCA is the PEM of the authority the certificate is verified against,
+	// in place of the client's certificate parameter. ParamRequireEncryption
+	// only.
+	ParamCA = "caCertificate"
+)
+
+// options are the driver's own settings, taken out of Params.
+type options struct {
+	Encrypt                 bool
 	VerifyServerCertificate bool
-	// CA is the PEM of the authority the certificate is verified against, in
-	// place of Params' certificate. Encrypt only.
-	CA string
+	CA                      string
 }
+
+func takeOptions(cfg *driver.Config) (options, error) {
+	var opt options
+	var err error
+	if opt.Encrypt, err = cfg.TakeBoolParam(ParamRequireEncryption); err != nil {
+		return opt, err
+	}
+	if opt.VerifyServerCertificate, err = cfg.TakeBoolParam(ParamVerifyServerCertificate); err != nil {
+		return opt, err
+	}
+	opt.CA, _ = cfg.TakeParam(ParamCA)
+	return opt, nil
+}
+
+// Engine is SQL Server's driver.Engine.
+var Engine = driver.NewEngine(Open, ExplainFormats)
 
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.
-func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error) {
-	var opt Options
-	if len(opts) > 0 {
-		opt = opts[0]
+func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
+	opt, err := takeOptions(&cfg)
+	if err != nil {
+		return nil, err
 	}
 	d := &Driver{engineVersion: cfg.EngineVersion}
 	config, err := d.clientConfig(cfg, opt)
@@ -136,7 +163,7 @@ func Open(_ context.Context, cfg driver.Config, opts ...Options) (*Driver, error
 }
 
 // clientConfig is the client's configuration for cfg under opt.
-func (d *Driver) clientConfig(cfg driver.Config, opt Options) (msdsn.Config, error) {
+func (d *Driver) clientConfig(cfg driver.Config, opt options) (msdsn.Config, error) {
 	cfg = withParams(cfg, opt)
 	withCA := opt.Encrypt && opt.CA != ""
 	if withCA && cfg.Params[msdsn.ServerCertificate] != "" {
@@ -153,7 +180,7 @@ func (d *Driver) clientConfig(cfg driver.Config, opt Options) (msdsn.Config, err
 // withParams applies the parameters that name what Config also does to cfg, and
 // the encryption opt requires to the rest, keyed in lower case: the client
 // matches keys case-insensitively and accepts each one once.
-func withParams(cfg driver.Config, opt Options) driver.Config {
+func withParams(cfg driver.Config, opt options) driver.Config {
 	params := make(map[string]string, len(cfg.Params))
 	for _, key := range slices.Sorted(maps.Keys(cfg.Params)) {
 		params[strings.ToLower(key)] = cfg.Params[key]
