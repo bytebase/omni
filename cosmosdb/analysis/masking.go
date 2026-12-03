@@ -177,11 +177,11 @@ func maskValue(value string, item *shape, schema *document.Schema, mask document
 
 // maskShape masks a value of a known shape. A stored property is masked as
 // a projected property is, by its source. Any other value is masked whole by
-// the first of its sources whose tag masks, unless it is a literal or
-// ARRAY(SELECT ...), and else member by member: a literal's by its own
-// members, ARRAY(SELECT ...)'s by its element, and a value that is one of
-// several (??, ?:) or computed from several by those of every operand. A
-// scalar left over is masked as a projected property is, by all its sources.
+// the first of its sources whose tag masks, and else member by member: an
+// object literal's by its own members, an array's elements each by every
+// element any operand may supply, and a value that is one of several (??,
+// ?:) or computed from several by that member of every operand. A scalar
+// left over is masked as a projected property is, by all its sources.
 func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskFunc) (any, error) {
 	paths := nonEmpty(s.paths(nil))
 	if s.kind == leafShape && len(paths) <= 1 {
@@ -190,10 +190,8 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 		}
 		return maskProperty("", value, paths, schema, mask)
 	}
-	if s.kind != objectShape && s.kind != arrayShape && s.kind != elementsShape {
-		if masked, ok, err := maskByPaths(value, paths, schema, mask); ok || err != nil {
-			return masked, err
-		}
+	if masked, ok, err := maskByPaths(value, paths, schema, mask); ok || err != nil {
+		return masked, err
 	}
 	switch v := value.(type) {
 	case map[string]any:
@@ -206,8 +204,9 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 		}
 		return v, nil
 	case []any:
+		element := elementOf(s)
 		for i, child := range v {
-			masked, err := maskShape(child, elementOf(s, i), schema, mask)
+			masked, err := maskShape(child, element, schema, mask)
 			if err != nil {
 				return nil, err
 			}
@@ -265,17 +264,17 @@ func memberOf(s *shape, key string) *shape {
 	return union(members)
 }
 
-// elementOf is the shape of element i of a value of s: an array literal's
-// element, ARRAY(SELECT ...)'s one element, and else the value itself, since
-// a stored array's elements are read at its own path.
-func elementOf(s *shape, i int) *shape {
+// elementOf is the shape of an element of a value of s: any element of any
+// operand, since a computed array (ARRAY_CONCAT, ARRAY_SLICE) may hold any of
+// them anywhere: an array literal's, ARRAY(SELECT ...)'s one element, and a
+// stored array, whose elements are read at its own path.
+func elementOf(s *shape) *shape {
 	var elements []*shape
 	for _, o := range operands(s) {
-		switch {
-		case o.kind == arrayShape && i < len(o.members):
-			elements = append(elements, o.members[i])
-		case o.kind == arrayShape:
-		case o.kind == elementsShape:
+		switch o.kind {
+		case arrayShape:
+			elements = append(elements, o.members...)
+		case elementsShape:
 			elements = append(elements, o.members[0])
 		default:
 			elements = append(elements, leaf(o.paths(nil)))
