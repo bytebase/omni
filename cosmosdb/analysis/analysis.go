@@ -37,6 +37,8 @@ type QueryAnalysis struct {
 	value *shape
 	// items is the shape of each projection, by its name.
 	items map[string]*shape
+	// star is what a SELECT * reads, nil for any other query.
+	star *shape
 }
 
 // Analyze extracts field-level information from a parsed CosmosDB SELECT statement.
@@ -47,6 +49,9 @@ func Analyze(stmt *ast.SelectStmt) *QueryAnalysis {
 		SelectStar: out.star,
 		StarPaths:  copyPaths(out.starPaths),
 		Predicates: copyPaths(a.predicates),
+	}
+	if out.star {
+		qa.star = out.starShape
 	}
 	if out.value && len(out.shapes) == 1 {
 		qa.value = out.shapes[0]
@@ -103,6 +108,7 @@ type selectOutput struct {
 	value     bool // SELECT VALUE: one bare item
 	star      bool
 	starPaths []FieldPath
+	starShape *shape // what a SELECT * reads, whose paths are starPaths
 	names     []string
 	shapes    []*shape
 }
@@ -111,8 +117,10 @@ type selectOutput struct {
 // SELECT VALUE, the document of a SELECT *, or an object of the named items.
 func (o selectOutput) item() *shape {
 	switch {
+	case o.star && o.starShape != nil:
+		return o.starShape
 	case o.star:
-		return leaf(o.starPaths)
+		return leaf(nil)
 	case o.value && len(o.shapes) == 1:
 		return o.shapes[0]
 	}
@@ -157,6 +165,7 @@ func (a *analyzer) selectStmt(stmt *ast.SelectStmt, parent *scope) selectOutput 
 		out.star = true
 		if first != nil {
 			out.starPaths = first.paths(nil)
+			out.starShape = first
 		}
 	default:
 		out.value = stmt.Value

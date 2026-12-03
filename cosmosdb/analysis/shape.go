@@ -218,7 +218,8 @@ func (a *analyzer) element(s *shape) *shape {
 		// Each element keeps its own shape: [{"k": c.a}, {"k": c.b}]
 		// iterates values whose k is c.a or c.b.
 		e = union(s.members)
-	case unionShape:
+	case unionShape, opaqueShape:
+		// A computed array (ARRAY_CONCAT) holds the elements of its operands.
 		out := make([]*shape, len(s.members))
 		for i, m := range s.members {
 			out[i] = a.element(m)
@@ -318,6 +319,19 @@ func (a *analyzer) selectOnce(s *shape, c chain, i int) *shape {
 		out := make([]*shape, len(s.members))
 		for k, m := range s.members {
 			out[k] = a.selectFrom(m, c, i)
+		}
+		return union(out)
+	case s.kind == opaqueShape:
+		// A computed value may hold any operand, or any element of one: the
+		// selectors select from each, and from every source.
+		out := []*shape{a.selectAll(s, c, i)}
+		for _, m := range s.members {
+			if sel.IsArray() {
+				m = a.element(m)
+				out = append(out, a.selectFrom(m, c, i+1))
+				continue
+			}
+			out = append(out, a.selectFrom(m, c, i))
 		}
 		return union(out)
 	}

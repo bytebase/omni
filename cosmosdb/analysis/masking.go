@@ -30,7 +30,8 @@ func (a *QueryAnalysis) MaskedPredicate(schema *document.Schema) (FieldPath, str
 // walked by the schema of its first; any other property, as a SELECT * returns
 // it, by the container's property of its name. A SELECT VALUE item, which has
 // no name, is masked as a projected property is, and so is a document a
-// SELECT * reads from a property or an array's items. Any other value that is not
+// SELECT * reads from anything but the container: a property, an array's
+// items or a subquery. Any other value that is not
 // an object is masked whole by the first source path of any projection whose
 // tag masks. The analysis may be nil.
 func (a *QueryAnalysis) MaskResult(value string, schema *document.Schema, mask document.MaskFunc) (string, error) {
@@ -44,8 +45,8 @@ func (a *QueryAnalysis) MaskResult(value string, schema *document.Schema, mask d
 		}
 		return masked, nil
 	}
-	if a != nil && a.SelectStar && slices.ContainsFunc(a.StarPaths, func(p FieldPath) bool { return len(p) > 1 }) {
-		masked, err := maskValue(value, leaf(a.StarPaths), schema, mask)
+	if a != nil && a.star != nil && !(a.star.kind == leafShape && !slices.ContainsFunc(a.star.leaf, func(p FieldPath) bool { return len(p) > 1 })) {
+		masked, err := maskValue(value, a.star, schema, mask)
 		if err != nil {
 			return "", fmt.Errorf("failed to mask document: %v", err)
 		}
