@@ -22,7 +22,7 @@ func analyzeRequestBody(body string) *RequestAnalysis {
 	result.BlockedFeatures = append(detectBlockedFeatures(parsed), predicates.blocked...)
 	result.BlockedFeatures = appendNew(result.BlockedFeatures, innerHitsBlocked(parsed)...)
 	extractSource(body, parsed, result)
-	result.RequestedFields = extractStringArray(parsed, "fields")
+	result.RequestedFields = requestedFields(parsed["fields"])
 	result.HighlightFields = extractHighlightFields(parsed)
 	result.HasInnerHits = containsKey(parsed, "inner_hits")
 	result.PredicateFields = predicates.fields
@@ -302,17 +302,22 @@ func sourceParams(query string, result *RequestAnalysis) {
 	result.SourceExcludes = list("_source_excludes")
 }
 
-// extractStringArray extracts a string array value from a top-level key.
-func extractStringArray(parsed map[string]any, key string) []string {
-	val, ok := parsed[key]
-	if !ok {
-		return nil
+// requestedFields reads the fields parameter of a search: each item a field
+// name or pattern, or an object naming one in "field".
+func requestedFields(v any) []string {
+	list, _ := v.([]any)
+	var fields []string
+	for _, item := range list {
+		switch item := item.(type) {
+		case string:
+			fields = append(fields, item)
+		case map[string]any:
+			if field, ok := item["field"].(string); ok {
+				fields = append(fields, field)
+			}
+		}
 	}
-	arr, ok := val.([]any)
-	if !ok {
-		return nil
-	}
-	return toStringSlice(arr)
+	return fields
 }
 
 // extractHighlightFields extracts field names from highlight.fields.

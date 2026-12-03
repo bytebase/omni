@@ -159,7 +159,7 @@ func (p *predicates) query(v any) {
 		}
 		switch {
 		case directFieldClauses[clauseType]:
-			p.directFields(clauseObj)
+			p.directFields(clauseType, clauseObj)
 		case fieldClauses[clauseType]:
 			if field, ok := clauseObj["field"].(string); ok {
 				p.fields = append(p.fields, field)
@@ -191,10 +191,16 @@ func (p *predicates) query(v any) {
 // interval's use_field, and terms_set's minimum_should_match field or script.
 var otherFieldParams = []string{"path", "indexed_shape", "use_field", "minimum_should_match_field", "minimum_should_match_script"}
 
+// geoParams are the keys of a geo query that are its parameters, beside the
+// one that names its field.
+var geoParams = map[string]bool{
+	"distance": true, "distance_type": true, "validation_method": true, "ignore_unmapped": true,
+}
+
 // directFields reads a clause whose keys are field names.
-func (p *predicates) directFields(clauseObj map[string]any) {
+func (p *predicates) directFields(clauseType string, clauseObj map[string]any) {
 	for fieldName, value := range clauseObj {
-		if strings.HasPrefix(fieldName, "_") || fieldName == "boost" {
+		if fieldName == "_name" || fieldName == "boost" || (strings.HasPrefix(clauseType, "geo_") && geoParams[fieldName]) {
 			continue
 		}
 		p.fields = append(p.fields, fieldName)

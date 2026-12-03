@@ -4037,7 +4037,9 @@ type ColumnMetadata struct {
 	Collation string `protobuf:"bytes,9,opt,name=collation,proto3" json:"collation,omitempty"`
 	// The comment is the comment of a column.
 	Comment string `protobuf:"bytes,10,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The generation is for generated columns.
+	// The generation is for generated columns, and for an Elasticsearch runtime
+	// field, whose values a script computes (TYPE_VIRTUAL, with the script's
+	// source as the expression when the mapping writes it inline).
 	Generation *GenerationMetadata `protobuf:"bytes,14,opt,name=generation,proto3" json:"generation,omitempty"`
 	IsIdentity bool                `protobuf:"varint,17,opt,name=is_identity,json=isIdentity,proto3" json:"is_identity,omitempty"`
 	// The identity_generation is for identity columns, PG only.
@@ -4112,7 +4114,13 @@ type ColumnMetadata struct {
 	// Whether the table has the column only because a table it inherits from
 	// does (PostgreSQL attislocal false), so its own definition leaves the
 	// column out.
-	Inherited     bool `protobuf:"varint,33,opt,name=inherited,proto3" json:"inherited,omitempty"`
+	Inherited bool `protobuf:"varint,33,opt,name=inherited,proto3" json:"inherited,omitempty"`
+	// The columns, by name, whose values the engine also serves under this one
+	// (Elasticsearch): the field a field alias names, each field whose copy_to
+	// names this one, the field this multi-field indexes, and the sub-field of a
+	// passthrough object this name also reaches. Empty for a column that holds
+	// only its own values.
+	DerivedFrom   []string `protobuf:"bytes,34,rep,name=derived_from,json=derivedFrom,proto3" json:"derived_from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4348,6 +4356,13 @@ func (x *ColumnMetadata) GetInherited() bool {
 		return x.Inherited
 	}
 	return false
+}
+
+func (x *ColumnMetadata) GetDerivedFrom() []string {
+	if x != nil {
+		return x.DerivedFrom
+	}
+	return nil
 }
 
 type GenerationMetadata struct {
@@ -6888,7 +6903,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"LINEAR_KEY\x10\b\x12\x0f\n" +
 	"\vSYSTEM_TIME\x10\tB\r\n" +
-	"\v_tablespace\"\xb8\n" +
+	"\v_tablespace\"\xdb\n" +
 	"\n" +
 	"\x0eColumnMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
@@ -6923,7 +6938,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x19without_system_versioning\x18\x1e \x01(\bR\x17withoutSystemVersioning\x12\x1b\n" +
 	"\tis_sparse\x18\x1f \x01(\bR\bisSparse\x12#\n" +
 	"\ris_rowguidcol\x18  \x01(\bR\fisRowguidcol\x12\x1c\n" +
-	"\tinherited\x18! \x01(\bR\tinherited\"U\n" +
+	"\tinherited\x18! \x01(\bR\tinherited\x12!\n" +
+	"\fderived_from\x18\" \x03(\tR\vderivedFrom\"U\n" +
 	"\x12IdentityGeneration\x12#\n" +
 	"\x1fIDENTITY_GENERATION_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +

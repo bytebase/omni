@@ -22,6 +22,10 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"[{\"index\":\"kept\",\"docs.count\":\"0\",\"store.size\":\"227b\"}]"}
 > raw
+| {"method":"GET","route":"/kept/_mapping?ignore_unavailable=true"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"kept\":{\"mappings\":{}}}"}
+> raw
 | {"method":"GET","route":"/_alias"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"aliases\":{\".security\":{}}},\"kept\":{\"aliases\":{}}}"}

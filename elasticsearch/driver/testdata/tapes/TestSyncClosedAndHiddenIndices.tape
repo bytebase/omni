@@ -42,6 +42,10 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"[{\"index\":\"alpha\",\"docs.count\":\"0\",\"store.size\":\"227b\"},{\"index\":\"beta\",\"docs.count\":\"0\",\"store.size\":\"227b\"},{\"index\":\"closed-index\",\"docs.count\":\"\",\"store.size\":\"\"}]"}
 > raw
+| {"method":"GET","route":"/alpha,beta,closed-index/_mapping?ignore_unavailable=true"}
+< raw
+| {"status":200,"contentType":"application/json","body":"{\"alpha\":{\"mappings\":{}},\"beta\":{\"mappings\":{}},\"closed-index\":{\"mappings\":{}}}"}
+> raw
 | {"method":"GET","route":"/_alias"}
 < raw
 | {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"aliases\":{\".security\":{}}},\"alpha\":{\"aliases\":{}},\"beta\":{\"aliases\":{}},\"closed-index\":{\"aliases\":{}},\"hidden-closed\":{\"aliases\":{}},\"hidden-one\":{\"aliases\":{}}}"}

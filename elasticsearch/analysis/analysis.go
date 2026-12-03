@@ -85,7 +85,8 @@ type RequestAnalysis struct {
 	// SourceExcludes lists fields from the _source exclude list: the body's
 	// _source excludes and the URL's _source_excludes.
 	SourceExcludes []string
-	// RequestedFields lists fields from the top-level "fields" array.
+	// RequestedFields lists the field names and patterns of the top-level
+	// "fields" array.
 	RequestedFields []string
 	// HighlightFields lists field names from highlight.fields.
 	HighlightFields []string

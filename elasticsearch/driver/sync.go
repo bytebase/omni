@@ -44,14 +44,18 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 }
 
 // SyncDatabase reads the cluster's indices and data streams, with the
-// document count and data size each reports, and their aliases. A data stream
-// is a table named for the stream, since a request reads it by that name and a
-// masking policy must name it; its backing indices are hidden and stay out.
+// document count and data size each reports, the fields each one's mapping
+// holds, and their aliases. A data stream is a table named for the stream,
+// since a request reads it by that name and a masking policy must name it; its
+// backing indices are hidden and stay out.
 // Tables are ordered by name: the cat API's order is the server's, and the
 // metadata and its golden must hold one order.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
-	indices, err := d.getIndices(ctx)
+	indices, streamOf, err := d.getIndices(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := d.getFields(ctx, indices, streamOf); err != nil {
 		return nil, err
 	}
 	aliases, err := d.getAliases(ctx, indices)
@@ -194,33 +198,35 @@ func (d *Driver) getHiddenIndices(ctx context.Context) (map[string]bool, error) 
 const catIndicesRoute = "/_cat/indices?format=json&pretty"
 
 // getIndices reads every index's name, document count and data size, hidden
-// ones left out, and every data stream's, summed over its backing indices.
-func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, error) {
+// ones left out, and every data stream's, summed over its backing indices. It
+// also returns the data stream each backing index belongs to.
+func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, map[string]string, error) {
 	// Get hidden indices to filter them out.
 	hiddenIndices, err := d.getHiddenIndices(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get hidden indices: %w", err)
+		return nil, nil, fmt.Errorf("failed to get hidden indices: %w", err)
 	}
 	dataStreams, err := d.getDataStreams(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	resp, err := d.client.Do(ctx, http.MethodGet, catIndicesRoute, nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list indices: %w", err)
+		return nil, nil, fmt.Errorf("failed to list indices: %w", err)
 	}
 	body, err := readBody(resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list indices: %w", err)
+		return nil, nil, fmt.Errorf("failed to list indices: %w", err)
 	}
 	var results []indicesResult
 	if err := json.Unmarshal(body, &results); err != nil {
 		// Include response body to help debug parsing issues
-		return nil, fmt.Errorf("failed to parse Elasticsearch indices response: %s: %w", truncate(body, 500), err)
+		return nil, nil, fmt.Errorf("failed to parse Elasticsearch indices response: %s: %w", truncate(body, 500), err)
 	}
 
 	streamOf := map[string]*metadatapb.TableMetadata{}
+	streamNames := map[string]string{}
 	var tables []*metadatapb.TableMetadata
 	for _, stream := range dataStreams {
 		if stream.Hidden {
@@ -230,6 +236,7 @@ func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, e
 		tables = append(tables, table)
 		for _, index := range stream.Indices {
 			streamOf[index.IndexName] = table
+			streamNames[index.IndexName] = stream.Name
 		}
 	}
 	for _, m := range results {
@@ -239,11 +246,11 @@ func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, e
 		}
 		dataSize, err := unitConversion(m.IndexSize)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		docCount, err := parseDocCount(m.DocsCount)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if stream != nil {
 			stream.DataSize += dataSize
@@ -259,7 +266,7 @@ func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, e
 	slices.SortFunc(tables, func(a, b *metadatapb.TableMetadata) int {
 		return strings.Compare(a.Name, b.Name)
 	})
-	return tables, nil
+	return tables, streamNames, nil
 }
 
 // dataStreamsRoute lists the data streams a search reaches by wildcard

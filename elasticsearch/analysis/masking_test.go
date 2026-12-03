@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -23,6 +24,35 @@ func maskingSchema() *document.Schema {
 		"contact": {Type: document.Object, Properties: map[string]*document.Schema{"phone": tagged, "city": plain}},
 		"votes":   {Type: document.Array, Items: &document.Schema{Type: document.Object, Properties: map[string]*document.Schema{"voter": tagged}}},
 	}}
+}
+
+// maskingMapping is the synced mapping of a table maskingSchema masks: each
+// field maskingSchema names, email's multi-field, and age.
+func maskingMapping() fieldMapping {
+	return mappingOf(
+		field("name", "text"), field("email", "keyword"), field("email.keyword", "keyword", "email"),
+		field("other", "keyword"), field("tags", "keyword"), field("age", "long"),
+		field("contact", "object"), field("contact.phone", "keyword"), field("contact.city", "keyword"),
+		field("votes", "nested"), field("votes.voter", "keyword"),
+	)
+}
+
+// field is a column of a synced mapping, the fields it derives from named.
+func field(path, fieldType string, derivedFrom ...string) *metadata.ColumnMetadata {
+	return &metadata.ColumnMetadata{Name: path, Type: fieldType, DerivedFrom: derivedFrom}
+}
+
+// runtimeField is a column of a synced mapping that a script computes.
+func runtimeField(path string) *metadata.ColumnMetadata {
+	return &metadata.ColumnMetadata{Name: path, Type: "keyword", Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "emit('x')"}}
+}
+
+func mappingOf(columns ...*metadata.ColumnMetadata) fieldMapping {
+	mapping := fieldMapping{}
+	for _, column := range columns {
+		mapping[column.Name] = column
+	}
+	return mapping
 }
 
 func maskTag(tag string, value any) (any, bool, error) {
@@ -56,7 +86,7 @@ func TestFieldTags(t *testing.T) {
 }
 
 func TestSchemaMasker(t *testing.T) {
-	masker := schemaMasker{schema: maskingSchema(), mask: maskTag}
+	masker := schemaMasker{schema: maskingSchema(), mapping: maskingMapping(), mask: maskTag}
 	source := map[string]any{"email": "a@x", "name": "A", "contact": []any{map[string]any{"phone": "1", "city": "c"}}}
 	want := map[string]any{"email": "***", "name": "A", "contact": []any{map[string]any{"phone": "***", "city": "c"}}}
 	if got, err := masker.Source(source); err != nil || !reflect.DeepEqual(got, want) {
@@ -90,7 +120,7 @@ func unmaskedTags() *document.Schema {
 }
 
 func TestSchemaMaskerBelowUnmaskedTags(t *testing.T) {
-	masker := schemaMasker{schema: unmaskedTags(), mask: maskTag}
+	masker := schemaMasker{schema: unmaskedTags(), mapping: maskingMapping(), mask: maskTag}
 	source := map[string]any{"email": "a@x", "name": "A", "tags": []any{"t"}, "contact": map[string]any{"phone": "1", "city": "c"}}
 	want := map[string]any{"email": "***", "name": "A", "tags": []any{"***"}, "contact": map[string]any{"phone": "***", "city": "c"}}
 	if got, err := masker.Source(source); err != nil || !reflect.DeepEqual(got, want) {
@@ -102,24 +132,24 @@ func TestSchemaMaskerBelowUnmaskedTags(t *testing.T) {
 		}
 	}
 	failed := errors.New("failed")
-	fail := schemaMasker{schema: unmaskedTags(), mask: func(string, any) (any, bool, error) { return nil, true, failed }}
+	fail := schemaMasker{schema: unmaskedTags(), mapping: maskingMapping(), mask: func(string, any) (any, bool, error) { return nil, true, failed }}
 	if _, err := fail.Field("name", "v"); !errors.Is(err, failed) {
 		t.Errorf("Field error = %v", err)
 	}
 	// A condition is refused by the first tag, which may name no masking.
 	a := &RequestAnalysis{PredicateFields: []string{"contact.phone"}}
-	if field, tag := a.maskedPredicate(unmaskedTags()); field != "contact.phone" || tag != "none" {
-		t.Errorf("maskedPredicate = %q, %q", field, tag)
+	if got, want := a.checkFields(unmaskedTags(), maskingMapping()), (&MaskingRefusal{Field: "contact.phone", Tag: "none"}); !reflect.DeepEqual(got, want) {
+		t.Errorf("checkFields = %+v, want %+v", got, want)
 	}
 }
 
 func TestRequestMaskedPredicate(t *testing.T) {
 	a := &RequestAnalysis{PredicateFields: []string{"name", "contact.phone", "email"}}
-	if field, tag := a.maskedPredicate(maskingSchema()); field != "contact.phone" || tag != "mask" {
-		t.Errorf("maskedPredicate = %q, %q", field, tag)
+	if got, want := a.checkFields(maskingSchema(), maskingMapping()), (&MaskingRefusal{Field: "contact.phone", Tag: "mask"}); !reflect.DeepEqual(got, want) {
+		t.Errorf("checkFields = %+v, want %+v", got, want)
 	}
-	if field, tag := a.maskedPredicate(nil); field != "" || tag != "" {
-		t.Errorf("maskedPredicate with no schema = %q, %q", field, tag)
+	if got := a.checkFields(nil, maskingMapping()); got != nil {
+		t.Errorf("checkFields with no schema = %+v", got)
 	}
 }
 
@@ -173,7 +203,11 @@ func TestMaskSourceField(t *testing.T) {
 func testMasking() *Masking {
 	return NewMasking(&document.Database{
 		Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
-			Tables: []*metadata.TableMetadata{{Name: "logs-app"}, {Name: "orders"}, {Name: "users"}},
+			Tables: []*metadata.TableMetadata{
+				{Name: "logs-app", Columns: slices.Collect(maps.Values(maskingMapping()))},
+				{Name: "orders", Columns: []*metadata.ColumnMetadata{field("email", "keyword")}},
+				{Name: "users", Columns: slices.Collect(maps.Values(maskingMapping()))},
+			},
 			Synonyms: []*metadata.SynonymMetadata{
 				{Name: "everything", TargetName: "orders"},
 				{Name: "everything", TargetName: "users"},
@@ -337,5 +371,309 @@ func TestMaskRow(t *testing.T) {
 	}
 	if err := testMasking().MaskRow(nil, []string{"hits"}, values, maskTag); err != nil {
 		t.Errorf("MaskRow of no request: %v", err)
+	}
+}
+
+// derivedMapping is the synced mapping of people, whose schema (derivedSchema)
+// tags ssn, kids.kssn and attributes.pssn: ssn with a multi-field, an alias of
+// it, a copy_to target three fields copy into with a multi-field of its own,
+// a geo_point, a flattened field, a nested field, a passthrough object, and
+// runtime fields, one composite.
+func derivedMapping() []*metadata.ColumnMetadata {
+	return []*metadata.ColumnMetadata{
+		field("ssn", "keyword"), field("ssn.raw", "text", "ssn"), field("ssn_alias", "alias", "ssn"),
+		field("name", "text"), field("addr", "object"), field("addr.zip", "keyword"),
+		field("all_text", "text", "addr.zip", "name", "ssn"), field("all_text.kw", "keyword", "all_text"),
+		field("loc", "geo_point"), field("attrs", "flattened"),
+		field("kids", "nested"), field("kids.kssn", "keyword"),
+		field("attributes", "passthrough"), field("attributes.pssn", "keyword"), field("pssn", "keyword", "attributes.pssn"),
+		runtimeField("ssn_rt"), runtimeField("comp"), runtimeField("comp.a"),
+	}
+}
+
+func derivedSchema() *document.Schema {
+	tagged := &document.Schema{Tag: "mask"}
+	return &document.Schema{Properties: map[string]*document.Schema{
+		"ssn":        tagged,
+		"name":       {},
+		"kids":       {Type: document.Array, Items: &document.Schema{Properties: map[string]*document.Schema{"kssn": tagged}}},
+		"attributes": {Properties: map[string]*document.Schema{"pssn": tagged}},
+	}}
+}
+
+func TestFieldMappingSources(t *testing.T) {
+	mapping := mappingOf(derivedMapping()...)
+	tests := []struct {
+		name    string
+		want    []string
+		wantErr *fieldError
+	}{
+		{name: "ssn", want: []string{"ssn"}},
+		{name: "ssn.raw", want: []string{"ssn.raw", "ssn"}},
+		{name: "ssn_alias", want: []string{"ssn_alias", "ssn"}},
+		{name: "all_text.kw", want: []string{"all_text.kw", "all_text", "addr.zip", "name", "ssn"}},
+		{name: "loc.coordinates", want: []string{"loc.coordinates", "loc"}},
+		{name: "attrs.deep.x", want: []string{"attrs.deep.x", "attrs"}},
+		{name: "pssn", want: []string{"pssn", "attributes.pssn"}},
+		{name: "kids.kssn", want: []string{"kids.kssn"}},
+		{name: "_id", want: []string{"_id"}},
+		{name: "_score", want: []string{"_score"}},
+		{name: "ssn_rt", wantErr: &fieldError{field: "ssn_rt", runtime: true}},
+		{name: "comp.a", wantErr: &fieldError{field: "comp.a", runtime: true}},
+		{name: "comp.a.b", wantErr: &fieldError{field: "comp.a", runtime: true}},
+		{name: "addr.unknown", wantErr: &fieldError{field: "addr.unknown"}},
+		{name: "kids.unknown", wantErr: &fieldError{field: "kids.unknown"}},
+		{name: "attributes.unknown", wantErr: &fieldError{field: "attributes.unknown"}},
+		{name: "level", wantErr: &fieldError{field: "level"}},
+		{name: "_ssn", wantErr: &fieldError{field: "_ssn"}},
+		{name: "_script", wantErr: &fieldError{field: "_script"}},
+	}
+	for _, tc := range tests {
+		got, err := mapping.sources(tc.name)
+		if !reflect.DeepEqual(err, tc.wantErr) || (tc.wantErr == nil && !slices.Equal(got, tc.want)) {
+			t.Errorf("sources(%q) = %q, %+v; want %q, %+v", tc.name, got, err, tc.want, tc.wantErr)
+		}
+	}
+	// Elasticsearch refuses an alias of an alias, but a cycle still ends.
+	cycle := mappingOf(field("a", "alias", "b"), field("b", "alias", "a"))
+	if got, err := cycle.sources("a"); err != nil || !slices.Equal(got, []string{"a", "b"}) {
+		t.Errorf("sources of a cycle = %q, %+v", got, err)
+	}
+	if _, err := fieldMapping(nil).sources("ssn"); !reflect.DeepEqual(err, &fieldError{field: "ssn"}) {
+		t.Errorf("sources with no mapping = %+v", err)
+	}
+	tags, tagged, err := mapping.tags("all_text.kw", derivedSchema())
+	if err != nil || !slices.Equal(tags, []string{"mask"}) || tagged != "ssn" {
+		t.Errorf("tags(all_text.kw) = %q, %q, %+v", tags, tagged, err)
+	}
+}
+
+// derivedMasking is the Masking of people (masked, derivedMapping), orders (not
+// masked, with a runtime field), stale (masked, synced before fields were
+// recorded), the data stream logs-app (masked, derivedMapping) and empty
+// (masked, synced with no fields), with the alias everyone on people and
+// orders.
+func derivedMasking() *Masking {
+	return NewMasking(&document.Database{
+		Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Tables: []*metadata.TableMetadata{
+				{Name: "empty"},
+				{Name: "logs-app", Columns: derivedMapping()},
+				{Name: "orders", Columns: []*metadata.ColumnMetadata{field("status", "keyword"), field("ssn", "keyword"), runtimeField("order_rt")}},
+				{Name: "people", Columns: derivedMapping()},
+				{Name: "stale"},
+			},
+			Synonyms: []*metadata.SynonymMetadata{{Name: "everyone", TargetName: "orders"}, {Name: "everyone", TargetName: "people"}},
+		}}},
+		Tables: []document.Table{
+			{Name: "empty", Schema: derivedSchema()},
+			{Name: "logs-app", Schema: derivedSchema()},
+			{Name: "orders", Schema: &document.Schema{Properties: map[string]*document.Schema{"status": {}}}},
+			{Name: "people", Schema: derivedSchema()},
+			{Name: "stale", Schema: derivedSchema()},
+		},
+	})
+}
+
+func TestMaskingCheckDerivedFields(t *testing.T) {
+	tagged := func(field, taggedField string) *MaskingRefusal {
+		return &MaskingRefusal{Field: field, Tag: "mask", TaggedField: taggedField}
+	}
+	runtime := func(field, table string) *MaskingRefusal {
+		return &MaskingRefusal{RuntimeField: field, Table: table}
+	}
+	unsynced := func(field, table string) *MaskingRefusal {
+		return &MaskingRefusal{UnsyncedField: field, Table: table}
+	}
+	tests := []struct {
+		name, url, body string
+		want            *MaskingRefusal
+	}{
+		{name: "a tagged field", url: "/people/_search", body: `{"query":{"term":{"ssn":"1"}}}`, want: tagged("ssn", "")},
+		{name: "an alias", url: "/people/_search", body: `{"query":{"term":{"ssn_alias":"1"}}}`, want: tagged("ssn_alias", "ssn")},
+		{name: "a multi-field", url: "/people/_search", body: `{"query":{"term":{"ssn.raw":"1"}}}`, want: tagged("ssn.raw", "")},
+		{name: "a copy_to target", url: "/people/_search", body: `{"query":{"match":{"all_text":"1"}}}`, want: tagged("all_text", "ssn")},
+		{name: "a copy_to target's multi-field", url: "/people/_search", body: `{"query":{"term":{"all_text.kw":"1"}}}`, want: tagged("all_text.kw", "ssn")},
+		{name: "a passthrough name", url: "/people/_search", body: `{"query":{"term":{"pssn":"1"}}}`, want: tagged("pssn", "attributes.pssn")},
+		{name: "a nested field", url: "/people/_search", body: `{"query":{"nested":{"path":"kids","query":{"term":{"kids.kssn":"1"}}}}}`, want: tagged("kids.kssn", "")},
+		{name: "a field list", url: "/people/_search", body: `{"query":{"multi_match":{"query":"1","fields":["name","ssn_alias^2"]}}}`, want: tagged("ssn_alias", "ssn")},
+		{name: "a count", url: "/people/_count", body: `{"query":{"term":{"ssn_alias":"1"}}}`, want: tagged("ssn_alias", "ssn")},
+		{name: "an explain", url: "/people/_explain/1", body: `{"query":{"term":{"all_text":"1"}}}`, want: tagged("all_text", "ssn")},
+		{name: "a data stream", url: "/logs-app/_search", body: `{"query":{"term":{"ssn_alias":"1"}}}`, want: tagged("ssn_alias", "ssn")},
+		{name: "a multi-search", url: "/orders/_msearch", body: "{}\n{}\n{\"index\":\"people\"}\n{\"query\":{\"term\":{\"ssn_alias\":\"1\"}}}\n", want: tagged("ssn_alias", "ssn")},
+		{name: "an untagged field", url: "/people/_search", body: `{"query":{"term":{"name":"a"}},"sort":["ssn_alias","_score"],"fields":["ssn_alias","all_text","addr.*","loc"]}`},
+		{name: "a geo query's parameters", url: "/people/_search", body: `{"query":{"bool":{"filter":[{"geo_distance":{"distance":"1km","distance_type":"arc","validation_method":"STRICT","ignore_unmapped":true,"loc":[1,2]}},{"geo_bounding_box":{"validation_method":"STRICT","loc":{"top_left":[0,1],"bottom_right":[1,0]}}}]}}}`},
+		{name: "a runtime field tested", url: "/people/_search", body: `{"query":{"term":{"ssn_rt":"1"}}}`, want: runtime("ssn_rt", "people")},
+		{name: "a runtime field sorted", url: "/people/_search", body: `{"sort":[{"ssn_rt":"asc"}]}`, want: runtime("ssn_rt", "people")},
+		{name: "a runtime field sorted by the URL", url: "/people/_search?sort=ssn_rt:asc", want: runtime("ssn_rt", "people")},
+		{name: "a runtime field requested", url: "/people/_search", body: `{"fields":["name","ssn_rt"]}`, want: runtime("ssn_rt", "people")},
+		{name: "a runtime field requested by an object", url: "/people/_search", body: `{"fields":[{"field":"ssn_rt","format":"x"}]}`, want: runtime("ssn_rt", "people")},
+		{name: "a composite runtime field's field", url: "/people/_search", body: `{"fields":["comp.a"]}`, want: runtime("comp.a", "people")},
+		{name: "every field requested", url: "/people/_search", body: `{"fields":["*"]}`, want: runtime("comp", "people")},
+		{name: "a pattern that matches a runtime field", url: "/people/_search", body: `{"fields":["ssn*"]}`, want: runtime("ssn_rt", "people")},
+		{name: "a pattern that matches none", url: "/people/_search", body: `{"fields":["addr*","nothing*"]}`},
+		{name: "a runtime field of a data stream", url: "/logs-app/_search", body: `{"fields":["ssn_rt"]}`, want: runtime("ssn_rt", "logs-app")},
+		{name: "a field the mapping does not hold", url: "/people/_search", body: `{"query":{"term":{"level":"error"}}}`, want: unsynced("level", "people")},
+		{name: "a sort the mapping does not hold", url: "/people/_search", body: `{"sort":[{"level":{"unmapped_type":"keyword"}}]}`, want: unsynced("level", "people")},
+		{name: "a requested field the mapping does not hold", url: "/people/_search", body: `{"fields":["level"]}`, want: unsynced("level", "people")},
+		{name: "a field of a table synced before fields", url: "/stale/_search", body: `{"query":{"term":{"name":"a"}}}`, want: unsynced("name", "stale")},
+		{name: "a sort of a table synced before fields", url: "/stale/_search", body: `{"sort":["name"]}`, want: unsynced("name", "stale")},
+		{name: "a table synced before fields, naming no field", url: "/stale/_search", body: `{"query":{"match_all":{}},"sort":["_score","_doc"]}`},
+		{name: "a field of a table with no fields", url: "/empty/_search", body: `{"fields":["name"]}`, want: unsynced("name", "empty")},
+		{name: "an untagged table", url: "/orders/_search", body: `{"query":{"term":{"order_rt":"1"}},"sort":["level"],"fields":["*","level"]}`},
+		{name: "a tagged table beside an untagged one", url: "/orders,people/_search", body: `{"query":{"term":{"order_rt":"1"}}}`, want: unsynced("order_rt", "people")},
+		{name: "a runtime field through an alias of two tables", url: "/everyone/_search", body: `{"fields":["ssn_rt"]}`, want: runtime("ssn_rt", "people")},
+		{name: "a pattern target", url: "/peo*,orders/_search", body: `{"query":{"term":{"ssn_alias":"1"}}}`, want: tagged("ssn_alias", "ssn")},
+		{name: "a script sort", url: "/people/_search", body: `{"sort":{"_script":{"type":"number","script":"0"}}}`, want: &MaskingRefusal{ScriptSort: true}},
+		{name: "a field named with an underscore", url: "/people/_search", body: `{"query":{"term":{"_ssn":"1"}}}`, want: unsynced("_ssn", "people")},
+		{name: "metadata fields", url: "/people/_search", body: `{"query":{"bool":{"filter":[{"term":{"_id":"1"}},{"terms":{"_index":["people"],"boost":2,"_name":"q"}}]}},"fields":["_id"],"sort":["_doc"]}`},
+		{name: "the second of two masked tables", url: "/logs-app,stale/_search", body: `{"query":{"term":{"name":"a"}}}`, want: unsynced("name", "stale")},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := derivedMasking().Check(AnalyzeRequest("GET", tc.url, tc.body)); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("Check = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMaskRowDerivedFields(t *testing.T) {
+	tests := []struct {
+		name, url, body string
+		columns, values []string
+		want            []string
+		wantErr         string
+	}{
+		{
+			name:    "fields the mapping derives from ssn",
+			url:     "/people/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","fields":{"all_text":["1","Ann"],"all_text.kw":["1"],"name":["Ann"],"pssn":["2"],"ssn.raw":["1"],"ssn_alias":["1"]}}]}`},
+			want:    []string{`{"hits":[{"_index":"people","fields":{"all_text":["***","***"],"all_text.kw":["***"],"name":["Ann"],"pssn":["***"],"ssn.raw":["***"],"ssn_alias":["***"]}}]}`},
+		},
+		{
+			name:    "highlight, sort and ignored values of an alias",
+			url:     "/people/_search",
+			body:    `{"sort":["ssn_alias","_score"]}`,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","highlight":{"ssn_alias":["<em>1</em>"]},"ignored_field_values":{"ssn_alias":["1"]},"sort":["1",2]}]}`},
+			want:    []string{`{"hits":[{"_index":"people","highlight":{"ssn_alias":["***"]},"ignored_field_values":{"ssn_alias":["***"]},"sort":["***",2]}]}`},
+		},
+		{
+			name:    "values a field holds as objects",
+			url:     "/people/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","fields":{"attrs":[{"deep":{"x":"y"},"k":"v"}],"kids":[{"kssn":["9"]}],"loc":[{"coordinates":[2,1],"type":"Point"}]}}]}`},
+			want:    []string{`{"hits":[{"_index":"people","fields":{"attrs":[{"deep":{"x":"y"},"k":"v"}],"kids":[{"kssn":["***"]}],"loc":[{"coordinates":[2,1],"type":"Point"}]}}]}`},
+		},
+		{
+			name:    "a data stream's backing index",
+			url:     "/logs-app/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":".ds-logs-app-2026.11.26-000001","fields":{"ssn_alias":["1"]}}]}`},
+			want:    []string{`{"hits":[{"_index":".ds-logs-app-2026.11.26-000001","fields":{"ssn_alias":["***"]}}]}`},
+		},
+		{
+			name:    "a multi-get's fields",
+			url:     "/_mget",
+			body:    `{"docs":[{"_index":"people","_id":"1","stored_fields":["all_text"]}]}`,
+			columns: []string{"docs"},
+			values:  []string{`[{"_index":"people","_id":"1","fields":{"all_text":["1"]}}]`},
+			want:    []string{`[{"_id":"1","_index":"people","fields":{"all_text":["***"]}}]`},
+		},
+		{
+			name:    "a document's fields",
+			url:     "/people/_doc/1?stored_fields=ssn.raw",
+			columns: []string{"_index", "fields"},
+			values:  []string{`"people"`, `{"ssn.raw":["1"]}`},
+			want:    []string{`"people"`, `{"ssn.raw":["***"]}`},
+		},
+		{
+			name:    "a _source holds only the fields a document sets",
+			url:     "/people/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","_source":{"addr":{"zip":"94107"},"attributes":{"pssn":"2"},"kids":[{"kssn":"9"}],"name":"Ann","ssn":"1"}}]}`},
+			want:    []string{`{"hits":[{"_index":"people","_source":{"addr":{"zip":"94107"},"attributes":{"pssn":"***"},"kids":[{"kssn":"***"}],"name":"Ann","ssn":"***"}}]}`},
+		},
+		{
+			name:    "a _source read",
+			url:     "/people/_source/1",
+			columns: []string{"name", "ssn"},
+			values:  []string{`"Ann"`, `"1"`},
+			want:    []string{`"Ann"`, `"***"`},
+		},
+		{
+			name:    "an untagged table's runtime and unsynced fields",
+			url:     "/orders/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"orders","fields":{"order_rt":["1"],"level":["x"]}}]}`},
+			want:    []string{`{"hits":[{"_index":"orders","fields":{"level":["x"],"order_rt":["1"]}}]}`},
+		},
+		{
+			name:    "a table synced before fields, its _source",
+			url:     "/stale/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"stale","_source":{"ssn":"1"}}]}`},
+			want:    []string{`{"hits":[{"_index":"stale","_source":{"ssn":"***"}}]}`},
+		},
+		{
+			name:    "a runtime field",
+			url:     "/people/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","fields":{"ssn_rt":["1"]}}]}`},
+			wantErr: `failed to mask hit 0: the values of runtime field "ssn_rt" of "people" cannot be masked`,
+		},
+		{
+			name:    "a composite runtime field's field",
+			url:     "/people/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","fields":{"comp.a":["1"]}}]}`},
+			wantErr: `failed to mask hit 0: the values of runtime field "comp.a" of "people" cannot be masked`,
+		},
+		{
+			name:    "a field the mapping does not hold",
+			url:     "/people/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","fields":{"ssn_copy":["1"]}}]}`},
+			wantErr: `failed to mask hit 0: field "ssn_copy" is not in the synced mapping of "people", so its values cannot be masked; sync the database`,
+		},
+		{
+			name:    "a field of a table synced before fields",
+			url:     "/stale/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"stale","fields":{"name":["Ann"]}}]}`},
+			wantErr: `failed to mask hit 0: field "name" is not in the synced mapping of "stale", so its values cannot be masked; sync the database`,
+		},
+		{
+			name:    "a sort the mapping does not hold",
+			url:     "/people/_search",
+			body:    `{"sort":["level"]}`,
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","sort":["x"]}]}`},
+			wantErr: `failed to mask hit 0: field "level" is not in the synced mapping of "people", so its values cannot be masked; sync the database`,
+		},
+		{
+			name:    "an inner hit's runtime field",
+			url:     "/people/_search",
+			columns: []string{"hits"},
+			values:  []string{`{"hits":[{"_index":"people","inner_hits":{"k":{"hits":{"hits":[{"_index":"people","fields":{"ssn_rt":["1"]}}]}}}}]}`},
+			wantErr: `failed to mask hit 0: failed to mask inner_hits.k hit 0: the values of runtime field "ssn_rt" of "people" cannot be masked`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			method := "GET"
+			err := derivedMasking().MaskRow(AnalyzeRequest(method, tc.url, tc.body), tc.columns, tc.values, maskTag)
+			if tc.wantErr != "" {
+				if err == nil || err.Error() != tc.wantErr || !errors.Is(err, ErrUnmaskable) {
+					t.Fatalf("MaskRow error = %v, want %s", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil || !slices.Equal(tc.values, tc.want) {
+				t.Errorf("MaskRow = %s, %v; want %s", tc.values, err, tc.want)
+			}
+		})
 	}
 }
