@@ -118,28 +118,20 @@ func maskProperty(key string, value any, paths []FieldPath, schema *document.Sch
 		if masked, ok, err := maskByPaths(value, paths, schema, mask); ok || err != nil {
 			return masked, err
 		}
-		o, _ := schemaByPath(schema, fieldNames(paths[0]))
+		o, _ := schemaByPath(schema, documentPath(paths[0]))
 		return document.Mask(value, o, mask)
 	}
-	o, tags := schemaByPath(schema, []string{key})
+	o, tags := schemaByPath(schema, []step{{name: key}})
 	if masked, ok, err := maskByTags(value, tags, mask); ok || err != nil {
 		return masked, err
 	}
 	return document.Mask(value, o, mask)
 }
 
-// maskByPaths masks value whole by the first of paths whose tag masks. A
-// value that is not an array, read at an array's path, is one of its items,
-// so the items' tags mask it too, as document.Mask reads it.
+// maskByPaths masks value whole by the first of paths whose tag masks.
 func maskByPaths(value any, paths []FieldPath, schema *document.Schema, mask document.MaskFunc) (any, bool, error) {
-	_, isArray := value.([]any)
 	for _, path := range paths {
-		o, tags := schemaByPath(schema, fieldNames(path))
-		for !isArray && o != nil && o.Type == document.Array {
-			if o = o.Items; o != nil {
-				tags = appendTag(tags, o.Tag)
-			}
-		}
+		_, tags := schemaByPath(schema, documentPath(path))
 		if masked, ok, err := maskByTags(value, tags, mask); ok || err != nil {
 			return masked, ok, err
 		}
@@ -226,7 +218,28 @@ func maskShape(value any, s *shape, schema *document.Schema, mask document.MaskF
 	if len(paths) == 0 {
 		return value, nil
 	}
+	if masked, ok, err := maskByPaths(value, everyLevel(paths, schema), schema, mask); ok || err != nil {
+		return masked, err
+	}
 	return maskProperty("", value, paths, schema, mask)
+}
+
+// everyLevel returns paths, each followed by the paths of its items at every
+// level its schema declares, for a scalar whose level in them is unknown: a
+// computed value's, or a result shaped as no query returns.
+func everyLevel(paths []FieldPath, schema *document.Schema) []FieldPath {
+	var out []FieldPath
+	for _, p := range paths {
+		for {
+			out = append(out, p)
+			o, _ := schemaByPath(schema, documentPath(p))
+			if o == nil || o.Type != document.Array || o.Items == nil {
+				break
+			}
+			p = extend(p, []Selector{itemStep()})
+		}
+	}
+	return out
 }
 
 // operands returns the shapes a value of s may take its structure from:
@@ -275,8 +288,8 @@ func memberOf(s *shape, key string) *shape {
 
 // elementOf is the shape of an element of a value of s: any element of any
 // operand, since a computed array (ARRAY_CONCAT, ARRAY_SLICE) may hold any of
-// them anywhere: an array literal's, ARRAY(SELECT ...)'s one element, and a
-// stored array, whose elements are read at its own path.
+// them anywhere: an array literal's, ARRAY(SELECT ...)'s one element, and each
+// item of a stored array.
 func elementOf(s *shape) *shape {
 	var elements []*shape
 	for _, o := range operands(s) {
@@ -286,7 +299,11 @@ func elementOf(s *shape) *shape {
 		case elementsShape:
 			elements = append(elements, o.members[0])
 		default:
-			elements = append(elements, leaf(o.paths(nil)))
+			var paths []FieldPath
+			for _, p := range o.paths(nil) {
+				paths = append(paths, extend(p, []Selector{itemStep()}))
+			}
+			elements = append(elements, leaf(paths))
 		}
 	}
 	return union(elements)
@@ -311,7 +328,7 @@ func maskScalar(value string, names []string, sourcePaths map[string][]FieldPath
 		return value, nil
 	}
 	for _, name := range names {
-		masked, ok, err := maskByPaths(parsed, sourcePaths[name], schema, mask)
+		masked, ok, err := maskByPaths(parsed, everyLevel(sourcePaths[name], schema), schema, mask)
 		if err != nil {
 			return "", err
 		}
@@ -327,36 +344,56 @@ func maskScalar(value string, names []string, sourcePaths map[string][]FieldPath
 	return value, nil
 }
 
-// schemaByPath returns the schema of the property names select below the
-// alias and the tags that may mask it, in order: the root's, the schema's own,
-// then those of the properties and items holding it, innermost first. It steps
-// into the items of an array of objects, and the schema is nil when it does
-// not hold the path.
-func schemaByPath(schema *document.Schema, names []string) (*document.Schema, []string) {
+// schemaByPath returns the schema a document path selects below the alias
+// and the tags that may mask it, in order: the root's, the schema's own, then
+// those of the properties and items holding it, innermost first. A property
+// of an array is its items' property. The schema is nil when it does not hold
+// the path.
+func schemaByPath(schema *document.Schema, steps []step) (*document.Schema, []string) {
 	if schema == nil {
 		return nil, nil
 	}
-	var holding []string
-	outer, tag := schema, ""
-	for _, name := range names {
-		next, items := outer, ""
-		if outer.Type == document.Array && outer.Items != nil {
-			next, items = outer.Items, outer.Items.Tag
-		}
-		inner := next.Properties[name]
-		if next.Type != document.Object || inner == nil {
-			holding = appendTag(holding, items)
-			outer = nil
-			break
-		}
-		holding = appendTag(appendTag(holding, tag), items)
-		outer, tag = inner, inner.Tag
+	var tags []string
+	outer := walkPath(schema, steps, func(node *document.Schema) {
+		tags = append(tags, node.Tag)
+	})
+	own := ""
+	if len(tags) > 0 {
+		own, tags = tags[len(tags)-1], tags[:len(tags)-1]
 	}
-	tags := appendTag(appendTag(nil, schema.Tag), tag)
-	for i := len(holding) - 1; i >= 0; i-- {
-		tags = append(tags, holding[i])
+	out := appendTag(appendTag(nil, schema.Tag), own)
+	for i := len(tags) - 1; i >= 0; i-- {
+		out = appendTag(out, tags[i])
 	}
-	return outer, tags
+	return outer, out
+}
+
+// walkPath calls visit with each schema a document path passes below the
+// root, a property's and then each item's its indexes step into, and returns
+// the schema it selects, nil when the schema does not hold the path.
+func walkPath(schema *document.Schema, steps []step, visit func(*document.Schema)) *document.Schema {
+	current := schema
+	for _, step := range steps {
+		for current.Type == document.Array && current.Items != nil {
+			current = current.Items
+			visit(current)
+		}
+		child := current.Properties[step.name]
+		if current.Type != document.Object || child == nil {
+			return nil
+		}
+		current = child
+		visit(current)
+		// An array the schema does not declare one holds values of the
+		// schema itself, as document.Mask reads it.
+		for range step.items {
+			if current.Type == document.Array && current.Items != nil {
+				current = current.Items
+				visit(current)
+			}
+		}
+	}
+	return current
 }
 
 func appendTag(tags []string, tag string) []string {
@@ -370,41 +407,22 @@ func appendTag(tags []string, tag string) []string {
 // at, stepping into the items of an array an index or a property follows, or
 // else the first tag of a field the path holds.
 func pathTag(path FieldPath, schema *document.Schema) string {
-	steps := documentPath(path)
 	if path == nil || schema == nil {
 		return ""
 	}
 	if schema.Tag != "" {
 		return schema.Tag
 	}
-	current := schema
-	for _, step := range steps {
-		// A JOIN's alias reads an array's items at the array's own path.
-		if current.Type == document.Array && current.Items != nil {
-			current = current.Items
-			if current.Tag != "" {
-				return current.Tag
-			}
+	tag := ""
+	node := walkPath(schema, documentPath(path), func(node *document.Schema) {
+		if tag == "" {
+			tag = node.Tag
 		}
-		if step.name == "" || current.Type != document.Object {
-			return ""
-		}
-		child, ok := current.Properties[step.name]
-		if !ok || child == nil {
-			return ""
-		}
-		current = child
-		if step.indexed {
-			if current.Type != document.Array || current.Items == nil {
-				return ""
-			}
-			current = current.Items
-		}
-		if current.Tag != "" {
-			return current.Tag
-		}
+	})
+	if tag != "" {
+		return tag
 	}
-	return firstTag(current)
+	return firstTag(node)
 }
 
 // firstTag returns the first tag below schema, its items' before its
@@ -428,36 +446,26 @@ func firstTag(schema *document.Schema) string {
 	return ""
 }
 
-// step is a property a field path selects, marked when an array index
-// follows it.
+// step is a property a field path selects and how many array levels its
+// indexes, or an IN alias's items, step into below it.
 type step struct {
-	name    string
-	indexed bool
+	name  string
+	items int
 }
 
 // documentPath returns the properties a field path selects below the alias
-// it starts at. Consecutive array indexes mark their property once.
+// it starts at.
 func documentPath(path FieldPath) []step {
 	var steps []step
 	for i, selector := range path {
 		if selector.IsArray() && i > 0 {
-			steps[len(steps)-1].indexed = true
+			steps[len(steps)-1].items++
 			continue
 		}
-		steps = append(steps, step{name: selector.Name, indexed: selector.IsArray()})
+		steps = append(steps, step{name: selector.Name})
 	}
 	if len(steps) == 0 {
 		return nil
 	}
 	return steps[1:]
-}
-
-// fieldNames returns the property names a field path selects below the alias
-// it starts at.
-func fieldNames(path FieldPath) []string {
-	var names []string
-	for _, step := range documentPath(path) {
-		names = append(names, step.name)
-	}
-	return names
 }

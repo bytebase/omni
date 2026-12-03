@@ -225,9 +225,14 @@ func (a *analyzer) element(s *shape) *shape {
 			out[i] = a.element(m)
 		}
 		e = union(out)
+	case leafShape:
+		// A stored array's elements are each of its items.
+		paths := make([]FieldPath, len(s.leaf))
+		for i, p := range s.leaf {
+			paths[i] = extend(p, []Selector{itemStep()})
+		}
+		e = leaf(paths)
 	default:
-		// A stored array's elements are read at its own path: array
-		// indexes name no property a policy can be set on.
 		e = s
 	}
 	if a.elements == nil {
@@ -308,7 +313,7 @@ func (a *analyzer) selectOnce(s *shape, c chain, i int) *shape {
 		}
 		return a.selectFrom(m, c, i+1)
 	case s.kind == arrayShape && sel.IsArray():
-		if sel.ArrayIndex >= len(s.members) {
+		if sel.ArrayIndex < 0 || sel.ArrayIndex >= len(s.members) {
 			return leaf(nil)
 		}
 		return a.selectFrom(s.members[sel.ArrayIndex], c, i+1)

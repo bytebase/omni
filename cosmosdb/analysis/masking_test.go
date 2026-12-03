@@ -85,6 +85,7 @@ func TestMaskResult(t *testing.T) {
 		{query: `SELECT VALUE ({"contact": c.contact} ?? {"contact": c.country}) FROM c`, value: `{"contact":{"phone":"1","city":"c"}}`, want: `{"contact":{"city":"c","phone":"***"}}`},
 		{query: `SELECT VALUE (c.name = "A" ? {"k": c.contact} : {"k": c.country}) FROM c`, value: `{"k":{"phone":"1"}}`, want: `{"k":{"phone":"***"}}`},
 		{query: `SELECT VALUE (c.contact ?? c.country) FROM c`, value: `{"phone":"1","city":"c"}`, want: `{"city":"c","phone":"***"}`},
+		{query: `SELECT VALUE (c.contact ?? c.country) FROM c`, value: `[{"phone":"1"}]`, want: `[{"phone":"***"}]`},
 		{query: `SELECT VALUE ARRAY_CONCAT([{"k": c.contact}], [c.name]) FROM c`, value: `[{"k":{"phone":"1"}},"A"]`, want: `[{"k":{"phone":"***"}},"A"]`},
 		{query: `SELECT VALUE ARRAY(SELECT VALUE {"n": t.number} FROM t IN c.cards) FROM c`, value: `[{"n":"1"},{"n":"2"}]`, want: `"***[{\"n\":\"1\"},{\"n\":\"2\"}]"`},
 		{query: `SELECT VALUE ARRAY(SELECT VALUE {"n": t.brand, "k": c.contact} FROM t IN c.cards) FROM c`, value: `[{"n":"v","k":{"phone":"1"}}]`, want: `[{"k":{"phone":"***"},"n":"v"}]`},
@@ -219,6 +220,52 @@ func TestMaskResultArrayItemTags(t *testing.T) {
 	}
 }
 
+func TestMaskResultNestedArrayItemTags(t *testing.T) {
+	// grid is an array of rows, each an array of cells: rows tagged "row" by
+	// gridRows, cells tagged "cell" by gridCells.
+	byName := func(tag string, _ any) (any, bool, error) { return tag, true, nil }
+	cell := &document.Schema{Type: document.Object, Properties: map[string]*document.Schema{"v": {}}}
+	gridRows := object(map[string]*document.Schema{"grid": {Type: document.Array, Items: &document.Schema{Type: document.Array, Tag: "row", Items: cell}}, "other": {}})
+	cellTagged := *cell
+	cellTagged.Tag = "cell"
+	gridCells := object(map[string]*document.Schema{"grid": {Type: document.Array, Items: &document.Schema{Type: document.Array, Items: &cellTagged}}, "other": {}})
+	tests := []struct {
+		schema             *document.Schema
+		query, value, want string
+	}{
+		{schema: gridRows, query: `SELECT (c.grid ?? c.other) AS x FROM c`, value: `{"x":[[{"v":1}],[{"v":2}]]}`, want: `{"x":["row","row"]}`},
+		{schema: gridRows, query: `SELECT c.grid AS x FROM c`, value: `{"x":[[{"v":1}]]}`, want: `{"x":["row"]}`},
+		{schema: gridRows, query: `SELECT VALUE IIF(c.v, c.grid, []) FROM c`, value: `[[{"v":1}]]`, want: `["row"]`},
+		{schema: gridRows, query: `SELECT VALUE r FROM c JOIN r IN c.grid`, value: `[{"v":1}]`, want: `"row"`},
+		{schema: gridRows, query: `SELECT c.grid[0] AS r FROM c`, value: `{"r":[{"v":1}]}`, want: `{"r":"row"}`},
+		{schema: gridCells, query: `SELECT (c.grid ?? c.other) AS x FROM c`, value: `{"x":[[{"v":1},{"v":2}]]}`, want: `{"x":[["cell","cell"]]}`},
+		{schema: gridCells, query: `SELECT VALUE x FROM c JOIN r IN c.grid JOIN x IN r`, value: `{"v":1}`, want: `"cell"`},
+		{schema: gridCells, query: `SELECT c.grid[0][1] AS x FROM c`, value: `{"x":{"v":1}}`, want: `{"x":"cell"}`},
+		// Values shaped as the query does not return them are still masked by
+		// the tags at every level their sources' schemas declare.
+		{schema: gridCells, query: `SELECT (c.grid ?? c.other) AS x FROM c`, value: `{"x":{"v":1}}`, want: `{"x":{"v":"cell"}}`},
+		{schema: gridCells, query: `SELECT VALUE IIF(c.v, c.grid, []) FROM c`, value: `"s"`, want: `"cell"`},
+		{schema: gridCells, query: `SELECT c.grid AS x FROM c`, value: `"s"`, want: `"cell"`},
+		{schema: gridRows, query: `SELECT c.other[0] AS x FROM c`, value: `{"x":"o"}`, want: `{"x":"o"}`},
+	}
+	for _, tc := range tests {
+		qa, err := analysis.AnalyzeQuery(tc.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := qa.MaskResult(tc.value, tc.schema, byName); err != nil || got != tc.want {
+			t.Errorf("%s: MaskResult = %s, %v; want %s", tc.query, got, err, tc.want)
+		}
+	}
+	qa, err := analysis.AnalyzeQuery(`SELECT * FROM c JOIN r IN c.grid JOIN x IN r WHERE x.v = 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, tag := qa.MaskedPredicate(gridCells); tag != "cell" {
+		t.Errorf("MaskedPredicate through two IN aliases = %q, want cell", tag)
+	}
+}
+
 func TestMaskResultErrors(t *testing.T) {
 	fail := func(string, any) (any, bool, error) { return nil, true, errors.New("failed") }
 	for query, want := range map[string]string{
@@ -251,11 +298,12 @@ func TestMaskedPredicateTag(t *testing.T) {
 		want string
 	}{
 		{path: analysis.FieldPath{container, a, b}, want: "b"},
-		{path: analysis.FieldPath{container, a, b, analysis.ArraySelector("1", 1), analysis.ItemSelector("c")}, want: "c"},
+		{path: analysis.FieldPath{container, a, b, analysis.ArraySelector("1", 1), analysis.ItemSelector("c")}, want: "b"},
 		{path: analysis.FieldPath{container, a, analysis.ItemSelector("c")}},
 		{path: analysis.FieldPath{container, a, analysis.ItemSelector("d"), analysis.ItemSelector("e")}, want: "d"},
 		{path: analysis.FieldPath{container}, want: "b"},
 		{path: analysis.FieldPath{container, analysis.ItemSelector("x")}},
+		{path: analysis.FieldPath{container, a, analysis.ItemSelector("d"), analysis.ArraySelector("0", 0)}, want: "d"},
 	}
 	for _, tc := range tests {
 		qa := &analysis.QueryAnalysis{Predicates: []analysis.FieldPath{tc.path}}
