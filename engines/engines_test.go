@@ -1,0 +1,91 @@
+package engines
+
+import (
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/engine"
+	pgcompletion "github.com/bytebase/omni/pg/completion"
+	"github.com/bytebase/omni/review"
+)
+
+// kinds lists every Kind the engine package names.
+func kinds() []engine.Kind {
+	var all []engine.Kind
+	for k := engine.Kind(1); k.String() != "Kind("+strconv.Itoa(int(k))+")"; k++ {
+		all = append(all, k)
+	}
+	return all
+}
+
+// source names the package value comes from: its type's, or for a type a
+// shared package declares generic over an engine's AST (v1review.Engine), the
+// engine's package of that name.
+func source(value any) string {
+	const omni = "github.com/bytebase/omni/"
+	typ := reflect.TypeOf(value)
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	path := strings.TrimPrefix(typ.PkgPath(), omni)
+	if _, arg, ok := strings.Cut(typ.String(), "["+omni); ok {
+		dir, _, _ := strings.Cut(arg, "/")
+		return dir + "/" + path
+	}
+	return path
+}
+
+func TestValuesPackages(t *testing.T) {
+	want := map[engine.Kind][]string{
+		engine.BigQuery:      {"bigquery/analysis", "bigquery/v1review"},
+		engine.Cassandra:     {"cassandra/analysis"},
+		engine.ClickHouse:    {"clickhouse/analysis", "clickhouse/completion"},
+		engine.CockroachDB:   {"cockroachdb/analysis", "cockroachdb/catalog", "cockroachdb/completion"},
+		engine.CosmosDB:      {"cosmosdb/analysis"},
+		engine.Databricks:    {"databricks/analysis"},
+		engine.Doris:         {"doris/analysis", "doris/completion"},
+		engine.DynamoDB:      {"dynamodb/analysis", "dynamodb/completion"},
+		engine.Elasticsearch: {"elasticsearch"},
+		engine.Hive:          {"hive/analysis"},
+		engine.MariaDB:       {"mariadb/analysis", "mariadb/completion", "mariadb/review", "mariadb/v1review"},
+		engine.MongoDB:       {"mongo/analysis", "mongo/completion"},
+		engine.MSSQL:         {"mssql/analysis", "mssql/catalog", "mssql/completion", "mssql/review", "mssql/v1review"},
+		engine.MySQL:         {"mysql/analysis", "mysql/completion", "mysql/review", "mysql/v1review"},
+		engine.OceanBase:     {"oceanbase/analysis", "oceanbase/completion", "oceanbase/review", "oceanbase/v1review"},
+		engine.Oracle:        {"oracle/analysis", "oracle/catalog", "oracle/completion", "oracle/review", "oracle/v1review"},
+		engine.Postgres:      {"pg/analysis", "pg/completion", "pg/review", "pg/v1review"},
+		engine.Redis:         {"redis/analysis"},
+		engine.Redshift:      {"redshift/analysis", "redshift/completion", "redshift/v1review"},
+		engine.Snowflake:     {"snowflake/analysis", "snowflake/completion", "snowflake/review", "snowflake/v1review"},
+		engine.Spanner:       {"spanner/analysis"},
+		engine.StarRocks:     {"starrocks/analysis", "starrocks/completion"},
+		engine.TiDB:          {"tidb/analysis", "tidb/completion", "tidb/review", "tidb/v1review"},
+		engine.Trino:         {"trino/analysis", "trino/completion", "trino/deparse"},
+	}
+	for _, kind := range append(kinds(), 0) {
+		var got []string
+		for _, value := range Values(kind) {
+			got = append(got, source(value))
+		}
+		if !slices.Equal(got, want[kind]) {
+			t.Errorf("Values(%s) come from %v, want %v", kind, got, want[kind])
+		}
+	}
+}
+
+func TestCapability(t *testing.T) {
+	completer, ok := Capability[analysis.Completer](engine.Postgres)
+	if !ok || completer != pgcompletion.Engine {
+		t.Errorf("Capability[Completer](Postgres) = %v, %v; want pg/completion's Engine", completer, ok)
+	}
+	if _, ok := Capability[review.Reviewer](engine.Redshift); ok {
+		t.Error("Redshift has a SQL Review V2 reviewer")
+	}
+	if _, ok := Capability[analysis.Splitter](0); ok {
+		t.Error("the zero Kind has a splitter")
+	}
+}
