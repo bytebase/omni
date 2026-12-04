@@ -2,11 +2,14 @@ package elasticsearch
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/document"
 	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
+	"github.com/bytebase/omni/metadata"
 )
 
 func TestEngineStatementRanges(t *testing.T) {
@@ -84,5 +87,44 @@ func TestEngineQuerySpans(t *testing.T) {
 	}
 	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "GET /users/_search\n{"}}); err == nil {
 		t.Fatal("QuerySpans(invalid) returned no error")
+	}
+}
+
+type failingMappingReader struct{ err error }
+
+func (r failingMappingReader) FieldMappings(context.Context, []string) (document.Mappings, error) {
+	return nil, r.err
+}
+
+func TestEngineDocumentMasking(t *testing.T) {
+	ctx := context.Background()
+	spans, err := Engine.QuerySpans(ctx, analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "GET /users/_search\n{\"query\": {\"match\": {\"email\": \"a\"}}}"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	users := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Tables: []*metadata.TableMetadata{{Name: "users"}}}}}
+	tagged := &document.Schema{Type: document.Object, Properties: map[string]*document.Schema{"email": {Tag: "PII"}}}
+	down := errors.New("down")
+	request := analysis.DocumentMaskingRequest{Spans: spans, Database: "db", Mappings: failingMappingReader{down}, Load: func(name string) (*document.Database, error) {
+		if name != "db" {
+			return nil, errors.New("unexpected database " + name)
+		}
+		return &document.Database{Metadata: users, Tables: []document.Table{{Name: "users", Schema: tagged}}}, nil
+	}}
+	masking, err := Engine.DocumentMasking(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := masking.Check(ctx); !errors.Is(err, down) {
+		t.Errorf("Check = %v, want the mapping reader's error", err)
+	}
+
+	request.Mappings = nil
+	if _, err := Engine.DocumentMasking(request); err == nil || err.Error() != "the Elasticsearch driver reads no field mappings" {
+		t.Errorf("DocumentMasking without a mapping reader = %v", err)
+	}
+	request.Load = func(string) (*document.Database, error) { return nil, down }
+	if _, err := Engine.DocumentMasking(request); !errors.Is(err, down) {
+		t.Errorf("DocumentMasking of a database that does not load = %v", err)
 	}
 }

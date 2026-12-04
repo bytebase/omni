@@ -135,23 +135,17 @@ func (m *Masking) Check(a *RequestAnalysis, mappings Mappings) *MaskingRefusal {
 	return nil
 }
 
-// MappingReader reads the field mappings of tables, as elasticsearch/driver
-// does (Driver.FieldMappings).
-type MappingReader interface {
-	FieldMappings(ctx context.Context, tables []string) (Mappings, error)
-}
-
 // Requests returns the masking of a request's statements, their analyses in
 // order, by the field mappings Check reads from reader, whose errors it
 // returns as they are.
-func (m *Masking) Requests(requests []*RequestAnalysis, reader MappingReader) document.Masking {
+func (m *Masking) Requests(requests []*RequestAnalysis, reader document.MappingReader) document.Masking {
 	return &requestsMasking{masking: m, requests: requests, reader: reader}
 }
 
 type requestsMasking struct {
 	masking  *Masking
 	requests []*RequestAnalysis
-	reader   MappingReader
+	reader   document.MappingReader
 	// mappings is, per request, the field mappings Check read for it.
 	mappings []Mappings
 }
@@ -303,7 +297,7 @@ func quoteNames(names []string) string {
 
 // schemaMasker masks the documents of an index, the table's, by its schema: a
 // _source by document.Mask, and a field's value by the first of the tags its
-// path reaches in the table's mapping (FieldMapping.tags) that masks, each
+// path reaches in the table's mapping (mappedTags) that masks, each
 // value an object or array holds on its own.
 type schemaMasker struct {
 	schema  *document.Schema
@@ -317,7 +311,7 @@ func (m schemaMasker) Source(source any) (any, error) {
 }
 
 func (m schemaMasker) Field(path string, value any) (any, error) {
-	tags, _, err := m.mapping.tags(path, m.schema)
+	tags, _, err := mappedTags(m.mapping, path, m.schema)
 	if err != nil {
 		if err.runtime {
 			return nil, fmt.Errorf("the values of runtime field %q of %q %w", err.field, m.table, ErrUnmaskable)
@@ -415,12 +409,12 @@ func (a *RequestAnalysis) fieldScopes() []fieldScope {
 
 // taggedPredicate returns the refusal of the first of fields a query tests
 // that reaches a tag on a masked table, by the table's schema and mapping
-// (FieldMapping.tags), nil when none does; a field the mapping cannot resolve
+// (mappedTags), nil when none does; a field the mapping cannot resolve
 // is read by its own path. It checks a multi-search's fields on every table
 // the request reads. A tag refuses whether or not it names a masking.
 func taggedPredicate(fields []string, schema *document.Schema, mapping FieldMapping) *MaskingRefusal {
 	for _, field := range fields {
-		tags, tagged, err := mapping.tags(field, schema)
+		tags, tagged, err := mappedTags(mapping, field, schema)
 		if err != nil {
 			tags, tagged = fieldTags(field, schema), field
 		}
@@ -457,7 +451,7 @@ func (scope fieldScope) check(table string, mapping FieldMapping) *MaskingRefusa
 		return &MaskingRefusal{MissingMapping: table}
 	}
 	for _, name := range names {
-		if _, err := mapping.sources(name); err != nil && err.runtime {
+		if _, err := mappedSources(mapping, name); err != nil && err.runtime {
 			return &MaskingRefusal{RuntimeField: err.field, Table: table}
 		}
 	}

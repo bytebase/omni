@@ -7,6 +7,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cosmosdb/parser"
+	"github.com/bytebase/omni/document"
 )
 
 func TestEngineSplitStrict(t *testing.T) {
@@ -54,5 +55,38 @@ func TestEngineQuerySpans(t *testing.T) {
 	}
 	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "SELECT FROM"}}); err == nil {
 		t.Fatal("QuerySpans(invalid) returned no error")
+	}
+}
+
+func TestEngineDocumentMasking(t *testing.T) {
+	ctx := context.Background()
+	spans, err := Engine.QuerySpans(ctx, analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: `SELECT * FROM c WHERE c.email = "a"`}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tagged := &document.Schema{Type: document.Object, Properties: map[string]*document.Schema{"email": {Tag: "PII"}}}
+	request := analysis.DocumentMaskingRequest{Spans: spans, Database: "db", Container: "users", Load: func(name string) (*document.Database, error) {
+		if name != "db" {
+			return nil, errors.New("unexpected database " + name)
+		}
+		return &document.Database{Tables: []document.Table{{Name: "orders"}, {Name: "users", Schema: tagged}}}, nil
+	}}
+	masking, err := Engine.DocumentMasking(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refusal *document.Refusal
+	if err := masking.Check(ctx); !errors.As(err, &refusal) || !refusal.Condition {
+		t.Errorf("Check = %v, want the condition on users' email refused", err)
+	}
+	request.Container = "orders"
+	if masking, err = Engine.DocumentMasking(request); err != nil || masking.Check(ctx) != nil {
+		t.Errorf("masking of orders = %v; want one that allows the query", err)
+	}
+
+	down := errors.New("down")
+	request.Load = func(string) (*document.Database, error) { return nil, down }
+	if _, err := Engine.DocumentMasking(request); !errors.Is(err, down) {
+		t.Errorf("DocumentMasking of a database that does not load = %v", err)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/document"
 	"github.com/bytebase/omni/mongo"
 	"github.com/bytebase/omni/mongo/ast"
 	"github.com/bytebase/omni/mongo/parser"
@@ -126,4 +127,12 @@ func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, stateme
 		spans = append(spans, span)
 	}
 	return spans, nil
+}
+
+var _ analysis.DocumentMasker = Engine
+
+// DocumentMasking masks the statements by the schemas of the instance's
+// databases, each loaded once.
+func (engine) DocumentMasking(request analysis.DocumentMaskingRequest) (document.Masking, error) {
+	return NewMasking(request.Database, request.Load).Statements(analysis.SpanDocuments[*StatementAnalysis](request.Spans)), nil
 }
