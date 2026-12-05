@@ -95,3 +95,30 @@ func TestCapability(t *testing.T) {
 		t.Error("the zero Kind has a splitter")
 	}
 }
+
+// TestCapabilityKinds holds which engines offer the capabilities Bytebase
+// finds only through the registry.
+func TestCapabilityKinds(t *testing.T) {
+	for name, tc := range map[string]struct {
+		has  func(engine.Kind) bool
+		want []engine.Kind
+	}{
+		"DocumentMasker": {has: has[analysis.DocumentMasker], want: []engine.Kind{engine.CosmosDB, engine.Elasticsearch, engine.MongoDB}},
+		"SDLParseTexter": {has: has[analysis.SDLParseTexter], want: []engine.Kind{engine.MySQL}},
+	} {
+		var got []engine.Kind
+		for _, kind := range kinds() {
+			if tc.has(kind) {
+				got = append(got, kind)
+			}
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s engines are %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
+func has[T any](kind engine.Kind) bool {
+	_, ok := Capability[T](kind)
+	return ok
+}

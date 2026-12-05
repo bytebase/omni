@@ -6,26 +6,13 @@ import (
 	"github.com/bytebase/omni/document"
 )
 
-// FieldMapping is the fields of a table's mapping by their full dotted path:
-// an index's, or the union of a data stream's backing indices'.
-// elasticsearch/driver reads it (Driver.FieldMappings).
-type FieldMapping map[string]*MappedField
-
-// MappedField is one field of a mapping.
-type MappedField struct {
-	// Type is the field's mapping type, "object" for an object.
-	Type string
-	// DerivedFrom is the fields whose values the engine also serves under
-	// this one: the field an alias names, each field whose copy_to names
-	// this one, the field a multi-field indexes, and the sub-field of a
-	// passthrough object this name also reaches.
-	DerivedFrom []string
-	// Runtime is set for a runtime field, whose script may read any field.
-	Runtime bool
-}
-
-// Mappings is the field mappings of tables, by table name.
-type Mappings map[string]FieldMapping
+// FieldMapping, MappedField and Mappings are document's, which
+// elasticsearch/driver reads a table's mapping into.
+type (
+	FieldMapping = document.FieldMapping
+	MappedField  = document.MappedField
+	Mappings     = document.Mappings
+)
 
 // metadataFields are the fields Elasticsearch adds to every index, and the
 // sort keys that sort by no field (_script aside), which no mapping lists.
@@ -44,14 +31,14 @@ type fieldError struct {
 	runtime bool
 }
 
-// sources returns the fields whose values the engine serves under name, name
+// mappedSources returns the fields whose values the engine serves under name, name
 // first: name itself and, recursively, each field it derives from (an
 // alias's path, the fields that copy into it, the field a multi-field
 // indexes). A name the mapping does not hold below a field that is not an
 // object, such as a geo_point's coordinates or a flattened field's key, is
 // part of that field's value and reads what it reads; a metadata field reads
 // itself.
-func (m FieldMapping) sources(name string) ([]string, *fieldError) {
+func mappedSources(m FieldMapping, name string) ([]string, *fieldError) {
 	var out []string
 	seen := map[string]bool{}
 	var visit func(path string) *fieldError
@@ -66,7 +53,7 @@ func (m FieldMapping) sources(name string) ([]string, *fieldError) {
 			if metadataFields[path] {
 				return nil
 			}
-			if owner := m.owner(path); owner != "" {
+			if owner := mappedOwner(m, path); owner != "" {
 				return visit(owner)
 			}
 			return &fieldError{field: path}
@@ -85,9 +72,9 @@ func (m FieldMapping) sources(name string) ([]string, *fieldError) {
 	return out, err
 }
 
-// owner returns the nearest field above path that the mapping holds when it
+// mappedOwner returns the nearest field above path that the mapping holds when it
 // is not an object, so path names part of its value, and "" otherwise.
-func (m FieldMapping) owner(path string) string {
+func mappedOwner(m FieldMapping, path string) string {
 	for i := strings.LastIndexByte(path, '.'); i > 0; i = strings.LastIndexByte(path[:i], '.') {
 		field := m[path[:i]]
 		if field == nil {
@@ -103,10 +90,10 @@ func (m FieldMapping) owner(path string) string {
 	return ""
 }
 
-// tags returns the tags the schema gives, by fieldTags, on each field name
-// reaches (sources), and the first of those fields that has one.
-func (m FieldMapping) tags(name string, schema *document.Schema) ([]string, string, *fieldError) {
-	sources, err := m.sources(name)
+// mappedTags returns the tags the schema gives, by fieldTags, on each field name
+// reaches (mappedSources), and the first of those fields that has one.
+func mappedTags(m FieldMapping, name string, schema *document.Schema) ([]string, string, *fieldError) {
+	sources, err := mappedSources(m, name)
 	if err != nil {
 		return nil, "", err
 	}
