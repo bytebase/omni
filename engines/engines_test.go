@@ -105,6 +105,11 @@ func TestCapabilityKinds(t *testing.T) {
 	}{
 		"DocumentMasker": {has: has[analysis.DocumentMasker], want: []engine.Kind{engine.CosmosDB, engine.Elasticsearch, engine.MongoDB}},
 		"SDLParseTexter": {has: has[analysis.SDLParseTexter], want: []engine.Kind{engine.MySQL}},
+		"SessionSchemaResolver": {
+			has:  has[analysis.SessionSchemaResolver],
+			want: []engine.Kind{engine.MariaDB, engine.MySQL, engine.OceanBase, engine.Oracle, engine.Postgres, engine.TiDB},
+		},
+		"ExecutionDescriber": {has: has[analysis.ExecutionDescriber], want: []engine.Kind{engine.Elasticsearch, engine.MSSQL}},
 	} {
 		var got []engine.Kind
 		for _, kind := range kinds() {
@@ -114,6 +119,46 @@ func TestCapabilityKinds(t *testing.T) {
 		}
 		if !slices.Equal(got, tc.want) {
 			t.Errorf("%s engines are %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
+func TestSessionSchema(t *testing.T) {
+	type answer struct {
+		schema string
+		ok     bool
+	}
+	for _, tc := range []struct {
+		kind               engine.Kind
+		database, selected string
+		want               answer
+	}{
+		{engine.Postgres, "db", "", answer{"", false}},
+		{engine.Postgres, "db", "s", answer{"s", true}},
+		{engine.Oracle, "DB", "", answer{"DB", true}},
+		{engine.Oracle, "DB", "S", answer{"S", true}},
+		{engine.Oracle, "", "", answer{"", false}},
+		{engine.MySQL, "db", "s", answer{"", true}},
+		{engine.MariaDB, "db", "", answer{"", true}},
+		{engine.TiDB, "db", "", answer{"", true}},
+		{engine.OceanBase, "db", "", answer{"", true}},
+	} {
+		resolver, _ := Capability[analysis.SessionSchemaResolver](tc.kind)
+		schema, ok := resolver.SessionSchema(tc.database, tc.selected)
+		if got := (answer{schema, ok}); got != tc.want {
+			t.Errorf("%s.SessionSchema(%q, %q) = %v, want %v", tc.kind, tc.database, tc.selected, got, tc.want)
+		}
+	}
+}
+
+func TestExecution(t *testing.T) {
+	for kind, want := range map[engine.Kind]analysis.Execution{
+		engine.MSSQL:         {ScriptScoped: true},
+		engine.Elasticsearch: {ExplainRuns: true},
+	} {
+		describer, _ := Capability[analysis.ExecutionDescriber](kind)
+		if got := describer.Execution(); got != want {
+			t.Errorf("%s.Execution() = %+v, want %+v", kind, got, want)
 		}
 	}
 }
