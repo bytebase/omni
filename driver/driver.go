@@ -161,6 +161,13 @@ type Engine interface {
 	ExplainFormats() []string
 }
 
+// ParamsValidator is an Engine that refuses some Config.Params, such as a
+// client setting that would let a server read the client's files.
+type ParamsValidator interface {
+	// ValidateParams returns the error Open fails params with, nil for none.
+	ValidateParams(params map[string]string) error
+}
+
 // NewEngine returns the Engine whose Open and ExplainFormats are open and
 // explainFormats. O is the engine's Options type: Open refuses a Config whose
 // Options is neither nil nor an O before calling open.

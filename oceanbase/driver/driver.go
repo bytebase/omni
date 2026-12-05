@@ -55,7 +55,16 @@ func ExplainFormats() []string {
 }
 
 // Engine is OceanBase's driver.Engine.
-var Engine = driver.NewEngine[driver.NoOptions](Open, ExplainFormats)
+var Engine = engine{driver.NewEngine[driver.NoOptions](Open, ExplainFormats)}
+
+type engine struct{ driver.Engine }
+
+var _ driver.ParamsValidator = Engine
+
+// ValidateParams refuses allowAllFiles, in any case and spacing.
+func (engine) ValidateParams(params map[string]string) error {
+	return validateExtraParams(params)
+}
 
 // Open returns a driver for the server and database cfg names. It does not
 // reach the server; Ping does.
@@ -172,7 +181,7 @@ func connConfig(cfg driver.Config) (*gomysql.Config, error) {
 func validateExtraParams(params map[string]string) error {
 	for key := range params {
 		if strings.EqualFold(strings.TrimSpace(key), "allowallfiles") {
-			return fmt.Errorf("connection parameter %q is not allowed for security reasons", key)
+			return fmt.Errorf("connection parameter %q is not allowed for security reasons. This parameter can allow a malicious database server to read arbitrary files from the client", key)
 		}
 	}
 	return nil
