@@ -22,6 +22,14 @@ type SDLChecker interface {
 	CheckSDL(files []SDLFile) [][]SDLFinding
 }
 
+// SDLParseTexter is implemented by an engine whose SDL files hold statements
+// a syntax check of the file is not to parse.
+type SDLParseTexter interface {
+	// SDLParseText returns an SDL text as a syntax check should parse it, with
+	// every offset kept.
+	SDLParseText(text string) string
+}
+
 // DisallowedSDLStatements returns a finding, at the line the statement ends
 // on, for each type of each of an SDL text's statements that allowed rejects.
 func DisallowedSDLStatements(classifier StatementClassifier, text string, statements []ParsedStatement, allowed func(ParsedStatement, StatementType) bool) []SDLFinding {

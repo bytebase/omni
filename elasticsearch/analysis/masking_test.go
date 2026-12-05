@@ -455,20 +455,20 @@ func TestFieldMappingSources(t *testing.T) {
 		{name: "_script", wantErr: &fieldError{field: "_script"}},
 	}
 	for _, tc := range tests {
-		got, err := mapping.sources(tc.name)
+		got, err := mappedSources(mapping, tc.name)
 		if !reflect.DeepEqual(err, tc.wantErr) || (tc.wantErr == nil && !slices.Equal(got, tc.want)) {
 			t.Errorf("sources(%q) = %q, %+v; want %q, %+v", tc.name, got, err, tc.want, tc.wantErr)
 		}
 	}
 	// Elasticsearch refuses an alias of an alias, but a cycle still ends.
 	cycle := mappingOf(field("a", "alias", "b"), field("b", "alias", "a"))
-	if got, err := cycle.sources("a"); err != nil || !slices.Equal(got, []string{"a", "b"}) {
+	if got, err := mappedSources(cycle, "a"); err != nil || !slices.Equal(got, []string{"a", "b"}) {
 		t.Errorf("sources of a cycle = %q, %+v", got, err)
 	}
-	if _, err := FieldMapping(nil).sources("ssn"); !reflect.DeepEqual(err, &fieldError{field: "ssn"}) {
+	if _, err := mappedSources(nil, "ssn"); !reflect.DeepEqual(err, &fieldError{field: "ssn"}) {
 		t.Errorf("sources with no mapping = %+v", err)
 	}
-	tags, tagged, err := mapping.tags("all_text.kw", derivedSchema())
+	tags, tagged, err := mappedTags(mapping, "all_text.kw", derivedSchema())
 	if err != nil || !slices.Equal(tags, []string{"mask"}) || tagged != "ssn" {
 		t.Errorf("tags(all_text.kw) = %q, %q, %+v", tags, tagged, err)
 	}
@@ -773,7 +773,7 @@ func (r *mappingReader) FieldMappings(_ context.Context, tables []string) (Mappi
 	return out, nil
 }
 
-func testRequests(reader MappingReader, requests ...string) document.Masking {
+func testRequests(reader document.MappingReader, requests ...string) document.Masking {
 	var analyses []*RequestAnalysis
 	for _, request := range requests {
 		method, rest, _ := strings.Cut(request, " ")

@@ -5,6 +5,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cosmosdb"
+	"github.com/bytebase/omni/document"
 )
 
 // Engine is Cosmos DB's implementation of the omni/analysis capability
@@ -59,4 +60,15 @@ func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, stateme
 		spans = append(spans, span)
 	}
 	return spans, nil
+}
+
+var _ analysis.DocumentMasker = Engine
+
+// DocumentMasking masks the request by the schema of the container it queries.
+func (engine) DocumentMasking(request analysis.DocumentMaskingRequest) (document.Masking, error) {
+	db, err := request.Load(request.Database)
+	if err != nil {
+		return nil, err
+	}
+	return NewMasking(analysis.SpanDocuments[*QueryAnalysis](request.Spans), db.Schema(request.Container)), nil
 }

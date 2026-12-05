@@ -7,7 +7,15 @@ import (
 	"github.com/bytebase/omni/mysql/catalog"
 )
 
-var _ analysis.SDLChecker = Engine
+var (
+	_ analysis.SDLChecker     = Engine
+	_ analysis.SDLParseTexter = Engine
+)
+
+// SDLParseText is catalog.SDLParseText.
+func (engine) SDLParseText(text string) string {
+	return catalog.SDLParseText(text)
+}
 
 // CheckSDL allows the statements an SDL text declares a schema with, outside
 // the SET sql_mode framing that SDLParseText leaves out.

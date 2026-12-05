@@ -3,9 +3,11 @@ package analysis
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/document"
 	"github.com/bytebase/omni/mongo/parser"
 )
 
@@ -102,5 +104,25 @@ func TestEngineQuerySpans(t *testing.T) {
 	}
 	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "db.users.find({"}}); err == nil {
 		t.Fatal("QuerySpans(invalid) returned no error")
+	}
+}
+
+func TestEngineDocumentMasking(t *testing.T) {
+	ctx := context.Background()
+	spans, err := Engine.QuerySpans(ctx, analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: `db.users.find({email: "a"})`}, {Text: `db.users.find({name: "a"})`}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var loaded []string
+	masking, err := Engine.DocumentMasking(analysis.DocumentMaskingRequest{Spans: spans, Database: "hr", Load: func(name string) (*document.Database, error) {
+		loaded = append(loaded, name)
+		return &document.Database{Tables: []document.Table{{Name: "users", Schema: &document.Schema{Type: document.Object, Properties: map[string]*document.Schema{"email": {Tag: "PII"}}}}}}, nil
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refusal *document.Refusal
+	if err := masking.Check(ctx); !errors.As(err, &refusal) || !refusal.Condition || !slices.Equal(loaded, []string{"hr"}) {
+		t.Errorf("Check = %v after loading %v, want the first statement's condition refused after loading hr once", err, loaded)
 	}
 }
