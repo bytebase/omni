@@ -40,6 +40,13 @@ type DatabaseNameFolder interface {
 	DatabaseName(request CreateDatabaseRequest) string
 }
 
+// InCreatedDatabase is a DatabaseCreator whose script runs connected to the
+// database it creates, as MongoDB creates a database by creating its first
+// collection there.
+type InCreatedDatabase interface {
+	RunsInCreatedDatabase()
+}
+
 // CreatedDatabaseName returns the name of the database creator creates for
 // request.
 func CreatedDatabaseName(creator DatabaseCreator, request CreateDatabaseRequest) string {
