@@ -52,3 +52,13 @@ func TestSelectDatabaseLink(t *testing.T) {
 		}
 	}
 }
+
+func TestLinkTarget(t *testing.T) {
+	if target, ok := Engine.LinkTarget("PRODDB"); ok || target != nil {
+		t.Errorf("LinkTarget of a TNS alias = %v, %v; want nil, false", target, ok)
+	}
+	target, ok := Engine.LinkTarget("db1:1521/ORCL")
+	if !ok || !target.Reaches("DB1", "1521", "", "orcl") || target.Reaches("db1", "1521", "ORCL", "") {
+		t.Errorf("LinkTarget(db1:1521/ORCL) = %v, %v; want the ORCL service at db1:1521", target, ok)
+	}
+}

@@ -3,8 +3,23 @@ package analysis
 import (
 	"strings"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 )
+
+var _ analysis.DatabaseLinker = Engine
+
+func (engine) SelectDatabaseLink(name string, links []*metadata.LinkedDatabaseMetadata) (*metadata.LinkedDatabaseMetadata, bool) {
+	return SelectDatabaseLink(name, links)
+}
+
+func (engine) LinkTarget(connectString string) (analysis.LinkTarget, bool) {
+	target, ok := ParseConnectString(connectString)
+	if !ok {
+		return nil, false
+	}
+	return target, true
+}
 
 // SelectDatabaseLink picks the link a statement names out of the definitions
 // synced from ALL_DB_LINKS, comparing names case-insensitively. Oracle appends
