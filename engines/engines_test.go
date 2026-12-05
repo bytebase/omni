@@ -85,6 +85,12 @@ func TestCapability(t *testing.T) {
 	if _, ok := Capability[review.Reviewer](engine.Redshift); ok {
 		t.Error("Redshift has a SQL Review V2 reviewer")
 	}
+	if _, ok := Capability[analysis.DatabaseLinker](engine.Oracle); !ok {
+		t.Error("Oracle has no database linker")
+	}
+	if _, ok := Capability[analysis.SingleLiner](engine.MySQL); !ok {
+		t.Error("MySQL has no single liner")
+	}
 	if _, ok := Capability[analysis.Splitter](0); ok {
 		t.Error("the zero Kind has a splitter")
 	}
