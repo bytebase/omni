@@ -110,6 +110,7 @@ func TestCapabilityKinds(t *testing.T) {
 			want: []engine.Kind{engine.MariaDB, engine.MySQL, engine.OceanBase, engine.Oracle, engine.Postgres, engine.TiDB},
 		},
 		"ExecutionDescriber": {has: has[analysis.ExecutionDescriber], want: []engine.Kind{engine.Elasticsearch, engine.MSSQL}},
+		"InCreatedDatabase":  {has: has[analysis.InCreatedDatabase], want: []engine.Kind{engine.MongoDB}},
 	} {
 		var got []engine.Kind
 		for _, kind := range kinds() {

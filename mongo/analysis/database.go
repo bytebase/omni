@@ -8,7 +8,14 @@ import (
 	"github.com/bytebase/omni/analysis"
 )
 
-var _ analysis.DatabaseCreator = Engine
+var (
+	_ analysis.DatabaseCreator   = Engine
+	_ analysis.InCreatedDatabase = Engine
+)
+
+// RunsInCreatedDatabase marks that CreateDatabase's script runs in the
+// database it creates.
+func (engine) RunsInCreatedDatabase() {}
 
 // CheckCreateDatabase requires the collection CreateDatabase creates, and
 // accepts any character set, collation and owner.
