@@ -144,45 +144,128 @@ func collectAllSourceColumns(c *catalog.Catalog, q *catalog.Query) []ColumnResou
 }
 
 func collectPredicateColumns(c *catalog.Catalog, q *catalog.Query) []ColumnResource {
-	seen := make(map[ColumnResource]bool)
-	var cols []ColumnResource
-	collectPredicateColumnsInto(c, []*catalog.Query{q}, seen, &cols)
-	return sortedColumns(cols)
+	p := &predicateCollector{c: c, seen: make(map[ColumnResource]bool), visited: make(map[*catalog.Query]bool)}
+	p.collectQuery([]*catalog.Query{q})
+	return sortedColumns(p.cols)
 }
 
-// collectPredicateColumnsInto collects the predicate columns of the last
-// query of stack.
-func collectPredicateColumnsInto(c *catalog.Catalog, stack []*catalog.Query, seen map[ColumnResource]bool, cols *[]ColumnResource) {
+// predicateCollector collects the columns that decide which rows a query and
+// every query nested in it return: those read by WHERE, JOIN ON, HAVING,
+// QUALIFY, START WITH and CONNECT BY conditions, aggregate FILTER, LIMIT and
+// OFFSET, the arguments of functions in FROM, and the outputs of INTERSECT and
+// EXCEPT branches. The database evaluates conditions on unmasked values, so
+// these columns decide which rows come back even when their values are masked.
+type predicateCollector struct {
+	c       *catalog.Catalog
+	seen    map[ColumnResource]bool
+	cols    []ColumnResource
+	visited map[*catalog.Query]bool
+}
+
+// collectQuery collects the predicate columns of the last query of stack.
+func (p *predicateCollector) collectQuery(stack []*catalog.Query) {
 	q := currentQuery(stack)
-	if q == nil {
+	if q == nil || p.visited[q] {
 		return
 	}
-	if q.SetOp != catalog.SetOpNone {
-		collectPredicateColumnsInto(c, pushQuery(stack, q.LArg), seen, cols)
-		collectPredicateColumnsInto(c, pushQuery(stack, q.RArg), seen, cols)
-		return
-	}
-	if q.JoinTree != nil {
-		appendSeenColumns(cols, seen, collectExprColumns(c, stack, q.JoinTree.Quals)...)
-		for _, node := range q.JoinTree.FromList {
-			collectJoinPredicateColumns(c, stack, node, seen, cols)
+	p.visited[q] = true
+
+	for _, cte := range q.CTEList {
+		if cte != nil {
+			p.collectQuery(appendQuery(stack, cte.Query))
 		}
 	}
-	// Redshift's hierarchical-query conditions filter the rows the way WHERE
-	// does, so their columns are predicate columns too.
-	appendSeenColumns(cols, seen, collectExprColumns(c, stack, q.StartWithQual)...)
-	appendSeenColumns(cols, seen, collectExprColumns(c, stack, q.ConnectByQual)...)
-	appendSeenColumns(cols, seen, collectExprColumns(c, stack, q.HavingQual)...)
-	appendSeenColumns(cols, seen, collectExprColumns(c, stack, q.QualifyQual)...)
+	p.collectCondition(stack, q.LimitCount)
+	p.collectCondition(stack, q.LimitOffset)
+	if q.SetOp != catalog.SetOpNone {
+		// INTERSECT and EXCEPT keep a row by whether the other branch has it,
+		// so their branches' output columns decide which rows come back.
+		filters := q.SetOp == catalog.SetOpIntersect || q.SetOp == catalog.SetOpIntersectAll ||
+			q.SetOp == catalog.SetOpExcept || q.SetOp == catalog.SetOpExceptAll
+		for _, branch := range []*catalog.Query{q.LArg, q.RArg} {
+			if filters && branch != nil {
+				for _, te := range branch.TargetList {
+					if te != nil && !te.ResJunk {
+						appendSeenColumns(&p.cols, p.seen, collectExprColumns(p.c, pushQuery(stack, branch), te.Expr)...)
+					}
+				}
+			}
+			p.collectQuery(pushQuery(stack, branch))
+		}
+		return
+	}
+	for _, rte := range q.RangeTable {
+		if rte == nil {
+			continue
+		}
+		if rte.Kind == catalog.RTESubquery {
+			p.collectQuery(appendQuery(stack, rte.Subquery))
+		}
+		// A function in FROM returns the rows its arguments ask for.
+		for _, expr := range rte.FuncExprs {
+			p.collectCondition(stack, expr)
+		}
+	}
+	if q.JoinTree != nil {
+		p.collectCondition(stack, q.JoinTree.Quals)
+		for _, node := range q.JoinTree.FromList {
+			p.collectJoin(stack, node)
+		}
+	}
+	p.collectCondition(stack, q.StartWithQual)
+	p.collectCondition(stack, q.ConnectByQual)
+	p.collectCondition(stack, q.HavingQual)
+	p.collectCondition(stack, q.QualifyQual)
+	for _, te := range q.TargetList {
+		if te != nil {
+			p.collectNested(stack, te.Expr)
+		}
+	}
 }
 
-func collectJoinPredicateColumns(c *catalog.Catalog, stack []*catalog.Query, node catalog.JoinNode, seen map[ColumnResource]bool, cols *[]ColumnResource) {
-	switch n := node.(type) {
-	case *catalog.JoinExprNode:
-		appendSeenColumns(cols, seen, collectExprColumns(c, stack, n.Quals)...)
-		collectJoinPredicateColumns(c, stack, n.Left, seen, cols)
-		collectJoinPredicateColumns(c, stack, n.Right, seen, cols)
+func (p *predicateCollector) collectJoin(stack []*catalog.Query, node catalog.JoinNode) {
+	join, ok := node.(*catalog.JoinExprNode)
+	if !ok || join == nil {
+		return
 	}
+	// The analyzer turns USING and NATURAL joins into equality quals.
+	p.collectCondition(stack, join.Quals)
+	p.collectJoin(stack, join.Left)
+	p.collectJoin(stack, join.Right)
+}
+
+// collectCondition collects every column condition reads, including the
+// output columns of its subqueries, and the conditions nested in it.
+func (p *predicateCollector) collectCondition(stack []*catalog.Query, condition catalog.AnalyzedExpr) {
+	if condition == nil {
+		return
+	}
+	appendSeenColumns(&p.cols, p.seen, collectExprColumns(p.c, stack, condition)...)
+	p.collectNested(stack, condition)
+}
+
+// collectNested collects the conditions nested in expr: the FILTER of an
+// aggregate or window function and the conditions of its subqueries. It also
+// runs for target entries that are not output, as for ORDER BY or GROUP BY.
+func (p *predicateCollector) collectNested(stack []*catalog.Query, expr catalog.AnalyzedExpr) {
+	catalog.WalkAnalyzedExpr(expr, func(n catalog.AnalyzedExpr) bool {
+		var filter catalog.AnalyzedExpr
+		switch v := n.(type) {
+		case *catalog.SubLinkExpr:
+			if v.SubQuery != nil {
+				p.collectQuery(appendQuery(stack, v.SubQuery))
+			}
+		case *catalog.AggExpr:
+			filter = v.AggFilter
+		case *catalog.WindowFuncExpr:
+			filter = v.AggFilter
+		default:
+		}
+		if filter != nil {
+			appendSeenColumns(&p.cols, p.seen, collectExprColumns(p.c, stack, filter)...)
+		}
+		return true
+	})
 }
 
 // collectExprColumns returns the columns expr, an expression of the last
