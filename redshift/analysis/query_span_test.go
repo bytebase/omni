@@ -319,3 +319,39 @@ CREATE TABLE o (id int);
 	span = mustQuerySpan(t, c, `WITH c AS (SELECT ssn FROM t) SELECT ssn FROM c UNION ALL SELECT email FROM t`)
 	assertResult(t, span.Results[0], "ssn", true, []ColumnResource{ssn, email})
 }
+
+// A condition nested in a subquery, CTE, derived table or EXISTS decides which
+// rows come back as a top-level one does.
+func TestQuerySpanNestedPredicates(t *testing.T) {
+	c := catalog.New()
+	if _, err := c.Exec(`
+CREATE TABLE users (id int, name text, ssn text);
+CREATE TABLE orders (id int, user_id int, note text);
+`, nil); err != nil {
+		t.Fatal(err)
+	}
+	users := func(name string) ColumnResource {
+		return ColumnResource{Schema: "public", Table: "users", Column: name}
+	}
+	orders := func(name string) ColumnResource {
+		return ColumnResource{Schema: "public", Table: "orders", Column: name}
+	}
+	for _, tc := range []struct {
+		sql  string
+		want []ColumnResource
+	}{
+		{`SELECT name FROM users WHERE id IN (SELECT user_id FROM orders WHERE note = 'x')`, []ColumnResource{orders("note"), orders("user_id"), users("id")}},
+		{`SELECT name FROM users WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = users.id AND users.ssn = 'x')`, []ColumnResource{orders("user_id"), users("id"), users("ssn")}},
+		{`WITH c AS (SELECT id FROM users WHERE ssn = 'x') SELECT id FROM c`, []ColumnResource{users("ssn")}},
+		{`SELECT id FROM (SELECT id FROM users WHERE ssn = 'x') s`, []ColumnResource{users("ssn")}},
+		{`SELECT o.note FROM orders o JOIN (SELECT id, ssn FROM users) u ON u.id = o.user_id WHERE u.ssn = 'x'`, []ColumnResource{orders("user_id"), users("id"), users("ssn")}},
+		{`SELECT (SELECT max(note) FROM orders WHERE user_id = users.id) FROM users`, []ColumnResource{orders("user_id"), users("id")}},
+		{`SELECT note FROM orders INTERSECT SELECT ssn FROM users`, []ColumnResource{orders("note"), users("ssn")}},
+		{`SELECT note FROM orders EXCEPT SELECT ssn FROM users WHERE id = 1`, []ColumnResource{orders("note"), users("id"), users("ssn")}},
+		{`SELECT name FROM users UNION ALL SELECT note FROM orders WHERE user_id = 2`, []ColumnResource{orders("user_id")}},
+		{`SELECT ssn FROM users ORDER BY ssn`, nil},
+	} {
+		span := mustQuerySpan(t, c, tc.sql)
+		assertColumnsEqual(t, span.PredicateColumns, tc.want...)
+	}
+}

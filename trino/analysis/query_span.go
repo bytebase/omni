@@ -20,12 +20,12 @@ import (
 //   - `SELECT *` is not expanded against catalog metadata (needs a
 //     DatabaseMetadata the completion/bytebase layer supplies); a star item is
 //     recorded by name only ("*").
-//   - A column reference is recorded by its written (catalog/schema/)table/
-//     column parts; it is not resolved to which FROM relation actually owns it.
+//   - A result column reference is recorded by its written (catalog/schema/)
+//     table/column parts; it is not resolved to which FROM relation actually
+//     owns it.
 //   - A named-window reference (`OVER w`) is not resolved to window w's
-//     definition, so its partition/order columns are captured as predicate
-//     columns (via the WINDOW clause walk) but not attributed to the specific
-//     OVER-w result column.
+//     definition, so its partition/order columns are not attributed to the
+//     specific OVER-w result column.
 type QuerySpan struct {
 	// Type is the statement classification (Select, DML, DDL, ...).
 	Type QueryType
@@ -49,9 +49,8 @@ type QuerySpan struct {
 	// itself.
 	Results []ColumnInfo
 
-	// PredicateColumns is the set of columns referenced in filter/join positions
-	// (WHERE, JOIN ON, HAVING, QUALIFY). Bytebase uses these for row-level
-	// masking policy evaluation. Deduplicated.
+	// PredicateColumns is the set of columns that decide which rows come back,
+	// as predicateRefs resolves them. Deduplicated.
 	PredicateColumns []ColumnRef
 
 	// CTEs lists the names defined by WITH clauses at any scope, in declaration
@@ -210,6 +209,7 @@ func finishQuerySpan(qs *parser.QueryStmt, span *QuerySpan, vs *viewState) {
 		defer func() { vs.tablesOut = savedOut }()
 	}
 	resolveDerivedLineageQuery(qs.Query, span, vs)
+	span.PredicateColumns = predicateRefs(qs.Query, vs)
 	appendViewTables(span, viewTables)
 }
 
@@ -236,14 +236,12 @@ type cteScope struct {
 //   - a CTE scope stack so bare table references that name a CTE are filtered
 //     out of AccessTables;
 //   - a dedup map of (catalog, schema, table, alias) for AccessTables;
-//   - a dedup map for PredicateColumns;
 //   - a flag tracking whether the outermost query has populated Results yet.
 type spanWalker struct {
 	span     *QuerySpan
 	scope    *cteScope
 	cteNames map[string]int // lowercased CTE name -> enclosing scopes defining it
 	accessed map[tableKey]bool
-	predSeen map[ColumnRef]bool
 	resolved bool // Results captured for the outermost query
 
 	// parseErr records the first subquery parse failure; GetQuerySpan fails
@@ -268,7 +266,6 @@ func newSpanWalker(span *QuerySpan) *spanWalker {
 		span:     span,
 		cteNames: make(map[string]int),
 		accessed: make(map[tableKey]bool),
-		predSeen: make(map[ColumnRef]bool),
 	}
 }
 
@@ -317,50 +314,51 @@ func (w *spanWalker) analyzeStmt(node ast.Node) {
 // expressions and subqueries execute when the function is called.
 func (w *spanWalker) visitFunctions(functions []parser.FunctionSpecification) {
 	for _, fn := range functions {
-		w.visitRoutineStatement(fn.Body)
+		routineExprs(fn.Body, w.walkExprSubqueries)
 	}
 }
 
-func (w *spanWalker) visitRoutineStatement(stmt parser.RoutineStatement) {
+// routineExprs calls visit for each expression of a routine statement and the
+// statements nested in it.
+func routineExprs(stmt parser.RoutineStatement, visit func(parser.Expr)) {
+	all := func(stmts []parser.RoutineStatement) {
+		for _, stmt := range stmts {
+			routineExprs(stmt, visit)
+		}
+	}
 	switch s := stmt.(type) {
 	case *parser.ReturnStatement:
-		w.walkExprPredicate(s.Value)
+		visit(s.Value)
 	case *parser.AssignmentStatement:
-		w.walkExprPredicate(s.Value)
+		visit(s.Value)
 	case *parser.CaseStatement:
-		w.walkExprPredicate(s.Operand)
+		visit(s.Operand)
 		for _, when := range s.Whens {
-			w.walkExprPredicate(when.Condition)
-			w.visitRoutineStatements(when.Body)
+			visit(when.Condition)
+			all(when.Body)
 		}
-		w.visitRoutineStatements(s.Else)
+		all(s.Else)
 	case *parser.IfStatement:
-		w.walkExprPredicate(s.Condition)
-		w.visitRoutineStatements(s.Then)
+		visit(s.Condition)
+		all(s.Then)
 		for _, clause := range s.ElseIfs {
-			w.walkExprPredicate(clause.Condition)
-			w.visitRoutineStatements(clause.Body)
+			visit(clause.Condition)
+			all(clause.Body)
 		}
-		w.visitRoutineStatements(s.Else)
+		all(s.Else)
 	case *parser.CompoundStatement:
 		for _, decl := range s.Declarations {
-			w.walkExprPredicate(decl.Default)
+			visit(decl.Default)
 		}
-		w.visitRoutineStatements(s.Body)
+		all(s.Body)
 	case *parser.LoopStatement:
-		w.visitRoutineStatements(s.Body)
+		all(s.Body)
 	case *parser.WhileStatement:
-		w.walkExprPredicate(s.Condition)
-		w.visitRoutineStatements(s.Body)
+		visit(s.Condition)
+		all(s.Body)
 	case *parser.RepeatStatement:
-		w.visitRoutineStatements(s.Body)
-		w.walkExprPredicate(s.Condition)
-	}
-}
-
-func (w *spanWalker) visitRoutineStatements(stmts []parser.RoutineStatement) {
-	for _, stmt := range stmts {
-		w.visitRoutineStatement(stmt)
+		all(s.Body)
+		visit(s.Condition)
 	}
 }
 
@@ -398,19 +396,18 @@ func (w *spanWalker) visitQuery(q *parser.Query, outermost bool) {
 	// The query body (a queryNoWith) carries the result columns when outermost.
 	w.visitQueryNode(q.Body, outermost)
 
-	// queryNoWith-level ORDER BY keys may reference columns; walk them as
-	// predicate-ish expressions (collecting column refs, recursing subqueries).
+	// queryNoWith-level ORDER BY, OFFSET, LIMIT and FETCH may hold subqueries.
 	for _, item := range q.OrderBy {
-		w.walkExprPredicate(item.Expr)
+		w.walkExprSubqueries(item.Expr)
 	}
 	if q.Offset != nil {
-		w.walkExprPredicate(q.Offset.Count)
+		w.walkExprSubqueries(q.Offset.Count)
 	}
 	if q.Limit != nil {
-		w.walkExprPredicate(q.Limit.Count)
+		w.walkExprSubqueries(q.Limit.Count)
 	}
 	if q.Fetch != nil {
-		w.walkExprPredicate(q.Fetch.Count)
+		w.walkExprSubqueries(q.Fetch.Count)
 	}
 
 	w.leaveScope(scope)
@@ -437,7 +434,7 @@ func (w *spanWalker) visitQueryNode(node parser.QueryNode, outermost bool) {
 		}
 	case *parser.ValuesQuery:
 		for _, row := range n.Rows {
-			w.walkExprPredicate(row)
+			w.walkExprSubqueries(row)
 		}
 	}
 }
@@ -465,25 +462,25 @@ func (w *spanWalker) visitQuerySpec(spec *parser.QuerySpec, outermost bool) {
 	}
 
 	if spec.Where != nil {
-		w.walkExprPredicate(spec.Where)
+		w.walkExprSubqueries(spec.Where)
 	}
 	if spec.GroupBy != nil {
 		for _, el := range spec.GroupBy.Elements {
 			for _, e := range el.Exprs {
-				w.walkExprPredicate(e)
+				w.walkExprSubqueries(e)
 			}
 			for _, set := range el.Sets {
 				for _, e := range set {
-					w.walkExprPredicate(e)
+					w.walkExprSubqueries(e)
 				}
 			}
 		}
 	}
 	if spec.Having != nil {
-		w.walkExprPredicate(spec.Having)
+		w.walkExprSubqueries(spec.Having)
 	}
 	for _, win := range spec.Windows {
-		ew := exprWalk{w: w, followSub: true, onColumn: w.addPredicateColumn}
+		ew := exprWalk{w: w, followSub: true}
 		ew.walkWindowSpec(win.Spec)
 	}
 
@@ -515,14 +512,7 @@ func (w *spanWalker) visitRelation(rel parser.Relation) {
 	case *parser.Join:
 		w.visitRelation(n.Left)
 		w.visitRelation(n.Right)
-		w.walkExprPredicate(n.On)
-		// USING (col, …) names join-key columns — record them as predicate
-		// columns (they are unqualified; resolution to a side is the engine's).
-		for _, id := range n.Using {
-			if name := identName(id); name != "" {
-				w.addPredicateColumn(ColumnRef{Column: name})
-			}
-		}
+		w.walkExprSubqueries(n.On)
 	case *parser.ParenRelation:
 		w.visitRelation(n.Inner)
 	case *parser.TableRelation:
@@ -533,7 +523,7 @@ func (w *spanWalker) visitRelation(rel parser.Relation) {
 		w.visitQuery(n.Query, false)
 	case *parser.UnnestRelation:
 		for _, e := range n.Exprs {
-			w.walkExprPredicate(e)
+			w.walkExprSubqueries(e)
 		}
 	case *parser.TableFunctionRelation:
 		w.visitTableFunctionCall(n.Call)
@@ -541,13 +531,13 @@ func (w *spanWalker) visitRelation(rel parser.Relation) {
 		// JSON_TABLE's input expression and PASSING arguments may reference
 		// columns or hold subqueries, and a value column's DEFAULT expression
 		// may too.
-		ew := exprWalk{w: w, followSub: true, onColumn: w.addPredicateColumn}
+		ew := exprWalk{w: w, followSub: true}
 		ew.walkJSONPath(n.Path)
 		w.visitJSONTableColumns(n.Columns)
 	case *parser.NearestRelation:
 		w.visitRelation(n.From)
-		w.walkExprPredicate(n.Where)
-		w.walkExprPredicate(n.Match)
+		w.walkExprSubqueries(n.Where)
+		w.walkExprSubqueries(n.Match)
 	}
 }
 
@@ -560,10 +550,10 @@ func (w *spanWalker) visitJSONTableColumns(cols []parser.JSONTableColumn) {
 			w.visitJSONTableColumns(col.Columns)
 		case parser.JSONTableValueColumn:
 			if col.OnEmpty != nil {
-				w.walkExprPredicate(col.OnEmpty.Default)
+				w.walkExprSubqueries(col.OnEmpty.Default)
 			}
 			if col.OnError != nil {
-				w.walkExprPredicate(col.OnError.Default)
+				w.walkExprSubqueries(col.OnError.Default)
 			}
 		}
 	}
@@ -595,7 +585,7 @@ func (w *spanWalker) visitTableFunctionCall(call *parser.TableFunctionCall) {
 	for _, arg := range call.Args {
 		switch arg.Kind {
 		case parser.TFArgExpr:
-			w.walkExprPredicate(arg.Expr)
+			w.walkExprSubqueries(arg.Expr)
 		case parser.TFArgTable:
 			if arg.Table != nil {
 				if arg.Table.Query != nil {
@@ -604,10 +594,10 @@ func (w *spanWalker) visitTableFunctionCall(call *parser.TableFunctionCall) {
 					w.recordTable(arg.Table.Name, "")
 				}
 				for _, e := range arg.Table.PartitionBy {
-					w.walkExprPredicate(e)
+					w.walkExprSubqueries(e)
 				}
 				for _, item := range arg.Table.OrderBy {
-					w.walkExprPredicate(item.Expr)
+					w.walkExprSubqueries(item.Expr)
 				}
 			}
 		}
@@ -673,7 +663,7 @@ func (w *spanWalker) recordTable(name *ast.QualifiedName, alias string) {
 //   - onColumn is invoked for each column reference encountered (nil to ignore
 //     columns — used when a pass only needs to discover subquery tables).
 //   - followSub controls whether subquery placeholders are recursed into by
-//     re-parsing their raw text (true for predicate/table discovery; false when
+//     re-parsing their raw text (true for table discovery; false when
 //     collecting a select item's DIRECT columns, which must not cross a
 //     subquery boundary).
 //
@@ -690,34 +680,17 @@ type exprWalk struct {
 	// it to recover a scalar subquery's output-column sources; the walker's own
 	// passes leave it nil and keep the followSub/followSubquery behaviour.
 	onSubquery func(*parser.SubqueryExpr)
+	// onNestedQuery, when non-nil, is invoked for every subquery instead of
+	// onSubquery and followSubquery. compared is false for EXISTS, whose
+	// outputs decide nothing.
+	onNestedQuery func(sub *parser.SubqueryExpr, compared bool)
+	// onFilter, when non-nil, is invoked for an aggregate's FILTER condition
+	// instead of walking it.
+	onFilter func(parser.Expr)
 }
 
-// addPredicateColumn appends a column reference to PredicateColumns,
-// deduplicating against earlier predicate columns.
-func (w *spanWalker) addPredicateColumn(ref ColumnRef) {
-	if w.predSeen[ref] {
-		return
-	}
-	w.predSeen[ref] = true
-	w.span.PredicateColumns = append(w.span.PredicateColumns, ref)
-}
-
-// walkExprPredicate walks a predicate-position expression (WHERE / ON / HAVING /
-// GROUP BY / ORDER BY / VALUES), collecting its column references into
-// PredicateColumns and recursing into any subqueries (which may reference more
-// base tables).
-func (w *spanWalker) walkExprPredicate(expr parser.Expr) {
-	ew := exprWalk{
-		w:         w,
-		followSub: true,
-		onColumn:  w.addPredicateColumn,
-	}
-	ew.walk(expr)
-}
-
-// walkExprSubqueries walks a select-item expression purely to discover the base
-// tables inside nested subqueries; the item's direct column refs are captured
-// separately by makeColumnInfo, so column refs are ignored here.
+// walkExprSubqueries walks an expression purely to discover the base tables
+// inside its subqueries.
 func (w *spanWalker) walkExprSubqueries(expr parser.Expr) {
 	ew := exprWalk{w: w, followSub: true}
 	ew.walk(expr)
@@ -758,7 +731,9 @@ func (ew exprWalk) walk(expr parser.Expr) {
 	// when this pass follows subqueries (a select item's direct-column pass does
 	// not cross the subquery boundary).
 	case *parser.SubqueryExpr:
-		if ew.onSubquery != nil {
+		if ew.onNestedQuery != nil {
+			ew.onNestedQuery(e, e.Kind != parser.SubqueryExists)
+		} else if ew.onSubquery != nil {
 			ew.onSubquery(e)
 		} else {
 			ew.followSubquery(e)
@@ -838,7 +813,7 @@ func (ew exprWalk) walk(expr parser.Expr) {
 		for _, item := range e.OrderBy {
 			ew.walk(item.Expr)
 		}
-		ew.walk(e.Filter)
+		ew.walkFilter(e.Filter)
 		ew.walkWindowSpec(e.Over)
 	case *parser.LambdaExpr:
 		// Lambda parameters (the `x` in `x -> …`) are bound variables, not table
@@ -875,7 +850,7 @@ func (ew exprWalk) walk(expr parser.Expr) {
 		for _, item := range e.WithinGroupBy {
 			ew.walk(item.Expr)
 		}
-		ew.walk(e.Filter)
+		ew.walkFilter(e.Filter)
 		ew.walkWindowSpec(e.Over)
 	case *parser.GroupingExpr:
 		// GROUPING(col, …) references each named column.
@@ -922,6 +897,10 @@ func (ew exprWalk) walk(expr parser.Expr) {
 // walked as is; only a body without that tree is parsed again from its raw
 // text. A nil placeholder is a no-op.
 func (ew exprWalk) followSubquery(sub *parser.SubqueryExpr) {
+	if ew.onNestedQuery != nil && sub != nil {
+		ew.onNestedQuery(sub, true)
+		return
+	}
 	if !ew.followSub || sub == nil {
 		return
 	}
@@ -930,6 +909,15 @@ func (ew exprWalk) followSubquery(sub *parser.SubqueryExpr) {
 		return
 	}
 	ew.w.analyzeSubqueryText(sub.RawText, sub.TextStart)
+}
+
+// walkFilter walks an aggregate's FILTER condition, or hands it to onFilter.
+func (ew exprWalk) walkFilter(filter parser.Expr) {
+	if ew.onFilter == nil {
+		ew.walk(filter)
+	} else if filter != nil {
+		ew.onFilter(filter)
+	}
 }
 
 // walkLambdaBody walks a lambda's body with the bound parameter names excluded
@@ -1129,8 +1117,7 @@ func (w *spanWalker) makeColumnInfo(item parser.SelectItem) ColumnInfo {
 
 // collectDirectColumns returns the column references directly mentioned in expr,
 // in source order, excluding any inside nested subqueries (which are followed
-// for table discovery elsewhere, not for this item's source columns). It is the
-// same traversal as the predicate pass with followSub disabled.
+// for table discovery elsewhere, not for this item's source columns).
 func (w *spanWalker) collectDirectColumns(expr parser.Expr) []ColumnRef {
 	var refs []ColumnRef
 	ew := exprWalk{

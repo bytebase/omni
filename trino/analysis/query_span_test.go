@@ -629,8 +629,8 @@ func TestGetQuerySpan_GroupingArgsAreColumns(t *testing.T) {
 }
 
 func TestGetQuerySpan_TableFunctionArgColumns(t *testing.T) {
-	// A table-function table argument's PARTITION BY and ORDER BY columns are
-	// real column references and must both be captured.
+	// A table-function table argument's PARTITION BY and ORDER BY group and
+	// order its input as GROUP BY and ORDER BY do; they filter no rows.
 	span, err := GetQuerySpan("SELECT * FROM TABLE(my_function(input => TABLE(orders) PARTITION BY orderstatus ORDER BY orderdate))")
 	if err != nil {
 		t.Fatalf("GetQuerySpan returned error: %v", err)
@@ -638,38 +638,18 @@ func TestGetQuerySpan_TableFunctionArgColumns(t *testing.T) {
 	if !containsSig(toSigs(span.AccessTables), tableSig{Table: "orders"}) {
 		t.Errorf("AccessTables = %+v, want to contain orders", toSigs(span.AccessTables))
 	}
-	for _, want := range []ColumnRef{{Column: "orderstatus"}, {Column: "orderdate"}} {
-		found := false
-		for _, c := range span.PredicateColumns {
-			if c == want {
-				found = true
-			}
-		}
-		if !found {
-			t.Errorf("PredicateColumns = %+v, want to contain %+v", span.PredicateColumns, want)
-		}
+	if len(span.PredicateColumns) != 0 {
+		t.Errorf("PredicateColumns = %+v, want none", span.PredicateColumns)
 	}
 }
 
-func TestGetQuerySpan_NamedWindowColumnsCaptured(t *testing.T) {
-	// The PARTITION BY / ORDER BY columns of a named WINDOW definition are real
-	// column references and must be captured (as predicate columns) so masking
-	// sees them — even though attributing them to the specific OVER-w result
-	// column is out of best-effort scope.
+func TestGetQuerySpan_WindowColumnsAreNotPredicates(t *testing.T) {
 	span, err := GetQuerySpan("SELECT row_number() OVER w AS rn FROM t WINDOW w AS (PARTITION BY y ORDER BY z)")
 	if err != nil {
 		t.Fatalf("GetQuerySpan returned error: %v", err)
 	}
-	for _, want := range []ColumnRef{{Column: "y"}, {Column: "z"}} {
-		found := false
-		for _, c := range span.PredicateColumns {
-			if c == want {
-				found = true
-			}
-		}
-		if !found {
-			t.Errorf("PredicateColumns = %+v, want to contain %+v", span.PredicateColumns, want)
-		}
+	if len(span.PredicateColumns) != 0 {
+		t.Errorf("PredicateColumns = %+v, want none", span.PredicateColumns)
 	}
 }
 

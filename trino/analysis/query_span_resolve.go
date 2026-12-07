@@ -220,6 +220,10 @@ type cteDefs struct {
 	defs   map[string][]outCol
 	parent *cteDefs
 	views  *viewState
+	// memo, when non-nil, holds the output columns resolveQueryCols resolved
+	// for each query, for a caller that resolves the queries nested in a
+	// query again, which without it costs the square of the nesting depth.
+	memo map[*parser.Query][]outCol
 	// defined counts, across every scope chained to the same root, the
 	// scopes defining each name. A name no scope defines, such as a base
 	// table's, is answered without walking the chain: walking it for every
@@ -263,6 +267,7 @@ func buildCTEDefs(q *parser.Query, parent *cteDefs) *cteDefs {
 	if parent != nil {
 		d.views = parent.views
 		d.defined = parent.defined
+		d.memo = parent.memo
 	}
 	if d.defined == nil {
 		d.defined = make(map[string]int)
@@ -294,8 +299,17 @@ func resolveQueryCols(q *parser.Query, parent *cteDefs) []outCol {
 	if q == nil {
 		return nil
 	}
+	if parent != nil && parent.memo != nil {
+		if cols, ok := parent.memo[q]; ok {
+			return cols
+		}
+	}
 	cte := buildCTEDefs(q, parent)
-	return resolveNodeCols(q.Body, cte)
+	cols := resolveNodeCols(q.Body, cte)
+	if parent != nil && parent.memo != nil {
+		parent.memo[q] = cols
+	}
+	return cols
 }
 
 // resolveNodeCols computes the resolved output columns of a query body / set-op
@@ -1654,21 +1668,8 @@ func (l *lineage) scalarSubquery(sub *parser.SubqueryExpr, cte *cteDefs, i int) 
 	}
 	// The walker already failed the span closed on any subquery that does not
 	// parse (analyzeSubqueryText), so by the time lineage resolution runs every
-	// placeholder body parses; an error here is unreachable and yields no
-	// sources rather than a partial tree's.
-	queries := []*parser.Query{sub.Query}
-	if sub.Query == nil {
-		file, err := parser.Parse(sub.RawText)
-		if err != nil || file == nil {
-			return
-		}
-		queries = queries[:0]
-		for _, stmt := range file.Stmts {
-			if qs, ok := stmt.(*parser.QueryStmt); ok {
-				queries = append(queries, qs.Query)
-			}
-		}
-	}
+	// placeholder body parses.
+	queries := subqueryQueries(sub)
 	for _, q := range queries {
 		l.query(q, cte, i)
 	}

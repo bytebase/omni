@@ -591,15 +591,18 @@ func qualifiedStarQualifier(name string) (string, bool) {
 }
 
 // mapPredicateColumns maps omni's predicate column refs onto the expanded source
-// columns (matching on column name, and table when the ref carries one; a
-// relation alias on the ref is resolved via aliasMap).
+// columns: a catalog-qualified ref to the column it names, any other by column
+// name, and table when the ref carries one (a relation alias on the ref is
+// resolved via aliasMap).
 func (*resolver) mapPredicateColumns(span *QuerySpan, fullSourceColumns ColumnSet, aliasMap map[string][]string) ColumnSet {
 	out := make(ColumnSet)
 	if span == nil {
 		return out
 	}
 	for _, ref := range span.PredicateColumns {
-		addMatchingColumns(out, fullSourceColumns, ref.Column, ref.Table, aliasMap)
+		if !addQualifiedColumn(out, fullSourceColumns, ref) {
+			addMatchingColumns(out, fullSourceColumns, ref.Column, ref.Table, aliasMap)
+		}
 	}
 	return out
 }

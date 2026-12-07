@@ -559,3 +559,59 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 		assert.Nil(t, span.NotFoundError)
 	})
 }
+
+// Each predicate column resolves through the select block that reads it, so a
+// condition is attributed to the column it compares and to no same-named one.
+func TestQuerySpan_PredicateResolution(t *testing.T) {
+	table := func(name string, columns ...string) *metadatapb.TableMetadata {
+		meta := &metadatapb.TableMetadata{Name: name}
+		for _, c := range columns {
+			meta.Columns = append(meta.Columns, &metadatapb.ColumnMetadata{Name: c, Type: "varchar"})
+		}
+		return meta
+	}
+	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{{
+		Name:    "catalog1",
+		Schemas: []*metadatapb.SchemaMetadata{{Name: "public", Tables: []*metadatapb.TableMetadata{table("users", "id", "name", "ssn"), table("orders", "id", "user_id", "note"), table("audit", "id", "name")}}},
+	}})
+	users := func(c string) string { return "users." + c }
+	orders := func(c string) string { return "orders." + c }
+	audit := func(c string) string { return "audit." + c }
+	for _, tc := range []struct {
+		sql  string
+		want []string
+	}{
+		{`SELECT name FROM users WHERE id IN (SELECT user_id FROM orders WHERE note = 'x')`, []string{orders("note"), orders("user_id"), users("id")}},
+		{`SELECT name FROM users WHERE id IN (SELECT user_id FROM orders)`, []string{orders("user_id"), users("id")}},
+		{`SELECT note FROM orders WHERE note IN (SELECT ssn FROM users)`, []string{orders("note"), users("ssn")}},
+		{`SELECT note FROM orders WHERE note = (SELECT max(ssn) FROM users)`, []string{orders("note"), users("ssn")}},
+		{`SELECT name FROM users WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = users.id AND ssn = 'x')`, []string{orders("user_id"), users("id"), users("ssn")}},
+		{`WITH c AS (SELECT id, ssn FROM users WHERE ssn = 'x') SELECT id FROM c`, []string{users("ssn")}},
+		{`WITH c AS (SELECT id, ssn FROM users) SELECT id FROM c WHERE ssn = 'x'`, []string{users("ssn")}},
+		{`SELECT s.id FROM (SELECT id, ssn FROM users) s WHERE s.ssn = 'x'`, []string{users("ssn")}},
+		{`SELECT x FROM (SELECT id AS x, ssn AS y FROM users) s WHERE y = 'x'`, []string{users("ssn")}},
+		{`SELECT note FROM orders o JOIN (SELECT id, ssn FROM users) u ON u.id = o.user_id WHERE u.ssn = 'x'`, []string{orders("user_id"), users("id"), users("ssn")}},
+		{`SELECT o.id FROM orders o JOIN users u ON u.id = o.user_id WHERE o.note = 'ssn'`, []string{orders("note"), orders("user_id"), users("id")}},
+		{`SELECT name FROM users HAVING count(*) FILTER (WHERE ssn = 'x') > 0`, []string{users("ssn")}},
+		{`SELECT count(*) FILTER (WHERE ssn = 'x') FROM users`, []string{users("ssn")}},
+		{`SELECT note FROM orders INTERSECT SELECT ssn FROM users`, []string{orders("note"), users("ssn")}},
+		{`SELECT name FROM users WHERE id = '1' UNION ALL SELECT note FROM orders WHERE note = 'y'`, []string{orders("note"), users("id")}},
+		{`SELECT name FROM users WHERE EXISTS (SELECT 1 FROM orders WHERE id = '1')`, []string{orders("id")}},
+		{`SELECT note FROM orders WHERE EXISTS (SELECT ssn FROM users)`, nil},
+		{`SELECT id FROM users WHERE EXISTS (SELECT 1 FROM orders WHERE note = name) AND id NOT IN (SELECT id FROM audit)`, []string{orders("note"), users("name"), users("id"), audit("id")}},
+		{`WITH c AS (SELECT 'x' AS ssn) SELECT * FROM c WHERE ssn = 'x'`, nil},
+		{`SELECT name, count(*) FROM users GROUP BY name ORDER BY name`, nil},
+		{`SELECT ssn FROM users WHERE id = '1' ORDER BY ssn LIMIT 1`, []string{users("id")}},
+	} {
+		extractor := newResolver("catalog1", "public", ResolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
+		span, err := extractor.getQuerySpan(tc.sql)
+		require.NoError(t, err, tc.sql)
+		var got []string
+		for col := range span.PredicateColumns {
+			require.Equal(t, "catalog1", col.Database, tc.sql)
+			require.Equal(t, "public", col.Schema, tc.sql)
+			got = append(got, col.Table+"."+col.Column)
+		}
+		assert.ElementsMatch(t, tc.want, got, tc.sql)
+	}
+}
