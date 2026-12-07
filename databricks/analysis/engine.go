@@ -1,6 +1,8 @@
 package analysis
 
 import (
+	"errors"
+
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/databricks/parser"
 )
@@ -12,8 +14,9 @@ var Engine engine
 type engine struct{}
 
 var (
-	_ analysis.Splitter  = Engine
-	_ analysis.Explainer = Engine
+	_ analysis.Splitter       = Engine
+	_ analysis.Explainer      = Engine
+	_ analysis.QueryValidator = Engine
 )
 
 func (engine) Split(script string) []analysis.Statement {
@@ -36,4 +39,26 @@ func (engine) Split(script string) []analysis.Statement {
 // Explain plans with EXPLAIN FORMATTED whatever format the caller asks for.
 func (engine) Explain(statement string, _ analysis.ExplainFormat) (string, error) {
 	return ExplainStatement(statement, ""), nil
+}
+
+func (engine) ValidateQuery(script string) (bool, bool, error) {
+	readOnly, returnsData, err := ValidateQuery(script)
+	if err != nil {
+		return false, false, syntaxError(script, err)
+	}
+	return readOnly, returnsData, nil
+}
+
+// syntaxError converts a *parser.ParseError in script into a *SyntaxError; any
+// other error is returned as is.
+func syntaxError(script string, err error) error {
+	var parseErr *parser.ParseError
+	if !errors.As(err, &parseErr) {
+		return err
+	}
+	return &analysis.SyntaxError{
+		Position:   analysis.PositionAt(script, parseErr.Position),
+		Message:    err.Error(),
+		RawMessage: parseErr.Message,
+	}
 }
