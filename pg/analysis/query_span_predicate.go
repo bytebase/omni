@@ -477,60 +477,60 @@ func fromItemNamed(items []ast.Node, name string) ast.Node {
 
 // starItemLineage returns the lineage of each column a * over item, an
 // item of stmt's FROM, USING or MERGE source or its target, outputs: each
-// column of a table, and each output of a subquery, function, CTE or
-// aliased join, as the SELECT analysis reads SELECT * FROM item. Where that
-// analysis fails, a subquery's outputs are matched by name, one by one, and
-// anything else is one set of every column its name reads.
+// column of a table; each column a data-modifying CTE's RETURNING list
+// outputs; and each output of anything else (a subquery, a function, a
+// CTE, a join), as the SELECT analysis reads SELECT * FROM item, which
+// merges a join's USING columns as PostgreSQL does. Where that analysis
+// fails, a join's sides are expanded in turn, a subquery's or CTE's outputs
+// are matched by name one by one, and anything else is one set of every
+// column its name reads.
 func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses ColumnSet, resolver func() *predicateNameResolver) []ColumnSet {
-	switch v := item.(type) {
-	case *ast.RangeVar:
-		for _, resource := range sortedColumnSet(accesses) {
-			if !strings.EqualFold(resource.Table, v.Relname) || (v.Schemaname != "" && !strings.EqualFold(resource.Schema, v.Schemaname)) {
-				continue
+	var cte *ast.CommonTableExpr
+	if rv, ok := item.(*ast.RangeVar); ok {
+		if rv.Schemaname == "" {
+			cte = cteNamed(stmt, rv.Relname)
+		}
+		switch {
+		case cte != nil:
+			if _, isSelect := cte.Ctequery.(*ast.SelectStmt); !isSelect {
+				return e.returningLineage(cte.Ctequery, accesses)
 			}
-			if rel := e.cat.GetRelation(resource.Schema, resource.Table); rel != nil {
-				var lineage []ColumnSet
-				for _, column := range rel.Columns {
-					lineage = append(lineage, ColumnSet{{
-						Database: resource.Database,
-						Schema:   resource.Schema,
-						Table:    resource.Table,
-						Column:   column.Name,
-					}: true})
+		default:
+			for _, resource := range sortedColumnSet(accesses) {
+				if !strings.EqualFold(resource.Table, rv.Relname) || (rv.Schemaname != "" && !strings.EqualFold(resource.Schema, rv.Schemaname)) {
+					continue
 				}
-				return lineage
+				if rel := e.cat.GetRelation(resource.Schema, resource.Table); rel != nil {
+					var lineage []ColumnSet
+					for _, column := range rel.Columns {
+						lineage = append(lineage, ColumnSet{{
+							Database: resource.Database,
+							Schema:   resource.Schema,
+							Table:    resource.Table,
+							Column:   column.Name,
+						}: true})
+					}
+					return lineage
+				}
 			}
 		}
-	case *ast.JoinExpr:
-		if v.Alias == nil {
-			return append(e.starItemLineage(stmt, v.Larg, accesses, resolver), e.starItemLineage(stmt, v.Rarg, accesses, resolver)...)
-		}
-	default:
 	}
 	if lineage, ok := e.analyzedStarLineage(stmt, item); ok {
 		return lineage
 	}
 	var name string
+	var query ast.Node
 	switch v := item.(type) {
 	case *ast.RangeVar:
 		name = v.Relname
 		if v.Alias != nil && v.Alias.Aliasname != "" {
 			name = v.Alias.Aliasname
 		}
-	case *ast.RangeSubselect:
-		if sel, ok := v.Subquery.(*ast.SelectStmt); ok {
-			if n := starFreeOutputCount(sel); n > 0 {
-				lineage := make([]ColumnSet, 0, n)
-				for i := 0; i < n; i++ {
-					r := resolver()
-					for _, output := range outputsAt(sel, i) {
-						r.addReferences(output)
-					}
-					lineage = append(lineage, e.columnsNamed(r, accesses))
-				}
-				return lineage
-			}
+		if cte != nil {
+			query = cte.Ctequery
 		}
+	case *ast.RangeSubselect:
+		query = v.Subquery
 		if v.Alias != nil {
 			name = v.Alias.Aliasname
 		}
@@ -539,10 +539,24 @@ func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses Colum
 			name = v.Alias.Aliasname
 		}
 	case *ast.JoinExpr:
-		if v.Alias != nil {
-			name = v.Alias.Aliasname
+		if v.Alias == nil {
+			return append(e.starItemLineage(stmt, v.Larg, accesses, resolver), e.starItemLineage(stmt, v.Rarg, accesses, resolver)...)
 		}
+		name = v.Alias.Aliasname
 	default:
+	}
+	if sel, ok := query.(*ast.SelectStmt); ok {
+		if n := starFreeOutputCount(sel); n > 0 {
+			lineage := make([]ColumnSet, 0, n)
+			for i := 0; i < n; i++ {
+				r := resolver()
+				for _, output := range outputsAt(sel, i) {
+					r.addReferences(output)
+				}
+				lineage = append(lineage, e.columnsNamed(r, accesses))
+			}
+			return lineage
+		}
 	}
 	if name == "" {
 		return nil
@@ -550,6 +564,31 @@ func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses Colum
 	r := resolver()
 	r.addWholeRow(name)
 	return []ColumnSet{e.columnsNamed(r, accesses)}
+}
+
+// cteNamed returns the CTE of stmt's WITH that name refers to, nil for none.
+func cteNamed(stmt ast.Node, name string) *ast.CommonTableExpr {
+	var with *ast.WithClause
+	switch v := stmt.(type) {
+	case *ast.InsertStmt:
+		with = v.WithClause
+	case *ast.UpdateStmt:
+		with = v.WithClause
+	case *ast.DeleteStmt:
+		with = v.WithClause
+	case *ast.MergeStmt:
+		with = v.WithClause
+	default:
+	}
+	if with == nil || with.Ctes == nil {
+		return nil
+	}
+	for _, item := range with.Ctes.Items {
+		if cte, ok := item.(*ast.CommonTableExpr); ok && cte.Ctename == name {
+			return cte
+		}
+	}
+	return nil
 }
 
 // analyzedStarLineage analyzes SELECT * FROM item, under stmt's WITH, and
