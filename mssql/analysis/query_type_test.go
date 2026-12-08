@@ -57,7 +57,7 @@ func TestQueryTypeStatements(t *testing.T) {
 		{"FETCH NEXT FROM c", DML},
 		{"CLOSE c", DML},
 		{"DEALLOCATE c", DML},
-		{"USE db", DML},
+		{"USE db", QueryTypeUnknown},
 		{"BACKUP DATABASE db TO DISK = 'a.bak'", DML},
 		{"RESTORE HEADERONLY FROM DISK = 'a.bak'", DML},
 		{"RESTORE DATABASE db FROM DISK = 'a.bak'", DDL},
@@ -121,7 +121,7 @@ func TestQueryTypeCompatCorpus(t *testing.T) {
 			}
 			queryType := corpusQueryType(t, segment.Text)
 			typed++
-			if queryType == QueryTypeUnknown {
+			if queryType == QueryTypeUnknown && !isUse(segment.Text) {
 				t.Errorf("%s: %q: QueryTypeUnknown", row.Rule, segment.Text)
 				continue
 			}
@@ -149,6 +149,17 @@ func corpusQueryType(t *testing.T, statement string) QueryType {
 		t.Fatalf("%q: resolve: %v; parse: %v, %d statements", statement, err, parseErr, len(stmts))
 	}
 	return classifyQueryType(stmts[0].AST, false)
+}
+
+// isUse reports a USE statement, which stays Unknown: the span does not follow
+// a default-database change.
+func isUse(statement string) bool {
+	stmts, err := mssql.Parse(statement)
+	if err != nil || len(stmts) != 1 {
+		return false
+	}
+	_, ok := stmts[0].AST.(*ast.UseStmt)
+	return ok
 }
 
 func isReadQueryType(queryType QueryType) bool {

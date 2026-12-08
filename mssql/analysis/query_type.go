@@ -8,7 +8,8 @@ import (
 
 // classifyQueryType classifies an omni AST node into a QueryType.
 // allSystems indicates whether all referenced tables are system/info_schema tables.
-// Every statement node has a case; QueryTypeUnknown is only for a nil node.
+// Every statement node has a case; QueryTypeUnknown is only for a nil node
+// and USE.
 func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 	if node == nil {
 		return QueryTypeUnknown
@@ -80,10 +81,14 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		// or rewind backup media.
 		return DML
 
+	// USE stays Unknown, which Bytebase refuses: the statements after it run
+	// in a database the span does not resolve them against.
+	case *ast.UseStmt:
+		return QueryTypeUnknown
+
 	// DML statements, and statements with other side effects: transactions,
 	// cursors (a cursor's rows reach the client outside the span's lineage),
-	// USE (the statements after it run in a database the span does not
-	// resolve against), backups, checkpoints and KILL.
+	// backups, checkpoints and KILL.
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt,
 		*ast.BulkInsertStmt, *ast.InsertBulkStmt, *ast.CopyIntoStmt,
 		*ast.ReadtextStmt, *ast.WritetextStmt, *ast.UpdatetextStmt,
@@ -92,7 +97,7 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		*ast.RollbackTransStmt, *ast.SaveTransStmt,
 		*ast.DeclareCursorStmt, *ast.OpenCursorStmt, *ast.FetchCursorStmt,
 		*ast.CloseCursorStmt, *ast.DeallocateCursorStmt,
-		*ast.UseStmt, *ast.BackupStmt, *ast.CheckpointStmt, *ast.ShutdownStmt,
+		*ast.BackupStmt, *ast.CheckpointStmt, *ast.ShutdownStmt,
 		*ast.KillStmt, *ast.KillStatsJobStmt, *ast.KillQueryNotificationStmt:
 		return DML
 
