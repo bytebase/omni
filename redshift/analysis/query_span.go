@@ -76,7 +76,7 @@ func buildQuerySpan(c *catalog.Catalog, q *catalog.Query) *QuerySpan {
 		SourceColumns:    collectAllSourceColumns(c, q),
 		PredicateColumns: collectPredicateColumns(c, q),
 	}
-	plain := newPlainChecker()
+	plain := newPlainChecker(c)
 	for i := range span.Results {
 		span.Results[i].IsPlainField = plain.isPlainOutput([]*catalog.Query{q}, i+1)
 	}
@@ -141,14 +141,15 @@ type plainKey struct {
 // plainChecker decides which output columns are plain, remembering each
 // output it has decided, since CTEs can read one CTE along many paths.
 type plainChecker struct {
+	cat        *catalog.Catalog
 	done       map[plainKey]bool
 	inProgress map[plainKey]bool
 	// assumed counts the outputs still in progress that were assumed plain.
 	assumed int
 }
 
-func newPlainChecker() *plainChecker {
-	return &plainChecker{done: make(map[plainKey]bool), inProgress: make(map[plainKey]bool)}
+func newPlainChecker(cat *catalog.Catalog) *plainChecker {
+	return &plainChecker{cat: cat, done: make(map[plainKey]bool), inProgress: make(map[plainKey]bool)}
 }
 
 // isPlainOutput reports whether output column attNum of the last query of
@@ -208,6 +209,10 @@ func (c *plainChecker) isPlainVar(stack []*catalog.Query, expr catalog.AnalyzedE
 	rte := q.RangeTable[v.RangeIdx]
 	switch rte.Kind {
 	case catalog.RTERelation:
+		// A view's column is read through its definition, as its lineage is.
+		if rel := c.cat.GetRelationByOID(rte.RelOID); rel != nil && rel.AnalyzedQuery != nil {
+			return c.isPlainOutput([]*catalog.Query{rel.AnalyzedQuery}, int(v.AttNum))
+		}
 		return true
 	case catalog.RTESubquery:
 		return c.isPlainOutput(appendQuery(stack, rte.Subquery), int(v.AttNum))

@@ -522,7 +522,7 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, []ResolvedQuerySpanResult{
 			{Name: "customer_id", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "customer_id"}}), IsPlainField: true},
-			{Name: "total_amount", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: true},
+			{Name: "total_amount", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "amount"}}), IsPlainField: false},
 		}, span.Results)
 		require.Equal(t, redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "order_totals_mv"}}), span.SourceColumns)
 	})

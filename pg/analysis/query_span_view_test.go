@@ -96,3 +96,35 @@ func TestQuerySpansThroughViewsPredicates(t *testing.T) {
 	require.Equal(t, []string{"db.public.calls"}, columnNames(span.SourceColumns))
 	require.Contains(t, columnNames(span.Results[0].SourceColumns), "db.public.o.amt")
 }
+
+// A view's column is plain when its definition, and that of every view it
+// reads, selects the column plainly.
+func TestQuerySpansThroughViewsPlainFields(t *testing.T) {
+	meta := viewSchema()
+	meta.Schemas[0].Views = append(meta.Schemas[0].Views,
+		&metadatapb.ViewMetadata{Name: "overctes", Definition: "SELECT x AS y FROM public.ctes", Columns: []*metadatapb.ColumnMetadata{column("y", "text")}},
+	)
+	for _, tc := range []struct {
+		statement string
+		want      []bool
+	}{
+		{"SELECT s3 FROM renamed", []bool{true}},
+		{"SELECT * FROM renamed", []bool{true, true}},
+		{"SELECT s4 FROM nested", []bool{true}},
+		{"SELECT x FROM unioned", []bool{true}},
+		{"SELECT x FROM ctes", []bool{false}},
+		{"SELECT * FROM ctes", []bool{false}},
+		{"SELECT y FROM overctes", []bool{false}},
+		{"SELECT s.x FROM (SELECT x FROM ctes) s", []bool{false}},
+		{"SELECT a FROM degraded", []bool{false}},
+	} {
+		t.Run(tc.statement, func(t *testing.T) {
+			span := querySpansOf(t, tc.statement, meta)
+			var got []bool
+			for _, r := range span.Results {
+				got = append(got, r.IsPlainField)
+			}
+			require.Equal(t, tc.want, got)
+		})
+	}
+}

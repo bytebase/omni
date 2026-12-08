@@ -341,6 +341,40 @@ func TestQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
 	}
 }
 
+// A view's column is plain when its definition, and that of every view it
+// reads, selects the column plainly.
+func TestQuerySpanPlainFieldsThroughViews(t *testing.T) {
+	c := catalog.New()
+	if _, err := c.Exec(`
+CREATE TABLE t (id int, ssn text);
+CREATE VIEW w AS SELECT id, ssn FROM t;
+CREATE VIEW v AS SELECT upper(ssn) AS p FROM t;
+CREATE VIEW overw AS SELECT ssn AS s FROM w;
+CREATE VIEW overv AS SELECT p AS q FROM v;
+`, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		statement string
+		want      []bool
+	}{
+		{"SELECT * FROM w", []bool{true, true}},
+		{"SELECT s FROM overw", []bool{true}},
+		{"SELECT p FROM v", []bool{false}},
+		{"SELECT q FROM overv", []bool{false}},
+		{"SELECT x.p FROM (SELECT p FROM v) x", []bool{false}},
+	} {
+		span := mustQuerySpan(t, c, tc.statement)
+		var got []bool
+		for _, result := range span.Results {
+			got = append(got, result.IsPlainField)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: plain = %v, want %v", tc.statement, got, tc.want)
+		}
+	}
+}
+
 func TestQuerySpanPlainFields(t *testing.T) {
 	c := catalog.New()
 	if _, err := c.Exec(`
