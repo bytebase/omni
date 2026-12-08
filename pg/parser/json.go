@@ -51,11 +51,13 @@ func (p *Parser) parseJsonFormatClause() (*nodes.JsonFormat, error) {
 	}
 	if p.cur.Type == ENCODING {
 		p.advance()
+		nameLoc := p.pos()
 		name, err := p.parseColId()
 		if err != nil {
 			return nil, err
 		}
-		// gram.y's action takes only these names, and reports no position.
+		// gram.y's action takes only these names, and refuses any other
+		// at it (parser_errposition(@4), gram.y:17082 at REL_18_7).
 		switch strings.ToLower(name) {
 		case "utf8":
 			f.Encoding = nodes.JS_ENC_UTF8
@@ -64,7 +66,7 @@ func (p *Parser) parseJsonFormatClause() (*nodes.JsonFormat, error) {
 		case "utf32":
 			f.Encoding = nodes.JS_ENC_UTF32
 		default:
-			return nil, &ParseError{Code: "22023", Message: fmt.Sprintf("unrecognized JSON encoding: %s", name), Position: -1}
+			return nil, &ParseError{Code: "22023", Message: fmt.Sprintf("unrecognized JSON encoding: %s", name), Position: nameLoc}
 		}
 	}
 	return f, nil

@@ -33,8 +33,9 @@ type Parser struct {
 	parenRunPast    Token         // first token past that run
 
 	depth int // nesting depth of the productions being parsed (see enterNesting)
-	// pre18 parses the forms a release before PostgreSQL 18 takes and 18's
-	// grammar refuses (see ParseRelease).
+	// pre18 parses by the grammar of a release before PostgreSQL 18 where
+	// it answers otherwise than 18's and the tree cannot tell pg/catalog so
+	// (see ParseRelease).
 	pre18 bool
 	// targetDepth is the depth at which the expression of the target_el being
 	// parsed is complete, where a keyword may be its bare label; 0 outside one.
@@ -63,16 +64,23 @@ func Parse(sql string) (*nodes.List, error) {
 }
 
 // ParseRelease parses sql as Parse does, by the grammar of PostgreSQL major
-// release release where that grammar takes a form PostgreSQL 18's refuses.
-// The parser reads PostgreSQL 18's grammar (pg/testdata/gram.y, REL_18_7). A
-// release before 18 also takes RECHECK at the end of an operator class
-// item's OPERATOR, which PostgreSQL 17's opt_recheck read and ignored with a
-// NOTICE and 18 removed, and NO INHERIT after ALTER DOMAIN ... ADD NOT NULL,
-// which 17's processCASbits let through and 18's refuses. Those are the
-// forms it takes: a parameter number past int32, which 17's scanner wrapped
-// into an int, stays refused.
-// Syntax PostgreSQL 18 added parses at every release, and pg/catalog refuses
-// it after the parse, as the older release does.
+// release release where that grammar answers otherwise than PostgreSQL 18's
+// and the tree could not tell pg/catalog so. The parser reads PostgreSQL
+// 18's grammar (pg/testdata/gram.y, REL_18_7). A release before 18:
+//   - takes RECHECK at the end of an operator class item's OPERATOR, which
+//     PostgreSQL 17's opt_recheck read and ignored with a NOTICE and 18
+//     removed;
+//   - takes NO INHERIT after ALTER DOMAIN ... ADD NOT NULL, which 17's
+//     processCASbits let through and 18's refuses;
+//   - refuses an OFFSET outside a parenthesized FETCH ... WITH TIES with
+//     "multiple limit options not allowed", as 17's insertSelectOptions
+//     did. 18 dropped the check and sets the limit option back to a count,
+//     so the tree keeps no WITH TIES to refuse.
+//
+// Those are its differences: a parameter number past int32, which 17's
+// scanner wrapped into an int, stays refused. Syntax PostgreSQL 18 added
+// parses at every release, and pg/catalog refuses it after the parse, as the
+// older release does.
 func ParseRelease(sql string, release int) (*nodes.List, error) {
 	return parseRange(sql, 0, len(sql), release < 18)
 }
@@ -497,7 +505,7 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 		case FUNCTION, PROCEDURE:
 			return p.parseCreateFunctionStmt(createLoc, true)
 		case TRIGGER, CONSTRAINT:
-			stmt, err := p.parseCreateTrigStmt(true)
+			stmt, err := p.parseCreateTrigStmt(true, createLoc)
 			if stmt != nil {
 				stmt.Loc = nodes.Loc{Start: createLoc, End: p.prev.End}
 			}
@@ -646,7 +654,7 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 		// CREATE TRIGGER ...
 		loc := p.pos()
 		p.advance() // consume CREATE
-		stmt, err := p.parseCreateTrigStmt(false)
+		stmt, err := p.parseCreateTrigStmt(false, loc)
 		if stmt != nil {
 			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 		}
@@ -655,7 +663,7 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 		// CREATE CONSTRAINT TRIGGER ...
 		loc := p.pos()
 		p.advance() // consume CREATE
-		stmt, err := p.parseCreateTrigStmt(false)
+		stmt, err := p.parseCreateTrigStmt(false, loc)
 		if stmt != nil {
 			stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 		}
@@ -747,7 +755,7 @@ func (p *Parser) parseCreateDispatch() (nodes.Node, error) {
 		return p.parseCreateSchemaStmt(createLoc)
 	case ASSERTION:
 		p.advance() // consume CREATE
-		return nil, p.parseCreateAssertionStmt()
+		return nil, p.parseCreateAssertionStmt(createLoc)
 	// exhaustive: gram.y:6780 CreateStmt-family — no CREATE statement goes
 	// on with this token, so the syntax error is at it.
 	default:

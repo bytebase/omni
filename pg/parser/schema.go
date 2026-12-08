@@ -163,7 +163,7 @@ func (p *Parser) parseSchemaStmt() (nodes.Node, error) {
 		case TRIGGER, CONSTRAINT:
 			loc := p.pos()
 			p.advance() // consume CREATE
-			stmt, err := p.parseCreateTrigStmt(false)
+			stmt, err := p.parseCreateTrigStmt(false, loc)
 			if stmt != nil {
 				stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 			}
@@ -179,7 +179,7 @@ func (p *Parser) parseSchemaStmt() (nodes.Node, error) {
 			// CreateTrigStmt (the two schema_stmts that allow OR REPLACE).
 			switch p.cur.Type {
 			case TRIGGER, CONSTRAINT:
-				stmt, err := p.parseCreateTrigStmt(true)
+				stmt, err := p.parseCreateTrigStmt(true, loc)
 				if stmt != nil {
 					stmt.Loc = nodes.Loc{Start: loc, End: p.prev.End}
 				}

@@ -34,8 +34,8 @@ func TestOpclassRecheckRemovedMatchesPG(t *testing.T) {
 	})
 }
 
-// TestParseReleaseRecheck pins ParseRelease's one difference from Parse: a
-// release before 18 takes RECHECK at the end of an operator class item's
+// TestParseReleaseRecheck pins ParseRelease's RECHECK difference from Parse:
+// a release before 18 takes RECHECK at the end of an operator class item's
 // OPERATOR, as PostgreSQL 17's opt_recheck did (17.12 answers each of these
 // as the cases say), and reads the item as it reads one without it.
 func TestParseReleaseRecheck(t *testing.T) {

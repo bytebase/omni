@@ -151,6 +151,53 @@ func TestOpclassRecheckVersionSemantics(t *testing.T) {
 	}
 }
 
+// TestOuterOffsetWithTiesVersionSemantics holds an OFFSET written outside a
+// parenthesized FETCH ... WITH TIES to each release. PostgreSQL 17's
+// insertSelectOptions refuses it, "multiple limit options not allowed" with
+// no position: in a statement or a SQL-standard body its raw parser refuses
+// the script, and a quoted SQL function body is refused when CREATE FUNCTION
+// checks it. PostgreSQL 18 dropped the check and keeps the outer clause's
+// limit option, a count, so a view of it reads back with LIMIT and no WITH
+// TIES. Each answer, and the definition, was read from postgres:17.12-alpine
+// and postgres:18.7-alpine.
+func TestOuterOffsetWithTiesVersionSemantics(t *testing.T) {
+	setup := "CREATE TABLE tt (a int);"
+	for _, tc := range []struct {
+		stmt  string
+		parse bool // PostgreSQL 17 refuses the script, not the body it checks
+	}{
+		{"CREATE VIEW vv AS (SELECT a FROM tt ORDER BY a FETCH FIRST 1 ROW WITH TIES) OFFSET 1", true},
+		{"CREATE FUNCTION f() RETURNS SETOF int LANGUAGE sql BEGIN ATOMIC (SELECT a FROM tt ORDER BY a FETCH FIRST 1 ROW WITH TIES) OFFSET 1; END", true},
+		{"CREATE FUNCTION f() RETURNS SETOF int LANGUAGE sql AS '(SELECT a FROM tt ORDER BY a FETCH FIRST 1 ROW WITH TIES) OFFSET 1'", false},
+	} {
+		t.Run(tc.stmt, func(t *testing.T) {
+			const want = "multiple limit options not allowed"
+			_, err := execVersion(t, PG17, setup, tc.stmt)
+			var pe *pgparser.ParseError
+			var ce *Error
+			if tc.parse {
+				if !errors.As(err, &pe) || pe.Message != want || pe.Position != -1 {
+					t.Errorf("PG17: got %v, want the parse error %s, with no position", err, want)
+				}
+			} else if !errors.As(err, &ce) || ce.Code != CodeSyntaxError || ce.Message != want {
+				t.Errorf("PG17: got %v, want %s (%s)", err, want, CodeSyntaxError)
+			}
+			if got, _ := execCodeVersion(t, PG18, setup, tc.stmt); got != "" {
+				t.Errorf("PG18: got code %q, want none", got)
+			}
+		})
+	}
+
+	_, c := execCodeVersion(t, PG18, setup, "CREATE VIEW vv AS (SELECT a FROM tt ORDER BY a FETCH FIRST 1 ROW WITH TIES) OFFSET 1")
+	def, err := c.GetViewDefinition("public", "vv", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := " SELECT a\n   FROM tt\n  ORDER BY a\n OFFSET 1\n LIMIT 1;"; def != want {
+		t.Errorf("PG18 view definition = %q, want %q", def, want)
+	}
+}
+
 // execVersion runs stmt on a catalog of release v built from setup and
 // returns the first error, the script's or a statement's.
 func execVersion(t *testing.T, v Version, setup, stmt string) (*Catalog, error) {

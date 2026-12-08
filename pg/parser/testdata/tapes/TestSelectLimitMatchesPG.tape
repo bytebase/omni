@@ -744,6 +744,171 @@
 | 22012 division by zero
 > exec
 | SELECT 1/0;
+| (SELECT 1 LIMIT 1) FETCH FIRST 2 ROWS WITH TIES
+< error
+| 42601 multiple LIMIT clauses not allowed
+| position: 32
+> exec
+| SELECT 1/0;
+| (SELECT 1 ORDER BY 1 LIMIT 1) FETCH FIRST 2 ROWS WITH TIES
+< error
+| 42601 multiple LIMIT clauses not allowed
+| position: 43
+> exec
+| SELECT 1/0;
+| (SELECT 1 OFFSET 1) LIMIT 1 OFFSET 2
+< error
+| 42601 multiple OFFSET clauses not allowed
+| position: 41
+> exec
+| SELECT 1/0;
+| (SELECT 1 OFFSET 1) OFFSET 2 LIMIT 1
+< error
+| 42601 multiple OFFSET clauses not allowed
+| position: 33
+> exec
+| SELECT 1/0;
+| (SELECT 1 LIMIT 1) OFFSET 2 LIMIT 1
+< error
+| 42601 multiple LIMIT clauses not allowed
+| position: 41
+> exec
+| SELECT 1/0;
+| (SELECT 1 OFFSET 1 ROWS) OFFSET 2 ROWS
+< error
+| 42601 multiple OFFSET clauses not allowed
+| position: 38
+> exec
+| SELECT 1/0;
+| (SELECT 1 LIMIT 1) FETCH NEXT -2 ROWS ONLY
+< error
+| 42601 multiple LIMIT clauses not allowed
+| position: 32
+> exec
+| SELECT 1/0;
+| (SELECT 1 LIMIT 1) LIMIT 2, 3
+< error
+| 42601 LIMIT #,# syntax is not supported
+| position: 32
+| hint: Use separate LIMIT and OFFSET clauses.
+> exec
+| SELECT 1/0;
+| (SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1 ROWS
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| (SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1 FOR UPDATE SKIP LOCKED
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| (SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) FOR UPDATE SKIP LOCKED
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| (SELECT 1 FOR UPDATE SKIP LOCKED) ORDER BY 1 OFFSET 1 FETCH FIRST 1 ROW WITH TIES
+< error
+| 42601 SKIP LOCKED and WITH TIES options cannot be used together
+| position: 85
+> exec
+| SELECT 1/0;
+| (SELECT 1 FETCH FIRST 1 ROW WITH TIES) ORDER BY 1
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 41
+> exec
+| SELECT 1/0;
+| (SELECT 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 41
+> exec
+| SELECT 1/0;
+| SELECT 1 FETCH NEXT ROWS WITH TIES
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 38
+> exec
+| SELECT 1/0;
+| SELECT 1 OFFSET 1 FETCH FIRST 1 ROW WITH TIES
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 49
+> exec
+| SELECT 1/0;
+| SELECT 1 UNION SELECT 2 FETCH FIRST 1 ROW WITH TIES
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 55
+> exec
+| SELECT 1/0;
+| SELECT 1 FOR UPDATE SKIP LOCKED FETCH FIRST 1 ROW WITH TIES
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 63
+> exec
+| SELECT 1/0;
+| SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES FOR SHARE SKIP LOCKED
+< error
+| 42601 SKIP LOCKED and WITH TIES options cannot be used together
+| position: 51
+> exec
+| SELECT 1/0;
+| SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH /* c */ TIES FOR UPDATE OF t SKIP LOCKED
+< error
+| 42601 SKIP LOCKED and WITH TIES options cannot be used together
+| position: 51
+> exec
+| SELECT 1/0;
+| SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES FOR UPDATE NOWAIT
+< error
+| 22012 division by zero
+> exec
+| SELECT 1/0;
+| INSERT INTO t SELECT 1 FETCH FIRST 1 ROW WITH TIES
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 54
+> exec
+| SELECT 1/0;
+| SELECT * FROM (SELECT 1 FETCH FIRST 1 ROW WITH TIES) s
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 55
+> exec
+| SELECT 1/0;
+| SELECT (SELECT 1 FETCH FIRST 1 ROW WITH TIES)
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 48
+> exec
+| SELECT 1/0;
+| WITH a AS (SELECT 1 FETCH FIRST 1 ROW WITH TIES) SELECT 1
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 51
+> exec
+| SELECT 1/0;
+| COPY (SELECT 1 FETCH FIRST 1 ROW WITH TIES) TO STDOUT
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 46
+> exec
+| SELECT 1/0;
+| DECLARE c CURSOR FOR SELECT 1 FETCH FIRST 1 ROW WITH TIES
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 61
+> exec
+| SELECT 1/0;
+| CREATE RULE r AS ON INSERT TO t DO INSTEAD SELECT 1 FETCH FIRST 1 ROW WITH TIES
+< error
+| 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 83
+> exec
+| SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT (2)
 < error
 | 42601 multiple LIMIT clauses not allowed

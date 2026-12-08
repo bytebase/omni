@@ -54,7 +54,7 @@ var pg18SimulationFixtures = []string{
 // and attach/detach, named NOT NULL constraints, domain NOT NULL NO INHERIT,
 // generated expressions, virtual generated columns, identity on partitioned
 // tables, NULLS NOT DISTINCT, SQL/JSON constructors, PG 18 built-in functions
-// in DDL, and [NOT] ENFORCED).
+// in DDL, [NOT] ENFORCED, and an OFFSET outside a WITH TIES).
 var pg18FeatureRows = []simulate.Generated{
 	// PG 18 domain NOT NULL NO INHERIT rejection (named and unnamed).
 	{Fixture: "objects@domain", Rule: "pg18/domain_named_notnull_noinherit", Statement: "ALTER DOMAIN a ADD CONSTRAINT a_nn NOT NULL NO INHERIT"},
@@ -203,6 +203,10 @@ var pg18FeatureRows = []simulate.Generated{
 	{Fixture: "one_table@missing", Rule: "pg18/notnull_inherit", Statement: "CREATE TABLE p (a int NOT NULL); CREATE TABLE ch (a int); ALTER TABLE ch ADD CONSTRAINT ca NOT NULL a NOT VALID; ALTER TABLE ch INHERIT p"},
 	{Fixture: "objects@partitioned", Rule: "pg18/notnull_attach", Statement: "CREATE TABLE pt2 (b int NOT NULL, a int NOT NULL NO INHERIT, d int); ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)"},
 	{Fixture: "objects@partitioned", Rule: "pg18/notnull_attach", Statement: "CREATE TABLE pt2 (b int NOT NULL, a int, d int); ALTER TABLE pt2 ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)"},
+
+	// An OFFSET outside a parenthesized FETCH ... WITH TIES, which 17
+	// refuses: 18 stores the outer limit option, a count, over the WITH TIES.
+	{Fixture: "one_table@column", Rule: "pg18/outer_offset_with_ties", Statement: "CREATE VIEW v_ties AS (SELECT a FROM a ORDER BY a FETCH FIRST 1 ROW WITH TIES) OFFSET 1"},
 }
 
 func execCodeVersion(t *testing.T, v Version, setupSQL, stmt string) (string, *Catalog) {

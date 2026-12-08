@@ -7,8 +7,9 @@ import (
 )
 
 // TestExprSelectFormsMatchPG holds expression and SELECT forms to the
-// verdicts PostgreSQL 17.12's raw parser gives them, in compat.tsv's terms:
-// accept, reject@<byte>, or reject where the server reports no position.
+// verdicts the parser pin's raw parser (PostgreSQL 18.7) gives them, in
+// compat.tsv's terms: accept, reject@<byte>, or reject where the server
+// reports no position.
 func TestExprSelectFormsMatchPG(t *testing.T) {
 	for _, tc := range []struct {
 		sql, want string
@@ -88,7 +89,7 @@ func TestExprSelectFormsMatchPG(t *testing.T) {
 		{`SELECT 1 FROM t HAVING`, "reject@22"},
 		{`()`, "reject@1"},
 		{`CREATE DOMAIN d int DEFAULT 1 IS`, "reject@32"},
-		{`SELECT FETCH FIRST ROW WITH TIES`, "reject"},
+		{`SELECT FETCH FIRST ROW WITH TIES`, "reject@23"},
 		// WITH clauses.
 		{`WITH a AS (SELECT) SEARCH FIRST BY a SET b SELECT`, "reject@26"},
 		{`WITH a AS (SELECT) CYCLE a SET b TO DEFAULT 1 USING c SELECT`, "reject@36"},

@@ -233,7 +233,9 @@ func TestTableConstraintSyntaxMatchesPG(t *testing.T) {
 // at it. A parenthesized select keeps its own clauses, and
 // insertSelectOptions refuses a second ORDER BY on it at its first
 // expression, a second OFFSET or LIMIT at its keyword, a second WITH, and
-// WITH TIES without ORDER BY or with SKIP LOCKED at the limit option. Each
+// WITH TIES without ORDER BY or with SKIP LOCKED at the WITH of WITH TIES
+// (SelectLimit's offsetLoc, countLoc and optionLoc, gram.y:109 at
+// REL_18_7; PostgreSQL 17 pointed at the expression, or nowhere). Each
 // nested query has its own.
 func TestSelectLimitMatchesPG(t *testing.T) {
 	assertSyntaxMatchesPG(t, []syntaxCase{
@@ -388,9 +390,49 @@ func TestSelectLimitMatchesPG(t *testing.T) {
 		{"(SELECT 1 ORDER BY 1) FETCH FIRST 1 ROW WITH TIES", true},
 		{"SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES", true},
 
-		// Where the second clause's error points: the server's
-		// exprLocation, which skips the parentheses around an
-		// expression but not those of a subquery.
+		// Which clause of the outer select_limit an error points at: the
+		// keyword of the clause the inner select already has, OFFSET
+		// before or after LIMIT; LIMIT #,# is refused first, by its own
+		// action.
+		{"(SELECT 1 LIMIT 1) FETCH FIRST 2 ROWS WITH TIES", false},
+		{"(SELECT 1 ORDER BY 1 LIMIT 1) FETCH FIRST 2 ROWS WITH TIES", false},
+		{"(SELECT 1 OFFSET 1) LIMIT 1 OFFSET 2", false},
+		{"(SELECT 1 OFFSET 1) OFFSET 2 LIMIT 1", false},
+		{"(SELECT 1 LIMIT 1) OFFSET 2 LIMIT 1", false},
+		{"(SELECT 1 OFFSET 1 ROWS) OFFSET 2 ROWS", false},
+		{"(SELECT 1 LIMIT 1) FETCH NEXT -2 ROWS ONLY", false},
+		{"(SELECT 1 LIMIT 1) LIMIT 2, 3", false},
+
+		// An outer OFFSET resets the inner WITH TIES to a count, so the
+		// outer clause no longer runs into SKIP LOCKED; an inner select
+		// is checked when it is read, before any outer ORDER BY.
+		{"(SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1 ROWS", true},
+		{"(SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1 FOR UPDATE SKIP LOCKED", true},
+		{"(SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) FOR UPDATE SKIP LOCKED", true},
+		{"(SELECT 1 FOR UPDATE SKIP LOCKED) ORDER BY 1 OFFSET 1 FETCH FIRST 1 ROW WITH TIES", false},
+		{"(SELECT 1 FETCH FIRST 1 ROW WITH TIES) ORDER BY 1", false},
+		{"(SELECT 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1", false},
+
+		// WITH TIES, at its WITH, in every statement that holds a select.
+		{"SELECT 1 FETCH NEXT ROWS WITH TIES", false},
+		{"SELECT 1 OFFSET 1 FETCH FIRST 1 ROW WITH TIES", false},
+		{"SELECT 1 UNION SELECT 2 FETCH FIRST 1 ROW WITH TIES", false},
+		{"SELECT 1 FOR UPDATE SKIP LOCKED FETCH FIRST 1 ROW WITH TIES", false},
+		{"SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES FOR SHARE SKIP LOCKED", false},
+		{"SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH /* c */ TIES FOR UPDATE OF t SKIP LOCKED", false},
+		{"SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES FOR UPDATE NOWAIT", true},
+		{"INSERT INTO t SELECT 1 FETCH FIRST 1 ROW WITH TIES", false},
+		{"SELECT * FROM (SELECT 1 FETCH FIRST 1 ROW WITH TIES) s", false},
+		{"SELECT (SELECT 1 FETCH FIRST 1 ROW WITH TIES)", false},
+		{"WITH a AS (SELECT 1 FETCH FIRST 1 ROW WITH TIES) SELECT 1", false},
+		{"COPY (SELECT 1 FETCH FIRST 1 ROW WITH TIES) TO STDOUT", false},
+		{"DECLARE c CURSOR FOR SELECT 1 FETCH FIRST 1 ROW WITH TIES", false},
+		{"CREATE RULE r AS ON INSERT TO t DO INSTEAD SELECT 1 FETCH FIRST 1 ROW WITH TIES", false},
+
+		// Where the second clause's error points: at its keyword, however
+		// its value is written; a second ORDER BY at the server's
+		// exprLocation, which skips the parentheses around an expression
+		// but not those of a subquery.
 		{"(SELECT 1 LIMIT 1) LIMIT (2)", false},
 		{"(SELECT 1 LIMIT 1) LIMIT ((2))", false},
 		{"(SELECT 1 LIMIT 1) LIMIT ( /* c */ 2)", false},
