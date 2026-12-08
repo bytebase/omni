@@ -33,6 +33,8 @@ func TestReturningLineageOfOldAndNew(t *testing.T) {
 		{"UPDATE t SET ssn = 'x' FROM o AS old RETURNING old.id", [][]string{{"o.id"}}},
 		// So does a function, by its name when it has no alias.
 		{"UPDATE o SET amt = 0 FROM old() RETURNING old.ssn, new.amt", [][]string{{"t.ssn"}, {"o.amt"}}},
+		// So does a sampled table, by its alias.
+		{"UPDATE o SET amt = 0 FROM t AS old TABLESAMPLE SYSTEM (10) RETURNING old.id, new.amt", [][]string{{"t.id"}, {"o.amt"}}},
 		// And a JOIN's USING alias, whose * outputs the USING columns.
 		{"UPDATE o SET amt = 0 FROM t a JOIN t b USING (ssn) AS old RETURNING old.ssn, new.amt", [][]string{{"t.ssn"}, {"o.amt"}}},
 		{"UPDATE o SET amt = 0 FROM t a JOIN t b USING (ssn) AS old RETURNING old.*", [][]string{{"t.ssn"}}},

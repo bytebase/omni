@@ -271,9 +271,10 @@ func fromItemNames(n nodes.Node) []string {
 }
 
 // RangeRefname returns the name a FROM item is referred to by: a table's
-// alias or name, a subquery's alias, a function's alias or, for a single
-// function with none, the function's name, and a join's alias. It is "" for
-// an unaliased join or subquery.
+// alias or name, sampled or not; a subquery's alias; a function's alias or,
+// for a single function with none, the function's name; XMLTABLE's and
+// JSON_TABLE's alias or xmltable and json_table; and a join's alias. It is
+// "" for an unaliased join or subquery.
 //
 // pg: src/backend/parser/parse_relation.c — addRangeTableEntryForFunction (eref)
 func RangeRefname(item nodes.Node) string {
@@ -294,6 +295,18 @@ func RangeRefname(item nodes.Node) string {
 		if v.Functions != nil && len(v.Functions.Items) == 1 {
 			return singleRangeFuncName(v.Functions.Items[0])
 		}
+	case *nodes.RangeTableSample:
+		return RangeRefname(v.Relation)
+	case *nodes.RangeTableFunc:
+		if v.Alias != nil && v.Alias.Aliasname != "" {
+			return v.Alias.Aliasname
+		}
+		return "xmltable"
+	case *nodes.JsonTable:
+		if v.Alias != nil && v.Alias.Aliasname != "" {
+			return v.Alias.Aliasname
+		}
+		return "json_table"
 	case *nodes.JoinExpr:
 		if v.Alias != nil {
 			return v.Alias.Aliasname
