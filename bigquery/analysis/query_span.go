@@ -572,7 +572,7 @@ func (w *spanWalker) enterPipeWith(scope *cteScope, with *ast.WithClause) {
 func (w *spanWalker) visitPipeOp(op ast.Node) {
 	switch n := op.(type) {
 	case *ast.PipeWhere:
-		w.walkFilter(n.Expr)
+		w.walkFilter(n.Expr, nil)
 	case *ast.PipeSelect:
 		w.walkPipeSelect(n.Select)
 	case *ast.PipeExtend:
@@ -1166,7 +1166,7 @@ func (w *spanWalker) visitBody(node ast.Node) []projColumn {
 		// A TVF's `TABLE u` argument names a table the call reads; buildFromItem
 		// walks a TVF's ordinary expressions only.
 		w.recordSourceTVFArgs(n.Table)
-		w.walkFilter(n.Where)
+		w.walkFilter(n.Where, nil)
 		w.fromAliases, w.leaves = prevFrom, prevLeaves
 		if w.tablesOnly {
 			return nil
@@ -1328,7 +1328,7 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 	// is recorded, a subquery body walked, ON/USING predicates collected).
 	fromRels := w.buildFromRelations(stmt.From)
 
-	w.walkFilter(stmt.Where)
+	w.walkFilter(stmt.Where, nil)
 	if stmt.GroupBy != nil {
 		for _, item := range stmt.GroupBy.Items {
 			if item == nil {
@@ -1340,8 +1340,6 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 			}
 		}
 	}
-	w.walkFilter(stmt.Having)
-	w.walkFilter(stmt.Qualify)
 	for _, win := range stmt.Window {
 		if win != nil {
 			w.walkWindowSpec(win.Spec)
@@ -1368,6 +1366,10 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 			}
 		}
 	}
+	// HAVING and QUALIFY read a select-list alias, so they follow the select
+	// list.
+	w.walkFilter(stmt.Having, results)
+	w.walkFilter(stmt.Qualify, results)
 	var ranges []*relation
 	if len(stmt.Items) == 0 && len(stmt.From) > 0 {
 		for _, rel := range w.leaves.rels {
@@ -1490,7 +1492,7 @@ func (w *spanWalker) buildJoinPart(b *joinBuilder, top *ast.JoinExpr) joinPart {
 	for i := len(spine) - 1; i >= 0; i-- {
 		join := spine[i]
 		right := w.buildJoinOperand(b, join.Right)
-		w.walkFilter(join.On)
+		w.walkFilter(join.On, nil)
 		for _, col := range join.Using {
 			if col != "" {
 				w.addPredicateColumn(ColumnRef{Column: col})
@@ -2349,8 +2351,9 @@ func (w *spanWalker) walkPredicate(expr ast.Node) {
 // walkPredicate does, after adding the lineage of what it reads, a scalar,
 // ARRAY or IN subquery's value included, to the span's filter columns. Unlike
 // resolveExprSources it counts no opaque subquery: a condition's subquery
-// feeds no relation's output, which is what rangeVariableSources guards.
-func (w *spanWalker) walkFilter(expr ast.Node) {
+// feeds no relation's output, which is what rangeVariableSources guards. A
+// name of a selectCols column reads that column (selectListColumn).
+func (w *spanWalker) walkFilter(expr ast.Node, selectCols []projColumn) {
 	if expr != nil && !w.tablesOnly {
 		var paths [][]string
 		var subqueries []ast.Node
@@ -2362,7 +2365,10 @@ func (w *spanWalker) walkFilter(expr ast.Node) {
 		ew.walk(expr)
 		opaque := w.opaqueSubqueries
 		for _, parts := range paths {
-			_, refs := w.resolvePath(parts)
+			refs, ok := selectListColumn(selectCols, parts)
+			if !ok {
+				_, refs = w.resolvePath(parts)
+			}
 			w.span.filterColumns.add(refs)
 		}
 		for _, q := range subqueries {

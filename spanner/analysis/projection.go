@@ -282,6 +282,24 @@ func (w *spanWalker) plainColumn(expr ast.Node) bool {
 	return !w.leaves.hasNonPlainStar()
 }
 
+// selectListColumn returns the sources of the select-list columns a one-part
+// name names. HAVING and QUALIFY read such a name as that column, since a
+// select-list alias overrides a FROM column there.
+func selectListColumn(cols []projColumn, parts []string) ([]ColumnRef, bool) {
+	if len(parts) != 1 {
+		return nil, false
+	}
+	var u refUnion
+	found := false
+	for _, c := range cols {
+		if c.baseStar == nil && c.starGroup == nil && c.starMerge == nil && c.setOpMerge == nil && strings.EqualFold(c.name, parts[0]) {
+			u.add(c.sources)
+			found = true
+		}
+	}
+	return u.refs, found
+}
+
 // implicitAlias is the name GoogleSQL gives a select item without an alias:
 // the last name of a path or field access, parenthesized or not, and none for
 // any other expression.

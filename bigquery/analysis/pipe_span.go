@@ -436,7 +436,7 @@ func (w *spanWalker) pipeJoin(in *pipeTable, join *ast.JoinExpr) *pipeTable {
 		return w.pipeFailClosed("a pipe JOIN to a PIVOT or UNPIVOT source")
 	}
 	w.recordSourceTVFArgs(join.Right)
-	w.walkFilter(join.On)
+	w.walkFilter(join.On, nil)
 	for _, col := range join.Using {
 		if col != "" {
 			w.addPredicateColumn(ColumnRef{Column: col})

@@ -285,6 +285,31 @@ func TestGetQuerySpan_PredicateColumns(t *testing.T) {
 	}
 }
 
+// TestGetQuerySpan_FilterColumnsReadSelectAliases: a select-list alias in
+// HAVING reads its select item's columns, as the alias overrides a
+// FROM column of that name.
+func TestGetQuerySpan_FilterColumnsReadSelectAliases(t *testing.T) {
+	for _, tc := range []struct {
+		sql  string
+		want []string
+	}{
+		{"SELECT MAX(phone) AS p FROM t HAVING p = 'x'", []string{"t.phone"}},
+		{"SELECT UPPER(phone) AS name FROM t GROUP BY 1 HAVING name = 'X'", []string{"t.phone"}},
+	} {
+		span, err := GetQuerySpan(tc.sql)
+		if err != nil {
+			t.Fatalf("GetQuerySpan(%q) error: %v", tc.sql, err)
+		}
+		var got []string
+		for _, c := range span.filterColumns.refs {
+			got = append(got, c.Table+"."+c.Column)
+		}
+		if !eqStrings(got, tc.want) {
+			t.Errorf("GetQuerySpan(%q) filter columns = %v, want %v", tc.sql, got, tc.want)
+		}
+	}
+}
+
 // --- DML / DDL / empty ----------------------------------------------------
 
 func TestGetQuerySpan_NonQuery(t *testing.T) {
