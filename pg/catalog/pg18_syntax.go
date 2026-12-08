@@ -48,6 +48,15 @@ func refusePG18Syntax(stmt nodes.Node) error {
 				refusal = &Error{Code: CodeSyntaxError, Message: `syntax error at or near "LARGE"`}
 			}
 			return false
+		case *nodes.CreateFunctionStmt:
+			// A SQL-standard body (BEGIN ATOMIC ... END) is parsed with the
+			// CREATE FUNCTION that holds it, by 17's grammar too.
+			for _, st := range sqlBodyStmts(n.SqlBody) {
+				if refusal = refusePG18Syntax(unwrapRawStmt(st)); refusal != nil {
+					break
+				}
+			}
+			return false
 		case *nodes.Constraint:
 			switch {
 			case n.EnforcedSpecified || n.Contype == nodes.CONSTR_ATTR_ENFORCED || n.Contype == nodes.CONSTR_ATTR_NOT_ENFORCED:

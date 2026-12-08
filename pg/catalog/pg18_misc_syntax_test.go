@@ -20,7 +20,10 @@ import (
 // postgres:17.12-alpine and postgres:18.7-alpine (VACUUM outside a
 // transaction block). The catalog runs no VACUUM or ANALYZE and resolves no
 // relation one names, so a missing one is checked at 17 alone, where the
-// grammar refuses the statement first; 18 refuses it with 42P01.
+// grammar refuses the statement first; 18 refuses it with 42P01. So is a
+// SQL-standard body (BEGIN ATOMIC), which 17 parses with the CREATE FUNCTION
+// and where 18 refuses any utility statement with 0A000, as the catalog does
+// only for CALL.
 func TestVacuumRelationVersionSemantics(t *testing.T) {
 	setup := "CREATE TABLE a (a int, b int);"
 	if got, _ := execCodeVersion(t, PG17, setup, "ANALYZE ONLY missing"); got != CodeSyntaxError {
@@ -39,6 +42,8 @@ func TestVacuumRelationVersionSemantics(t *testing.T) {
 		{"ANALYZE a (b)", ""},
 		{"VACUUM a", ""},
 		{"CREATE FUNCTION f() RETURNS void LANGUAGE sql AS 'ANALYZE ONLY a'", "ONLY"},
+		{"CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC ANALYZE ONLY a; END", "ONLY"},
+		{"CREATE PROCEDURE p() LANGUAGE sql BEGIN ATOMIC SELECT 1; VACUUM a *; END", "*"},
 	} {
 		t.Run(tc.stmt, func(t *testing.T) {
 			want17 := ""
@@ -56,6 +61,9 @@ func TestVacuumRelationVersionSemantics(t *testing.T) {
 					t.Errorf("PG17: got %v, want %s", err, want)
 				}
 			}
+			if strings.Contains(tc.stmt, "BEGIN ATOMIC") {
+				return
+			}
 			if got, _ := execCodeVersion(t, PG18, setup, tc.stmt); got != "" {
 				t.Errorf("PG18: got code %q, want none", got)
 			}
@@ -65,8 +73,10 @@ func TestVacuumRelationVersionSemantics(t *testing.T) {
 
 // TestDefaultPrivilegesLargeObjectsVersionSemantics holds ALTER DEFAULT
 // PRIVILEGES ... ON LARGE OBJECTS to each release: PostgreSQL 17's grammar
-// refuses it at LARGE, also in a function body; a PostgreSQL 18 catalog takes
-// it, as it takes default privileges on any target, recording none.
+// refuses it at LARGE, also in a quoted or SQL-standard function body; a
+// PostgreSQL 18 catalog takes it, as it takes default privileges on any
+// target, recording none (18 refuses it in a SQL-standard body with 0A000, as
+// any utility statement, which the catalog does not model).
 func TestDefaultPrivilegesLargeObjectsVersionSemantics(t *testing.T) {
 	setup := "CREATE ROLE r;"
 	for _, tc := range []struct {
@@ -78,10 +88,14 @@ func TestDefaultPrivilegesLargeObjectsVersionSemantics(t *testing.T) {
 		{"ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON LARGE OBJECTS FROM r CASCADE", CodeSyntaxError},
 		{"ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO r", ""},
 		{"CREATE FUNCTION f() RETURNS void LANGUAGE sql AS 'ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO r'", CodeSyntaxError},
+		{"CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO r; END", CodeSyntaxError},
 	} {
 		t.Run(tc.stmt, func(t *testing.T) {
 			if got, _ := execCodeVersion(t, PG17, setup, tc.stmt); got != tc.want17 {
 				t.Errorf("PG17: got code %q, want %q", got, tc.want17)
+			}
+			if strings.Contains(tc.stmt, "BEGIN ATOMIC") {
+				return
 			}
 			if got, _ := execCodeVersion(t, PG18, setup, tc.stmt); got != "" {
 				t.Errorf("PG18: got code %q, want none", got)
