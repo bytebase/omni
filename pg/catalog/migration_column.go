@@ -98,7 +98,7 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				}
 				ops = append(ops, colOps...)
 				if rel.To != nil && col.To != nil && col.To.NotNull && notNullNoInheritAfter(to, rel.To, col.To) {
-					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To))
+					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false))
 				}
 			case DiffDrop:
 				dropRelOID := relOID
@@ -142,6 +142,9 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				}
 				ops = append(ops, modOps...)
 				ops = append(ops, notNullConstraintChangeOps(from, to, nnTracker, tableName, rel, col, relOID)...)
+				if rel.To != nil && !col.From.NotNull && col.To.NotNull && notNullNoInheritAfter(to, rel.To, col.To) {
+					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false))
+				}
 			}
 		}
 	}
@@ -505,7 +508,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				Type:          OpAddConstraint,
 				SchemaName:    schemaName,
 				ObjectName:    relName,
-				SQL:           notNullAddConstraintSQL(alterStmt, tableName, nn, newCol.Name),
+				SQL:           notNullAddConstraintSQL(alterStmt, tableName, notNullAsAdded(to, toRel, newCol, nn), newCol.Name),
 				Transactional: true,
 			})
 			if nnTracker != nil && fromRel != nil && fromRel.Schema != nil {

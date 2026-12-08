@@ -459,6 +459,27 @@ func TestNotNullMigration(t *testing.T) {
 			notWant: []string{"NOT NULL NO INHERIT"},
 		},
 		{
+			// The parent is NO INHERIT before the child that inherits from it
+			// is created.
+			name: "no_inherit_key_before_children",
+			to:   "CREATE TABLE p (a int PRIMARY KEY); ALTER TABLE p ALTER CONSTRAINT p_a_not_null NO INHERIT; CREATE TABLE ch () INHERITS (p);",
+			want: []string{"ALTER TABLE public.p ALTER CONSTRAINT p_a_not_null NO INHERIT;\nCREATE TABLE \"public\".\"ch\""},
+		},
+		{
+			name: "not_valid_keeps_child_comment",
+			from: "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); COMMENT ON CONSTRAINT nn ON ch IS 'child';",
+			to:   "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; COMMENT ON CONSTRAINT nn ON ch IS 'child';",
+			want: []string{"ALTER TABLE public.p ADD CONSTRAINT nn NOT NULL a NOT VALID;\nCOMMENT ON CONSTRAINT nn ON public.ch IS 'child'"},
+		},
+		{
+			// A primary key refuses a NO INHERIT not-null constraint, so the
+			// column's is added inheritable and made NO INHERIT after it.
+			name: "no_inherit_new_key",
+			from: "CREATE TABLE t (a int);",
+			to:   "CREATE TABLE t (a int PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT t_a_not_null NO INHERIT;",
+			want: []string{"ALTER TABLE public.t ADD CONSTRAINT t_a_not_null NOT NULL a;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+		},
+		{
 			name: "no_inherit_and_validate",
 			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NO INHERIT;",

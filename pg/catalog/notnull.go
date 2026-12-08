@@ -632,7 +632,9 @@ func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker,
 	x, y := notNullConstraintPair(from, to, fromRel, colName)
 	tableName := migrationTableName(fromRel)
 	ops := []MigrationOp{op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name)))}
-	var validate []MigrationOp
+	// What follows the add: the descendants it brings back take their
+	// unchanged comments again, and the valid ones are validated.
+	var after []MigrationOp
 	var walk func(r *Relation)
 	walk = func(r *Relation) {
 		for _, childOID := range from.findChildRelations(r.OID) {
@@ -644,21 +646,19 @@ func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker,
 					ops = append(ops, notNullReplacementOps(from, to, nnTracker, child, toChild, colName, op)...)
 				}
 			case notNullPassedDown(cx, cy):
+				after = append(after, keptNotNullComment(from, to, child, cx, cy, op)...)
 				walk(child)
 			case cx != nil && cy != nil && cx.Validated && cy.Validated && inheritedOnlyConstraint(cy):
 				// The add brings it back NOT VALID; it stays valid.
-				validate = append(validate, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", migrationTableName(child), quoteIdentifier(cy.Name))))
+				after = append(after, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", migrationTableName(child), quoteIdentifier(cy.Name))))
+				after = append(after, keptNotNullComment(from, to, child, cx, cy, op)...)
 			}
 		}
 	}
 	walk(fromRel)
 	ops = append(ops, op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", tableName, y, colName)))
-	ops = append(ops, validate...)
-	// The drop takes the comment with it; one the migration does not change
-	// gets no comment op of its own.
-	if text := to.comments[commentKey{ObjType: 'c', ObjOID: y.OID}]; text != "" && x.Name == y.Name && from.comments[commentKey{ObjType: 'c', ObjOID: x.OID}] == text {
-		ops = append(ops, op(PhaseMain, fmt.Sprintf("COMMENT ON CONSTRAINT %s ON %s IS %s", quoteIdentifier(y.Name), tableName, quoteLiteral(text))))
-	}
+	ops = append(ops, keptNotNullComment(from, to, fromRel, x, y, op)...)
+	ops = append(ops, after...)
 	if nnTracker != nil && fromRel.Schema != nil {
 		nnTracker.remove(fromRel.Schema.OID, x.Name)
 		nnTracker.add(fromRel.Schema.OID, y.Name)
@@ -828,10 +828,13 @@ func notNullNoInheritAfter(c *Catalog, rel *Relation, col *Column) bool {
 }
 
 // notNullNoInheritAfterOp makes the column's constraint NO INHERIT once the
-// table holds it, for notNullNoInheritAfter.
-func notNullNoInheritAfterOp(c *Catalog, schemaName string, rel *Relation, col *Column) MigrationOp {
+// table holds it, for notNullNoInheritAfter. A new table's runs with the
+// table's own ops, before a child the migration creates inherits the
+// constraint; a kept table's runs last, after a primary key the migration
+// adds, which refuses a NO INHERIT one.
+func notNullNoInheritAfterOp(c *Catalog, schemaName string, rel *Relation, col *Column, newTable bool) MigrationOp {
 	nn := c.findNotNullConstraint(rel, col.AttNum)
-	return MigrationOp{
+	op := MigrationOp{
 		Type:          OpAlterTable,
 		SchemaName:    schemaName,
 		ObjectName:    nn.Name,
@@ -843,4 +846,30 @@ func notNullNoInheritAfterOp(c *Catalog, schemaName string, rel *Relation, col *
 		ObjOID:        nn.OID,
 		Priority:      PriorityConstraint,
 	}
+	if newTable {
+		op.Phase, op.ObjType, op.ObjOID = PhaseMain, 'r', rel.OID
+	}
+	return op
+}
+
+// keptNotNullComment writes again the comment a dropped and added not-null
+// constraint keeps: the drop takes it with it, and diffComments writes
+// nothing for a comment the migration does not change.
+func keptNotNullComment(from, to *Catalog, fromRel *Relation, x, y *Constraint, op func(MigrationPhase, string) MigrationOp) []MigrationOp {
+	text := to.comments[commentKey{ObjType: 'c', ObjOID: y.OID}]
+	if text == "" || x.Name != y.Name || from.comments[commentKey{ObjType: 'c', ObjOID: x.OID}] != text {
+		return nil
+	}
+	return []MigrationOp{op(PhaseMain, fmt.Sprintf("COMMENT ON CONSTRAINT %s ON %s IS %s", quoteIdentifier(y.Name), migrationTableName(fromRel), quoteLiteral(text)))}
+}
+
+// notNullAsAdded returns the constraint as the migration first adds it:
+// inheritable when notNullNoInheritAfter makes it NO INHERIT later.
+func notNullAsAdded(c *Catalog, rel *Relation, col *Column, nn *Constraint) *Constraint {
+	if !notNullNoInheritAfter(c, rel, col) {
+		return nn
+	}
+	added := *nn
+	added.ConNoInherit = false
+	return &added
 }
