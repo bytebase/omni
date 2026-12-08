@@ -17,13 +17,19 @@ import (
 // fixture column at a time, each engine refuses exactly the statements that
 // read it. It is the bar this package's predicate-column collection is held
 // to and must be reproduced, never re-recorded against this implementation.
-// OceanBase's MySQL mode resolves names by MySQL's rules, so the cases and
-// their expectations are MySQL's.
+// OceanBase's MySQL mode resolves names by MySQL's rules but one, so the cases
+// and their expectations are MySQL's. The fork's own cases are the
+// differences: a query nested in HAVING resolves a name as HAVING does,
+// OceanBase has no EXPLAIN ANALYZE, and it adds FULL JOIN, table functions,
+// lambdas and relations read through a database link.
 //
-// The fork's own cases are the differences: OceanBase has no EXPLAIN ANALYZE,
-// and adds FULL JOIN, table functions, TABLE collections, lambdas and
-// relations read through a database link. Those were not compared on a live
-// server.
+// Every case but the view's was run on OceanBase CE 4.3.5.6 (the pinned
+// image) as one user per fixture column, granted SELECT on every other
+// column, and each statement was refused for exactly its result lineage,
+// predicate columns and other, with three exceptions where OceanBase checks a
+// column that decides no row: a column a USING or NATURAL join merges, so
+// unchecked does not hold for OceanBase; any column of an EXISTS star; and a
+// derived table's output column no query reads.
 //
 // Three fields each case may carry — other, unchecked and skip — answer that
 // engine comparison and nothing else: which columns the engine reads but
@@ -45,6 +51,7 @@ var predicateFixtureTables = []struct {
 	{name: "t1", columns: []string{"a", "b", "c"}, ddl: "CREATE TABLE t1 (a INT, b INT, c INT)"},
 	{name: "u", columns: []string{"b", "c"}, ddl: "CREATE TABLE u (b INT, c INT)"},
 	{name: "j", columns: []string{"id", "doc"}, ddl: "CREATE TABLE j (id INT, doc JSON)"},
+	{name: "arr", columns: []string{"id", "a", "bm"}, ddl: "CREATE TABLE arr (id INT, a ARRAY(INT), bm ROARINGBITMAP)"},
 }
 
 // predicateCase is a statement with the predicate columns its span must
@@ -70,7 +77,10 @@ type predicateCase struct {
 	skip map[string]string
 }
 
-var noOceanBaseExplainAnalyze = map[string]string{"oceanbase": "OceanBase has no EXPLAIN ANALYZE"}
+var (
+	noOceanBaseExplainAnalyze  = map[string]string{"oceanbase": "OceanBase has no EXPLAIN ANALYZE"}
+	noOceanBaseTableCollection = map[string]string{"oceanbase": "OceanBase's MySQL mode has no nested table"}
+)
 
 var predicateCases = []predicateCase{
 	// WHERE.
@@ -155,7 +165,9 @@ var predicateCases = []predicateCase{
 	{name: "having aggregate argument reads from", statement: "SELECT c AS b, count(*) AS k FROM t GROUP BY c HAVING max(b) > 150", want: []string{"t.b"}},
 	{name: "having any_value reads the alias", statement: "SELECT c AS b FROM t GROUP BY c HAVING any_value(b) > 150", want: []string{"t.c"}},
 	{name: "having group_concat order", statement: "SELECT a FROM t GROUP BY a HAVING group_concat(b ORDER BY c) <> ''", want: []string{"t.b", "t.c"}},
-	{name: "having subquery sees from before alias", statement: "SELECT c AS b FROM u HAVING (SELECT b) > 150", want: []string{"u.b"}, results: [][]string{{"u.c"}}},
+	// OceanBase resolves a name in a query nested in HAVING as HAVING does, so
+	// the alias wins where MySQL reads u.b.
+	{name: "having subquery sees from before alias", statement: "SELECT c AS b FROM u HAVING (SELECT b) > 150", want: []string{"u.c"}, results: [][]string{{"u.c"}}},
 	{name: "having alias only inside aggregate", statement: "SELECT c AS x FROM u GROUP BY c HAVING max(x) > 1", want: []string{"u.c"}},
 	{name: "having select item across join", statement: "SELECT t1.b FROM t JOIN t1 ON t.a = t1.a HAVING b > 5", want: []string{"t.a", "t1.a", "t1.b"}},
 	{name: "having plain column", statement: "SELECT b FROM t HAVING b > 1", want: []string{"t.b"}},
@@ -219,26 +231,36 @@ var predicateCases = []predicateCase{
 	{name: "view column", statement: "SELECT a FROM v WHERE vb = 1", want: []string{"t.b"}, results: [][]string{{"t.a"}}, skip: map[string]string{"mysql": "privileges are checked on the view"}},
 
 	// OceanBase's own syntax. A FULL JOIN compares like any other join; a
-	// table function or collection returns a row per element of what its
-	// arguments read; a lambda parameter is no column; and a relation read
-	// through a database link holds no local column.
+	// table function returns a row per element of what its arguments read; a
+	// lambda parameter is no column; and a relation read through a database
+	// link holds no local column. The live check ran with other@remote_link
+	// holding columns k and d.
 	{name: "full join on", statement: "SELECT t.a FROM t FULL JOIN t1 ON t.b = t1.b", want: []string{"t.b", "t1.b"}, results: [][]string{{"t.a"}}},
 	{name: "full join using", statement: "SELECT a FROM t FULL JOIN t1 USING (a)", want: []string{"t.a", "t1.a"}, results: [][]string{{"t.a", "t1.a"}}},
 	{name: "natural full join", statement: "SELECT 1 FROM t NATURAL FULL JOIN u", want: []string{"t.b", "t.c", "u.b", "u.c"}},
-	{name: "unnest rows", statement: "SELECT x.v FROM t, UNNEST(t.a) AS x(v)", want: []string{"t.a"}, results: [][]string{{"t.a"}}},
-	{name: "unnest in a subquery", statement: "SELECT a FROM t WHERE a IN (SELECT x.v FROM UNNEST(t.b) AS x(v))", want: []string{"t.a", "t.b"}},
-	{name: "rb_iterate rows", statement: "SELECT v FROM t, RB_ITERATE(t.b) AS x(v)", want: []string{"t.b"}, results: [][]string{{"t.b"}}},
-	{name: "table collection rows", statement: "SELECT c.element FROM t, TABLE(t.a) AS c", want: []string{"t.a"}, results: [][]string{{"t.a"}}},
-	{name: "table collection condition", statement: "SELECT c.element FROM t, TABLE(f(t.a)) AS c WHERE c.element > 1", want: []string{"t.a"}},
-	{name: "lambda parameter is no column", statement: "SELECT a FROM t WHERE ARRAY_FILTER(c -> c > 1, a) IS NOT NULL", want: []string{"t.a"}},
-	{name: "lambda in the select list", statement: "SELECT ARRAY_FILTER(c -> c > b, a) AS x FROM t", want: []string{}, results: [][]string{{"t.a", "t.b"}}},
+	{name: "unnest rows", statement: "SELECT x.v FROM arr, UNNEST(arr.a) AS x(v)", want: []string{"arr.a"}, results: [][]string{{"arr.a"}}},
+	{name: "unnest in a subquery", statement: "SELECT id FROM arr WHERE id IN (SELECT x.v FROM UNNEST(arr.a) AS x(v))", want: []string{"arr.a", "arr.id"}},
+	{name: "rb_iterate rows", statement: "SELECT v FROM arr, RB_ITERATE(arr.bm) AS x(v)", want: []string{"arr.bm"}, results: [][]string{{"arr.bm"}}},
+	{name: "lambda parameter is no column", statement: "SELECT id FROM arr WHERE ARRAY_FILTER(id -> id > 1, a) IS NOT NULL", want: []string{"arr.a"}, results: [][]string{{"arr.id"}}},
+	{name: "lambda in the select list", statement: "SELECT ARRAY_FILTER(x -> x > id, a) AS f FROM arr", want: []string{}, results: [][]string{{"arr.a", "arr.id"}}},
 	{name: "remote table in a subquery", statement: "SELECT a FROM t WHERE EXISTS (SELECT 1 FROM other@remote_link r WHERE r.k = t.b)", want: []string{"t.b"}},
 	{name: "local column before a remote table", statement: "SELECT a FROM t, other@remote_link r WHERE b = 1", want: []string{"t.b"}},
-	{name: "derived table skips its join sibling", statement: "SELECT a FROM t WHERE EXISTS (SELECT 1 FROM t1 JOIN (SELECT 1 AS k FROM u WHERE u.b = a) d ON TRUE)", want: []string{"t.a", "u.b"}},
 	// A remote relation's columns are unknown, so a name an enclosing query
 	// holds resolves there, over-approximating if the remote relation has it too.
 	{name: "outer column before a nested remote table", statement: "SELECT a FROM t WHERE EXISTS (SELECT 1 FROM other@remote_link r WHERE k = b)", want: []string{"t.b"}},
 	{name: "remote column", statement: "SELECT a FROM t, other@remote_link r WHERE k = 1", want: []string{}},
+	// TABLE(...) reads only a PL nested table, which the MySQL mode has none of:
+	// OceanBase answers 1235 for TABLE(arr.a).
+	{name: "table collection rows", statement: "SELECT c.element FROM arr, TABLE(arr.a) AS c", want: []string{"arr.a"}, results: [][]string{{"arr.a"}}, rejected: true, skip: noOceanBaseTableCollection},
+
+	// OceanBase resolves names the same way MySQL does except in a query
+	// nested in HAVING.
+	{name: "derived table skips its join sibling", statement: "SELECT a FROM t WHERE EXISTS (SELECT 1 FROM t1 JOIN (SELECT 1 AS k FROM u WHERE u.b = a) d ON TRUE)", want: []string{"t.a", "u.b"}},
+	{name: "having exists sees the alias", statement: "SELECT c AS b FROM u HAVING EXISTS (SELECT 1 FROM j WHERE j.id = b)", want: []string{"j.id", "u.c"}, results: [][]string{{"u.c"}}},
+	{name: "having subquery two levels down sees the alias", statement: "SELECT c AS b FROM u HAVING (SELECT (SELECT b)) > 3", want: []string{"u.c"}},
+	{name: "having subquery sees a group by column first", statement: "SELECT c AS b FROM t GROUP BY b, c HAVING (SELECT b) > 3", want: []string{"t.b"}, results: [][]string{{"t.c"}}},
+	{name: "having subquery aggregate reads from", statement: "SELECT c AS b FROM u HAVING (SELECT max(b)) > 2", want: []string{"u.b"}, results: [][]string{{"u.c"}}},
+	{name: "aggregate of a having subquery reads from", statement: "SELECT c AS b FROM u HAVING max((SELECT b)) > 3", want: []string{"u.b"}, results: [][]string{{"u.c"}}},
 }
 
 // predicateCaseSpan returns the span of one fixture case, with the fixture

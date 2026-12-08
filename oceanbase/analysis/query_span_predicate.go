@@ -36,6 +36,11 @@ type outerScope struct {
 	items []QuerySpanResult
 	// lambdaParams holds the lowered names the enclosing LambdaExprs bind.
 	lambdaParams map[string]bool
+	// having marks a query nested in HAVING outside an aggregate, which
+	// resolves a name as HAVING does: a column of groupBy, then a select item,
+	// then the FROM clause. MySQL looks in the FROM clause first.
+	having  bool
+	groupBy []ast.ExprNode
 }
 
 // selectPosition is the per-SELECT state a nested SELECT saves and restores.
@@ -88,7 +93,7 @@ func (q *querySpanExtractor) resolveInCurrentSelect(catalogName, databaseName, t
 	case q.clause == clauseHaving && !q.inAggregate:
 		// MySQL warns when a GROUP BY column and a select alias share the name
 		// and takes the column; MariaDB refuses the query.
-		if group := q.groupByColumnNamed(fieldName); group != nil {
+		if group := groupByColumnNamed(q.groupBy, fieldName); group != nil {
 			if columns, ok := fromClause(group.Catalog, group.Schema, group.Table); ok {
 				return columns, true
 			}
@@ -107,8 +112,8 @@ func (q *querySpanExtractor) resolveInCurrentSelect(catalogName, databaseName, t
 	}
 }
 
-func (q *querySpanExtractor) groupByColumnNamed(name string) *ast.ColumnRef {
-	for _, expr := range q.groupBy {
+func groupByColumnNamed(groupBy []ast.ExprNode, name string) *ast.ColumnRef {
+	for _, expr := range groupBy {
 		if ref, ok := expr.(*ast.ColumnRef); ok && !ref.Star && strings.EqualFold(ref.Column, name) {
 			return ref
 		}

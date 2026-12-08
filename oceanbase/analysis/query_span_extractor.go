@@ -306,6 +306,16 @@ func (q *querySpanExtractor) getFieldColumnSource(catalogName, databaseName, tab
 		if unqualified && scope.lambdaParams[lowerField] {
 			return QuerySpanResult{Name: fieldName, SourceColumns: ColumnSet{}}, nil
 		}
+		if unqualified && scope.having && !q.inAggregate {
+			if group := groupByColumnNamed(scope.groupBy, fieldName); group != nil {
+				if source, ok := q.findColumnInTables(scope.tables, group.Catalog, group.Schema, group.Table, fieldName); ok {
+					return source, nil
+				}
+			}
+			if source, ok := selectItemsNamed(scope.items, fieldName); ok {
+				return source, nil
+			}
+		}
 		if source, ok := q.findColumnInTables(scope.tables, catalogName, databaseName, tableName, fieldName); ok {
 			return source, nil
 		}
@@ -1367,6 +1377,8 @@ func (q *querySpanExtractor) cloneForSubquery() *querySpanExtractor {
 		tables:       slices.Concat(q.tableSourceFrom, q.priorTableInFrom),
 		items:        q.selectItemsVisibleToSubquery(),
 		lambdaParams: q.lambdaParams,
+		having:       q.clause == clauseHaving && !q.inAggregate,
+		groupBy:      q.groupBy,
 	})
 }
 
@@ -1566,9 +1578,10 @@ func (q *querySpanExtractor) extractExpr(expr ast.ExprNode) (QuerySpanResult, er
 				exprs = append(exprs, item.Expr)
 			}
 		}
-		// HAVING resolves the arguments of an aggregate like a GROUP BY name.
+		// HAVING resolves the arguments of an aggregate like a GROUP BY name, and
+		// so does a query nested in HAVING, in an aggregate of its own.
 		inAggregate := q.inAggregate
-		if q.clause == clauseHaving && e.Over == nil && isAggregateFunction(e.Name) {
+		if e.Over == nil && isAggregateFunction(e.Name) {
 			q.inAggregate = true
 		}
 		sourceColumns, err := q.mergeExprSources(exprs...)
