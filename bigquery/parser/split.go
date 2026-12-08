@@ -1,26 +1,13 @@
 package parser
 
-// This file ships the GoogleSQL statement splitters. GoogleSQL is consumed by
-// two bytebase engines whose legacy splitters DIVERGE (see the migration
-// contract, §4 "Statement split"):
+// This file ships the GoogleSQL statement splitters:
 //
-//   - BigQuery uses a pure lexer/token split — every top-level ';' ends a
-//     statement (base.SplitSQLByLexer over the GoogleSQL lexer). BigQuery's
-//     editor surface is single statements / scripts without nested control
-//     flow at this layer.
-//   - Spanner uses a parse-tree split that keeps procedural BEGIN/END (and
-//     IF/CASE/LOOP/WHILE/REPEAT/FOR) blocks whole so a ';' separating control
-//     statements inside a stored-procedure body does not split the CREATE
-//     PROCEDURE into pieces (see the legacy split_begin_end_test.go).
-//
-// The foundation ships BOTH as pure functions over Segment so the
-// bytebase-switch node can wire each engine to the matching variant:
-//
-//   - Split      — block-aware (Spanner semantics; also correct for BigQuery
-//                  scripting, since a flat split is the degenerate case when
-//                  no block keywords appear).
-//   - SplitFlat  — pure lexer split on every top-level ';' (BigQuery
-//                  semantics).
+//   - Split      — block-aware: keeps procedural BEGIN/END (and
+//                  IF/CASE/LOOP/WHILE/REPEAT/FOR) blocks whole, so a ';'
+//                  inside a script block or a CREATE PROCEDURE body does not
+//                  split it. The parser, bigquery/analysis and the driver use it.
+//   - SplitFlat  — pure lexer split on every top-level ';' (the legacy
+//                  BigQuery lexer split).
 //
 // Both reuse the hand-written Lexer, which already hides string / bytes /
 // backtick-identifier / comment content, so a ';' inside a literal, a quoted
@@ -56,11 +43,10 @@ const (
 	stateInBlock                   // inside a procedural BEGIN/IF/CASE/LOOP/WHILE/REPEAT/FOR block body
 )
 
-// SplitFlat splits input on every top-level ';' — the BigQuery lexer-split
-// semantics. It mirrors the legacy bigquery.SplitSQL (base.SplitSQLByLexer over
-// the GoogleSQL lexer): control-flow keywords are NOT treated specially, so a
-// ';' inside a procedural body WOULD split (BigQuery's wired surface does not
-// rely on block-aware splitting at this layer).
+// SplitFlat splits input on every top-level ';'. It mirrors the legacy
+// bigquery.SplitSQL (base.SplitSQLByLexer over the GoogleSQL lexer):
+// control-flow keywords are NOT treated specially, so a ';' inside a
+// procedural body WOULD split.
 //
 // The returned slice contains one Segment per delimiter-separated chunk,
 // including the chunks that hold no statement — a lone semicolon, whitespace, a
@@ -97,9 +83,9 @@ func SplitFlat(input string) []Segment {
 }
 
 // Split extracts top-level SQL statements from input, keeping procedural
-// BEGIN/END (and IF/CASE/LOOP/WHILE/REPEAT/FOR) blocks whole — the Spanner
-// parse-tree-split semantics. A ';' that separates control statements inside a
-// stored-procedure body does not split the enclosing statement.
+// BEGIN/END (and IF/CASE/LOOP/WHILE/REPEAT/FOR) blocks whole. A ';' that
+// separates control statements inside a script block or a stored-procedure
+// body does not split the enclosing statement.
 //
 // The returned slice contains one Segment per delimiter-separated chunk,
 // including the chunks that hold no statement, which Segment.Empty reports (see
@@ -152,18 +138,23 @@ func Split(input string) []Segment {
 	// `END IF`) a no-op, since that suffix is never statement-leading.
 	//
 	// NOTE the scope: atStmtStart gates only the TOP-LEVEL openers. Inside an
-	// already-open block body (stateInBlock) every BEGIN/IF/CASE/LOOP/WHILE/
-	// REPEAT/FOR still counts as a nesting opener and every END as a closer (the
-	// classic balanced count). That counting is correct for well-formed nesting
-	// and self-balances for a CASE expression (CASE … END), which is all the
-	// Spanner consumer of block-aware Split needs — Spanner has no stored
-	// procedures, so a procedure body with a bare mid-statement IF(...)/FOR
-	// clause is invalid Spanner input and out of scope here. Applying the
-	// statement-position rule INSIDE a block is unsafe without full parsing,
-	// because THEN/ELSE introduce a statement list in a procedural IF/CASE but a
-	// value expression in a CASE *expression* (e.g. the IF(...) in
-	// `CASE WHEN x THEN IF(a,b,c) ELSE 0 END` must NOT open a block).
+	// already-open block body (stateInBlock) every CASE/LOOP/WHILE/REPEAT
+	// counts as a nesting opener and every END as a closer (the classic balanced
+	// count), which self-balances for a CASE expression (CASE … END). IF and FOR
+	// also appear mid-statement inside a body (CREATE TABLE IF NOT EXISTS, DROP
+	// TABLE IF EXISTS, the IF() function, FOR SYSTEM_TIME AS OF), so there they
+	// count only after a token that ends or opens a statement list
+	// (opensBodyStatement), and IF also not before '(' (the IF() function, which
+	// may follow THEN in a CASE expression). BEGIN, a non-reserved word that may
+	// be an identifier, counts likewise.
 	atStmtStart := true
+
+	// prev is the type of the token before tok, for opensBodyStatement.
+	prev := 0
+
+	// inProcedure is set once the current top-level statement names
+	// PROCEDURE, so the body's BEGIN opens a block mid-statement.
+	inProcedure := false
 
 	// prevWasEnd is set immediately after an END token INSIDE a block so a block
 	// keyword that completes a typed closer — END IF / END CASE / END LOOP /
@@ -216,21 +207,20 @@ func Split(input string) []Segment {
 			// bare label; a reserved word would be backtick-quoted → tokIdentifier.)
 			if atStmtStart && isIdentifierStart(tok.Type) && peekToken().Type == int(':') {
 				nextToken() // consume ':'
+				prev = int(':')
 				// atStmtStart stays true: the next token (the block opener) is still
 				// statement-leading.
 				continue
 			}
 			switch tok.Type {
 			case kwBEGIN:
-				// BEGIN opens a procedural block whenever the following token is
-				// not a TCL follower — this is position-INDEPENDENT, because
-				// `CREATE PROCEDURE … BEGIN` is mid-statement yet must open a
-				// block, while a top-level `BEGIN [TRANSACTION]` is a flat
-				// transaction start. (A bare kwBEGIN never appears mid-statement
-				// except as a block opener; an identifier spelled `begin` lexes
-				// to tokIdentifier, not kwBEGIN.) The buffered follower is
-				// returned by the next nextToken() and handled normally.
-				if !isTCLBeginFollower(peekToken()) {
+				// BEGIN opens a procedural block when it starts a statement or
+				// a CREATE PROCEDURE body, and is not a TCL follower: a
+				// top-level `BEGIN [TRANSACTION]` is a flat transaction start.
+				// BEGIN is non-reserved, so anywhere else it is an identifier
+				// (`SELECT 1 AS begin`). The buffered follower is returned by the
+				// next nextToken() and handled normally.
+				if (atStmtStart || inProcedure) && !isTCLBeginFollower(peekToken()) {
 					state = stateInBlock
 					depth = 1
 					prevWasEnd = false
@@ -254,6 +244,10 @@ func Split(input string) []Segment {
 				emit(tok.Loc.Start)
 				stmtStart = tok.Loc.End
 				atStmtStart = true
+				inProcedure = false
+			case kwPROCEDURE:
+				inProcedure = true
+				atStmtStart = false
 			default:
 				atStmtStart = false
 			}
@@ -265,19 +259,28 @@ func Split(input string) []Segment {
 				// (END IF), not a new opener.
 				if prevWasEnd {
 					prevWasEnd = false
-				} else if peekToken().Type != int('(') {
-					// `IF(` is the IF() scalar function (no matching END), not a
-					// nested IF statement — counting it inflates depth and swallows
-					// the block's terminating ';' (e.g. `BEGIN SELECT IF(a,b,c); END`).
-					// The IF statement (`IF <expr> THEN`) is not followed by '('. The
-					// rare `IF (paren-condition) THEN` nested form is the one this
-					// under-counts; it degrades to a best-effort mis-split rather than
-					// breaking on the far more common IF()-call. (Top-level IF is
-					// statement-position-gated above; the block interior cannot track
-					// statement position without full parsing.)
+				} else if opensBodyStatement(prev) && peekToken().Type != int('(') {
+					// The rare nested `IF (paren-condition) THEN` form is
+					// under-counted; it degrades to a best-effort mis-split rather
+					// than breaking on the far more common IF() call.
 					depth++
 				}
-			case kwBEGIN, kwCASE, kwLOOP, kwWHILE, kwREPEAT, kwFOR:
+			case kwFOR:
+				if prevWasEnd {
+					prevWasEnd = false
+				} else if opensBodyStatement(prev) {
+					depth++
+				}
+			case kwBEGIN:
+				// A nested BEGIN starts a statement or follows a nested CREATE
+				// PROCEDURE's parameter or OPTIONS list; elsewhere it is an
+				// identifier, and BEGIN TRANSACTION opens nothing.
+				if prevWasEnd {
+					prevWasEnd = false
+				} else if (opensBodyStatement(prev) || prev == int(')')) && !isTCLBeginFollower(peekToken()) {
+					depth++
+				}
+			case kwCASE, kwLOOP, kwWHILE, kwREPEAT:
 				// A block keyword right after END is the suffix of a typed
 				// closer (END CASE / END LOOP / …), not a new opener. A CASE
 				// *expression* self-balances (CASE … END).
@@ -306,6 +309,7 @@ func Split(input string) []Segment {
 			}
 			// ';' and every other token are absorbed inside the block body.
 		}
+		prev = tok.Type
 	}
 
 	// Trailing segment — whatever remains after the last ';' (or the whole
@@ -315,6 +319,17 @@ func Split(input string) []Segment {
 	}
 
 	return segments
+}
+
+// opensBodyStatement reports whether a token of type prev, inside a block
+// body, is followed by the start of a statement: a ';' ends one, the keywords
+// begin a statement list, and ':' ends a loop label.
+func opensBodyStatement(prev int) bool {
+	switch prev {
+	case int(';'), int(':'), kwTHEN, kwELSE, kwDO, kwBEGIN, kwLOOP, kwREPEAT:
+		return true
+	}
+	return false
 }
 
 // isTCLBeginFollower reports whether tok, appearing immediately after a
