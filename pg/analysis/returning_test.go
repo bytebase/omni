@@ -12,9 +12,12 @@ import (
 // TestReturningLineageOfOldAndNew pins the lineage of a RETURNING list that
 // reads the target's row before or after the change, as PostgreSQL 18 lets
 // it: old and new, or the aliases RETURNING WITH (...) gives them, name the
-// target, unless the statement already names a relation so. span.tsv cannot
-// hold these: it reads a query's tables from a view over it, and no view
-// holds INSERT, UPDATE, DELETE or MERGE.
+// target, unless the statement already names a relation so. A * expands the
+// relation it names, and with none the relations PostgreSQL expands, in its
+// order (checked on 18.7): an UPDATE's or DELETE's target and then its FROM
+// or USING items, a MERGE's source and then its target. span.tsv cannot hold
+// these: it reads a query's tables from a view over it, and no view holds
+// INSERT, UPDATE, DELETE or MERGE.
 func TestReturningLineageOfOldAndNew(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
@@ -28,6 +31,13 @@ func TestReturningLineageOfOldAndNew(t *testing.T) {
 		{"MERGE INTO t USING o ON t.id = o.id WHEN MATCHED THEN DELETE RETURNING old.ssn, o.amt", [][]string{{"t.ssn"}, {"o.amt"}}},
 		// A relation the statement names old keeps the name.
 		{"UPDATE t SET ssn = 'x' FROM o AS old RETURNING old.id", [][]string{{"o.id"}}},
+		{"MERGE INTO t USING o AS old ON t.id = old.id WHEN MATCHED THEN DELETE RETURNING old.amt, new.ssn", [][]string{{"o.amt"}, {"t.ssn"}}},
+		{"MERGE INTO t USING o ON t.id = o.id WHEN MATCHED THEN DELETE RETURNING o.*", [][]string{{"o.id"}, {"o.amt"}}},
+		{"MERGE INTO t USING o ON t.id = o.id WHEN MATCHED THEN DELETE RETURNING *", [][]string{{"o.id"}, {"o.amt"}, {"t.id"}, {"t.email"}, {"t.ssn"}}},
+		{"MERGE INTO t USING o AS s ON t.id = s.id WHEN MATCHED THEN DELETE RETURNING s.*, old.*", [][]string{{"o.id"}, {"o.amt"}, {"t.id"}, {"t.email"}, {"t.ssn"}}},
+		{"UPDATE t SET ssn = 'x' FROM o RETURNING *", [][]string{{"t.id"}, {"t.email"}, {"t.ssn"}, {"o.id"}, {"o.amt"}}},
+		{"DELETE FROM t USING o RETURNING o.*", [][]string{{"o.id"}, {"o.amt"}}},
+		{"INSERT INTO t VALUES (1) RETURNING *", [][]string{{"t.id"}, {"t.email"}, {"t.ssn"}}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			e := newFallbackTestExtractor(t)
@@ -48,11 +58,13 @@ func TestReturningLineageOfOldAndNew(t *testing.T) {
 
 // TestGetQuerySpanOldAndNewInFunctionBodies pins the result lineage of a
 // function whose RETURNING list reads the target's row before or after the
-// change, in a quoted SQL body and in PL/pgSQL.
+// change, in a quoted SQL body and in PL/pgSQL, and of one whose MERGE
+// returns its source's row.
 func TestGetQuerySpanOldAndNewInFunctionBodies(t *testing.T) {
 	schema := healthySchema()
 	schema.Schemas[0].Functions = []*metadatapb.FunctionMetadata{
 		{Name: "old_sql", Definition: "CREATE FUNCTION public.old_sql() RETURNS SETOF text LANGUAGE sql AS $$ UPDATE t SET ssn = email FROM o WHERE o.id = t.id RETURNING old.ssn $$"},
+		{Name: "merge_source", Definition: "CREATE FUNCTION public.merge_source() RETURNS TABLE(i int, a numeric) LANGUAGE sql AS $$ MERGE INTO t USING o ON t.id = o.id WHEN MATCHED THEN DELETE RETURNING o.* $$"},
 		{Name: "old_pl", Definition: "CREATE FUNCTION public.old_pl() RETURNS text LANGUAGE plpgsql AS $$ DECLARE v text; BEGIN UPDATE t SET ssn = email WHERE id = 1 RETURNING WITH (OLD AS p) p.ssn INTO v; RETURN v; END; $$"},
 	}
 	for _, tc := range []struct {
@@ -61,6 +73,7 @@ func TestGetQuerySpanOldAndNewInFunctionBodies(t *testing.T) {
 	}{
 		{"SELECT old_sql() AS x", []string{"t.ssn"}},
 		{"SELECT old_pl() AS x", []string{"t.ssn"}},
+		{"SELECT r.a FROM merge_source() r", []string{"o.amt"}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			span := spanFor(t, tc.statement, schema)
