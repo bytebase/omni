@@ -446,6 +446,15 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 
 	root := stmts.Items[0]
+	// SET STATEMENT ... FOR runs its statement with session variables set for
+	// its duration, so the span is that statement's.
+	for {
+		set, ok := root.(*ast.SetStatementStmt)
+		if !ok {
+			break
+		}
+		root = set.Stmt
+	}
 	accessTables := collectAccessTables(root, q.defaultDatabase)
 	allSystems, mixed := isMixedQuery(accessTables, q.ignoreCaseSensitive)
 	if mixed {
@@ -1665,13 +1674,23 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) QueryType 
 			}
 		}
 		return Explain
-	case *ast.ShowStmt:
+	case *ast.ShowStmt, *ast.HelpStmt:
 		return SelectInfoSchema
-	case *ast.SetStmt, *ast.SetDefaultRoleStmt, *ast.SetResourceGroupStmt, *ast.SetRoleStmt, *ast.SetTransactionStmt:
+	case *ast.SetStmt, *ast.SetTransactionStmt, *ast.SetResourceGroupStmt:
+		if setsBeyondSession(n) {
+			return DDL
+		}
 		return Select
-	case *ast.SetPasswordStmt, *ast.HelpStmt:
+	case *ast.SetRoleStmt:
+		return Select
+	case *ast.UseStmt:
+		// The span does not follow a default-database change, so a later
+		// statement's tables would be checked against the wrong database.
 		return QueryTypeUnknown
-	case *ast.CreateDatabaseStmt, *ast.CreateTableStmt, *ast.CreateIndexStmt, *ast.CreateViewStmt,
+	case *ast.SetPasswordStmt, *ast.SetDefaultRoleStmt,
+		*ast.CreateSequenceStmt, *ast.AlterSequenceStmt, *ast.DropSequenceStmt,
+		*ast.CreatePackageStmt, *ast.DropPackageStmt,
+		*ast.CreateDatabaseStmt, *ast.CreateTableStmt, *ast.CreateIndexStmt, *ast.CreateViewStmt,
 		*ast.CreateEventStmt, *ast.CreateTriggerStmt, *ast.CreateFunctionStmt,
 		*ast.CreateUserStmt, *ast.CreateRoleStmt, *ast.CreateTablespaceStmt, *ast.CreateServerStmt,
 		*ast.CreateLogfileGroupStmt, *ast.CreateSpatialRefSysStmt, *ast.CreateResourceGroupStmt,
@@ -1692,9 +1711,11 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) QueryType 
 		*ast.LoadDataStmt, *ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
 		*ast.CallStmt, *ast.DoStmt, *ast.HandlerOpenStmt, *ast.HandlerReadStmt, *ast.HandlerCloseStmt,
 		*ast.AnalyzeTableStmt, *ast.OptimizeTableStmt, *ast.CheckTableStmt, *ast.RepairTableStmt,
+		*ast.ChecksumTableStmt, *ast.BackupStmt,
 		*ast.FlushStmt, *ast.KillStmt, *ast.ShutdownStmt, *ast.XAStmt,
 		*ast.SignalStmt, *ast.ResignalStmt, *ast.GetDiagnosticsStmt, *ast.DeclareVarStmt,
 		*ast.DeclareConditionStmt, *ast.DeclareHandlerStmt, *ast.DeclareCursorStmt,
+		*ast.BeginEndBlock, *ast.CaseStmtNode, *ast.ForStmt,
 		*ast.IfStmt, *ast.WhileStmt, *ast.RepeatStmt, *ast.LoopStmt, *ast.LeaveStmt,
 		*ast.IterateStmt, *ast.ReturnStmt, *ast.OpenCursorStmt, *ast.FetchCursorStmt,
 		*ast.CloseCursorStmt, *ast.LockInstanceStmt, *ast.UnlockInstanceStmt, *ast.BinlogStmt,

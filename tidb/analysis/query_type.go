@@ -21,13 +21,31 @@ func getQueryType(node ast.Node, allSystem bool) (QueryType, bool) {
 			return t, true
 		}
 		return Explain, false
-	case *ast.ShowStmt:
+	case *ast.ShowStmt, *ast.HelpStmt, *ast.CalibrateResourceStmt:
 		return SelectInfoSchema, false
-	case *ast.SetStmt, *ast.SetConfigStmt, *ast.SetResourceGroupStmt, *ast.SetRoleStmt,
-		*ast.SetBindingStmt, *ast.SetDefaultRoleStmt, *ast.SetTransactionStmt:
-		// Treat SAFE SET as a select statement.
+	case *ast.SetStmt, *ast.SetTransactionStmt:
+		if setsBeyondSession(n) {
+			return DDL, false
+		}
 		return Select, false
-	case *ast.CreateDatabaseStmt, *ast.CreateTableStmt, *ast.CreateViewStmt, *ast.CreateIndexStmt,
+	case *ast.SetResourceGroupStmt, *ast.SetRoleStmt:
+		return Select, false
+	case *ast.UseStmt:
+		// The span does not follow a default-database change, so a later
+		// statement's tables would be checked against the wrong database.
+		return QueryTypeUnknown, false
+	case *ast.AdminStmt:
+		return adminQueryType(n.Kind), false
+	case *ast.BRIEStmt:
+		return brieQueryType(n.Kind), false
+	case *ast.RecommendIndexStmt:
+		if n.Action == ast.RecommendIndexShow {
+			return SelectInfoSchema, false
+		}
+		// RUN stores its recommendations, and SET changes the advisor's options.
+		return DML, false
+	case *ast.SetConfigStmt, *ast.SetBindingStmt, *ast.SetDefaultRoleStmt, *ast.SetPasswordStmt,
+		*ast.CreateDatabaseStmt, *ast.CreateTableStmt, *ast.CreateViewStmt, *ast.CreateIndexStmt,
 		*ast.CreateSequenceStmt, *ast.CreateUserStmt, *ast.CreateRoleStmt, *ast.CreateEventStmt,
 		*ast.CreateTriggerStmt, *ast.CreateFunctionStmt, *ast.CreateBindingStmt,
 		*ast.CreatePlacementPolicyStmt, *ast.CreateResourceGroupStmt, *ast.CreateStatisticsStmt,
@@ -53,9 +71,57 @@ func getQueryType(node ast.Node, allSystem bool) (QueryType, bool) {
 		*ast.OptimizeTableStmt, *ast.CheckTableStmt, *ast.ChecksumTableStmt, *ast.RepairTableStmt,
 		*ast.FlushStmt, *ast.KillStmt, *ast.ShutdownStmt, *ast.RestartStmt, *ast.XAStmt,
 		*ast.TraceStmt, *ast.PlanReplayerStmt, *ast.LoadStatsStmt, *ast.CacheIndexStmt,
-		*ast.LoadIndexIntoCacheStmt:
+		*ast.LoadIndexIntoCacheStmt,
+		*ast.LockStatsStmt, *ast.UnlockStatsStmt, *ast.DistributeTableStmt,
+		*ast.CancelDistributionJobStmt, *ast.CancelImportJobStmt,
+		*ast.HandlerOpenStmt, *ast.HandlerReadStmt, *ast.HandlerCloseStmt,
+		*ast.LockInstanceStmt, *ast.UnlockInstanceStmt, *ast.BinlogStmt, *ast.ResetPersistStmt,
+		*ast.ChangeReplicationSourceStmt, *ast.ChangeReplicationFilterStmt,
+		*ast.StartReplicaStmt, *ast.StopReplicaStmt, *ast.ResetReplicaStmt,
+		*ast.PurgeBinaryLogsStmt, *ast.ResetMasterStmt,
+		*ast.StartGroupReplicationStmt, *ast.StopGroupReplicationStmt,
+		*ast.SignalStmt, *ast.ResignalStmt, *ast.GetDiagnosticsStmt, *ast.DeclareVarStmt,
+		*ast.DeclareConditionStmt, *ast.DeclareHandlerStmt, *ast.DeclareCursorStmt,
+		*ast.BeginEndBlock, *ast.CaseStmtNode, *ast.IfStmt, *ast.WhileStmt, *ast.RepeatStmt,
+		*ast.LoopStmt, *ast.LeaveStmt, *ast.IterateStmt, *ast.ReturnStmt,
+		*ast.OpenCursorStmt, *ast.FetchCursorStmt, *ast.CloseCursorStmt:
 		return DML, false
 	}
 
 	return QueryTypeUnknown, false
+}
+
+// adminQueryType classifies an ADMIN statement by its subcommand: the SHOW
+// forms read DDL jobs, the slow log and table metadata, REPAIR TABLE rewrites
+// a table's definition, and the plugin and BDR role forms change the cluster's
+// configuration. Every other form checks, repairs or manages jobs, caches and
+// bindings, and a subcommand added later is a write until classified.
+func adminQueryType(kind ast.AdminKind) QueryType {
+	switch kind {
+	case ast.AdminShowDDL, ast.AdminShowDDLJobs, ast.AdminShowDDLJobQueries,
+		ast.AdminShowDDLJobQueriesWithRange, ast.AdminShowNextRowID, ast.AdminShowSlow,
+		ast.AdminShowBDRRole:
+		return SelectInfoSchema
+	case ast.AdminRepairTable, ast.AdminPluginEnable, ast.AdminPluginDisable,
+		ast.AdminSetBDRRole, ast.AdminUnsetBDRRole:
+		return DDL
+	default:
+		return DML
+	}
+}
+
+// brieQueryType classifies a backup or restore statement. A restore creates
+// the databases and tables it restores; a backup copies data out and a log
+// task or job statement changes the task; the SHOW forms read backup metadata
+// and job status.
+func brieQueryType(kind ast.BRIEKind) QueryType {
+	switch kind {
+	case ast.BRIEShowLogsStatus, ast.BRIEShowLogsMetadata, ast.BRIEShowBackupMetadata,
+		ast.BRIEShowJob, ast.BRIEShowJobQuery:
+		return SelectInfoSchema
+	case ast.BRIERestore, ast.BRIERestorePoint:
+		return DDL
+	default:
+		return DML
+	}
 }

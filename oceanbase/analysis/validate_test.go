@@ -44,6 +44,14 @@ func TestValidateQuery(t *testing.T) {
 		{"select * from t where a = 'klasjdfkljsa$tag$; -- lkjdlkfajslkdfj'", true, true},
 		{"With t as (select * from t1 where a = 'insert'), tx as (select * from `delete`) /* UPDATE */ select `update` from t;", true, true},
 		{"SET max_execution_time = 1000; select * from t", true, false},
+		{"SET SESSION ob_query_timeout = 10", true, false},
+		{"SET TRANSACTION ISOLATION LEVEL READ COMMITTED", true, false},
+		{"SET GLOBAL ob_query_timeout = 10", false, false},
+		{"SET @@GLOBAL.ob_query_timeout = 10", false, false},
+		{"SET sql_mode = '', GLOBAL ob_query_timeout = 10", false, false},
+		{"SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED", false, false},
+		{"SET PASSWORD = PASSWORD('p')", false, false},
+		{"SET DEFAULT ROLE r TO u", false, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {
