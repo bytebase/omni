@@ -2338,9 +2338,10 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 			}
 		}
 
-		// Constraints on fromRel referencing the generated column.
+		// Constraints on fromRel referencing the generated column. One the
+		// table only inherits goes and comes back with its parent's.
 		for _, con := range from.ConstraintsOf(fromRel.OID) {
-			if con.ConParentID != 0 || con.Type == ConstraintTrigger {
+			if con.ConParentID != 0 || con.Type == ConstraintTrigger || !con.ConIsLocal {
 				continue
 			}
 			refsCol := attnumSliceContains(con.Columns, fromCol.AttNum) ||
@@ -2657,6 +2658,34 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 			if fromCol.Generated != 0 || rebuildGeneration {
 				extraViewTables[fromRel.OID] = true
 				rebuildGenColDependents(fromRel, fromCol, toRel, toCol)
+				if rebuildGeneration {
+					// The DROP and ADD COLUMN recurse: a descendant that only
+					// inherits the column loses it, and what depends on it there,
+					// and gets it back. One that declares it too keeps it.
+					queue := from.findChildRelations(fromRel.OID)
+					for len(queue) > 0 {
+						child := from.GetRelationByOID(queue[0])
+						queue = queue[1:]
+						if child == nil || child.Schema == nil {
+							continue
+						}
+						ci, ok := child.colByName[fromCol.Name]
+						if !ok || child.Columns[ci].IsLocal {
+							continue
+						}
+						toChild := to.GetRelation(child.Schema.Name, child.Name)
+						if toChild == nil {
+							continue
+						}
+						tci, ok := toChild.colByName[toCol.Name]
+						if !ok {
+							continue
+						}
+						extraViewTables[child.OID] = true
+						rebuildGenColDependents(child, child.Columns[ci], toChild, toChild.Columns[tci])
+						queue = append(queue, from.findChildRelations(child.OID)...)
+					}
+				}
 				colRef := fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", tableName, quoteIdentifier(fromCol.Name))
 				rebuiltGenColPrefix[colRef] = true
 				// generateColumnDDL names the table as it is quoted for display.

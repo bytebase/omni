@@ -3392,3 +3392,476 @@
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) CHECK (b > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE c ADD CONSTRAINT c_b CHECK (b < 100); COMMENT ON COLUMN c.b IS 'kept'; GRANT SELECT (b) ON c TO PUBLIC; CREATE VIEW v AS SELECT b FROM c
+< ok 0 -
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| c
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+< row
+: string
+| p
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> query
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+| 		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+| 		UNION ALL
+| 		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+| 		UNION ALL
+| 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| comment c.b kept
+< row
+: string
+| constraint c.c_b CHECK ((b < 100))
+< row
+: string
+| constraint c.p_b_check CHECK ((b > 0))
+< row
+: string
+| constraint p.p_b_check CHECK ((b > 0))
+< row
+: string
+| privilege c.b =r/postgres
+< row
+: string
+| view v  SELECT b
+|    FROM c;
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| c
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+< row
+: string
+| p
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED CHECK (b > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE c ADD CONSTRAINT c_b CHECK (b < 100); COMMENT ON COLUMN c.b IS 'kept'; GRANT SELECT (b) ON c TO PUBLIC; CREATE VIEW v AS SELECT b FROM c
+< ok 0 -
+> exec
+| DROP VIEW IF EXISTS "public"."v";
+| ALTER TABLE public.p DROP CONSTRAINT p_b_check;
+| ALTER TABLE public.c DROP CONSTRAINT c_b;
+| ALTER TABLE "public"."p" DROP COLUMN b;
+| ALTER TABLE "public"."p" ADD COLUMN b integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL;
+| ALTER TABLE public.p ADD CONSTRAINT p_b_check CHECK ((b > 0));
+| COMMENT ON COLUMN "public"."c"."b" IS 'kept';
+| GRANT SELECT ("b") ON TABLE "public"."c" TO PUBLIC;
+| ALTER TABLE public.c ADD CONSTRAINT c_b CHECK ((b < 100));
+| CREATE VIEW "public"."v" AS  SELECT b
+|    FROM c
+< ok 0 -
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| c
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+< row
+: string
+| p
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> query
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+| 		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+| 		UNION ALL
+| 		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+| 		UNION ALL
+| 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| comment c.b kept
+< row
+: string
+| constraint c.c_b CHECK ((b < 100))
+< row
+: string
+| constraint c.p_b_check CHECK ((b > 0))
+< row
+: string
+| constraint p.p_b_check CHECK ((b > 0))
+< row
+: string
+| privilege c.b =r/postgres
+< row
+: string
+| view v  SELECT b
+|    FROM c;
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1)) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); COMMENT ON COLUMN p1.b IS 'kept'
+< ok 0 -
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| p
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+< row
+: string
+| p1
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> query
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+| 		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+| 		UNION ALL
+| 		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+| 		UNION ALL
+| 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| comment p1.b kept
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| p
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+< row
+: string
+| p1
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); COMMENT ON COLUMN p1.b IS 'kept'
+< ok 0 -
+> exec
+| ALTER TABLE "public"."p" DROP COLUMN b;
+| ALTER TABLE "public"."p" ADD COLUMN b integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL;
+| COMMENT ON COLUMN "public"."p1"."b" IS 'kept'
+< ok 0 -
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| p
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+< row
+: string
+| p1
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> query
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+| 		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+| 		UNION ALL
+| 		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+| 		UNION ALL
+| 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| comment p1.b kept
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE t (a int, c bigint CHECK (c > 0), b int GENERATED ALWAYS AS (a + 2))
+< ok 0 -
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| t
+: string
+| b
+: string
+| v
+: string
+| (a + 2)
+> query
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+| 		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+| 		UNION ALL
+| 		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+| 		UNION ALL
+| 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| constraint t.t_c_check CHECK ((c > 0))
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| t
+: string
+| b
+: string
+| v
+: string
+| (a + 2)
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE t (a int, c int CHECK (c > 0), b int GENERATED ALWAYS AS (a + 1))
+< ok 0 -
+> exec
+| ALTER TABLE public.t DROP CONSTRAINT t_c_check;
+| ALTER TABLE public.t ALTER COLUMN b SET EXPRESSION AS ((a + 2));
+| ALTER TABLE public.t ALTER COLUMN c TYPE bigint;
+| ALTER TABLE public.t ADD CONSTRAINT t_c_check CHECK ((c > 0))
+< ok 0 -
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| t
+: string
+| b
+: string
+| v
+: string
+| (a + 2)
+> query
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+| 		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+| 		UNION ALL
+| 		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+| 		UNION ALL
+| 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| constraint t.t_c_check CHECK ((c > 0))

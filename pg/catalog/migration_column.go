@@ -213,6 +213,23 @@ func generatedColumnRebuilt(from, to *Column) bool {
 	return from.Generated != to.Generated && (from.Generated != 's' || to.Generated != 0)
 }
 
+// virtualExpressionChanges reports whether a VIRTUAL column of the table takes
+// a new expression from from to to.
+func virtualExpressionChanges(from, to *Relation) bool {
+	if from == nil || to == nil {
+		return false
+	}
+	for _, fromCol := range from.Columns {
+		if idx, ok := to.colByName[fromCol.Name]; ok {
+			toCol := to.Columns[idx]
+			if fromCol.Generated == 'v' && toCol.Generated == 'v' && fromCol.GenerationExpr != toCol.GenerationExpr {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // generatedColumnClause writes a generated column's GENERATED ALWAYS AS clause
 // with the kind PostgreSQL stores, STORED or VIRTUAL (PostgreSQL 18), or ""
 // for a column with no generation expression.
@@ -281,10 +298,10 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 
 	// When type changes, find CHECK constraints on the table that reference
 	// the column. PG requires dropping CHECK constraints before ALTER TYPE.
-	// A VIRTUAL column that also takes a new expression leaves the table's
-	// own CHECK constraints to wrapModifiedCollationDependents, which drops
-	// them before both changes and adds them after SET EXPRESSION.
-	virtualExpressionChanged := oldCol.Generated == 'v' && newCol.Generated == 'v' && oldCol.GenerationExpr != newCol.GenerationExpr
+	// While a VIRTUAL column of the table takes a new expression, the table's
+	// own CHECK constraints are wrapModifiedCollationDependents', which drops
+	// them before every column change and adds them after SET EXPRESSION.
+	virtualExpressionChanged := virtualExpressionChanges(fromRel, toRel)
 	var checkConstraints []*Constraint
 	if typeChanged {
 		fromRel := from.GetRelation(schemaName, relName)

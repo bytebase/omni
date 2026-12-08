@@ -91,7 +91,7 @@ var virtualGeneratedGaps = map[string]string{
 // runs on PostgreSQL 18: a generated column's kind, expression, or being
 // generated at all, alone and under the objects that depend on the column or
 // on the table: a CHECK constraint, an index, a view, a comment, a column
-// privilege, a child.
+// privilege, and a child or partition with its own of those.
 var virtualGeneratedMigrations = []struct{ name, from, to string }{
 	{"add_virtual_column", "CREATE TABLE t (a int)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
 	{"virtual_expression", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2))"},
@@ -110,6 +110,13 @@ var virtualGeneratedMigrations = []struct{ name, from, to string }{
 	{"stored_to_virtual_comment", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); COMMENT ON COLUMN t.b IS 'kept'", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); COMMENT ON COLUMN t.b IS 'kept'"},
 	{"stored_to_virtual_grant", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); GRANT SELECT (a, b) ON t TO PUBLIC", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); GRANT SELECT (a, b) ON t TO PUBLIC"},
 	{"stored_to_virtual_inherited", "CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p)", "CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1)); CREATE TABLE c () INHERITS (p)"},
+	{"stored_to_virtual_child_dependents",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED CHECK (b > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE c ADD CONSTRAINT c_b CHECK (b < 100); COMMENT ON COLUMN c.b IS 'kept'; GRANT SELECT (b) ON c TO PUBLIC; CREATE VIEW v AS SELECT b FROM c",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) CHECK (b > 0)); CREATE TABLE c () INHERITS (p); ALTER TABLE c ADD CONSTRAINT c_b CHECK (b < 100); COMMENT ON COLUMN c.b IS 'kept'; GRANT SELECT (b) ON c TO PUBLIC; CREATE VIEW v AS SELECT b FROM c"},
+	{"stored_to_virtual_partition_dependents",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); COMMENT ON COLUMN p1.b IS 'kept'",
+		"CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1)) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); COMMENT ON COLUMN p1.b IS 'kept'"},
+	{"virtual_expression_other_column_type_check", "CREATE TABLE t (a int, c int CHECK (c > 0), b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int, c bigint CHECK (c > 0), b int GENERATED ALWAYS AS (a + 2))"},
 }
 
 // TestVirtualGeneratedColumnsMatchPostgres holds the catalog at PG18 to the
