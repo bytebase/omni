@@ -187,6 +187,19 @@ func TestNotNullConstraintTree(t *testing.T) {
 				"p|p_a_not_null|a|t|t|0|t|t",
 			},
 		},
+		{
+			name: "identity_refuses_not_valid",
+			// ADD IDENTITY refuses a NOT VALID not-null constraint
+			// (ATExecAddIdentity) and takes a validated one.
+			steps: []notNullStep{
+				{"create table t(a int)", ""},
+				{"alter table t add constraint x not null a not valid", ""},
+				{"alter table t alter column a add generated always as identity", "55000"},
+				{"alter table t validate constraint x", ""},
+				{"alter table t alter column a add generated always as identity", ""},
+			},
+			want: []string{"t|x|a|f|t|0|t|t"},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := NewWithVersion(PG18)
@@ -515,6 +528,22 @@ func TestNotNullMigration(t *testing.T) {
 			from: "CREATE TABLE t (a int NOT NULL);",
 			to:   "CREATE TABLE t (a int PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT t_a_not_null NO INHERIT;",
 			want: []string{"ALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+		},
+		{
+			// The deferred NO INHERIT names the constraint as the table
+			// still does.
+			name: "no_inherit_new_key_renamed",
+			from: "CREATE TABLE t (a int NOT NULL);",
+			to:   "CREATE TABLE t (a int CONSTRAINT nn NOT NULL PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT nn NO INHERIT;",
+			want: []string{"ALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+		},
+		{
+			// ADD IDENTITY refuses a NOT VALID constraint, so VALIDATE goes
+			// first.
+			name: "validate_before_identity",
+			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT t_a_not_null NOT NULL a NOT VALID;",
+			to:   "CREATE TABLE t (a int GENERATED ALWAYS AS IDENTITY);",
+			want: []string{"ALTER TABLE public.t VALIDATE CONSTRAINT t_a_not_null;\nALTER TABLE public.t ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY"},
 		},
 		{
 			name: "no_inherit_and_validate",

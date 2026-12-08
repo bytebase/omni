@@ -3806,6 +3806,12 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 		return &Error{Code: CodeObjectNotInPrerequisiteState,
 			Message: fmt.Sprintf("column %q of relation %q must be declared NOT NULL before identity can be added", colName, rel.Name)}
 	}
+	// PostgreSQL 18 refuses identity over a NOT VALID not-null constraint.
+	// pg: src/backend/commands/tablecmds.c — ATExecAddIdentity
+	if nn := c.findNotNullConstraint(rel, col.AttNum); c.Version() >= PG18 && nn != nil && !nn.Validated {
+		return &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("incompatible NOT VALID constraint %q on relation %q", nn.Name, rel.Name)}
+	}
 
 	if col.Identity != 0 {
 		return &Error{Code: CodeObjectNotInPrerequisiteState,
