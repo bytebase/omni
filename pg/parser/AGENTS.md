@@ -50,7 +50,7 @@ All defined in `first_sets.go` and documented inline. Read the doc comment on ea
 | `isCreateStmtTailStart` | `createStmtTailLeadTokens` (3) | set only | No — `(`, OF and PARTITION start nothing else after CREATE TABLE's name; `TestIsCreateStmtTailStartMatchesSlice` checks the whole `Keywords` table |
 | `isRelationExprStart` | ONLY or a ColId | `isColId` | No — one keyword and a category; `TestIsRelationExprStart` checks the whole `Keywords` table |
 | `startsIndirectFuncName`, `isColIdElemStart` | a ColId before `.` or `[`; a ColId before none of `(`, `.`, `[` | `isColId` and the token after it | Yes — `TestFuncExprWindowlessMatchesPG` via index, partition, statistics and FROM elements |
-| `isBareColLabelStart` | `asLabelOnlyKeywords` (39, the complement) | IDENT, or a keyword not in the set | Yes — `TestBareColumnLabelsMatchPG` via `SELECT 1 X` |
+| `isBareColLabelStart` | `asLabelOnlyKeywords` (39, the complement) | IDENT, or a keyword not in the set | Yes — `TestBareColumnLabelsMatchPG` via `SELECT 1 X`; `TestKeywordsMatchKwlist` holds the set to `kwlist.h`'s `AS_LABEL` entries |
 
 `startsTableConstraint` is the call-site form of `isTableConstraintStart`. EXCLUDE is the one unreserved lead, so it starts a constraint only when `USING` or `(` follows it, and names a column otherwise (`CREATE TABLE t (exclude int)`).
 
@@ -159,7 +159,7 @@ What an oracle sends must not depend on omni's answer: ask PostgreSQL first, the
 
 `compat.tsv` and this package's oracle tests are judged by the `parser` row of `pg/testdata/pins.tsv` (`ParserRole` in `compat_test.go`): the PostgreSQL release whose `gram.y`, `kwlist.h` and `scan.l` sit in `pg/testdata` and whose grammar omni's parser targets. The `default` row records every other pg package's tapes and moves separately, in a change of its own. To move the parser to a new release:
 
-1. In a PR of its own, bump the `parser` row of `pins.tsv` and replace `pg/testdata/gram.y`, `kwlist.h` and `scan.l` with the new tag's, with `tokens.tsv` (new keywords, removed ones, every `gram.y:<line>` citation) and `rules.tsv` (rules added and removed) to match. It changes no non-test Go code: `compatcheck` fails a pin bump that does.
+1. In a PR of its own, bump the `parser` row of `pins.tsv` and replace `pg/testdata/gram.y`, `kwlist.h` and `scan.l` with the new tag's, with `tokens.tsv` (new keywords, removed ones, every `gram.y:<line>` citation) and `rules.tsv` (rules added and removed) to match. It changes no non-test Go code: `compatcheck` fails a pin bump that does. `TestKeywordsMatchKwlist` (`kwlist_test.go`) then fails on each keyword the new release adds, removes, recategorizes or relabels; list each in its `kwlistGaps` with the change that will make the table follow.
 2. Record `compat.tsv` and the package's oracle tapes, then the pg/catalog simulate suites that read `compat.tsv` (`TestSimulation`, `TestSimulationPG18`, `TestQuerySimulation` and `TestQuerySimulationPG18`), and verify each with `OMNI_RECORD=verify`. Rows the new release takes and omni refuses are committed as known gaps.
 
    ```bash
@@ -167,6 +167,7 @@ What an oracle sends must not depend on omni's answer: ask PostgreSQL first, the
    OMNI_RECORD=1 go test ./pg/catalog/ -run '^(TestSimulation|TestSimulationPG18|TestQuerySimulation|TestQuerySimulationPG18)$'
    ```
 3. For each oracle drift: read the relevant `gram.y` change in the upstream release notes. A production where PostgreSQL added a lead token goes on the test's gap list with a pointer to the change that will close it, and a statement the new release answers otherwise in a strict oracle (`assertSyntaxMatchesPG`) goes on `syntaxGaps` (`strict_oracle_test.go`) with Parse's answer and the family that will close it. Adding the token to an omni slice, or making Parse answer as the new release does, is a parser change, made in a later PR with the parser support it needs.
+4. The later PR that parses a listed keyword's syntax makes `keywords.go` follow `kwlist.h` for it: the entry in `Keywords` with its category, the constant in `tokens.go` named by `kwlist.h`'s second column (and a removed keyword's constant deleted), and `asLabelOnlyKeywords` (`first_sets.go`) for an `AS_LABEL` keyword. It edits them until `TestKeywordsMatchKwlist` passes without the keyword's `kwlistGaps` entry, and removes the entry.
 
 The oracle tests are the upgrade signal. **Do not** try to anticipate PG grammar changes without recording against the new image.
 
@@ -190,8 +191,9 @@ PRs that introduce hand-written multi-token clusters in probe positions without 
 - `create_function_json_test.go` — JSON / DEC / NATIONAL CHARACTER / NCHAR regression test with AST-shape assertions
 
 **Reference data:**
-- `keywords.go` — the source-of-truth `Keywords []Keyword` table mapping keyword strings to token IDs and category
+- `keywords.go` — the source-of-truth `Keywords []Keyword` table mapping keyword strings to token IDs and category, written by hand from `pg/testdata/kwlist.h`
 - `tokens.go` — the omni-side token constants (IDENT, ICONST, etc.)
+- `kwlist_test.go` — `TestKeywordsMatchKwlist`, which holds `keywords.go`, the keyword constants in `tokens.go` and `asLabelOnlyKeywords` to `pg/testdata/kwlist.h`
 - `name.go` — `isColId`, `isColLabel`, `isTypeFunctionName` (category-level predicates that the FIRST-set predicates compose with)
 
 **Migrated call sites (FIRST-set probes use `isXStart` here):**

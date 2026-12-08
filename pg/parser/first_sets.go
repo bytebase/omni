@@ -543,9 +543,9 @@ func (p *Parser) isFuncTypeStart() bool {
 // target_el: a_expr BareColLabel), reserved ones included: SELECT 1 ALL
 // labels the column all.
 //
-// Source: src/include/parser/kwlist.h at REL_17_12, the entries ending in
-// AS_LABEL. DO NOT edit without that file: TestBareColumnLabelsMatchPG holds
-// the set to PostgreSQL.
+// Source: pg/testdata/kwlist.h, the parser pin's kwlist.h, the entries
+// ending in AS_LABEL. DO NOT edit without that file: TestKeywordsMatchKwlist
+// holds the set to it, and TestBareColumnLabelsMatchPG to PostgreSQL.
 var asLabelOnlyKeywords = []int{
 	ARRAY, AS, CHAR_P, CHARACTER, CREATE, DAY_P, EXCEPT, FETCH, FILTER, FOR,
 	FROM, GRANT, GROUP_P, HAVING, HOUR_P, INTERSECT, INTO, ISNULL, LIMIT,

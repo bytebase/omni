@@ -1,4 +1,7 @@
-// Code generated from goyacc parser constants. DO NOT EDIT.
+// The token constants, first written from goyacc's output for gram.y and
+// edited by hand since. A keyword's constant is named by kwlist.h's second
+// column, and TestKeywordsMatchKwlist (kwlist_test.go) fails a constant that
+// names neither a kwlist.h token nor a terminal gram.y declares.
 
 package parser
 
