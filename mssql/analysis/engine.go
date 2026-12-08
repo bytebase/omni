@@ -150,36 +150,43 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 
 var _ analysis.QuerySpanResolver = Engine
 
-// QuerySpans resolves the statements as one batch: the temp tables and plan
-// options a statement declares hold for the ones after it. A span leaves out
-// Untraced.
+// QuerySpans resolves the statements as one batch: the temp tables, plan
+// options and USE a statement declares hold for the ones after it. A span
+// leaves out Untraced.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
-	caseSensitiveNames := false
-	if get := request.Catalog.GetDatabase; get != nil && request.DefaultDatabase != "" {
-		database, err := get(ctx, request.DefaultDatabase)
-		if err != nil {
-			return nil, err
-		}
-		caseSensitiveNames = database != nil && database.Metadata.GetCaseSensitiveNames()
-	}
 	opts := ResolveOptions{
-		DefaultDatabase:     request.DefaultDatabase,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
-		CaseSensitiveNames:  caseSensitiveNames,
 		ServerCaseSensitive: request.CaseSensitiveDatabaseNames,
 		Catalog:             spanCatalog(ctx, request.Catalog),
 		TempTables:          map[string]*TempTable{},
 		PlanOutput:          map[string]bool{},
 	}
+	if err := useDatabase(ctx, request.Catalog, &opts, request.DefaultDatabase); err != nil {
+		return nil, err
+	}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	for _, statement := range statements {
-		span, err := ResolveQuerySpan(statement.Text, opts)
+		span, use, err := resolveQuerySpan(statement.Text, opts)
 		if err != nil {
 			return nil, err
 		}
+		var database string
+		if opts.DefaultDatabase != request.DefaultDatabase {
+			database = opts.DefaultDatabase
+		}
+		if use != "" {
+			name, err := request.Catalog.DatabaseName(ctx, use)
+			if err != nil {
+				return nil, err
+			}
+			if err := useDatabase(ctx, request.Catalog, &opts, name); err != nil {
+				return nil, err
+			}
+		}
 		spans = append(spans, &analysis.ResolvedSpan{
 			Type:              span.Type,
+			Database:          database,
 			ExplainAnalyze:    span.ExplainAnalyze,
 			SourceColumns:     span.SourceColumns,
 			TablesBehindViews: span.TablesBehindViews,
@@ -189,6 +196,22 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		})
 	}
 	return spans, nil
+}
+
+// useDatabase makes database the one opts resolves unqualified names in, with
+// the case rule of its catalog collation.
+func useDatabase(ctx context.Context, catalog analysis.Catalog, opts *ResolveOptions, database string) error {
+	opts.DefaultDatabase = database
+	opts.CaseSensitiveNames = false
+	if catalog.GetDatabase == nil || database == "" {
+		return nil
+	}
+	metadata, err := catalog.GetDatabase(ctx, database)
+	if err != nil {
+		return err
+	}
+	opts.CaseSensitiveNames = metadata != nil && metadata.Metadata.GetCaseSensitiveNames()
+	return nil
 }
 
 func spanCatalog(ctx context.Context, catalog analysis.Catalog) Catalog {

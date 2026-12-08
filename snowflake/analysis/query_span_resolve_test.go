@@ -192,8 +192,10 @@ func TestResolveQuerySpanNonQuery(t *testing.T) {
 		{"EXPLAIN SELECT * FROM NOPE", analysis.Explain},
 		{"TRUNCATE TABLE T1", analysis.DML},
 		{"LIST @S", analysis.SelectInfoSchema},
-		// USE, SET and UNSET are Select with no results.
-		{"USE SCHEMA OTHER", analysis.Select},
+		// USE, SET and UNSET are Select with no results. A USE of a schema
+		// other than PUBLIC is Unknown when none is selected: see useTarget.
+		{"USE DATABASE OTHER", analysis.Select},
+		{"USE SCHEMA OTHER", analysis.QueryTypeUnknown},
 		{"SET X = 1", analysis.Select},
 		{"UNSET X", analysis.Select},
 	}

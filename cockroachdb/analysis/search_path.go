@@ -3,6 +3,9 @@ package analysis
 import (
 	"strings"
 
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/lexbase"
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/scanner"
+
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 )
 
@@ -15,6 +18,14 @@ type searchPathTracker struct {
 	// current is the search path the next statement runs under; session
 	// leaves out SET LOCAL, which lasts until the transaction ends.
 	current, session []string
+	// database is the database a statement switched the session to (USE,
+	// SET database), or nil for the connection's.
+	database *string
+	// autocommit runs each statement outside BEGIN as a transaction of its
+	// own, as the SQL editor's driver does, so a SET LOCAL there changes
+	// nothing; otherwise the script is one transaction of the caller's.
+	autocommit    bool
+	inTransaction bool
 	// generation counts non-local SETs, so restoring a savepoint can tell one
 	// made since it even when the value it assigned equals the saved one.
 	generation int
@@ -37,13 +48,15 @@ func newSearchPathTracker(initial []string) *searchPathTracker {
 	return &searchPathTracker{initial: initial, current: initial, session: initial}
 }
 
-// apply records the search path change stmt makes, if any.
-func (t *searchPathTracker) apply(stmt tree.Statement) {
+// apply records the database and search path change stmt makes, if any. It
+// returns false for a change it cannot follow: a SET LOCAL of the database or
+// a database it cannot read.
+func (t *searchPathTracker) apply(stmt tree.Statement) bool {
 	switch n := stmt.(type) {
 	case *tree.BeginTransaction:
-		t.savepoints = nil
+		t.savepoints, t.inTransaction = nil, true
 	case *tree.CommitTransaction, *tree.RollbackTransaction:
-		t.current, t.savepoints = t.session, nil
+		t.current, t.savepoints, t.inTransaction = t.session, nil, false
 	case *tree.Savepoint:
 		t.savepoints = append(t.savepoints, savepointSearchPath{name: n.Name, current: t.current, generation: t.generation})
 	case *tree.RollbackToSavepoint:
@@ -63,10 +76,43 @@ func (t *searchPathTracker) apply(stmt tree.Statement) {
 		}
 	case *tree.Discard:
 		if n.Mode == tree.DiscardModeAll {
-			t.current, t.session = t.initial, t.initial
+			t.current, t.session, t.database = t.initial, t.initial, nil
 			t.generation++
 		}
 	case *tree.SetVar:
+		if n.Local && t.autocommit && !t.inTransaction {
+			return true
+		}
+		if n.ResetAll {
+			t.database = nil
+		}
+		if strings.EqualFold(n.Name, "database") {
+			if n.Local {
+				return false
+			}
+			if n.Reset {
+				t.database = nil
+				return true
+			}
+			if len(n.Values) != 1 {
+				return false
+			}
+			var database string
+			switch v := n.Values[0].(type) {
+			case tree.DefaultVal:
+				t.database = nil
+				return true
+			case *tree.UnresolvedName:
+				database = v.Parts[0]
+			case *tree.StrVal:
+				database = v.RawString()
+			case *tree.NumVal:
+				database = v.OrigString()
+			default:
+				return false
+			}
+			t.database = &database
+		}
 		if n.ResetAll || strings.EqualFold(n.Name, "search_path") {
 			t.current = getSearchPath(n, t.initial)
 			if !n.Local {
@@ -76,6 +122,7 @@ func (t *searchPathTracker) apply(stmt tree.Statement) {
 		}
 	default:
 	}
+	return true
 }
 
 // savepoint returns the index of the innermost open savepoint named name, or -1.
@@ -86,4 +133,30 @@ func (t *searchPathTracker) savepoint(name tree.Name) int {
 		}
 	}
 	return -1
+}
+
+// callsSetConfig reports whether statement calls set_config, which can change
+// the database or search path of the statements after it through an
+// expression the tracker cannot follow. It reads tokens, so a string literal
+// that holds the name does not count, and neither does an alias written after
+// AS with a column list. Any other set_config followed by a parenthesis counts,
+// so an alias written without AS is refused too.
+func callsSetConfig(statement string) bool {
+	var sc scanner.SQLScanner
+	sc.Init(statement)
+	defer sc.Cleanup()
+	var lval scanSym
+	var previous int32
+	named := false
+	for {
+		sc.Scan(&lval)
+		if lval.id == 0 || lval.id == lexbase.ERROR {
+			return false
+		}
+		if named && lval.id == '(' {
+			return true
+		}
+		named = lval.id == lexbase.IDENT && lval.str == "set_config" && previous != lexbase.AS
+		previous = lval.id
+	}
 }

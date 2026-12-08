@@ -98,18 +98,19 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves the tables each statement reads, an unqualified one in
-// the default database: the span carries no column lineage. With
-// IgnoreCaseSensitive, as lower_case_table_names 1 and 2 call for, a table is
-// named as the catalog spells it, since Doris then matches table names but not
-// database names case-insensitively. A syntax error is positioned in the
-// script.
+// the default database or the one an earlier USE switched to: the span carries
+// no column lineage. With IgnoreCaseSensitive, as lower_case_table_names 1 and
+// 2 call for, a table is named as the catalog spells it, since Doris then
+// matches table names but not database names case-insensitively. A syntax
+// error is positioned in the script.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	load := request.Catalog.MetadataLoader()
 	databases := map[string]*metadata.DatabaseSchemaMetadata{}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	database := request.DefaultDatabase
 	for _, statement := range statements {
 		resolved, err := ResolveQuerySpan(statement.Text, ResolveOptions{
-			DefaultDatabase:     request.DefaultDatabase,
+			DefaultDatabase:     database,
 			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		})
 		if err != nil {
@@ -121,8 +122,16 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 				return nil, err
 			}
 		}
+		var switched string
+		if database != request.DefaultDatabase {
+			switched = database
+		}
+		if resolved.use != "" {
+			database = resolved.use
+		}
 		spans = append(spans, &analysis.ResolvedSpan{
 			Type:             resolved.Type,
+			Database:         switched,
 			SourceColumns:    sources,
 			PredicateColumns: analysis.ColumnSet{},
 			Results:          []analysis.QuerySpanResult{},

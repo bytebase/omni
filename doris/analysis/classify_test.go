@@ -278,8 +278,11 @@ func TestClassifyStatementTypesEachStatementKind(t *testing.T) {
 		{"ADMIN SHOW FRONTEND CONFIG", QueryTypeDDL},
 		{"ALTER SYSTEM ADD BACKEND 'a'", QueryTypeDDL},
 		{"GRANT a ON a TO a", QueryTypeDDL},
-		// USE and SWITCH rebind the session.
-		{"USE a", QueryTypeUnknown},
+		// USE of another catalog and SWITCH rebind the session to databases
+		// the catalog does not sync.
+		{"USE a", QueryTypeSelect},
+		{"USE internal.a", QueryTypeSelect},
+		{"USE c.a", QueryTypeUnknown},
 		{"SWITCH a", QueryTypeUnknown},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {

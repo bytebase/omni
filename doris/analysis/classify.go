@@ -175,10 +175,13 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		}
 		return QueryTypeDDL, true
 	case *ast.UseStmt:
-		// USE and SWITCH rebind the session's database or catalog, and the
-		// session outlives the statement, so a later statement's unqualified
-		// tables would be checked in one database and read in another. It
-		// stays Unknown, which the permission check refuses.
+		// QuerySpans follows a USE of an internal database to the statements
+		// after it. SWITCH and a USE of another catalog rebind the session to
+		// databases the catalog does not sync, so they stay Unknown, which the
+		// permission check refuses.
+		if _, ok := followedUse(n); ok {
+			return QueryTypeSelect, true
+		}
 		return QueryTypeUnknown, true
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt,
 		*ast.TruncateTableStmt, *ast.CopyIntoStmt, *ast.LoadPropertyStmt,

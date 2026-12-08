@@ -136,20 +136,29 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 
 var _ analysis.QuerySpanResolver = Engine
 
-// QuerySpans resolves each statement in the default database. A syntax error
-// is positioned in the script; a statement given without its start, in its
-// own text.
+// QuerySpans resolves each statement in the default database, or in the one
+// an earlier USE switched to. A syntax error is positioned in the script; a
+// statement given without its start, in its own text.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	catalog := unnamedSchemaCatalog(ctx, request.Catalog)
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, err := ResolveQuerySpan(statement.Text, ResolveOptions{
-			DefaultDatabase:     request.DefaultDatabase,
+		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{
+			DefaultDatabase:     database,
 			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 			Catalog:             catalog,
 		})
 		if err != nil {
 			return nil, syntaxError(err, statement.Text, statement.Start)
+		}
+		if database != request.DefaultDatabase {
+			span.Database = database
+		}
+		if use != "" {
+			if database, err = request.Catalog.DatabaseName(ctx, use); err != nil {
+				return nil, err
+			}
 		}
 		spans = append(spans, span)
 	}

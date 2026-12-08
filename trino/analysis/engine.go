@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
@@ -114,8 +115,11 @@ func (engine) Explain(statement string, format analysis.ExplainFormat) (string, 
 
 var _ analysis.QuerySpanResolver = Engine
 
-// QuerySpans resolves each statement in the default catalog and schema. A
-// syntax error is the parser's own, positioned in its statement's text.
+// QuerySpans resolves each statement in the default catalog and schema, or in
+// those an earlier USE switched to. The driver sets the default schema, when
+// there is one, before each statement, so a USE then carries only its catalog
+// to the next. A syntax error is the parser's own, positioned in its
+// statement's text.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	options := ResolveOptions{
 		DefaultDatabase:     request.DefaultDatabase,
@@ -130,12 +134,26 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	for _, statement := range statements {
-		span, err := ResolveQuerySpan(statement.Text, options)
+		span, use, err := resolveQuerySpan(statement.Text, options)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
 		}
+		var database string
+		if options.DefaultDatabase != request.DefaultDatabase {
+			database = options.DefaultDatabase
+		}
+		if use != nil {
+			// Trino folds the names of USE as it folds a relation's.
+			if use.Catalog != nil {
+				options.DefaultDatabase = strings.ToLower(use.Catalog.Value)
+			}
+			if request.DefaultSchema == "" {
+				options.DefaultSchema = strings.ToLower(use.Schema.Value)
+			}
+		}
 		resolved := &analysis.ResolvedSpan{
 			Type:             span.Type,
+			Database:         database,
 			ExplainAnalyze:   span.ExplainAnalyze,
 			SourceColumns:    span.SourceColumns,
 			Results:          span.Results,

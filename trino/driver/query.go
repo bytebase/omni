@@ -38,19 +38,19 @@ func (s *session) Close() error {
 func (s *session) Query(ctx context.Context, script string, opts driver.QueryOptions) ([]*driver.Result, error) {
 	segments := parser.Split(script)
 
-	if opts.Schema != "" {
-		escaped := strings.ReplaceAll(opts.Schema, `"`, `""`)
-		// The schema names the connection's own setting, not anything in the
-		// statement, so it is quoted rather than parameterized.
-		if _, err := s.conn.ExecContext(ctx, fmt.Sprintf("USE \"%s\"", escaped)); err != nil {
-			return nil, fmt.Errorf("failed to set schema: %w", err)
-		}
-	}
-
 	var results []*driver.Result
 	for _, segment := range segments {
 		if segment.Empty() {
 			continue
+		}
+		if opts.Schema != "" {
+			escaped := strings.ReplaceAll(opts.Schema, `"`, `""`)
+			// The schema names the connection's own setting, not anything in
+			// the statement, so it is quoted rather than parameterized. USE of
+			// a bare schema keeps the catalog an earlier statement chose.
+			if _, err := s.conn.ExecContext(ctx, fmt.Sprintf("USE \"%s\"", escaped)); err != nil {
+				return nil, fmt.Errorf("failed to set schema: %w", err)
+			}
 		}
 		statement := trimStatement(segment.Text)
 		startTime := time.Now()

@@ -217,7 +217,7 @@ func TestClassifyStatementTypesEachStatementKind(t *testing.T) {
 		{"SET query_timeout = 3600", QueryTypeSelect},
 		{"SET NAMES utf8mb4", QueryTypeSelect},
 		{"SET ROLE ALL", QueryTypeSelect},
-		{"SET CATALOG a", QueryTypeSelect},
+		{"SET CATALOG a", QueryTypeUnknown},
 		{"SET GLOBAL query_timeout = 3600", QueryTypeDDL},
 		{"SET DEFAULT ROLE NONE TO a", QueryTypeDDL},
 		{"SET a AS DEFAULT STORAGE VOLUME", QueryTypeDDL},
@@ -259,7 +259,9 @@ func TestClassifyStatementTypesEachStatementKind(t *testing.T) {
 		{"TRANSLATE trino SELECT 1", QueryTypeDDL},
 		{"GRANT a TO a", QueryTypeDDL},
 		// USE rebinds the session.
-		{"USE a", QueryTypeUnknown},
+		{"USE a", QueryTypeSelect},
+		{"USE default_catalog.a", QueryTypeSelect},
+		{"USE c.a", QueryTypeUnknown},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			if _, err := parser.Parse(tc.statement); err != nil {

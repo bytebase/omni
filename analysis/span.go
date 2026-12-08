@@ -32,7 +32,12 @@ type QuerySpanStatement struct {
 type QuerySpanResolver interface {
 	// QuerySpans resolves the statements in order and returns one span each.
 	// What a statement leaves for the next, such as a temporary table a batch
-	// creates, carries between them. A statement that cannot be resolved
-	// returns its error and ends the script.
+	// creates, carries between them. So does a change of the session's
+	// default database or schema (USE, SET search_path), as the engine's
+	// driver runs the script: one statement after another on one session,
+	// setting driver.QueryOptions.Schema, the request's DefaultSchema, before
+	// each. A statement that changes them in a way the resolver cannot follow
+	// is QueryTypeUnknown. A statement that cannot be resolved returns its
+	// error and ends the script.
 	QuerySpans(ctx context.Context, request QuerySpanRequest, statements []QuerySpanStatement) ([]*ResolvedSpan, error)
 }

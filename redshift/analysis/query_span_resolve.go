@@ -71,6 +71,10 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 
 	node := stmts[0].AST
 	queryType := querySpanType(node, false /* allSystems */)
+	// A plain EXPLAIN runs nothing, so it calls nothing.
+	if explain, ok := node.(*ast.ExplainStmt); (!ok || hasExplainAnalyze(explain)) && callsSearchPathSetConfig(node) {
+		return emptyQuerySpan(QueryTypeUnknown), nil
+	}
 	if explain, ok := node.(*ast.ExplainStmt); ok && hasExplainAnalyze(explain) {
 		return q.getExplainAnalyzeQuerySpan(explain.Query, queryType)
 	}

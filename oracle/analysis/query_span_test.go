@@ -695,8 +695,13 @@ func TestQueryType(t *testing.T) {
 			want:      DDL,
 		},
 		{
-			name:      "alter session",
+			name:      "alter session current schema",
 			statement: "ALTER SESSION SET CURRENT_SCHEMA = DB",
+			want:      Select,
+		},
+		{
+			name:      "alter session",
+			statement: "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'",
 			want:      DDL,
 		},
 		{

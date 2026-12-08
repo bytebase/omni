@@ -174,7 +174,7 @@ func TestEngineQuerySpansCarryTheSearchPathAcrossTheScript(t *testing.T) {
 		{name: "ROLLBACK TO keeps a SET before the savepoint", script: []string{"BEGIN", "SET search_path TO s2", "SAVEPOINT p", "SET search_path TO s1", "ROLLBACK TO p", "SELECT id FROM t"}, wantSchema: "s2"},
 		{name: "ROLLBACK TO the outer savepoint", script: []string{"BEGIN", "SAVEPOINT p", "SAVEPOINT q", "SET search_path TO s2", "ROLLBACK TO p", "SELECT id FROM t"}, wantSchema: "public"},
 		{name: "RELEASE keeps a SET and the savepoint is gone", script: []string{"BEGIN", "SAVEPOINT p", "SET search_path TO s2", "RELEASE p", "ROLLBACK TO p", "SELECT id FROM t"}, wantSchema: "s2"},
-		{name: "a SET replaces the selected schema", schema: "s1", script: []string{"SET search_path TO s2", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "the driver sets the selected schema before each statement", schema: "s1", script: []string{"SET search_path TO s2", "SELECT id FROM t"}, wantSchema: "s1"},
 		{name: "RESET restores the selected schema", schema: "s1", script: []string{"SET search_path TO s2", "RESET search_path", "SELECT id FROM t"}, wantSchema: "s1"},
 		{name: "a quoted schema", script: []string{`SET search_path TO "Mixed"`, "SELECT id FROM t"}, wantSchema: "Mixed"},
 		{name: "the first schema of many", script: []string{"SET search_path TO s2, public", "SELECT id FROM t"}, wantSchema: "s2"},

@@ -50,18 +50,25 @@ type ResolveOptions struct {
 // possibly wrapped. Statements that are not queries return their QueryType and
 // the tables they access, with no Results.
 func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
+	span, _, err := resolveQuerySpan(statement, opts)
+	return span, err
+}
+
+// resolveQuerySpan is ResolveQuerySpan, also returning the database a USE
+// statement switches the session to.
+func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, string, error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.Catalog, opts.TempTables, opts.IgnoreCaseSensitive && !opts.CaseSensitiveNames, caseRules{
 		ignoreDatabaseCase: opts.IgnoreCaseSensitive,
 		ignoreServerCase:   opts.IgnoreCaseSensitive && !opts.ServerCaseSensitive,
 	})
 	span, err := q.getQuerySpan(statement)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if opts.PlanOutput != nil {
 		markPlanOutput(span, q.setOption, opts.PlanOutput)
 	}
-	return span, nil
+	return span, q.use, nil
 }
 
 var (

@@ -31,9 +31,8 @@ func getQueryType(node ast.Node, allSystem bool) (QueryType, bool) {
 	case *ast.SetResourceGroupStmt, *ast.SetRoleStmt:
 		return Select, false
 	case *ast.UseStmt:
-		// The span does not follow a default-database change, so a later
-		// statement's tables would be checked against the wrong database.
-		return QueryTypeUnknown, false
+		// QuerySpans follows USE to the statements after it.
+		return Select, false
 	case *ast.AdminStmt:
 		return adminQueryType(n.Kind), false
 	case *ast.BRIEStmt:

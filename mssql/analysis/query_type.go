@@ -8,8 +8,9 @@ import (
 
 // classifyQueryType classifies an omni AST node into a QueryType.
 // allSystems indicates whether all referenced tables are system/info_schema tables.
-// Every statement node has a case; QueryTypeUnknown is only for a nil node
-// and USE.
+// Every statement node has a case; QueryTypeUnknown is only for a nil node,
+// USE and a block that holds one. The span of a USE that is a statement of
+// its own is a Select, which QuerySpans follows.
 func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 	if node == nil {
 		return QueryTypeUnknown
@@ -81,8 +82,8 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		// or rewind backup media.
 		return DML
 
-	// USE stays Unknown, which Bytebase refuses: the statements after it run
-	// in a database the span does not resolve them against.
+	// A USE run inside a block, perhaps conditionally, switches the database
+	// for the statements after the block in a way the span cannot follow.
 	case *ast.UseStmt:
 		return QueryTypeUnknown
 
@@ -141,16 +142,21 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 
 // blockQueryType types a statement that runs the statements it holds. The rows
 // they return reach the client outside the span's lineage, so a block is a
-// write even when it only reads: DDL when it holds DDL, DML otherwise.
+// write even when it only reads: Unknown when it holds a statement of that
+// type, DDL when it holds DDL, DML otherwise.
 func blockQueryType(block ast.Node) QueryType {
 	queryType := DML
 	ast.Inspect(block, func(node ast.Node) bool {
 		stmt, ok := node.(ast.StmtNode)
 		if !ok || node == block {
-			return queryType != DDL
+			return queryType != QueryTypeUnknown
 		}
-		if classifyQueryType(stmt, false) == DDL {
+		switch classifyQueryType(stmt, false) {
+		case QueryTypeUnknown:
+			queryType = QueryTypeUnknown
+		case DDL:
 			queryType = DDL
+		default:
 		}
 		return false
 	})

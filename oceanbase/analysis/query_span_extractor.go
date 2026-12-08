@@ -14,6 +14,8 @@ import (
 
 type querySpanExtractor struct {
 	defaultDatabase string
+	// use is the database a USE statement switches the session to.
+	use string
 
 	catalog Catalog
 
@@ -599,6 +601,9 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 
 	root := stmts.Items[0]
+	if use, ok := root.(*ast.UseStmt); ok && use.Catalog == "" {
+		q.use = use.Database
+	}
 	accessTables := q.storedNames(collectAccessTables(root, q.defaultDatabase))
 	allSystems, mixed := isMixedQuery(accessTables, q.ignoreCaseSensitive)
 	if mixed {
@@ -2105,9 +2110,12 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) QueryType 
 	case *ast.SetRoleStmt:
 		return Select
 	case *ast.UseStmt:
-		// The span does not follow a default-database change, so a later
-		// statement's tables would be checked against the wrong database.
-		return QueryTypeUnknown
+		// QuerySpans follows USE to the statements after it. A catalog other
+		// than the default one holds databases the catalog does not sync.
+		if n.Catalog != "" {
+			return QueryTypeUnknown
+		}
+		return Select
 	case *ast.SetPasswordStmt, *ast.SetDefaultRoleStmt,
 		// alter_system_stmt administers the cluster: its parameters, zones,
 		// servers, replicas, backups and merges. AUDIT and NOAUDIT set what the

@@ -17,6 +17,10 @@ type SearchPathTracker struct {
 	// transaction is the session search path that ROLLBACK restores.
 	session, transaction []string
 	inTransaction        bool
+	// Autocommit runs each statement outside BEGIN as a transaction of its
+	// own, as the SQL editor's driver does, so a SET LOCAL there changes
+	// nothing; otherwise the script is one transaction of the caller's.
+	Autocommit bool
 }
 
 // Current returns the schemas of the search path the next statement runs
@@ -51,7 +55,7 @@ func (t *SearchPathTracker) Apply(node ast.Node) {
 		// https://docs.aws.amazon.com/redshift/latest/dg/r_TRUNCATE.html
 		t.commit()
 	case *ast.VariableSetStmt:
-		if schemas, ok := searchPathFromSet(n); ok {
+		if schemas, ok := searchPathFromSet(n); ok && (!n.IsLocal || t.inTransaction || !t.Autocommit) {
 			t.current = schemas
 			if !n.IsLocal {
 				t.session = schemas

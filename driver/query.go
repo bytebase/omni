@@ -29,6 +29,9 @@ type Session interface {
 type QueryOptions struct {
 	// Schema is the schema unqualified names resolve in, where the engine
 	// has one per session (pg: the search_path). Empty leaves the session's.
+	// The driver of an engine whose analysis resolves query spans sets it
+	// before each statement, so a statement that changes the schema changes
+	// it for that statement alone, as those spans assume.
 	Schema string
 	// Limit caps the rows a statement returns by rewriting it; 0 is no cap.
 	Limit int

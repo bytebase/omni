@@ -170,8 +170,17 @@ func columnsNamed(source tableSource, accept func(string) bool) []QuerySpanResul
 // Statements that are not queries return their QueryType and the tables they
 // access, with empty Results.
 func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
+	span, _, err := resolveQuerySpan(statement, opts)
+	return span, err
+}
+
+// resolveQuerySpan is ResolveQuerySpan, also returning the database a USE
+// statement switches the session to.
+func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, string, error) {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.ResolveTable, opts.IgnoreCaseSensitive)
-	return q.getQuerySpan(statement)
+	q.schemaSelected = opts.DefaultSchema != ""
+	span, err := q.getQuerySpan(statement)
+	return span, q.use, err
 }
 
 // querySpanExtractor walks an omni Snowflake AST and produces a ResolvedSpan
@@ -179,6 +188,11 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, err
 type querySpanExtractor struct {
 	defaultDatbase string
 	defaultSchema  string
+	// schemaSelected reports that the caller set the default schema rather
+	// than leaving it PUBLIC.
+	schemaSelected bool
+	// use is the database a USE statement switches the session to.
+	use string
 	// https://docs.snowflake.com/en/sql-reference/identifiers-syntax
 	ignoreCaseSensitive bool
 
@@ -279,6 +293,19 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 
 	node := file.Stmts[0]
+	if use, ok := node.(*ast.UseStmt); ok {
+		database, schema := useTarget(use)
+		// The driver sets the selected schema, or PUBLIC, before each
+		// statement, relative to the current database, so a USE carries only
+		// its database to the next statement. Setting PUBLIC fails in a
+		// database without it and leaves this USE's schema in place, which
+		// the span cannot tell, so such a USE is refused when no schema is
+		// selected.
+		if schema != "" && schema != "PUBLIC" && !q.schemaSelected {
+			return &ResolvedSpan{Type: QueryTypeUnknown, SourceColumns: ColumnSet{}, Results: []QuerySpanResult{}}, nil
+		}
+		q.use = database
+	}
 
 	accessTables := getAccessTables(q.defaultDatbase, q.defaultSchema, node)
 	q.accessTables = accessTables
@@ -328,6 +355,34 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		Results:          result.querySpanResult(),
 		PredicateColumns: q.predicateColumns,
 	}, nil
+}
+
+// useTarget returns the database and the schema a USE statement switches the
+// session to, each empty when the statement leaves it. A bare one-part name is
+// a database, and a bare two-part name a schema in a database.
+func useTarget(use *ast.UseStmt) (database, schema string) {
+	if use.Name == nil {
+		return "", ""
+	}
+	parts := use.Name.Parts()
+	switch use.Kind {
+	case ast.UseDatabase:
+		if len(parts) == 1 {
+			return parts[0].Normalize(), ""
+		}
+	case ast.UseSchema, ast.UseDefault:
+		switch {
+		case len(parts) == 1 && use.Kind == ast.UseDefault:
+			return parts[0].Normalize(), ""
+		case len(parts) == 1:
+			return "", parts[0].Normalize()
+		case len(parts) == 2:
+			return parts[0].Normalize(), parts[1].Normalize()
+		default:
+		}
+	default:
+	}
+	return "", ""
 }
 
 // extractPseudoTableFromQueryNode extracts the result columns of a query

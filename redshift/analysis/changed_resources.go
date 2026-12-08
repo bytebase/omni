@@ -171,6 +171,37 @@ type scriptSearchPath struct {
 	changes redshift.SearchPathTracker
 }
 
+// callsSearchPathSetConfig reports whether node calls set_config on the
+// search path, or on a setting it does not name as a literal. The change
+// lasts past the statement, which the search path tracker cannot follow
+// through an expression.
+func callsSearchPathSetConfig(node ast.Node) bool {
+	found := false
+	ast.Inspect(node, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+		call, ok := n.(*ast.FuncCall)
+		if !ok || call.Funcname == nil || len(call.Funcname.Items) == 0 {
+			return true
+		}
+		name, ok := call.Funcname.Items[len(call.Funcname.Items)-1].(*ast.String)
+		if !ok || !strings.EqualFold(name.Str, "set_config") {
+			return true
+		}
+		found = true
+		if call.Args != nil && len(call.Args.Items) > 0 {
+			if c, ok := call.Args.Items[0].(*ast.A_Const); ok {
+				if setting, ok := c.Val.(*ast.String); ok {
+					found = strings.EqualFold(strings.TrimSpace(setting.Str), "search_path")
+				}
+			}
+		}
+		return !found
+	})
+	return found
+}
+
 // current returns the search path the next statement resolves under.
 func (p *scriptSearchPath) current() []string {
 	if current := p.changes.Current(); len(current) > 0 {
