@@ -338,13 +338,14 @@ func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*de
 		// and to later CTEs; push them, then pop on the way out so sibling scopes
 		// don't see them.
 		if len(n.With) > 0 {
+			// The deferred cleanup also drops the CTEs before a failing one.
 			originalCTECount := len(q.ctes)
-			if err := q.extractCTEFromWith(n.With, isRecursiveWith(n.With)); err != nil {
-				return nil, err
-			}
 			defer func() {
 				q.ctes = q.ctes[:originalCTECount]
 			}()
+			if err := q.extractCTEFromWith(n.With, isRecursiveWith(n.With)); err != nil {
+				return nil, err
+			}
 		}
 		return q.extractPseudoTableFromSelectStmt(n)
 	case *ast.SetOperationStmt:
@@ -354,12 +355,12 @@ func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*de
 		// again during its own extraction, which is harmless shadowing.
 		if leftmost := leftmostSelect(n); leftmost != nil && len(leftmost.With) > 0 {
 			originalCTECount := len(q.ctes)
-			if err := q.extractCTEFromWith(leftmost.With, isRecursiveWith(leftmost.With)); err != nil {
-				return nil, err
-			}
 			defer func() {
 				q.ctes = q.ctes[:originalCTECount]
 			}()
+			if err := q.extractCTEFromWith(leftmost.With, isRecursiveWith(leftmost.With)); err != nil {
+				return nil, err
+			}
 		}
 		return q.extractPseudoTableFromSetOperation(n)
 	case *ast.ResultScanStmt:
@@ -524,6 +525,8 @@ func (q *querySpanExtractor) extractRecursiveCTE(cteName string, cte *ast.CTE) e
 			break
 		}
 	}
+	// The merged columns hold both branches' output lineage.
+	q.recordSetOperationOutputs(setOp.Op, q.ctes[len(q.ctes)-1])
 	return nil
 }
 
@@ -590,15 +593,7 @@ func (q *querySpanExtractor) extractPseudoTableFromSetOperation(setOp *ast.SetOp
 	if right == nil {
 		return left, nil
 	}
-	// INTERSECT and EXCEPT keep a row by whether the other branch has it, so
-	// both branches' output decides which rows come back.
-	if setOp.Op == ast.SetOpIntersect || setOp.Op == ast.SetOpExcept {
-		for _, branch := range []*derivedTable{left, right} {
-			for _, column := range branch.querySpanResult() {
-				mergeSourceColumnSetInto(q.predicateColumns, column.SourceColumns)
-			}
-		}
-	}
+	q.recordSetOperationOutputs(setOp.Op, left, right)
 	if err := mergeSetOperatorColumns(left, right, setOp.ByName); err != nil {
 		return nil, err
 	}
@@ -656,12 +651,13 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 		return nil, nil
 	}
 
+	// Every SELECT has a scope, which holds its select list even without FROM.
+	originalScopeCount := len(q.fromScopes)
+	q.fromScopes = append(q.fromScopes, fromScope{})
+	defer func() {
+		q.fromScopes = q.fromScopes[:originalScopeCount]
+	}()
 	if len(ctx.From) > 0 {
-		originalScopeCount := len(q.fromScopes)
-		q.fromScopes = append(q.fromScopes, fromScope{})
-		defer func() {
-			q.fromScopes = q.fromScopes[:originalScopeCount]
-		}()
 		tableSourceFrom, err := q.extractTableSourceFromFrom(ctx.From)
 		if err != nil {
 			return nil, err
@@ -715,9 +711,7 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 		})
 	}
 
-	if len(ctx.From) > 0 {
-		q.fromScopes[len(q.fromScopes)-1].items = result.Columns
-	}
+	q.fromScopes[originalScopeCount].items = result.Columns
 	q.collectSelectPredicates(ctx)
 	return result, nil
 }

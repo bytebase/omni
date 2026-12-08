@@ -38,6 +38,19 @@ func (q *querySpanExtractor) collectSelectPredicates(stmt *ast.SelectStmt) {
 	}
 }
 
+// recordSetOperationOutputs records the output columns of the branches of an
+// INTERSECT or EXCEPT, which keeps a row by whether the other branch has it.
+func (q *querySpanExtractor) recordSetOperationOutputs(op ast.SetOp, branches ...*derivedTable) {
+	if op != ast.SetOpIntersect && op != ast.SetOpExcept {
+		return
+	}
+	for _, branch := range branches {
+		for _, column := range branch.querySpanResult() {
+			mergeSourceColumnSetInto(q.predicateColumns, column.SourceColumns)
+		}
+	}
+}
+
 // collectJoinConditions records the columns a join's ON and ASOF
 // MATCH_CONDITION read, resolved against the joined relations.
 func (q *querySpanExtractor) collectJoinConditions(join *ast.JoinExpr, joined tableSource) {

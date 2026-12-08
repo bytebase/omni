@@ -68,6 +68,10 @@ func TestResolveQuerySpanPredicateColumns(t *testing.T) {
 		{"cte column list", "WITH c (k, v) AS (SELECT id, ssn FROM users) SELECT k FROM c WHERE v = '1'", []string{"USERS.SSN"}},
 		{"cte read by a subquery", "WITH c AS (SELECT user_id FROM orders WHERE amount > 1) SELECT id FROM users WHERE id IN (SELECT user_id FROM c)", []string{"ORDERS.AMOUNT", "ORDERS.USER_ID", "USERS.ID"}},
 		{"recursive cte", "WITH RECURSIVE r AS (SELECT id FROM users WHERE ssn = '1' UNION ALL SELECT o.id FROM orders o JOIN r ON o.user_id = r.id) SELECT id FROM r", []string{"ORDERS.ID", "ORDERS.USER_ID", "USERS.ID", "USERS.SSN"}},
+		{"cte intersect", "WITH c AS (SELECT ssn AS x FROM users INTERSECT SELECT note FROM orders) SELECT x FROM c", []string{"ORDERS.NOTE", "USERS.SSN"}},
+		{"cte except with column list", "WITH c (x) AS (SELECT email FROM users EXCEPT SELECT note FROM orders) SELECT 1 FROM c", []string{"ORDERS.NOTE", "USERS.EMAIL"}},
+		{"cte intersect unused", "WITH c AS (SELECT ssn FROM users INTERSECT SELECT note FROM orders) SELECT id FROM users", []string{}},
+		{"recursive cte over an intersect", "WITH RECURSIVE r AS (SELECT id FROM users INTERSECT SELECT user_id FROM orders UNION ALL SELECT r.id FROM r WHERE r.id < 0) SELECT id FROM r", []string{"ORDERS.USER_ID", "USERS.ID"}},
 		{"derived alias", "SELECT d.id FROM (SELECT id, email AS e FROM users) d WHERE d.e = 'x'", []string{"USERS.EMAIL"}},
 		{"derived chain", "SELECT x FROM (SELECT y AS x FROM (SELECT ssn AS y FROM users) a) b WHERE x = '1'", []string{"USERS.SSN"}},
 		{"derived where", "SELECT id FROM (SELECT id FROM users WHERE ssn = '1') t", []string{"USERS.SSN"}},
@@ -112,6 +116,8 @@ func TestResolveQuerySpanPredicateColumns(t *testing.T) {
 		{"qualify window", "SELECT id FROM users QUALIFY row_number() OVER (PARTITION BY ssn ORDER BY email) = 1", []string{"USERS.EMAIL", "USERS.SSN"}},
 		{"qualify alias", "SELECT id, row_number() OVER (PARTITION BY ssn ORDER BY email) AS rn FROM users QUALIFY rn = 1", []string{"USERS.EMAIL", "USERS.SSN"}},
 		{"where alias", "SELECT email AS e FROM users WHERE e = 'x'", []string{"USERS.EMAIL"}},
+		{"alias without from", "SELECT (SELECT max(ssn) FROM users) AS s WHERE s = 'x'", []string{"USERS.SSN"}},
+		{"alias without from in a subquery", "SELECT id FROM users WHERE EXISTS (SELECT (SELECT max(amount) FROM orders) AS m WHERE m > 0)", []string{"ORDERS.AMOUNT"}},
 		{"alias named like another table's column", "SELECT email AS amount FROM users WHERE amount = 'x' AND id IN (SELECT user_id FROM orders)", []string{"ORDERS.USER_ID", "USERS.EMAIL", "USERS.ID"}},
 		{"having alias", "SELECT name, max(ssn) AS m FROM users GROUP BY name HAVING m > 'a'", []string{"USERS.SSN"}},
 		{"column before alias", "SELECT ssn AS email FROM users WHERE email = 'x'", []string{"USERS.EMAIL"}},
@@ -129,6 +135,11 @@ func TestResolveQuerySpanPredicateColumns(t *testing.T) {
 		// names, by name, in the tables the statement reads.
 		{"unresolved nested query", "SELECT id FROM users WHERE id IN (SELECT ssn FROM missing)", []string{"USERS.ID", "USERS.SSN"}},
 		{"unresolved column", "SELECT id FROM users u WHERE missing.ssn = '1'", []string{"USERS.SSN"}},
+		// A nested query that fails part-way through its WITH leaves no CTE
+		// visible to the conditions after it.
+		{"failed with leaves no cte", "SELECT name FROM users WHERE name IN (WITH orders AS (SELECT * FROM users), b AS (SELECT * FROM missing) SELECT 1 FROM b) AND EXISTS (SELECT 1 FROM orders o WHERE o.id = 1)", []string{"ORDERS.ID", "USERS.NAME"}},
+		{"failed set operation with leaves no cte", "SELECT name FROM users WHERE name IN (WITH orders AS (SELECT * FROM users), b AS (SELECT * FROM missing) SELECT 1 FROM b UNION SELECT 1) AND EXISTS (SELECT 1 FROM orders o WHERE o.id = 1)", []string{"ORDERS.ID", "USERS.NAME"}},
+		{"failed recursive cte leaves no cte", "SELECT name FROM users WHERE name IN (WITH RECURSIVE orders AS (SELECT * FROM users UNION ALL SELECT * FROM missing) SELECT 1 FROM orders) AND EXISTS (SELECT 1 FROM orders o WHERE o.id = 1)", []string{"ORDERS.ID", "USERS.NAME"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
