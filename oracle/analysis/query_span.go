@@ -129,15 +129,31 @@ type querySpanExtractor struct {
 	// viewTables holds the user tables and views the views the statement
 	// reads read in turn, as Oracle's plan and dependencies name them.
 	viewTables ColumnSet
+
+	// accessTables are the local tables the statement names, which a
+	// condition's unresolved name is matched against.
+	accessTables []accessResource
+	// predicateColumns is shared with the extractors of nested queries.
+	predicateColumns ColumnSet
+	// ctePredicateColumns holds each WITH element's predicate columns until a
+	// query reads the element.
+	ctePredicateColumns map[*pseudoTable]ColumnSet
+	// inCondition and outputInCondition hide an EXISTS subquery's output,
+	// which decides nothing: inCondition within a condition of this query,
+	// outputInCondition when this query's own output feeds a condition.
+	inCondition       bool
+	outputInCondition bool
 }
 
 func newQuerySpanExtractor(connectionDatabase, instance string, catalog Catalog) *querySpanExtractor {
 	return &querySpanExtractor{
-		defaultDatabase: connectionDatabase,
-		instance:        instance,
-		catalog:         catalog,
-		linkedDatabases: make(map[string]linkedDatabaseResolution),
-		viewTables:      make(ColumnSet),
+		defaultDatabase:     connectionDatabase,
+		instance:            instance,
+		catalog:             catalog,
+		linkedDatabases:     make(map[string]linkedDatabaseResolution),
+		viewTables:          make(ColumnSet),
+		predicateColumns:    make(ColumnSet),
+		ctePredicateColumns: make(map[*pseudoTable]ColumnSet),
 	}
 }
 
@@ -463,9 +479,10 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			sourceColumns[column] = true
 		}
 		return &ResolvedSpan{
-			Type:          queryType,
-			SourceColumns: sourceColumns,
-			Results:       []QuerySpanResult{},
+			Type:             queryType,
+			SourceColumns:    sourceColumns,
+			Results:          []QuerySpanResult{},
+			PredicateColumns: ColumnSet{},
 		}, nil
 	}
 
@@ -490,6 +507,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	if !ok {
 		return nil, fmt.Errorf("expected SELECT statement, got %T", raw.Stmt)
 	}
+	q.accessTables = accessTables
 	tableSource, err := q.extractSelect(selectStmt)
 	if err != nil {
 		var resourceNotFound *NotFoundError
@@ -504,6 +522,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 				SourceColumns:     columnSet,
 				TablesBehindViews: q.tablesBehindViews(columnSet),
 				Results:           []QuerySpanResult{},
+				PredicateColumns:  q.predicateColumns,
 				NotFoundError:     resourceNotFound,
 			}, nil
 		}
@@ -524,6 +543,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			SourceColumns:     columnSet,
 			TablesBehindViews: q.tablesBehindViews(columnSet),
 			Results:           []QuerySpanResult{},
+			PredicateColumns:  q.predicateColumns,
 			NotFoundError:     resourceNotFound,
 		}, nil
 	}
@@ -532,6 +552,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		SourceColumns:     columnSet,
 		TablesBehindViews: q.tablesBehindViews(columnSet),
 		Results:           results,
+		PredicateColumns:  q.predicateColumns,
 	}, nil
 }
 
@@ -872,23 +893,30 @@ func (q *querySpanExtractor) extractSelect(stmt *oracleast.SelectStmt) (spanTabl
 	}
 
 	oldCTEs := q.ctes
+	defer func() {
+		q.ctes = oldCTEs
+	}()
 	if stmt.WithClause != nil {
 		for _, node := range listItems(stmt.WithClause.CTEs) {
 			cte, ok := node.(*oracleast.CTE)
 			if !ok {
 				continue
 			}
+			// A WITH element's conditions count only once a query reads it.
+			readerPredicateColumns := q.predicateColumns
+			q.predicateColumns = make(ColumnSet)
 			table, err := q.extractCTE(cte)
+			ctePredicateColumns := q.predicateColumns
+			q.predicateColumns = readerPredicateColumns
 			if err != nil {
-				q.ctes = oldCTEs
 				return nil, err
+			}
+			if table != nil {
+				q.ctePredicateColumns[table] = ctePredicateColumns
 			}
 			q.ctes = append(q.ctes, table)
 		}
 	}
-	defer func() {
-		q.ctes = oldCTEs
-	}()
 
 	if stmt.Op != 0 {
 		return q.extractSetSelect(stmt)
@@ -896,7 +924,12 @@ func (q *querySpanExtractor) extractSelect(stmt *oracleast.SelectStmt) (spanTabl
 	// omni wraps a parenthesized query that ORDER BY or a row limit follows,
 	// or a WITH clause precedes; the wrapper has no select list of its own.
 	if stmt.Larg != nil {
-		return q.extractSelect(stmt.Larg)
+		table, err := q.extractSelect(stmt.Larg)
+		if err != nil {
+			return nil, err
+		}
+		q.collectTrailingClauses(stmt)
+		return table, nil
 	}
 	if stmt.ModelClause != nil {
 		source, err := q.extractModelSelect(stmt)
@@ -934,6 +967,7 @@ func (q *querySpanExtractor) extractSelect(stmt *oracleast.SelectStmt) (spanTabl
 	if err != nil {
 		return nil, err
 	}
+	q.collectSelectClauses(stmt)
 	return &pseudoTable{
 		Columns: results,
 	}, nil
@@ -969,7 +1003,16 @@ func (q *querySpanExtractor) extractSetSelect(stmt *oracleast.SelectStmt) (spanT
 	if err != nil {
 		return nil, err
 	}
-	return mergeSetTableSources(left, right)
+	merged, err := mergeSetTableSources(left, right)
+	if err != nil {
+		return nil, err
+	}
+	if setChainFilters(stmt) && merged != nil {
+		for _, result := range merged.GetQuerySpanResult() {
+			mergeSourceColumnSetInto(q.predicateColumns, result.SourceColumns)
+		}
+	}
+	return merged, nil
 }
 
 func mergeSetTableSources(left, right spanTable) (spanTable, error) {
@@ -1125,6 +1168,12 @@ func (q *querySpanExtractor) extractTableExpr(expr oracleast.TableExpr) (spanTab
 		if isDual(expr.Name) {
 			return aliasTableSource(dualTable(), expr.Alias), nil
 		}
+		if expr.Flashback != nil {
+			q.collectNestedQueryColumns(expr.Flashback)
+		}
+		if expr.Sample != nil {
+			q.collectNestedQueryColumns(expr.Sample)
+		}
 		dbLink := tableLink(expr)
 		database := expr.Name.Schema
 		if database == "" && dbLink == "" {
@@ -1132,6 +1181,7 @@ func (q *querySpanExtractor) extractTableExpr(expr oracleast.TableExpr) (spanTab
 			// qualified one is always a schema object.
 			for i := len(q.ctes) - 1; i >= 0; i-- {
 				if q.ctes[i].Name == expr.Name.Name {
+					mergeSourceColumnSetInto(q.predicateColumns, q.ctePredicateColumns[q.ctes[i]])
 					return aliasTableSource(q.ctes[i], expr.Alias), nil
 				}
 			}
@@ -1168,13 +1218,7 @@ func (q *querySpanExtractor) extractTableExpr(expr oracleast.TableExpr) (spanTab
 		}
 		return tableSource, nil
 	case *oracleast.LateralRef:
-		child := q.clone()
-		child.outerTableSources = append(cloneTableSourceSlice(child.outerTableSources), q.tableSourcesFrom...)
-		tableSource, err := child.extractStmt(expr.Subquery)
-		if err != nil {
-			return nil, err
-		}
-		return aliasTableSource(tableSource, expr.Alias), nil
+		return q.extractLateral(expr.Subquery, expr.Alias)
 	case *oracleast.JoinClause:
 		left, err := q.extractTableExpr(expr.Left)
 		if err != nil {
@@ -1183,12 +1227,23 @@ func (q *querySpanExtractor) extractTableExpr(expr oracleast.TableExpr) (spanTab
 		if left != nil {
 			q.tableSourcesFrom = append(q.tableSourcesFrom, left)
 		}
-		right, err := q.extractTableExpr(expr.Right)
+		var right spanTable
+		// APPLY's right operand sees the left one, as a LATERAL view does.
+		if subquery, ok := expr.Right.(*oracleast.SubqueryRef); ok && (expr.Type == oracleast.JOIN_CROSS_APPLY || expr.Type == oracleast.JOIN_OUTER_APPLY) {
+			right, err = q.extractLateral(subquery.Subquery, subquery.Alias)
+		} else {
+			right, err = q.extractTableExpr(expr.Right)
+		}
 		if err != nil {
 			return nil, err
 		}
 		if right != nil {
 			q.tableSourcesFrom = append(q.tableSourcesFrom, right)
+		}
+		q.collectConditionColumns(expr.On)
+		for _, name := range joinedColumnNames(expr, left, right) {
+			q.recordJoinedColumn(left, name)
+			q.recordJoinedColumn(right, name)
 		}
 		merged, err := mergeJoinTableSource(expr, left, right)
 		if err != nil {
@@ -1238,6 +1293,17 @@ func (q *querySpanExtractor) extractTableExpr(expr oracleast.TableExpr) (spanTab
 	}
 }
 
+// extractLateral extracts an inline view that sees the FROM items before it.
+func (q *querySpanExtractor) extractLateral(subquery oracleast.StmtNode, alias *oracleast.Alias) (spanTable, error) {
+	child := q.clone()
+	child.outerTableSources = append(cloneTableSourceSlice(child.outerTableSources), q.tableSourcesFrom...)
+	tableSource, err := child.extractStmt(subquery)
+	if err != nil {
+		return nil, err
+	}
+	return aliasTableSource(tableSource, alias), nil
+}
+
 func (q *querySpanExtractor) extractPivot(pivot *oracleast.PivotClause) (spanTable, error) {
 	if pivot == nil {
 		return nil, nil
@@ -1280,6 +1346,9 @@ func (q *querySpanExtractor) extractPivot(pivot *oracleast.PivotClause) (spanTab
 		if ok {
 			aggregates = append(aggregates, aggregate)
 		}
+	}
+	if pivot.InItems != nil {
+		q.collectNestedQueryColumns(pivot.InItems)
 	}
 	var inItems []*oracleast.PivotInItem
 	for _, item := range listItems(pivot.InItems) {
@@ -1367,6 +1436,14 @@ func (q *querySpanExtractor) extractUnpivot(unpivot *oracleast.UnpivotClause) (s
 		}
 	}
 
+	// EXCLUDE NULLS, the default, drops a row whose input columns are all
+	// null.
+	if !unpivot.IncludeNulls {
+		for _, sourceColumns := range inputSources {
+			mergeSourceColumnSetInto(q.predicateColumns, sourceColumns)
+		}
+	}
+
 	var results []QuerySpanResult
 	if source != nil {
 		for _, result := range source.GetQuerySpanResult() {
@@ -1437,9 +1514,18 @@ func (q *querySpanExtractor) extractModelSelect(stmt *oracleast.SelectStmt) (spa
 			if err != nil {
 				return nil, err
 			}
+			// RETURN UPDATED ROWS returns the rows whose cells a rule
+			// assigns, which the rules pick by their dimension values.
+			if list == columns.DimensionBy && strings.EqualFold(stmt.ModelClause.ReturnRows, "UPDATED") {
+				for _, result := range extracted {
+					mergeSourceColumnSetInto(q.predicateColumns, result.SourceColumns)
+				}
+			}
 			results = append(results, extracted...)
 		}
 	}
+	q.collectNestedQueryColumns(stmt.ModelClause)
+	q.collectSelectClauses(stmt)
 	return &pseudoTable{Columns: results}, nil
 }
 
@@ -1493,6 +1579,12 @@ func (q *querySpanExtractor) extractMatchRecognize(ref *oracleast.MatchRecognize
 	measureResults, err := q.extractMatchRecognizeMeasureList(ref.Measures)
 	if err != nil {
 		return nil, err
+	}
+	// The DEFINE conditions decide which rows match the pattern.
+	for _, node := range listItems(ref.Definitions) {
+		if definition, ok := node.(*oracleast.ResTarget); ok {
+			q.collectMatchRecognizeCondition(definition.Expr)
+		}
 	}
 	var results []QuerySpanResult
 	if strings.HasPrefix(strings.ToUpper(ref.RowsPerMatch), "ALL ROWS PER MATCH") && source != nil {
@@ -1647,31 +1739,12 @@ func mergeJoinTableSource(join *oracleast.JoinClause, left, right spanTable) (sp
 // joinedColumns returns the columns a USING or NATURAL join merges, as an
 // unnamed source that a qualified name cannot reach, or nil for another join.
 func joinedColumns(join *oracleast.JoinClause, left, right, merged spanTable) spanTable {
-	if left == nil || right == nil || merged == nil {
+	if merged == nil {
 		return nil
 	}
 	shared := map[string]bool{}
-	switch {
-	case isNaturalJoin(join.Type):
-		inRight := map[string]bool{}
-		for _, field := range right.GetQuerySpanResult() {
-			inRight[field.Name] = true
-		}
-		for _, field := range left.GetQuerySpanResult() {
-			shared[field.Name] = inRight[field.Name]
-		}
-	case len(listItems(join.Using)) != 0:
-		for _, node := range listItems(join.Using) {
-			switch node := node.(type) {
-			case *oracleast.String:
-				shared[node.Str] = true
-			case *oracleast.ColumnRef:
-				shared[node.Column] = true
-			default:
-			}
-		}
-	default:
-		return nil
+	for _, name := range joinedColumnNames(join, left, right) {
+		shared[name] = true
 	}
 	var columns []QuerySpanResult
 	for _, field := range merged.GetQuerySpanResult() {
@@ -1718,24 +1791,25 @@ func (q *querySpanExtractor) extractExpr(expr oracleast.ExprNode) (string, Colum
 	case *oracleast.DateTimeLiteral:
 		return q.exprName(expr.Loc, expr.TypeName+" "+expr.Val), ColumnSet{}, nil
 	case *oracleast.SubqueryExpr:
-		child := q.clone()
-		child.outerTableSources = append(cloneTableSourceSlice(q.outerTableSources), q.tableSourcesFrom...)
+		child := q.cloneForSubquery()
 		tableSource, err := child.extractStmt(expr.Subquery)
 		if err != nil {
 			return "", nil, err
 		}
 		return q.exprName(expr.Loc, ""), mergeSourceColumnsFromResults(tableSource.GetQuerySpanResult()), nil
 	case *oracleast.ExistsExpr:
-		child := q.clone()
-		child.outerTableSources = append(cloneTableSourceSlice(q.outerTableSources), q.tableSourcesFrom...)
+		child := q.cloneForSubquery()
 		tableSource, err := child.extractStmt(expr.Subquery)
 		if err != nil {
 			return "", nil, err
 		}
+		if q.inCondition || q.outputInCondition {
+			// EXISTS reports whether a row comes back, not what the row holds.
+			return q.exprName(expr.Loc, ""), ColumnSet{}, nil
+		}
 		return q.exprName(expr.Loc, ""), mergeSourceColumnsFromResults(tableSource.GetQuerySpanResult()), nil
 	case *oracleast.CursorExpr:
-		child := q.clone()
-		child.outerTableSources = append(cloneTableSourceSlice(q.outerTableSources), q.tableSourcesFrom...)
+		child := q.cloneForSubquery()
 		tableSource, err := child.extractStmt(expr.Subquery)
 		if err != nil {
 			return "", nil, err
@@ -1770,8 +1844,7 @@ func (q *querySpanExtractor) extractExprSourceColumnsWithResolver(expr oracleast
 		case *oracleast.FuncCallExpr:
 			return true
 		case *oracleast.SubqueryExpr:
-			child := q.clone()
-			child.outerTableSources = append(cloneTableSourceSlice(q.outerTableSources), q.tableSourcesFrom...)
+			child := q.cloneForSubquery()
 			tableSource, err := child.extractStmt(node.Subquery)
 			if err != nil {
 				walkErr = err
@@ -1780,18 +1853,18 @@ func (q *querySpanExtractor) extractExprSourceColumnsWithResolver(expr oracleast
 			result, _ = mergeColumnSet(result, mergeSourceColumnsFromResults(tableSource.GetQuerySpanResult()))
 			return false
 		case *oracleast.ExistsExpr:
-			child := q.clone()
-			child.outerTableSources = append(cloneTableSourceSlice(q.outerTableSources), q.tableSourcesFrom...)
+			child := q.cloneForSubquery()
 			tableSource, err := child.extractStmt(node.Subquery)
 			if err != nil {
 				walkErr = err
 				return false
 			}
-			result, _ = mergeColumnSet(result, mergeSourceColumnsFromResults(tableSource.GetQuerySpanResult()))
+			if !q.inCondition && !q.outputInCondition {
+				result, _ = mergeColumnSet(result, mergeSourceColumnsFromResults(tableSource.GetQuerySpanResult()))
+			}
 			return false
 		case *oracleast.CursorExpr:
-			child := q.clone()
-			child.outerTableSources = append(cloneTableSourceSlice(q.outerTableSources), q.tableSourcesFrom...)
+			child := q.cloneForSubquery()
 			tableSource, err := child.extractStmt(node.Subquery)
 			if err != nil {
 				walkErr = err
@@ -1806,7 +1879,20 @@ func (q *querySpanExtractor) extractExprSourceColumnsWithResolver(expr oracleast
 	return result, walkErr
 }
 
+// getFieldColumnSource resolves a column reference in the current query,
+// then in each enclosing one outward. In a condition, a name that resolves
+// nowhere records every column it could mean.
 func (q *querySpanExtractor) getFieldColumnSource(schemaName, tableName, columnName string) ColumnSet {
+	if sourceColumns, ok := q.lookupFieldColumnSource(schemaName, tableName, columnName); ok {
+		return sourceColumns
+	}
+	if q.inCondition {
+		q.recordColumnsNamed(schemaName, tableName, columnName)
+	}
+	return ColumnSet{}
+}
+
+func (q *querySpanExtractor) lookupFieldColumnSource(schemaName, tableName, columnName string) (ColumnSet, bool) {
 	findInTableSource := func(tableSource spanTable) (ColumnSet, bool) {
 		if schemaName != "" && schemaName != tableSource.GetDatabaseName() {
 			return nil, false
@@ -1824,15 +1910,15 @@ func (q *querySpanExtractor) getFieldColumnSource(schemaName, tableName, columnN
 
 	for _, tableSource := range q.tableSourcesFrom {
 		if sourceColumnSet, ok := findInTableSource(tableSource); ok {
-			return sourceColumnSet
+			return sourceColumnSet, true
 		}
 	}
 	for i := len(q.outerTableSources) - 1; i >= 0; i-- {
 		if sourceColumnSet, ok := findInTableSource(q.outerTableSources[i]); ok {
-			return sourceColumnSet
+			return sourceColumnSet, true
 		}
 	}
-	return ColumnSet{}
+	return nil, false
 }
 
 // expandAsterisk returns the columns * stands for. It leaves out invisible
@@ -1899,6 +1985,8 @@ func (q *querySpanExtractor) extractXMLTable(ref *oracleast.XmlTableRef) (spanTa
 	if err != nil {
 		return nil, err
 	}
+	// XMLTABLE returns a row per match in the document.
+	mergeSourceColumnSetInto(q.predicateColumns, sourceColumns)
 	var columns []QuerySpanResult
 	for _, node := range listItems(ref.Columns) {
 		column, ok := node.(*oracleast.XmlTableColumn)
@@ -1927,6 +2015,8 @@ func (q *querySpanExtractor) extractJSONTable(ref *oracleast.JsonTableRef) (span
 	if err != nil {
 		return nil, err
 	}
+	// JSON_TABLE returns a row per match in the document.
+	mergeSourceColumnSetInto(q.predicateColumns, sourceColumns)
 	columns := extractJSONTableColumns(ref.Columns, sourceColumns)
 	name := ""
 	if ref.Alias != nil {

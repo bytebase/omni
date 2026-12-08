@@ -290,7 +290,12 @@
           schema: ""
           table: T1
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: PUBLIC
+          schema: ""
+          table: T1
+          column: A
 - description: Test for Join
   statement: SELECT T1.* FROM T1 CROSS JOIN T2;
   defaultDatabase: PUBLIC
@@ -1570,7 +1575,12 @@
           schema: ""
           table: T
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: PUBLIC
+          schema: ""
+          table: T
+          column: A
 - description: Correlated subquery in the target field clause.
   statement: SELECT CITY, (SELECT COUNT(*) FROM PAINTINGS p WHERE g.ID = p.GALLERY_ID) AS total_paintings FROM GALLERIES g;
   defaultDatabase: PUBLIC
@@ -1642,7 +1652,17 @@
           schema: ""
           table: PAINTINGS
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: PUBLIC
+          schema: ""
+          table: GALLERIES
+          column: ID
+        - server: ""
+          database: PUBLIC
+          schema: ""
+          table: PAINTINGS
+          column: GALLERY_ID
 - description: Test for functions
   statement: SELECT max(A), A-B AS c1, A=B AS c2, A>B, B in (A, C, D) from (SELECT * FROM T) result;
   defaultDatabase: PUBLIC
@@ -1960,7 +1980,12 @@
           schema: ""
           table: T
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: PUBLIC
+          schema: ""
+          table: T
+          column: A
 - description: Simple CTE
   statement: WITH T1 AS (SELECT * FROM T) SELECT * FROM T1;
   defaultDatabase: PUBLIC

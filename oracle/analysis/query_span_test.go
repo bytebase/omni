@@ -315,6 +315,19 @@ func TestResolveQuerySpanJoinedColumn(t *testing.T) {
 	}, span.Results[0].SourceColumns)
 }
 
+// TestResolveQuerySpanApply resolves APPLY's right operand with the left one
+// in scope, as a LATERAL view.
+func TestResolveQuerySpanApply(t *testing.T) {
+	for _, statement := range []string{
+		"SELECT L.K FROM T CROSS APPLY (SELECT T.A AS K FROM DUAL) L",
+		"SELECT L.K FROM T OUTER APPLY (SELECT T.A AS K FROM DUAL) L",
+		"SELECT L.K FROM T, LATERAL (SELECT T.A AS K FROM DUAL) L",
+	} {
+		span := resolve(t, statement)
+		require.Equal(t, column("DB", "T", "A"), span.Results[0].SourceColumns, statement)
+	}
+}
+
 // TestResolveQuerySpanName names an expression with no alias as Oracle does:
 // its text without whitespace, upper-cased, quoted identifiers and string
 // literals too, as span.tsv records Oracle answering.
