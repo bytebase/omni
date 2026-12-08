@@ -1,7 +1,9 @@
 package analysis
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/redshift/catalog"
@@ -319,6 +321,24 @@ CREATE TABLE o (id int);
 	// A CTE of the set operation a branch belongs to.
 	span = mustQuerySpan(t, c, `WITH c AS (SELECT ssn FROM t) SELECT ssn FROM c UNION ALL SELECT email FROM t`)
 	assertResult(t, span.Results[0], "ssn", true, []ColumnResource{ssn, email})
+}
+
+// Each CTE reads the one before it twice, so the check must not walk a CTE's
+// output again for every path that reaches it.
+func TestQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
+	c := catalog.New()
+	if _, err := c.Exec(`CREATE TABLE t (id int);`, nil); err != nil {
+		t.Fatal(err)
+	}
+	ctes := []string{"c0 AS (SELECT id FROM t)"}
+	for i := 1; i < 30; i++ {
+		ctes = append(ctes, fmt.Sprintf("c%d AS (SELECT id FROM c%d UNION ALL SELECT id FROM c%d)", i, i-1, i-1))
+	}
+	statement := "WITH " + strings.Join(ctes, ", ") + " SELECT id FROM c29"
+	span := mustQuerySpan(t, c, statement)
+	if len(span.Results) != 1 || !span.Results[0].IsPlainField {
+		t.Fatalf("results = %+v, want one plain field", span.Results)
+	}
 }
 
 func TestQuerySpanPlainFields(t *testing.T) {

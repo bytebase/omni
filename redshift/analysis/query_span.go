@@ -76,8 +76,9 @@ func buildQuerySpan(c *catalog.Catalog, q *catalog.Query) *QuerySpan {
 		SourceColumns:    collectAllSourceColumns(c, q),
 		PredicateColumns: collectPredicateColumns(c, q),
 	}
+	plain := newPlainChecker()
 	for i := range span.Results {
-		span.Results[i].IsPlainField = isPlainOutput([]*catalog.Query{q}, i+1, make(map[plainKey]bool))
+		span.Results[i].IsPlainField = plain.isPlainOutput([]*catalog.Query{q}, i+1)
 	}
 	return span
 }
@@ -137,33 +138,59 @@ type plainKey struct {
 	attNum int
 }
 
+// plainChecker decides which output columns are plain, remembering each
+// output it has decided, since CTEs can read one CTE along many paths.
+type plainChecker struct {
+	done       map[plainKey]bool
+	inProgress map[plainKey]bool
+	// assumed counts the outputs still in progress that were assumed plain.
+	assumed int
+}
+
+func newPlainChecker() *plainChecker {
+	return &plainChecker{done: make(map[plainKey]bool), inProgress: make(map[plainKey]bool)}
+}
+
 // isPlainOutput reports whether output column attNum of the last query of
 // stack returns one table column's values as stored, following column
 // references through subqueries, CTEs, joins and every branch of a set
 // operation.
-func isPlainOutput(stack []*catalog.Query, attNum int, inProgress map[plainKey]bool) bool {
+func (c *plainChecker) isPlainOutput(stack []*catalog.Query, attNum int) bool {
 	q := stack[len(stack)-1]
 	if q == nil {
 		return false
 	}
 	key := plainKey{query: q, attNum: attNum}
+	if plain, ok := c.done[key]; ok {
+		return plain
+	}
 	// Only a recursive CTE reaches its own output again, through plain column
 	// references, so the other branches decide.
-	if inProgress[key] {
+	if c.inProgress[key] {
+		c.assumed++
 		return true
 	}
-	inProgress[key] = true
-	defer delete(inProgress, key)
+	c.inProgress[key] = true
+	assumed := c.assumed
 
+	var plain bool
 	if q.SetOp != catalog.SetOpNone {
-		return isPlainOutput(appendQuery(stack, q.LArg), attNum, inProgress) &&
-			isPlainOutput(appendQuery(stack, q.RArg), attNum, inProgress)
+		plain = c.isPlainOutput(appendQuery(stack, q.LArg), attNum) &&
+			c.isPlainOutput(appendQuery(stack, q.RArg), attNum)
+	} else {
+		te := outputEntry(q, attNum)
+		plain = te != nil && c.isPlainVar(stack, te.Expr)
 	}
-	te := outputEntry(q, attNum)
-	return te != nil && isPlainVar(stack, te.Expr, inProgress)
+	delete(c.inProgress, key)
+	// A plain result that rested on an assumption may not hold once the
+	// assumed output is decided; a result that is not plain holds anyway.
+	if !plain || c.assumed == assumed {
+		c.done[key] = plain
+	}
+	return plain
 }
 
-func isPlainVar(stack []*catalog.Query, expr catalog.AnalyzedExpr, inProgress map[plainKey]bool) bool {
+func (c *plainChecker) isPlainVar(stack []*catalog.Query, expr catalog.AnalyzedExpr) bool {
 	v, ok := expr.(*catalog.VarExpr)
 	// A whole-row reference (AttNum 0) returns a composite of every column.
 	if !ok || v.AttNum < 1 {
@@ -183,18 +210,18 @@ func isPlainVar(stack []*catalog.Query, expr catalog.AnalyzedExpr, inProgress ma
 	case catalog.RTERelation:
 		return true
 	case catalog.RTESubquery:
-		return isPlainOutput(appendQuery(stack, rte.Subquery), int(v.AttNum), inProgress)
+		return c.isPlainOutput(appendQuery(stack, rte.Subquery), int(v.AttNum))
 	case catalog.RTECTE:
 		for i := level; i >= 0; i-- {
 			for _, cte := range stack[i].CTEList {
 				if cte != nil && cte.Name == rte.CTEName {
-					return isPlainOutput(appendQuery(stack[:i+1], cte.Query), int(v.AttNum), inProgress)
+					return c.isPlainOutput(appendQuery(stack[:i+1], cte.Query), int(v.AttNum))
 				}
 			}
 		}
 	case catalog.RTEJoin:
 		if int(v.AttNum) <= len(rte.JoinAliasVars) {
-			return isPlainVar(stack, rte.JoinAliasVars[v.AttNum-1], inProgress)
+			return c.isPlainVar(stack, rte.JoinAliasVars[v.AttNum-1])
 		}
 	default:
 		return false

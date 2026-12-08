@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"regexp"
@@ -213,6 +214,19 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 		require.Equal(t, w.sources, columnNames(span.Results[i].SourceColumns))
 		require.Equal(t, w.plain, span.Results[i].IsPlainField, w.name)
 	}
+}
+
+// Each CTE reads the one before it twice, so the check must not walk a CTE's
+// output again for every path that reaches it.
+func TestResolveQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
+	ctes := []string{"c0 AS (SELECT id FROM t)"}
+	for i := 1; i < 30; i++ {
+		ctes = append(ctes, fmt.Sprintf("c%d AS (SELECT id FROM c%d UNION ALL SELECT id FROM c%d)", i, i-1, i-1))
+	}
+	statement := "WITH " + strings.Join(ctes, ", ") + " SELECT id FROM c29"
+	span := spanFor(t, statement, healthySchema())
+	require.Len(t, span.Results, 1)
+	require.True(t, span.Results[0].IsPlainField)
 }
 
 func TestResolveQuerySpanPlainFields(t *testing.T) {
@@ -603,7 +617,7 @@ func TestIsPlainOutputStopsOnCyclicSubquery(t *testing.T) {
 			}},
 		}
 		q.RangeTable[0].Subquery = q
-		isPlainOutput([]*catalog.Query{q}, 1, make(map[plainKey]bool))
+		newPlainChecker().isPlainOutput([]*catalog.Query{q}, 1)
 	})
 }
 
