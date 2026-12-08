@@ -13,8 +13,8 @@ import (
 )
 
 // TestStatements covers the BigQuery splitter the driver wires: a ';' inside a
-// literal, a quoted identifier or a comment is not a boundary, and a segment that
-// holds no statement asks BigQuery nothing.
+// literal, a quoted identifier, a comment or a procedural block is not a
+// boundary, and a segment that holds no statement asks BigQuery nothing.
 func TestStatements(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -50,6 +50,50 @@ func TestStatements(t *testing.T) {
 			name:   "a trailing comment after the last terminator asks nothing",
 			script: "SELECT 1; SELECT 2; -- nothing after this",
 			want:   []string{"SELECT 1", "SELECT 2"},
+		},
+		{
+			name:   "a BEGIN block is one statement",
+			script: "BEGIN SELECT 1; END; SELECT 2",
+			want:   []string{"BEGIN SELECT 1; END", "SELECT 2"},
+		},
+		{
+			name:   "a BEGIN block with an exception handler is one statement",
+			script: "BEGIN SELECT 1; EXCEPTION WHEN ERROR THEN SELECT 2; END",
+			want:   []string{"BEGIN SELECT 1; EXCEPTION WHEN ERROR THEN SELECT 2; END"},
+		},
+		{
+			name:   "a guard inside a block does not open a nested one",
+			script: "BEGIN CREATE TEMP TABLE IF NOT EXISTS x AS SELECT 1 AS a; SELECT * FROM x; END; SELECT 2",
+			want:   []string{"BEGIN CREATE TEMP TABLE IF NOT EXISTS x AS SELECT 1 AS a; SELECT * FROM x; END", "SELECT 2"},
+		},
+		{
+			name:   "an IF statement is one statement",
+			script: "IF true THEN SELECT 1; ELSEIF false THEN SELECT 2; ELSE SELECT 3; END IF; SELECT 4",
+			want:   []string{"IF true THEN SELECT 1; ELSEIF false THEN SELECT 2; ELSE SELECT 3; END IF", "SELECT 4"},
+		},
+		{
+			name:   "a labeled loop is one statement",
+			script: "outer_loop: LOOP SELECT 1; LEAVE outer_loop; END LOOP outer_loop; SELECT 2",
+			want:   []string{"outer_loop: LOOP SELECT 1; LEAVE outer_loop; END LOOP outer_loop", "SELECT 2"},
+		},
+		{
+			name:   "WHILE, REPEAT and FOR loops are one statement each",
+			script: "WHILE false DO SELECT 1; END WHILE; REPEAT SELECT 2; UNTIL true END REPEAT; FOR r IN (SELECT 1 AS a) DO SELECT r.a; END FOR",
+			want: []string{
+				"WHILE false DO SELECT 1; END WHILE",
+				"REPEAT SELECT 2; UNTIL true END REPEAT",
+				"FOR r IN (SELECT 1 AS a) DO SELECT r.a; END FOR",
+			},
+		},
+		{
+			name:   "a script's DECLARE runs apart from the statements after it",
+			script: "DECLARE v INT64 DEFAULT 1; SELECT v",
+			want:   []string{"DECLARE v INT64 DEFAULT 1", "SELECT v"},
+		},
+		{
+			name:   "BEGIN TRANSACTION is not a block",
+			script: "BEGIN TRANSACTION; SELECT 1; COMMIT TRANSACTION",
+			want:   []string{"BEGIN TRANSACTION", "SELECT 1", "COMMIT TRANSACTION"},
 		},
 		{
 			name:   "an empty script holds no statement",

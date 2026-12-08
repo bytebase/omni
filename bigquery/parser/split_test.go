@@ -436,6 +436,30 @@ func TestSplit_MidStatementControlKeywordIsNotBlock(t *testing.T) {
 	}
 }
 
+// Inside a block body, IF and FOR open a nested block only where a statement
+// starts; mid-statement they are a guard, a function or a time-travel clause.
+func TestSplit_MidStatementControlKeywordInBlock(t *testing.T) {
+	cases := []struct {
+		name  string
+		input string
+	}{
+		{"if_not_exists_guard", "BEGIN CREATE TEMP TABLE IF NOT EXISTS x AS SELECT 1 AS a; SELECT * FROM x; END; SELECT 1"},
+		{"if_exists_guard", "BEGIN DROP TABLE IF EXISTS x; END; SELECT 1"},
+		{"for_system_time_clause", "BEGIN SELECT * FROM t FOR SYSTEM_TIME AS OF CURRENT_TIMESTAMP(); END; SELECT 1"},
+		{"if_call", "BEGIN SELECT IF(a, b, c); END; SELECT 1"},
+		{"nested_if_statements", "BEGIN IF NOT a THEN SELECT 1; END IF; IF EXISTS(SELECT 1) THEN SELECT 2; END IF; END; SELECT 1"},
+		{"nested_labeled_for", "BEGIN l: FOR r IN (SELECT 1 AS a) DO SELECT r.a; END FOR; END; SELECT 1"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := Split(c.input)
+			if len(got) != 2 || strings.TrimSpace(got[1].Text) != "SELECT 1" {
+				t.Fatalf("Split(%q) = %+v, want the block and then SELECT 1", c.input, got)
+			}
+		})
+	}
+}
+
 // A stray top-level typed closer (`END IF` / `END WHILE` / …) that opens no
 // preceding block must NOT itself reopen a block and swallow the next
 // statement's ';'. (Invalid GoogleSQL, but the splitter is documented

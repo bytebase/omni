@@ -60,12 +60,13 @@ func (s *session) Query(ctx context.Context, script string, opts driver.QueryOpt
 	return results, nil
 }
 
-// statements splits script at its top-level semicolons with the BigQuery
-// splitter, which takes every ';' outside a literal, a quoted identifier and a
-// comment as a statement boundary. A segment that holds no statement asks
+// statements splits script at its top-level semicolons, keeping a procedural
+// block (BEGIN … END, IF … END IF, a loop) whole, since BigQuery refuses a
+// piece of one as a job of its own. A ';' inside a literal, a quoted identifier
+// or a comment is not a boundary. A segment that holds no statement asks
 // BigQuery nothing and is skipped.
 func statements(script string) []string {
-	segments := parser.SplitFlat(script)
+	segments := parser.Split(script)
 	texts := make([]string, 0, len(segments))
 	for _, segment := range segments {
 		if segment.Empty() {
