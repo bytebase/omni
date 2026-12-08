@@ -1417,7 +1417,7 @@ func (c *Catalog) validateInheritedChecks(meta *metadata.DatabaseSchemaMetadata)
 				continue
 			}
 			for _, check := range t.GetCheckConstraints() {
-				if !check.GetInherited() || isNotValidCheck(check) {
+				if !check.GetInherited() || isNotValidCheck(check) || isNotEnforcedCheck(check) {
 					continue
 				}
 				if con := c.checkConstraintNamed(rel, check.GetName()); con != nil {
@@ -1772,6 +1772,7 @@ func metadataForeignKey(schema string, fk *metadata.ForeignKeyMetadata) Constrai
 		FKMatchType: fkMatchCode(fk.GetMatchType()),
 		Deferrable:  fk.GetDeferrable(),
 		Deferred:    fk.GetInitiallyDeferred(),
+		NotEnforced: fk.GetNotEnforced(),
 	}
 }
 

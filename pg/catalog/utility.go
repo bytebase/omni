@@ -13,6 +13,11 @@ import (
 //
 // pg: src/backend/tcop/utility.c — standard_ProcessUtility
 func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
+	if c.Version() < PG18 && !c.installingSnapshot {
+		if err := refusePG18Syntax(stmt); err != nil {
+			return err
+		}
+	}
 	switch s := stmt.(type) {
 	case *nodes.CreateSchemaStmt:
 		return c.CreateSchemaCommand(s)

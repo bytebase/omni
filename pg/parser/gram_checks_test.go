@@ -9,7 +9,9 @@ import "testing"
 // NULL; ALTER CONSTRAINT takes NO INHERIT and refuses NOT VALID;
 // ConstraintAttributeSpec refuses conflicting attributes; and a column's
 // constraint list takes no NOT VALID, and NO INHERIT only on a check or a
-// NOT NULL.
+// NOT NULL. PostgreSQL 18 adds [NOT] ENFORCED, which processCASbits refuses
+// on all but a check and a foreign key, and reports each refusal at the
+// constraint's first attribute.
 func TestConstraintAttributesMatchPG(t *testing.T) {
 	assertSyntaxMatchesPG(t, []syntaxCase{
 		{"CREATE TABLE n (id int, PRIMARY KEY (id) NOT VALID)", false},  // PRIMARY KEY constraints cannot be marked NOT VALID
@@ -71,6 +73,50 @@ func TestConstraintAttributesMatchPG(t *testing.T) {
 		{"CREATE TABLE n OF ty (id WITH OPTIONS NOT VALID)", false},
 		{"CREATE DOMAIN d AS int CHECK (VALUE > 0) NOT VALID", false},
 		{"CREATE DOMAIN d AS int NOT NULL NO INHERIT", true},
+
+		// [NOT] ENFORCED (PostgreSQL 18): a check and a foreign key take it;
+		// the other kinds, a domain's constraints and a constraint trigger
+		// refuse it at the first attribute.
+		{"CREATE TABLE n (id int, CHECK (id > 0) NOT ENFORCED)", true},
+		{"CREATE TABLE n (id int, CHECK (id > 0) ENFORCED NOT VALID NO INHERIT)", true},
+		{"CREATE TABLE n (id int, CHECK (id > 0) ENFORCED ENFORCED)", true},
+		{"CREATE TABLE n (id int, CHECK (id > 0) NOT ENFORCED ENFORCED)", false},              // conflicting constraint properties
+		{"CREATE TABLE n (id int, CHECK (id > 0) ENFORCED NOT ENFORCED)", false},              // conflicting constraint properties
+		{"CREATE TABLE n (id int, CHECK (id > 0) NO INHERIT NOT ENFORCED DEFERRABLE)", false}, // CHECK constraints cannot be marked DEFERRABLE
+		{"CREATE TABLE n (id int, CHECK (id > 0) NOT)", false},
+		{"CREATE TABLE n (id int, CONSTRAINT c CHECK (id > 0) NOT ENFORCED NOT VALID)", true},
+		{"CREATE TABLE n (id int, FOREIGN KEY (id) REFERENCES t NOT ENFORCED DEFERRABLE)", true},
+		{"ALTER TABLE t ADD CONSTRAINT c FOREIGN KEY (a) REFERENCES p NOT VALID NOT ENFORCED", true},
+		{"CREATE TABLE n (id int, PRIMARY KEY (id) ENFORCED)", false},           // PRIMARY KEY constraints cannot be marked ENFORCED
+		{"CREATE TABLE n (id int, UNIQUE (id) NOT ENFORCED)", false},            // UNIQUE constraints cannot be marked NOT ENFORCED
+		{"CREATE TABLE n (id int, EXCLUDE (id WITH =) ENFORCED)", false},        // EXCLUDE constraints cannot be marked ENFORCED
+		{"ALTER TABLE t ADD CONSTRAINT k UNIQUE USING INDEX i ENFORCED", false}, // UNIQUE constraints cannot be marked ENFORCED
+		{"CREATE FOREIGN TABLE n (id int, CHECK (id > 0) NOT ENFORCED) SERVER s", true},
+		{"CREATE TABLE n PARTITION OF t (CHECK (id > 0) NOT ENFORCED) DEFAULT", true},
+		{"ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) NOT ENFORCED", false}, // CHECK constraints cannot be marked NOT ENFORCED
+		{"ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) ENFORCED", false},     // CHECK constraints cannot be marked ENFORCED
+		{"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL ENFORCED", false},              // NOT NULL constraints cannot be marked ENFORCED
+		{"ALTER TABLE t ALTER CONSTRAINT c NOT ENFORCED", true},
+		{"ALTER TABLE t ALTER CONSTRAINT c ENFORCED DEFERRABLE INITIALLY DEFERRED", true},
+		{"ALTER TABLE t ALTER CONSTRAINT c ENFORCED NOT ENFORCED", false},  // conflicting constraint properties
+		{"ALTER TABLE t ALTER CONSTRAINT c NOT ENFORCED NOT VALID", false}, // constraints cannot be altered to be NOT VALID
+		{"ALTER TABLE t ALTER CONSTRAINT c", true},
+		{"CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t ENFORCED FOR EACH ROW EXECUTE FUNCTION f()", false},     // TRIGGER constraints cannot be marked ENFORCED
+		{"CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NOT ENFORCED FOR EACH ROW EXECUTE FUNCTION f()", false}, // TRIGGER constraints cannot be marked NOT ENFORCED
+		// A column's list reads [NOT] ENFORCED as an attribute of its own,
+		// which parse analysis, not the grammar, places.
+		{"CREATE TABLE n (id int CHECK (id > 0) NOT ENFORCED)", true},
+		{"CREATE TABLE n (id int REFERENCES t ENFORCED DEFERRABLE)", true},
+		{"CREATE TABLE n (id int REFERENCES t DEFERRABLE NOT ENFORCED)", true},
+		{"CREATE TABLE n (id int PRIMARY KEY NOT ENFORCED)", true},
+		{"CREATE TABLE n (id int ENFORCED ENFORCED)", true},
+		{"ALTER TABLE t ADD COLUMN id int CHECK (id > 0) NOT ENFORCED", true},
+		{"CREATE TABLE n OF ty (id WITH OPTIONS CHECK (id > 0) NOT ENFORCED)", true},
+		{"CREATE DOMAIN d AS int CHECK (VALUE > 0) NOT ENFORCED", true},
+		{"CREATE DOMAIN d AS int ENFORCED", true},
+		// ENFORCED is an unreserved keyword.
+		{"CREATE TABLE enforced (enforced int)", true},
+		{"ALTER TABLE t ADD CONSTRAINT enforced CHECK (enforced) NOT ENFORCED", true},
 	})
 }
 

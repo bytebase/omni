@@ -115,33 +115,12 @@ type syntaxGap struct {
 // This is the work list. An entry is not a way to make a new failure pass.
 var syntaxGaps = map[string]map[string]syntaxGap{
 	"TestConstraintAttributesMatchPG": {
-		// PostgreSQL 18's processCASbits points at the attributes it refuses.
-		"CREATE TABLE n (id int, PRIMARY KEY (id) NOT VALID)":                 {"error positions PostgreSQL 18 reports", `reject 0A000 "PRIMARY KEY constraints cannot be marked NOT VALID"`},
-		"CREATE TABLE n (id int, PRIMARY KEY (id) NO INHERIT)":                {"error positions PostgreSQL 18 reports", `reject 0A000 "PRIMARY KEY constraints cannot be marked NO INHERIT"`},
-		"ALTER TABLE t ADD CONSTRAINT k PRIMARY KEY USING INDEX i NOT VALID":  {"error positions PostgreSQL 18 reports", `reject 0A000 "PRIMARY KEY constraints cannot be marked NOT VALID"`},
-		"CREATE TABLE n (id int, UNIQUE (id) NOT VALID)":                      {"error positions PostgreSQL 18 reports", `reject 0A000 "UNIQUE constraints cannot be marked NOT VALID"`},
-		"ALTER TABLE t ADD CONSTRAINT k UNIQUE USING INDEX i NO INHERIT":      {"error positions PostgreSQL 18 reports", `reject 0A000 "UNIQUE constraints cannot be marked NO INHERIT"`},
-		"CREATE TABLE n (id int, EXCLUDE (id WITH =) NOT VALID)":              {"error positions PostgreSQL 18 reports", `reject 0A000 "EXCLUDE constraints cannot be marked NOT VALID"`},
-		"CREATE TABLE n (id int, EXCLUDE (id WITH =) NO INHERIT)":             {"error positions PostgreSQL 18 reports", `reject 0A000 "EXCLUDE constraints cannot be marked NO INHERIT"`},
-		"CREATE TABLE n (id int, CHECK (id > 0) DEFERRABLE)":                  {"error positions PostgreSQL 18 reports", `reject 0A000 "CHECK constraints cannot be marked DEFERRABLE"`},
-		"CREATE TABLE n (id int, CHECK (id > 0) INITIALLY DEFERRED)":          {"error positions PostgreSQL 18 reports", `reject 0A000 "CHECK constraints cannot be marked DEFERRABLE"`},
-		"CREATE TABLE n (id int, FOREIGN KEY (id) REFERENCES t NO INHERIT)":   {"error positions PostgreSQL 18 reports", `reject 0A000 "FOREIGN KEY constraints cannot be marked NO INHERIT"`},
-		"ALTER TABLE t ADD CONSTRAINT x CHECK (x > 0) DEFERRABLE":             {"error positions PostgreSQL 18 reports", `reject 0A000 "CHECK constraints cannot be marked DEFERRABLE"`},
-		"ALTER TABLE t ADD CONSTRAINT x PRIMARY KEY (x) NOT VALID":            {"error positions PostgreSQL 18 reports", `reject 0A000 "PRIMARY KEY constraints cannot be marked NOT VALID"`},
-		"CREATE TABLE n OF ty (PRIMARY KEY (id) NOT VALID)":                   {"error positions PostgreSQL 18 reports", `reject 0A000 "PRIMARY KEY constraints cannot be marked NOT VALID"`},
-		"CREATE TABLE n PARTITION OF t (CHECK (id > 0) DEFERRABLE) DEFAULT":   {"error positions PostgreSQL 18 reports", `reject 0A000 "CHECK constraints cannot be marked DEFERRABLE"`},
-		"CREATE FOREIGN TABLE n (id int, CHECK (id > 0) DEFERRABLE) SERVER s": {"error positions PostgreSQL 18 reports", `reject 0A000 "CHECK constraints cannot be marked DEFERRABLE"`},
-		// PostgreSQL 18's ALTER CONSTRAINT takes [NO] INHERIT and [NOT]
-		// ENFORCED, and refuses NOT VALID with a message of its own.
-		"ALTER TABLE t ALTER CONSTRAINT c NOT VALID":                                                  {"NOT NULL constraints and [NO] INHERIT", `reject 0A000 "FOREIGN KEY constraints cannot be marked NOT VALID"`},
-		"ALTER TABLE t ALTER CONSTRAINT c NO INHERIT":                                                 {"NOT NULL constraints and [NO] INHERIT", `reject 0A000 "FOREIGN KEY constraints cannot be marked NO INHERIT"`},
-		"CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NOT VALID FOR EACH ROW EXECUTE FUNCTION f()":  {"error positions PostgreSQL 18 reports", `reject 0A000 "TRIGGER constraints cannot be marked NOT VALID"`},
-		"CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NO INHERIT FOR EACH ROW EXECUTE FUNCTION f()": {"error positions PostgreSQL 18 reports", `reject 0A000 "TRIGGER constraints cannot be marked NO INHERIT"`},
-		"ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) DEFERRABLE":                                {"error positions PostgreSQL 18 reports", `reject 0A000 "CHECK constraints cannot be marked DEFERRABLE"`},
-		"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NO INHERIT":                                         {"NOT NULL constraints and [NO] INHERIT", `accept`},
-		"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NOT VALID":                                          {"error positions PostgreSQL 18 reports", `reject 0A000 "NOT NULL constraints cannot be marked NOT VALID"`},
-		"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL DEFERRABLE":                                         {"error positions PostgreSQL 18 reports", `reject 0A000 "NOT NULL constraints cannot be marked DEFERRABLE"`},
-		"CREATE DOMAIN d AS int NOT NULL NO INHERIT":                                                  {"NOT NULL constraints and [NO] INHERIT", `reject@32 42601 "syntax error at or near \"NO\""`},
+		// PostgreSQL 18's ALTER CONSTRAINT takes [NO] INHERIT for a not-null
+		// constraint, and its CREATE DOMAIN takes NOT NULL NO INHERIT, which
+		// its ALTER DOMAIN refuses.
+		"ALTER TABLE t ALTER CONSTRAINT c NO INHERIT":         {"NOT NULL constraints and [NO] INHERIT", `reject@33 0A000 "FOREIGN KEY constraints cannot be marked NO INHERIT"`},
+		"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NO INHERIT": {"NOT NULL constraints and [NO] INHERIT", `accept`},
+		"CREATE DOMAIN d AS int NOT NULL NO INHERIT":          {"NOT NULL constraints and [NO] INHERIT", `reject@32 42601 "syntax error at or near \"NO\""`},
 	},
 	"TestDDLFormsMatchPG": {
 		"CREATE TABLE t (a int) PARTITION BY foo (a)": {"error positions PostgreSQL 18 reports", `reject 22023 "unrecognized partitioning strategy \"foo\""`},

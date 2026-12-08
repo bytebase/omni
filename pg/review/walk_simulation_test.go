@@ -42,14 +42,14 @@ func TestWalkSimulation(t *testing.T) {
 		// The rejudge of compat.tsv at PostgreSQL 18.7 lowered both floors
 		// (from 0.909 and 0.9068): it added the statements 18's grammar
 		// takes that omni's parser does not read yet (NOT NULL table
-		// constraints, [NOT] ENFORCED, ALTER CONSTRAINT [NO] INHERIT,
-		// WITHOUT OVERLAPS, PERIOD, virtual generated columns), whose syntax
-		// finding counts as a miss, and the generator's shortest carrier of
-		// a table constraint moved from CHECK(a), which the walk judges, to
-		// NOT NULL a. The PRs that close those PostgreSQL 18 families raise
-		// the floors again.
-		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 0.885},
-		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), 0.8859},
+		// constraints, ALTER CONSTRAINT [NO] INHERIT, WITHOUT OVERLAPS,
+		// PERIOD, virtual generated columns), whose syntax finding counts as
+		// a miss, and the generator's shortest carrier of a table constraint
+		// moved from CHECK(a), which the walk judges, to NOT NULL a. The PRs
+		// that close those PostgreSQL 18 families raise the floors again;
+		// [NOT] ENFORCED raised them to 0.8923 and 0.8919.
+		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 0.8923},
+		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), 0.8919},
 		// The view queries the walk misses are what pg/catalog refuses with a
 		// code catalogCodes leaves out: a missing type, function, tablesample
 		// method or schema, and a coercion a cast could allow.

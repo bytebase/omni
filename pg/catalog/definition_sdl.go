@@ -1474,7 +1474,7 @@ func writeForeignKeyConstraintSDL(out io.Writer, fk *metadatapb.ForeignKeyMetada
 			return err
 		}
 	}
-	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred))
+	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred)+notEnforcedClause(fk.GetNotEnforced()))
 	return err
 }
 

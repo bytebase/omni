@@ -189,6 +189,26 @@ type AlterTableCmd struct {
 
 func (n *AlterTableCmd) Tag() NodeTag { return T_AlterTableCmd }
 
+// ATAlterConstraint is the definition of ALTER TABLE ... ALTER CONSTRAINT:
+// which of the constraint's properties the statement changes, and to what.
+// Leaf AST node (no child Node fields), so genwalker omits it from
+// walk_generated.go.
+//
+// pg: src/include/nodes/parsenodes.h — ATAlterConstraint
+type ATAlterConstraint struct {
+	Conname             string // constraint name
+	AlterEnforceability bool   // changing enforceability properties?
+	IsEnforced          bool   // ENFORCED?
+	AlterDeferrability  bool   // changing deferrability properties?
+	Deferrable          bool   // DEFERRABLE?
+	Initdeferred        bool   // INITIALLY DEFERRED?
+	AlterInheritability bool   // changing inheritability properties?
+	Noinherit           bool   // NO INHERIT?
+	Loc                 Loc    // the constraint's name through its last attribute
+}
+
+func (n *ATAlterConstraint) Tag() NodeTag { return T_ATAlterConstraint }
+
 // ReplicaIdentityStmt represents the target of ALTER TABLE ... REPLICA IDENTITY.
 // Leaf AST node (no child Node fields), so genwalker omits it from walk_generated.go.
 type ReplicaIdentityStmt struct {
@@ -384,11 +404,18 @@ type ColumnDef struct {
 func (n *ColumnDef) Tag() NodeTag { return T_ColumnDef }
 
 // Constraint represents a constraint definition in CREATE TABLE.
+//
+// EnforcedSpecified is omni's, not PostgreSQL's: it records that the
+// constraint was written with ENFORCED or NOT ENFORCED, which IsEnforced
+// cannot tell from neither. PostgreSQL 17 has no such clause, and a catalog
+// simulating it refuses one.
 type Constraint struct {
 	Contype            ConstrType // constraint type (see above)
 	Conname            string     // constraint name, or NULL if unnamed
 	Deferrable         bool       // DEFERRABLE?
 	Initdeferred       bool       // INITIALLY DEFERRED?
+	IsEnforced         bool       // enforced constraint?
+	EnforcedSpecified  bool       // ENFORCED or NOT ENFORCED written?
 	Loc                Loc        // token location, or -1 if unknown
 	IsNoInherit        bool       // NO INHERIT?
 	RawExpr            Node       // CHECK expression (raw parse tree)

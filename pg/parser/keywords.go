@@ -151,6 +151,7 @@ var Keywords = []Keyword{
 	{"encoding", ENCODING, UnreservedKeyword},
 	{"encrypted", ENCRYPTED, UnreservedKeyword},
 	{"end", END_P, ReservedKeyword},
+	{"enforced", ENFORCED, UnreservedKeyword},
 	{"enum", ENUM_P, UnreservedKeyword},
 	{"error", ERROR_P, UnreservedKeyword},
 	{"escape", ESCAPE, UnreservedKeyword},

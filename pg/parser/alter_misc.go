@@ -771,17 +771,19 @@ func (p *Parser) parseDomainConstraintForAlter(typname *nodes.List) (*nodes.Alte
 	}
 
 	// A domain's check takes NOT VALID and NO INHERIT, its NOT NULL only
-	// NO INHERIT.
+	// NO INHERIT; neither takes [NOT] ENFORCED (gram.y:4384, gram.y:4399).
 	var attrs int64
 	var err error
 	if constraint.Contype == nodes.CONSTR_CHECK {
-		attrs, err = p.parseKindAttributes("CHECK", false, true, true)
+		attrs, err = p.parseKindAttributes("CHECK", false, false, true, true)
 	} else {
-		attrs, err = p.parseKindAttributes("NOT NULL", false, false, true)
+		attrs, err = p.parseKindAttributes("NOT NULL", false, false, false, true)
 	}
 	if err != nil {
 		return nil, err
 	}
+	// A domain's check is enforced (gram.y sets is_enforced = true), as
+	// applyConstraintAttrs sets a check that is not NOT ENFORCED.
 	applyConstraintAttrs(constraint, attrs)
 	return &nodes.AlterDomainStmt{
 		Subtype: 'C',

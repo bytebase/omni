@@ -86,9 +86,9 @@ What this cannot tell:
 
 ## Counts at `REL_18_7`
 
-PostgreSQL 18.7 server compatibility is **19,031 / 19,237 (98.93%)**
+PostgreSQL 18.7 server compatibility is **19,081 / 19,237 (99.19%)**
 (`16,153` PG 18 grammar rows + `250` `suite:lexer` + `7` `suite:psql` +
-`2,827` `suite:paren-fuzz`). At `REL_17_12` it was 19,095 / 19,095. The 206
+`2,827` `suite:paren-fuzz`). At `REL_17_12` it was 19,095 / 19,095. The 156
 rows that differ are the PostgreSQL 18 forms omni's parser does not read yet,
 the error positions PostgreSQL 18 reports where 17 reported none, and three
 forms 18 refuses that omni accepts; `TestCompatibility` holds each to the
@@ -96,12 +96,12 @@ verdict its omni cell records until a parser change closes it.
 
 | Rows | Total | Same verdict | Same byte | Only PostgreSQL accepts | Only omni accepts |
 |---|---|---|---|---|---|
-| Alternatives | 4,654 | 4,614 | 4,537 | 39 | 1 |
-| Near-misses | 11,499 | 11,498 | 11,411 | 1 | 0 |
+| Alternatives | 4,654 | 4,622 | 4,581 | 31 | 1 |
+| Near-misses | 11,499 | 11,498 | 11,417 | 1 | 0 |
 | `suite:lexer` | 250 | 249 | 249 | 0 | 1 |
 | `suite:psql` | 7 | 7 | 7 | 0 | 0 |
 | `suite:paren-fuzz` | 2,827 | 2,827 | 2,827 | 0 | 0 |
-| **All** | **19,237** | **19,195** | **19,031** | **40** | **2** |
+| **All** | **19,237** | **19,203** | **19,081** | **32** | **2** |
 
 Alternatives count each alternative and each form an `(every site)` or
 `(every alternative)` row of `tokens.tsv` writes out. PostgreSQL accepts

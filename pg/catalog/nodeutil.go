@@ -383,6 +383,11 @@ func convertConstraintNode(con *nodes.Constraint) (ConstraintDef, bool) {
 	def.Deferrable = con.Deferrable
 	def.Deferred = con.Initdeferred
 	def.SkipValidation = con.SkipValidation
+	// Only the parser marks a constraint NOT ENFORCED, and it records that
+	// the clause was written; a node built by hand is enforced.
+	if ct == ConstraintCheck || ct == ConstraintFK {
+		def.NotEnforced = con.EnforcedSpecified && !con.IsEnforced
+	}
 	def.NoInherit = con.IsNoInherit
 	def.IndexSpace = con.Indexspace
 	def.Options = con.Options

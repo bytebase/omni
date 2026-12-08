@@ -3734,6 +3734,15 @@
 > begin
 < ok
 > exec
+| SELECT CAST(NULL AS enforced)
+< error
+| 42704 type "enforced" does not exist
+| position: 21
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT CAST(NULL AS enum)
 < error
 | 42704 type "enum" does not exist

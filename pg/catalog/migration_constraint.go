@@ -113,7 +113,7 @@ func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry, droppedK
 				!slices.ContainsFunc(droppedKeys[ce.To.FRelOID], func(key string) bool {
 					return key == "*" || key == keyColumnSet(to, ce.To.FRelOID, ce.To.FColumns)
 				}) {
-				ops = append(ops, buildAlterConstraintDeferralOp(to, rel.SchemaName, rel.Name, ce.To))
+				ops = append(ops, buildAlterConstraintDeferralOp(to, rel.SchemaName, rel.Name, ce.From, ce.To))
 				continue
 			}
 			// Modified constraint = DROP old + ADD new.
@@ -172,23 +172,46 @@ func keyColumnSet(c *Catalog, relOID uint32, columns []int16) string {
 }
 
 // onlyDeferralChanged reports whether a foreign key changed in nothing but
-// its DEFERRABLE and INITIALLY clauses, which ALTER CONSTRAINT sets in place.
-// PostgreSQL alters no other kind of constraint so.
+// its DEFERRABLE and INITIALLY clauses and its enforceability, which ALTER
+// CONSTRAINT sets in place. PostgreSQL alters no other kind of constraint
+// so. ALTER CONSTRAINT ... [NOT] ENFORCED leaves the key valid exactly when
+// it is enforced, so a key that is to be enforced and NOT VALID is not
+// altered so.
+//
+// pg: src/backend/commands/tablecmds.c — AlterConstrUpdateConstraintEntry
 func onlyDeferralChanged(from, to *Catalog, a, b *Constraint) bool {
-	if a.Type != ConstraintFK || b.Type != ConstraintFK || a.Validated != b.Validated {
+	if a.Type != ConstraintFK || b.Type != ConstraintFK {
+		return false
+	}
+	if a.NotEnforced != b.NotEnforced {
+		if b.Validated == b.NotEnforced {
+			return false
+		}
+	} else if a.Validated != b.Validated {
 		return false
 	}
 	same := *a
 	same.Deferrable, same.Deferred = b.Deferrable, b.Deferred
+	same.NotEnforced, same.Validated = b.NotEnforced, b.Validated
 	return constraintsEqual(from, to, &same, b)
 }
 
 // buildAlterConstraintDeferralOp sets a foreign key's DEFERRABLE and
-// INITIALLY clauses in place.
-func buildAlterConstraintDeferralOp(to *Catalog, schemaName, tableName string, con *Constraint) MigrationOp {
-	mode := " NOT DEFERRABLE"
+// INITIALLY clauses, and its enforceability when that changes from old to
+// con, in place.
+func buildAlterConstraintDeferralOp(to *Catalog, schemaName, tableName string, old, con *Constraint) MigrationOp {
+	mode := ""
+	switch {
+	case old.NotEnforced == con.NotEnforced:
+	case con.NotEnforced:
+		mode = " NOT ENFORCED"
+	default:
+		mode = " ENFORCED"
+	}
 	if con.Deferrable {
-		mode = " DEFERRABLE"
+		mode += " DEFERRABLE"
+	} else {
+		mode += " NOT DEFERRABLE"
 	}
 	if con.Deferred {
 		mode += " INITIALLY DEFERRED"
@@ -206,6 +229,21 @@ func buildAlterConstraintDeferralOp(to *Catalog, schemaName, tableName string, c
 		ObjOID:       con.OID,
 		Priority:     PriorityConstraint,
 	}
+}
+
+// constraintValidityClause renders what pg_get_constraintdef writes last for
+// a constraint: NOT ENFORCED, after which its validity is moot, or NOT VALID,
+// or nothing.
+//
+// pg: src/backend/utils/adt/ruleutils.c — pg_get_constraintdef_worker
+func constraintValidityClause(con *Constraint) string {
+	switch {
+	case con.NotEnforced:
+		return " NOT ENFORCED"
+	case !con.Validated:
+		return " NOT VALID"
+	}
+	return ""
 }
 
 // buildDropConstraintOp creates a DROP CONSTRAINT operation. An FK drops
@@ -315,10 +353,7 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 			qualifiedTable, quoteIdentifier(con.Name), byte(con.Type))
 	}
 
-	// NOT VALID for unvalidated constraints.
-	if !con.Validated {
-		sql += " NOT VALID"
-	}
+	sql += constraintValidityClause(con)
 
 	// FK constraints are deferred to PhasePost; all others are PhaseMain.
 	phase := PhaseMain

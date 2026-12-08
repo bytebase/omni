@@ -75,6 +75,7 @@ type ConstraintDef struct {
 	Deferrable       bool       // DEFERRABLE
 	Deferred         bool       // INITIALLY DEFERRED
 	SkipValidation   bool       // NOT VALID (CHECK/FK only)
+	NotEnforced      bool       // NOT ENFORCED (CHECK/FK only, PostgreSQL 18)
 	NoInherit        bool       // CHECK ... NO INHERIT
 	Inherited        bool       // CHECK only: a parent's constraint copied to its child
 	CheckExpr        string     // CHECK only

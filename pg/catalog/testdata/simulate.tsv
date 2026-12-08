@@ -8313,10 +8313,10 @@ ok:5341a0869c79	ok:5341a0869c79	engine	objects@fk	alter_table_cmd/DROP_opt_colum
 42809	42809	engine	objects@fk	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
 42601	42601	engine	objects@fk	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
-ok	ok:30ad03113c75	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
+ok:30ad03113c75	ok:30ad03113c75	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
-ok	ok:dec63de58615	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
+ok:dec63de58615	ok:dec63de58615	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
 0A000	0A000	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42601	42601	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42601	42601	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED

@@ -1132,6 +1132,15 @@
 > begin
 < ok
 > exec
+| SELECT enforced
+< error
+| 42703 column "enforced" does not exist
+| position: 8
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT enum
 < error
 | 42703 column "enum" does not exist
