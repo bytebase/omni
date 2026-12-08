@@ -1,9 +1,17 @@
 package analysis
 
 import (
+	"context"
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/spanner/ast"
 )
 
@@ -75,19 +83,39 @@ func TestClassifySQL(t *testing.T) {
 		{"create property graph", "CREATE PROPERTY GRAPH g NODE TABLES (Person)", DDL},
 		{"create or replace property graph", "CREATE OR REPLACE PROPERTY GRAPH g NODE TABLES (Person) EDGE TABLES (Knows SOURCE KEY (a) REFERENCES Person DESTINATION KEY (b) REFERENCES Person)", DDL},
 
+		// --- Statements beyond query / DML / DDL ---
+		{"show", "SHOW TABLES", SelectInfoSchema},
+		{"describe", "DESCRIBE t", SelectInfoSchema},
+		{"assert", "ASSERT (SELECT COUNT(*) FROM t) > 0 AS 'non-empty'", Select},
+		{"set transaction", "SET TRANSACTION READ ONLY", Select},
+		{"begin transaction", "BEGIN TRANSACTION", DML},
+		{"commit", "COMMIT", DML},
+		{"rollback", "ROLLBACK", DML},
+		{"start batch", "START BATCH DDL", DML},
+		{"run batch", "RUN BATCH", DML},
+		{"abort batch", "ABORT BATCH", DML},
+		{"call", "CALL p(1)", DML},
+		{"execute immediate", "EXECUTE IMMEDIATE 'DELETE FROM t WHERE true'", DML},
+		{"export data", "EXPORT DATA OPTIONS(uri='gs://b/*.csv', format='CSV') AS SELECT * FROM t", DML},
+		{"export model", "EXPORT MODEL m OPTIONS(uri='gs://b/m')", DML},
+		{"export table metadata", "EXPORT TABLE METADATA FROM t", DML},
+		{"load data", "LOAD DATA INTO t FROM FILES(format='CSV', uris=['gs://b/f.csv'])", DML},
+		{"clone data", "CLONE DATA INTO t FROM u", DML},
+		{"analyze", "ANALYZE", DDL},
+		{"rename table", "RENAME TABLE a TO b", DDL},
+		{"import module", "IMPORT MODULE a.b", DDL},
+		{"module", "MODULE a.b", DDL},
+		{"set variable", "SET x = 1", Select},
+
 		// --- Unknown / empty ---
 		{"empty", "", Unknown},
 		{"whitespace only", "   \n  ", Unknown},
 		{"comment only", "-- just a comment\n", Unknown},
 		{"garbage", "this is not sql", Unknown},
 
-		// --- GQL graph query (parser-gql node). A bare `GRAPH … MATCH … RETURN …`
-		// read classifies UNKNOWN, NOT Select: the legacy queryTypeListener has no
-		// gql_statement case and falls through to `default: QueryTypeUnknown` in both
-		// dialects. This is deliberate parity (see Classify's GQLStmt case + the
-		// divergence ledger), so it lives with the Unknown group. ---
-		{"gql graph query", "GRAPH g MATCH (n) RETURN n", Unknown},
-		{"gql graph query with ops", "GRAPH g MATCH (a)-[e]->(b) WHERE a.id = 1 RETURN a, b", Unknown},
+		// --- GQL graph query: a read of the graph's tables. ---
+		{"gql graph query", "GRAPH g MATCH (n) RETURN n", Select},
+		{"gql graph query with ops", "GRAPH g MATCH (a)-[e]->(b) WHERE a.id = 1 RETURN a, b", Select},
 	}
 
 	for _, tc := range tests {
@@ -222,6 +250,109 @@ func TestQueryType_String(t *testing.T) {
 	for _, tc := range tests {
 		if got := tc.qt.String(); got != tc.want {
 			t.Errorf("QueryType(%d).String() = %q, want %q", tc.qt, got, tc.want)
+		}
+	}
+}
+
+// TestClassifyCompatCorpus types every statement of the compat corpus that both
+// the engine and the parser accept, through the span resolver Bytebase reads.
+// A span that fails closed carries no type to Bytebase; its statement is held
+// to Classify, which the span would have carried. A statement the read-only
+// validator accepts must classify as a read.
+func TestClassifyCompatCorpus(t *testing.T) {
+	file, err := compat.ReadFile("../parser/testdata/compat.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	statements := 0
+	for _, row := range file.Rows {
+		if row.Expected != compat.Accept {
+			continue
+		}
+		parsed, err := Engine.Parse(row.Statement)
+		if err != nil || len(parsed) == 0 || slices.ContainsFunc(parsed, func(s analysis.ParsedStatement) bool { return s.Node == nil }) {
+			continue
+		}
+		for _, stmt := range parsed {
+			statements++
+			node := stmt.Node.(ast.Node)
+			got := Classify(node)
+			spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, []analysis.QuerySpanStatement{{Text: stmt.Text}})
+			if err == nil {
+				got = spans[0].Type
+			}
+			if got == Unknown {
+				t.Errorf("%s: %T is Unknown: %q", row.Rule, node, stmt.Text)
+				continue
+			}
+			readOnly, _, err := Engine.ValidateQuery(stmt.Text)
+			if err == nil && readOnly && got != Select && got != SelectInfoSchema && got != Explain {
+				t.Errorf("%s: the validator calls %T read-only but it classifies as %v: %q", row.Rule, node, got, stmt.Text)
+			}
+		}
+	}
+	if statements == 0 {
+		t.Fatal("the corpus has no statement both the engine and the parser accept")
+	}
+}
+
+// TestClassifyHandlesEveryStatementNode fails when the AST declares a statement
+// node that Classify has no case for. A statement node is a struct whose name
+// ends in Stmt, Statement or Block, or one of the query nodes a statement can
+// be on its own.
+func TestClassifyHandlesEveryStatementNode(t *testing.T) {
+	fset := token.NewFileSet()
+	nodes, err := goparser.ParseFile(fset, "../ast/parsenodes.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var statements []string
+	for name, obj := range nodes.Scope.Objects {
+		spec, ok := obj.Decl.(*goast.TypeSpec)
+		if !ok {
+			continue
+		}
+		if _, ok := spec.Type.(*goast.StructType); !ok {
+			continue
+		}
+		if strings.HasSuffix(name, "Stmt") || strings.HasSuffix(name, "Statement") ||
+			strings.HasSuffix(name, "Block") || name == "SetOperation" {
+			statements = append(statements, name)
+		}
+	}
+
+	source, err := goparser.ParseFile(fset, "classify.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handled := map[string]bool{}
+	for _, decl := range source.Decls {
+		fn, ok := decl.(*goast.FuncDecl)
+		if !ok || fn.Name.Name != "Classify" {
+			continue
+		}
+		goast.Inspect(fn.Body, func(n goast.Node) bool {
+			clause, ok := n.(*goast.CaseClause)
+			if !ok {
+				return true
+			}
+			for _, expr := range clause.List {
+				if star, ok := expr.(*goast.StarExpr); ok {
+					if sel, ok := star.X.(*goast.SelectorExpr); ok {
+						handled[sel.Sel.Name] = true
+					}
+				}
+			}
+			return true
+		})
+	}
+	if len(handled) == 0 {
+		t.Fatal("found no case of Classify's type switch")
+	}
+	slices.Sort(statements)
+	for _, name := range statements {
+		if !handled[name] {
+			t.Errorf("Classify has no case for *ast.%s", name)
 		}
 	}
 }

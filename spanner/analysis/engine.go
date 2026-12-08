@@ -113,7 +113,6 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		IgnoreWrittenDatabase:  true,
 		SchemaScopedMetadata:   true,
 		SystemOnlyEmptySpan:    true,
-		SetStatementIsSelect:   true,
 		CanonicalBaseFieldName: true,
 		GetDatabaseMetadata: func(database string) (*metadata.DatabaseSchemaMetadata, error) {
 			if load == nil {

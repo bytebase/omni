@@ -62,7 +62,6 @@ func spannerResolveOptions() ResolveOptions {
 		IgnoreWrittenDatabase:  true,
 		SchemaScopedMetadata:   true,
 		SystemOnlyEmptySpan:    true,
-		SetStatementIsSelect:   true,
 		CanonicalBaseFieldName: true,
 	}
 }

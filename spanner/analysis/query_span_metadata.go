@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/spanner/ast"
 	"github.com/bytebase/omni/spanner/parser"
 )
 
@@ -67,22 +66,22 @@ func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, 
 	if err != nil {
 		return nil, err
 	}
-	return q.resolveSpan(single, rawSpan)
+	return q.resolveSpan(rawSpan)
 }
 
-// resolveSpan resolves the walker's span of statement against the metadata.
-func (q *querySpanResolver) resolveSpan(single string, rawSpan *QuerySpan) (*ResolvedQuerySpan, error) {
+// resolveSpan resolves the walker's span against the metadata.
+func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan, error) {
 	// Reject a statement that reads from both user and system
 	// (INFORMATION_SCHEMA / SPANNER_SYS) tables.
 	allSystems, mixed := classifyAccess(rawSpan)
 	if mixed {
 		return nil, ErrMixUserSystemTables
 	}
-	if allSystems && q.opts.SystemOnlyEmptySpan {
-		// A query reading exclusively from system tables early-returns an EMPTY
-		// SelectInfoSchema span — no source columns, no results, no metadata
-		// access. System metadata is never masked, and resolving these
-		// pseudo-tables would only risk a spurious ResourceNotFoundError.
+	if allSystems && q.opts.SystemOnlyEmptySpan && rawSpan.Type != DML && rawSpan.Type != DDL {
+		// A read of system tables alone early-returns an EMPTY SelectInfoSchema
+		// span — no source columns, no results, no metadata access. System
+		// metadata is never masked, and resolving these pseudo-tables would
+		// only risk a spurious ResourceNotFoundError. A write keeps its type.
 		return &ResolvedQuerySpan{
 			Type:          SelectInfoSchema,
 			SourceColumns: ColumnSet{},
@@ -91,11 +90,6 @@ func (q *querySpanResolver) resolveSpan(single string, rawSpan *QuerySpan) (*Res
 	}
 
 	queryType := rawSpan.Type
-	if queryType == Unknown && q.opts.SetStatementIsSelect && isSetStatement(single) {
-		// A SET statement classifies as Select; the span walker's classifier
-		// leaves it Unknown.
-		queryType = Select
-	}
 	// A query reading exclusively from system tables is SelectInfoSchema. The
 	// walker's classifier already promotes this, but recompute from the access
 	// table system flags too so the result is robust if the two ever disagree
@@ -168,16 +162,6 @@ func (q *querySpanResolver) singleNonEmptyStatement(statement string) (string, i
 		count++
 	}
 	return single, count
-}
-
-// isSetStatement reports whether the statement parses to a single SET statement.
-func isSetStatement(statement string) bool {
-	file, err := parseFile(statement)
-	if err != nil || file == nil || len(file.Stmts) != 1 {
-		return false
-	}
-	_, ok := file.Stmts[0].(*ast.SetStmt)
-	return ok
 }
 
 // classifyAccess reports (allSystems, mixed) over the span's access tables,
@@ -345,7 +329,7 @@ func (q *querySpanResolver) resolveView(schema, table string) *resolvedView {
 		return nil
 	}
 	child := &querySpanResolver{opts: q.opts, metaCache: q.metaCache, views: q.views}
-	span, err := child.resolveSpan(view.GetDefinition(), rawSpan)
+	span, err := child.resolveSpan(rawSpan)
 	if err != nil {
 		return nil
 	}

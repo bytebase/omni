@@ -94,8 +94,8 @@
 // QueryOptions.Limit rewrites each statement that returns rows through
 // bigquery/analysis.StatementWithResultLimit, which wraps it in a CTE — BigQuery
 // has no LIMIT to splice into an arbitrary query — and leaves a statement that
-// returns no rows as written. Which statements return rows is
-// bigquery/analysis.ClassifySQL's verdict.
+// returns no rows as written. A statement returns rows when it is a query that
+// bigquery/analysis.Classify reads as one.
 //
 // QueryOptions.MaxResultBytes stops reading a statement's rows once their
 // encoded size passes it, sets Result.Truncated, and keeps the row that went
