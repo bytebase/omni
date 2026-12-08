@@ -13,12 +13,14 @@ var _ analysis.WalkThrougher = Engine
 
 // WalkThrough runs the script on a catalog loaded with the database's schema
 // and applies what the script changed to the database's metadata. The first
-// statement the catalog refuses is the finding, placed by its line.
+// statement the catalog refuses is the finding, placed by its line. The
+// catalog simulates the release request.EngineVersion names
+// (catalog.ParseVersion), PostgreSQL 17 when it is unknown.
 func (engine) WalkThrough(ctx context.Context, request analysis.WalkThroughRequest, _ []analysis.ParsedStatement) analysis.WalkThroughResult {
 	if request.Script == "" {
 		return analysis.WalkThroughResult{}
 	}
-	before := catalog.New()
+	before := catalog.NewWithVersion(catalog.ParseVersion(request.EngineVersion))
 	if request.SessionUser != "" {
 		before.SetSessionUser(request.SessionUser)
 	}

@@ -89,6 +89,9 @@ type WalkThroughRequest struct {
 	Script string
 	// SessionUser is the user the script runs as, or "" for the catalog's default.
 	SessionUser string
+	// EngineVersion is the version of the database's server, or "" when
+	// unknown.
+	EngineVersion string
 }
 
 // WalkThroughCode is the advice code a walk-through finding reports.

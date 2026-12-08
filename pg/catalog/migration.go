@@ -111,6 +111,14 @@ type MigrationOp struct {
 	ObjOID          uint32         // OID in source catalog (from for DROP, to for CREATE)
 	Priority        int            // tie-breaker for topo sort (lower = earlier)
 	secondarySchema string         // child or parent schema for cross-schema partition operations
+
+	// An ADD COLUMN whose NOT NULL clause names no constraint because the
+	// table holds one with the column's default NOT NULL name, notNullHeld,
+	// which the server then passes over. notNullNamedSQL names the catalog's
+	// choice instead, for a plan that drops notNullHeld before the column is
+	// added (nameNotNullWhereDefaultDropped).
+	notNullHeld     string
+	notNullNamedSQL string
 }
 
 // MigrationPlan holds an ordered list of DDL operations that transform
@@ -270,8 +278,70 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 
 	// Dependency-driven ordering: sort ops by phase, then topologically within each phase.
 	ops = sortMigrationOps(from, to, ops)
+	nameNotNullWhereDefaultDropped(from, ops)
 
 	return &MigrationPlan{Ops: ops}
+}
+
+// nameNotNullWhereDefaultDropped names the NOT NULL constraint of an ADD
+// COLUMN that relied on its table holding the default name, where the table
+// no longer holds it when the column is added: the plan dropped the
+// constraint first, to change or restore it, or dropped it with something
+// else, such as an ancestor's constraint the table inherits. It replays the
+// plan on a copy of from to see what the table holds at each such ADD
+// COLUMN; a statement the copy refuses ends the replay, and each later ADD
+// COLUMN takes the name. The server would give the column's constraint the
+// freed name, which a constraint added back needs.
+func nameNotNullWhereDefaultDropped(from *Catalog, ops []MigrationOp) {
+	relying := false
+	for _, op := range ops {
+		relying = relying || op.notNullHeld != ""
+	}
+	if !relying {
+		return
+	}
+	var replay *Catalog
+	if from != nil {
+		replay = from.Clone()
+	}
+	for i := range ops {
+		op := &ops[i]
+		if op.notNullHeld != "" && !replay.holdsConstraint(op.SchemaName, op.ObjectName, op.notNullHeld) {
+			op.SQL = op.notNullNamedSQL
+		}
+		if replay == nil {
+			continue
+		}
+		results, err := replay.Exec(op.SQL, nil)
+		if err != nil {
+			replay = nil
+			continue
+		}
+		for _, r := range results {
+			if r.Error != nil {
+				replay = nil
+				break
+			}
+		}
+	}
+}
+
+// holdsConstraint reports whether c, when not nil, holds a constraint other
+// than a NOT NULL constraint named name on the relation.
+func (c *Catalog) holdsConstraint(schema, relName, name string) bool {
+	if c == nil {
+		return false
+	}
+	rel := c.GetRelation(schema, relName)
+	if rel == nil {
+		return false
+	}
+	for _, con := range c.ConstraintsOf(rel.OID) {
+		if con.Name == name && con.Type != ConstraintNotNull {
+			return true
+		}
+	}
+	return false
 }
 
 // wrapColumnTypeChangesWithViewOps detects ALTER COLUMN TYPE operations and
@@ -2701,7 +2771,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 					ObjOID:        fromRel.OID,
 					Priority:      PriorityColumn,
 				})
-				addOps := columnAddOps(to, tableName, scName, fromRel.Name, ColumnDiffEntry{Action: DiffAdd, Name: toCol.Name, To: toCol})
+				addOps := columnAddOps(from, to, tableName, scName, fromRel.Name, ColumnDiffEntry{Action: DiffAdd, Name: toCol.Name, To: toCol})
 				for i := range addOps {
 					addOps[i].Phase = PhaseMain
 					addOps[i].ObjType = 'r'

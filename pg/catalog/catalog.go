@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -743,6 +744,33 @@ func (c *Catalog) SetVersion(v Version) {
 		v = PG17
 	}
 	c.version = v
+}
+
+// ParseVersion returns the release a catalog simulates for a server whose
+// version is serverVersion, as pg/driver's SyncInstance records it: major,
+// minor and patch from server_version_num, "18.0.7" for PostgreSQL 18.7. It
+// also reads server_version's form ("18.7", "18beta1", "18.7 (Debian ...)")
+// and a bare server_version_num ("180007"). PostgreSQL 18 and later is PG18
+// and an earlier release PG17. It returns zero, which a catalog reads as
+// PG17 and an option leaves unknown, for an empty or unreadable version.
+func ParseVersion(serverVersion string) Version {
+	s := strings.TrimSpace(serverVersion)
+	end := 0
+	for end < len(s) && s[end] >= '0' && s[end] <= '9' {
+		end++
+	}
+	major, err := strconv.Atoi(s[:end])
+	if err != nil || major == 0 {
+		return 0
+	}
+	if end == len(s) && major >= 10000 {
+		// server_version_num: 180007 for 18.7, 90624 for 9.6.24.
+		major /= 10000
+	}
+	if major >= 18 {
+		return PG18
+	}
+	return PG17
 }
 
 // LoadSQL parses SQL and executes all statements into a new Catalog.

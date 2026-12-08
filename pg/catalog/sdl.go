@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	nodes "github.com/bytebase/omni/pg/ast"
-	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
 // LoadSDL parses a declarative schema definition (SDL) and loads it into a new
@@ -17,9 +16,16 @@ import (
 //
 // The pipeline: parse → validate → collectDeclared → extractDeps → topoSort → execute.
 func LoadSDL(sql string) (*Catalog, error) {
-	c := New()
+	return LoadSDLWithVersion(sql, PG17)
+}
 
-	list, err := pgparser.Parse(sql)
+// LoadSDLWithVersion is LoadSDL into a Catalog configured for the given
+// PostgreSQL major version, which reads the text by that release's grammar
+// and refuses the syntax a release before PostgreSQL 18 does not take.
+func LoadSDLWithVersion(sql string, v Version) (*Catalog, error) {
+	c := NewWithVersion(v)
+
+	list, err := c.parseSQL(sql)
 	if err != nil {
 		return nil, err
 	}

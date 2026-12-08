@@ -1,0 +1,289 @@
+package analysis
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/metadata"
+)
+
+// The versions pg/driver's SyncInstance records for the pinned PostgreSQL 18
+// and 17 servers (pg/driver/testdata/sync/instance.json), which Bytebase
+// passes as EngineVersion.
+const (
+	pg18Version = "18.0.7"
+	pg17Version = "17.0.12"
+)
+
+// pg18Forms are schema objects written in syntax PostgreSQL 18 added, one of
+// each family a schema holds, as SDL and as the synced metadata of public.t.
+var pg18Forms = []struct {
+	name string
+	sdl  string
+	// columns, checks and function are what the synced public.t (a integer)
+	// and its schema gain.
+	columns  []*metadata.ColumnMetadata
+	checks   []*metadata.CheckConstraintMetadata
+	function *metadata.FunctionMetadata
+	// want is in the migration to the form from public.t (a integer).
+	want string
+}{
+	{
+		name:    "virtual generated column",
+		sdl:     "CREATE TABLE public.t (a integer, b integer GENERATED ALWAYS AS (a + 1) VIRTUAL);",
+		columns: []*metadata.ColumnMetadata{{Name: "b", Type: "integer", Nullable: true, Position: 2, Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "(a + 1)"}}},
+		want:    "ALTER TABLE public.t ADD COLUMN b integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL",
+	},
+	{
+		name:   "NOT ENFORCED check",
+		sdl:    "CREATE TABLE public.t (a integer, CONSTRAINT k CHECK (a > 0) NOT ENFORCED);",
+		checks: []*metadata.CheckConstraintMetadata{{Name: "k", Expression: "(a > 0) NOT ENFORCED", NotEnforced: true}},
+		want:   "ALTER TABLE public.t ADD CONSTRAINT k CHECK ((a > 0)) NOT ENFORCED",
+	},
+	{
+		name: "RETURNING WITH in a SQL-standard body",
+		sdl:  "CREATE TABLE public.t (a integer);\nCREATE FUNCTION public.bump() RETURNS SETOF integer LANGUAGE sql BEGIN ATOMIC UPDATE public.t SET a = a + 1 RETURNING WITH (OLD AS o) o.a; END;",
+		function: &metadata.FunctionMetadata{Name: "bump", Signature: "bump()",
+			Definition: "CREATE OR REPLACE FUNCTION public.bump()\n RETURNS SETOF integer\n LANGUAGE sql\nBEGIN ATOMIC\n UPDATE t SET a = (t.a + 1)\n  RETURNING WITH (OLD AS o) o.a;\nEND\n"},
+		want: "RETURNING WITH (OLD AS o) o.a",
+	},
+	{
+		name: "RETURNING WITH in a string body",
+		sdl:  "CREATE TABLE public.t (a integer);\nCREATE FUNCTION public.bump() RETURNS SETOF integer LANGUAGE sql AS $$UPDATE public.t SET a = a + 1 RETURNING WITH (OLD AS o) o.a$$;",
+		function: &metadata.FunctionMetadata{Name: "bump", Signature: "bump()",
+			Definition: "CREATE OR REPLACE FUNCTION public.bump()\n RETURNS SETOF integer\n LANGUAGE sql\nAS $function$UPDATE public.t SET a = a + 1 RETURNING WITH (OLD AS o) o.a$function$\n"},
+		want: "RETURNING WITH (OLD AS o) o.a",
+	},
+}
+
+// pg18FormSchema is the synced public.t (a integer) with columns and checks
+// added, in a schema with function when it is not nil.
+func pg18FormSchema(columns []*metadata.ColumnMetadata, checks []*metadata.CheckConstraintMetadata, function *metadata.FunctionMetadata) *analysis.Database {
+	schema := &metadata.SchemaMetadata{Name: "public", Tables: []*metadata.TableMetadata{{
+		Name:             "t",
+		Columns:          append([]*metadata.ColumnMetadata{{Name: "a", Type: "integer", Nullable: true, Position: 1}}, columns...),
+		CheckConstraints: checks,
+	}}}
+	if function != nil {
+		schema.Functions = []*metadata.FunctionMetadata{function}
+	}
+	return &analysis.Database{Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{schema}}}
+}
+
+// TestPGSDLMigrationEngineVersion migrates SDL to each PostgreSQL 18 form for
+// the version Bytebase records: an 18 server takes it, and a 17 server, or
+// one whose version is unknown, refuses the target as PostgreSQL 17's grammar
+// does.
+func TestPGSDLMigrationEngineVersion(t *testing.T) {
+	const source = "CREATE TABLE public.t (a integer);"
+	for _, form := range pg18Forms {
+		request := analysis.SDLMigrationRequest{Source: source, Target: form.sdl, EngineVersion: pg18Version}
+		migration, err := Engine.SDLMigration(context.Background(), request)
+		if err != nil || !strings.Contains(migration, form.want) {
+			t.Errorf("%s at %s: %q, %v; want %q", form.name, pg18Version, migration, err, form.want)
+		}
+		if _, err := Engine.SDLChanges(context.Background(), request); err != nil {
+			t.Errorf("%s at %s: SDLChanges: %v", form.name, pg18Version, err)
+		}
+		for _, version := range []string{pg17Version, ""} {
+			request.EngineVersion = version
+			migration, err := Engine.SDLMigration(context.Background(), request)
+			if err == nil || !strings.Contains(err.Error(), "failed to load target schema") || !strings.Contains(err.Error(), "42601") {
+				t.Errorf("%s at %q: %q, %v; want the target refused with 42601", form.name, version, migration, err)
+			}
+			if _, err := Engine.SDLChanges(context.Background(), request); err == nil {
+				t.Errorf("%s at %q: SDLChanges takes the target", form.name, version)
+			}
+		}
+	}
+}
+
+// TestPGSDLMigrationNamesNotNullAtPG18 holds that the version decides the
+// catalogs' semantics, not only their grammar: PostgreSQL 18 keeps a NOT NULL
+// constraint's name, which 17 discards.
+func TestPGSDLMigrationNamesNotNullAtPG18(t *testing.T) {
+	request := analysis.SDLMigrationRequest{
+		Source: "CREATE TABLE public.t (a integer);",
+		Target: "CREATE TABLE public.t (a integer CONSTRAINT a_nn NOT NULL);",
+	}
+	for version, want := range map[string]string{
+		pg18Version: "ALTER TABLE public.t ALTER COLUMN a SET NOT NULL;\nALTER TABLE public.t RENAME CONSTRAINT t_a_not_null TO a_nn",
+		pg17Version: "ALTER TABLE public.t ALTER COLUMN a SET NOT NULL",
+		"":          "ALTER TABLE public.t ALTER COLUMN a SET NOT NULL",
+	} {
+		request.EngineVersion = version
+		if got, err := Engine.SDLMigration(context.Background(), request); err != nil || got != want {
+			t.Errorf("at %q: %q, %v; want %q", version, got, err, want)
+		}
+	}
+}
+
+// TestPGMetadataMigrationEngineVersion migrates synced metadata to each
+// PostgreSQL 18 form. An 18 server takes the migration, and a 17 server
+// refuses it, as the 17 server would refuse the statement it writes. An
+// unknown version writes it, as before the version reached the migration.
+// Either snapshot loads at either release, since its server took it: a form
+// on both sides is no change.
+func TestPGMetadataMigrationEngineVersion(t *testing.T) {
+	from := pg18FormSchema(nil, nil, nil)
+	for _, form := range pg18Forms {
+		to := pg18FormSchema(form.columns, form.checks, form.function)
+		for _, version := range []string{pg18Version, ""} {
+			migration, err := Engine.MetadataMigration(context.Background(), analysis.MetadataMigrationRequest{From: from, To: to, EngineVersion: version})
+			if err != nil || !strings.Contains(migration, form.want) {
+				t.Errorf("%s at %q: %q, %v; want %q", form.name, version, migration, err, form.want)
+			}
+		}
+		migration, err := Engine.MetadataMigration(context.Background(), analysis.MetadataMigrationRequest{From: from, To: to, EngineVersion: pg17Version})
+		if err == nil || !strings.HasPrefix(err.Error(), "PostgreSQL 17 cannot run the migration's statement") || !strings.Contains(err.Error(), "42601") {
+			t.Errorf("%s at %s: %q, %v; want the migration refused with 42601", form.name, pg17Version, migration, err)
+		}
+		for _, version := range []string{pg18Version, pg17Version} {
+			migration, err := Engine.MetadataMigration(context.Background(), analysis.MetadataMigrationRequest{From: to, To: to, EngineVersion: version})
+			if err != nil || migration != "" {
+				t.Errorf("%s at %s, unchanged: %q, %v; want no migration", form.name, version, migration, err)
+			}
+		}
+	}
+}
+
+// TestPGWalkThroughEngineVersion runs a change written in PostgreSQL 18's
+// syntax on the database's schema: an 18 server's catalog takes it and adds
+// the column to the metadata, and a 17 server's, or an unknown one's,
+// refuses it as a syntax error.
+func TestPGWalkThroughEngineVersion(t *testing.T) {
+	const script = "ALTER TABLE t1 ADD COLUMN b integer GENERATED ALWAYS AS (a + 1) VIRTUAL;"
+	result := walkThroughPG(t, analysis.WalkThroughRequest{Script: script, EngineVersion: pg18Version})
+	if result.Finding != nil || result.Database == nil {
+		t.Fatalf("at %s: %+v", pg18Version, result)
+	}
+	var generation *metadata.GenerationMetadata
+	for _, column := range result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetColumns() {
+		if column.GetName() == "b" {
+			generation = column.GetGeneration()
+		}
+	}
+	if generation.GetType() != metadata.GenerationMetadata_TYPE_VIRTUAL {
+		t.Errorf("at %s: b's generation is %v, want virtual", pg18Version, generation)
+	}
+	for _, version := range []string{pg17Version, ""} {
+		result := walkThroughPG(t, analysis.WalkThroughRequest{Script: script, EngineVersion: version})
+		if result.Finding == nil || result.Finding.Code != analysis.WalkThroughSyntaxError {
+			t.Errorf("at %q: %+v, want a syntax error", version, result.Finding)
+		}
+	}
+}
+
+// TestPGMetadataMigrationCheckNamedLikeNotNull migrates, at PostgreSQL 18, to
+// a CHECK that takes the name 18 gives a NOT NULL constraint by default. The
+// sync records no NOT NULL constraint's name, and a server whose NOT NULL
+// constraint has another name (CONSTRAINT a_nn NOT NULL) takes the CHECK, so
+// the name the catalog gives the NOT NULL constraint must not refuse it.
+func TestPGMetadataMigrationCheckNamedLikeNotNull(t *testing.T) {
+	notNull := []*metadata.ColumnMetadata{{Name: "a", Type: "integer", Position: 1}}
+	from := pg18FormSchema(nil, nil, nil)
+	from.Metadata.Schemas[0].Tables[0].Columns = notNull
+	to := pg18FormSchema(nil, []*metadata.CheckConstraintMetadata{{Name: "t_a_not_null", Expression: "(a > 0)"}}, nil)
+	to.Metadata.Schemas[0].Tables[0].Columns = notNull
+	for _, version := range []string{pg18Version, pg17Version, ""} {
+		migration, err := Engine.MetadataMigration(context.Background(), analysis.MetadataMigrationRequest{From: from, To: to, EngineVersion: version})
+		if want := "ALTER TABLE public.t ADD CONSTRAINT t_a_not_null CHECK ((a > 0))"; err != nil || migration != want {
+			t.Errorf("at %q: %q, %v; want %q", version, migration, err, want)
+		}
+	}
+}
+
+// TestPGWalkThroughGuessedNotNullName walks, at PostgreSQL 18, a CHECK that
+// takes the name 18 gives a NOT NULL constraint by default, on a synced NOT
+// NULL column. The sync records no NOT NULL constraint's name, and a server
+// whose constraint has another name (CONSTRAINT a_nn NOT NULL) takes the
+// CHECK, so the walk-through does not refuse it.
+func TestPGWalkThroughGuessedNotNullName(t *testing.T) {
+	database := pg18FormSchema(nil, nil, nil)
+	database.Metadata.Schemas[0].Tables[0].Columns = []*metadata.ColumnMetadata{{Name: "a", Type: "integer", Position: 1}}
+	for _, version := range []string{pg18Version, pg17Version} {
+		result := walkThroughPG(t, analysis.WalkThroughRequest{Database: database, Script: "ALTER TABLE public.t ADD CONSTRAINT t_a_not_null CHECK (a > 0);", EngineVersion: version})
+		if result.Finding != nil || result.Database == nil || len(result.Database.Metadata.GetSchemas()[0].GetTables()[0].GetCheckConstraints()) != 1 {
+			t.Errorf("at %s: %+v", version, result)
+		}
+	}
+}
+
+// TestPGMigrationsNameNotNullConstraints migrates, at PostgreSQL 18, to a NOT
+// NULL column b whose default constraint name, t_b_not_null, a CHECK holds,
+// through the metadata and the SDL migration. The sync records no NOT NULL
+// constraint's name, so the server may hold names the catalog does not know
+// (a CONSTRAINT t_b_not_null1 NOT NULL on a). Where the table already holds
+// the CHECK, ADD COLUMN writes no name and the server passes over both. Where
+// the migration adds the CHECK after the column, the default is free when
+// the column is added, so the migration reserves it for the CHECK: ADD COLUMN
+// and CREATE TABLE write the catalog's name, and SET NOT NULL renames the
+// server's choice. So does a plan that drops the constraint holding the
+// default before adding the column, to change it or its ancestor's. Each plan here ran on PostgreSQL 18.7, on a server holding
+// the source schema (the first, with a's NOT NULL named t_b_not_null1). A name
+// the SDL gives is written.
+func TestPGMigrationsNameNotNullConstraints(t *testing.T) {
+	column := func(name string, nullable bool, position int32) *metadata.ColumnMetadata {
+		return &metadata.ColumnMetadata{Name: name, Type: "integer", Nullable: nullable, Position: position}
+	}
+	database := func(columns []*metadata.ColumnMetadata, check string) *analysis.Database {
+		var checks []*metadata.CheckConstraintMetadata
+		if check != "" {
+			checks = []*metadata.CheckConstraintMetadata{{Name: "t_b_not_null", Expression: check}}
+		}
+		d := pg18FormSchema(nil, checks, nil)
+		d.Metadata.Schemas[0].Tables[0].Columns = columns
+		return d
+	}
+	a, aNotNull, b, bNotNull := column("a", true, 1), column("a", false, 1), column("b", true, 2), column("b", false, 2)
+	const (
+		bare   = "ALTER TABLE public.t ADD COLUMN b integer NOT NULL"
+		named  = "ALTER TABLE public.t ADD COLUMN b integer CONSTRAINT t_b_not_null1 NOT NULL;\nALTER TABLE public.t ADD CONSTRAINT t_b_not_null CHECK ((b > 0))"
+		rename = "ALTER TABLE public.t ALTER COLUMN b SET NOT NULL;\nALTER TABLE public.t RENAME CONSTRAINT t_b_not_null TO t_b_not_null1;\nALTER TABLE public.t ADD CONSTRAINT t_b_not_null CHECK ((b > 0))"
+		create = "CREATE TABLE \"public\".\"t\" (\n    \"a\" integer,\n    \"b\" integer CONSTRAINT t_b_not_null1 NOT NULL,\n    CONSTRAINT \"t_b_not_null\" CHECK ((b > 0))\n)"
+	)
+	for _, tc := range []struct {
+		name     string
+		from, to *analysis.Database
+		want     string
+	}{
+		{"check held", database([]*metadata.ColumnMetadata{aNotNull}, "(a > 0)"), database([]*metadata.ColumnMetadata{aNotNull, bNotNull}, "(a > 0)"), bare},
+		{"check added", database([]*metadata.ColumnMetadata{a}, ""), database([]*metadata.ColumnMetadata{a, bNotNull}, "(b > 0)"), named},
+		{"set not null", database([]*metadata.ColumnMetadata{a, b}, ""), database([]*metadata.ColumnMetadata{a, bNotNull}, "(b > 0)"), rename},
+		{"create table", nil, database([]*metadata.ColumnMetadata{a, bNotNull}, "(b > 0)"), create},
+	} {
+		migration, err := Engine.MetadataMigration(context.Background(), analysis.MetadataMigrationRequest{From: tc.from, To: tc.to, EngineVersion: pg18Version})
+		if err != nil || migration != tc.want {
+			t.Errorf("metadata, %s: %q, %v; want %q", tc.name, migration, err, tc.want)
+		}
+	}
+	for _, tc := range []struct{ name, source, target, want string }{
+		{"check held", "CREATE TABLE public.t (a integer NOT NULL, CONSTRAINT t_b_not_null CHECK (a > 0));", "CREATE TABLE public.t (a integer NOT NULL, b integer NOT NULL, CONSTRAINT t_b_not_null CHECK (a > 0));", bare},
+		{"check added", "CREATE TABLE public.t (a integer);", "CREATE TABLE public.t (a integer, b integer NOT NULL, CONSTRAINT t_b_not_null CHECK (b > 0));", named},
+		{"set not null", "CREATE TABLE public.t (a integer, b integer);", "CREATE TABLE public.t (a integer, b integer NOT NULL, CONSTRAINT t_b_not_null CHECK (b > 0));", rename},
+		{"name given", "CREATE TABLE public.t (a integer NOT NULL, CONSTRAINT t_b_not_null CHECK (a > 0));", "CREATE TABLE public.t (a integer NOT NULL, b integer CONSTRAINT b_nn NOT NULL, CONSTRAINT t_b_not_null CHECK (a > 0));", "ALTER TABLE public.t ADD COLUMN b integer CONSTRAINT b_nn NOT NULL"},
+		// The CHECK changes, so the plan drops it before adding the column
+		// and adds it back after: the default is free when the column is
+		// added.
+		{"check changed", "CREATE TABLE public.t (a integer, CONSTRAINT t_b_not_null CHECK (a > 0));", "CREATE TABLE public.t (a integer, b integer NOT NULL, CONSTRAINT t_b_not_null CHECK (b > 0));",
+			"ALTER TABLE public.t DROP CONSTRAINT t_b_not_null;\nALTER TABLE public.t ADD COLUMN b integer CONSTRAINT t_b_not_null1 NOT NULL;\nALTER TABLE public.t ADD CONSTRAINT t_b_not_null CHECK ((b > 0))"},
+		{"unique changed", "CREATE TABLE public.t (a integer, CONSTRAINT t_b_not_null UNIQUE (a));", "CREATE TABLE public.t (a integer, b integer NOT NULL, CONSTRAINT t_b_not_null UNIQUE (b));",
+			"ALTER TABLE public.t DROP CONSTRAINT t_b_not_null;\nALTER TABLE public.t ADD COLUMN b integer CONSTRAINT t_b_not_null1 NOT NULL;\nALTER TABLE public.t ADD CONSTRAINT t_b_not_null UNIQUE (b)"},
+		// The plan drops the CHECK around a's type change and restores it
+		// before adding the column, which then finds the default held.
+		{"check restored", "CREATE TABLE public.t (a integer, CONSTRAINT t_b_not_null CHECK (a > 0));", "CREATE TABLE public.t (a bigint, b integer NOT NULL, CONSTRAINT t_b_not_null CHECK (a > 0));",
+			"ALTER TABLE public.t DROP CONSTRAINT t_b_not_null;\nALTER TABLE public.t ALTER COLUMN a TYPE bigint;\nALTER TABLE public.t ADD CONSTRAINT t_b_not_null CHECK ((a > 0));\nALTER TABLE public.t ADD COLUMN b integer NOT NULL"},
+		// Dropping the parent's CHECK to change it drops the one t inherits.
+		{"inherited check changed", "CREATE TABLE public.p (a integer, CONSTRAINT t_b_not_null CHECK (a > 0));\nCREATE TABLE public.t () INHERITS (public.p);", "CREATE TABLE public.p (a integer, CONSTRAINT t_b_not_null CHECK (a > 1));\nCREATE TABLE public.t (b integer NOT NULL) INHERITS (public.p);",
+			"ALTER TABLE public.p DROP CONSTRAINT t_b_not_null;\nALTER TABLE public.t ADD COLUMN b integer CONSTRAINT t_b_not_null1 NOT NULL;\nALTER TABLE public.p ADD CONSTRAINT t_b_not_null CHECK ((a > 1))"},
+		{"inherited check held", "CREATE TABLE public.p (a integer, CONSTRAINT t_b_not_null CHECK (a > 0));\nCREATE TABLE public.t () INHERITS (public.p);", "CREATE TABLE public.p (a integer, CONSTRAINT t_b_not_null CHECK (a > 0));\nCREATE TABLE public.t (b integer NOT NULL) INHERITS (public.p);",
+			"ALTER TABLE public.t ADD COLUMN b integer NOT NULL"},
+	} {
+		migration, err := Engine.SDLMigration(context.Background(), analysis.SDLMigrationRequest{Source: tc.source, Target: tc.target, EngineVersion: pg18Version})
+		if err != nil || migration != tc.want {
+			t.Errorf("SDL, %s: %q, %v; want %q", tc.name, migration, err, tc.want)
+		}
+	}
+}

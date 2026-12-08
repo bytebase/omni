@@ -15,6 +15,9 @@ type MetadataMigrationRequest struct {
 	// produces; a nil database or nil Metadata is an empty schema.
 	From *Database
 	To   *Database
+	// EngineVersion is the version of the server the migration runs on, or ""
+	// when unknown.
+	EngineVersion string
 	// SkipSchemas names schemas the migration leaves alone.
 	SkipSchemas []string
 }

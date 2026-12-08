@@ -2195,7 +2195,7 @@ func (c *Catalog) renameIndexRelation(schema *Schema, idx *Index, newName string
 	}
 	con := c.constraints[idx.ConstraintOID]
 	if con != nil {
-		if err := c.checkConstraintNameFree(con.RelOID, newName); err != nil {
+		if err := c.checkExplicitConstraintNameFree(con.RelOID, newName); err != nil {
 			return err
 		}
 	}
@@ -2384,7 +2384,7 @@ func (c *Catalog) renameConstraint(stmt *nodes.RenameStmt) error {
 		}
 	}
 
-	if err := c.checkConstraintNameFree(rel.OID, newName); err != nil {
+	if err := c.checkExplicitConstraintNameFree(rel.OID, newName); err != nil {
 		return err
 	}
 
@@ -2415,7 +2415,7 @@ func (c *Catalog) renameConstraint(stmt *nodes.RenameStmt) error {
 				if childCon == nil {
 					continue
 				}
-				if err := c.checkConstraintNameFree(child.OID, newName); err != nil {
+				if err := c.checkExplicitConstraintNameFree(child.OID, newName); err != nil {
 					return err
 				}
 				toRename = append(toRename, childCon)
@@ -2428,14 +2428,14 @@ func (c *Catalog) renameConstraint(stmt *nodes.RenameStmt) error {
 		if err := collect(rel); err != nil {
 			return err
 		}
-		target.Name = newName
+		target.Name, target.nameGuessed, target.nameChosen = newName, false, false
 		for _, childCon := range toRename {
-			childCon.Name = newName
+			childCon.Name, childCon.nameGuessed, childCon.nameChosen = newName, false, false
 		}
 		return nil
 	}
 
-	target.Name = newName
+	target.Name, target.nameGuessed, target.nameChosen = newName, false, false
 	return nil
 }
 
@@ -2706,7 +2706,7 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 		}
 	}
 	if c.Version() >= PG18 && (colDef.NotNull || colDef.Identity == 'a' || colDef.Identity == 'd') && colDef.NotNullConName != "" {
-		if err := c.checkConstraintNameFree(rel.OID, colDef.NotNullConName); err != nil {
+		if err := c.checkExplicitConstraintNameFree(rel.OID, colDef.NotNullConName); err != nil {
 			return err
 		}
 	}
@@ -3298,6 +3298,9 @@ func (c *Catalog) setNotNullTreeNamed(rel *Relation, colName, inheritedName stri
 				conName = c.chooseNotNullConstraintName(rel, col.Name)
 			}
 			_ = c.ensureNotNullConstraintWithInh(rel.Schema, rel, col, conName, true, 0)
+			if nn := c.findNotNullConstraint(rel, col.AttNum); nn != nil {
+				nn.nameChosen = !nn.nameGuessed
+			}
 			if !propagate && rel.RelKind != 'p' && hasChildren {
 				for _, con := range c.consByRel[rel.OID] {
 					if con.Type == ConstraintNotNull && len(con.Columns) == 1 && con.Columns[0] == col.AttNum {

@@ -390,6 +390,40 @@ func formatColumnNotNullClause(c *Catalog, rel *Relation, col *Column) string {
 	return "NOT NULL"
 }
 
+// formatAddedColumnNotNullClause is formatColumnNotNullClause for a column
+// ADD COLUMN adds to a table the server holds as from does. A name the
+// catalog chose, or guessed for a synced snapshot, which records none, is
+// left to the server when the table holds another constraint with the
+// default name: the server passes over it, and over a name the sync lost,
+// which the catalog's choice may take. That clause is returned with the
+// named one and the default name it relies on, for a plan that frees the
+// name first (nameNotNullWhereDefaultDropped). Otherwise the default is free
+// on the server, and a constraint the migration adds after the column may
+// need it, so the catalog's choice is written.
+func formatAddedColumnNotNullClause(from, to *Catalog, schemaName, relName string, col *Column) (clause, named, held string) {
+	var toRel *Relation
+	if to != nil {
+		toRel = to.GetRelation(schemaName, relName)
+	}
+	clause = formatColumnNotNullClause(to, toRel, col)
+	if to == nil || to.Version() < PG18 || from == nil {
+		return clause, "", ""
+	}
+	nn := to.findNotNullConstraint(toRel, col.AttNum)
+	defaultName := makePGObjectName(relName, col.Name, "not_null")
+	if nn == nil || !nn.Validated || !(nn.nameGuessed || nn.nameChosen) || nn.Name == defaultName {
+		return clause, "", ""
+	}
+	if fromRel := from.GetRelation(schemaName, relName); fromRel != nil {
+		for _, other := range from.ConstraintsOf(fromRel.OID) {
+			if other.Name == defaultName && other.Type != ConstraintNotNull {
+				return strings.TrimPrefix(clause, "CONSTRAINT "+quoteIdentifier(nn.Name)+" "), clause, defaultName
+			}
+		}
+	}
+	return clause, "", ""
+}
+
 // formatColumnDef formats a single column definition for CREATE TABLE.
 func formatColumnDef(c *Catalog, rel *Relation, col *Column) string {
 	var parts []string

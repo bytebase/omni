@@ -6119,7 +6119,7 @@ func TestRound25Fixes(t *testing.T) {
 	require.Empty(t, findSchema(appliedExt, "public").ExternalTables[0].CheckConstraints)
 	require.Empty(t, findSchema(appliedExt, "public").ExternalTables[0].Triggers)
 
-	extLoaded, extReport, err := loadMetadataForMigration(context.Background(), extFrom, nil)
+	extLoaded, extReport, err := loadMetadataForMigration(context.Background(), extFrom, nil, 0)
 	require.NoError(t, err)
 	require.Empty(t, extReport.Missing)
 	extRel := extLoaded.GetRelation("public", "ext_t")

@@ -23,6 +23,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 	pganalysis "github.com/bytebase/omni/pg/analysis"
@@ -174,7 +175,9 @@ func readGolden(t *testing.T, path string) *metadatapb.DatabaseSchemaMetadata {
 }
 
 // TestSyncInstance reads each pinned server's version, databases and roles,
-// and holds them to testdata/sync/instance.json.
+// and holds them to testdata/sync/instance.json, with the release a catalog
+// simulates for the version (catalog.ParseVersion), which Bytebase passes to
+// the migrations as it records it.
 func TestSyncInstance(t *testing.T) {
 	got := map[string]json.RawMessage{}
 	for _, role := range versions {
@@ -196,7 +199,7 @@ CREATE ROLE sync_plain LOGIN;`)
 			for _, r := range instance.Roles {
 				roles = append(roles, r.Name+": "+*r.Attribute)
 			}
-			b, err := json.MarshalIndent(map[string]any{"version": instance.Version, "databases": databases, "roles": roles}, "  ", "  ")
+			b, err := json.MarshalIndent(map[string]any{"version": instance.Version, "catalog": catalog.ParseVersion(instance.Version), "databases": databases, "roles": roles}, "  ", "  ")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1010,6 +1013,37 @@ func syncSetup(t *testing.T, role, name, setup string) struct {
 	}{d, m}
 }
 
+// engineMigrations are the migrations Bytebase asks pg/analysis's Engine for
+// on a server of version, each from a synced schema to target: the metadata
+// migration, and the SDL migration from the synced schema's SDL to target's.
+func engineMigrations(ctx context.Context, target *metadatapb.DatabaseSchemaMetadata, version string) map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error) {
+	return map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error){
+		"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+			return pganalysis.Engine.MetadataMigration(ctx, omnianalysis.MetadataMigrationRequest{
+				From:          &omnianalysis.Database{Metadata: from},
+				To:            &omnianalysis.Database{Metadata: target},
+				EngineVersion: version,
+			})
+		},
+		"sdl": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
+			source, err := sdlDefinition(from)
+			if err != nil {
+				return "", err
+			}
+			want, err := sdlDefinition(target)
+			if err != nil {
+				return "", err
+			}
+			return pganalysis.Engine.SDLMigration(ctx, omnianalysis.SDLMigrationRequest{
+				Source:        source,
+				Target:        want,
+				Current:       &omnianalysis.Database{Metadata: from},
+				EngineVersion: version,
+			})
+		},
+	}
+}
+
 // rowSecuritySchema and rowSecurityChange are the two sides
 // TestSyncedRowSecurityMigrates migrates between. The policies call a function
 // outside the search path, which a migration must name with its schema.
@@ -1137,7 +1171,7 @@ func TestSyncedStorageAndDeferralMigrates(t *testing.T) {
 // that differ in serial sequences' options and materialized views' storage
 // parameters.
 func TestSyncedSerialAndMatViewOptionsMigrate(t *testing.T) {
-	for _, role := range []string{"pg16", testcontainer.Default} {
+	for _, role := range []string{"pg16", testcontainer.Default, testcontainer.PG18} {
 		t.Run(role, func(t *testing.T) {
 			checkSyncedMigrations(t, role, "omni_serial", serialOptionsSchema, serialOptionsChanged)
 		})
@@ -1226,7 +1260,7 @@ COMMENT ON COLUMN so.mv.id IS 'mv key';
 // TestSyncedSerialNamesMigrate migrates to serial columns whose sequence names
 // need quoting, in the search path and out of it.
 func TestSyncedSerialNamesMigrate(t *testing.T) {
-	for _, role := range []string{"pg16", testcontainer.Default} {
+	for _, role := range []string{"pg16", testcontainer.Default, testcontainer.PG18} {
 		t.Run(role, func(t *testing.T) {
 			checkSyncedMigrations(t, role, "omni_serial_names", serialNamesSchema, serialNamesChanged)
 		})
@@ -1237,7 +1271,7 @@ func TestSyncedSerialNamesMigrate(t *testing.T) {
 // name holds a double quote, through the metadata migration, the synced SDL
 // and the DDL.
 func TestSyncedQuotedNamesMigrate(t *testing.T) {
-	for _, role := range []string{"pg16", testcontainer.Default} {
+	for _, role := range []string{"pg16", testcontainer.Default, testcontainer.PG18} {
 		t.Run(role, func(t *testing.T) {
 			checkSyncedMigrations(t, role, "omni_quoted", quotedNamesSchema, quotedNamesSchema+quotedNamesChange)
 		})
@@ -1322,7 +1356,7 @@ CREATE TABLE "q""s"."pa""rt2" PARTITION OF "q""s"."pa""rted" FOR VALUES FROM (10
 // checks, policies, other routines and columns of the table's row type) must
 // come back as the target has it.
 func TestSyncedRebuildsKeepDependents(t *testing.T) {
-	for _, role := range []string{"pg16", testcontainer.Default} {
+	for _, role := range []string{"pg16", testcontainer.Default, testcontainer.PG18} {
 		t.Run(role, func(t *testing.T) {
 			checkSyncedMigrations(t, role, "omni_rebuilt", strings.ReplaceAll(rebuiltSchema, "$KEY", "RANGE"), strings.ReplaceAll(rebuiltSchema, "$KEY", "LIST"))
 			checkSyncedMigrations(t, role, "omni_recreated", recreatedSchema, recreatedChanged)
@@ -1332,11 +1366,13 @@ func TestSyncedRebuildsKeepDependents(t *testing.T) {
 
 // checkSyncedMigrations migrates a database synced from one schema to the
 // other, each way, through the metadata migration, the synced SDL and the
-// DDL, or through kinds of them. Each migration must apply, leave the server
-// as the target is, and leave nothing for a second migration to do.
+// DDL, or through kinds of them, in catalogs of the server's release. Each
+// migration must apply, leave the server as the target is, and leave nothing
+// for a second migration to do.
 func checkSyncedMigrations(t *testing.T, role, name, from, to string, kinds ...string) {
 	t.Helper()
 	ctx := context.Background()
+	version := catalog.ParseVersion(testcontainer.ServerVersion(t, role))
 	if len(kinds) == 0 {
 		kinds = []string{"metadata", "sdl", "ddl"}
 	}
@@ -1351,7 +1387,7 @@ func checkSyncedMigrations(t *testing.T, role, name, from, to string, kinds ...s
 		}
 		ddl := "COMMENT ON SCHEMA public IS 'standard public schema';\n" + dir.to
 		if slices.Contains(kinds, "ddl") {
-			if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{}); err != nil {
+			if plan, err := catalog.BuildSDLMigrationPlan(want, ddl, catalog.SDLMigrationOptions{Version: version}); err != nil {
 				t.Fatal(err)
 			} else if plan != nil && plan.SQL() != "" {
 				t.Errorf("%s: the synced schema's SDL differs from the DDL that made it:\n%s", dir.name, plan.SQL())
@@ -1363,7 +1399,7 @@ func checkSyncedMigrations(t *testing.T, role, name, from, to string, kinds ...s
 				if err != nil {
 					return "", err
 				}
-				plan, err := catalog.BuildSDLMigrationPlan(source, target, catalog.SDLMigrationOptions{})
+				plan, err := catalog.BuildSDLMigrationPlan(source, target, catalog.SDLMigrationOptions{Version: version})
 				if err != nil || plan == nil {
 					return "", err
 				}
@@ -1372,7 +1408,7 @@ func checkSyncedMigrations(t *testing.T, role, name, from, to string, kinds ...s
 		}
 		migrations := map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error){
 			"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
-				return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
+				return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{Version: version})
 			},
 			"sdl": sdlTo(want),
 			"ddl": sdlTo(ddl),
@@ -1792,23 +1828,20 @@ CREATE TABLE ref (
 
 // TestSyncedEnforcementMigrates migrates between two PostgreSQL 18 schemas
 // that differ in which CHECKs and foreign keys are NOT ENFORCED, through the
-// metadata migration. The migration must leave the server as the target is, and a
-// second migration to the target must find nothing to do. The SDL
-// migration builds its catalogs as PostgreSQL 17's, which has no ENFORCED,
-// and takes no version yet.
+// metadata migration and the synced SDL, as Bytebase asks pg/analysis's
+// Engine for them with the server's version. The migration must leave the
+// server as the target is, and a second migration to the target must find
+// nothing to do.
 func TestSyncedEnforcementMigrates(t *testing.T) {
 	ctx := context.Background()
+	version := testcontainer.ServerVersion(t, testcontainer.PG18)
 	for _, dir := range []struct{ name, from, to string }{
 		{"forward", enforcementSchema, enforcementSchema + enforcementChange},
 		{"reverse", enforcementSchema + enforcementChange, enforcementSchema},
 	} {
 		target := syncSetup(t, testcontainer.PG18, "omni_enforced_"+dir.name+"_target", dir.to)
-		migrations := map[string]func(*metadatapb.DatabaseSchemaMetadata) (string, error){
-			"metadata": func(from *metadatapb.DatabaseSchemaMetadata) (string, error) {
-				return catalog.MetadataMigration(ctx, from, target.meta, catalog.MetadataMigrationOptions{})
-			},
-		}
-		for _, kind := range []string{"metadata"} {
+		migrations := engineMigrations(ctx, target.meta, version)
+		for _, kind := range []string{"metadata", "sdl"} {
 			source := syncSetup(t, testcontainer.PG18, "omni_enforced_"+dir.name+"_"+kind, dir.from)
 			migration, err := migrations[kind](source.meta)
 			if err != nil {

@@ -502,6 +502,18 @@ func Version(tag string) string {
 	return strings.ReplaceAll(strings.TrimPrefix(tag, "REL_"), "_", ".")
 }
 
+// ServerVersion is the server_version of the server in pin row role, 18.7 for
+// pg18, read from pins.tsv: a test passes the version on as Bytebase passes the
+// one it synced, with no exchange on its tape.
+func ServerVersion(t testing.TB, role string) string {
+	t.Helper()
+	pin, err := enginetest.LoadPin(Pins, role)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Version(pin.Tag)
+}
+
 // Terminate removes every server this run started.
 func Terminate() {
 	shared.Lock()
