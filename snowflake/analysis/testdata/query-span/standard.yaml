@@ -407,7 +407,47 @@
           schema: PUBLIC
           table: T3
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: A
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: C
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: D
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: A
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: C
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: D
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: E
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T3
+          column: E
 - description: Column name projection
   statement: SELECT A, B FROM T1;
   defaultDatabase: SNOWFLAKE
@@ -757,7 +797,17 @@
           schema: PUBLIC
           table: T2
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: K
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: K
 - description: Natural join star expansion collapses the shared column once with lineage from both sides
   statement: SELECT * FROM T1 NATURAL JOIN T2;
   defaultDatabase: SNOWFLAKE
@@ -844,7 +894,17 @@
           schema: PUBLIC
           table: T2
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: K
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: K
 - description: USE command yields an empty span instead of an error
   statement: USE DATABASE D1;
   defaultDatabase: SNOWFLAKE
@@ -1152,7 +1212,17 @@
           schema: PUBLIC
           table: T2
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: ID
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: ID
 - description: SELECT * ILIKE filters the star expansion by the pattern (case-insensitive)
   statement: SELECT * ILIKE '%s%' FROM T1;
   defaultDatabase: SNOWFLAKE
@@ -1253,4 +1323,14 @@
           schema: PUBLIC
           table: T3
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: ID
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: ID

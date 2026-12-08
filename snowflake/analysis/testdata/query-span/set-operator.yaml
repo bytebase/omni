@@ -111,7 +111,37 @@
           schema: PUBLIC
           table: T3
           column: ""
-    predicatecolumns: []
+    predicatecolumns:
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: A
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T1
+          column: B
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: A
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T2
+          column: E
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T3
+          column: E
+        - server: ""
+          database: SNOWFLAKE
+          schema: PUBLIC
+          table: T3
+          column: F
 - description: Union all by name merges columns by name, not by position
   statement: SELECT A, B FROM T1 UNION ALL BY NAME SELECT B, A FROM T2;
   defaultDatabase: SNOWFLAKE

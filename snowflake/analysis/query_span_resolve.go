@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -115,18 +116,41 @@ func (p *catalogTable) databaseName() string { return p.Database }
 func (p *catalogTable) querySpanResult() []QuerySpanResult {
 	result := make([]QuerySpanResult, 0, len(p.Columns))
 	for _, column := range p.Columns {
-		sourceColumnSet := make(ColumnSet, 1)
-		sourceColumnSet[ColumnResource{
+		result = append(result, p.column(column))
+	}
+	return result
+}
+
+func (p *catalogTable) column(name string) QuerySpanResult {
+	return QuerySpanResult{
+		Name: name,
+		SourceColumns: ColumnSet{{
 			Database: p.Database,
 			Schema:   p.Schema,
 			Table:    p.Name,
-			Column:   column,
-		}] = true
-		result = append(result, QuerySpanResult{
-			Name:          column,
-			SourceColumns: sourceColumnSet,
-			IsPlainField:  true,
-		})
+			Column:   name,
+		}: true},
+		IsPlainField: true,
+	}
+}
+
+// columnsNamed returns the columns of source whose names accept takes. It
+// builds a catalog table's lineage only for those columns, so a name looked up
+// through many enclosing scopes costs no allocation per scope.
+func columnsNamed(source tableSource, accept func(string) bool) []QuerySpanResult {
+	var result []QuerySpanResult
+	if table, ok := source.(*catalogTable); ok {
+		for _, column := range table.Columns {
+			if accept(column) {
+				result = append(result, table.column(column))
+			}
+		}
+		return result
+	}
+	for _, column := range source.querySpanResult() {
+		if accept(column.Name) {
+			result = append(result, column)
+		}
 	}
 	return result
 }
@@ -170,6 +194,24 @@ type querySpanExtractor struct {
 	// statementText is the single statement being extracted; expression result
 	// names slice it by node Loc.
 	statementText string
+
+	// accessTables are the tables the statement names, which a condition
+	// column that cannot be resolved is matched against by name.
+	accessTables ColumnSet
+	// tableColumns caches the catalog columns of accessTables.
+	tableColumns map[ColumnResource]*catalogTable
+	// predicateColumns collects the columns that decide which rows return,
+	// shared by every nested query of the statement.
+	predicateColumns ColumnSet
+	// ctePredicateColumns holds each CTE's predicate columns until a query
+	// reads the CTE.
+	ctePredicateColumns map[*derivedTable]ColumnSet
+	// inCondition and outputInCondition hide an EXISTS subquery's output,
+	// which decides nothing: inCondition within a condition of the SELECT
+	// being extracted, outputInCondition when that SELECT's output feeds a
+	// condition.
+	inCondition       bool
+	outputInCondition bool
 }
 
 // fromScope is one SELECT's FROM clause. source is the relation the clause
@@ -181,6 +223,8 @@ type querySpanExtractor struct {
 type fromScope struct {
 	source  tableSource
 	members []tableSource
+	// items is the SELECT's select list, which a condition may name by alias.
+	items []QuerySpanResult
 }
 
 // candidates returns the relations a reference can resolve against in s.
@@ -212,6 +256,9 @@ func newQuerySpanExtractor(defaultDatabase, defaultSchema string, resolveTable T
 		defaultSchema:       defaultSchema,
 		ignoreCaseSensitive: ignoreCaseSensitive,
 		resolveTable:        resolveTable,
+		tableColumns:        make(map[ColumnResource]*catalogTable),
+		predicateColumns:    make(ColumnSet),
+		ctePredicateColumns: make(map[*derivedTable]ColumnSet),
 	}
 }
 
@@ -232,6 +279,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	node := file.Stmts[0]
 
 	accessTables := getAccessTables(q.defaultDatbase, q.defaultSchema, node)
+	q.accessTables = accessTables
 	// We do not support simultaneous access to the system table and the user table
 	// because we do not synchronize the schema of the system table.
 	// As a result, we exclude getting query span results for accessing only the system table.
@@ -273,9 +321,10 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 
 	return &ResolvedSpan{
-		Type:          queryType,
-		SourceColumns: accessTables,
-		Results:       result.querySpanResult(),
+		Type:             queryType,
+		SourceColumns:    accessTables,
+		Results:          result.querySpanResult(),
+		PredicateColumns: q.predicateColumns,
 	}, nil
 }
 
@@ -289,13 +338,14 @@ func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*de
 		// and to later CTEs; push them, then pop on the way out so sibling scopes
 		// don't see them.
 		if len(n.With) > 0 {
+			// The deferred cleanup also drops the CTEs before a failing one.
 			originalCTECount := len(q.ctes)
-			if err := q.extractCTEFromWith(n.With, isRecursiveWith(n.With)); err != nil {
-				return nil, err
-			}
 			defer func() {
 				q.ctes = q.ctes[:originalCTECount]
 			}()
+			if err := q.extractCTEFromWith(n.With, isRecursiveWith(n.With)); err != nil {
+				return nil, err
+			}
 		}
 		return q.extractPseudoTableFromSelectStmt(n)
 	case *ast.SetOperationStmt:
@@ -305,12 +355,12 @@ func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*de
 		// again during its own extraction, which is harmless shadowing.
 		if leftmost := leftmostSelect(n); leftmost != nil && len(leftmost.With) > 0 {
 			originalCTECount := len(q.ctes)
-			if err := q.extractCTEFromWith(leftmost.With, isRecursiveWith(leftmost.With)); err != nil {
-				return nil, err
-			}
 			defer func() {
 				q.ctes = q.ctes[:originalCTECount]
 			}()
+			if err := q.extractCTEFromWith(leftmost.With, isRecursiveWith(leftmost.With)); err != nil {
+				return nil, err
+			}
 		}
 		return q.extractPseudoTableFromSetOperation(n)
 	case *ast.ResultScanStmt:
@@ -353,36 +403,48 @@ func isRecursiveWith(ctes []*ast.CTE) bool {
 	return false
 }
 
+// extractCTEFromWith extracts each CTE into its own predicate set, which
+// findTableSchema merges into the predicate set of a query that reads the CTE.
 func (q *querySpanExtractor) extractCTEFromWith(ctes []*ast.CTE, recursiveWith bool) error {
 	for _, cte := range ctes {
-		normalizedCTEName := normalizeIdentifier(cte.Name)
-		isRecursiveCTE := recursiveWith || cte.Recursive || queryNodeHasSetOperation(cte.Query)
-		// UNION [ALL] BY NAME merges columns by name, which the recursive
-		// fixed-point merge below does not model (it merges positionally and
-		// would attribute A's lineage to B for swapped columns). Route BY NAME
-		// set-op bodies through the plain extraction path, which handles BY
-		// NAME correctly; a genuinely self-referencing BY NAME CTE then fails
-		// resolution explicitly instead of producing wrong lineage.
-		if isRecursiveCTE && setOpChainHasByName(cte.Query) {
-			isRecursiveCTE = false
-		}
-		if isRecursiveCTE {
-			if err := q.extractRecursiveCTE(normalizedCTEName, cte); err != nil {
-				return err
-			}
-			continue
-		}
-
-		pseudoTable, err := q.extractPseudoTableFromQueryNode(cte.Query)
+		readerPredicateColumns := q.predicateColumns
+		q.predicateColumns = make(ColumnSet)
+		err := q.extractCTE(cte, recursiveWith)
+		ctePredicateColumns := q.predicateColumns
+		q.predicateColumns = readerPredicateColumns
 		if err != nil {
-			return fmt.Errorf("failed to extract sensitive fields of the CTE %q: %w", normalizedCTEName, err)
+			return err
 		}
-		pseudoTable, err = applyCTEColumnList(normalizedCTEName, pseudoTable, cte.Columns)
-		if err != nil {
-			return fmt.Errorf("failed to extract sensitive fields of the CTE %q: %w", normalizedCTEName, err)
-		}
-		q.ctes = append(q.ctes, pseudoTable)
+		q.ctePredicateColumns[q.ctes[len(q.ctes)-1]] = ctePredicateColumns
 	}
+	return nil
+}
+
+func (q *querySpanExtractor) extractCTE(cte *ast.CTE, recursiveWith bool) error {
+	normalizedCTEName := normalizeIdentifier(cte.Name)
+	isRecursiveCTE := recursiveWith || cte.Recursive || queryNodeHasSetOperation(cte.Query)
+	// UNION [ALL] BY NAME merges columns by name, which the recursive
+	// fixed-point merge below does not model (it merges positionally and
+	// would attribute A's lineage to B for swapped columns). Route BY NAME
+	// set-op bodies through the plain extraction path, which handles BY
+	// NAME correctly; a genuinely self-referencing BY NAME CTE then fails
+	// resolution explicitly instead of producing wrong lineage.
+	if isRecursiveCTE && setOpChainHasByName(cte.Query) {
+		isRecursiveCTE = false
+	}
+	if isRecursiveCTE {
+		return q.extractRecursiveCTE(normalizedCTEName, cte)
+	}
+
+	pseudoTable, err := q.extractPseudoTableFromQueryNode(cte.Query)
+	if err != nil {
+		return fmt.Errorf("failed to extract sensitive fields of the CTE %q: %w", normalizedCTEName, err)
+	}
+	pseudoTable, err = applyCTEColumnList(normalizedCTEName, pseudoTable, cte.Columns)
+	if err != nil {
+		return fmt.Errorf("failed to extract sensitive fields of the CTE %q: %w", normalizedCTEName, err)
+	}
+	q.ctes = append(q.ctes, pseudoTable)
 	return nil
 }
 
@@ -463,6 +525,8 @@ func (q *querySpanExtractor) extractRecursiveCTE(cteName string, cte *ast.CTE) e
 			break
 		}
 	}
+	// The merged columns hold both branches' output lineage.
+	q.recordSetOperationOutputs(setOp.Op, q.ctes[len(q.ctes)-1])
 	return nil
 }
 
@@ -529,6 +593,7 @@ func (q *querySpanExtractor) extractPseudoTableFromSetOperation(setOp *ast.SetOp
 	if right == nil {
 		return left, nil
 	}
+	q.recordSetOperationOutputs(setOp.Op, left, right)
 	if err := mergeSetOperatorColumns(left, right, setOp.ByName); err != nil {
 		return nil, err
 	}
@@ -586,12 +651,13 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 		return nil, nil
 	}
 
+	// Every SELECT has a scope, which holds its select list even without FROM.
+	originalScopeCount := len(q.fromScopes)
+	q.fromScopes = append(q.fromScopes, fromScope{})
+	defer func() {
+		q.fromScopes = q.fromScopes[:originalScopeCount]
+	}()
 	if len(ctx.From) > 0 {
-		originalScopeCount := len(q.fromScopes)
-		q.fromScopes = append(q.fromScopes, fromScope{})
-		defer func() {
-			q.fromScopes = q.fromScopes[:originalScopeCount]
-		}()
 		tableSourceFrom, err := q.extractTableSourceFromFrom(ctx.From)
 		if err != nil {
 			return nil, err
@@ -645,6 +711,8 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 		})
 	}
 
+	q.fromScopes[originalScopeCount].items = result.Columns
+	q.collectSelectPredicates(ctx)
 	return result, nil
 }
 
@@ -738,6 +806,10 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (Column
 			sub, err := q.extractPseudoTableFromQueryNode(n.Query)
 			if err != nil {
 				walkErr = err
+				return false
+			}
+			if q.outputInCondition {
+				// EXISTS reports whether a row comes back, not what the row holds.
 				return false
 			}
 			for _, field := range sub.querySpanResult() {
@@ -837,7 +909,6 @@ func filterExcludedColumns(columns []QuerySpanResult, exclude []ast.Ident) []Que
 // collapse into an unnamed pseudo-table.
 func (q *querySpanExtractor) extractTableSourceFromFrom(froms []ast.Node) (tableSource, error) {
 	var result tableSource
-	merged := false
 	for _, item := range froms {
 		tableSource, err := q.extractTableSourceFromItem(item)
 		if err != nil {
@@ -846,22 +917,18 @@ func (q *querySpanExtractor) extractTableSourceFromFrom(froms []ast.Node) (table
 		if tableSource == nil {
 			continue
 		}
+		// Comma-list FROM items merge into one unnamed scope for positional/star
+		// purposes; record each named item as a scope member so qualified
+		// references (alias.col, table.col) keep resolving, from a later
+		// LATERAL item too — the same fallback JOIN trees use.
+		q.addJoinMember(tableSource)
 		if result == nil {
 			result = tableSource
 			continue
 		}
-		// Comma-list FROM items merge into one unnamed scope for positional/star
-		// purposes; record each named item as a scope member so qualified
-		// references (alias.col, table.col) keep resolving — the same fallback
-		// JOIN trees use.
-		if !merged {
-			q.addJoinMember(result)
-			merged = true
-		}
-		q.addJoinMember(tableSource)
 		result = &derivedTable{
 			Name:    "",
-			Columns: append(result.querySpanResult(), tableSource.querySpanResult()...),
+			Columns: slices.Concat(result.querySpanResult(), tableSource.querySpanResult()),
 		}
 	}
 	return result, nil
@@ -935,10 +1002,17 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 				result = append(result, rightColumn)
 			}
 		}
-		return &derivedTable{
+		for _, column := range result {
+			if sharedNames[column.Name] {
+				mergeSourceColumnSetInto(q.predicateColumns, column.SourceColumns)
+			}
+		}
+		joined := &derivedTable{
 			Name:    "",
 			Columns: result,
-		}, nil
+		}
+		q.collectJoinConditions(join, joined)
+		return joined, nil
 	}
 
 	if len(join.Using) > 0 {
@@ -990,6 +1064,7 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 					IsPlainField:  false,
 				}
 			}
+			mergeSourceColumnSetInto(q.predicateColumns, merged.SourceColumns)
 			result = append(result, *merged)
 		}
 		for _, leftColumn := range leftColumns {
@@ -1002,19 +1077,20 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 				result = append(result, rightColumn)
 			}
 		}
-		return &derivedTable{
+		joined := &derivedTable{
 			Name:    "",
 			Columns: result,
-		}, nil
+		}
+		q.collectJoinConditions(join, joined)
+		return joined, nil
 	}
 
-	var result []QuerySpanResult
-	result = append(result, leftColumns...)
-	result = append(result, rightColumns...)
-	return &derivedTable{
+	joined := &derivedTable{
 		Name:    "",
-		Columns: result,
-	}, nil
+		Columns: slices.Concat(leftColumns, rightColumns),
+	}
+	q.collectJoinConditions(join, joined)
+	return joined, nil
 }
 
 func (q *querySpanExtractor) extractTableSourceFromTableRef(ref *ast.TableRef) (tableSource, error) {
@@ -1064,6 +1140,7 @@ func (q *querySpanExtractor) extractTableSourceFromTableRef(ref *ast.TableRef) (
 		// extract the sensitive fields. For now, a table function exposes no known
 		// columns.
 		result = nil
+		q.collectTableFunctionArguments(ref.FuncCall)
 	default:
 		result = nil
 	}
@@ -1108,6 +1185,7 @@ func (q *querySpanExtractor) findTableSchema(objectName *ast.ObjectName, normali
 		for i := len(q.ctes) - 1; i >= 0; i-- {
 			cte := q.ctes[i]
 			if normalizedTableName == cte.Name {
+				mergeSourceColumnSetInto(q.predicateColumns, q.ctePredicateColumns[cte])
 				return normalizedDatabaseName, cte, nil
 			}
 		}
@@ -1243,11 +1321,8 @@ func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaNa
 			if mask&maskTableName != 0 && normalizedTableName != tableSource.tableName() {
 				continue
 			}
-			for _, field := range tableSource.querySpanResult() {
-				if mask&maskColumnName != 0 && normalizedColumnName != field.Name {
-					continue
-				}
-				return field, nil
+			if fields := columnsNamed(tableSource, func(name string) bool { return name == normalizedColumnName }); len(fields) > 0 {
+				return fields[0], nil
 			}
 		}
 	}
