@@ -130,8 +130,7 @@ func (p *Parser) parseAnalyzeStmt() (nodes.Node, error) {
 //	    vacuum_relation_list
 //	    | /* EMPTY */
 func (p *Parser) parseOptVacuumRelationList() (*nodes.List, error) {
-	// Check if current token could start a vacuum_relation (i.e. a qualified_name).
-	if !p.isColId() {
+	if !p.isRelationExprStart() {
 		return nil, nil
 	}
 	return p.parseVacuumRelationList()
@@ -157,17 +156,21 @@ func (p *Parser) parseVacuumRelationList() (*nodes.List, error) {
 	}
 }
 
-// parseVacuumRelation parses vacuum_relation.
+// parseVacuumRelation parses vacuum_relation (gram.y:12021 at REL_18_7).
+// PostgreSQL 18 reads a relation_expr where 17 read a qualified_name, so
+// ONLY name, ONLY (name) and name * name a relation to vacuum or analyze.
 //
 //	vacuum_relation:
-//	    qualified_name opt_name_list
+//	    relation_expr opt_name_list
 func (p *Parser) parseVacuumRelation() (*nodes.VacuumRelation, error) {
 	loc := p.pos()
-	names, err := p.parseQualifiedName()
+	only := p.cur.Type == ONLY
+	rv, err := p.parseRelationExpr()
 	if err != nil {
 		return nil, err
 	}
-	rv := makeRangeVarFromNames(names, nodes.Loc{Start: loc, End: p.prev.End})
+	// relation_expr's name * ends at the '*', which no qualified_name does.
+	extended := only || p.prev.Type == '*'
 	cols, err := p.parseOptColumnList()
 	if err != nil {
 		return nil, err
@@ -175,6 +178,7 @@ func (p *Parser) parseVacuumRelation() (*nodes.VacuumRelation, error) {
 	return &nodes.VacuumRelation{
 		Relation: rv,
 		VaCols:   cols,
+		Extended: extended,
 		Loc:      nodes.Loc{Start: loc, End: p.prev.End},
 	}, nil
 }

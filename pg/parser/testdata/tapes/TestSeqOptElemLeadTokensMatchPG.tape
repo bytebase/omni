@@ -15011,6 +15011,60 @@
 > begin
 < ok
 > exec
+| CREATE SEQUENCE omni_probe_seq objects
+< error
+| 42601 syntax error at or near "objects"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq objects 1
+< error
+| 42601 syntax error at or near "objects"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq objects int
+< error
+| 42601 syntax error at or near "objects"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq objects BY NONE
+< error
+| 42601 syntax error at or near "objects"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq objects NAME omni_probe_name
+< error
+| 42601 syntax error at or near "objects"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq objects CYCLE
+< error
+| 42601 syntax error at or near "objects"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
 | CREATE SEQUENCE omni_probe_seq of
 < error
 | 42601 syntax error at or near "of"
@@ -17955,60 +18009,6 @@
 | CREATE SEQUENCE omni_probe_seq reassign CYCLE
 < error
 | 42601 syntax error at or near "reassign"
-| position: 32
-> rollback
-< ok
-> begin
-< ok
-> exec
-| CREATE SEQUENCE omni_probe_seq recheck
-< error
-| 42601 syntax error at or near "recheck"
-| position: 32
-> rollback
-< ok
-> begin
-< ok
-> exec
-| CREATE SEQUENCE omni_probe_seq recheck 1
-< error
-| 42601 syntax error at or near "recheck"
-| position: 32
-> rollback
-< ok
-> begin
-< ok
-> exec
-| CREATE SEQUENCE omni_probe_seq recheck int
-< error
-| 42601 syntax error at or near "recheck"
-| position: 32
-> rollback
-< ok
-> begin
-< ok
-> exec
-| CREATE SEQUENCE omni_probe_seq recheck BY NONE
-< error
-| 42601 syntax error at or near "recheck"
-| position: 32
-> rollback
-< ok
-> begin
-< ok
-> exec
-| CREATE SEQUENCE omni_probe_seq recheck NAME omni_probe_name
-< error
-| 42601 syntax error at or near "recheck"
-| position: 32
-> rollback
-< ok
-> begin
-< ok
-> exec
-| CREATE SEQUENCE omni_probe_seq recheck CYCLE
-< error
-| 42601 syntax error at or near "recheck"
 | position: 32
 > rollback
 < ok

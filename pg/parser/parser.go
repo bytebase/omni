@@ -33,6 +33,9 @@ type Parser struct {
 	parenRunPast    Token         // first token past that run
 
 	depth int // nesting depth of the productions being parsed (see enterNesting)
+	// opclassRecheck lets an operator class item end with RECHECK, as a
+	// release before PostgreSQL 18 does (see ParseRelease).
+	opclassRecheck bool
 	// targetDepth is the depth at which the expression of the target_el being
 	// parsed is complete, where a keyword may be its bare label; 0 outside one.
 	targetDepth int
@@ -59,15 +62,33 @@ func Parse(sql string) (*nodes.List, error) {
 	return ParseRange(sql, 0, len(sql))
 }
 
+// ParseRelease parses sql as Parse does, by the grammar of PostgreSQL major
+// release release where that grammar takes a form PostgreSQL 18's refuses.
+// The parser reads PostgreSQL 18's grammar (pg/testdata/gram.y, REL_18_7). A
+// release before 18 also takes RECHECK at the end of an operator class
+// item's OPERATOR, which PostgreSQL 17's opt_recheck read and ignored with a
+// NOTICE and 18 removed. That is the one such form it takes: a parameter
+// number past int32, which 17's scanner wrapped into an int, stays refused.
+// Syntax PostgreSQL 18 added parses at every release, and pg/catalog refuses
+// it after the parse, as the older release does.
+func ParseRelease(sql string, release int) (*nodes.List, error) {
+	return parseRange(sql, 0, len(sql), release < 18)
+}
+
 // ParseRange parses source[start:end] in place. Every Loc and error
 // Position is an offset into source, so a caller that split a script can
 // parse each segment with absolute positions without copying or padding
 // the text. Text past end is not read.
 func ParseRange(source string, start, end int) (*nodes.List, error) {
+	return parseRange(source, start, end, false)
+}
+
+func parseRange(source string, start, end int, opclassRecheck bool) (*nodes.List, error) {
 	start, end = clampRange(start, end, len(source))
 	p := &Parser{
-		lexer:  NewLexerRange(source, start, end),
-		source: source,
+		lexer:          NewLexerRange(source, start, end),
+		source:         source,
+		opclassRecheck: opclassRecheck,
 	}
 	// A UTF-8 BOM at the start of the script is trivia: psql strips it
 	// before scanning (mainloop.c).

@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"strings"
+
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
@@ -562,6 +564,14 @@ func (p *Parser) parseOpclassItemList() (*nodes.List, error) {
 	return &nodes.List{Items: items}, nil
 }
 
+// isRecheckKeyword reports whether the current token is RECHECK as
+// PostgreSQL 17 lexed it, an unreserved keyword: the word unquoted, in any
+// case. PostgreSQL 18 removed the keyword, so the lexer reads it as an
+// identifier, which a quoted "recheck" also is.
+func (p *Parser) isRecheckKeyword() bool {
+	return p.cur.Type == IDENT && strings.EqualFold(p.source[p.cur.Loc:p.cur.End], "recheck")
+}
+
 func (p *Parser) parseOpclassItem() (nodes.Node, error) {
 	itemLoc := p.pos()
 	switch p.cur.Type {
@@ -590,7 +600,9 @@ func (p *Parser) parseOpclassItem() (nodes.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		if p.cur.Type == RECHECK {
+		// PostgreSQL 18's opclass_item ends at opclass_purpose (gram.y:6698
+		// at REL_18_7); 17's ended with opt_recheck, which it read and ignored.
+		if p.opclassRecheck && p.isRecheckKeyword() {
 			p.advance()
 		}
 		return &nodes.CreateOpClassItem{
@@ -1237,14 +1249,12 @@ func (p *Parser) parseDefACLGrantAction() (*nodes.GrantStmt, error) {
 		}
 		grantOption = true
 	}
-	grantor, err := p.parseOptGrantedBy()
-	if err != nil {
-		return nil, err
-	}
+	// DefACLAction has no opt_granted_by (gram.y:8130 at REL_18_7), unlike
+	// GrantStmt and RevokeStmt.
 	return &nodes.GrantStmt{
 		IsGrant: true, Privileges: privs, Targtype: nodes.ACL_TARGET_DEFAULTS,
 		Objtype: nodes.ObjectType(objtype), Grantees: grantees,
-		GrantOption: grantOption, Grantor: grantor,
+		GrantOption: grantOption,
 	}, nil
 }
 
@@ -1278,19 +1288,20 @@ func (p *Parser) parseDefACLRevokeAction() (*nodes.GrantStmt, error) {
 	if err != nil {
 		return nil, err
 	}
-	grantor, err := p.parseOptGrantedBy()
-	if err != nil {
-		return nil, err
-	}
 	behavior := p.parseOptDropBehavior()
 	return &nodes.GrantStmt{
 		IsGrant: false, GrantOption: grantOption, Privileges: privs,
 		Targtype: nodes.ACL_TARGET_DEFAULTS, Objtype: nodes.ObjectType(objtype),
-		Grantees: grantees, Grantor: grantor, Behavior: nodes.DropBehavior(behavior),
+		Grantees: grantees, Behavior: nodes.DropBehavior(behavior),
 	}, nil
 }
 
-// parseDefACLPrivilegeTarget parses defacl_privilege_target.
+// parseDefACLPrivilegeTarget parses defacl_privilege_target (gram.y:8176
+// at REL_18_7), where PostgreSQL 18 added LARGE OBJECTS.
+//
+//	defacl_privilege_target:
+//	    TABLES | FUNCTIONS | ROUTINES | SEQUENCES | TYPES_P | SCHEMAS
+//	    | LARGE_P OBJECTS_P
 func (p *Parser) parseDefACLPrivilegeTarget() (int, error) {
 	targets := map[int]nodes.ObjectType{
 		TABLES: nodes.OBJECT_TABLE, FUNCTIONS: nodes.OBJECT_FUNCTION,
@@ -1298,10 +1309,17 @@ func (p *Parser) parseDefACLPrivilegeTarget() (int, error) {
 		TYPES_P: nodes.OBJECT_TYPE, SCHEMAS: nodes.OBJECT_SCHEMA,
 	}
 	if p.collectMode() {
-		for _, t := range []int{TABLES, FUNCTIONS, ROUTINES, SEQUENCES, TYPES_P, SCHEMAS} {
+		for _, t := range []int{TABLES, FUNCTIONS, ROUTINES, SEQUENCES, TYPES_P, SCHEMAS, LARGE_P} {
 			p.addTokenCandidate(t)
 		}
 		return 0, errCollecting
+	}
+	if p.cur.Type == LARGE_P {
+		p.advance()
+		if _, err := p.expect(OBJECTS_P); err != nil {
+			return 0, err
+		}
+		return int(nodes.OBJECT_LARGEOBJECT), nil
 	}
 	objtype, ok := targets[p.cur.Type]
 	if !ok {

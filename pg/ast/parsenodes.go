@@ -1291,10 +1291,18 @@ type VacuumStmt struct {
 func (n *VacuumStmt) Tag() NodeTag { return T_VacuumStmt }
 
 // VacuumRelation represents a single relation to vacuum/analyze.
+//
+// Extended is omni's, not PostgreSQL's: it records that the relation was
+// written as an extended_relation_expr (name *, ONLY name or ONLY (name)),
+// which Relation.Inh cannot tell from a bare name for name *. PostgreSQL 18's
+// vacuum_relation reads a relation_expr (gram.y:12021 at REL_18_7) where
+// PostgreSQL 17's read a qualified_name, and a catalog simulating 17 refuses
+// the extended forms.
 type VacuumRelation struct {
 	Relation *RangeVar // relation to process, or NULL for current database
 	Oid      Oid       // OID of relation to process (filled in later)
 	VaCols   *List     // list of column names, or NIL for all
+	Extended bool      // written as name *, ONLY name or ONLY (name)?
 	Loc      Loc       // token location
 }
 

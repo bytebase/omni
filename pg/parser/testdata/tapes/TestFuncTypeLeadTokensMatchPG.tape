@@ -8141,6 +8141,15 @@
 > begin
 < ok
 > exec
+| CREATE FUNCTION __omni_probe(dummy_name objects) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
+< error
+| 42704 type objects does not exist
+| position: 41
+> rollback
+< ok
+> begin
+< ok
+> exec
 | CREATE FUNCTION __omni_probe(dummy_name of) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type of does not exist
@@ -9471,15 +9480,6 @@
 | CREATE FUNCTION __omni_probe(dummy_name reassign) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type reassign does not exist
-| position: 41
-> rollback
-< ok
-> begin
-< ok
-> exec
-| CREATE FUNCTION __omni_probe(dummy_name recheck) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
-< error
-| 42704 type recheck does not exist
 | position: 41
 > rollback
 < ok

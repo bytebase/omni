@@ -76,6 +76,12 @@ func TestValidateQuery(t *testing.T) {
 				select "update" from t;
 				`, true, true},
 		{`create table t (a int);`, false, false},
+		// VACUUM and ANALYZE write statistics or reclaim space, whichever
+		// relation_expr form names the table (PostgreSQL 18 reads ONLY and *).
+		{`ANALYZE t`, false, false},
+		{`ANALYZE ONLY t`, false, false},
+		{`VACUUM (ANALYZE) ONLY (t) (a), u *`, false, false},
+		{`ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO r`, false, false},
 		{`SELECT * FROM t1; SELECT * FROM t2;`, true, true},
 		{`SELECT * FROM t1; SELECT * FROM t2; SHOW search_path;`, true, true},
 		{`SET work_mem = '128MB'; SELECT * FROM t1;`, true, false},
@@ -159,6 +165,10 @@ func TestStatementTypes(t *testing.T) {
 		{"EXPLAIN EXECUTE purge_stmt(30);", nil},
 		{"PREPARE purge_stmt(int) AS DELETE FROM t1 WHERE id = $1;", nil},
 		{"CREATE PROCEDURE archive_orders(days int) LANGUAGE sql AS $$ DELETE FROM t1 $$;", []StatementType{CreateFunction}},
+		{"ANALYZE t1;", nil},
+		{"ANALYZE ONLY t1;", nil},
+		{"VACUUM FULL t1 *;", nil},
+		{"ALTER DEFAULT PRIVILEGES REVOKE UPDATE ON LARGE OBJECTS FROM r;", nil},
 	}
 	for _, tc := range tests {
 		var got []StatementType

@@ -307,6 +307,19 @@ func (p *Parser) isSelectLimitStart() bool {
 	return selectLimitLeadSet[p.cur.Type]
 }
 
+// isRelationExprStart reports whether the current token starts a
+// relation_expr: ONLY, which leads extended_relation_expr's ONLY forms, or the
+// ColId that starts qualified_name. vacuum_relation_list asks it, where
+// opt_vacuum_relation_list may be empty.
+//
+// Grammar reference: relation_expr and extended_relation_expr (gram.y:13922
+// and gram.y:13936 at REL_18_7). No PG oracle test: the set is ONLY and the
+// ColId categories, which TestIsRelationExprStart checks against the whole
+// Keywords table.
+func (p *Parser) isRelationExprStart() bool {
+	return p.cur.Type == ONLY || p.isColId()
+}
+
 // isOptTableQualifiedNameStart reports whether tok, the token after TEMP,
 // TEMPORARY or UNLOGGED in OptTempTableName, starts opt_table
 // qualified_name: TABLE or a ColId. Otherwise the keyword is the table's

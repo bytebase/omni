@@ -891,7 +891,14 @@ func (l *Lexer) lexParam() Token {
 		return Token{Type: lex_EOF, Loc: l.start}
 	}
 
-	val, _ := strconv.ParseInt(l.input[start:l.pos], 10, 64)
+	// scan.l's {param} reads the number with pg_strtoint32_safe and refuses
+	// one past int32 at the '$' (scan.l:994 at REL_18_7). PostgreSQL 17
+	// read it with atol and wrapped it into an int.
+	val, err := strconv.ParseInt(l.input[start:l.pos], 10, 32)
+	if err != nil {
+		l.Err = fmt.Errorf("parameter number too large")
+		return Token{Type: lex_EOF, Loc: l.start}
+	}
 	return Token{Type: lex_PARAM, Ival: val, Loc: l.start}
 }
 
