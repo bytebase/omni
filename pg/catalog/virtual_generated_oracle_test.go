@@ -89,7 +89,8 @@ var virtualGeneratedGaps = map[string]string{
 
 // virtualGeneratedMigrations are schema changes whose migration the oracle
 // runs on PostgreSQL 18: a generated column's kind, expression, or being
-// generated at all.
+// generated at all, alone and under the objects that depend on the column or
+// on the table: a CHECK constraint, an index, a view, a comment, a child.
 var virtualGeneratedMigrations = []struct{ name, from, to string }{
 	{"add_virtual_column", "CREATE TABLE t (a int)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
 	{"virtual_expression", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2))"},
@@ -99,6 +100,12 @@ var virtualGeneratedMigrations = []struct{ name, from, to string }{
 	{"virtual_to_plain", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int, b int)"},
 	{"stored_to_plain", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED)", "CREATE TABLE t (a int, b int)"},
 	{"plain_to_virtual", "CREATE TABLE t (a int, b int)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
+	{"stored_to_virtual_check", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED CHECK (b > 0))", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) CHECK (b > 0))"},
+	{"virtual_to_stored_view", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); CREATE VIEW v AS SELECT b FROM t", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE VIEW v AS SELECT b FROM t"},
+	{"virtual_expression_check", "CREATE TABLE t (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 2))"},
+	{"plain_indexed_to_virtual", "CREATE TABLE t (a int, b int); CREATE INDEX t_b ON t (b)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
+	{"stored_to_virtual_comment", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); COMMENT ON COLUMN t.b IS 'kept'", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); COMMENT ON COLUMN t.b IS 'kept'"},
+	{"stored_to_virtual_inherited", "CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p)", "CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1)); CREATE TABLE c () INHERITS (p)"},
 }
 
 // TestVirtualGeneratedColumnsMatchPostgres holds the catalog at PG18 to the
@@ -106,7 +113,8 @@ var virtualGeneratedMigrations = []struct{ name, from, to string }{
 // generated columns PostgreSQL stores, by kind and expression; the DDL
 // GenerateMigration writes for that schema, run on an empty one, leaves them
 // too. Each migration of virtualGeneratedMigrations, run after its from
-// schema, leaves what its to schema does.
+// schema, leaves the generated columns, constraints, views and column
+// comments its to schema does.
 func TestVirtualGeneratedColumnsMatchPostgres(t *testing.T) {
 	o := newGeneratedOracle(t, testcontainer.PG18)
 	for _, tc := range virtualGeneratedScripts {
@@ -148,7 +156,7 @@ func TestVirtualGeneratedColumnsMatchPostgres(t *testing.T) {
 			if err := o.run(t, tc.to); err != nil {
 				t.Fatal(err)
 			}
-			want := o.generated(t)
+			want := o.schema(t)
 			from, err := LoadSQLWithVersion(tc.from, PG18)
 			if err != nil {
 				t.Fatal(err)
@@ -157,8 +165,8 @@ func TestVirtualGeneratedColumnsMatchPostgres(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if omni := catalogGenerated(to); !slices.Equal(omni, want) {
-				t.Errorf("generated columns:\nomni:     %q\npostgres: %q", omni, want)
+			if omni, stored := catalogGenerated(to), o.generated(t); !slices.Equal(omni, stored) {
+				t.Errorf("generated columns:\nomni:     %q\npostgres: %q", omni, stored)
 			}
 			if err := o.run(t, tc.from); err != nil {
 				t.Fatal(err)
@@ -167,7 +175,7 @@ func TestVirtualGeneratedColumnsMatchPostgres(t *testing.T) {
 			if _, err := o.conn.ExecContext(o.ctx, migration); err != nil {
 				t.Fatalf("PostgreSQL refuses the migration: %v\n%s", err, migration)
 			}
-			if got := o.generated(t); !slices.Equal(got, want) {
+			if got := o.schema(t); !slices.Equal(got, want) {
 				t.Errorf("after the migration:\ngot:  %q\nwant: %q\n%s", got, want, migration)
 			}
 		})
@@ -263,6 +271,41 @@ func (o *generatedOracle) generated(t *testing.T) []string {
 			t.Fatal(err)
 		}
 		out = append(out, fmt.Sprintf("%s.%s %s %s", rel, col, kind, expr))
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// schema is generated with every constraint, view and column comment of
+// schema public, each a line, in name order.
+func (o *generatedOracle) schema(t *testing.T) []string {
+	t.Helper()
+	out := o.generated(t)
+	rows, err := o.conn.QueryContext(o.ctx, `SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+		UNION ALL
+		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+		UNION ALL
+		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+		UNION ALL
+		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+		ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, line)
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)

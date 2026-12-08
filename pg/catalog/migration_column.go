@@ -205,6 +205,14 @@ func columnAddOps(to *Catalog, tableName, schemaName, relName string, col Column
 	}}
 }
 
+// generatedColumnRebuilt reports whether a column becomes to only by being
+// dropped and added again. PostgreSQL alters no column into a generated one,
+// nor one kind into the other, and out of being generated only by DROP
+// EXPRESSION, which a VIRTUAL column refuses.
+func generatedColumnRebuilt(from, to *Column) bool {
+	return from.Generated != to.Generated && (from.Generated != 's' || to.Generated != 0)
+}
+
 // generatedColumnClause writes a generated column's GENERATED ALWAYS AS clause
 // with the kind PostgreSQL stores, STORED or VIRTUAL (PostgreSQL 18), or ""
 // for a column with no generation expression.
@@ -245,28 +253,12 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 
 	colRef := fmt.Sprintf("%s %s ALTER COLUMN %s", alterStmt, tableName, quoteIdentifier(newCol.Name))
 
-	// PostgreSQL alters no column into a generated one, nor one kind into the
-	// other; out of being generated only by DROP EXPRESSION, which a VIRTUAL
-	// column refuses. Any other such change drops the column and adds it
-	// again. An inherited column changes with its parent's.
-	generatedChanged := oldCol.Generated != newCol.Generated
-	if generatedChanged && !(oldCol.Generated == 's' && newCol.Generated == 0) {
-		if oldCol.InhCount > 0 {
-			return nil
-		}
-		ops := []MigrationOp{{
-			Type:          OpDropColumn,
-			SchemaName:    schemaName,
-			ObjectName:    relName,
-			SQL:           fmt.Sprintf("%s %s DROP COLUMN %s", alterStmt, tableName, quoteIdentifier(oldCol.Name)),
-			Transactional: true,
-		}}
-		for _, op := range columnAddOps(to, tableName, schemaName, relName, ColumnDiffEntry{Action: DiffAdd, Name: newCol.Name, To: newCol}) {
-			op.SQL = alterStmt + strings.TrimPrefix(op.SQL, "ALTER TABLE")
-			ops = append(ops, op)
-		}
-		return ops
+	// A column rebuilt for its generation is dropped and added again, with
+	// what depends on it, by wrapModifiedCollationDependents.
+	if generatedColumnRebuilt(oldCol, newCol) {
+		return nil
 	}
+	generatedChanged := oldCol.Generated != newCol.Generated
 
 	addingIdentity := oldCol.Identity == 0 && newCol.Identity != 0
 	droppingIdentity := oldCol.Identity != 0 && newCol.Identity == 0

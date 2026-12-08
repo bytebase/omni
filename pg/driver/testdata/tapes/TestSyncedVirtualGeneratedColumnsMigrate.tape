@@ -6728,10 +6728,10 @@
 > commit
 < ok
 > exec
-| ALTER TABLE public.t DROP COLUMN b;
-| ALTER TABLE public.t ADD COLUMN b integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL;
-| ALTER TABLE public.t DROP COLUMN c;
-| ALTER TABLE public.t ADD COLUMN c integer NOT NULL GENERATED ALWAYS AS ((a * 2)) VIRTUAL
+| ALTER TABLE "public"."t" DROP COLUMN b;
+| ALTER TABLE "public"."t" DROP COLUMN c;
+| ALTER TABLE "public"."t" ADD COLUMN b integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL;
+| ALTER TABLE "public"."t" ADD COLUMN c integer NOT NULL GENERATED ALWAYS AS ((a * 2)) VIRTUAL
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
