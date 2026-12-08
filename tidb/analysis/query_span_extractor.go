@@ -483,6 +483,7 @@ func (q *querySpanExtractor) extractTableSourceFromNode(node ast.Node) (tableSou
 			columns = append(columns, QuerySpanResult{
 				Name:          strings.ToLower(node.Columns[i]),
 				SourceColumns: item.SourceColumns,
+				IsPlainField:  item.IsPlainField,
 			})
 		}
 		return &pseudoTable{Name: viewName, Columns: columns}, nil
@@ -577,6 +578,8 @@ func (q *querySpanExtractor) extractRecursiveCTE(node *ast.CommonTableExpr) (*ps
 
 		changed := false
 		for i, spanQueryResult := range recursiveQuerySpanResult {
+			// A recursive column also returns values the recursion derives.
+			initialQuerySpanResult[i].IsPlainField = false
 			newResourceColumns, hasDiff := mergeColumnSet(initialQuerySpanResult[i].SourceColumns, spanQueryResult.SourceColumns)
 			if hasDiff {
 				changed = true
@@ -773,7 +776,26 @@ func (q *querySpanExtractor) extractTargetColumns(field ast.ExprNode, fromFieldL
 	return []QuerySpanResult{{
 		Name:          name,
 		SourceColumns: sourceColumnSet,
+		IsPlainField:  q.isPlainColumnRef(expr),
 	}}, nil
+}
+
+// isPlainColumnRef reports whether expr, parenthesized or not, names a FROM
+// column that is itself plain.
+func (q *querySpanExtractor) isPlainColumnRef(expr ast.ExprNode) bool {
+	for {
+		paren, ok := expr.(*ast.ParenExpr)
+		if !ok {
+			break
+		}
+		expr = paren.Expr
+	}
+	ref, ok := expr.(*ast.ColumnRef)
+	if !ok || ref.Star {
+		return false
+	}
+	field, ok := findFieldInTables(q.tableSourcesFrom, ref.Schema, ref.Table, ref.Column)
+	return ok && field.IsPlainField
 }
 
 func (q *querySpanExtractor) extractTableWildcard(databaseName, tableName string, fromFieldList []tableSource) ([]QuerySpanResult, error) {
@@ -1079,18 +1101,25 @@ func (q *querySpanExtractor) getFieldColumnSource(databaseName, tableName, field
 	return ColumnSet{}, false
 }
 
-// findColumnInTables searches tables first to last, so a USING or NATURAL
-// column resolves to the first table's column before the join's merged one.
 func (*querySpanExtractor) findColumnInTables(tables []tableSource, databaseName, tableName, fieldName string) (ColumnSet, bool) {
+	if field, ok := findFieldInTables(tables, databaseName, tableName, fieldName); ok {
+		return field.SourceColumns, true
+	}
+	return ColumnSet{}, false
+}
+
+// findFieldInTables searches tables first to last, so a USING or NATURAL
+// column resolves to the first table's column before the join's merged one.
+func findFieldInTables(tables []tableSource, databaseName, tableName, fieldName string) (QuerySpanResult, bool) {
 	for _, tableSource := range tables {
 		if !tableSourceMatches(tableSource, databaseName, tableName) {
 			continue
 		}
 		if field, ok := querySpanResultNamed(tableSource.GetQuerySpanResult(), fieldName); ok {
-			return field.SourceColumns, true
+			return field, true
 		}
 	}
-	return ColumnSet{}, false
+	return QuerySpanResult{}, false
 }
 
 // tableScopes returns the table sources a name can resolve to, nearest first.
@@ -1470,6 +1499,7 @@ func mergeTableSource(left, right tableSource) (tableSource, error) {
 		result = append(result, QuerySpanResult{
 			Name:          leftResult.Name,
 			SourceColumns: newResourceColumns,
+			IsPlainField:  leftResult.IsPlainField && rightResult.IsPlainField,
 		})
 	}
 	return &pseudoTable{
