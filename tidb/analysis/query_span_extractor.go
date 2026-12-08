@@ -29,6 +29,9 @@ type querySpanExtractor struct {
 	// windows is the WINDOW clause of the current SELECT, which OVER w
 	// names.
 	windows []*ast.WindowDef
+	// windowsRead holds the named windows a window function has extracted,
+	// whose nested queries the WINDOW clause pass must not extract again.
+	windowsRead map[*ast.WindowDef]bool
 
 	// clause, selectItems, groupBy, and inAggregate are the position in the
 	// current SELECT that decides how an unqualified name resolves.
@@ -690,9 +693,9 @@ func (q *querySpanExtractor) extractQuerySpecification(node *ast.SelectStmt) (ta
 		}
 	}
 
-	previousWindows := q.windows
-	q.windows = node.WindowClause
-	defer func() { q.windows = previousWindows }()
+	previousWindows, previousWindowsRead := q.windows, q.windowsRead
+	q.windows, q.windowsRead = node.WindowClause, make(map[*ast.WindowDef]bool)
+	defer func() { q.windows, q.windowsRead = previousWindows, previousWindowsRead }()
 
 	q.clause = clauseWhere
 	q.collectConditionColumns(node.Where)
@@ -723,7 +726,7 @@ func (q *querySpanExtractor) extractQuerySpecification(node *ast.SelectStmt) (ta
 	q.collectConditionColumns(node.Having)
 	q.clause = clauseOrderBy
 	for _, window := range node.WindowClause {
-		if window != nil {
+		if window != nil && !q.windowsRead[window] {
 			q.collectNestedQueryColumns(window)
 		}
 	}
@@ -987,6 +990,9 @@ func (q *querySpanExtractor) windowExprs(w *ast.WindowDef) []ast.ExprNode {
 		for _, def := range q.windows {
 			if def != nil && ref != "" && strings.EqualFold(def.Name, ref) {
 				w = def
+				if q.windowsRead != nil {
+					q.windowsRead[def] = true
+				}
 				break
 			}
 		}
