@@ -91,23 +91,6 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 	}
 	node := file.Stmts[0]
 	queryType, explainAnalyze := QueryTypeOf(node)
-	// Promote a user SELECT/EXPLAIN that references a system schema, matching the
-	// legacy containsSystemSchema heuristic.
-	switch queryType {
-	case Select, Explain:
-		if spanContainsSystemSchema(single) {
-			queryType = SelectInfoSchema
-		}
-	default:
-	}
-
-	// For statements that don't read columns into a result set (DML, DDL), the
-	// legacy plugin returned a basic span: the accessed tables as source
-	// columns, no per-column results. CREATE VIEW / EXPLAIN over a query still
-	// report the underlying tables.
-	readsResults := queryType == Select ||
-		queryType == Explain ||
-		queryType == SelectInfoSchema
 
 	// Analyze the query the already-parsed statement defines. EXPLAIN and
 	// CREATE VIEW/TABLE … AS SELECT carry their query in the AST, so unwrapping
@@ -129,6 +112,21 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 	}
 
 	tables := q.toTableResources(rawSpan)
+
+	// A query or EXPLAIN that reads only system tables reads metadata. The
+	// tables decide it, not the text: a literal or a catalog named
+	// "hive_catalog" must not lower a user-table read to bb.sql.info.
+	if (queryType == Select || queryType == Explain) && readsOnlySystemTables(tables) {
+		queryType = SelectInfoSchema
+	}
+
+	// For statements that don't read columns into a result set (DML, DDL), the
+	// legacy plugin returned a basic span: the accessed tables as source
+	// columns, no per-column results. CREATE VIEW / EXPLAIN over a query still
+	// report the underlying tables.
+	readsResults := queryType == Select ||
+		queryType == Explain ||
+		queryType == SelectInfoSchema
 
 	if !readsResults {
 		// DML/DDL/unknown: report accessed tables as source columns (table-level,
@@ -368,9 +366,7 @@ func (q *resolver) expandTablesToColumns(span *QuerySpan) ([]Column, ColumnSet, 
 			// here but expands to several columns in a real `SELECT *`. For the
 			// rare `SELECT * FROM <system> JOIN <real>` shape the positional
 			// masker can therefore misalign the trailing real columns. Fully
-			// fixing it needs system-table column metadata (not available); such
-			// queries are already classified SelectInfoSchema. Tracked as a
-			// follow-up rather than blocking the cutover.
+			// fixing it needs system-table column metadata (not available).
 			add(Column{Database: db, Schema: schema, Table: table})
 			continue
 		}
@@ -399,6 +395,17 @@ func (q *resolver) expandTablesToColumns(span *QuerySpan) ([]Column, ColumnSet, 
 		}
 	}
 	return ordered, set, firstNotFound, nil
+}
+
+// readsOnlySystemTables reports whether a statement reads at least one table
+// and every table it reads is a system table.
+func readsOnlySystemTables(tables ColumnSet) bool {
+	for table := range tables {
+		if !isSystemSchemaTable(table.Database, table.Schema) {
+			return false
+		}
+	}
+	return len(tables) > 0
 }
 
 // isSystemSchemaTable reports whether a resolved table reference targets a Trino

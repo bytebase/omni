@@ -105,19 +105,3 @@ func catalogNeeded(normName, defaultDB, lowerStmt string) bool {
 	}
 	return strings.Contains(lowerStmt, strings.ToLower(normName))
 }
-
-func spanContainsSystemSchema(sql string) bool {
-	lowerSQL := strings.ToLower(sql)
-	for _, prefix := range []string{
-		"system.",
-		"information_schema.",
-		"$system.",
-		"catalog.",
-		"metadata.",
-	} {
-		if strings.Contains(lowerSQL, prefix) {
-			return true
-		}
-	}
-	return false
-}

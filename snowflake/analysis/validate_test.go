@@ -39,6 +39,28 @@ func TestValidateQuery(t *testing.T) {
 			gotAllQuery: false,
 		},
 		{
+			// A write piped into a query is still a write.
+			statement:   "DELETE FROM T1 ->> SELECT * FROM $1;",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
+			// UNSET, like SET, changes a session variable and returns no data.
+			statement:   "UNSET X;",
+			valid:       true,
+			gotAllQuery: false,
+		},
+		{
+			statement:   "LIST @S;",
+			valid:       true,
+			gotAllQuery: true,
+		},
+		{
+			statement:   "REMOVE @S;",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
 			statement:   "DESC TABLE bytebase;",
 			valid:       true,
 			gotAllQuery: true,
