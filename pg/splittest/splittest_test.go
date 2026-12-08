@@ -91,7 +91,7 @@ func TestInvariantsOverPgregress(t *testing.T) {
 	root := filepath.Join("..", "pgregress", "testdata", "sql")
 	entries, err := os.ReadDir(root)
 	if err != nil {
-		t.Skipf("pgregress corpus not found: %v", err)
+		t.Fatalf("pgregress corpus not found: %v", err)
 	}
 	files := 0
 	for _, e := range entries {

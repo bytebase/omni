@@ -1,49 +1,251 @@
 package pgregress
 
 import (
-	"encoding/json"
-	"flag"
+	"context"
+	"database/sql"
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
+	"time"
+	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/bytebase/omni/enginetest"
+	"github.com/bytebase/omni/enginetest/compat"
+	"github.com/bytebase/omni/pg/internal/testcontainer"
 	"github.com/bytebase/omni/pg/parser"
 )
 
-var update = flag.Bool("update", false, "regenerate known_failures.json from current parse results")
+// parserRole is the row of pg/testdata/pins.tsv whose PostgreSQL judges the
+// corpus: the release pg/parser's grammar is read from (ParserRole in
+// pg/parser's tests).
+const parserRole = "parser"
 
-// KnownFailures maps filename -> sorted list of 0-based statement indices that fail.
-type KnownFailures map[string][]int
+// corpusTag is the PostgreSQL source tag testdata/sql was copied from
+// (README.md). It is the parser pin's: the scripts are the ones the judging
+// release ships with.
+const corpusTag = "REL_18_7"
 
-func loadKnownFailures(t *testing.T) KnownFailures {
-	t.Helper()
-	data, err := os.ReadFile("known_failures.json")
+// win1252Scripts are the scripts written in WIN1252 rather than UTF-8. Each
+// sets client_encoding to WIN1252 before its first byte outside ASCII, so
+// psql sends that text to the server converted from WIN1252.
+var win1252Scripts = map[string]bool{"collate.windows.win1252.sql": true}
+
+// A corpusStatement is one statement of the corpus: the script it is in, its
+// index among the script's statements (ExtractStatements), the line it
+// starts on, and the text both parsers judge (judgedText).
+type corpusStatement struct {
+	file string
+	idx  int
+	line int
+	sql  string
+}
+
+func (s corpusStatement) key() string { return fmt.Sprintf("%s#%d", s.file, s.idx) }
+
+// TestPGRegressMatchesPG holds Parse to PostgreSQL on PostgreSQL's own
+// regression scripts (testdata/sql): for every statement psql would send from
+// them, Parse accepts it exactly when the raw parser of the parser pin's
+// PostgreSQL does. PostgreSQL's verdict is read with the raw-parse probe of
+// compat.tsv's judge (compat.RawParseHead): nothing of the statement runs, so
+// a statement the scripts expect to fail when it runs (a missing table, a
+// type mismatch) is an acceptance, and only the lexer's and the grammar's
+// refusals are refusals. The answers replay from testdata/tapes; a refresh
+// of the corpus or a bump of the parser pin is recorded with OMNI_RECORD=1.
+//
+// The scripts are psql input, not SQL. ExtractStatements splits them as psql
+// does: metacommands never reach the server, one that sends the query buffer
+// (\g, \gset, \sendpipeline, ...) ends a statement and \r discards one, a
+// branch of \if that does not run sends nothing, and a COPY's inline data is
+// skipped. A psql variable (:var, :'var', :"var", :{?var}) is replaced by a
+// placeholder before either parser sees the statement (judgedText), since
+// its value is psql's and not in the text; both parsers judge the same text,
+// so a disagreement is the parsers', never the placeholder's. Both read
+// string literals with standard_conforming_strings on, the server default
+// and Parse's. README.md describes each choice.
+//
+// A disagreement fails unless regressGaps lists it with the verdicts both
+// sides give, and an entry fails when the statement it names no longer gives
+// them. Rejections that disagree only on the byte are counted in the log and
+// not held here: compat.tsv holds positions.
+func TestPGRegressMatchesPG(t *testing.T) {
+	pin, err := enginetest.LoadPin(testcontainer.Pins, parserRole)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return KnownFailures{}
+		t.Fatal(err)
+	}
+	if pin.Tag != corpusTag {
+		t.Fatalf("testdata/sql is from %s, and the parser pin is at %s: refresh the corpus from %s (README.md) and record the test", corpusTag, pin.Tag, pin.Tag)
+	}
+	stmts := corpus(t)
+
+	// PostgreSQL is asked first, so what the test sends never depends on
+	// omni's answer: each distinct text once, in corpus order.
+	db := testcontainer.OpenRole(t, parserRole)
+	pg := make(map[string]string)
+	for _, s := range stmts {
+		if _, asked := pg[s.sql]; asked {
+			continue
 		}
-		t.Fatalf("read known_failures.json: %v", err)
+		v, err := rawParse(db, s.sql)
+		if err != nil {
+			t.Fatalf("%s line %d: %v", s.key(), s.line, err)
+		}
+		pg[s.sql] = v
 	}
-	var kf KnownFailures
-	if err := json.Unmarshal(data, &kf); err != nil {
-		t.Fatalf("parse known_failures.json: %v", err)
+
+	var agree, falseRefusals, falseAccepts, listed, positions int
+	held := make(map[string]bool)
+	for _, s := range stmts {
+		want, got := pg[s.sql], omniVerdict(s.sql)
+		gap, isListed := regressGaps[s.key()]
+		if isListed {
+			held[s.key()] = true
+		}
+		switch {
+		case verdictClass(got) == verdictClass(want):
+			agree++
+			if got != want {
+				positions++
+			}
+			if isListed {
+				t.Errorf("%s line %d: regressGaps lists it (%s), and Parse now answers %s where PostgreSQL answers %s: the gap is closed, remove the entry\n  SQL: %.300s", s.key(), s.line, gap.cause, got, want, s.sql)
+			}
+		case isListed && gap.omni == got && gap.pg == want:
+			listed++
+			if want == compat.Accept {
+				falseRefusals++
+			} else {
+				falseAccepts++
+			}
+		case isListed:
+			t.Errorf("%s line %d: regressGaps records Parse %s and PostgreSQL %s (%s), and they answer %s and %s\n  entry: %s\n  SQL: %.300s", s.key(), s.line, gap.omni, gap.pg, gap.cause, got, want, gapEntry(s, got, want), s.sql)
+		default:
+			t.Errorf("%s line %d: Parse answers %s, PostgreSQL %s\n  entry: %s\n  SQL: %.300s", s.key(), s.line, got, want, gapEntry(s, got, want), s.sql)
+		}
 	}
-	return kf
+	for _, key := range slices.Sorted(maps.Keys(regressGaps)) {
+		if !held[key] {
+			t.Errorf("regressGaps lists %s (%s), and the corpus has no such statement: remove the entry", key, regressGaps[key].cause)
+		}
+	}
+	t.Logf("%d statements (%d distinct) of %s's regression scripts: %d agree with PostgreSQL, %d listed gaps (%d false refusals, %d false accepts); %d shared rejections are reported at another byte",
+		len(stmts), len(pg), corpusTag, agree, listed, falseRefusals, falseAccepts, positions)
 }
 
-func intSliceContains(slice []int, val int) bool {
-	for _, v := range slice {
-		if v == val {
-			return true
+// corpus returns every statement of testdata/sql, script by script in name
+// order.
+func corpus(t *testing.T) []corpusStatement {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join("testdata", "sql", "*.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) == 0 {
+		t.Fatal("testdata/sql holds no regression scripts: refresh the corpus (README.md)")
+	}
+	slices.Sort(files)
+	var out []corpusStatement
+	for _, file := range files {
+		base := filepath.Base(file)
+		content, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if win1252Scripts[base] {
+			if content, err = fromWin1252(content); err != nil {
+				t.Fatalf("%s: %v", base, err)
+			}
+		} else if !utf8.Valid(content) {
+			t.Fatalf("%s is not UTF-8: list its encoding beside win1252Scripts", base)
+		}
+		for i, stmt := range ExtractStatements(base, content) {
+			sql := judgedText(stmt)
+			if strings.ContainsRune(sql, 0) {
+				t.Fatalf("%s#%d holds a zero byte, which the protocol cannot carry", base, i)
+			}
+			out = append(out, corpusStatement{file: base, idx: i, line: stmt.StartLine, sql: sql})
 		}
 	}
-	return false
+	return out
 }
 
-func sqlForParser(stmt ExtractedStmt) string {
+// fromWin1252 converts WIN1252 text to UTF-8. Its bytes from 0xA0 are
+// Latin-1's, the code points of the same value; 0x80 to 0x9F, which are not,
+// do not occur in the corpus and are refused rather than guessed.
+func fromWin1252(b []byte) ([]byte, error) {
+	var out []byte
+	for i, c := range b {
+		switch {
+		case c < 0x80:
+			out = append(out, c)
+		case c >= 0xA0:
+			out = utf8.AppendRune(out, rune(c))
+		default:
+			return nil, fmt.Errorf("byte 0x%02X at offset %d has no conversion here", c, i)
+		}
+	}
+	return out, nil
+}
+
+// rawParse returns the raw-parse verdict of the parser pin's PostgreSQL on
+// sql, in compat.tsv's terms: accept, reject@<byte> or reject. The statement
+// follows compat.RawParseHead in one simple query, which the server parses
+// whole before it runs the head's division by zero, so nothing of it runs.
+func rawParse(db *sql.DB, sql string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, err := db.ExecContext(ctx, compat.RawParseHead+sql)
+	return compat.RawParseVerdict(sql, err, pgState)
+}
+
+// omniVerdict is Parse's answer in compat.tsv's terms: accept, or reject@ and
+// the byte offset of the error, or reject where it reports none.
+func omniVerdict(sql string) string {
+	_, err := parser.Parse(sql)
+	if err == nil {
+		return compat.Accept
+	}
+	var pe *parser.ParseError
+	if errors.As(err, &pe) && pe.Position >= 0 {
+		return compat.RejectAt(pe.Position)
+	}
+	return compat.Reject
+}
+
+// verdictClass is accept or reject, the part of a verdict the test holds.
+func verdictClass(v string) string {
+	if v == compat.Accept {
+		return compat.Accept
+	}
+	return compat.Reject
+}
+
+// pgState reads a server error for compat.RawParseVerdict.
+func pgState(err error) (sqlstate string, position int, ok bool) {
+	var pe *pgconn.PgError
+	if !errors.As(err, &pe) {
+		return "", 0, false
+	}
+	return pe.Code, int(pe.Position), true
+}
+
+// gapEntry writes the regressGaps entry for s, with its cause to name.
+func gapEntry(s corpusStatement, omni, pg string) string {
+	return fmt.Sprintf("%q: {omni: %q, pg: %q, cause: <cause>},", s.key(), omni, pg)
+}
+
+// judgedText is the text of stmt both parsers judge: the statement with each
+// psql variable replaced (ReplacePsqlVariables). A statement that is only a
+// variable, which psql expands to a script of its own, becomes SELECT 1, a
+// variable standing for a large object's OID becomes 1, and one standing for
+// the query EXPLAIN explains becomes SELECT 1.
+func judgedText(stmt ExtractedStmt) string {
 	sqlToParse := stmt.SQL
 	if !stmt.HasPsqlVar {
 		return sqlToParse
@@ -106,242 +308,5 @@ func stripLeadingSQLComments(sql string) string {
 		default:
 			return sql
 		}
-	}
-}
-
-func TestPGRegress(t *testing.T) {
-	files, err := filepath.Glob("testdata/sql/*.sql")
-	if err != nil {
-		t.Fatalf("glob: %v", err)
-	}
-	if len(files) == 0 {
-		t.Skip("no regression test files found in testdata/sql/")
-	}
-
-	knownFailures := loadKnownFailures(t)
-
-	// Collect new failures if updating
-	var newFailures KnownFailures
-	if *update {
-		newFailures = make(KnownFailures)
-	}
-
-	// Aggregate statistics
-	var totalStmts, totalPassed, totalKnown, totalNew, totalFixed, totalPsqlVar int
-
-	sort.Strings(files)
-
-	for _, file := range files {
-		base := filepath.Base(file)
-		name := strings.TrimSuffix(base, ".sql")
-
-		t.Run(name, func(t *testing.T) {
-			content, err := os.ReadFile(file)
-			if err != nil {
-				t.Fatalf("read %s: %v", file, err)
-			}
-
-			stmts := ExtractStatements(base, content)
-			kf := knownFailures[base]
-
-			var passed, known, newFail, fixed, psqlVar int
-			var failIndices []int
-
-			for i, stmt := range stmts {
-
-				sqlToParse := sqlForParser(stmt)
-				_, parseErr := parser.Parse(sqlToParse)
-
-				isKnown := intSliceContains(kf, i)
-
-				if parseErr != nil {
-					failIndices = append(failIndices, i)
-					if stmt.HasPsqlVar {
-						psqlVar++
-					}
-					if isKnown {
-						known++
-					} else {
-						newFail++
-						if !*update {
-							label := "NEW FAILURE"
-							if stmt.HasPsqlVar {
-								label = "NEW FAILURE (psql variable)"
-							}
-							t.Errorf("%s stmt[%d] line %d: %v\n  SQL: %.200s",
-								label, i, stmt.StartLine, parseErr, stmt.SQL)
-						}
-					}
-				} else {
-					passed++
-					if isKnown {
-						fixed++
-						if !*update {
-							t.Errorf("FIXED stmt[%d] line %d now passes, remove from known_failures\n  SQL: %.200s",
-								i, stmt.StartLine, stmt.SQL)
-						}
-					}
-				}
-			}
-
-			if *update && len(failIndices) > 0 {
-				newFailures[base] = failIndices
-			}
-
-			totalStmts += len(stmts)
-			totalPassed += passed
-			totalKnown += known
-			totalNew += newFail
-			totalFixed += fixed
-			totalPsqlVar += psqlVar
-
-			t.Logf("%s: %d stmts, %d passed, %d failed (%d known, %d new, %d fixed, %d psql-var)",
-				base, len(stmts), passed, len(failIndices), known, newFail, fixed, psqlVar)
-		})
-	}
-
-	// Overall summary
-	totalFailed := totalKnown + totalNew
-	passRate := float64(0)
-	if totalStmts > 0 {
-		passRate = 100 * float64(totalPassed) / float64(totalStmts)
-	}
-	t.Logf("\n=== PG REGRESS SUMMARY ===")
-	t.Logf("Files:    %d", len(files))
-	t.Logf("Stmts:    %d", totalStmts)
-	t.Logf("Passed:   %d (%.1f%%)", totalPassed, passRate)
-	t.Logf("Failed:   %d (known: %d, new: %d)", totalFailed, totalKnown, totalNew)
-	if totalPsqlVar > 0 {
-		t.Logf("Psql-var: %d (psql variable interpolation, not real grammar failures)", totalPsqlVar)
-	}
-	if totalFixed > 0 {
-		t.Logf("Fixed:    %d (remove from known_failures)", totalFixed)
-	}
-
-	// Write updated known_failures.json
-	if *update {
-		data, err := json.MarshalIndent(newFailures, "", "  ")
-		if err != nil {
-			t.Fatalf("marshal known_failures: %v", err)
-		}
-		if err := os.WriteFile("known_failures.json", data, 0644); err != nil {
-			t.Fatalf("write known_failures.json: %v", err)
-		}
-		t.Logf("Updated known_failures.json (%d files with failures)", len(newFailures))
-	}
-}
-
-// TestPGRegressStats is a read-only variant that just prints statistics
-// without failing on any parse errors. Useful for quick compatibility checks.
-func TestPGRegressStats(t *testing.T) {
-	files, err := filepath.Glob("testdata/sql/*.sql")
-	if err != nil {
-		t.Fatalf("glob: %v", err)
-	}
-	if len(files) == 0 {
-		t.Skip("no regression test files found in testdata/sql/")
-	}
-
-	sort.Strings(files)
-
-	type fileStat struct {
-		name    string
-		total   int
-		passed  int
-		psqlVar int // failures due to psql variable interpolation
-	}
-	var stats []fileStat
-	var totalStmts, totalPassed, totalPsqlVar int
-
-	for _, file := range files {
-		base := filepath.Base(file)
-		content, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatalf("read %s: %v", file, err)
-		}
-
-		stmts := ExtractStatements(base, content)
-		passed := 0
-		psqlVar := 0
-		for _, stmt := range stmts {
-			sql := sqlForParser(stmt)
-			if _, err := parser.Parse(sql); err == nil {
-				passed++
-			} else if stmt.HasPsqlVar {
-				psqlVar++
-			} else {
-				// FAILURE
-			}
-
-		}
-
-		stats = append(stats, fileStat{name: base, total: len(stmts), passed: passed, psqlVar: psqlVar})
-		totalStmts += len(stmts)
-		totalPassed += passed
-		totalPsqlVar += psqlVar
-	}
-
-	knownFailures := loadKnownFailures(t)
-
-	// Print per-file results
-	for _, s := range stats {
-		rate := float64(0)
-		if s.total > 0 {
-			rate = 100 * float64(s.passed) / float64(s.total)
-		}
-		status := "OK"
-		if s.passed < s.total {
-			failures := s.total - s.passed
-
-			// Determine if failures are expected
-			kf := knownFailures[s.name]
-			// We can't verify EXACTLY which ones failed here without re-running or storing failure indices in stats
-			// But heuristically, if failure count matches known failure count, we can mark it differently
-
-			statusLabel := "PARTIAL"
-			// Adjust failure count by subtracting known failures
-			// This is a rough heuristic for the stats summary
-			// For precise checking, TestPGRegress is used.
-
-			// Actually, let's just leave it as is for now, but maybe add "KNOWN" label if count matches?
-			if len(kf) > 0 && failures == len(kf)+s.psqlVar { // Assuming psqlVar are separate from parse failures
-				// psqlVar are separate because they failed parsing
-				// Wait, in the loop: if err!=nil -> passed not incremented.
-				// If psqlVar -> psqlVar incremented.
-				// failures = total - passed.
-				// parseErr != nil -> failures++.
-				// psqlVar is a subset of failures?
-				// Loop logic:
-				// if err == nil: passed++
-				// else:
-				//    if hasPsqlVar: psqlVar++
-				//    else: // regular failure
-				//
-				// So failures = psqlVar + regular_failures.
-				// Regular failures should match len(kf) ideally.
-
-				if failures == len(kf)+s.psqlVar {
-					statusLabel = "KNOWN-FAIL"
-				}
-			}
-
-			if s.psqlVar > 0 {
-				status = fmt.Sprintf("%s (%d failures, %d psql-var)", statusLabel, failures, s.psqlVar)
-			} else {
-				status = fmt.Sprintf("%s (%d failures)", statusLabel, failures)
-			}
-		}
-
-		t.Logf("%-40s %4d/%4d (%5.1f%%) %s", s.name, s.passed, s.total, rate, status)
-	}
-
-	passRate := float64(0)
-	if totalStmts > 0 {
-		passRate = 100 * float64(totalPassed) / float64(totalStmts)
-	}
-	t.Logf("\n=== TOTAL: %d/%d statements passed (%.1f%%) across %d files ===",
-		totalPassed, totalStmts, passRate, len(files))
-	if totalPsqlVar > 0 {
-		t.Logf("  Psql-var failures: %d (not real grammar failures)", totalPsqlVar)
 	}
 }

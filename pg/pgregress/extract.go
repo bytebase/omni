@@ -1,12 +1,14 @@
-// Package pgregress provides tools for running PostgreSQL regression test
-// SQL files against the pgparser parser to verify parse compatibility.
+// Package pgregress holds pg/parser to PostgreSQL on PostgreSQL's own
+// regression scripts, testdata/sql: src/test/regress/sql of the parser pin's
+// source tag, REL_18_7. ExtractStatements splits a script into the
+// statements psql sends; TestPGRegressMatchesPG compares Parse's verdict on
+// each with PostgreSQL's. README.md says how to refresh the corpus.
 package pgregress
 
 import (
 	"bytes"
 	"regexp"
 	"strings"
-	"unicode"
 )
 
 // ExtractedStmt represents a single SQL statement extracted from a .sql file.
@@ -17,31 +19,30 @@ type ExtractedStmt struct {
 	HasPsqlVar bool   // True if the statement contains psql variable interpolation
 }
 
-// ExtractStatements splits a PostgreSQL regression test .sql file into
-// individual SQL statements. It handles psql metacommands, dollar-quoted
-// strings, COPY FROM stdin data blocks, and all PostgreSQL string literal forms.
+// ExtractStatements splits a PostgreSQL regression test .sql file into the
+// statements psql sends the server. It runs psql's metacommands (those that
+// send or discard the query buffer, and \if and its branches), skips COPY
+// FROM stdin data blocks, and reads dollar-quoted bodies and every
+// PostgreSQL string literal form.
 func ExtractStatements(filename string, content []byte) []ExtractedStmt {
 	lines := preprocessLines(content)
 	return splitStatements(filename, lines)
 }
 
-// processedLine is a line after psql metacommand preprocessing.
+// processedLine is a line of the script with COPY's inline data removed.
 type processedLine struct {
-	text       string // SQL text for this line (empty if skipped)
-	lineNum    int    // original 1-based line number
-	terminates bool   // true if a psql terminator (\g, \gset, \gx) ended this line
+	text    string // the line, or "" for a line of COPY data
+	lineNum int    // original 1-based line number
 }
-
-// psqlTerminatorRE matches psql metacommands that act as statement terminators.
-var psqlTerminatorRE = regexp.MustCompile(`(?i)\\(g|gx|gset|gdesc|gexec|crosstabview)\b`)
 
 // copyFromDataCandidateRE detects COPY statements that may be followed by
 // inline psql data blocks. COPY (query) FROM STDIN is rejected by PostgreSQL
 // and does not enter COPY data mode, so callers must filter it out.
 var copyFromDataCandidateRE = regexp.MustCompile(`(?i)\bCOPY\b\s+[^;]*\bFROM\b\s+(STDIN|STDOUT)\b`)
 
-// preprocessLines handles psql metacommands (line-start only) and COPY FROM stdin data blocks.
-// It returns processed lines with start-of-line metacommands removed and COPY data skipped.
+// preprocessLines removes the inline data of COPY FROM STDIN and \copy FROM
+// STDIN, which runs from the line after the command to a line \. and never
+// reaches the parser.
 func preprocessLines(content []byte) []processedLine {
 	rawLines := bytes.Split(content, []byte("\n"))
 	result := make([]processedLine, 0, len(rawLines))
@@ -62,20 +63,6 @@ func preprocessLines(content []byte) []processedLine {
 			continue
 		}
 
-		trimmedLeft := strings.TrimLeftFunc(line, unicode.IsSpace)
-
-		// Check for psql metacommand (line starts with \)
-		if strings.HasPrefix(trimmedLeft, `\`) {
-			pl := processedLine{lineNum: lineNum}
-			// If this is a terminator like \g, \gset, \gx, mark it
-			if psqlTerminatorRE.MatchString(trimmedLeft) {
-				pl.terminates = true
-			}
-			result = append(result, pl)
-			continue
-		}
-
-		// Normal SQL line (mid-line metacommands are handled in splitStatements)
 		result = append(result, processedLine{
 			text:    line,
 			lineNum: lineNum,
@@ -103,114 +90,12 @@ func countCopyDataBlocks(line string) int {
 	return count
 }
 
-func hasCopyDataBlock(sql string) bool {
-	return countCopyDataBlocks(sql) > 0
-}
-
 func isCopyDataBlockCandidate(candidate string) bool {
 	rest := strings.TrimSpace(candidate[len("COPY"):])
 	if strings.HasPrefix(strings.ToUpper(rest), "BINARY ") {
 		rest = strings.TrimSpace(rest[len("BINARY "):])
 	}
 	return !strings.HasPrefix(rest, "(")
-}
-
-// splitMidLineMeta checks if a line contains a mid-line psql metacommand
-// like "SELECT 1 \gset". Returns the SQL portion and whether it terminated.
-// It does a simple scan to avoid splitting inside strings.
-func splitMidLineMeta(line string) (sqlPart string, terminated bool) {
-	n := len(line)
-	inSingle := false
-	inDouble := false
-	inDollar := false
-	dollarTag := ""
-	i := 0
-
-	for i < n {
-		ch := line[i]
-
-		if inSingle {
-			if ch == '\'' {
-				if i+1 < n && line[i+1] == '\'' {
-					i += 2
-					continue
-				}
-				inSingle = false
-			}
-			i++
-			continue
-		}
-
-		if inDouble {
-			if ch == '"' {
-				if i+1 < n && line[i+1] == '"' {
-					i += 2
-					continue
-				}
-				inDouble = false
-			}
-			i++
-			continue
-		}
-
-		if inDollar {
-			// Look for closing dollar tag
-			if ch == '$' && i+len(dollarTag) <= n && line[i:i+len(dollarTag)] == dollarTag {
-				i += len(dollarTag)
-				inDollar = false
-				continue
-			}
-			i++
-			continue
-		}
-
-		switch ch {
-		case '\'':
-			// Check for E'...'
-			if i > 0 && (line[i-1] == 'E' || line[i-1] == 'e') {
-				// E-string, still enters single-quote mode
-			}
-			inSingle = true
-			i++
-		case '"':
-			inDouble = true
-			i++
-		case '$':
-			tag := tryParseDollarTagStr(line, i)
-			if tag != "" {
-				dollarTag = tag
-				inDollar = true
-				i += len(tag)
-			} else {
-				i++
-			}
-		case '-':
-			if i+1 < n && line[i+1] == '-' {
-				// Line comment - rest of line is comment, no metacommand possible
-				return "", false
-			}
-			i++
-		case '\\':
-			// Potential psql metacommand
-			rest := line[i:]
-			if psqlTerminatorRE.MatchString(rest) {
-				return strings.TrimRight(line[:i], " \t"), true
-			}
-			// Other backslash mid-line (e.g., \echo) - also treat as terminator
-			// for the SQL portion if there's SQL before it
-			if i > 0 && strings.TrimSpace(line[:i]) != "" {
-				// Check if it looks like a psql command
-				if len(rest) > 1 && (rest[1] >= 'a' && rest[1] <= 'z' || rest[1] >= 'A' && rest[1] <= 'Z') {
-					return strings.TrimRight(line[:i], " \t"), false
-				}
-			}
-			i++
-		default:
-			i++
-		}
-	}
-
-	return "", false
 }
 
 // extractState represents the scanner state for statement splitting.
@@ -225,170 +110,225 @@ const (
 	stBlockComment              // inside /* ... */
 )
 
-// splitStatements takes preprocessed lines and splits them into SQL statements
-// by scanning for semicolons outside of strings, comments, and dollar-quoted blocks.
+// A query is the statement being read: the text psql's query buffer holds,
+// and the scanner's reading of it.
+type query struct {
+	buf             []byte
+	startLine       int  // the line of the statement's first token
+	hasContent      bool // the statement's first token is in buf
+	hasSQL          bool // buf holds more than comments
+	parenDepth      int  // nesting depth of (...)
+	atomicDepth     int  // nesting depth of BEGIN ATOMIC ... END
+	atomicCaseDepth int  // CASE ... END expressions inside BEGIN ATOMIC
+	lastWord        string
+	currentWord     []byte
+}
+
+// saved copies q, for a branch of \if to return to.
+func (q query) saved() query {
+	q.buf = append([]byte(nil), q.buf...)
+	q.currentWord = append([]byte(nil), q.currentWord...)
+	return q
+}
+
+// A branch is one level of psql's \if nesting.
+type branch struct {
+	running bool  // the branch being read runs
+	taken   bool  // a branch of this \if ran, or runs
+	outer   bool  // the branch the \if stands in runs
+	kept    query // the query as the last running branch left it
+}
+
+// splitStatements takes preprocessed lines and splits them into the
+// statements psql sends: it scans for semicolons outside strings, comments,
+// dollar-quoted bodies and parentheses, and runs psql's metacommands (\g and
+// the others that send the query buffer, \r, \if and its branches).
 func splitStatements(filename string, lines []processedLine) []ExtractedStmt {
 	var result []ExtractedStmt
-	var buf strings.Builder
+	var q query
+	var branches []*branch
 	state := stNormal
 	blockDepth := 0
 	dollarTag := ""
-	stmtStartLine := 0
-	hasContent := false // true if buf has non-whitespace content
-	hasSQL := false     // true if buf has non-comment SQL content
-	inCopyData := false
-	parenDepth := 0         // tracks nesting depth of (...) in normal SQL
-	atomicDepth := 0        // tracks nesting depth of BEGIN ATOMIC ... END blocks
-	atomicCaseDepth := 0    // tracks CASE ... END expressions inside BEGIN ATOMIC
-	lastWord := ""          // previous completed word (uppercase)
-	currentWord := []byte{} // word currently being accumulated
+	// backslashQuotes is psql's reading of standard_conforming_strings
+	// off, which a statement of the script set: a backslash escapes the
+	// next character in a plain string literal too.
+	backslashQuotes := false
+	quoteEscapes := false // the string being read takes backslash escapes
+
+	running := func() bool { return len(branches) == 0 || branches[len(branches)-1].running }
 
 	// finishWord is called when a non-identifier character is seen in stNormal.
 	// It checks whether the last two words form "BEGIN ATOMIC" or the current
 	// word is "END" to manage atomicDepth.
 	finishWord := func() {
-		if len(currentWord) == 0 {
+		if len(q.currentWord) == 0 {
 			return
 		}
-		word := strings.ToUpper(string(currentWord))
-		currentWord = currentWord[:0]
+		word := strings.ToUpper(string(q.currentWord))
+		q.currentWord = q.currentWord[:0]
 
-		if word == "ATOMIC" && lastWord == "BEGIN" {
-			atomicDepth++
-		} else if word == "CASE" && atomicDepth > 0 {
-			atomicCaseDepth++
-		} else if word == "END" && atomicCaseDepth > 0 {
+		if word == "ATOMIC" && q.lastWord == "BEGIN" {
+			q.atomicDepth++
+		} else if word == "CASE" && q.atomicDepth > 0 {
+			q.atomicCaseDepth++
+		} else if word == "END" && q.atomicCaseDepth > 0 {
 			// A CASE closes wherever it stands, inside parentheses too.
-			atomicCaseDepth--
-		} else if word == "END" && atomicDepth > 0 && parenDepth == 0 {
-			atomicDepth--
+			q.atomicCaseDepth--
+		} else if word == "END" && q.atomicDepth > 0 && q.parenDepth == 0 {
+			q.atomicDepth--
 		}
-		lastWord = word
+		q.lastWord = word
 	}
 
+	// lineStart is how much of q.buf the lines before the current one
+	// wrote.
+	lineStart := 0
+
+	// discard empties the statement being read without returning it.
+	discard := func() {
+		q = query{}
+		lineStart = 0
+	}
+
+	// emit ends the statement being read. psql sends it only from a branch
+	// that runs; in one that does not, the text is dropped.
 	emit := func() {
-		sql := strings.TrimSpace(buf.String())
-		if sql != "" && hasSQL {
+		sql := strings.TrimSpace(string(q.buf))
+		if sql != "" && q.hasSQL && running() {
 			result = append(result, ExtractedStmt{
 				SQL:        sql,
 				File:       filename,
-				StartLine:  stmtStartLine,
+				StartLine:  q.startLine,
 				HasPsqlVar: ContainsPsqlVariable(sql),
 			})
-			// Check if this was COPY FROM STDIN
-			if hasCopyDataBlock(sql) {
-				inCopyData = true
+			if on, set := standardConformingStrings(sql); set {
+				backslashQuotes = !on
 			}
 		}
-		buf.Reset()
-		hasContent = false
-		hasSQL = false
-		stmtStartLine = 0
-		parenDepth = 0
-		atomicDepth = 0
-		atomicCaseDepth = 0
-		lastWord = ""
-		currentWord = currentWord[:0]
+		discard()
+	}
+
+	// metacommand runs one psql metacommand. A conditional moves between
+	// branches as psql's does (command.c): the text a branch that does not
+	// run added to the query is dropped when the branch ends, and the text
+	// of one that runs is kept. Other commands act only in a branch that
+	// runs.
+	metacommand := func(cmd metaCommand) {
+		switch cmd.name {
+		case "if":
+			outer := running()
+			b := &branch{outer: outer, kept: q.saved()}
+			b.running = outer && psqlTrue(cmd.args)
+			b.taken = b.running || !outer
+			branches = append(branches, b)
+			return
+		case "elif", "else", "endif":
+			if len(branches) == 0 {
+				return // psql refuses it, and nothing changes
+			}
+			b := branches[len(branches)-1]
+			if b.running {
+				b.kept = q.saved()
+			} else {
+				q = b.kept.saved()
+				lineStart = min(lineStart, len(q.buf))
+			}
+			switch cmd.name {
+			case "elif":
+				b.running = !b.taken && psqlTrue(cmd.args)
+			case "else":
+				b.running = !b.taken
+			default:
+				branches = branches[:len(branches)-1]
+				return
+			}
+			b.taken = b.taken || b.running
+			return
+		}
+		if !running() {
+			return
+		}
+		switch {
+		case psqlSends(cmd.name):
+			emit()
+		case cmd.name == "r" || cmd.name == "reset":
+			discard()
+		}
 	}
 
 	for _, pl := range lines {
-		// Skip empty preprocessed lines (metacommands, copy data)
-		if pl.text == "" {
-			if inCopyData {
-				// The preprocessor already handled \. detection,
-				// but we need to know when copy data ends.
-				// Check the raw state: if preprocessor set text="" for
-				// a non-copy-data reason, we need to keep inCopyData.
-				// Actually preprocessor handles inCopyData separately.
-				// Let's just check: if we are in copy data and see
-				// the terminator signal (next non-empty line), we exit.
-				// Simpler: preprocessor already skipped copy data.
-				// We just need to reset inCopyData when we get a non-empty line.
-				continue
-			}
-			if pl.terminates {
-				// Metacommand that terminates a statement (e.g., \gset on its own line)
-				emit()
-			}
-			continue
-		}
-
-		// We got a non-empty line, so COPY data mode is over
-		if inCopyData {
-			inCopyData = false
-		}
-
 		text := pl.text
 		n := len(text)
+		lineStart = len(q.buf)
 
 		for i := 0; i < n; i++ {
 			ch := text[i]
 
-			// Track statement start line
-			if !hasContent && !isSpaceByte(ch) {
-				stmtStartLine = pl.lineNum
-				hasContent = true
+			// psql drops the whitespace and -- comments before a
+			// statement's first token, and sends the statement from there.
+			if !q.hasContent && state == stNormal {
+				if isSpaceByte(ch) {
+					continue
+				}
+				if ch == '-' && i+1 < n && text[i+1] == '-' {
+					break
+				}
+				if ch != '\\' {
+					q.startLine = pl.lineNum
+					q.hasContent = true
+				}
 			}
 
 			switch state {
 			case stNormal:
 				// Track words for BEGIN ATOMIC / END detection
 				if isIdentCont(ch) {
-					currentWord = append(currentWord, ch)
+					q.currentWord = append(q.currentWord, ch)
 				} else {
 					finishWord()
 				}
 
 				switch {
+				case ch == '\\' && i+1 < n && text[i+1] == ';':
+					// psql's \; separates two statements it sends in one query.
+					emit()
+					i++
+
 				case ch == '\\':
-					// Check for mid-line psql metacommand (e.g. \gset) which acts as terminator.
-					// It must be at word start (or preceded by space/semicolon, but here we just check if it's outside strings).
-					// Scan ahead to match psqlTerminatorRE
-					rest := text[i:]
-					// psqlTerminatorRE expects start of string, but we are in middle.
-					// We need to check if 'rest' starts with one of the terminators.
-					// The RE is `(?i)\\(g|gx|gset|gdesc|gexec|crosstabview)\b`
-					// We can just match against the pattern manually or use FindStringIndex.
-					if loc := psqlTerminatorRE.FindStringIndex(rest); loc != nil && loc[0] == 0 {
-						// Found terminator at current position
-						emit()
-						// Skip the rest of the line as psql would consume it
-						i = n
-					} else {
-						// Just a backslash, or unknown metacommand?
-						// Treat as backslash (or if followed by ;, it is psql separator)
-						if i+1 < n && text[i+1] == ';' {
-							emit()
-							i++
-						} else {
-							buf.WriteByte(ch)
-						}
+					// A backslash outside quotes starts psql metacommands,
+					// which never reach the server. psql reads SQL again
+					// after \\, or on the next line.
+					cmds, next := readMetaCommands(text, i)
+					for _, cmd := range cmds {
+						metacommand(cmd)
 					}
+					i = next - 1
 
 				case ch == ';':
 					// Only split on semicolons outside parens and outside BEGIN ATOMIC blocks
-					if parenDepth == 0 && atomicDepth == 0 {
+					if q.parenDepth == 0 && q.atomicDepth == 0 {
 						// Statement terminator
 						emit()
 					} else {
-						buf.WriteByte(ch)
+						q.buf = append(q.buf, ch)
 					}
 
 				case ch == '(':
-					parenDepth++
-					hasSQL = true
-					buf.WriteByte(ch)
+					q.parenDepth++
+					q.hasSQL = true
+					q.buf = append(q.buf, ch)
 
 				case ch == ')':
-					if parenDepth > 0 {
-						parenDepth--
+					if q.parenDepth > 0 {
+						q.parenDepth--
 					}
-					hasSQL = true
-					buf.WriteByte(ch)
+					q.hasSQL = true
+					q.buf = append(q.buf, ch)
 
 				case ch == '-' && i+1 < n && text[i+1] == '-':
 					// Line comment: include rest of line in buffer
-					buf.WriteString(text[i:])
+					q.buf = append(q.buf, text[i:]...)
 					i = n // skip rest of line
 					// Note: do NOT set hasSQL — comments alone don't make a statement
 
@@ -396,72 +336,61 @@ func splitStatements(filename string, lines []processedLine) []ExtractedStmt {
 					// Block comment start
 					state = stBlockComment
 					blockDepth = 1
-					buf.WriteString("/*")
+					q.buf = append(q.buf, "/*"...)
 					i++ // skip *
 					// Note: do NOT set hasSQL — block comments alone don't make a statement
 
-				case ch == '\'' && i > 0 && (text[i-1] == 'E' || text[i-1] == 'e'):
-					// E-string (the E was already written to buf)
-					state = stEscapeString
-					hasSQL = true
-					buf.WriteByte(ch)
-
 				case ch == '\'':
-					state = stSingleQuote
-					hasSQL = true
-					buf.WriteByte(ch)
+					// The prefix was already written to buf.
+					switch quotePrefix(text, i) {
+					case "e":
+						state = stEscapeString
+					case "":
+						state = stSingleQuote
+						quoteEscapes = backslashQuotes
+					default:
+						// U&'', B'' and X'' never read a backslash as an
+						// escape.
+						state = stSingleQuote
+						quoteEscapes = false
+					}
+					q.hasSQL = true
+					q.buf = append(q.buf, ch)
 
 				case ch == '"':
 					state = stDoubleQuote
-					hasSQL = true
-					buf.WriteByte(ch)
+					q.hasSQL = true
+					q.buf = append(q.buf, ch)
 
 				case ch == '$':
 					tag := tryParseDollarTagStr(text, i)
 					if tag != "" {
 						dollarTag = tag
 						state = stDollarQuote
-						hasSQL = true
-						buf.WriteString(tag)
+						q.hasSQL = true
+						q.buf = append(q.buf, tag...)
 						i += len(tag) - 1 // -1 because loop increments
 					} else {
-						hasSQL = true
-						buf.WriteByte(ch)
-					}
-
-				case ch == '\\':
-					// Check for mid-line psql metacommand (e.g. \gset) which acts as terminator.
-					// It must be at word start (or preceded by space/semicolon, but here we just check if it's outside strings).
-					// Scan ahead to match psqlTerminatorRE
-					rest := text[i:]
-					if loc := psqlTerminatorRE.FindStringIndex(rest); loc != nil && loc[0] == 0 {
-						// Found terminator at current position
-						emit()
-						// Skip the rest of the line as psql would consume it
-						i = n
-					} else {
-						// Check for psql \; separator
-						if i+1 < n && text[i+1] == ';' {
-							emit()
-							i++
-						} else {
-							buf.WriteByte(ch)
-						}
+						q.hasSQL = true
+						q.buf = append(q.buf, ch)
 					}
 
 				default:
 					if !isSpaceByte(ch) {
-						hasSQL = true
+						q.hasSQL = true
 					}
-					buf.WriteByte(ch)
+					q.buf = append(q.buf, ch)
 				}
 
 			case stSingleQuote:
-				buf.WriteByte(ch)
-				if ch == '\'' {
+				q.buf = append(q.buf, ch)
+				if ch == '\\' && quoteEscapes && i+1 < n {
+					i++
+					q.buf = append(q.buf, text[i])
+				} else if ch == '\'' {
 					if i+1 < n && text[i+1] == '\'' {
 						// Escaped quote ''
-						buf.WriteByte('\'')
+						q.buf = append(q.buf, '\'')
 						i++
 					} else {
 						state = stNormal
@@ -469,16 +398,16 @@ func splitStatements(filename string, lines []processedLine) []ExtractedStmt {
 				}
 
 			case stEscapeString:
-				buf.WriteByte(ch)
+				q.buf = append(q.buf, ch)
 				if ch == '\\' {
 					// Backslash escape: consume next char
 					if i+1 < n {
 						i++
-						buf.WriteByte(text[i])
+						q.buf = append(q.buf, text[i])
 					}
 				} else if ch == '\'' {
 					if i+1 < n && text[i+1] == '\'' {
-						buf.WriteByte('\'')
+						q.buf = append(q.buf, '\'')
 						i++
 					} else {
 						state = stNormal
@@ -486,10 +415,10 @@ func splitStatements(filename string, lines []processedLine) []ExtractedStmt {
 				}
 
 			case stDoubleQuote:
-				buf.WriteByte(ch)
+				q.buf = append(q.buf, ch)
 				if ch == '"' {
 					if i+1 < n && text[i+1] == '"' {
-						buf.WriteByte('"')
+						q.buf = append(q.buf, '"')
 						i++
 					} else {
 						state = stNormal
@@ -498,27 +427,27 @@ func splitStatements(filename string, lines []processedLine) []ExtractedStmt {
 
 			case stDollarQuote:
 				if ch == '$' && i+len(dollarTag) <= n && text[i:i+len(dollarTag)] == dollarTag {
-					buf.WriteString(dollarTag)
+					q.buf = append(q.buf, dollarTag...)
 					i += len(dollarTag) - 1
 					state = stNormal
 				} else {
-					buf.WriteByte(ch)
+					q.buf = append(q.buf, ch)
 				}
 
 			case stBlockComment:
 				if ch == '/' && i+1 < n && text[i+1] == '*' {
 					blockDepth++
-					buf.WriteString("/*")
+					q.buf = append(q.buf, "/*"...)
 					i++
 				} else if ch == '*' && i+1 < n && text[i+1] == '/' {
 					blockDepth--
-					buf.WriteString("*/")
+					q.buf = append(q.buf, "*/"...)
 					i++
 					if blockDepth == 0 {
 						state = stNormal
 					}
 				} else {
-					buf.WriteByte(ch)
+					q.buf = append(q.buf, ch)
 				}
 			}
 		}
@@ -528,15 +457,11 @@ func splitStatements(filename string, lines []processedLine) []ExtractedStmt {
 			finishWord()
 		}
 
-		// End of line: add newline to buffer if we have content
-		// (preserves multi-line statement formatting)
-		if hasContent || buf.Len() > 0 {
-			buf.WriteByte('\n')
-		}
-
-		// Check for psql terminator on this line
-		if pl.terminates && state == stNormal {
-			emit()
+		// End of line. psql separates the lines of a statement with a
+		// newline, and leaves none for a line that added nothing to it: a
+		// blank line, or one of metacommands alone.
+		if q.hasContent && len(q.buf) > lineStart {
+			q.buf = append(q.buf, '\n')
 		}
 	}
 
@@ -544,6 +469,43 @@ func splitStatements(filename string, lines []processedLine) []ExtractedStmt {
 	emit()
 
 	return result
+}
+
+// quotePrefix returns the prefix of the string literal whose quote is at
+// text[i], lowercased: "e", "b", "x", "n" or "u&", or "" for none. A prefix
+// is a token of its own, so a letter that ends a longer word is none.
+func quotePrefix(text string, i int) string {
+	standsAlone := func(j int) bool { return j < 0 || !isIdentCont(text[j]) }
+	if i >= 2 && text[i-1] == '&' && (text[i-2] == 'u' || text[i-2] == 'U') && standsAlone(i-3) {
+		return "u&"
+	}
+	if i >= 1 && standsAlone(i-2) {
+		switch c := text[i-1] | 0x20; c {
+		case 'e', 'b', 'x', 'n':
+			return string(c)
+		}
+	}
+	return ""
+}
+
+// scsSettingRE matches a statement that sets standard_conforming_strings
+// for the session, and the value it sets.
+var scsSettingRE = regexp.MustCompile(`(?is)^(?:--[^\n]*\n\s*)*(?:set\s+(?:session\s+)?standard_conforming_strings\s*(?:=|\bto\b)\s*'?(\w+)'?|reset\s+(?:standard_conforming_strings|all))\s*$`)
+
+// standardConformingStrings reads a statement that sets
+// standard_conforming_strings, as psql learns it from the server once the
+// statement ran: the setting's new value, which RESET and DEFAULT return to
+// on, and whether sql sets it at all.
+func standardConformingStrings(sql string) (on, set bool) {
+	m := scsSettingRE.FindStringSubmatch(sql)
+	if m == nil {
+		return false, false
+	}
+	switch strings.ToLower(m[1]) {
+	case "off", "false", "no", "0":
+		return false, true
+	}
+	return true, true
 }
 
 // tryParseDollarTagStr tries to parse a dollar-quote tag at position i in s.
@@ -596,7 +558,7 @@ func isSpaceByte(c byte) bool {
 }
 
 // ContainsPsqlVariable detects psql variable interpolation patterns in SQL text.
-// These patterns (:varname, :'varname', :"varname") are expanded by the psql client
+// These patterns (:varname, :'varname', :"varname", :{?varname}) are expanded by the psql client
 // before being sent to the server, so they are not valid SQL and cannot be parsed
 // by a standard SQL parser.
 //
@@ -618,6 +580,7 @@ func ContainsPsqlVariable(sql string) bool {
 //	:varname   -> psql_var
 //	:'varname' -> 'psql_var'
 //	:"varname" -> "psql_var"
+//	:{?varname} -> psql_var
 func ReplacePsqlVariables(sql string) (string, bool) {
 	// Quick exit
 	if !strings.Contains(sql, ":") {
@@ -725,7 +688,7 @@ func ReplacePsqlVariables(sql string) (string, bool) {
 		// Colon: check for psql variable
 		case ch == ':':
 			isVar := false
-			replType := 0 // 0: :var, 1: :'var', 2: :"var"
+			replType := 0 // 0: :var, 1: :'var', 2: :"var", 3: :{?var}
 			varEnd := i + 1
 
 			if i+1 < n {
@@ -768,6 +731,17 @@ func ReplacePsqlVariables(sql string) (string, bool) {
 						}
 						varEnd++
 					}
+				} else if next == '{' && i+2 < n && sql[i+2] == '?' {
+					// :{?varname}, whether varname is set
+					isVar = true
+					replType = 3
+					varEnd = i + 3
+					for varEnd < n && sql[varEnd] != '}' {
+						varEnd++
+					}
+					if varEnd < n {
+						varEnd++
+					}
 				} else if next == '"' {
 					// :"varname"
 					isVar = true
@@ -787,9 +761,12 @@ func ReplacePsqlVariables(sql string) (string, bool) {
 				// Check if the variable name is a SQL keyword that shouldn't be replaced
 				// (e.g. :NULL in array slice [1:NULL])
 				varName := ""
-				if replType == 0 {
+				switch replType {
+				case 0:
 					varName = sql[i+1 : varEnd]
-				} else {
+				case 3:
+					varName = ""
+				default:
 					// quoted, skip quotes
 					varName = sql[i+2 : varEnd-1]
 				}
@@ -811,6 +788,8 @@ func ReplacePsqlVariables(sql string) (string, bool) {
 					buf.WriteString("'psql_var'")
 				case 2:
 					buf.WriteString("\"psql_var\"")
+				case 3:
+					buf.WriteString("psql_var")
 				}
 				i = varEnd
 			} else {
