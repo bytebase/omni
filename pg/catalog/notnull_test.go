@@ -594,6 +594,12 @@ func TestNotNullMigration(t *testing.T) {
 			want: []string{"ALTER TABLE public.t ALTER CONSTRAINT t_a_not_null INHERIT;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
 		},
 		{
+			name: "replaced_key_over_no_inherit",
+			from: "CREATE TABLE t (a int PRIMARY KEY, b int NOT NULL NO INHERIT);",
+			to:   "CREATE TABLE t (a int, b int, PRIMARY KEY (a, b)); ALTER TABLE t ALTER CONSTRAINT t_b_not_null NO INHERIT;",
+			want: []string{"ALTER TABLE public.t ALTER CONSTRAINT t_b_not_null INHERIT;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a, b);\nALTER TABLE public.t ALTER CONSTRAINT t_b_not_null NO INHERIT"},
+		},
+		{
 			name: "no_inherit_and_validate",
 			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NO INHERIT;",
