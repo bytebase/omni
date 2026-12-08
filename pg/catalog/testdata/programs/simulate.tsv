@@ -1,4 +1,4 @@
-# pin: simulate postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12 judge:2
+# pin: simulate postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12 judge:3
 # columns: omni, expected, source, fixture, rule, statement
 ok:c4aa24712a7a	ok:c4aa24712a7a	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS bigint LANGUAGE sql AS 'SELECT count(*) FROM orders WHERE customer_id = c'
 ok:9864c49839a6	ok:9864c49839a6	engine	programs@objects	program:function-sql	CREATE FUNCTION f(c int) RETURNS bigint LANGUAGE sql AS 'SELECT count(*) FROM orders WHERE customer_id = $1'

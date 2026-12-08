@@ -1,4 +1,4 @@
-# pin: simulate postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12 judge:2
+# pin: simulate postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12 judge:3
 # columns: omni, expected, source, fixture, rule, statement
 42704	42704	engine	one_table@missing	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42704	42704	engine	one_table@missing	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
