@@ -461,3 +461,56 @@ func temporalConstraintRows(c *Catalog) []string {
 	sort.Strings(rows)
 	return rows
 }
+
+// TestTemporalMigrationVersions runs the metadata and SDL migrations that add
+// a temporal key and a foreign key using PERIOD at each release they take: an
+// explicit PostgreSQL 17 refuses both, as its grammar refuses the syntax, and
+// PostgreSQL 18 writes the clauses. At an unknown release the metadata
+// migration writes them, refusing no syntax, and the SDL, read into a
+// PostgreSQL 17 catalog, is refused.
+func TestTemporalMigrationVersions(t *testing.T) {
+	cols := []*metadatapb.ColumnMetadata{{Name: "id", Type: "int4range"}, {Name: "valid_at", Type: "daterange"}}
+	plain := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name:   "public",
+		Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: cols}, {Name: "r", Columns: cols}},
+	}}}
+	temporal := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "t", Columns: cols, Indexes: []*metadatapb.IndexMetadata{{
+				Name: "t_pkey", Type: "gist", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id", "valid_at"},
+				Definition: "CREATE UNIQUE INDEX t_pkey ON public.t USING gist (id, valid_at)",
+			}}},
+			{Name: "r", Columns: cols, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{
+				Name: "r_fk", Columns: []string{"id", "valid_at"}, ReferencedSchema: "public", ReferencedTable: "t",
+				ReferencedColumns: []string{"id", "valid_at"}, OnDelete: "NO ACTION", OnUpdate: "NO ACTION", MatchType: "SIMPLE",
+			}}},
+		},
+	}}}
+	plainSDL := "CREATE TABLE public.t (id int4range, valid_at daterange);\nCREATE TABLE public.r (id int4range, valid_at daterange);\n"
+	temporalSDL := "CREATE TABLE public.t (id int4range, valid_at daterange, CONSTRAINT t_pkey PRIMARY KEY (id, valid_at WITHOUT OVERLAPS));\n" +
+		"CREATE TABLE public.r (id int4range, valid_at daterange, CONSTRAINT r_fk FOREIGN KEY (id, PERIOD valid_at) REFERENCES public.t (id, PERIOD valid_at));\n"
+	wants := []string{"PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)", "FOREIGN KEY (id, PERIOD valid_at) REFERENCES public.t (id, PERIOD valid_at)"}
+	for _, v := range []Version{PG17, PG18, 0} {
+		meta, metaErr := MetadataMigration(context.Background(), plain, temporal, MetadataMigrationOptions{Version: v})
+		var sdl string
+		plan, sdlErr := BuildSDLMigrationPlan(plainSDL, temporalSDL, SDLMigrationOptions{Version: v})
+		if plan != nil {
+			sdl = plan.SQL()
+		}
+		if v == PG17 && (metaErr == nil || !strings.Contains(metaErr.Error(), "PostgreSQL 17 cannot run")) {
+			t.Errorf("PG17: the metadata migration writes 18's syntax (%v):\n%s", metaErr, meta)
+		}
+		if v != PG18 && (sdlErr == nil || !strings.Contains(sdlErr.Error(), "42601")) {
+			t.Errorf("version %d: the SDL migration takes 18's syntax (%v):\n%s", v, sdlErr, sdl)
+		}
+		for _, want := range wants {
+			if v != PG17 && (metaErr != nil || !strings.Contains(meta, want)) {
+				t.Errorf("version %d: the metadata migration has no %q (%v):\n%s", v, want, metaErr, meta)
+			}
+			if v == PG18 && (sdlErr != nil || !strings.Contains(sdl, want)) {
+				t.Errorf("version %d: the SDL migration has no %q (%v):\n%s", v, want, sdlErr, sdl)
+			}
+		}
+	}
+}

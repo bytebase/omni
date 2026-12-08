@@ -54,10 +54,9 @@ func TestWalkSimulation(t *testing.T) {
 		// columns to 0.8945 and 0.893, and NOT NULL constraints and [NO]
 		// INHERIT to 0.9024 and 0.897 (the pg18 suite's curated not-null
 		// rows add 36 refusals the walk does not judge), and WITHOUT
-		// OVERLAPS and PERIOD the pg17 floor to 0.9041 (the pg18 recall
-		// stays 89.7% with the family's curated rows).
+		// OVERLAPS and PERIOD to 0.9041 and 0.8971.
 		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), pg17Version, 0.9041},
-		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), pg18Version, 0.897},
+		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), pg18Version, 0.8971},
 		// The view queries the walk misses are what pg/catalog refuses with a
 		// code catalogCodes leaves out: a missing type, function, tablesample
 		// method or schema, and a coercion a cast could allow.

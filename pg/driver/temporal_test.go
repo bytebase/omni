@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
@@ -81,34 +80,40 @@ func TestSyncTemporalConstraints(t *testing.T) {
 }
 
 // TestSyncedTemporalConstraintsMigrate runs on PostgreSQL 18 the metadata
-// migration between B-tree keys and temporal ones, both ways, and syncs the
-// target again; a second migration finds nothing to do.
+// migration and the SDL migration between B-tree keys and temporal ones, both
+// ways, as Bytebase asks pg/analysis's Engine for them with the server's
+// version, and syncs the target again; a second migration finds nothing to
+// do.
 func TestSyncedTemporalConstraintsMigrate(t *testing.T) {
 	ctx := context.Background()
+	version := testcontainer.ServerVersion(t, testcontainer.PG18)
 	for _, dir := range []struct{ name, from, to string }{
 		{"to_temporal", plainTemporalSchema, temporalSchema},
 		{"from_temporal", temporalSchema, plainTemporalSchema},
 	} {
-		t.Run(dir.name, func(t *testing.T) {
-			target := syncSetup(t, testcontainer.PG18, "omni_temporal_"+dir.name+"_target", dir.to)
-			source := syncSetup(t, testcontainer.PG18, "omni_temporal_"+dir.name, dir.from)
-			migration, err := catalog.MetadataMigration(ctx, source.meta, target.meta, catalog.MetadataMigrationOptions{})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := source.db.ExecContext(ctx, migration); err != nil {
-				t.Fatalf("migration failed: %v\n%s", err, migration)
-			}
-			migrated, err := source.SyncDatabase(ctx)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := restoreDiff(target.meta, migrated); diff != "" {
-				t.Errorf("the migrated database differs from its target (-target +migrated):\n%s\n%s", diff, migration)
-			}
-			if again, err := catalog.MetadataMigration(ctx, migrated, target.meta, catalog.MetadataMigrationOptions{}); err != nil || again != "" {
-				t.Errorf("a second migration is not empty (%v):\n%s", err, again)
-			}
-		})
+		target := syncSetup(t, testcontainer.PG18, "omni_temporal_"+dir.name+"_target", dir.to)
+		migrations := engineMigrations(ctx, target.meta, version)
+		for _, kind := range []string{"metadata", "sdl"} {
+			t.Run(dir.name+"_"+kind, func(t *testing.T) {
+				source := syncSetup(t, testcontainer.PG18, "omni_temporal_"+dir.name+"_"+kind, dir.from)
+				migration, err := migrations[kind](source.meta)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := source.db.ExecContext(ctx, migration); err != nil {
+					t.Fatalf("migration failed: %v\n%s", err, migration)
+				}
+				migrated, err := source.SyncDatabase(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if diff := restoreDiff(target.meta, migrated); diff != "" {
+					t.Errorf("the migrated database differs from its target (-target +migrated):\n%s\n%s", diff, migration)
+				}
+				if again, err := migrations[kind](migrated); err != nil || again != "" {
+					t.Errorf("a second migration is not empty (%v):\n%s", err, again)
+				}
+			})
+		}
 	}
 }
