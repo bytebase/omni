@@ -549,8 +549,8 @@ func ancestorInheritingNotNull(from, to *Catalog, diff *SchemaDiff, fromRel, toR
 // CONSTRAINT ... [NO] INHERIT, VALIDATE CONSTRAINT for one that becomes
 // valid, or, for one that becomes NOT VALID, the drops and adds
 // notNullReplacementOps writes. A constraint the table only inherits follows
-// its parent's change, unless it is validated on its own. NO INHERIT runs
-// before the column changes, so a child that drops the NOT NULL it then
+// its parent's change, unless it is validated on its own. The parent's ops
+// run before its children's, so a child that drops the NOT NULL it then
 // holds as its own can.
 func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, tableName string, rel RelationDiffEntry, col ColumnDiffEntry, relOID uint32) []MigrationOp {
 	if rel.From == nil || rel.To == nil || col.From == nil || col.To == nil || !notNullConstraintChanged(from, to, rel.From, rel.To, col.From, col.To) {
@@ -582,7 +582,9 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 	var ops []MigrationOp
 	switch {
 	case !x.ConNoInherit && y.ConNoInherit:
-		ops = append(ops, op(PhasePre, fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(x.Name))))
+		// PhaseMain orders the tables parent first, so a parent's change
+		// makes a child's constraint its own before the child changes it.
+		ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(x.Name))))
 	case x.ConNoInherit && !y.ConNoInherit:
 		ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s INHERIT", tableName, quoteIdentifier(x.Name))))
 	}

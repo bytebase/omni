@@ -517,7 +517,18 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 		} else if newCol.NotNull && alterStmt == "ALTER TABLE" && (ancestorInheritingNotNull(from, to, diff, fromRel, toRel, newCol) ||
 			inheritedNotNullOnly(to, toRel, newCol) && ancestorSettingNotNull(from, diff, fromRel, newCol.Name)) {
 			// The parent's change gives the column the constraint it only
-			// inherits; SET NOT NULL here would make it the table's own.
+			// inherits; SET NOT NULL here would make it the table's own. A
+			// parent's NOT VALID one reaches it NOT VALID, so one the table
+			// holds valid is validated after it.
+			if nn := to.findNotNullConstraint(toRel, newCol.AttNum); nn.Validated && parentNotNullNotValid(to, toRel, newCol.Name) {
+				ops = append(ops, MigrationOp{
+					Type:          OpAlterTable,
+					SchemaName:    schemaName,
+					ObjectName:    relName,
+					SQL:           fmt.Sprintf("%s %s VALIDATE CONSTRAINT %s", alterStmt, tableName, quoteIdentifier(nn.Name)),
+					Transactional: true,
+				})
+			}
 		} else if newCol.NotNull {
 			ops = append(ops, MigrationOp{
 				Type:          OpAlterColumn,
