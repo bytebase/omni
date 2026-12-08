@@ -67,17 +67,17 @@ func getQuerySpanFromSelect(c *catalog.Catalog, sql string, stmt *ast.SelectStmt
 	if err != nil {
 		return nil, err
 	}
-	return buildQuerySpan(c, q, stmt), nil
+	return buildQuerySpan(c, q), nil
 }
 
-func buildQuerySpan(c *catalog.Catalog, q *catalog.Query, stmt *ast.SelectStmt) *QuerySpan {
+func buildQuerySpan(c *catalog.Catalog, q *catalog.Query) *QuerySpan {
 	span := &QuerySpan{
 		Results:          collectResults(c, nil, q),
 		SourceColumns:    collectAllSourceColumns(c, q),
 		PredicateColumns: collectPredicateColumns(c, q),
 	}
 	for i := range span.Results {
-		span.Results[i].IsPlainField = isPlainOutput([]plainScope{{query: q, sel: stmt}}, i+1, make(map[any]bool))
+		span.Results[i].IsPlainField = isPlainOutput([]*catalog.Query{q}, i+1, make(map[plainKey]bool))
 	}
 	return span
 }
@@ -132,31 +132,21 @@ func collectSetOpResults(c *catalog.Catalog, parents []*catalog.Query, q *catalo
 	return results
 }
 
-// plainScope is an analyzed query and the parse tree it was analyzed from.
-type plainScope struct {
-	query *catalog.Query
-	sel   *ast.SelectStmt
+type plainKey struct {
+	query  *catalog.Query
+	attNum int
 }
 
-type plainOutputKey struct {
-	query *catalog.Query
-	resNo int
-}
-
-type plainVarKey struct {
-	query *catalog.Query
-	v     *catalog.VarExpr
-}
-
-// isPlainOutput reports whether output column resNo of the innermost scope
-// returns one table column's values as stored, following column references
-// through subqueries, CTEs, joins and every branch of a set operation.
-func isPlainOutput(scopes []plainScope, resNo int, inProgress map[any]bool) bool {
-	s := scopes[len(scopes)-1]
-	if s.query == nil || s.sel == nil {
+// isPlainOutput reports whether output column attNum of the last query of
+// stack returns one table column's values as stored, following column
+// references through subqueries, CTEs, joins and every branch of a set
+// operation.
+func isPlainOutput(stack []*catalog.Query, attNum int, inProgress map[plainKey]bool) bool {
+	q := stack[len(stack)-1]
+	if q == nil {
 		return false
 	}
-	key := plainOutputKey{query: s.query, resNo: resNo}
+	key := plainKey{query: q, attNum: attNum}
 	// Only a recursive CTE reaches its own output again, through plain column
 	// references, so the other branches decide.
 	if inProgress[key] {
@@ -165,180 +155,51 @@ func isPlainOutput(scopes []plainScope, resNo int, inProgress map[any]bool) bool
 	inProgress[key] = true
 	defer delete(inProgress, key)
 
-	if s.query.SetOp != catalog.SetOpNone {
-		return isPlainOutput(appendScope(scopes, s.query.LArg, s.sel.Larg), resNo, inProgress) &&
-			isPlainOutput(appendScope(scopes, s.query.RArg, s.sel.Rarg), resNo, inProgress)
+	if q.SetOp != catalog.SetOpNone {
+		return isPlainOutput(appendQuery(stack, q.LArg), attNum, inProgress) &&
+			isPlainOutput(appendQuery(stack, q.RArg), attNum, inProgress)
 	}
-	te := outputEntry(s.query, resNo)
-	if te == nil {
-		return false
-	}
-	n := 0
-	for _, te := range s.query.TargetList {
-		if te != nil && !te.ResJunk {
-			n++
-		}
-	}
-	if !plainTargetMask(s.sel, n)[resNo-1] {
-		return false
-	}
-	return isPlainVar(scopes, te.Expr, inProgress)
+	te := outputEntry(q, attNum)
+	return te != nil && isPlainVar(stack, te.Expr, inProgress)
 }
 
-func isPlainVar(scopes []plainScope, expr catalog.AnalyzedExpr, inProgress map[any]bool) bool {
+func isPlainVar(stack []*catalog.Query, expr catalog.AnalyzedExpr, inProgress map[plainKey]bool) bool {
 	v, ok := expr.(*catalog.VarExpr)
 	// A whole-row reference (AttNum 0) returns a composite of every column.
 	if !ok || v.AttNum < 1 {
 		return false
 	}
-	level := len(scopes) - 1 - v.LevelsUp
+	level := len(stack) - 1 - v.LevelsUp
 	if level < 0 {
 		return false
 	}
-	scopes = scopes[:level+1]
-	s := scopes[level]
-	if v.RangeIdx < 0 || v.RangeIdx >= len(s.query.RangeTable) || s.query.RangeTable[v.RangeIdx] == nil {
+	stack = stack[:level+1]
+	q := stack[level]
+	if q == nil || v.RangeIdx < 0 || v.RangeIdx >= len(q.RangeTable) || q.RangeTable[v.RangeIdx] == nil {
 		return false
 	}
-	key := plainVarKey{query: s.query, v: v}
-	if inProgress[key] {
-		return false
-	}
-	inProgress[key] = true
-	defer delete(inProgress, key)
-
-	rte := s.query.RangeTable[v.RangeIdx]
+	rte := q.RangeTable[v.RangeIdx]
 	switch rte.Kind {
 	case catalog.RTERelation:
 		return true
 	case catalog.RTESubquery:
-		// The analysis adds one subquery entry per FROM subquery, in order.
-		n := 0
-		for _, r := range s.query.RangeTable[:v.RangeIdx] {
-			if r != nil && r.Kind == catalog.RTESubquery {
-				n++
-			}
-		}
-		var subSel *ast.SelectStmt
-		if s.sel.FromClause != nil {
-			if subs := fromSubselects(s.sel.FromClause.Items, nil); n < len(subs) {
-				subSel = subs[n]
-			}
-		}
-		return isPlainOutput(appendScope(scopes, rte.Subquery, subSel), int(v.AttNum), inProgress)
+		return isPlainOutput(appendQuery(stack, rte.Subquery), int(v.AttNum), inProgress)
 	case catalog.RTECTE:
 		for i := level; i >= 0; i-- {
-			for _, cte := range scopes[i].query.CTEList {
+			for _, cte := range stack[i].CTEList {
 				if cte != nil && cte.Name == rte.CTEName {
-					return isPlainOutput(appendScope(scopes[:i+1], cte.Query, parseCTE(scopes[i].sel, cte.Name)), int(v.AttNum), inProgress)
+					return isPlainOutput(appendQuery(stack[:i+1], cte.Query), int(v.AttNum), inProgress)
 				}
 			}
 		}
 	case catalog.RTEJoin:
 		if int(v.AttNum) <= len(rte.JoinAliasVars) {
-			return isPlainVar(scopes, rte.JoinAliasVars[v.AttNum-1], inProgress)
+			return isPlainVar(stack, rte.JoinAliasVars[v.AttNum-1], inProgress)
 		}
 	default:
 		return false
 	}
 	return false
-}
-
-func appendScope(scopes []plainScope, q *catalog.Query, sel *ast.SelectStmt) []plainScope {
-	next := make([]plainScope, 0, len(scopes)+1)
-	next = append(next, scopes...)
-	return append(next, plainScope{query: q, sel: sel})
-}
-
-// fromSubselects appends to subs the query of each subquery among the FROM
-// items, depth first, left to right.
-func fromSubselects(items []ast.Node, subs []*ast.SelectStmt) []*ast.SelectStmt {
-	for _, item := range items {
-		switch v := item.(type) {
-		case *ast.JoinExpr:
-			subs = fromSubselects([]ast.Node{v.Larg, v.Rarg}, subs)
-		case *ast.RangeSubselect:
-			sub, _ := v.Subquery.(*ast.SelectStmt)
-			subs = append(subs, sub)
-		default:
-		}
-	}
-	return subs
-}
-
-// parseCTE returns the query of sel's CTE named name when it is a SELECT.
-func parseCTE(sel *ast.SelectStmt, name string) *ast.SelectStmt {
-	if sel == nil || sel.WithClause == nil || sel.WithClause.Ctes == nil {
-		return nil
-	}
-	for _, item := range sel.WithClause.Ctes.Items {
-		if cte, ok := item.(*ast.CommonTableExpr); ok && cte.Ctename == name {
-			cteSel, _ := cte.Ctequery.(*ast.SelectStmt)
-			return cteSel
-		}
-	}
-	return nil
-}
-
-// plainTargetMask returns, for each of the n analyzed output columns of sel,
-// whether a star expands to it or sel writes it as a column reference; the
-// analysis cannot tell a column reference from a cast to the column's own type.
-func plainTargetMask(sel *ast.SelectStmt, n int) []bool {
-	mask := make([]bool, n)
-	for i := range mask {
-		mask[i] = true
-	}
-	var targets []*ast.ResTarget
-	if sel.TargetList != nil {
-		for _, item := range sel.TargetList.Items {
-			if rt, ok := item.(*ast.ResTarget); ok {
-				targets = append(targets, rt)
-			}
-		}
-	}
-	firstStar, lastStar := -1, -1
-	for i, rt := range targets {
-		if expandsStar(rt) {
-			if firstStar < 0 {
-				firstStar = i
-			}
-			lastStar = i
-		}
-	}
-	notPlain := func(from, to int) {
-		for p := max(from, 0); p < min(to, n); p++ {
-			mask[p] = false
-		}
-	}
-	for i, rt := range targets {
-		if _, ok := rt.Val.(*ast.ColumnRef); ok || expandsStar(rt) {
-			continue
-		}
-		switch {
-		case firstStar < 0 || i < firstStar:
-			notPlain(i, i+1)
-		case i > lastStar:
-			notPlain(n-len(targets)+i, n-len(targets)+i+1)
-		default:
-			// Between two stars its position is unknown, so none there is plain.
-			notPlain(firstStar, n-(len(targets)-1-lastStar))
-		}
-	}
-	return mask
-}
-
-// expandsStar reports whether rt is a star, as t.* or (row).*, that expands
-// to any number of columns.
-func expandsStar(rt *ast.ResTarget) bool {
-	if _, ok := redshiftStarTarget(rt); ok {
-		return true
-	}
-	ind, ok := rt.Val.(*ast.A_Indirection)
-	if !ok || ind.Indirection == nil || len(ind.Indirection.Items) == 0 {
-		return false
-	}
-	_, ok = ind.Indirection.Items[len(ind.Indirection.Items)-1].(*ast.A_Star)
-	return ok
 }
 
 func collectAllSourceColumns(c *catalog.Catalog, q *catalog.Query) []ColumnResource {

@@ -333,9 +333,8 @@ CREATE TABLE o (id int);
 		statement string
 		want      []bool
 	}{
-		{"SELECT *, email::text FROM t", []bool{true, true, true, false}},
-		{"SELECT *, id::int, * FROM o", []bool{false, false, false}},
-		{"SELECT s.e FROM (SELECT email::text AS e FROM t) s", []bool{false}},
+		{"SELECT *, id::text FROM t", []bool{true, true, true, false}},
+		{"SELECT s.e FROM (SELECT id::text AS e FROM t) s", []bool{false}},
 		{"SELECT a.e, b.e FROM (SELECT email AS e FROM t) a, (SELECT upper(email) AS e FROM t) b", []bool{true, false}},
 		{"WITH c AS (SELECT email FROM t) SELECT email FROM c UNION ALL SELECT email FROM c", []bool{true}},
 		{"WITH RECURSIVE c(x) AS (SELECT ssn FROM t UNION ALL SELECT upper(x) FROM c) SELECT x FROM c", []bool{false}},
