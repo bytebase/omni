@@ -2,8 +2,14 @@ package analysis
 
 import (
 	"errors"
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
 	"os"
+	"path/filepath"
 	"slices"
+	"sort"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -198,4 +204,119 @@ func TestQuerySpanStarTableNotFound(t *testing.T) {
 	require.Len(t, span.Results, 1)
 	require.True(t, span.Results[0].SelectAsterisk)
 	require.Empty(t, span.Results[0].SourceColumns)
+}
+
+// Each statement kind the extractor classifies, written as the corpus writes
+// it.
+func TestQuerySpanTypesEachStatementKind(t *testing.T) {
+	for _, tc := range []struct {
+		statement string
+		want      QueryType
+	}{
+		{"SELECT * FROM t", Select},
+		{"DESCRIBE CLUSTER", SelectInfoSchema},
+		{"DESCRIBE KEYSPACES", SelectInfoSchema},
+		{"DESC TABLE ks.t", SelectInfoSchema},
+		{"LIST ALL", SelectInfoSchema},
+		{"LIST ROLES", SelectInfoSchema},
+		{"LIST USERS", SelectInfoSchema},
+		{"INSERT INTO t (a) VALUES (1)", DML},
+		{"BEGIN BATCH INSERT INTO t (a) VALUES (1); APPLY BATCH", DML},
+		{"TRUNCATE t", DML},
+		{"USE ks", DML},
+		{"CREATE TABLE t (a int PRIMARY KEY)", DDL},
+		{"CREATE ROLE a", DDL},
+		{"ALTER ROLE a WITH LOGIN = true", DDL},
+		{"DROP ROLE a", DDL},
+		{"CREATE USER a", DDL},
+		{"ALTER USER a SUPERUSER", DDL},
+		{"DROP USER a", DDL},
+		{"GRANT ALL ON KEYSPACE ks TO a", DDL},
+		{"REVOKE ALL ON KEYSPACE ks FROM a", DDL},
+		{"GRANT a TO a", DDL},
+		{"REVOKE a FROM a", DDL},
+		{"ADD IDENTITY a TO ROLE a", DDL},
+		{"DROP IDENTITY a", DDL},
+	} {
+		t.Run(tc.statement, func(t *testing.T) {
+			span, err := ResolveQuerySpan(tc.statement, ResolveOptions{DefaultKeyspace: "ks"})
+			if err != nil {
+				t.Fatalf("ResolveQuerySpan(%q): %v", tc.statement, err)
+			}
+			if span.Type != tc.want {
+				t.Errorf("ResolveQuerySpan(%q).Type = %s, want %s", tc.statement, span.Type, tc.want)
+			}
+		})
+	}
+}
+
+// TestQueryTypeListsEveryStatementNode fails when cassandra/ast declares a
+// statement node queryType has no case for, so a new node gets its type on
+// purpose rather than from the default. RawStmt wraps a statement and is never
+// one.
+func TestQueryTypeListsEveryStatementNode(t *testing.T) {
+	statements := map[string]bool{}
+	fset := token.NewFileSet()
+	files, err := filepath.Glob(filepath.Join("..", "ast", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := goparser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*goast.GenDecl)
+			if !ok || gen.Tok != token.TYPE {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				name := spec.(*goast.TypeSpec).Name.Name
+				if strings.HasSuffix(name, "Stmt") && name != "RawStmt" {
+					statements[name] = true
+				}
+			}
+		}
+	}
+	if len(statements) == 0 {
+		t.Fatal("no statement node found in cassandra/ast")
+	}
+
+	file, err := goparser.ParseFile(fset, "query_span.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := map[string]bool{}
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*goast.FuncDecl)
+		if !ok || fn.Name.Name != "queryType" {
+			continue
+		}
+		goast.Inspect(fn.Body, func(n goast.Node) bool {
+			if clause, ok := n.(*goast.CaseClause); ok {
+				for _, expr := range clause.List {
+					if star, ok := expr.(*goast.StarExpr); ok {
+						if sel, ok := star.X.(*goast.SelectorExpr); ok {
+							listed[sel.Sel.Name] = true
+						}
+					}
+				}
+			}
+			return true
+		})
+	}
+	var missing []string
+	for name := range statements {
+		if !listed[name] {
+			missing = append(missing, name)
+		}
+	}
+	sort.Strings(missing)
+	if len(missing) > 0 {
+		t.Errorf("queryType has no case for %s", strings.Join(missing, ", "))
+	}
 }

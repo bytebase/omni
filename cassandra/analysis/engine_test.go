@@ -3,11 +3,13 @@ package analysis
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cassandra/ast"
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -114,4 +116,53 @@ func TestEngineQuerySpansPositionASyntaxErrorInItsStatement(t *testing.T) {
 	if syntaxErr.Position != (analysis.Position{Line: 2, Column: 3}) || !strings.HasPrefix(syntaxErr.Message, "Syntax error at line 2: ") {
 		t.Fatalf("err = %+v", syntaxErr)
 	}
+}
+
+// TestEngineQuerySpansTypeEveryAcceptedStatement runs every compat.tsv
+// statement that both Cassandra and omni's parser accept through QuerySpans,
+// the path Bytebase reads a statement's type from, and fails on one left
+// Unknown or typed as a write when the read-only check admits it.
+func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
+	file, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[QueryType]int{}
+	for _, row := range file.Rows {
+		if row.Omni != compat.Accept || row.Expected != compat.Accept {
+			continue
+		}
+		var statements []analysis.QuerySpanStatement
+		for _, segment := range Engine.Split(row.Statement) {
+			if !segment.Empty {
+				statements = append(statements, analysis.QuerySpanStatement{Text: segment.Text})
+			}
+		}
+		if len(statements) == 0 {
+			continue
+		}
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "ks"}, statements)
+		if err != nil {
+			t.Errorf("QuerySpans(%q): %v", row.Statement, err)
+			continue
+		}
+		readOnly, _, err := Engine.ValidateQuery(row.Statement)
+		if err != nil {
+			t.Errorf("ValidateQuery(%q): %v", row.Statement, err)
+		}
+		for i, span := range spans {
+			counts[span.Type]++
+			if readOnly && !isRead(span.Type) {
+				t.Errorf("QuerySpans(%q).Type = %s, but ValidateQuery admits it as read-only", statements[i].Text, span.Type)
+			}
+			if span.Type == QueryTypeUnknown {
+				t.Errorf("QuerySpans(%q).Type = Unknown", statements[i].Text)
+			}
+		}
+	}
+	t.Logf("types: %v", counts)
+}
+
+func isRead(queryType QueryType) bool {
+	return queryType == analysis.Select || queryType == analysis.SelectInfoSchema || queryType == analysis.Explain
 }

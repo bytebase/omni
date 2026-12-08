@@ -362,6 +362,9 @@ func TestValidateQuerySetStatements(t *testing.T) {
 		{"SET LDAP_ADMIN_PASSWORD in lowercase with PASSWORD()", "set ldap_admin_password = password('x')", false, false},
 		{"SET LDAP_ADMIN_PASSWORD beside a session variable", "SET time_zone = 'UTC', LDAP_ADMIN_PASSWORD = 'x'", false, false},
 		{"a user variable named ldap_admin_password", "SET @ldap_admin_password = 'x'", true, false},
+		{"SET PASSWORD over a parenthesized value", "SET PASSWORD = ('x')", false, false},
+		{"SET PASSWORD = PASSWORD()", "SET PASSWORD = PASSWORD()", false, false},
+		{"a session variable named password", "SET SESSION password = 'x'", false, false},
 		{"SET TRANSACTION", "SET TRANSACTION READ ONLY", true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
