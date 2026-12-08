@@ -11,10 +11,11 @@ type QueryType = analysis.QueryType
 
 const (
 	QueryTypeUnknown          = analysis.QueryTypeUnknown
-	QueryTypeSelect           = analysis.Select           // User SELECT query
+	QueryTypeSelect           = analysis.Select           // User SELECT query, or a session SET
 	QueryTypeSelectInfoSchema = analysis.SelectInfoSchema // SELECT from system tables, or SHOW/DESCRIBE
-	QueryTypeDML              = analysis.DML              // INSERT, UPDATE, DELETE, MERGE, LOAD, EXPORT, TRUNCATE, COPY
-	QueryTypeDDL              = analysis.DDL              // CREATE, ALTER, DROP, plus GRANT, REVOKE, ADMIN, transaction control, KILL, SET, etc.
+	QueryTypeExplain          = analysis.Explain          // EXPLAIN of a query or DML
+	QueryTypeDML              = analysis.DML              // data changes, exports, transaction control, KILL, maintenance
+	QueryTypeDDL              = analysis.DDL              // CREATE, ALTER, DROP, GRANT, REVOKE, ADMIN, server configuration
 )
 
 // firstKeywordType maps a leading keyword TokenKind to its QueryType.
@@ -112,8 +113,8 @@ const tokEOF parser.TokenKind = 0
 
 // ClassifyStatement classifies a statement by inspecting its first top-level
 // AST node, falling back to the keyword-based Classify when the text does not
-// parse. AST inspection reads the real operation off the tree — an
-// `EXPLAIN DROP TABLE` is DDL and a `USE` is Unknown — rather than trusting the
+// parse. AST inspection reads the real operation off the tree — a
+// `WITH ... DELETE` is DML and a `USE` is Unknown — rather than trusting the
 // leading keyword.
 func ClassifyStatement(statement string) QueryType {
 	file, err := parser.Parse(statement)
@@ -130,21 +131,21 @@ func ClassifyStatement(statement string) QueryType {
 // false only when the node is nil-shaped (an EXPLAIN with no inner query); the
 // caller then falls back to Classify.
 //
-// EXPLAIN recurses into the statement it plans, so `EXPLAIN DROP TABLE t` is
-// DDL rather than a read-only downgrade. Anything not otherwise enumerated is
-// DDL, a safe upper bound for permission checks: it never labels a write as a
-// read.
+// Every statement node is listed: TestAstQueryTypeListsEveryStatementNode
+// fails on one that is not. The default, DDL, is the safe upper bound for a
+// node that is not a statement.
 func astQueryType(node ast.Node) (QueryType, bool) {
 	if node == nil {
 		return 0, false
 	}
 	switch n := node.(type) {
-	case *ast.SelectStmt, *ast.SetOpStmt, *ast.ValuesStmt:
-		return QueryTypeSelect, true
-	case *ast.GroupedQuery:
-		// A repeated trailing clause group or a parenthesized WITH group
-		// wraps a query; classify by the wrapped query.
-		return astQueryType(n.Query)
+	case *ast.SelectStmt, *ast.SetOpStmt, *ast.ValuesStmt, *ast.GroupedQuery:
+		// INTO OUTFILE writes the result to S3 or HDFS, past masking and the
+		// export gate, as the read-only check holds (isReadOnlyAST).
+		if isReadOnlyAST(node) {
+			return QueryTypeSelect, true
+		}
+		return QueryTypeDML, true
 	case *ast.ShowStmt,
 		*ast.ShowRoutineLoadStmt, *ast.ShowRoutineLoadTaskStmt,
 		*ast.ShowJobStmt, *ast.ShowJobTaskStmt,
@@ -155,17 +156,86 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		if n.Query == nil {
 			return 0, false
 		}
+		// EXPLAIN a and EXPLAIN FUNCTION a() describe, as DESCRIBE does.
+		if _, ok := n.Query.(*ast.DescribeStmt); ok {
+			return QueryTypeSelectInfoSchema, true
+		}
+		// Doris has no executing plan form: every level only plans. What
+		// the read-only check refuses to plan (an export, anything but a
+		// query or DML) keeps the type of the statement it wraps.
+		if isExplainableInner(n.Query) {
+			return QueryTypeExplain, true
+		}
 		return astQueryType(n.Query)
-	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt,
-		*ast.MergeStmt, *ast.TruncateTableStmt, *ast.CopyIntoStmt, *ast.LoadPropertyStmt:
+	case *ast.SetStmt, *ast.UnsetStmt:
+		// A session variable is what the read-only check admits; a global
+		// variable, a user's properties or the LDAP password is configuration.
+		if needsExecute(node) {
+			return QueryTypeSelect, true
+		}
+		return QueryTypeDDL, true
+	case *ast.UseStmt:
+		// USE and SWITCH rebind the session's database or catalog, and the
+		// session outlives the statement, so a later statement's unqualified
+		// tables would be checked in one database and read in another. It
+		// stays Unknown, which the permission check refuses.
+		return QueryTypeUnknown, true
+	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt,
+		*ast.TruncateTableStmt, *ast.CopyIntoStmt, *ast.LoadPropertyStmt,
+		*ast.LoadDataStmt, *ast.ExportStmt, *ast.SyncStmt,
+		*ast.RefreshMTMVStmt, *ast.RefreshDictionaryStmt:
 		// LoadPropertyStmt is one of the load properties Doris's grammar also
 		// derives as a statement (DorisParser.g4:389-393), and LOAD is DML.
 		// COPY INTO loads a table from a stage, as LOAD does.
 		return QueryTypeDML, true
-	case *ast.UseStmt:
-		// USE stays Unknown so a permission check treats it as a hard deny
-		// rather than permitting it under the DDL grant.
-		return QueryTypeUnknown, true
+	case *ast.BeginStmt, *ast.StartTransactionStmt, *ast.CommitStmt, *ast.RollbackStmt,
+		*ast.LockTablesStmt, *ast.UnlockTablesStmt,
+		*ast.KillStmt, *ast.KillAnalyzeStmt,
+		*ast.CallProcedureStmt, *ast.ReplayStmt,
+		*ast.AnalyzeStmt, *ast.DropStatsStmt,
+		*ast.RefreshStmt, *ast.RefreshCatalogStmt,
+		*ast.CleanStmt, *ast.WarmUpStmt, *ast.BackupStmt, *ast.CancelStmt,
+		*ast.PauseRoutineLoadStmt, *ast.ResumeRoutineLoadStmt, *ast.StopRoutineLoadStmt,
+		*ast.PauseJobStmt, *ast.ResumeJobStmt, *ast.CancelTaskStmt,
+		*ast.PauseMTMVJobStmt, *ast.ResumeMTMVJobStmt, *ast.CancelMTMVTaskStmt:
+		// Transaction control, locks, KILL, running a procedure or a plan
+		// replay, statistics and cache maintenance, backups, and job control
+		// change no schema but have effects of their own.
+		return QueryTypeDML, true
+	case *ast.CreateDatabaseStmt, *ast.AlterDatabaseStmt, *ast.DropDatabaseStmt,
+		*ast.CreateTableStmt, *ast.AlterTableStmt, *ast.DropTableStmt,
+		*ast.CreateViewStmt, *ast.AlterViewStmt, *ast.DropViewStmt,
+		*ast.CreateMTMVStmt, *ast.AlterMTMVStmt, *ast.DropMTMVStmt,
+		*ast.CreateIndexStmt, *ast.DropIndexStmt, *ast.BuildIndexStmt,
+		*ast.CreateInvertedIndexStmt, *ast.DropInvertedIndexStmt,
+		*ast.AddConstraintStmt, *ast.DropConstraintStmt,
+		*ast.CreateFunctionStmt, *ast.DropFunctionStmt,
+		*ast.CreateProcedureStmt, *ast.AlterProcedureStmt, *ast.DropProcedureStmt,
+		*ast.CreateCatalogStmt, *ast.AlterCatalogStmt, *ast.DropCatalogStmt,
+		*ast.DropCatalogRecycleBinStmt, *ast.RecoverStmt, *ast.RestoreStmt,
+		*ast.CreateDictionaryStmt, *ast.AlterDictionaryStmt, *ast.DropDictionaryStmt,
+		*ast.CreateRoutineLoadStmt, *ast.AlterRoutineLoadStmt,
+		*ast.CreateJobStmt, *ast.AlterJobStmt, *ast.DropJobStmt,
+		*ast.CreateStorageVaultStmt, *ast.AlterStorageVaultStmt, *ast.DropStorageVaultStmt,
+		*ast.SetDefaultStorageVaultStmt, *ast.UnsetDefaultStorageVaultStmt,
+		*ast.CreateStoragePolicyStmt, *ast.AlterStoragePolicyStmt, *ast.DropStoragePolicyStmt,
+		*ast.CreateRepositoryStmt, *ast.AlterRepositoryStmt, *ast.DropRepositoryStmt,
+		*ast.CreateStageStmt, *ast.DropStageStmt, *ast.CreateFileStmt, *ast.DropFileStmt,
+		*ast.CreateResourceStmt, *ast.AlterResourceStmt, *ast.DropResourceStmt,
+		*ast.CreateWorkloadGroupStmt, *ast.AlterWorkloadGroupStmt, *ast.DropWorkloadGroupStmt,
+		*ast.CreateWorkloadPolicyStmt, *ast.AlterWorkloadPolicyStmt, *ast.DropWorkloadPolicyStmt,
+		*ast.CreateSQLBlockRuleStmt, *ast.AlterSQLBlockRuleStmt, *ast.DropSQLBlockRuleStmt,
+		*ast.AlterComputeGroupStmt, *ast.AlterColocateGroupStmt,
+		*ast.CreateRowPolicyStmt, *ast.DropRowPolicyStmt,
+		*ast.CreateEncryptKeyStmt, *ast.DropEncryptKeyStmt,
+		*ast.CreateUserStmt, *ast.AlterUserStmt, *ast.DropUserStmt, *ast.SetPasswordStmt,
+		*ast.CreateRoleStmt, *ast.AlterRoleStmt, *ast.DropRoleStmt,
+		*ast.GrantStmt, *ast.RevokeStmt,
+		*ast.AdminStmt, *ast.SystemAlterStmt, *ast.CancelDecommissionStmt,
+		*ast.InstallPluginStmt, *ast.UninstallPluginStmt:
+		// ADMIN SHOW reads rows, but the read-only check refuses it with the
+		// rest of ADMIN.
+		return QueryTypeDDL, true
 	}
 	return QueryTypeDDL, true
 }

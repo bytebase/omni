@@ -586,10 +586,9 @@ func TestGetQuerySpan_GraphVariablesAreNotColumns(t *testing.T) {
 
 // TestGetQuerySpan_GraphSubqueryExpression pins what a graph subquery used as an
 // expression does to the span of an ordinary SELECT. The graph subquery is a leaf
-// for lineage, like a bare GQL statement (see TestGetQuerySpan_GQLEmptySpan):
-// the legacy accessTableListener walks table_path_expression positions only, and
-// a graph element pattern references labels, not tables — so a MATCH's patterns
-// and the graph's own name contribute no AccessTables. Everything else about the
+// for lineage: the legacy accessTableListener walks table_path_expression
+// positions only, and a graph element pattern references labels, not tables —
+// so a MATCH's patterns and the graph's own name contribute no AccessTables. Everything else about the
 // SELECT still resolves: its FROM table is an access and its select list is the
 // projection.
 func TestGetQuerySpan_GraphSubqueryExpression(t *testing.T) {
@@ -642,38 +641,21 @@ func TestGetQuerySpan_GraphSubqueryExpression(t *testing.T) {
 	}
 }
 
-// TestGetQuerySpan_GQLEmptySpan pins the parser-gql query-span DISPOSITION
-// (finding F9): a GQL graph query (`GRAPH … MATCH … RETURN …`) yields an EMPTY
-// span — Type=Unknown, no AccessTables, no Results, no PredicateColumns. This is
-// faithful parity with the legacy bytebase GetQuerySpan, which short-circuits any
-// non-Select statement to `{Type: <unknown>, SourceColumns: {}, Results: []}`
-// (plugin/parser/{bigquery,spanner}/query_span_extractor.go getQuerySpan) and
-// whose accessTableListener walks only table_path_expression nodes — graph
-// element patterns reference labels, not table paths, so legacy records nothing
-// for a graph read either. Deferred-parity: a future source-table-discovery pass
-// over graph patterns is tracked as a divergence/follow-up, not implemented here.
-func TestGetQuerySpan_GQLEmptySpan(t *testing.T) {
+// TestGetQuerySpan_GQLFailsClosed pins that a GQL graph query, a Select, fails
+// closed: the tables behind a graph are named only by its definition, so a span
+// without them would let a masked column through.
+func TestGetQuerySpan_GQLFailsClosed(t *testing.T) {
 	cases := []string{
 		"GRAPH g MATCH (n) RETURN n",
 		"GRAPH g MATCH (a)-[e]->(b) WHERE a.id = b.id RETURN a, b",
 		"GRAPH myproject.mydataset.g MATCH (p:Person) RETURN p.name",
 	}
 	for _, sql := range cases {
-		span, err := GetQuerySpan(sql)
-		if err != nil {
-			t.Fatalf("GetQuerySpan(%q) error: %v", sql, err)
+		if got := ClassifySQL(sql); got != Select {
+			t.Errorf("ClassifySQL(%q) = %v, want Select", sql, got)
 		}
-		if span.Type != Unknown {
-			t.Errorf("GetQuerySpan(%q) Type = %v, want Unknown (legacy non-Select parity)", sql, span.Type)
-		}
-		if len(span.AccessTables) != 0 {
-			t.Errorf("GetQuerySpan(%q) AccessTables = %v, want empty", sql, tableNames(span))
-		}
-		if len(span.Results) != 0 {
-			t.Errorf("GetQuerySpan(%q) Results = %v, want empty", sql, resultNames(span))
-		}
-		if len(span.PredicateColumns) != 0 {
-			t.Errorf("GetQuerySpan(%q) PredicateColumns = %v, want empty", sql, predicateColumnNames(span))
+		if _, err := GetQuerySpan(sql); err == nil {
+			t.Errorf("GetQuerySpan(%q) succeeded; want fail closed", sql)
 		}
 	}
 }
@@ -1130,5 +1112,29 @@ func TestGetQuerySpan_ExplainAndExtendedDDL(t *testing.T) {
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"acl", "sensitive"}) {
 		t.Errorf("ALTER ROW ACCESS POLICY AccessTables = %v, want [acl sensitive]", got)
+	}
+}
+
+// TestGetQuerySpan_ScriptReadTables pins that a SET, DECLARE or ASSERT, which
+// classify as Select, records the tables their subqueries read, so the access
+// check sees them.
+func TestGetQuerySpan_ScriptReadTables(t *testing.T) {
+	for sql, want := range map[string][]string{
+		"SET x = (SELECT MAX(a) FROM t)":                     {"t"},
+		"SET (x, y) = (SELECT AS STRUCT a, b FROM t)":        {"t"},
+		"ASSERT (SELECT COUNT(*) FROM t) > 0 AS 'non-empty'": {"t"},
+		"DECLARE x INT64 DEFAULT (SELECT MAX(a) FROM t)":     {"t"},
+	} {
+		span, err := GetQuerySpan(sql)
+		if err != nil {
+			t.Errorf("GetQuerySpan(%q): %v", sql, err)
+			continue
+		}
+		if span.Type != Select {
+			t.Errorf("GetQuerySpan(%q) Type = %v, want Select", sql, span.Type)
+		}
+		if got := tableNames(span); !eqStrings(got, want) {
+			t.Errorf("GetQuerySpan(%q) tables = %q, want %q", sql, got, want)
+		}
 	}
 }

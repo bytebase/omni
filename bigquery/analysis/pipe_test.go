@@ -27,17 +27,25 @@ func TestClassifyPipe(t *testing.T) {
 		{"SELECT * FROM INFORMATION_SCHEMA.TABLES |> UNION ALL TABLE f(TABLE secret)", Select},
 		{"|> AGGREGATE", Select},
 		{"|> WHERE x > 1 |> DISTINCT", Select},
-		// A piped statement keeps its head's classification: DESCRIBE and CALL
-		// are Unknown, and a reading suffix does not turn them into a read.
+		// DESCRIBE takes no pipe suffix, so the text does not parse.
 		{"DESCRIBE t |> AGGREGATE COUNT(*)", Unknown},
+		// A piped statement merges its head's classification with the suffix's:
+		// a suffix may read user tables after SHOW, and a piped CALL still runs
+		// code.
+		{"SHOW TABLES |> WHERE true", Select},
+		{"CALL p() |> WHERE true", DML},
 		{"|> INSERT t", DML},
 		{"SELECT 1 |> INSERT t", DML},
 		{"|> CREATE TABLE t (x INT64)", DDL},
 		{"SELECT 1 |> IF true THEN (|> INSERT t) ELSE (|> DISTINCT)", DML},
 		{"|> TEE (|> INSERT t), (|> DISTINCT)", DML},
-		// Conflicting write types on different runtime paths are Unknown.
-		{"|> IF true THEN (|> INSERT t) ELSE (|> CREATE TABLE u (x INT64))", Unknown},
-		{"|> EXPORT DATA OPTIONS(uri = 'x')", Unknown},
+		// A path that changes schema makes the statement DDL even when another
+		// path writes rows.
+		{"|> IF true THEN (|> INSERT t) ELSE (|> CREATE TABLE u (x INT64))", DDL},
+		{"|> FORK (|> CREATE TABLE u (x INT64)), (|> INSERT t)", DDL},
+		// EXPORT DATA writes outside the database.
+		{"|> EXPORT DATA OPTIONS(uri = 'x')", DML},
+		{"SELECT 1 |> EXPORT DATA OPTIONS(uri = 'x')", DML},
 	}
 	for _, tc := range tests {
 		if got := ClassifySQL(tc.sql); got != tc.want {
@@ -181,9 +189,9 @@ func TestGetQuerySpanPipe(t *testing.T) {
 		}
 	})
 
-	t.Run("a piped CALL keeps the head's unknown classification", func(t *testing.T) {
-		if got := ClassifySQL("CALL p() |> WHERE true"); got != Unknown {
-			t.Errorf("ClassifySQL = %v, want Unknown", got)
+	t.Run("a piped CALL keeps the head's DML classification", func(t *testing.T) {
+		if got := ClassifySQL("CALL p() |> WHERE true"); got != DML {
+			t.Errorf("ClassifySQL = %v, want DML", got)
 		}
 		file, err := parseFile("CALL p() |> WHERE true")
 		if err != nil {

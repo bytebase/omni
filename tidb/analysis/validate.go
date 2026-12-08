@@ -1,12 +1,15 @@
 package analysis
 
 import (
+	"strings"
+
 	"github.com/bytebase/omni/tidb/ast"
 )
 
 // ValidateQuery reports whether parsed statements may run in the SQL editor's
 // read-only mode, and whether they return rows rather than only setting
-// session state. Only SELECT, EXPLAIN, SHOW, SET and DESCRIBE are allowed.
+// session state. Only SELECT, EXPLAIN, SHOW, DESCRIBE and a SET of the
+// session's own state are allowed.
 // EXPLAIN ANALYZE executes what it wraps, so it is allowed only over a read.
 func ValidateQuery(nodes []ast.Node) (readOnly bool, returnsData bool) {
 	hasExecute := false
@@ -25,6 +28,9 @@ func ValidateQuery(nodes []ast.Node) (readOnly bool, returnsData bool) {
 			// omni splits SET TRANSACTION into its own node; pingcap folded it
 			// into SetStmt, which the editor allowed as a session setting that
 			// requires execution. query span classifies both the same way.
+			if setsBeyondSession(n) {
+				return false, false
+			}
 			hasExecute = true
 		case *ast.ShowStmt:
 		case *ast.ExplainStmt:
@@ -95,4 +101,37 @@ func hasSelectInto(node ast.Node) bool {
 		return true
 	})
 	return found
+}
+
+// setsBeyondSession reports whether a SET statement changes state that outlives
+// the session: a GLOBAL, PERSIST or PERSIST_ONLY variable, written as a scope
+// word or an @@scope. prefix, or the global transaction characteristics.
+func setsBeyondSession(node ast.Node) bool {
+	switch n := node.(type) {
+	case *ast.SetStmt:
+		for _, a := range n.Assignments {
+			if isServerScope(a.Scope) {
+				return true
+			}
+			if a.Column == nil {
+				continue
+			}
+			if name, ok := strings.CutPrefix(a.Column.Column, "@@"); ok {
+				if scope, _, ok := strings.Cut(name, "."); ok && isServerScope(scope) {
+					return true
+				}
+			}
+		}
+	case *ast.SetTransactionStmt:
+		return isServerScope(n.Scope)
+	}
+	return false
+}
+
+func isServerScope(scope string) bool {
+	switch strings.ToUpper(scope) {
+	case "GLOBAL", "PERSIST", "PERSIST_ONLY":
+		return true
+	}
+	return false
 }

@@ -35,54 +35,41 @@ import (
 	"github.com/bytebase/omni/bigquery/parser"
 )
 
-// QueryType classifies a GoogleSQL statement. The values mirror bytebase's
-// base.QueryType so the bytebase-switch node can map them 1:1 (the legacy
-// queryTypeListener emits exactly this set: Select, DDL, DML, Explain,
-// SelectInfoSchema, plus QueryTypeUnknown).
+// QueryType classifies a GoogleSQL statement.
 type QueryType = analysis.QueryType
 
 const (
-	// Unknown is returned for empty input, a parse failure, or an unrecognized
-	// statement node (the legacy base.QueryTypeUnknown).
+	// Unknown is returned for empty input, a parse failure, or a nil node.
 	Unknown = analysis.QueryTypeUnknown
-	// Select is a read-only user query (query_statement) that does not read
-	// exclusively from a system/information schema.
+	// Select is a statement that reads user data and has no side effect.
 	Select = analysis.Select
-	// Explain is an EXPLAIN statement (explain_statement). Reserved for
-	// forward-compatibility: the merged parser foundation does not yet build an
-	// EXPLAIN node (its dispatch case is stubbed), so ClassifySQL does not emit
-	// Explain today — but Classify maps the node type when parser-utility lands.
+	// Explain is an EXPLAIN statement, which plans its statement without
+	// running it.
 	Explain = analysis.Explain
-	// SelectInfoSchema is a read-only query that reads EXCLUSIVELY from a
-	// system/information schema (the legacy allSystems case of a Select).
+	// SelectInfoSchema is a read of metadata only: a query reading only system
+	// schemas, SHOW, or DESCRIBE.
 	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema: CREATE/ALTER/DROP over TABLE/VIEW/INDEX/SCHEMA/DATABASE,
-	// plus GRANT/REVOKE (the legacy DDL rule list).
+	// DDL changes schema objects, privileges, or database configuration.
 	DDL = analysis.DDL
-	// DML changes table data: INSERT/UPDATE/DELETE/MERGE/TRUNCATE (the legacy DML
-	// rule list; CALL is DML in the legacy listener but is not yet a merged node).
+	// DML changes data or has another side effect: transaction and batch
+	// control, CALL, EXECUTE IMMEDIATE, export and load, and procedural code.
 	DML = analysis.DML
 )
 
-// Classify returns the QueryType for a single parsed statement node, in the
-// given dialect.
+// Classify returns the QueryType of a single parsed statement node. Every
+// statement node the parser builds has a case; only a nil node, or a node
+// that is not a statement, is Unknown.
 //
-// It type-switches over the concrete bigquery/ast statement nodes the merged
-// parser builds (query / DML / DDL / DCL). A query statement is reported as
-// Select, then promoted to SelectInfoSchema when the statement reads exclusively
-// from a system/information schema — exactly the legacy queryTypeListener's
-// `allSystems` rule, evaluated here by walking the parsed AST's table paths
-// (the legacy accessTableListener) rather than re-scanning the source text.
-//
-// A nil or unrecognized node yields Unknown.
+// A query is Select, promoted to SelectInfoSchema when it reads exclusively
+// from a system schema (the legacy queryTypeListener's allSystems rule over the
+// parsed AST's table paths).
 func Classify(node ast.Node) QueryType {
 	if node == nil {
 		return Unknown
 	}
 	switch n := node.(type) {
-	// Query (query_statement) — Select, possibly promoted to SelectInfoSchema.
 	// A query with a pipe suffix is Select unless one of its operators writes
-	// (a pipe INSERT is DML, a pipe CREATE TABLE is DDL).
+	// (a pipe INSERT or EXPORT DATA is DML, a pipe CREATE TABLE is DDL).
 	case *ast.QueryStmt:
 		if n.Pipe != nil {
 			if t := classifyPipe(n.Pipe); t != Select {
@@ -100,93 +87,145 @@ func Classify(node ast.Node) QueryType {
 		return Select
 
 	// A statement that is only a pipe suffix, and a table-returning statement
-	// followed by one (sql_statement_body). Their classification is the
-	// operators': a read unless an operator writes.
+	// followed by one (sql_statement_body): the head and the operators decide.
 	case *ast.SubpipelineStmt:
 		return classifyPipe(n.Pipeline)
 	case *ast.PipeStatement:
-		// The head and the suffix both decide. A CALL can write from its body,
-		// so an unknown head stays Unknown even when the suffix writes: the
-		// combined statement is no more classifiable than the head.
 		head := Select
 		if n.Head != nil {
 			head = Classify(n.Head)
 		}
 		return mergeQueryTypes(head, classifyPipe(n.Pipeline))
 
-	// DML (dml_statement / merge_statement / truncate_statement).
+	// A GQL graph query reads the graph's tables and writes nothing.
+	case *ast.GQLStmt:
+		return Select
+
+	// SET assigns a variable or the transaction's mode, DECLARE declares a
+	// variable, and ASSERT raises an error when its condition is false: none
+	// changes data. Their expressions may read tables, which the span records.
+	case *ast.SetStmt, *ast.DeclareStmt, *ast.AssertStmt:
+		return Select
+
+	case *ast.ShowStmt, *ast.DescribeStmt:
+		return SelectInfoSchema
+
+	case *ast.ExplainStmt:
+		return Explain
+
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt,
 		*ast.MergeStmt, *ast.TruncateStmt:
 		return DML
 
-	// DDL — CREATE / ALTER / DROP over table-like objects, plus the BigQuery-only
-	// object DDL (FUNCTION / TABLE FUNCTION / PROCEDURE, MATERIALIZED|APPROX VIEW,
-	// SEARCH|VECTOR INDEX, SNAPSHOT TABLE, generic-entity CAPACITY/RESERVATION/
-	// ASSIGNMENT, ROW ACCESS POLICY). The legacy listener groups every CREATE/
-	// ALTER/DROP form under DDL, so these classify as DDL too.
+	// EXPORT writes rows or a model outside the database; LOAD DATA and CLONE
+	// DATA write rows into a table.
+	case *ast.ExportDataStmt, *ast.ExportModelStmt, *ast.ExportMetadataStmt,
+		*ast.LoadDataStmt, *ast.CloneDataStmt:
+		return DML
+
+	// Transaction and batch control, and code whose effect the statement does
+	// not show: a procedure body or a run-time SQL string.
+	case *ast.TransactionStmt, *ast.BatchStmt,
+		*ast.CallStmt, *ast.ExecuteImmediateStmt:
+		return DML
+
+	// Procedural control flow runs the statements in its body; on its own a
+	// BREAK, CONTINUE, RETURN or RAISE is script code.
+	case *ast.BeginEndBlock, *ast.IfStmt, *ast.CaseStmt, *ast.WhileStmt,
+		*ast.LoopStmt, *ast.RepeatStmt, *ast.ForInStmt, *ast.LabeledStmt:
+		return classifyScript(n)
+	case *ast.BreakStmt, *ast.ContinueStmt, *ast.ReturnStmt, *ast.RaiseStmt:
+		return DML
+
 	case *ast.CreateTableStmt, *ast.CreateViewStmt, *ast.CreateIndexStmt,
 		*ast.CreateSchemaStmt, *ast.CreateDatabaseStmt,
-		*ast.AlterStmt, *ast.DropStmt,
+		*ast.AlterStmt, *ast.DropStmt, *ast.RenameStmt, *ast.UndropStmt,
 		*ast.CreateFunctionStmt, *ast.CreateProcedureStmt,
 		*ast.CreateMaterializedViewStmt, *ast.CreateSnapshotStmt,
 		*ast.SearchVectorIndexStmt, *ast.CreateRowAccessPolicyStmt,
 		*ast.CreateEntityStmt, *ast.BQAlterStmt, *ast.BQDropStmt,
 		*ast.DropAllRowAccessPoliciesStmt,
-		// Spanner-only object DDL (parser-ddl-spanner node): CHANGE STREAM,
-		// SEQUENCE, ROLE, LOCALITY GROUP, PROTO BUNDLE. Same DDL classification as
-		// every other CREATE/ALTER/DROP form.
 		*ast.CreateChangeStreamStmt, *ast.AlterChangeStreamStmt, *ast.DropChangeStreamStmt,
 		*ast.CreateSequenceStmt, *ast.AlterSequenceStmt, *ast.DropSequenceStmt,
 		*ast.CreateRoleStmt, *ast.DropRoleStmt,
 		*ast.CreateLocalityGroupStmt, *ast.AlterLocalityGroupStmt, *ast.DropLocalityGroupStmt,
 		*ast.CreateProtoBundleStmt, *ast.AlterProtoBundleStmt,
-		// CREATE PROPERTY GRAPH (parser-gql node) is DDL — the legacy
-		// queryTypeListener lists create_property_graph_statement directly among the
-		// DDL forms (plugin/parser/{bigquery,spanner}/query_type.go), same as every
-		// other CREATE.
 		*ast.CreatePropertyGraphStmt,
-		// Extended GoogleSQL / BigQuery DDL statements.
 		*ast.DefineTableStmt, *ast.CreateModelStmt, *ast.CreateConnectionStmt,
-		*ast.CreateConstantStmt, *ast.PrivilegeRestrictionStmt, *ast.AlterRowAccessPolicyStmt:
+		*ast.CreateConstantStmt, *ast.PrivilegeRestrictionStmt, *ast.AlterRowAccessPolicyStmt,
+		*ast.GrantStmt, *ast.RevokeStmt:
 		return DDL
 
-	case *ast.ExplainStmt:
-		return Explain
-
-	// DCL — GRANT / REVOKE are DDL in the legacy listener (its rule list groups
-	// privilege statements under DDL alongside CREATE/ALTER/DROP).
-	case *ast.GrantStmt, *ast.RevokeStmt:
+	// ANALYZE builds a new optimizer statistics package, which Spanner's DDL
+	// reference lists among its DDL statements. IMPORT and MODULE bring
+	// definitions into the script.
+	case *ast.AnalyzeStmt, *ast.ImportStmt, *ast.ModuleStmt:
 		return DDL
-
-	// UNDROP restores a dropped schema, which is schema-changing DDL
-	// (undrop_statement sits among the DDL alternatives of
-	// sql_statement_body_no_pipe_suffix). The legacy listener never saw the form
-	// — its AST had no node for it — so there is no parity case to mirror.
-	case *ast.UndropStmt:
-		return DDL
-
-	// GQL graph query (parser-gql node: `GRAPH <name> <ops>`). The legacy
-	// queryTypeListener has NO case for gql_statement, so it falls through its
-	// switch to `default: base.QueryTypeUnknown` — a bare GQL graph read is
-	// classified Unknown, NOT Select, in BOTH dialects
-	// (plugin/parser/{bigquery,spanner}/query_type.go). We mirror that exactly:
-	// query-type parity with bytebase means Unknown here (the legacy GetQuerySpan
-	// then short-circuits a non-Select to an empty span — see query_span.go's
-	// GQLStmt handling, divergence-ledger note). An explicit case (rather than
-	// relying on the default) documents this is a deliberate, evidence-backed
-	// parity choice, not an oversight.
-	case *ast.GQLStmt:
-		return Unknown
 
 	default:
 		return Unknown
 	}
 }
 
+// classifyScript classifies a procedural statement by the statements its
+// bodies run: DDL when one of them is DDL, otherwise DML, since running a
+// block is code whatever it holds. A nested statement this package cannot
+// classify makes the block Unknown.
+func classifyScript(node ast.Node) QueryType {
+	t := DML
+	for _, stmt := range scriptBody(node) {
+		switch nested := Classify(stmt); nested {
+		case Unknown:
+			return Unknown
+		case DDL:
+			t = DDL
+		}
+	}
+	return t
+}
+
+// scriptBody returns the statements a procedural statement runs, in every
+// branch.
+func scriptBody(node ast.Node) []ast.Node {
+	var body []ast.Node
+	switch n := node.(type) {
+	case *ast.BeginEndBlock:
+		body = append(body, n.Body...)
+		body = append(body, n.Exception...)
+	case *ast.IfStmt:
+		body = append(body, n.Then...)
+		for _, c := range n.ElseIf {
+			if c != nil {
+				body = append(body, c.Then...)
+			}
+		}
+		body = append(body, n.Else...)
+	case *ast.CaseStmt:
+		for _, c := range n.Whens {
+			if c != nil {
+				body = append(body, c.Then...)
+			}
+		}
+		body = append(body, n.Else...)
+	case *ast.WhileStmt:
+		body = n.Body
+	case *ast.LoopStmt:
+		body = n.Body
+	case *ast.RepeatStmt:
+		body = n.Body
+	case *ast.ForInStmt:
+		body = n.Body
+	case *ast.LabeledStmt:
+		if n.Stmt != nil {
+			body = []ast.Node{n.Stmt}
+		}
+	}
+	return body
+}
+
 // classifyPipe classifies a pipe suffix by what its operators do. It is Select
-// unless an operator writes rows (pipe INSERT → DML) or schema (pipe CREATE
-// TABLE → DDL). EXPORT DATA writes outside the database and has no
-// classification of its own elsewhere in this package, so it stays Unknown.
+// unless an operator writes rows (pipe INSERT, or EXPORT DATA, which writes
+// outside the database) or schema (pipe CREATE TABLE).
 func classifyPipe(p *ast.Subpipeline) QueryType {
 	if p == nil {
 		return Select
@@ -202,12 +241,10 @@ func classifyPipe(p *ast.Subpipeline) QueryType {
 // branching operator holds.
 func classifyPipeOp(op ast.Node) QueryType {
 	switch n := op.(type) {
-	case *ast.PipeInsert:
+	case *ast.PipeInsert, *ast.PipeExportData:
 		return DML
 	case *ast.PipeCreateTable:
 		return DDL
-	case *ast.PipeExportData:
-		return Unknown
 	case *ast.PipeLog:
 		return classifyPipe(n.Pipeline)
 	case *ast.PipeIf:
@@ -233,23 +270,23 @@ func classifyPipeOp(op ast.Node) QueryType {
 }
 
 // mergeQueryTypes combines two classifications of paths a statement can take.
-// Reading one path and writing another still writes (DML or DDL); a DML and a
-// DDL path, or a path this package cannot classify, make the whole statement
-// Unknown rather than picking one.
+// Reading one path and writing another still writes; a path that changes
+// schema makes the statement DDL even when another path writes rows, as CREATE
+// TABLE AS SELECT is DDL. A path this package cannot classify makes the whole
+// statement Unknown.
 func mergeQueryTypes(a, b QueryType) QueryType {
-	if a == Unknown || b == Unknown {
+	switch {
+	case a == Unknown || b == Unknown:
 		return Unknown
-	}
-	if a == b {
+	case a == DDL || b == DDL:
+		return DDL
+	case a == DML || b == DML:
+		return DML
+	case a == b:
 		return a
 	}
-	if a == Select {
-		return b
-	}
-	if b == Select {
-		return a
-	}
-	return Unknown
+	// Two different reads: a query is Select unless all of it reads metadata.
+	return Select
 }
 
 // ClassifySQL parses sql and returns the QueryType of its first statement in

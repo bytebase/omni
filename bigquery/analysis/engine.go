@@ -111,8 +111,7 @@ var _ analysis.QuerySpanResolver = Engine
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	load := request.Catalog.MetadataLoader()
 	options := ResolveOptions{
-		DefaultDatabase:      request.DefaultDatabase,
-		SetStatementIsSelect: true,
+		DefaultDatabase: request.DefaultDatabase,
 		GetDatabaseMetadata: func(database string) (*metadata.DatabaseSchemaMetadata, error) {
 			if load == nil {
 				return nil, &ResourceNotFoundError{Database: &database}

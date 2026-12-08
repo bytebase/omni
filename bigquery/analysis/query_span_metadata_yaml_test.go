@@ -59,7 +59,6 @@ type spanCorpusColumn struct {
 // bigqueryResolveOptions mirrors the flags Bytebase's BigQuery engine registers.
 func bigqueryResolveOptions() ResolveOptions {
 	return ResolveOptions{
-		SetStatementIsSelect:   true,
 		UppercaseStarMergeName: true,
 	}
 }

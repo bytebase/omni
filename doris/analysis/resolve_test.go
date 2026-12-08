@@ -36,12 +36,13 @@ func TestResolveQuerySpanClassification(t *testing.T) {
 		{"(SELECT * FROM users)", QueryTypeSelect},
 		{"(SELECT 1 LIMIT 1) LIMIT 2", QueryTypeSelect},
 		{"(SELECT * FROM users) ORDER BY 1 LIMIT 5", QueryTypeSelect},
-		// EXPLAIN defers to the statement it plans.
-		{"EXPLAIN SELECT * FROM users", QueryTypeSelect},
-		{"EXPLAIN INSERT INTO users (id) VALUES (1)", QueryTypeDML},
+		// EXPLAIN only plans a query or DML; what else it wraps keeps its
+		// own type.
+		{"EXPLAIN SELECT * FROM users", QueryTypeExplain},
+		{"EXPLAIN INSERT INTO users (id) VALUES (1)", QueryTypeExplain},
 		{"EXPLAIN DROP TABLE users", QueryTypeDDL},
-		// USE is Unknown so a permission check denies it rather than
-		// permitting it under the DDL grant.
+		// USE rebinds the session's database, so a permission check denies
+		// it rather than permitting it under any grant.
 		{"USE db1", QueryTypeUnknown},
 	}
 	for _, tc := range tests {

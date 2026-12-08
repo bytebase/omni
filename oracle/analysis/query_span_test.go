@@ -2,10 +2,16 @@ package analysis
 
 import (
 	"errors"
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
 	oracleast "github.com/bytebase/omni/oracle/ast"
 )
@@ -609,9 +615,139 @@ func TestQueryType(t *testing.T) {
 			want:      DML,
 		},
 		{
-			name:      "transaction remains unknown",
+			name:      "select",
+			statement: "SELECT A FROM T",
+			want:      Select,
+		},
+		{
+			name:      "explain plan",
+			statement: "EXPLAIN PLAN FOR DELETE FROM T",
+			want:      Explain,
+		},
+		{
+			name:      "with function",
+			statement: "WITH FUNCTION F RETURN NUMBER IS BEGIN RETURN 1; END; SELECT F FROM DUAL",
+			want:      DML,
+		},
+		{
+			name:      "commit",
 			statement: "COMMIT",
-			want:      QueryTypeUnknown,
+			want:      DML,
+		},
+		{
+			name:      "rollback",
+			statement: "ROLLBACK TO SAVEPOINT S",
+			want:      DML,
+		},
+		{
+			name:      "savepoint",
+			statement: "SAVEPOINT S",
+			want:      DML,
+		},
+		{
+			name:      "set transaction",
+			statement: "SET TRANSACTION READ ONLY",
+			want:      DML,
+		},
+		{
+			name:      "set constraints",
+			statement: "SET CONSTRAINTS ALL DEFERRED",
+			want:      DML,
+		},
+		{
+			name:      "anonymous block",
+			statement: "BEGIN NULL; END;",
+			want:      DML,
+		},
+		{
+			name:      "declare block",
+			statement: "DECLARE X NUMBER; BEGIN X := 1; END;",
+			want:      DML,
+		},
+		{
+			name:      "labeled block",
+			statement: "<<L>> BEGIN NULL; END;",
+			want:      DML,
+		},
+		{
+			name:      "call",
+			statement: "CALL P()",
+			want:      DML,
+		},
+		{
+			name:      "merge",
+			statement: "MERGE INTO T USING S ON (T.A = S.A) WHEN MATCHED THEN UPDATE SET T.B = S.B",
+			want:      DML,
+		},
+		{
+			name:      "grant",
+			statement: "GRANT SELECT ON T TO U",
+			want:      DDL,
+		},
+		{
+			name:      "revoke",
+			statement: "REVOKE SELECT ON T FROM U",
+			want:      DDL,
+		},
+		{
+			name:      "set role",
+			statement: "SET ROLE NONE",
+			want:      DDL,
+		},
+		{
+			name:      "alter session",
+			statement: "ALTER SESSION SET CURRENT_SCHEMA = DB",
+			want:      DDL,
+		},
+		{
+			name:      "comment",
+			statement: "COMMENT ON TABLE T IS 'x'",
+			want:      DDL,
+		},
+		{
+			name:      "rename",
+			statement: "RENAME T TO T2",
+			want:      DDL,
+		},
+		{
+			name:      "analyze",
+			statement: "ANALYZE TABLE T COMPUTE STATISTICS",
+			want:      DDL,
+		},
+		{
+			name:      "associate statistics",
+			statement: "ASSOCIATE STATISTICS WITH FUNCTIONS F USING S",
+			want:      DDL,
+		},
+		{
+			name:      "disassociate statistics",
+			statement: "DISASSOCIATE STATISTICS FROM FUNCTIONS F",
+			want:      DDL,
+		},
+		{
+			name:      "audit",
+			statement: "AUDIT POLICY P",
+			want:      DDL,
+		},
+		{
+			name:      "noaudit",
+			statement: "NOAUDIT POLICY P",
+			want:      DDL,
+		},
+		{
+			name:      "flashback table",
+			statement: "FLASHBACK TABLE T TO BEFORE DROP",
+			want:      DDL,
+		},
+		{
+			name:      "flashback database",
+			statement: "FLASHBACK DATABASE TO RESTORE POINT R",
+			want:      DDL,
+		},
+		{
+			name:      "purge",
+			statement: "PURGE RECYCLEBIN",
+			want:      DDL,
 		},
 	}
 
@@ -626,5 +762,97 @@ func TestQueryType(t *testing.T) {
 
 			require.Equal(t, test.want, queryType(raw.Stmt, false))
 		})
+	}
+}
+
+// TestResolveQuerySpanTypesCompatCorpus types every statement of the
+// parser's compat.tsv that the pinned Oracle and omni both accept. A SELECT
+// whose lineage the test catalog cannot resolve fails in the resolver, so its
+// type is read from queryType, which the resolver calls first.
+func TestResolveQuerySpanTypesCompatCorpus(t *testing.T) {
+	f, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	require.NoError(t, err)
+	accepted := 0
+	for _, row := range f.Rows {
+		if row.Expected != compat.Accept {
+			continue
+		}
+		list, err := Parse(row.Statement)
+		if err != nil || list == nil || len(list.Items) != 1 {
+			continue
+		}
+		accepted++
+		got := QueryTypeUnknown
+		span, err := ResolveQuerySpan(row.Statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
+		switch {
+		case err == nil && span != nil:
+			got = span.Type
+		case err != nil:
+			raw, ok := list.Items[0].(*oracleast.RawStmt)
+			require.True(t, ok)
+			_, isSelect := raw.Stmt.(*oracleast.SelectStmt)
+			require.True(t, isSelect, "%q: %v", row.Statement, err)
+			got = queryType(raw.Stmt, false)
+		}
+		if got == QueryTypeUnknown {
+			t.Errorf("%s: %q is QueryTypeUnknown", row.Rule, row.Statement)
+		}
+	}
+	require.Greater(t, accepted, 10000)
+}
+
+// TestQueryTypeNamesEveryStatement fails when the AST gains a statement node
+// that queryType does not name.
+func TestQueryTypeNamesEveryStatement(t *testing.T) {
+	fset := token.NewFileSet()
+	statements := map[string]bool{}
+	files, err := filepath.Glob(filepath.Join("..", "ast", "*.go"))
+	require.NoError(t, err)
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := goparser.ParseFile(fset, path, nil, 0)
+		require.NoError(t, err)
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*goast.FuncDecl)
+			if !ok || fn.Name.Name != "stmtNode" || fn.Recv == nil {
+				continue
+			}
+			recv := fn.Recv.List[0].Type
+			if star, ok := recv.(*goast.StarExpr); ok {
+				recv = star.X
+			}
+			statements[recv.(*goast.Ident).Name] = true
+		}
+	}
+	require.NotEmpty(t, statements)
+
+	file, err := goparser.ParseFile(fset, "query_span.go", nil, 0)
+	require.NoError(t, err)
+	named := map[string]bool{}
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*goast.FuncDecl)
+		if !ok || fn.Name.Name != "queryType" {
+			continue
+		}
+		goast.Inspect(fn.Body, func(n goast.Node) bool {
+			clause, ok := n.(*goast.CaseClause)
+			if !ok {
+				return true
+			}
+			for _, expr := range clause.List {
+				if star, ok := expr.(*goast.StarExpr); ok {
+					expr = star.X
+				}
+				if sel, ok := expr.(*goast.SelectorExpr); ok {
+					named[sel.Sel.Name] = true
+				}
+			}
+			return true
+		})
+	}
+	for name := range statements {
+		require.True(t, named[name], "queryType does not name ast.%s", name)
 	}
 }

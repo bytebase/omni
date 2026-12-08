@@ -56,6 +56,14 @@ func classifyQueryType(node ast.Node, allSystems bool) (queryType QueryType, isE
 	case *ast.CallStmt:
 		return DML, false
 
+	// Transaction control, prepared statements, cursors, notifications and
+	// LOAD change session state or run code whose effect is not visible here.
+	// EXECUTE runs whatever its prepared statement holds.
+	case *ast.TransactionStmt, *ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
+		*ast.DeclareCursorStmt, *ast.ClosePortalStmt,
+		*ast.ListenStmt, *ast.UnlistenStmt, *ast.NotifyStmt, *ast.LoadStmt:
+		return DML, false
+
 	// All DDL statements
 	case *ast.CreateStmt, *ast.DropStmt, *ast.AlterTableStmt,
 		*ast.CreateTableAsStmt, *ast.CreateSeqStmt, *ast.CreateSchemaStmt,
@@ -68,7 +76,9 @@ func classifyQueryType(node ast.Node, allSystems bool) (queryType QueryType, isE
 		*ast.CreateFdwStmt, *ast.CreateForeignServerStmt,
 		*ast.CreateForeignTableStmt, *ast.CreatePLangStmt,
 		*ast.CreatePublicationStmt, *ast.CreateSubscriptionStmt,
-		*ast.CreateUserMappingStmt,
+		*ast.CreateUserMappingStmt, *ast.DefineStmt, *ast.CreateRangeStmt,
+		*ast.ImportForeignSchemaStmt, *ast.DropTableSpaceStmt,
+		*ast.AlterTableMoveAllStmt, *ast.AlterDatabaseRefreshCollStmt,
 		*ast.ViewStmt,
 		*ast.AlterSeqStmt, *ast.AlterDatabaseStmt, *ast.AlterDatabaseSetStmt,
 		*ast.AlterFunctionStmt, *ast.AlterRoleStmt, *ast.AlterRoleSetStmt,
@@ -219,13 +229,14 @@ func classifyExplainedQuery(query ast.Node) QueryType {
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt:
 		return DML
 	case *ast.DeclareCursorStmt:
-		return Select
+		return classifyExplainedQuery(n.Query)
 	case *ast.CreateTableAsStmt:
 		return DDL
 	case *ast.RefreshMatViewStmt:
 		return DML
 	case *ast.ExecuteStmt:
-		return Select
+		// The prepared statement it runs may write.
+		return DML
 	default:
 		return QueryTypeUnknown
 	}

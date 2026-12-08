@@ -573,6 +573,11 @@ func (q *querySpanExtractor) tablesBehindViews(named ColumnSet) ColumnSet {
 	return out
 }
 
+// queryType is the permission class of stmt. Every statement node the parser
+// produces is named here, as TestQueryTypeNamesEveryStatement checks; the
+// DDL-or-DML split for Oracle-specific statements follows Oracle's SQL
+// Language Reference, which lists ANALYZE, AUDIT, COMMENT, FLASHBACK, GRANT,
+// PURGE and RENAME as DDL.
 func queryType(stmt oracleast.StmtNode, allSystem bool) QueryType {
 	if stmt == nil {
 		return QueryTypeUnknown
@@ -581,12 +586,29 @@ func queryType(stmt oracleast.StmtNode, allSystem bool) QueryType {
 	case *oracleast.ExplainPlanStmt:
 		return Explain
 	case *oracleast.SelectStmt:
+		// A function or procedure the WITH clause declares can write through
+		// PRAGMA AUTONOMOUS_TRANSACTION or EXECUTE IMMEDIATE, as ValidateQuery
+		// also refuses.
+		if declaresPLSQL(stmt) {
+			return DML
+		}
 		if allSystem {
 			return SelectInfoSchema
 		}
 		return Select
 	case *oracleast.InsertStmt, *oracleast.UpdateStmt, *oracleast.DeleteStmt, *oracleast.MergeStmt,
-		*oracleast.CallStmt, *oracleast.LockTableStmt:
+		*oracleast.CallStmt, *oracleast.LockTableStmt,
+		*oracleast.CommitStmt, *oracleast.RollbackStmt, *oracleast.SavepointStmt,
+		*oracleast.SetTransactionStmt, *oracleast.SetConstraintsStmt:
+		return DML
+	case *oracleast.PLSQLBlock, *oracleast.PLSQLLabeledStatement, *oracleast.PLSQLIf,
+		*oracleast.PLSQLLoop, *oracleast.PLSQLReturn, *oracleast.PLSQLGoto,
+		*oracleast.PLSQLAssign, *oracleast.PLSQLRaise, *oracleast.PLSQLNull,
+		*oracleast.PLSQLExecImmediate, *oracleast.PLSQLOpen, *oracleast.PLSQLFetch,
+		*oracleast.PLSQLClose, *oracleast.PLSQLForall, *oracleast.PLSQLExit,
+		*oracleast.PLSQLContinue, *oracleast.PLSQLPipeRow, *oracleast.PLSQLPragma,
+		*oracleast.PLSQLCase, *oracleast.PLSQLCall:
+		// PL/SQL runs code whose effect the statement does not show.
 		return DML
 	case *oracleast.CreateTableStmt, *oracleast.AlterTableStmt, *oracleast.DropStmt,
 		*oracleast.CreateIndexStmt, *oracleast.CreateViewStmt,
@@ -624,7 +646,13 @@ func queryType(stmt oracleast.StmtNode, allSystem bool) QueryType {
 		*oracleast.AlterDomainStmt, *oracleast.CreatePropertyGraphStmt,
 		*oracleast.CreateVectorIndexStmt, *oracleast.CreateLockdownProfileStmt,
 		*oracleast.AlterLockdownProfileStmt, *oracleast.CreateOutlineStmt,
-		*oracleast.AlterOutlineStmt:
+		*oracleast.AlterOutlineStmt,
+		*oracleast.GrantStmt, *oracleast.RevokeStmt, *oracleast.SetRoleStmt,
+		*oracleast.CommentStmt, *oracleast.RenameStmt, *oracleast.AnalyzeStmt,
+		*oracleast.AssociateStatisticsStmt, *oracleast.DisassociateStatisticsStmt,
+		*oracleast.AuditStmt, *oracleast.NoauditStmt,
+		*oracleast.FlashbackTableStmt, *oracleast.FlashbackDatabaseStmt,
+		*oracleast.PurgeStmt:
 		return DDL
 	}
 	return QueryTypeUnknown

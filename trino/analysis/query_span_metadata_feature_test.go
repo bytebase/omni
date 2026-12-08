@@ -208,10 +208,10 @@ func TestQuerySpan_SystemSchemaNoNotFoundError(t *testing.T) {
 }
 
 func TestQuerySpan_SystemSubstringDoesNotBypassMasking(t *testing.T) {
-	// A real, maskable table must still be column-expanded even when the
-	// statement text contains "system." in a string literal (which trips the
-	// coarse containsSystemSchema classifier). System detection is per resolved
-	// table, so the literal must not suppress lineage for users.email.
+	// A real, maskable table must still be column-expanded and typed Select
+	// even when the statement text contains "system." in a string literal.
+	// System detection is per resolved table, so the literal must not suppress
+	// lineage for users.email.
 	metadata := &metadatapb.DatabaseSchemaMetadata{
 		Name: "catalog1",
 		Schemas: []*metadatapb.SchemaMetadata{
@@ -238,9 +238,35 @@ func TestQuerySpan_SystemSubstringDoesNotBypassMasking(t *testing.T) {
 	span, err := extractor.getQuerySpan("SELECT email FROM users WHERE 'system.' = 'system.'")
 	require.NoError(t, err)
 
+	require.Equal(t, Select, span.Type)
 	require.Len(t, span.Results, 1)
 	_, ok := span.Results[0].SourceColumns[Column{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
 	assert.True(t, ok, "users.email must stay masked despite the 'system.' literal; got %v", span.Results[0].SourceColumns)
+}
+
+func TestQuerySpan_SystemTypeFollowsTheTables(t *testing.T) {
+	metadata := &metadatapb.DatabaseSchemaMetadata{
+		Name:    "hive_catalog",
+		Schemas: []*metadatapb.SchemaMetadata{{Name: "public", Tables: []*metadatapb.TableMetadata{{Name: "users", Columns: []*metadatapb.ColumnMetadata{{Name: "email"}}}}}},
+	}
+	getter, lister := buildMockDatabaseMetadataGetter([]*metadatapb.DatabaseSchemaMetadata{metadata})
+	extractor := newResolver("hive_catalog", "public", ResolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
+	for _, tc := range []struct {
+		statement string
+		want      QueryType
+	}{
+		{"SELECT * FROM system.runtime.nodes", SelectInfoSchema},
+		{"SELECT * FROM information_schema.tables", SelectInfoSchema},
+		{"EXPLAIN SELECT * FROM system.runtime.nodes", SelectInfoSchema},
+		{"SELECT email FROM hive_catalog.public.users", Select},
+		{"SELECT 'system.'", Select},
+		{"SELECT u.email FROM users u JOIN system.runtime.nodes n ON true", Select},
+		{"EXPLAIN SELECT email FROM users WHERE 'metadata.' <> ''", Explain},
+	} {
+		span, err := extractor.getQuerySpan(tc.statement)
+		require.NoError(t, err, tc.statement)
+		assert.Equal(t, tc.want, span.Type, tc.statement)
+	}
 }
 
 func TestQuerySpan_SelfJoinStarColumnCount(t *testing.T) {
@@ -325,6 +351,7 @@ func TestQuerySpan_ShadowedAliasStillMasked(t *testing.T) {
 	span, err := extractor.getQuerySpan("SELECT u.email FROM users u WHERE EXISTS (SELECT 1 FROM orders u)")
 	require.NoError(t, err)
 
+	require.Equal(t, Select, span.Type)
 	require.Len(t, span.Results, 1)
 	_, ok := span.Results[0].SourceColumns[Column{Database: "catalog1", Schema: "public", Table: "users", Column: "email"}]
 	assert.True(t, ok, "u.email must resolve to users.email despite the shadowing inner alias; got %v", span.Results[0].SourceColumns)

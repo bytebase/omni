@@ -1,10 +1,20 @@
 package analysis
 
 import (
+	"context"
 	"fmt"
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/redshift"
 	"github.com/stretchr/testify/require"
 )
 
@@ -880,5 +890,177 @@ func TestRedshiftQuerySpanHierarchicalClauses(t *testing.T) {
 		{Database: "db", Schema: "public", Table: "orders", Column: "tax"},
 	} {
 		require.Contains(t, span.PredicateColumns, want)
+	}
+}
+
+// TestQuerySpanTypeCoversCompatCorpus resolves every statement of
+// redshift/parser/testdata/compat.tsv that omni accepts and Redshift's
+// documentation does not reject through QuerySpans, the path Bytebase reads a
+// statement's permission from, and fails on any that comes back
+// QueryTypeUnknown. A statement whose span fails for another reason, such as
+// an UNLOAD whose query is not SQL, is classified on its AST instead.
+func TestQuerySpanTypeCoversCompatCorpus(t *testing.T) {
+	for _, stmt := range acceptedCorpusStatements(t) {
+		got := querySpanType(stmt.AST, false)
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: redshiftSpanCatalog()}, []analysis.QuerySpanStatement{{Text: stmt.Text}})
+		if err == nil {
+			got = spans[0].Type
+		}
+		if got == QueryTypeUnknown {
+			t.Errorf("%q (%T) is QueryTypeUnknown", stmt.Text, stmt.AST)
+		}
+	}
+}
+
+// acceptedCorpusStatements returns the statements of compat.tsv's rows that
+// omni accepts and Redshift's documentation does not reject: the
+// documentation leaves much of what Redshift runs undocumented.
+func acceptedCorpusStatements(t *testing.T) []redshift.Statement {
+	t.Helper()
+	f, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var statements []redshift.Statement
+	for _, row := range f.Rows {
+		if row.Omni != compat.Accept || (row.Expected != compat.Accept && row.Expected != compat.Undocumented) {
+			continue
+		}
+		stmts, err := redshift.Parse(row.Statement)
+		if err != nil {
+			t.Fatalf("%s: %q: compat.tsv says omni accepts it, but Parse fails: %v", row.Rule, row.Statement, err)
+		}
+		for _, stmt := range stmts {
+			if !stmt.Empty() {
+				statements = append(statements, stmt)
+			}
+		}
+	}
+	return statements
+}
+
+// notTopLevelStmts are the statement nodes of redshift/ast that the parser
+// never returns as a statement of its own.
+var notTopLevelStmts = []string{
+	"RawStmt",          // the wrapper redshift.Parse unwraps
+	"ReturnStmt",       // the body of a SQL-standard function
+	"SetOperationStmt", // a node of the planner's tree; the parser builds SelectStmt
+}
+
+// TestQuerySpanTypeHandlesEveryStatementNode fails when redshift/ast declares
+// a statement node that querySpanType has no case for, which it would leave
+// QueryTypeUnknown.
+func TestQuerySpanTypeHandlesEveryStatementNode(t *testing.T) {
+	nodes, err := goparser.ParseFile(token.NewFileSet(), filepath.Join("..", "ast", "parsenodes.go"), nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared := map[string]bool{}
+	for _, decl := range nodes.Decls {
+		gen, ok := decl.(*goast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			if name := spec.(*goast.TypeSpec).Name.Name; strings.HasSuffix(name, "Stmt") {
+				declared[name] = true
+			}
+		}
+	}
+	handled := switchCaseTypes(t, "query_span_resolve.go", "querySpanType")
+	for _, name := range notTopLevelStmts {
+		if !declared[name] {
+			t.Errorf("notTopLevelStmts names %s, which redshift/ast no longer declares", name)
+		}
+		delete(declared, name)
+	}
+	for name := range declared {
+		if !handled[name] {
+			t.Errorf("querySpanType has no case for *ast.%s", name)
+		}
+	}
+}
+
+// switchCaseTypes returns the ast types named in the case clauses of the
+// function fn in file.
+func switchCaseTypes(t *testing.T, file, fn string) map[string]bool {
+	t.Helper()
+	f, err := goparser.ParseFile(token.NewFileSet(), file, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := map[string]bool{}
+	for _, decl := range f.Decls {
+		if fd, ok := decl.(*goast.FuncDecl); ok && fd.Name.Name == fn {
+			goast.Inspect(fd.Body, func(n goast.Node) bool {
+				if clause, ok := n.(*goast.CaseClause); ok {
+					for _, expr := range clause.List {
+						if star, ok := expr.(*goast.StarExpr); ok {
+							if sel, ok := star.X.(*goast.SelectorExpr); ok {
+								types[sel.Sel.Name] = true
+							}
+						}
+					}
+				}
+				return true
+			})
+		}
+	}
+	if len(types) == 0 {
+		t.Fatalf("found no case clauses in %s's %s", file, fn)
+	}
+	return types
+}
+
+func TestQuerySpanType(t *testing.T) {
+	testCases := []struct {
+		statement string
+		want      QueryType
+	}{
+		{"BEGIN", DML},
+		{"START TRANSACTION", DML},
+		{"COMMIT", DML},
+		{"END", DML},
+		{"ROLLBACK", DML},
+		{"ABORT", DML},
+		{"PREPARE p AS SELECT 1", DML},
+		{"EXECUTE p", DML},
+		{"DEALLOCATE p", DML},
+		{"DECLARE c CURSOR FOR SELECT * FROM t", DML},
+		{"CLOSE c", DML},
+		{"LISTEN ch", DML},
+		{"UNLISTEN ch", DML},
+		{"NOTIFY ch", DML},
+		{"CREATE AGGREGATE a (int) (SFUNC = f, STYPE = int)", DDL},
+		{"CREATE TYPE ty AS (a int)", DDL},
+		// ValidateQuery runs FETCH and MOVE read-only, and UntracedRows
+		// withholds FETCH's rows under masking.
+		{"FETCH NEXT FROM c", Select},
+		{"MOVE NEXT FROM c", Select},
+		// A data-modifying CTE writes, as ValidateQuery also judges it.
+		{"WITH x AS (DELETE FROM t RETURNING id) SELECT * FROM x", DML},
+		{"EXPLAIN ANALYZE WITH x AS (DELETE FROM t RETURNING id) SELECT * FROM x", DML},
+		{"EXPLAIN ANALYZE EXECUTE p", DML},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.statement, func(t *testing.T) {
+			stmts, err := redshift.Parse(tc.statement)
+			require.NoError(t, err)
+			require.Len(t, stmts, 1)
+			require.Equal(t, tc.want, querySpanType(stmts[0].AST, false))
+		})
+	}
+}
+
+// TestQuerySpanTypeAgreesWithValidateQuery holds the read-only check and the
+// permission check to the same answer: a statement ValidateQuery lets run
+// read-only must be typed as a read.
+func TestQuerySpanTypeAgreesWithValidateQuery(t *testing.T) {
+	reads := []QueryType{Select, SelectInfoSchema, Explain}
+	for _, stmt := range acceptedCorpusStatements(t) {
+		readOnly, _ := validateEditorStatement(stmt.AST)
+		if got := querySpanType(stmt.AST, false); readOnly && !slices.Contains(reads, got) {
+			t.Errorf("%q: ValidateQuery allows it read-only, but querySpanType = %v", stmt.Text, got)
+		}
 	}
 }

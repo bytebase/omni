@@ -764,9 +764,9 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 
 	queryType := classifyQueryType(root, allSystems)
 	sel, isSelect := root.(*ast.SelectStmt)
-	// classifyQueryType maps SET/DECLARE/SetOption to Select for historical
-	// reasons; those have no result columns. Return early if the root isn't a
-	// real SELECT.
+	// classifyQueryType also types session and flow statements, such as SET,
+	// DECLARE and PRINT, as Select; those have no result columns. Return early
+	// if the root isn't a real SELECT.
 	if queryType != Select || !isSelect {
 		return &ResolvedSpan{
 			Type:              queryType,

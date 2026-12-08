@@ -30,10 +30,9 @@ const (
 	// SelectInfoSchema is a read-only query against system/information_schema
 	// objects, or a SHOW / DESCRIBE statement.
 	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema: CREATE/ALTER/DROP/RENAME, GRANT/REVOKE/DENY, roles,
-	// COMMENT, ANALYZE, REFRESH MATERIALIZED VIEW.
+	// DDL changes objects, privileges or roles.
 	DDL = analysis.DDL
-	// DML changes table data: INSERT/UPDATE/DELETE/MERGE/TRUNCATE/CALL.
+	// DML changes table data or has another effect.
 	DML = analysis.DML
 )
 

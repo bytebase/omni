@@ -56,7 +56,6 @@ const (
 // rows.
 //
 // A new row-writing statement needs its own enum value before it lands here.
-// ClassifySQL returns Unknown for these too, so it cannot gate the list.
 func StatementTypeOf(node ast.Node) StatementType {
 	switch n := node.(type) {
 	case *ast.SubpipelineStmt:

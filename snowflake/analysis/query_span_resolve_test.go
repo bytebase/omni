@@ -190,10 +190,12 @@ func TestResolveQuerySpanNonQuery(t *testing.T) {
 		{"CREATE TABLE X (A INT)", analysis.DDL},
 		{"SHOW TABLES", analysis.SelectInfoSchema},
 		{"EXPLAIN SELECT * FROM NOPE", analysis.Explain},
-		{"TRUNCATE TABLE T1", analysis.QueryTypeUnknown},
-		// USE and SET are Select with no results.
+		{"TRUNCATE TABLE T1", analysis.DML},
+		{"LIST @S", analysis.SelectInfoSchema},
+		// USE, SET and UNSET are Select with no results.
 		{"USE SCHEMA OTHER", analysis.Select},
 		{"SET X = 1", analysis.Select},
+		{"UNSET X", analysis.Select},
 	}
 	for _, tc := range tests {
 		span, err := resolveSpan(t, tc.sql)
@@ -218,6 +220,7 @@ func TestResolveQuerySpanErrors(t *testing.T) {
 	require.ErrorAs(t, err, &resolveErr)
 	require.ErrorIs(t, err, errTableNotFound)
 	require.Equal(t, analysis.ColumnSet{{Database: "DB", Schema: "PUBLIC", Table: "NOPE"}: true}, resolveErr.SourceColumns)
+	require.Equal(t, analysis.Select, resolveErr.Type)
 	require.Equal(t, "DB.PUBLIC.NOPE: table not found", err.Error())
 
 	// The result-pipe, PIVOT/UNPIVOT and MATCH_RECOGNIZE rows are documented

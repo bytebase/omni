@@ -2095,17 +2095,26 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) QueryType 
 			}
 		}
 		return Explain
-	case *ast.ShowStmt:
+	case *ast.ShowStmt, *ast.HelpStmt:
 		return SelectInfoSchema
-	case *ast.SetStmt, *ast.SetDefaultRoleStmt, *ast.SetResourceGroupStmt, *ast.SetRoleStmt, *ast.SetTransactionStmt,
-		// dump_memory_stmt reads the observer's memory and sets its leak
-		// reporting, which no table and no row is part of: a session statement's
-		// class rather than none, which Bytebase denies.
-		*ast.DumpMemoryStmt:
+	case *ast.SetStmt, *ast.SetTransactionStmt, *ast.SetResourceGroupStmt:
+		if setsBeyondSession(n) {
+			return DDL
+		}
 		return Select
-	case *ast.SetPasswordStmt, *ast.HelpStmt:
+	case *ast.SetRoleStmt:
+		return Select
+	case *ast.UseStmt:
+		// The span does not follow a default-database change, so a later
+		// statement's tables would be checked against the wrong database.
 		return QueryTypeUnknown
-	case *ast.CreateDatabaseStmt, *ast.CreateTableStmt, *ast.CreateIndexStmt, *ast.CreateViewStmt,
+	case *ast.SetPasswordStmt, *ast.SetDefaultRoleStmt,
+		// alter_system_stmt administers the cluster: its parameters, zones,
+		// servers, replicas, backups and merges. AUDIT and NOAUDIT set what the
+		// server audits, and ObjectDDLStmt is a tenant's, a pool's or another
+		// OceanBase object's DDL.
+		*ast.AlterSystemStmt, *ast.AuditStmt, *ast.ObjectDDLStmt,
+		*ast.CreateDatabaseStmt, *ast.CreateTableStmt, *ast.CreateIndexStmt, *ast.CreateViewStmt,
 		*ast.CreateMaterializedViewStmt, *ast.CreateMaterializedViewLogStmt,
 		*ast.CreateEventStmt, *ast.CreateTriggerStmt, *ast.CreateFunctionStmt,
 		*ast.CreateUserStmt, *ast.CreateRoleStmt, *ast.CreateTablespaceStmt, *ast.CreateServerStmt,
@@ -2139,12 +2148,17 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) QueryType 
 		*ast.LoadDataStmt, *ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
 		*ast.CallStmt, *ast.DoStmt, *ast.HandlerOpenStmt, *ast.HandlerReadStmt, *ast.HandlerCloseStmt,
 		*ast.AnalyzeTableStmt, *ast.OptimizeTableStmt, *ast.CheckTableStmt, *ast.RepairTableStmt,
+		*ast.ChecksumTableStmt,
 		*ast.FlushStmt, *ast.KillStmt, *ast.ShutdownStmt, *ast.RestartStmt, *ast.XAStmt,
+		// dump_memory_stmt writes the observer's memory diagnostics to its log
+		// and sets its leak reporting, which outlives the session.
+		*ast.DumpMemoryStmt,
 		// method_opt is DBMS_STATS' statistics method and runs nothing; it keeps
 		// ANALYZE's class rather than staying unknown, which Bytebase denies.
 		*ast.MethodOptStmt,
 		*ast.SignalStmt, *ast.ResignalStmt, *ast.GetDiagnosticsStmt, *ast.DeclareVarStmt,
 		*ast.DeclareConditionStmt, *ast.DeclareHandlerStmt, *ast.DeclareCursorStmt,
+		*ast.BeginEndBlock, *ast.CaseStmtNode,
 		*ast.IfStmt, *ast.WhileStmt, *ast.RepeatStmt, *ast.LoopStmt, *ast.LeaveStmt,
 		*ast.IterateStmt, *ast.ReturnStmt, *ast.OpenCursorStmt, *ast.FetchCursorStmt,
 		*ast.CloseCursorStmt, *ast.LockInstanceStmt, *ast.UnlockInstanceStmt, *ast.BinlogStmt,

@@ -1,8 +1,6 @@
 package analysis
 
 import (
-	"strings"
-
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
 )
@@ -12,8 +10,8 @@ import (
 type QueryType = analysis.QueryType
 
 const (
-	// QueryTypeUnknown is a statement not deliberately mapped. Bytebase's SQL
-	// service denies it before execution.
+	// QueryTypeUnknown is no statement: nil, or a node that is not one.
+	// Bytebase's SQL service denies it before execution.
 	QueryTypeUnknown = analysis.QueryTypeUnknown
 	// Select is a read-only query.
 	Select = analysis.Select
@@ -27,42 +25,31 @@ const (
 	DML = analysis.DML
 )
 
-// QueryTypeOf classifies one parsed statement:
+// QueryTypeOf classifies one parsed statement. Every statement node is named
+// in a case, so only nil or a non-statement node is QueryTypeUnknown:
 //
-//   - SELECT and set operations are Select.
-//   - INSERT (single and multi-table), UPDATE, DELETE, MERGE, CALL,
-//     EXECUTE IMMEDIATE, EXECUTE TASK, EXECUTE [ INFERENCE ] JOB SERVICE,
-//     EXECUTE of a dbt or DCM project or a code bundle, and COPY INTO <table>
-//     are DML; a stored procedure, a task, a job or a project can change
-//     data.
-//   - EXPLAIN is Explain whatever it plans.
-//   - SHOW and DESCRIBE are SelectInfoSchema, except that a result pipe
-//     (SHOW ... ->> <query>) and stmt ->> <query> take the piped query's type.
-//   - USE and SET are Select.
-//   - COMMENT and every CREATE, ALTER, DROP and UNDROP node are DDL,
-//     an ObjectStmt's CREATE and ALTER among them.
-//   - Everything else, including nil, is QueryTypeUnknown: TRUNCATE,
-//     GRANT/REVOKE, COMMIT/ROLLBACK, PUT/GET, LIST/REMOVE, UNSET, scripting
-//     blocks. Mapping them to DDL would let DDL holders run account and stage
-//     administration that was never deliberately allowed.
+//   - SELECT and set operations are Select, and so are the session commands
+//     USE, SET and UNSET.
+//   - SHOW, DESCRIBE and LIST (a stage's file listing) are SelectInfoSchema,
+//     except that a result pipe (SHOW ... ->> <query>) takes the piped
+//     query's type.
+//   - stmt ->> <query> takes its source statement's type when the source
+//     writes, and the query's otherwise, since both run.
+//   - EXPLAIN is Explain whatever it plans; Snowflake never runs the plan.
+//   - Statements that change data or have any other effect are DML: INSERT,
+//     UPDATE, DELETE, MERGE, TRUNCATE, every COPY, PUT, GET (it writes files
+//     on the client), REMOVE, transaction control, CALL, every EXECUTE, and
+//     Snowflake Scripting blocks and statements, whose effect is the code
+//     they run.
+//   - Statements that change objects, privileges or configuration are DDL:
+//     every CREATE, ALTER (ALTER SESSION among them), DROP and UNDROP,
+//     COMMENT, GRANT and REVOKE.
 func QueryTypeOf(node ast.Node) QueryType {
-	if node == nil {
-		return QueryTypeUnknown
-	}
 	switch n := node.(type) {
-	case *ast.SelectStmt, *ast.SetOperationStmt:
+	case *ast.SelectStmt, *ast.SetOperationStmt,
+		*ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
 		return Select
 
-	case *ast.InsertStmt, *ast.InsertMultiStmt,
-		*ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt,
-		*ast.CallStmt, *ast.ExecuteImmediateStmt, *ast.ExecuteTaskStmt, *ast.ExecuteAlertStmt:
-		return DML
-
-	case *ast.ResultScanStmt:
-		// The source statement's read-only-ness is checked by ValidateQuery.
-		return QueryTypeOf(n.Query)
-	case *ast.ExplainStmt:
-		return Explain
 	case *ast.ShowStmt:
 		// Classify a piped SHOW by its query, so the query is checked and
 		// masked as one instead of passing as metadata access.
@@ -70,43 +57,71 @@ func QueryTypeOf(node ast.Node) QueryType {
 			return QueryTypeOf(n.Pipe)
 		}
 		return SelectInfoSchema
-	case *ast.DescribeStmt:
+	case *ast.DescribeStmt, *ast.ListStmt:
 		return SelectInfoSchema
 
-	case *ast.UseStmt:
-		return Select
+	case *ast.ResultScanStmt:
+		if source := QueryTypeOf(n.Source); source == DML || source == DDL {
+			return source
+		}
+		return QueryTypeOf(n.Query)
 
-	case *ast.SetStmt:
-		return Select
+	case *ast.ExplainStmt:
+		return Explain
 
-	case *ast.CopyIntoTableStmt:
+	case *ast.InsertStmt, *ast.InsertMultiStmt, *ast.UpdateStmt, *ast.DeleteStmt,
+		*ast.MergeStmt, *ast.TruncateStmt,
+		*ast.CopyIntoTableStmt, *ast.CopyIntoLocationStmt, *ast.CopyFilesStmt,
+		*ast.PutStmt, *ast.GetStmt, *ast.RemoveStmt,
+		*ast.BeginStmt, *ast.CommitStmt, *ast.RollbackStmt,
+		*ast.CallStmt, *ast.ExecuteImmediateStmt, *ast.ExecuteTaskStmt, *ast.ExecuteAlertStmt,
+		*ast.ScriptBlockStmt, *ast.ScriptAssignStmt, *ast.ScriptLetStmt,
+		*ast.ScriptIfStmt, *ast.ScriptCaseStmt, *ast.ScriptForStmt,
+		*ast.ScriptWhileStmt, *ast.ScriptRepeatStmt, *ast.ScriptLoopStmt,
+		*ast.ScriptBreakStmt, *ast.ScriptContinueStmt, *ast.ScriptReturnStmt,
+		*ast.ScriptOpenStmt, *ast.ScriptFetchStmt, *ast.ScriptCloseStmt, *ast.ScriptRaiseStmt:
 		return DML
 
-	case *ast.CommentStmt:
-		return DDL
-
 	case *ast.ObjectStmt:
-		// A CREATE or ALTER of an object read by its documented shape is
-		// DDL. EXECUTE [ INFERENCE ] JOB SERVICE runs a job whose containers
-		// can change data, and EXECUTE of a dbt or DCM project or a code
-		// bundle runs the object, as EXECUTE TASK runs a task, so they are
-		// DML. Any other verb stays unknown.
-		switch n.Verb {
-		case "CREATE", "ALTER":
-			return DDL
-		case "EXECUTE":
+		// EXECUTE [ INFERENCE ] JOB SERVICE, EXECUTE NOTEBOOK and EXECUTE of a
+		// dbt or DCM project or a code bundle run the object; CREATE and ALTER
+		// change it.
+		if n.Verb == "EXECUTE" {
 			return DML
 		}
-		return QueryTypeUnknown
-	}
+		return DDL
 
-	// Every omni DDL node is named Create*, Alter*, Drop* or Undrop*.
-	tag := node.Tag().String()
-	for _, prefix := range []string{"Create", "Alter", "Drop", "Undrop"} {
-		if strings.HasPrefix(tag, prefix) {
-			return DDL
-		}
+	case *ast.CommentStmt, *ast.GrantStmt, *ast.RevokeStmt,
+		*ast.CreateTableStmt, *ast.AlterTableStmt,
+		*ast.CreateDatabaseStmt, *ast.AlterDatabaseStmt, *ast.DropDatabaseStmt, *ast.UndropDatabaseStmt,
+		*ast.CreateSchemaStmt, *ast.AlterSchemaStmt, *ast.DropSchemaStmt, *ast.UndropSchemaStmt,
+		*ast.DropStmt, *ast.UndropStmt,
+		*ast.CreateViewStmt, *ast.CreateMaterializedViewStmt, *ast.AlterViewStmt, *ast.AlterMaterializedViewStmt,
+		*ast.CreateStageStmt, *ast.AlterStageStmt,
+		*ast.CreateFileFormatStmt, *ast.AlterFileFormatStmt,
+		*ast.CreateIntegrationStmt, *ast.AlterIntegrationStmt,
+		*ast.CreateReplicationGroupStmt, *ast.AlterReplicationGroupStmt,
+		*ast.CreateAccountStmt, *ast.AlterAccountStmt,
+		*ast.CreateShareStmt, *ast.AlterShareStmt,
+		*ast.CreateTagStmt, *ast.AlterTagStmt,
+		*ast.CreateSemanticViewStmt, *ast.AlterSemanticViewStmt,
+		*ast.CreateDatasetStmt, *ast.AlterDatasetStmt,
+		*ast.CreatePipeStmt, *ast.AlterPipeStmt,
+		*ast.CreateStreamStmt, *ast.AlterStreamStmt,
+		*ast.CreateTaskStmt, *ast.AlterTaskStmt,
+		*ast.CreateAlertStmt, *ast.AlterAlertStmt,
+		*ast.CreateRoleStmt, *ast.AlterRoleStmt,
+		*ast.CreateUserStmt, *ast.AlterUserStmt,
+		*ast.CreatePolicyStmt, *ast.AlterPolicyStmt,
+		*ast.CreateRoutineStmt, *ast.CreateAiFunctionStmt, *ast.AlterRoutineStmt,
+		*ast.CreateDynamicTableStmt, *ast.AlterDynamicTableStmt,
+		*ast.CreateExternalTableStmt, *ast.AlterExternalTableStmt,
+		*ast.CreateEventTableStmt,
+		*ast.CreateSequenceStmt, *ast.AlterSequenceStmt,
+		*ast.CreateWarehouseStmt, *ast.AlterWarehouseStmt,
+		*ast.CreateNetworkRuleStmt, *ast.AlterNetworkRuleStmt,
+		*ast.AlterSessionStmt:
+		return DDL
 	}
-
 	return QueryTypeUnknown
 }

@@ -1134,7 +1134,7 @@ func TestGetQuerySpanNewStatements(t *testing.T) {
 		sql      string
 		wantType QueryType
 	}{
-		{"TRACE ALL SELECT a FROM t", QueryTypeSelect},
+		{"TRACE ALL SELECT a FROM t", QueryTypeExplain},
 		{"CACHE SELECT a FROM t", QueryTypeDDL},
 		{"SUBMIT TASK AS INSERT INTO t SELECT 1", QueryTypeDDL},
 		{"DROP TASK t", QueryTypeDDL},

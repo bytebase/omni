@@ -3,11 +3,13 @@ package analysis
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/document"
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/mongo/parser"
 )
 
@@ -104,6 +106,44 @@ func TestEngineQuerySpans(t *testing.T) {
 	}
 	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "db.users.find({"}}); err == nil {
 		t.Fatal("QuerySpans(invalid) returned no error")
+	}
+}
+
+// TestEngineQuerySpansTypeCorpus types every statement of the compat corpus
+// that both mongosh and omni accept, through the path Bytebase reads.
+func TestEngineQuerySpansTypeCorpus(t *testing.T) {
+	f, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	accepted := 0
+	for _, row := range f.Rows {
+		if row.Omni != compat.Accept || row.Expected != compat.Accept {
+			continue
+		}
+		accepted++
+		segments, err := Engine.SplitStrict(row.Statement)
+		if err != nil {
+			t.Errorf("SplitStrict(%q): %v", row.Statement, err)
+			continue
+		}
+		statements := make([]analysis.QuerySpanStatement, 0, len(segments))
+		for _, segment := range segments {
+			statements = append(statements, analysis.QuerySpanStatement{Text: segment.Text})
+		}
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, statements)
+		if err != nil {
+			t.Errorf("QuerySpans(%q): %v", row.Statement, err)
+			continue
+		}
+		for _, span := range spans {
+			if span.Type == analysis.QueryTypeUnknown {
+				t.Errorf("QuerySpans(%q) type = QueryTypeUnknown", row.Statement)
+			}
+		}
+	}
+	if accepted == 0 {
+		t.Fatal("the corpus holds no accepted statement")
 	}
 }
 

@@ -47,6 +47,10 @@ func TestValidateQuery(t *testing.T) {
 		{"With t as (select * from t1 where a = 'insert'), tx as (select * from `delete`) /* UPDATE */ select `update` from t;", true, true},
 		{"SET max_execution_time = 1000; select * from t", true, false},
 		{"SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED; SELECT * FROM t", true, false},
+		{"SET GLOBAL tidb_mem_quota_query = 1", false, false},
+		{"SET @@GLOBAL.tidb_mem_quota_query = 1", false, false},
+		{"SET sql_mode = '', GLOBAL tidb_mem_quota_query = 1", false, false},
+		{"SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED", false, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {

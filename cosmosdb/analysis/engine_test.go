@@ -3,11 +3,17 @@ package analysis
 import (
 	"context"
 	"errors"
+	"go/ast"
+	goparser "go/parser"
+	"go/token"
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cosmosdb/parser"
 	"github.com/bytebase/omni/document"
+	"github.com/bytebase/omni/enginetest/compat"
 )
 
 func TestEngineSplitStrict(t *testing.T) {
@@ -50,11 +56,84 @@ func TestEngineQuerySpans(t *testing.T) {
 	if a.Projections[0].SourcePaths[0].String() != "container.category" || a.Predicates[0].String() != "container.addresses[1].country" {
 		t.Fatalf("Document = %+v", a)
 	}
-	if spans[1].Document != nil || spans[0].Type != analysis.QueryTypeUnknown {
-		t.Fatalf("blank span = %+v, type %v", spans[1], spans[0].Type)
+	if spans[0].Type != analysis.Select {
+		t.Fatalf("query span type = %v, want Select", spans[0].Type)
+	}
+	if spans[1].Document != nil || spans[1].Type != analysis.QueryTypeUnknown {
+		t.Fatalf("blank span = %+v", spans[1])
 	}
 	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "SELECT FROM"}}); err == nil {
 		t.Fatal("QuerySpans(invalid) returned no error")
+	}
+}
+
+// TestEngineQuerySpansTypeCorpus types every query of the compat corpus that
+// both Cosmos DB and omni accept, through the path Bytebase reads.
+func TestEngineQuerySpansTypeCorpus(t *testing.T) {
+	f, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	accepted := 0
+	for _, row := range f.Rows {
+		if row.Omni != compat.Accept || row.Expected != compat.Accept {
+			continue
+		}
+		accepted++
+		segments, err := Engine.SplitStrict(row.Statement)
+		if err != nil {
+			t.Errorf("SplitStrict(%q): %v", row.Statement, err)
+			continue
+		}
+		statements := make([]analysis.QuerySpanStatement, 0, len(segments))
+		for _, segment := range segments {
+			statements = append(statements, analysis.QuerySpanStatement{Text: segment.Text})
+		}
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, statements)
+		if err != nil {
+			t.Errorf("QuerySpans(%q): %v", row.Statement, err)
+			continue
+		}
+		for _, span := range spans {
+			if span.Type != analysis.Select {
+				t.Errorf("QuerySpans(%q) type = %v, want Select", row.Statement, span.Type)
+			}
+		}
+	}
+	if accepted == 0 {
+		t.Fatal("the corpus holds no accepted query")
+	}
+}
+
+// TestEngineQuerySpansTypeStatementNodes fails when the AST gains a statement
+// node: QuerySpans types every query Select, which holds only while SELECT is
+// the one statement the parser builds.
+func TestEngineQuerySpansTypeStatementNodes(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join("..", "ast", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var statements []string
+	for _, path := range paths {
+		file, err := goparser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv == nil || fn.Name.Name != "stmtNode" {
+				continue
+			}
+			receiver := fn.Recv.List[0].Type
+			if star, ok := receiver.(*ast.StarExpr); ok {
+				receiver = star.X
+			}
+			statements = append(statements, receiver.(*ast.Ident).Name)
+		}
+	}
+	slices.Sort(statements)
+	if !slices.Equal(statements, []string{"SelectStmt"}) {
+		t.Fatalf("statement nodes = %v; type each new one in QuerySpans", statements)
 	}
 }
 

@@ -3,12 +3,14 @@ package analysis
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/doris/ast"
 	"github.com/bytebase/omni/doris/parser"
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -239,4 +241,68 @@ func TestEngineExtractChangesSkipAMissingNodeAndRejectAForeignOne(t *testing.T) 
 	if _, err := Engine.ExtractChanges(analysis.ChangeRequest{DefaultDatabase: "db"}, []analysis.ParsedStatement{{Node: "not a node"}}); err == nil || err.Error() != "expected astNode for Doris" {
 		t.Fatalf("err = %v", err)
 	}
+}
+
+// TestEngineQuerySpansTypeEveryAcceptedStatement runs every compat.tsv
+// statement that both Doris and omni's parser accept through QuerySpans, the
+// path Bytebase reads a statement's type from, and fails on one left Unknown
+// or typed as a write when the read-only check admits it.
+func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
+	file, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[QueryType]int{}
+	for _, row := range file.Rows {
+		if row.Omni != compat.Accept || row.Expected != compat.Accept {
+			continue
+		}
+		var statements []analysis.QuerySpanStatement
+		for _, segment := range Engine.Split(row.Statement) {
+			if !segment.Empty {
+				statements = append(statements, analysis.QuerySpanStatement{Text: segment.Text})
+			}
+		}
+		if len(statements) == 0 {
+			continue
+		}
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, statements)
+		if errors.Is(err, ErrMixUserSystemTables) {
+			continue
+		}
+		if err != nil {
+			t.Errorf("QuerySpans(%q): %v", row.Statement, err)
+			continue
+		}
+		readOnly, _, err := Engine.ValidateQuery(row.Statement)
+		if err != nil {
+			t.Errorf("ValidateQuery(%q): %v", row.Statement, err)
+		}
+		for i, span := range spans {
+			counts[span.Type]++
+			if readOnly && !isRead(span.Type) {
+				t.Errorf("QuerySpans(%q).Type = %s, but ValidateQuery admits it as read-only", statements[i].Text, span.Type)
+			}
+			if span.Type == QueryTypeUnknown && !isSessionRebind(t, statements[i].Text) {
+				t.Errorf("QuerySpans(%q).Type = Unknown", statements[i].Text)
+			}
+		}
+	}
+	t.Logf("types: %v", counts)
+}
+
+// isSessionRebind reports whether text is a USE or SWITCH, which stays Unknown:
+// see the UseStmt case of astQueryType.
+func isSessionRebind(t *testing.T, text string) bool {
+	t.Helper()
+	file, err := parser.Parse(text)
+	if err != nil || len(file.Stmts) != 1 {
+		return false
+	}
+	_, ok := file.Stmts[0].(*ast.UseStmt)
+	return ok
+}
+
+func isRead(queryType QueryType) bool {
+	return queryType == analysis.Select || queryType == analysis.SelectInfoSchema || queryType == analysis.Explain
 }

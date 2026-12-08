@@ -1,13 +1,16 @@
 package analysis
 
 import (
+	"strings"
+
 	"github.com/bytebase/omni/mysql/ast"
 )
 
 // ValidateQuery reports whether parsed statements may run in the SQL editor's
 // read-only mode, and whether they return rows rather than only setting
-// session state. Only SELECT, EXPLAIN, SHOW, SET and DESCRIBE are allowed.
-// EXPLAIN ANALYZE executes what it wraps, so it is allowed only over a read.
+// session state. Only SELECT, EXPLAIN, SHOW, DESCRIBE and a SET of the
+// session's own state are allowed. EXPLAIN ANALYZE executes what it wraps, so
+// it is allowed only over a read.
 func ValidateQuery(nodes []ast.Node) (readOnly bool, returnsData bool) {
 	hasExecute := false
 	readOnly = true
@@ -30,7 +33,10 @@ func ValidateQuery(nodes []ast.Node) (readOnly bool, returnsData bool) {
 			}
 		case *ast.ShowStmt:
 			// SHOW is always allowed.
-		case *ast.SetStmt, *ast.SetPasswordStmt, *ast.SetDefaultRoleStmt, *ast.SetRoleStmt, *ast.SetResourceGroupStmt, *ast.SetTransactionStmt:
+		case *ast.SetStmt, *ast.SetRoleStmt, *ast.SetResourceGroupStmt, *ast.SetTransactionStmt:
+			if setsBeyondSession(stmt) {
+				return false, false
+			}
 			hasExecute = true
 		default:
 			return false, false
@@ -100,4 +106,40 @@ func explainAnalyzeReads(stmt ast.StmtNode) bool {
 	}
 	writesFile, assignsVariables := selectIntoTargets(sel)
 	return !writesFile && !assignsVariables
+}
+
+// setsBeyondSession reports whether a SET statement changes state that outlives
+// or reaches past the session: a GLOBAL, PERSIST or PERSIST_ONLY variable,
+// written as a scope word or an @@scope. prefix, the global transaction
+// characteristics, or the resource group of other threads.
+func setsBeyondSession(node ast.Node) bool {
+	switch n := node.(type) {
+	case *ast.SetStmt:
+		for _, a := range n.Assignments {
+			if isServerScope(a.Scope) {
+				return true
+			}
+			if a.CharsetForm || a.Column == nil {
+				continue
+			}
+			if name, ok := strings.CutPrefix(a.Column.Column, "@@"); ok {
+				if scope, _, ok := strings.Cut(name, "."); ok && isServerScope(scope) {
+					return true
+				}
+			}
+		}
+	case *ast.SetTransactionStmt:
+		return isServerScope(n.Scope)
+	case *ast.SetResourceGroupStmt:
+		return len(n.ThreadIDs) > 0
+	}
+	return false
+}
+
+func isServerScope(scope string) bool {
+	switch strings.ToUpper(scope) {
+	case "GLOBAL", "PERSIST", "PERSIST_ONLY":
+		return true
+	}
+	return false
 }

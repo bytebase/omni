@@ -1,12 +1,21 @@
 package analysis
 
 import (
+	"context"
 	"fmt"
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mysql/ast"
+	"github.com/bytebase/omni/mysql/parser"
 )
 
 func TestQuerySpanScaffold_QueryTypesAndAccessTables(t *testing.T) {
@@ -648,7 +657,28 @@ func TestQuerySpanScenarioBatch4_QueryTypeEdges(t *testing.T) {
 			statement string
 			want      QueryType
 		}{
-			{statement: "SET PASSWORD = 'new_password'", want: QueryTypeUnknown},
+			{statement: "SET PASSWORD = 'new_password'", want: DDL},
+			{statement: "SET PASSWORD FOR u = 'new_password'", want: DDL},
+			{statement: "SET DEFAULT ROLE r TO u", want: DDL},
+			{statement: "SET GLOBAL max_connections = 10", want: DDL},
+			{statement: "SET @@GLOBAL.max_connections = 10", want: DDL},
+			{statement: "SET @@global.max_connections = 10", want: DDL},
+			{statement: "SET PERSIST max_connections = 10", want: DDL},
+			{statement: "SET PERSIST_ONLY max_connections = 10", want: DDL},
+			{statement: "SET @@persist.max_connections = 10", want: DDL},
+			{statement: "SET sql_mode = '', GLOBAL max_connections = 10", want: DDL},
+			{statement: "SET GLOBAL TRANSACTION ISOLATION LEVEL READ COMMITTED", want: DDL},
+			{statement: "SET RESOURCE GROUP rg FOR 1, 2", want: DDL},
+			{statement: "SET sql_mode = ''", want: Select},
+			{statement: "SET SESSION sql_mode = ''", want: Select},
+			{statement: "SET @@SESSION.sql_mode = ''", want: Select},
+			{statement: "SET @x = 1", want: Select},
+			{statement: "SET NAMES utf8mb4", want: Select},
+			{statement: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", want: Select},
+			{statement: "SET RESOURCE GROUP rg", want: Select},
+			{statement: "SET ROLE r", want: Select},
+			{statement: "USE db", want: QueryTypeUnknown},
+			{statement: "CHECKSUM TABLE t", want: DML},
 			{statement: "CREATE USER u IDENTIFIED BY 'p'", want: DDL},
 			{statement: "ALTER USER u IDENTIFIED BY 'p2'", want: DDL},
 			{statement: "DROP USER u", want: DDL},
@@ -665,13 +695,20 @@ func TestQuerySpanScenarioBatch4_QueryTypeEdges(t *testing.T) {
 			{statement: "RESET MASTER", want: DML},
 			{statement: "START GROUP_REPLICATION", want: DML},
 			{statement: "STOP GROUP_REPLICATION", want: DML},
-			{statement: "HELP 'contents'", want: QueryTypeUnknown},
+			{statement: "HELP 'contents'", want: SelectInfoSchema},
 		}
 		for _, tc := range tests {
 			span, err := resolveExtractorSpan(catalog, tc.statement, "db", false)
 			require.NoError(t, err, tc.statement)
 			require.Equal(t, tc.want, span.Type, tc.statement)
 			require.Empty(t, span.Results, tc.statement)
+		}
+	})
+
+	// A compound statement parses only inside a stored program's body.
+	t.Run("stored_program_statements", func(t *testing.T) {
+		for _, node := range []ast.Node{&ast.BeginEndBlock{}, &ast.CaseStmtNode{}} {
+			require.Equal(t, DML, classifyQueryType(node, false, ""), "%T", node)
 		}
 	})
 }
@@ -1595,6 +1632,138 @@ func newExtractorCatalog(dbs []*metadata.DatabaseSchemaMetadata) Catalog {
 				return &corpusDatabase{proto: db}, nil
 			}
 			return nil, fmt.Errorf("database %q not found", name)
+		},
+	}
+}
+
+// TestQueryTypeOfEveryAcceptedStatement resolves every statement that MySQL and
+// the parser both accept in mysql/parser's compat.tsv through Engine.QuerySpans,
+// the path Bytebase reads a statement's type from. Bytebase refuses
+// QueryTypeUnknown, and a statement the read-only check allows must not be
+// typed as a write. A statement whose span fails is refused before its type is
+// read, so it is not counted.
+func TestQueryTypeOfEveryAcceptedStatement(t *testing.T) {
+	file, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	require.NoError(t, err)
+	request := analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: emptyDatabaseCatalog("db")}
+	resolved := 0
+	for _, row := range file.Rows {
+		if row.Expected != compat.Accept {
+			continue
+		}
+		for _, statement := range Engine.Split(row.Statement) {
+			if statement.Empty {
+				continue
+			}
+			list, err := parser.Parse(statement.Text)
+			if err != nil || len(list.Items) != 1 {
+				continue
+			}
+			spans, err := Engine.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{{Text: statement.Text}})
+			if err != nil {
+				continue
+			}
+			resolved++
+			queryType := spans[0].Type
+			if _, ok := list.Items[0].(*ast.UseStmt); ok {
+				// The span does not follow a default-database change, so USE stays refused.
+				require.Equal(t, QueryTypeUnknown, queryType, statement.Text)
+				continue
+			}
+			if queryType == QueryTypeUnknown {
+				t.Errorf("%T %q: QueryTypeUnknown", list.Items[0], statement.Text)
+			}
+			readOnly, _ := ValidateQuery(list.Items)
+			if readOnly && queryType != Select && queryType != SelectInfoSchema && queryType != Explain {
+				t.Errorf("%T %q: read-only, typed %s", list.Items[0], statement.Text, queryType)
+			}
+		}
+	}
+	require.Greater(t, resolved, 3000)
+}
+
+// TestClassifyQueryTypeNamesEveryStatementNode fails when mysql/ast has a
+// statement node that classifyQueryType does not name, which would leave the
+// statement QueryTypeUnknown.
+func TestClassifyQueryTypeNamesEveryStatementNode(t *testing.T) {
+	notClassified := map[string]string{
+		"RawStmt": "Parse returns statement nodes unwrapped",
+	}
+	named := typeSwitchCases(t, "query_span_extractor.go", "classifyQueryType")
+	for _, name := range statementNodes(t, filepath.Join("..", "ast", "parsenodes.go")) {
+		if _, ok := notClassified[name]; ok {
+			continue
+		}
+		if !named[name] {
+			t.Errorf("classifyQueryType does not name ast.%s", name)
+		}
+	}
+}
+
+// statementNodes lists the types in an AST file with a stmtNode method.
+func statementNodes(t *testing.T, path string) []string {
+	t.Helper()
+	file, err := goparser.ParseFile(token.NewFileSet(), path, nil, 0)
+	require.NoError(t, err)
+	var names []string
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*goast.FuncDecl)
+		if !ok || fn.Name.Name != "stmtNode" || fn.Recv == nil || len(fn.Recv.List) != 1 {
+			continue
+		}
+		if star, ok := fn.Recv.List[0].Type.(*goast.StarExpr); ok {
+			if ident, ok := star.X.(*goast.Ident); ok {
+				names = append(names, ident.Name)
+			}
+		}
+	}
+	require.NotEmpty(t, names)
+	return names
+}
+
+// typeSwitchCases returns the ast types named by the case clauses in function
+// fn of the package file path.
+func typeSwitchCases(t *testing.T, path, fn string) map[string]bool {
+	t.Helper()
+	file, err := goparser.ParseFile(token.NewFileSet(), path, nil, 0)
+	require.NoError(t, err)
+	named := map[string]bool{}
+	for _, decl := range file.Decls {
+		f, ok := decl.(*goast.FuncDecl)
+		if !ok || f.Name.Name != fn {
+			continue
+		}
+		goast.Inspect(f.Body, func(n goast.Node) bool {
+			clause, ok := n.(*goast.CaseClause)
+			if !ok {
+				return true
+			}
+			for _, expr := range clause.List {
+				if star, ok := expr.(*goast.StarExpr); ok {
+					if sel, ok := star.X.(*goast.SelectorExpr); ok {
+						named[sel.Sel.Name] = true
+					}
+				}
+			}
+			return true
+		})
+	}
+	require.NotEmpty(t, named, "no case clauses in %s", fn)
+	return named
+}
+
+// emptyDatabaseCatalog is a catalog holding one database with no tables.
+func emptyDatabaseCatalog(name string) analysis.Catalog {
+	return analysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{name}, nil },
+		GetDatabase: func(_ context.Context, database string) (*analysis.Database, error) {
+			if database != name {
+				return nil, nil
+			}
+			return &analysis.Database{Name: name, Metadata: &metadata.DatabaseSchemaMetadata{
+				Name:    name,
+				Schemas: []*metadata.SchemaMetadata{{}},
+			}}, nil
 		},
 	}
 }
