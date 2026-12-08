@@ -193,19 +193,43 @@ func newSpanResolver(opts ResolveOptions) *spanResolver {
 }
 
 // classifyStatement returns the permission class of stmt. A SELECT whose CTEs
-// or statement sources write is DML.
+// or statement sources write is DML. Every statement the parser returns is
+// typed by a case here, the SHOW tag, or its DDL or DCL statement type.
 func classifyStatement(stmt tree.Statement) analysis.QueryType {
-	switch stmt.(type) {
+	switch n := stmt.(type) {
 	case *tree.Select, *tree.ParenSelect:
 		// A write it holds makes it DML, which the resolver's walk finds.
 		return analysis.Select
-	case *tree.Insert, *tree.Update, *tree.Delete, *tree.CopyFrom, *tree.CopyTo, *tree.Export, *tree.Import, *tree.Call:
-		return analysis.DML
 	case *tree.Explain:
 		return analysis.Explain
-	case *tree.SetVar:
+	case *tree.ExplainAnalyze:
+		// It runs the statement it explains.
+		return classifyStatement(n.Statement)
+	case *tree.SetVar, *tree.SetTransaction, *tree.SetSessionCharacteristics,
+		*tree.SetSessionAuthorizationDefault, *tree.SetTracing:
+		// Session settings, which ValidateQuery also runs read-only.
 		return analysis.Select
-	case *tree.DoBlock:
+	case *tree.Insert, *tree.Update, *tree.Delete, *tree.CopyFrom, *tree.CopyTo, *tree.Export, *tree.Import, *tree.Call:
+		return analysis.DML
+	case *tree.BeginTransaction, *tree.CommitTransaction, *tree.RollbackTransaction,
+		*tree.Savepoint, *tree.ReleaseSavepoint, *tree.RollbackToSavepoint,
+		*tree.PrepareTransaction, *tree.CommitPrepared, *tree.RollbackPrepared,
+		*tree.Prepare, *tree.Execute, *tree.Deallocate, *tree.Discard,
+		*tree.DeclareCursor, *tree.FetchCursor, *tree.MoveCursor, *tree.CloseCursor,
+		*tree.Unlisten:
+		// Transaction and session state; EXECUTE runs whatever its prepared
+		// statement holds.
+		return analysis.DML
+	case *tree.Backup, *tree.Restore, *tree.ScheduledBackup, *tree.AlterBackup,
+		*tree.AlterBackupSchedule, *tree.CheckExternalConnection, *tree.Scrub,
+		*tree.ControlJobs, *tree.ControlJobsForSchedules, *tree.ControlJobsOfType,
+		*tree.ControlSchedules, *tree.CancelQueries, *tree.CancelSessions,
+		*tree.Split, *tree.Unsplit, *tree.Scatter, *tree.Relocate, *tree.RelocateRange,
+		*tree.AlterChangefeed, *tree.CreateLogicalReplicationStream,
+		*tree.AlterTenantReplication:
+		// Maintenance, job and replication control.
+		return analysis.DML
+	case *tree.DoBlock, *tree.AlterTenantCapability, *tree.CreateTenantFromReplication:
 		return analysis.DDL
 	}
 	if strings.HasPrefix(stmt.StatementTag(), "SHOW") {
@@ -749,11 +773,17 @@ func resolveFunctionNames(e tree.Expr) {
 	// The visit function never fails, so neither does the visit.
 	_, _ = tree.SimpleVisit(e, func(expr tree.Expr) (bool, tree.Expr, error) {
 		if f, ok := expr.(*tree.FuncExpr); ok {
-			if name, ok := f.Func.FunctionReference.(*tree.UnresolvedName); ok {
-				if written, err := name.ToUnresolvedObjectName(tree.NoAnnotation); err == nil {
+			switch ref := f.Func.FunctionReference.(type) {
+			case *tree.UnresolvedName:
+				if written, err := ref.ToUnresolvedObjectName(tree.NoAnnotation); err == nil {
 					f.Func.ReferenceByName = &written
 				}
-				f.Func.FunctionReference = &tree.ResolvedFunctionDefinition{Name: name.Parts[0]}
+				f.Func.FunctionReference = &tree.ResolvedFunctionDefinition{Name: ref.Parts[0]}
+			case *tree.FunctionDefinition:
+				// The parser names a special form such as CURRENT_DATE or
+				// TRIM by definition; with no builtins registered, resolving
+				// that would find none.
+				f.Func.FunctionReference = &tree.ResolvedFunctionDefinition{Name: ref.Name}
 			}
 		}
 		return true, expr, nil

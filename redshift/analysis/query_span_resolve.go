@@ -83,6 +83,9 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 			q.scriptSearchPath.changes.Apply(node)
 		}
 		return emptyQuerySpan(queryType), nil
+	case *ast.FetchStmt:
+		// A cursor's rows trace to no column here; UntracedRows withholds them.
+		return emptyQuerySpan(queryType), nil
 	default:
 	}
 	if queryType != Select {
@@ -2104,6 +2107,9 @@ func querySpanType(node ast.Node, allSystems bool) QueryType {
 		if hasSelectIntoClause(n) {
 			return DDL
 		}
+		if hasDMLInWithClause(n.WithClause) {
+			return DML
+		}
 		if allSystems {
 			return SelectInfoSchema
 		}
@@ -2117,8 +2123,17 @@ func querySpanType(node ast.Node, allSystems bool) QueryType {
 		return SelectInfoSchema
 	case *ast.VariableSetStmt:
 		return Select
+	case *ast.FetchStmt:
+		// FETCH reads a cursor's rows and MOVE repositions it; ValidateQuery
+		// lets both run read-only.
+		return Select
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt,
 		*ast.CopyStmt, *ast.UnloadStmt, *ast.RefreshMatViewStmt, *ast.CallStmt:
+		return DML
+	case *ast.TransactionStmt, *ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
+		*ast.DeclareCursorStmt, *ast.ClosePortalStmt,
+		*ast.ListenStmt, *ast.UnlistenStmt, *ast.NotifyStmt:
+		// Session state, or for EXECUTE whatever its prepared statement holds.
 		return DML
 	case *ast.CreateStmt, *ast.CreateTableAsStmt, *ast.ViewStmt, *ast.IndexStmt, *ast.CreateSeqStmt,
 		*ast.CreateSchemaStmt, *ast.CreateFunctionStmt, *ast.CreatedbStmt, *ast.CreateTrigStmt,
@@ -2129,6 +2144,7 @@ func querySpanType(node ast.Node, allSystems bool) QueryType {
 		*ast.CreateSubscriptionStmt, *ast.CreateStatsStmt, *ast.CreateOpClassStmt,
 		*ast.CreateOpFamilyStmt, *ast.CreateCastStmt, *ast.CreateTransformStmt,
 		*ast.CreateConversionStmt, *ast.CreateRangeStmt, *ast.CreateRoleStmt,
+		*ast.DefineStmt, *ast.CompositeTypeStmt,
 		*ast.DropStmt, *ast.DropdbStmt, *ast.DropRoleStmt, *ast.DropUserMappingStmt,
 		*ast.DropSubscriptionStmt, *ast.DropTableSpaceStmt, *ast.DropOwnedStmt,
 		*ast.AlterTableStmt, *ast.AlterTableMoveAllStmt, *ast.AlterSeqStmt,
@@ -2145,7 +2161,7 @@ func querySpanType(node ast.Node, allSystems bool) QueryType {
 		*ast.RenameStmt, *ast.TruncateStmt, *ast.VacuumStmt, *ast.GrantStmt,
 		*ast.GrantRoleStmt, *ast.CommentStmt, *ast.LockStmt, *ast.ClusterStmt,
 		*ast.ReindexStmt, *ast.RuleStmt, *ast.CheckPointStmt, *ast.DiscardStmt,
-		*ast.LoadStmt, *ast.ConstraintsSetStmt, *ast.FetchStmt, *ast.SecLabelStmt,
+		*ast.LoadStmt, *ast.ConstraintsSetStmt, *ast.SecLabelStmt,
 		*ast.DoStmt, *ast.ImportForeignSchemaStmt, *ast.ReassignOwnedStmt,
 		*ast.RedshiftObjectStmt:
 		return DDL

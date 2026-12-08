@@ -3,15 +3,23 @@ package analysis
 import (
 	"context"
 	"errors"
+	goast "go/ast"
+	"go/build"
+	"go/parser"
+	"go/token"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser/statements"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/pgwire/pgcode"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/pgwire/pgerror"
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -693,14 +701,14 @@ func TestResolveQuerySpanEmbeddedQueries(t *testing.T) {
 		{"CREATE CHANGEFEED FOR TABLE t INTO 'null://'", analysis.DDL, "db.public.t"},
 		{"CREATE CHANGEFEED INTO 'null://' AS SELECT ssn FROM t", analysis.DDL, "db.public.t"},
 		{"CREATE SCHEDULE s FOR CHANGEFEED TABLE t INTO 'null://' RECURRING '@daily'", analysis.DDL, "db.public.t"},
-		{"ALTER TABLE t SPLIT AT SELECT id FROM u", analysis.QueryTypeUnknown, "db.public.u"},
-		{"ALTER TABLE t UNSPLIT AT SELECT id FROM u", analysis.QueryTypeUnknown, "db.public.u"},
-		{"ALTER TABLE t RELOCATE SELECT ARRAY[1], id FROM u", analysis.QueryTypeUnknown, "db.public.u"},
-		{"ALTER RANGE RELOCATE FROM 1 TO 2 FOR SELECT id FROM u", analysis.QueryTypeUnknown, "db.public.u"},
-		{"CANCEL JOBS SELECT id FROM u", analysis.QueryTypeUnknown, "db.public.u"},
-		{"DECLARE c CURSOR FOR SELECT ssn FROM t", analysis.QueryTypeUnknown, "db.public.t"},
-		{"PREPARE p AS DELETE FROM u", analysis.QueryTypeUnknown, "db.public.u"},
-		{"EXECUTE p((SELECT max(id) FROM u))", analysis.QueryTypeUnknown, "db.public.u"},
+		{"ALTER TABLE t SPLIT AT SELECT id FROM u", analysis.DML, "db.public.u"},
+		{"ALTER TABLE t UNSPLIT AT SELECT id FROM u", analysis.DML, "db.public.u"},
+		{"ALTER TABLE t RELOCATE SELECT ARRAY[1], id FROM u", analysis.DML, "db.public.u"},
+		{"ALTER RANGE RELOCATE FROM 1 TO 2 FOR SELECT id FROM u", analysis.DML, "db.public.u"},
+		{"CANCEL JOBS SELECT id FROM u", analysis.DML, "db.public.u"},
+		{"DECLARE c CURSOR FOR SELECT ssn FROM t", analysis.DML, "db.public.t"},
+		{"PREPARE p AS DELETE FROM u", analysis.DML, "db.public.u"},
+		{"EXECUTE p((SELECT max(id) FROM u))", analysis.DML, "db.public.u"},
 		{"REFRESH MATERIALIZED VIEW region_counts", analysis.DDL, "db.public.region_counts"},
 		{"CREATE MATERIALIZED VIEW m AS SELECT ssn FROM t", analysis.DDL, "db.public.t"},
 		{"SHOW JOBS SELECT id FROM u", analysis.SelectInfoSchema, "db.public.u"},
@@ -815,6 +823,292 @@ func TestResolveQuerySpanFunctionWidths(t *testing.T) {
 			}
 			if diff := cmp.Diff(tc.want, lineage(span)); diff != "" {
 				t.Errorf("lineage (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// TestClassifyStatementCoversCompatCorpus resolves every statement of
+// cockroachdb/parser/testdata/compat.tsv that CockroachDB and its parser both
+// accept through QuerySpans, the path Bytebase reads a statement's permission
+// from, and fails on any that comes back QueryTypeUnknown. A statement whose
+// span fails for another reason, such as a column no table has, is classified
+// on its AST instead.
+func TestClassifyStatementCoversCompatCorpus(t *testing.T) {
+	for _, stmt := range acceptedCorpusStatements(t) {
+		got := classifyStatement(stmt.AST)
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: cockroachSpanCatalog()}, []analysis.QuerySpanStatement{{Text: stmt.SQL}})
+		if err == nil {
+			got = spans[0].Type
+		}
+		if got == analysis.QueryTypeUnknown {
+			t.Errorf("%q (%T) is QueryTypeUnknown", stmt.SQL, stmt.AST)
+		}
+	}
+}
+
+// acceptedCorpusStatements returns the statements of compat.tsv's rows that
+// CockroachDB and its parser both accept.
+func acceptedCorpusStatements(t *testing.T) statements.Statements {
+	t.Helper()
+	f, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all statements.Statements
+	for _, row := range f.Rows {
+		if row.Omni != compat.Accept || row.Expected != compat.Accept {
+			continue
+		}
+		stmts, err := Parse(row.Statement)
+		if err != nil {
+			t.Fatalf("%s: %q: compat.tsv says the parser accepts it, but Parse fails: %v", row.Rule, row.Statement, err)
+		}
+		all = append(all, stmts...)
+	}
+	return all
+}
+
+// notTopLevelStatements are the vendor tree's statement types that the parser
+// never returns as a statement of its own.
+var notTopLevelStatements = []string{
+	"CannedOptPlan",       // the body of PREPARE ... AS OPT PLAN
+	"LiteralValuesClause", // a VALUES list the optimizer builds
+	"RoutineReturn",       // the RETURN of a routine body
+	"SelectClause",        // these three are the body of a Select
+	"UnionClause",
+	"ValuesClause",
+}
+
+// TestClassifyStatementHandlesEveryStatementType fails when the vendor parser
+// declares a statement type that classifyStatement types by none of its
+// rules, which would leave it QueryTypeUnknown: a case of its own, a SHOW
+// tag, or a DDL or DCL statement type. It reads the vendor tree package's
+// source, so a parser upgrade that adds a statement fails here.
+func TestClassifyStatementHandlesEveryStatementType(t *testing.T) {
+	pkg, err := build.Import("github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree", ".", build.FindOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	statementTypes := map[string]string{} // type name -> StatementType's return
+	tags := map[string][]goast.Expr{}     // type name -> StatementTag's returns
+	consts := map[string]string{}
+	files, err := filepath.Glob(filepath.Join(pkg.Dir, "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range f.Decls {
+			switch d := decl.(type) {
+			case *goast.GenDecl:
+				if d.Tok != token.CONST {
+					continue
+				}
+				for _, spec := range d.Specs {
+					vs := spec.(*goast.ValueSpec)
+					for i, value := range vs.Values {
+						if lit, ok := value.(*goast.BasicLit); ok && lit.Kind == token.STRING {
+							consts[vs.Names[i].Name], _ = strconv.Unquote(lit.Value)
+						}
+					}
+				}
+			case *goast.FuncDecl:
+				if d.Recv == nil || len(d.Recv.List) != 1 || d.Body == nil {
+					continue
+				}
+				star, ok := d.Recv.List[0].Type.(*goast.StarExpr)
+				if !ok {
+					continue
+				}
+				receiver := star.X.(*goast.Ident).Name
+				var returns []goast.Expr
+				goast.Inspect(d.Body, func(n goast.Node) bool {
+					if r, ok := n.(*goast.ReturnStmt); ok && len(r.Results) == 1 {
+						returns = append(returns, r.Results[0])
+					}
+					return true
+				})
+				switch d.Name.Name {
+				case "StatementType":
+					statementTypes[receiver] = "computed"
+					if len(returns) == 1 {
+						if id, ok := returns[0].(*goast.Ident); ok {
+							statementTypes[receiver] = id.Name
+						}
+					}
+				case "StatementTag":
+					tags[receiver] = returns
+				}
+			}
+		}
+	}
+	if len(statementTypes) < 200 {
+		t.Fatalf("found %d statement types in %s; the walk of its source is broken", len(statementTypes), pkg.Dir)
+	}
+	showTag := func(name string) bool {
+		if len(tags[name]) == 0 {
+			return false
+		}
+		for _, r := range tags[name] {
+			var tag string
+			switch e := r.(type) {
+			case *goast.BasicLit:
+				tag, _ = strconv.Unquote(e.Value)
+			case *goast.Ident:
+				tag = consts[e.Name]
+			}
+			if !strings.HasPrefix(tag, "SHOW") {
+				return false
+			}
+		}
+		return true
+	}
+	handled := map[string]bool{}
+	f, err := parser.ParseFile(token.NewFileSet(), "query_span.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, decl := range f.Decls {
+		if fd, ok := decl.(*goast.FuncDecl); ok && fd.Name.Name == "classifyStatement" {
+			goast.Inspect(fd.Body, func(n goast.Node) bool {
+				if clause, ok := n.(*goast.CaseClause); ok {
+					for _, expr := range clause.List {
+						if star, ok := expr.(*goast.StarExpr); ok {
+							if sel, ok := star.X.(*goast.SelectorExpr); ok {
+								handled[sel.Sel.Name] = true
+							}
+						}
+					}
+				}
+				return true
+			})
+		}
+	}
+	for _, name := range notTopLevelStatements {
+		if _, ok := statementTypes[name]; !ok {
+			t.Errorf("notTopLevelStatements names %s, which the vendor tree no longer declares", name)
+		}
+		handled[name] = true
+	}
+	for name, statementType := range statementTypes {
+		switch {
+		case handled[name], showTag(name):
+		case statementType == "TypeDDL", statementType == "TypeDCL":
+		default:
+			t.Errorf("classifyStatement types no tree.%s (StatementType %s)", name, statementType)
+		}
+	}
+}
+
+func TestClassifyStatement(t *testing.T) {
+	testCases := []struct {
+		statement string
+		want      analysis.QueryType
+	}{
+		{"BEGIN", analysis.DML},
+		{"COMMIT", analysis.DML},
+		{"ROLLBACK", analysis.DML},
+		{"SAVEPOINT s", analysis.DML},
+		{"RELEASE SAVEPOINT s", analysis.DML},
+		{"ROLLBACK TO SAVEPOINT s", analysis.DML},
+		{"PREPARE TRANSACTION 'x'", analysis.DML},
+		{"COMMIT PREPARED 'x'", analysis.DML},
+		{"ROLLBACK PREPARED 'x'", analysis.DML},
+		{"PREPARE p AS SELECT 1", analysis.DML},
+		{"EXECUTE p", analysis.DML},
+		{"DEALLOCATE p", analysis.DML},
+		{"DISCARD ALL", analysis.DML},
+		{"DECLARE c CURSOR FOR SELECT 1", analysis.DML},
+		{"FETCH 1 c", analysis.DML},
+		{"MOVE 1 c", analysis.DML},
+		{"CLOSE c", analysis.DML},
+		{"UNLISTEN c", analysis.DML},
+		{"BACKUP INTO 'nodelocal://1/b'", analysis.DML},
+		{"RESTORE FROM LATEST IN 'nodelocal://1/b'", analysis.DML},
+		{"CREATE SCHEDULE s FOR BACKUP INTO 'nodelocal://1/b' RECURRING '@daily'", analysis.DML},
+		{"ALTER BACKUP 'b' ADD NEW_KMS = 'k' WITH OLD_KMS = 'k'", analysis.DML},
+		{"ALTER BACKUP SCHEDULE 1 SET RECURRING '@hourly'", analysis.DML},
+		{"CHECK EXTERNAL CONNECTION 'nodelocal://1/b'", analysis.DML},
+		{"EXPERIMENTAL SCRUB TABLE t", analysis.DML},
+		{"PAUSE JOB 1", analysis.DML},
+		{"PAUSE JOBS FOR SCHEDULE 1", analysis.DML},
+		{"PAUSE ALL CHANGEFEED JOBS", analysis.DML},
+		{"DROP SCHEDULE 1", analysis.DML},
+		{"CANCEL QUERY '1'", analysis.DML},
+		{"CANCEL SESSION '1'", analysis.DML},
+		{"ALTER TABLE t SPLIT AT VALUES (1)", analysis.DML},
+		{"ALTER TABLE t UNSPLIT ALL", analysis.DML},
+		{"ALTER TABLE t SCATTER", analysis.DML},
+		{"ALTER TABLE t RELOCATE VALUES (ARRAY[1], 1)", analysis.DML},
+		{"ALTER RANGE 1 RELOCATE FROM 1 TO 2", analysis.DML},
+		{"ALTER CHANGEFEED 1 ADD t", analysis.DML},
+		{"CREATE LOGICAL REPLICATION STREAM FROM TABLE t ON 'x' INTO TABLE t", analysis.DML},
+		{"ALTER VIRTUAL CLUSTER v PAUSE REPLICATION", analysis.DML},
+		{"ALTER VIRTUAL CLUSTER v GRANT ALL CAPABILITIES", analysis.DDL},
+		{"CREATE VIRTUAL CLUSTER v FROM REPLICATION OF w ON 'x'", analysis.DDL},
+		// Session settings, which ValidateQuery runs read-only.
+		{"SET TRANSACTION PRIORITY HIGH", analysis.Select},
+		{"SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE", analysis.Select},
+		{"SET SESSION AUTHORIZATION DEFAULT", analysis.Select},
+		{"SET TRACING = on", analysis.Select},
+		// EXPLAIN ANALYZE runs what it explains.
+		{"EXPLAIN ANALYZE EXECUTE p", analysis.DML},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.statement, func(t *testing.T) {
+			stmts, err := Parse(tc.statement)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(stmts) != 1 {
+				t.Fatalf("got %d statements", len(stmts))
+			}
+			if got := classifyStatement(stmts[0].AST); got != tc.want {
+				t.Errorf("classifyStatement = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestClassifyStatementAgreesWithValidateQuery holds the read-only check and
+// the permission check to the same answer: a statement ValidateQuery lets run
+// read-only must be typed as a read.
+func TestClassifyStatementAgreesWithValidateQuery(t *testing.T) {
+	reads := []analysis.QueryType{analysis.Select, analysis.SelectInfoSchema, analysis.Explain}
+	for _, stmt := range acceptedCorpusStatements(t) {
+		readOnly, _, err := ValidateQuery(stmt.SQL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := classifyStatement(stmt.AST); readOnly && !slices.Contains(reads, got) {
+			t.Errorf("%q: ValidateQuery allows it read-only, but classifyStatement = %v", stmt.SQL, got)
+		}
+	}
+}
+
+// TestResolveQuerySpanSpecialForms resolves the SQL special forms that the
+// parser names by function definition rather than by name.
+func TestResolveQuerySpanSpecialForms(t *testing.T) {
+	for _, statement := range []string{
+		"SELECT CURRENT_DATE",
+		"SELECT TRIM(BOTH 'x' FROM 'y')",
+		"SELECT * FROM CURRENT_DATE",
+		"SELECT 1 LIKE 1 ESCAPE 1",
+	} {
+		t.Run(statement, func(t *testing.T) {
+			spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: cockroachSpanCatalog()}, []analysis.QuerySpanStatement{{Text: statement}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if spans[0].Type != analysis.Select {
+				t.Errorf("Type = %v, want Select", spans[0].Type)
 			}
 		})
 	}
