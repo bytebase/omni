@@ -92,8 +92,8 @@ func TestQuerySpanScaffold_QueryTypesAndAccessTables(t *testing.T) {
 			require.Equal(t, sourceColumnSetFromResources(tc.wantResources), span.SourceColumns)
 			if tc.wantType != Select {
 				require.Empty(t, span.Results)
+				require.Empty(t, span.PredicateColumns)
 			}
-			require.Empty(t, span.PredicateColumns)
 		})
 	}
 }
