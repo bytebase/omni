@@ -25,6 +25,9 @@ type querySpanExtractor struct {
 	// windows is the WINDOW clause of the current SELECT, which OVER w
 	// names.
 	windows []*ast.WindowDef
+	// windowSources holds the columns each window of the current SELECT reads,
+	// so a named window is extracted once however many functions name it.
+	windowSources map[*ast.WindowDef]ColumnSet
 
 	// outerScopes holds enclosing select scopes (outermost first, innermost last)
 	// with their table sources and active lambda parameter bindings.
@@ -820,6 +823,7 @@ func (q *querySpanExtractor) extractQuerySpecification(stmt *ast.SelectStmt) (*p
 
 	q.clause = clauseSelectList
 	q.windows = stmt.WindowClause
+	q.windowSources = nil
 	results, err := q.extractTargetList(stmt.TargetList, fromSources)
 	if err != nil {
 		return nil, err
@@ -844,7 +848,10 @@ func (q *querySpanExtractor) extractQuerySpecification(stmt *ast.SelectStmt) (*p
 	q.collectConditionColumns(stmt.Having)
 	q.clause = clauseOrderBy
 	for _, window := range stmt.WindowClause {
-		q.collectNestedQueryColumns(window)
+		// A window a function named was extracted with the function.
+		if _, ok := q.windowSources[window]; !ok {
+			q.collectNestedQueryColumns(window)
+		}
 	}
 	q.collectTrailingClauses(stmt.OrderBy, stmt.Limit)
 	return &pseudoTable{
@@ -1387,20 +1394,33 @@ func (q *querySpanExtractor) cloneWithScope(scope outerScope) *querySpanExtracto
 	}
 }
 
-// windowExprs returns the PARTITION BY and ORDER BY expressions of a window,
-// with those of the named windows it builds on (OVER w, OVER (w ORDER BY
-// ...)), which decide its value as much as its own do.
-func (q *querySpanExtractor) windowExprs(w *ast.WindowDef) []ast.ExprNode {
-	var exprs []ast.ExprNode
+// windowSourceColumns returns the columns the PARTITION BY and ORDER BY of a
+// window read, with those of the named windows it builds on (OVER w, OVER (w
+// ORDER BY ...)), which decide its value as much as its own do.
+func (q *querySpanExtractor) windowSourceColumns(w *ast.WindowDef) (ColumnSet, error) {
+	result := ColumnSet{}
 	seen := map[*ast.WindowDef]bool{}
 	for w != nil && !seen[w] {
 		seen[w] = true
-		exprs = append(exprs, w.PartitionBy...)
-		for _, item := range w.OrderBy {
-			if item != nil {
-				exprs = append(exprs, item.Expr)
+		sources, ok := q.windowSources[w]
+		if !ok {
+			exprs := slices.Clone(w.PartitionBy)
+			for _, item := range w.OrderBy {
+				if item != nil {
+					exprs = append(exprs, item.Expr)
+				}
 			}
+			var err error
+			sources, err = q.mergeExprSources(exprs...)
+			if err != nil {
+				return nil, err
+			}
+			if q.windowSources == nil {
+				q.windowSources = make(map[*ast.WindowDef]ColumnSet)
+			}
+			q.windowSources[w] = sources
 		}
+		result, _ = mergeColumnSet(result, sources)
 		ref := w.RefName
 		w = nil
 		for _, def := range q.windows {
@@ -1410,7 +1430,7 @@ func (q *querySpanExtractor) windowExprs(w *ast.WindowDef) []ast.ExprNode {
 			}
 		}
 	}
-	return exprs
+	return result, nil
 }
 
 func (q *querySpanExtractor) extractTargetList(targets []ast.ExprNode, fromSources []tableSource) ([]QuerySpanResult, error) {
@@ -1546,7 +1566,6 @@ func (q *querySpanExtractor) extractExpr(expr ast.ExprNode) (QuerySpanResult, er
 				exprs = append(exprs, item.Expr)
 			}
 		}
-		exprs = append(exprs, q.windowExprs(e.Over)...)
 		// HAVING resolves the arguments of an aggregate like a GROUP BY name.
 		inAggregate := q.inAggregate
 		if q.clause == clauseHaving && e.Over == nil && isAggregateFunction(e.Name) {
@@ -1557,6 +1576,11 @@ func (q *querySpanExtractor) extractExpr(expr ast.ExprNode) (QuerySpanResult, er
 		if err != nil {
 			return QuerySpanResult{}, err
 		}
+		windowColumns, err := q.windowSourceColumns(e.Over)
+		if err != nil {
+			return QuerySpanResult{}, err
+		}
+		sourceColumns, _ = mergeColumnSet(sourceColumns, windowColumns)
 		return QuerySpanResult{Name: q.exprName(e), SourceColumns: sourceColumns, IsPlainField: false}, nil
 	case *ast.SubqueryExpr:
 		sourceColumns, isPlain, err := q.extractSelectSourceColumns(e.Select)

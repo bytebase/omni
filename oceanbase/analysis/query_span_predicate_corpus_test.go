@@ -1,9 +1,11 @@
 package analysis
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -315,6 +317,33 @@ func TestQuerySpanPredicateColumnsKeptOnNotFound(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, span.NotFoundError)
 	require.Equal(t, []string{"t.b"}, columnNames(span.PredicateColumns))
+}
+
+// TestQuerySpanPredicateColumnsNestedWindows nests a query in a named window
+// thirty times. Extracting a nested query once per path to it doubles the
+// work at each level, and the test then fails its deadline.
+func TestQuerySpanPredicateColumnsNestedWindows(t *testing.T) {
+	for _, functions := range []string{"ROW_NUMBER() OVER w AS r", "ROW_NUMBER() OVER w AS r, RANK() OVER (w) AS k"} {
+		statement := "SELECT a FROM t WHERE c = 0"
+		for range 30 {
+			statement = fmt.Sprintf("SELECT %s FROM t WINDOW w AS (ORDER BY (%s))", functions, statement)
+		}
+		done := make(chan *ResolvedSpan, 1)
+		go func() {
+			span, err := predicateCaseSpan("db", statement)
+			if err != nil {
+				span = nil
+			}
+			done <- span
+		}()
+		select {
+		case span := <-done:
+			require.NotNil(t, span)
+			require.Equal(t, []string{"t.c"}, columnNames(span.PredicateColumns))
+		case <-time.After(30 * time.Second):
+			t.Fatalf("%s: span extraction did not finish", functions)
+		}
+	}
 }
 
 // columnNames returns the table.column names in columns, sorted, skipping
