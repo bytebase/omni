@@ -133,6 +133,8 @@ func TestSpanFollowsSessionDefaults(t *testing.T) {
 			sessionSpanCase{engine: engine, defaultSchema: "public", script: []string{"SET search_path TO s2"}, switchType: selectType, reads: "db.public.t"},
 			sessionSpanCase{engine: engine, script: []string{"SELECT set_config('search_path', 's2', false)"}, switchType: unknown, reads: "db.public.t"},
 			sessionSpanCase{engine: engine, script: []string{"SELECT 1 WHERE (SELECT pg_catalog.set_config('search_path', 's2', false)) IS NOT NULL"}, switchType: unknown, reads: "db.public.t"},
+			sessionSpanCase{engine: engine, script: []string{`SELECT "set_config"('search_path', 's2', false)`}, switchType: unknown, reads: "db.public.t"},
+			sessionSpanCase{engine: engine, script: []string{"SELECT 'set_config(search_path)'"}, switchType: selectType, reads: "db.public.t"},
 		)
 	}
 	cases = append(cases,

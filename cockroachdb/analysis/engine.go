@@ -195,7 +195,7 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 	if database != request.DefaultDatabase {
 		span.Database = database
 	}
-	if !paths.apply(stmt) {
+	if !paths.apply(stmt) || callsSetConfig(statement) {
 		span.Type = analysis.QueryTypeUnknown
 	}
 	return span, nil

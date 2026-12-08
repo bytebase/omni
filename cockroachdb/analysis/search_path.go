@@ -3,6 +3,9 @@ package analysis
 import (
 	"strings"
 
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/lexbase"
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/scanner"
+
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 )
 
@@ -46,12 +49,9 @@ func newSearchPathTracker(initial []string) *searchPathTracker {
 }
 
 // apply records the database and search path change stmt makes, if any. It
-// returns false for a change it cannot follow: a SET LOCAL of the database, a
-// database it cannot read, or a call of set_config.
+// returns false for a change it cannot follow: a SET LOCAL of the database or
+// a database it cannot read.
 func (t *searchPathTracker) apply(stmt tree.Statement) bool {
-	if strings.Contains(tree.AsString(stmt), "set_config(") {
-		return false
-	}
 	switch n := stmt.(type) {
 	case *tree.BeginTransaction:
 		t.savepoints, t.inTransaction = nil, true
@@ -133,4 +133,26 @@ func (t *searchPathTracker) savepoint(name tree.Name) int {
 		}
 	}
 	return -1
+}
+
+// callsSetConfig reports whether statement calls set_config, which can change
+// the database or search path of the statements after it through an
+// expression the tracker cannot follow. It reads tokens, so a string literal
+// that holds the name does not count.
+func callsSetConfig(statement string) bool {
+	var sc scanner.SQLScanner
+	sc.Init(statement)
+	defer sc.Cleanup()
+	var lval scanSym
+	named := false
+	for {
+		sc.Scan(&lval)
+		if lval.id == 0 || lval.id == lexbase.ERROR {
+			return false
+		}
+		if named && lval.id == '(' {
+			return true
+		}
+		named = lval.id == lexbase.IDENT && lval.str == "set_config"
+	}
 }
