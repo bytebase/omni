@@ -503,6 +503,14 @@ func TestNotNullMigration(t *testing.T) {
 			notWant: []string{"ALTER CONSTRAINT"},
 		},
 		{
+			// NO INHERIT before the drop leaves the children their copies as
+			// their own; the drop and add touch only the parent.
+			name: "not_valid_no_inherit_keeps_children",
+			from: "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE ch2 () INHERITS (p);",
+			to:   "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE ch2 () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT nn NO INHERIT; ALTER TABLE ch2 ALTER COLUMN a DROP NOT NULL; ALTER TABLE p DROP CONSTRAINT nn; ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NO INHERIT NOT VALID;",
+			want: []string{"ALTER TABLE public.p ALTER CONSTRAINT nn NO INHERIT;\nALTER TABLE public.p DROP CONSTRAINT nn;\nALTER TABLE public.p ADD CONSTRAINT nn NOT NULL a NO INHERIT NOT VALID", "ALTER TABLE public.ch2 ALTER COLUMN a DROP NOT NULL"},
+		},
+		{
 			name: "no_inherit_and_validate",
 			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NO INHERIT;",

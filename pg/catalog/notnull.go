@@ -638,6 +638,23 @@ func notNullReplacedAbove(from, to *Catalog, rel *Relation, colName string) bool
 func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, fromRel, toRel *Relation, colName string, op func(MigrationPhase, string) MigrationOp) []MigrationOp {
 	x, y := notNullConstraintPair(from, to, fromRel, colName)
 	tableName := migrationTableName(fromRel)
+	if y.ConNoInherit {
+		// The target reaches no child: NO INHERIT first leaves each child
+		// its copy as its own, and the drop and add touch only this table.
+		var ops []MigrationOp
+		if !x.ConNoInherit {
+			ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(x.Name))))
+		}
+		ops = append(ops,
+			op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name))),
+			op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", tableName, y, colName)))
+		ops = append(ops, keptNotNullComment(from, to, fromRel, x, y, op)...)
+		if nnTracker != nil && fromRel.Schema != nil {
+			nnTracker.remove(fromRel.Schema.OID, x.Name)
+			nnTracker.add(fromRel.Schema.OID, y.Name)
+		}
+		return ops
+	}
 	ops := []MigrationOp{op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name)))}
 	// What follows the add: the descendants it brings back take their
 	// unchanged comments again, and the valid ones are validated.
