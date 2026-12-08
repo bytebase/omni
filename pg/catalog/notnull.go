@@ -586,6 +586,10 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 	}
 	var ops []MigrationOp
 	switch {
+	case !x.ConNoInherit && y.ConNoInherit && notNullNoInheritAfter(to, rel.To, col.To):
+		// A primary key the migration adds refuses a NO INHERIT one, so the
+		// change waits for the end.
+		ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false))
 	case !x.ConNoInherit && y.ConNoInherit:
 		// PhaseMain orders the tables parent first, so a parent's change
 		// makes a child's constraint its own before the child changes it.
