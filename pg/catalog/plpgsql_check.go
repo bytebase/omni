@@ -335,14 +335,15 @@ func (ch *plChecker) sql(text string) error {
 	if strings.TrimSpace(text) == "" {
 		return nil
 	}
-	if _, err := parser.Parse(text); err != nil {
+	list, err := parser.Parse(text)
+	if err != nil {
 		var pe *parser.ParseError
 		if errors.As(err, &pe) {
 			return &Error{Code: CodeSyntaxError, Message: pe.Message}
 		}
 		return err
 	}
-	return nil
+	return ch.c.refuseReleaseSyntax(list)
 }
 
 // declType checks that a declared type exists: a type name, a table's

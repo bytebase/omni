@@ -857,6 +857,14 @@ func (r *whereFunctionRule) recurseIntoNestedSelectsInNode(n ast.Node, outer whe
 
 // recurseIntoNestedSelectsInList walks each item of a List for nested
 // subqueries, passing the given outer scope.
+// returningExprs is a RETURNING clause's target list, nil for no clause.
+func returningExprs(rc *ast.ReturningClause) *ast.List {
+	if rc == nil {
+		return nil
+	}
+	return rc.Exprs
+}
+
 func (r *whereFunctionRule) recurseIntoNestedSelectsInList(list *ast.List, outer whereTablesByAlias) {
 	if list == nil {
 		return
@@ -900,7 +908,7 @@ func (r *whereFunctionRule) onUpdate(n *ast.UpdateStmt) {
 		}
 	}
 	r.recurseIntoNestedSelectsInList(n.TargetList, tables)
-	r.recurseIntoNestedSelectsInList(n.ReturningList, tables)
+	r.recurseIntoNestedSelectsInList(returningExprs(n.ReturningClause), tables)
 }
 
 // onDelete handles DELETE [WITH] … [USING …] WHERE …
@@ -919,7 +927,7 @@ func (r *whereFunctionRule) onDelete(n *ast.DeleteStmt) {
 			r.recurseIntoNestedSelectsInFromItem(u, tables)
 		}
 	}
-	r.recurseIntoNestedSelectsInList(n.ReturningList, tables)
+	r.recurseIntoNestedSelectsInList(returningExprs(n.ReturningClause), tables)
 }
 
 // onInsert handles INSERT [WITH] … SELECT / VALUES … [ON CONFLICT …].
@@ -951,7 +959,7 @@ func (r *whereFunctionRule) onInsert(n *ast.InsertStmt) {
 	if n.Relation != nil {
 		r.collectTableNamesFromNode(n.Relation, target)
 	}
-	r.recurseIntoNestedSelectsInList(n.ReturningList, target)
+	r.recurseIntoNestedSelectsInList(returningExprs(n.ReturningClause), target)
 }
 
 func (r *whereFunctionRule) onViewStmt(n *ast.ViewStmt) {
@@ -1027,7 +1035,7 @@ func (r *whereFunctionRule) onMerge(n *ast.MergeStmt) {
 			r.recurseIntoNestedSelectsInList(c.Values, tables)
 		}
 	}
-	r.recurseIntoNestedSelectsInList(n.ReturningList, tables)
+	r.recurseIntoNestedSelectsInList(returningExprs(n.ReturningClause), tables)
 }
 
 // ---- Findings -------------------------------------------------------------

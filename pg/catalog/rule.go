@@ -597,13 +597,13 @@ func ruleActionsHaveReturning(actions *nodes.List) bool {
 		var retList *nodes.List
 		switch act := item.(type) {
 		case *nodes.InsertStmt:
-			retList = act.ReturningList
+			retList = returningExprs(act.ReturningClause)
 		case *nodes.UpdateStmt:
-			retList = act.ReturningList
+			retList = returningExprs(act.ReturningClause)
 		case *nodes.DeleteStmt:
-			retList = act.ReturningList
+			retList = returningExprs(act.ReturningClause)
 		case *nodes.MergeStmt:
-			retList = act.ReturningList
+			retList = returningExprs(act.ReturningClause)
 		}
 		if retList != nil && len(retList.Items) > 0 {
 			return true
@@ -625,13 +625,13 @@ func (c *Catalog) validateRuleReturningClauses(rel *Relation, s *nodes.RuleStmt)
 		var retList *nodes.List
 		switch act := item.(type) {
 		case *nodes.InsertStmt:
-			retList = act.ReturningList
+			retList = returningExprs(act.ReturningClause)
 		case *nodes.UpdateStmt:
-			retList = act.ReturningList
+			retList = returningExprs(act.ReturningClause)
 		case *nodes.DeleteStmt:
-			retList = act.ReturningList
+			retList = returningExprs(act.ReturningClause)
 		case *nodes.MergeStmt:
-			retList = act.ReturningList
+			retList = returningExprs(act.ReturningClause)
 		}
 		if retList == nil || len(retList.Items) == 0 {
 			continue
@@ -805,6 +805,17 @@ type ruleEvalContext struct {
 	// single VALUES row there is a target list, which allows set-returning
 	// calls (analyze.c transformInsertStmt).
 	insertSource bool
+	// returning holds the names a RETURNING list gives the target's row
+	// before and after the change (PostgreSQL 18's OLD and NEW): names a
+	// qualified reference finds, which no unqualified one reads.
+	// pg: src/backend/parser/analyze.c — addNSItemForReturning
+	returning map[string]ruleScopeEntry
+	// hideRuleOldNew marks an INSERT's RETURNING list, whose namespace holds
+	// the target alone, so a rule's OLD and NEW are not there.
+	hideRuleOldNew bool
+	// ruleAction marks the context a rule's action is bound in, at whose
+	// level the rule's OLD and NEW are names.
+	ruleAction bool
 }
 
 func (ctx *ruleEvalContext) setScope(name string, se ruleScopeEntry, snapshot bool) error {
@@ -840,7 +851,7 @@ func (c *Catalog) buildRuleBindings(ownerRel *Relation, event nodes.CmdType, whe
 	}
 	if actions != nil {
 		for _, item := range actions.Items {
-			if err := c.bindRuleStmt(b, item, &ruleEvalContext{}); err != nil {
+			if err := c.bindRuleStmt(b, item, &ruleEvalContext{ruleAction: true}); err != nil {
 				return nil, err
 			}
 		}
@@ -2032,13 +2043,13 @@ func (c *Catalog) extractRuleQueryCols(b *ruleBindings, n nodes.Node) ([]string,
 		}
 		return cols, anyCol
 	case *nodes.InsertStmt:
-		return c.extractReturningTargetCols(s.ReturningList, s.Relation)
+		return c.extractReturningTargetCols(returningExprs(s.ReturningClause), s.Relation)
 	case *nodes.UpdateStmt:
-		return c.extractReturningTargetCols(s.ReturningList, s.Relation)
+		return c.extractReturningTargetCols(returningExprs(s.ReturningClause), s.Relation)
 	case *nodes.DeleteStmt:
-		return c.extractReturningTargetCols(s.ReturningList, s.Relation)
+		return c.extractReturningTargetCols(returningExprs(s.ReturningClause), s.Relation)
 	case *nodes.MergeStmt:
-		return c.extractReturningTargetCols(s.ReturningList, s.Relation)
+		return c.extractReturningTargetCols(returningExprs(s.ReturningClause), s.Relation)
 	}
 	return nil, true
 }
@@ -3152,10 +3163,8 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 				return err
 			}
 		}
-		if s.ReturningList != nil {
-			if err := c.bindAndValidateReturningList(b, s.ReturningList, targetOID, ctx); err != nil {
-				return err
-			}
+		if err := c.bindReturningClause(b, s, targetOID, ctx, parent); err != nil {
+			return err
 		}
 		return nil
 
@@ -3196,10 +3205,8 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 		if err := c.bindRuleBoolExpr(b, s.WhereClause, ctx, "WHERE"); err != nil {
 			return err
 		}
-		if s.ReturningList != nil {
-			if err := c.bindAndValidateReturningList(b, s.ReturningList, targetOID, ctx); err != nil {
-				return err
-			}
+		if err := c.bindReturningClause(b, s, targetOID, ctx, parent); err != nil {
+			return err
 		}
 		return nil
 
@@ -3225,10 +3232,8 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 		if err := c.bindRuleBoolExpr(b, s.WhereClause, ctx, "WHERE"); err != nil {
 			return err
 		}
-		if s.ReturningList != nil {
-			if err := c.bindAndValidateReturningList(b, s.ReturningList, targetOID, ctx); err != nil {
-				return err
-			}
+		if err := c.bindReturningClause(b, s, targetOID, ctx, parent); err != nil {
+			return err
 		}
 		return nil
 
@@ -3323,10 +3328,8 @@ func (c *Catalog) bindRuleStmt(b *ruleBindings, n nodes.Node, parent *ruleEvalCo
 				}
 			}
 		}
-		if s.ReturningList != nil {
-			if err := c.bindAndValidateReturningList(b, s.ReturningList, targetOID, ctx); err != nil {
-				return err
-			}
+		if err := c.bindReturningClause(b, s, targetOID, ctx, parent); err != nil {
+			return err
 		}
 		return nil
 	}
@@ -3394,16 +3397,17 @@ func (c *Catalog) bindAndValidateReturningList(b *ruleBindings, list *nodes.List
 					Message: "RETURNING list has too few entries",
 				}
 			}
+			// pg: src/backend/rewrite/rewriteDefine.c — checkRuleResultList
 			for i, col := range ownerRel.Columns {
 				if i < len(retTypes) && retTypes[i] != 0 && retTypes[i] != UNKNOWNOID && retTypes[i] != col.TypeOID {
 					return &Error{
-						Code:    CodeDatatypeMismatch,
+						Code:    CodeInvalidObjectDefinition,
 						Message: fmt.Sprintf("RETURNING list's entry %d has different type from column %q", i+1, col.Name),
 					}
 				}
 				if i < len(retTypMods) && col.TypeMod >= 0 && retTypMods[i] >= 0 && retTypMods[i] != col.TypeMod {
 					return &Error{
-						Code:    CodeDatatypeMismatch,
+						Code:    CodeInvalidObjectDefinition,
 						Message: fmt.Sprintf("RETURNING list's entry %d has different size from column %q", i+1, col.Name),
 					}
 				}
@@ -3591,7 +3595,7 @@ func (c *Catalog) expandRuleStarTarget(b *ruleBindings, cr *nodes.ColumnRef, fro
 	}
 
 	qual := stringVal(fields[len(fields)-2])
-	if (strings.EqualFold(qual, "old") && b != nil && b.allowOld) || (strings.EqualFold(qual, "new") && b != nil && b.allowNew) {
+	if b.ruleOldNewVisible(ctx, qual) {
 		ownerRel := c.relationByOID[b.ownerRelOID]
 		if ownerRel == nil {
 			return nil, true
@@ -5513,6 +5517,9 @@ func lookupScopeEntry(ctx *ruleEvalContext, name string) (ruleScopeEntry, bool) 
 				return se, true
 			}
 		}
+		if se, ok := cur.returning[name]; ok {
+			return se, true
+		}
 	}
 	return ruleScopeEntry{}, false
 }
@@ -5681,6 +5688,17 @@ func (c *Catalog) bindRuleExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalConte
 					}
 					return nil
 				}
+				if se, ok := cur.returning[colName]; ok {
+					// A whole row of the target, before or after the change.
+					if se.relOID != 0 {
+						b.addRelDep(se.relOID)
+						b.colByRef[v] = ruleColBinding{relOID: se.relOID, prefix: se.alias}
+						if rel := c.relationByOID[se.relOID]; rel != nil && rel.RowTypeOID != 0 {
+							b.exprTypeByNode[v] = rel.RowTypeOID
+						}
+					}
+					return nil
+				}
 				if se, ok := cur.scope[colName]; ok && colName != "excluded" {
 					if !se.isVirtual && se.relOID != 0 {
 						b.addRelDep(se.relOID)
@@ -5711,9 +5729,7 @@ func (c *Catalog) bindRuleExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalConte
 				b.bindFnParam(v, num, ctx)
 				return nil
 			}
-			isOld := strings.EqualFold(colName, "old")
-			isNew := strings.EqualFold(colName, "new")
-			if (isOld && b.allowOld) || (isNew && b.allowNew) {
+			if b.ruleOldNewVisible(ctx, colName) {
 				b.colByRef[v] = ruleColBinding{
 					relOID: b.ownerRelOID,
 					attNum: 0,
@@ -5736,7 +5752,7 @@ func (c *Catalog) bindRuleExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalConte
 			colName := stringVal(items[1])
 			isOld := strings.EqualFold(qual, "old")
 			isNew := strings.EqualFold(qual, "new")
-			if (isOld && b.allowOld) || (isNew && b.allowNew) {
+			if b.ruleOldNewVisible(ctx, qual) {
 				ownerRel := c.relationByOID[b.ownerRelOID]
 				if ownerRel == nil {
 					return nil
@@ -5849,7 +5865,9 @@ func (c *Catalog) bindRuleExpr(b *ruleBindings, n nodes.Node, ctx *ruleEvalConte
 						Message: "ON SELECT rule cannot use OLD",
 					}
 				}
-				if isOld || isNew {
+				if (isOld || isNew) && b.ownerRelOID != 0 {
+					// A rule's OLD and NEW are in its range table, where
+					// this part of the action cannot reach them.
 					return &Error{
 						Code:    CodeUndefinedTable,
 						Message: fmt.Sprintf("invalid reference to FROM-clause entry for table %q", strings.ToLower(qual)),
@@ -8035,7 +8053,7 @@ func (c *Catalog) inferPreparedDMLParamTypes(b *ruleBindings, n nodes.Node, para
 			}
 			walkExpr(s.OnConflictClause.WhereClause, BOOLOID)
 		}
-		walkReturning(s.ReturningList)
+		walkReturning(returningExprs(s.ReturningClause))
 	case *nodes.UpdateStmt:
 		walkWithClause(s.WithClause)
 		var rel *Relation
@@ -8051,12 +8069,12 @@ func (c *Catalog) inferPreparedDMLParamTypes(b *ruleBindings, n nodes.Node, para
 		}
 		walkFromList(s.FromClause)
 		walkExpr(s.WhereClause, BOOLOID)
-		walkReturning(s.ReturningList)
+		walkReturning(returningExprs(s.ReturningClause))
 	case *nodes.DeleteStmt:
 		walkWithClause(s.WithClause)
 		walkFromList(s.UsingClause)
 		walkExpr(s.WhereClause, BOOLOID)
-		walkReturning(s.ReturningList)
+		walkReturning(returningExprs(s.ReturningClause))
 	case *nodes.MergeStmt:
 		walkWithClause(s.WithClause)
 		var rel *Relation
@@ -8101,7 +8119,7 @@ func (c *Catalog) inferPreparedDMLParamTypes(b *ruleBindings, n nodes.Node, para
 				}
 			}
 		}
-		walkReturning(s.ReturningList)
+		walkReturning(returningExprs(s.ReturningClause))
 	}
 	return firstErr
 }
@@ -8201,10 +8219,7 @@ func (d *ruleDeparser) deparseMergeStmt(s *nodes.MergeStmt) string {
 			}
 		}
 	}
-	if s.ReturningList != nil && len(s.ReturningList.Items) > 0 {
-		b.WriteString(" RETURNING ")
-		b.WriteString(d.deparseTargetList(s.ReturningList))
-	}
+	b.WriteString(d.deparseReturningClause(s.ReturningClause))
 	return b.String()
 }
 
@@ -8537,10 +8552,7 @@ func (d *ruleDeparser) deparseInsertStmt(s *nodes.InsertStmt) string {
 			b.WriteString(" DO NOTHING")
 		}
 	}
-	if s.ReturningList != nil && len(s.ReturningList.Items) > 0 {
-		b.WriteString(" RETURNING ")
-		b.WriteString(d.deparseTargetList(s.ReturningList))
-	}
+	b.WriteString(d.deparseReturningClause(s.ReturningClause))
 	return b.String()
 }
 
@@ -8559,10 +8571,7 @@ func (d *ruleDeparser) deparseUpdateStmt(s *nodes.UpdateStmt) string {
 		b.WriteString(" WHERE ")
 		b.WriteString(d.deparseExpr(s.WhereClause))
 	}
-	if s.ReturningList != nil && len(s.ReturningList.Items) > 0 {
-		b.WriteString(" RETURNING ")
-		b.WriteString(d.deparseTargetList(s.ReturningList))
-	}
+	b.WriteString(d.deparseReturningClause(s.ReturningClause))
 	return b.String()
 }
 
@@ -8579,10 +8588,7 @@ func (d *ruleDeparser) deparseDeleteStmt(s *nodes.DeleteStmt) string {
 		b.WriteString(" WHERE ")
 		b.WriteString(d.deparseExpr(s.WhereClause))
 	}
-	if s.ReturningList != nil && len(s.ReturningList.Items) > 0 {
-		b.WriteString(" RETURNING ")
-		b.WriteString(d.deparseTargetList(s.ReturningList))
-	}
+	b.WriteString(d.deparseReturningClause(s.ReturningClause))
 	return b.String()
 }
 

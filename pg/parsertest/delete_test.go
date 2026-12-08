@@ -49,8 +49,8 @@ func TestDeleteBasic(t *testing.T) {
 	if stmt.UsingClause != nil && len(stmt.UsingClause.Items) > 0 {
 		t.Error("expected no UsingClause")
 	}
-	if stmt.ReturningList != nil && len(stmt.ReturningList.Items) > 0 {
-		t.Error("expected no ReturningList")
+	if stmt.ReturningClause != nil {
+		t.Error("expected no ReturningClause")
 	}
 	if stmt.WithClause != nil {
 		t.Error("expected no WithClause")
@@ -142,13 +142,13 @@ func TestDeleteReturning(t *testing.T) {
 	}
 
 	// Verify RETURNING clause has 1 item
-	if stmt.ReturningList == nil || len(stmt.ReturningList.Items) != 1 {
-		t.Fatalf("expected 1 item in ReturningList, got %v", stmt.ReturningList)
+	if stmt.ReturningClause == nil || len(stmt.ReturningClause.Exprs.Items) != 1 {
+		t.Fatalf("expected 1 item in ReturningClause, got %v", stmt.ReturningClause)
 	}
 
-	rt, ok := stmt.ReturningList.Items[0].(*nodes.ResTarget)
+	rt, ok := stmt.ReturningClause.Exprs.Items[0].(*nodes.ResTarget)
 	if !ok {
-		t.Fatalf("expected *nodes.ResTarget, got %T", stmt.ReturningList.Items[0])
+		t.Fatalf("expected *nodes.ResTarget, got %T", stmt.ReturningClause.Exprs.Items[0])
 	}
 	colRef, ok := rt.Val.(*nodes.ColumnRef)
 	if !ok {
@@ -178,13 +178,13 @@ func TestDeleteReturningStar(t *testing.T) {
 	}
 
 	// Verify RETURNING clause has 1 item (star)
-	if stmt.ReturningList == nil || len(stmt.ReturningList.Items) != 1 {
-		t.Fatalf("expected 1 item in ReturningList, got %v", stmt.ReturningList)
+	if stmt.ReturningClause == nil || len(stmt.ReturningClause.Exprs.Items) != 1 {
+		t.Fatalf("expected 1 item in ReturningClause, got %v", stmt.ReturningClause)
 	}
 
-	rt, ok := stmt.ReturningList.Items[0].(*nodes.ResTarget)
+	rt, ok := stmt.ReturningClause.Exprs.Items[0].(*nodes.ResTarget)
 	if !ok {
-		t.Fatalf("expected *nodes.ResTarget, got %T", stmt.ReturningList.Items[0])
+		t.Fatalf("expected *nodes.ResTarget, got %T", stmt.ReturningClause.Exprs.Items[0])
 	}
 
 	colRef, ok := rt.Val.(*nodes.ColumnRef)

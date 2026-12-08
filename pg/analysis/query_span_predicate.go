@@ -343,22 +343,24 @@ func (e *querySpanExtractor) columnsNamed(r *predicateNameResolver, accesses Col
 // outputs, the columns of accesses it reads, matched by name. It returns nil
 // for a statement without RETURNING.
 func (e *querySpanExtractor) returningLineage(stmt ast.Node, accesses ColumnSet) []ColumnSet {
-	var returning *ast.List
+	var returning *ast.ReturningClause
 	var target *ast.RangeVar
 	switch v := stmt.(type) {
 	case *ast.InsertStmt:
-		returning, target = v.ReturningList, v.Relation
+		returning, target = v.ReturningClause, v.Relation
 	case *ast.UpdateStmt:
-		returning, target = v.ReturningList, v.Relation
+		returning, target = v.ReturningClause, v.Relation
 	case *ast.DeleteStmt:
-		returning, target = v.ReturningList, v.Relation
+		returning, target = v.ReturningClause, v.Relation
+	case *ast.MergeStmt:
+		returning, target = v.ReturningClause, v.Relation
 	default:
 	}
-	if returning == nil {
+	if returning == nil || returning.Exprs == nil {
 		return nil
 	}
 	var lineage []ColumnSet
-	for _, item := range returning.Items {
+	for _, item := range returning.Exprs.Items {
 		rt, ok := item.(*ast.ResTarget)
 		if !ok {
 			continue
@@ -384,6 +386,11 @@ func (e *querySpanExtractor) returningLineage(stmt ast.Node, accesses ColumnSet)
 			continue
 		}
 		r := newPredicateNameResolver(stmt, e.namedFunctionReturnsSet)
+		if target != nil {
+			for _, name := range catalog.ReturningRowNames(stmt) {
+				r.addRelationName(name, strings.ToLower(target.Relname))
+			}
+		}
 		r.addReferences(rt.Val)
 		lineage = append(lineage, e.columnsNamed(r, accesses))
 	}

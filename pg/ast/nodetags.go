@@ -135,6 +135,8 @@ const (
 	T_WithClause
 	T_InferClause
 	T_OnConflictClause
+	T_ReturningOption
+	T_ReturningClause
 	T_CTESearchClause
 	T_CTECycleClause
 	T_CommonTableExpr

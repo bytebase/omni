@@ -53,7 +53,7 @@ type InsertStmt struct {
 	Cols             *List             // optional: names of the target columns
 	SelectStmt       Node              // the source SELECT/VALUES, or NULL
 	OnConflictClause *OnConflictClause // ON CONFLICT clause
-	ReturningList    *List             // list of expressions to return
+	ReturningClause  *ReturningClause  // RETURNING clause
 	WithClause       *WithClause       // WITH clause
 	Override         OverridingKind    // OVERRIDING clause
 
@@ -64,12 +64,12 @@ func (n *InsertStmt) Tag() NodeTag { return T_InsertStmt }
 
 // UpdateStmt represents an UPDATE statement.
 type UpdateStmt struct {
-	Relation      *RangeVar   // relation to update
-	TargetList    *List       // the target list (of ResTarget)
-	WhereClause   Node        // qualifications
-	FromClause    *List       // optional from clause for more tables
-	ReturningList *List       // list of expressions to return
-	WithClause    *WithClause // WITH clause
+	Relation        *RangeVar        // relation to update
+	TargetList      *List            // the target list (of ResTarget)
+	WhereClause     Node             // qualifications
+	FromClause      *List            // optional from clause for more tables
+	ReturningClause *ReturningClause // RETURNING clause
+	WithClause      *WithClause      // WITH clause
 
 	Loc Loc // source location range
 }
@@ -78,11 +78,11 @@ func (n *UpdateStmt) Tag() NodeTag { return T_UpdateStmt }
 
 // DeleteStmt represents a DELETE statement.
 type DeleteStmt struct {
-	Relation      *RangeVar   // relation to delete from
-	UsingClause   *List       // optional using clause for more tables
-	WhereClause   Node        // qualifications
-	ReturningList *List       // list of expressions to return
-	WithClause    *WithClause // WITH clause
+	Relation        *RangeVar        // relation to delete from
+	UsingClause     *List            // optional using clause for more tables
+	WhereClause     Node             // qualifications
+	ReturningClause *ReturningClause // RETURNING clause
+	WithClause      *WithClause      // WITH clause
 
 	Loc Loc // source location range
 }
@@ -585,6 +585,31 @@ type OnConflictClause struct {
 
 func (n *OnConflictClause) Tag() NodeTag { return T_OnConflictClause }
 
+// ReturningOption is one option of a RETURNING WITH (...) list: the alias
+// OLD or NEW goes by in the RETURNING list. Loc runs from the OLD or NEW
+// keyword, where PostgreSQL reports an error about the option, to the alias.
+//
+// pg: src/include/nodes/parsenodes.h — ReturningOption
+type ReturningOption struct {
+	Option ReturningOptionKind // OLD or NEW
+	Value  string              // the alias
+	Loc    Loc
+}
+
+func (n *ReturningOption) Tag() NodeTag { return T_ReturningOption }
+
+// ReturningClause is a RETURNING clause: its WITH (...) options and its
+// target list. Loc runs from RETURNING to the end of the target list.
+//
+// pg: src/include/nodes/parsenodes.h — ReturningClause
+type ReturningClause struct {
+	Options *List // ReturningOption nodes, nil without WITH (...)
+	Exprs   *List // ResTarget nodes
+	Loc     Loc
+}
+
+func (n *ReturningClause) Tag() NodeTag { return T_ReturningClause }
+
 // InferClause represents ON CONFLICT index inference clause.
 type InferClause struct {
 	IndexElems  *List  // IndexElems to infer unique index
@@ -968,12 +993,12 @@ func (n *WindowClause) Tag() NodeTag { return T_WindowClause }
 
 // MergeStmt represents a MERGE statement.
 type MergeStmt struct {
-	Relation         *RangeVar   // target relation to merge into
-	SourceRelation   Node        // source relation
-	JoinCondition    Node        // join condition between source and target
-	MergeWhenClauses *List       // list of MergeWhenClause
-	ReturningList    *List       // list of expressions to return
-	WithClause       *WithClause // WITH clause
+	Relation         *RangeVar        // target relation to merge into
+	SourceRelation   Node             // source relation
+	JoinCondition    Node             // join condition between source and target
+	MergeWhenClauses *List            // list of MergeWhenClause
+	ReturningClause  *ReturningClause // RETURNING clause
+	WithClause       *WithClause      // WITH clause
 
 	Loc Loc // source location range
 }

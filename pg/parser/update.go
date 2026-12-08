@@ -97,17 +97,17 @@ func (p *Parser) parseUpdateStmt(withClause *nodes.WithClause) (*nodes.UpdateStm
 	}
 
 	// returning_clause
-	returningList, err := p.parseReturningClause()
+	returningClause, err := p.parseReturningClause()
 	if err != nil {
 		return nil, err
 	}
 
 	stmt := &nodes.UpdateStmt{
-		Relation:      rv,
-		TargetList:    targetList,
-		FromClause:    fromClause,
-		WhereClause:   whereClause,
-		ReturningList: returningList,
+		Relation:        rv,
+		TargetList:      targetList,
+		FromClause:      fromClause,
+		WhereClause:     whereClause,
+		ReturningClause: returningClause,
 	}
 	if withClause != nil {
 		stmt.WithClause = withClause
@@ -182,16 +182,16 @@ func (p *Parser) parseDeleteStmt(withClause *nodes.WithClause) (*nodes.DeleteStm
 	}
 
 	// returning_clause
-	returningList, err := p.parseReturningClause()
+	returningClause, err := p.parseReturningClause()
 	if err != nil {
 		return nil, err
 	}
 
 	stmt := &nodes.DeleteStmt{
-		Relation:      rv,
-		UsingClause:   usingClause,
-		WhereClause:   whereClause,
-		ReturningList: returningList,
+		Relation:        rv,
+		UsingClause:     usingClause,
+		WhereClause:     whereClause,
+		ReturningClause: returningClause,
 	}
 	if withClause != nil {
 		stmt.WithClause = withClause
@@ -273,7 +273,7 @@ func (p *Parser) parseMergeStmt(withClause *nodes.WithClause) (*nodes.MergeStmt,
 	}
 
 	// returning_clause
-	returningList, err := p.parseReturningClause()
+	returningClause, err := p.parseReturningClause()
 	if err != nil {
 		return nil, err
 	}
@@ -283,7 +283,7 @@ func (p *Parser) parseMergeStmt(withClause *nodes.WithClause) (*nodes.MergeStmt,
 		SourceRelation:   sourceRelation,
 		JoinCondition:    joinCondition,
 		MergeWhenClauses: mergeWhenClauses,
-		ReturningList:    returningList,
+		ReturningClause:  returningClause,
 	}
 	if withClause != nil {
 		stmt.WithClause = withClause

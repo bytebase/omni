@@ -92,7 +92,7 @@ func (p *Parser) parseInsertStmt(withClause *nodes.WithClause) (*nodes.InsertStm
 
 	// returning_clause
 	var retErr error
-	stmt.ReturningList, retErr = p.parseReturningClause()
+	stmt.ReturningClause, retErr = p.parseReturningClause()
 	if retErr != nil {
 		return nil, retErr
 	}
@@ -389,16 +389,43 @@ func (p *Parser) parseOnConflict() (*nodes.OnConflictClause, error) {
 	return occ, nil
 }
 
-// parseReturningClause parses an optional RETURNING clause.
+// parseReturningClause parses an optional RETURNING clause (gram.y:12377 at
+// REL_18_7).
 //
 //	returning_clause:
-//	    RETURNING target_list
+//	    RETURNING returning_with_clause target_list
 //	    | /* EMPTY */
-func (p *Parser) parseReturningClause() (*nodes.List, error) {
+//
+//	returning_with_clause:
+//	    WITH '(' returning_options ')'
+//	    | /* EMPTY */
+//
+// WITH is reserved and starts no target_el, so it starts the options.
+// Repeating OLD or NEW, or naming a relation the statement already names,
+// is refused by parse analysis (transformReturningClause), not here.
+func (p *Parser) parseReturningClause() (*nodes.ReturningClause, error) {
 	if p.cur.Type != RETURNING {
 		return nil, nil
 	}
+	rc := &nodes.ReturningClause{Loc: nodes.Loc{Start: p.pos(), End: -1}}
 	p.advance()
+	if p.collectMode() {
+		p.addTokenCandidate(WITH)
+	}
+	if p.cur.Type == WITH {
+		p.advance()
+		if _, err := p.expect('('); err != nil {
+			return nil, err
+		}
+		options, err := p.parseReturningOptions()
+		if err != nil {
+			return nil, err
+		}
+		if _, err := p.expect(')'); err != nil {
+			return nil, err
+		}
+		rc.Options = options
+	}
 	list, err := p.parseTargetList()
 	if err != nil {
 		return nil, err
@@ -407,7 +434,66 @@ func (p *Parser) parseReturningClause() (*nodes.List, error) {
 	if list == nil && !p.collectMode() {
 		return nil, p.syntaxErrorAtCur()
 	}
-	return list, nil
+	rc.Exprs = list
+	rc.Loc.End = p.prev.End
+	return rc, nil
+}
+
+// parseReturningOptions parses the options of RETURNING WITH (...)
+// (gram.y:12397 at REL_18_7).
+//
+//	returning_options:
+//	    returning_option
+//	    | returning_options ',' returning_option
+//
+//	returning_option:
+//	    returning_option_kind AS ColId
+//
+//	returning_option_kind:
+//	    OLD
+//	    | NEW
+func (p *Parser) parseReturningOptions() (*nodes.List, error) {
+	var items []nodes.Node
+	for {
+		if p.collectMode() {
+			p.addTokenCandidate(OLD)
+			p.addTokenCandidate(NEW)
+			return nil, errCollecting
+		}
+		var kind nodes.ReturningOptionKind
+		switch p.cur.Type {
+		case OLD:
+			kind = nodes.RETURNING_OPTION_OLD
+		case NEW:
+			kind = nodes.RETURNING_OPTION_NEW
+		default:
+			return nil, p.syntaxErrorAtCur()
+		}
+		opt := &nodes.ReturningOption{Option: kind, Loc: nodes.Loc{Start: p.pos(), End: -1}}
+		p.advance()
+		if _, err := p.expect(AS); err != nil {
+			return nil, err
+		}
+		if p.collectMode() {
+			return nil, errCollecting
+		}
+		name, err := p.parseColId()
+		if err != nil {
+			return nil, err
+		}
+		opt.Value = name
+		opt.Loc.End = p.prev.End
+		items = append(items, opt)
+		if p.collectMode() {
+			p.addTokenCandidate(',')
+			p.addTokenCandidate(')')
+			return nil, errCollecting
+		}
+		if p.cur.Type != ',' {
+			return &nodes.List{Items: items}, nil
+		}
+		p.advance()
+	}
 }
 
 // parseSetClauseList parses a comma-separated list of SET clauses (for UPDATE/ON CONFLICT).

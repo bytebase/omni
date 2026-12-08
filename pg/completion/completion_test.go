@@ -716,3 +716,62 @@ func TestCompleteGeneratedColumnKind(t *testing.T) {
 		}
 	}
 }
+
+// TestCompleteReturningWith offers WITH after RETURNING, OLD and NEW where
+// PostgreSQL 18's returning_options reads an option (gram.y:12397), and AS
+// after one's kind, in each statement that takes a RETURNING clause.
+func TestCompleteReturningWith(t *testing.T) {
+	for _, tc := range []struct {
+		sql  string
+		want []string
+	}{
+		{"DELETE FROM t RETURNING ", []string{"WITH"}},
+		{"DELETE FROM t RETURNING WITH (", []string{"OLD", "NEW"}},
+		{"UPDATE t SET a = 1 RETURNING WITH (OLD AS o, ", []string{"OLD", "NEW"}},
+		{"INSERT INTO t VALUES (1) RETURNING WITH (", []string{"OLD", "NEW"}},
+		{"MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE RETURNING WITH (", []string{"OLD", "NEW"}},
+		{"DELETE FROM t RETURNING WITH (OLD ", []string{"AS"}},
+		{"DELETE FROM t RETURNING WITH (N", []string{"NEW"}},
+	} {
+		candidates := Complete(tc.sql, len(tc.sql), nil)
+		for _, want := range tc.want {
+			if !hasCandidate(candidates, want, CandidateKeyword) {
+				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
+			}
+		}
+	}
+}
+
+// TestCompleteReturningOldNewColumns offers the target's columns after the
+// names a RETURNING list reads its row before and after the change by:
+// PostgreSQL 18's old and new, or the aliases RETURNING WITH (...) gives
+// them, and none after old where the statement names a relation old.
+func TestCompleteReturningOldNewColumns(t *testing.T) {
+	cat := catalog.New()
+	if _, err := cat.Exec("CREATE TABLE t (ca int, cb text); CREATE TABLE u (cu int);", nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		sql      string
+		want     []string
+		unwanted []string
+	}{
+		{sql: "DELETE FROM t RETURNING old.", want: []string{"ca", "cb"}},
+		{sql: "UPDATE t SET ca = 1 RETURNING new.", want: []string{"ca", "cb"}},
+		{sql: "INSERT INTO t VALUES (1) RETURNING WITH (OLD AS o, NEW AS n) n.", want: []string{"ca", "cb"}},
+		{sql: "MERGE INTO t USING u ON t.ca = u.cu WHEN MATCHED THEN DELETE RETURNING WITH (OLD AS o) o.", want: []string{"ca", "cb"}},
+		{sql: "UPDATE t SET ca = 1 FROM u AS old RETURNING old.", want: []string{"cu"}, unwanted: []string{"ca", "cb"}},
+	} {
+		candidates := Complete(tc.sql, len(tc.sql), cat)
+		for _, want := range tc.want {
+			if !hasCandidate(candidates, want, CandidateColumn) {
+				t.Errorf("Complete(%q) offers no column %s; it offers %v", tc.sql, want, candidates)
+			}
+		}
+		for _, unwanted := range tc.unwanted {
+			if hasCandidate(candidates, unwanted, CandidateColumn) {
+				t.Errorf("Complete(%q) offers column %s", tc.sql, unwanted)
+			}
+		}
+	}
+}

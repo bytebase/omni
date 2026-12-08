@@ -247,20 +247,8 @@ func plRunnableSQL(text string) bool {
 			if s.IntoClause == nil {
 				return false
 			}
-		case *nodes.InsertStmt:
-			if s.ReturningList != nil && len(s.ReturningList.Items) > 0 {
-				return false
-			}
-		case *nodes.UpdateStmt:
-			if s.ReturningList != nil && len(s.ReturningList.Items) > 0 {
-				return false
-			}
-		case *nodes.DeleteStmt:
-			if s.ReturningList != nil && len(s.ReturningList.Items) > 0 {
-				return false
-			}
-		case *nodes.MergeStmt:
-			if s.ReturningList != nil && len(s.ReturningList.Items) > 0 {
+		case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt:
+			if l := dmlReturningList(s); l != nil && len(l.Items) > 0 {
 				return false
 			}
 		case *nodes.VariableShowStmt, *nodes.ExplainStmt, *nodes.ExecuteStmt, *nodes.CopyStmt:
