@@ -41,8 +41,9 @@ var Pins = func() string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "pins.tsv")
 }()
 
-// The pin roles. Default is the release the parser's grammar is read from,
-// and judges compat.tsv; PG18 serves the tests that ask the next major.
+// The pin roles. Default is the release the tapes are recorded on; PG18
+// serves the tests that ask the next major. compat.tsv is judged on the role
+// its suite names (Judge).
 const (
 	Default = "default"
 	PG18    = "pg18"
@@ -192,16 +193,17 @@ func ResetRole(t testing.TB, role string, fn func(ctx context.Context, db *sql.D
 	}
 }
 
-// Judge returns a connection to the default server itself, outside any
-// tape, for the judge of compat.tsv, which runs only in a recording. A
-// statement sent with no arguments reaches the server as written, in one
-// simple query.
-func Judge(t testing.TB) *sql.DB {
+// Judge returns a connection to the server of pin itself, outside any tape,
+// for the judge of compat.tsv, which runs only in a recording or
+// verification: pin is the row of Pins the suite is recorded at, which
+// compat.Check hands its judge. A statement sent with no arguments reaches
+// the server as written, in one simple query.
+func Judge(t testing.TB, pin enginetest.Pin) *sql.DB {
 	t.Helper()
 	if !enginetest.Recording(t) {
 		t.Fatalf("testcontainer.Judge outside a recording: a replay reaches no server")
 	}
-	db := admin(t, Default)
+	db := sql.OpenDB(stdlib.GetConnector(*started(t, pin).config("postgres")))
 	t.Cleanup(func() { db.Close() })
 	return db
 }
