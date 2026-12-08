@@ -104,6 +104,8 @@ var virtualGeneratedMigrations = []struct{ name, from, to string }{
 	{"stored_to_virtual_check", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED CHECK (b > 0))", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) CHECK (b > 0))"},
 	{"virtual_to_stored_view", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); CREATE VIEW v AS SELECT b FROM t", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE VIEW v AS SELECT b FROM t"},
 	{"virtual_expression_check", "CREATE TABLE t (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 2))"},
+	{"virtual_type_check", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) CHECK (b > 0))", "CREATE TABLE t (a int, b bigint GENERATED ALWAYS AS (a + 1) CHECK (b > 0))"},
+	{"virtual_type_and_expression_check", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) CHECK (b > 0))", "CREATE TABLE t (a int, b bigint GENERATED ALWAYS AS (a + 2) CHECK (b > 0))"},
 	{"plain_indexed_to_virtual", "CREATE TABLE t (a int, b int); CREATE INDEX t_b ON t (b)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
 	{"stored_to_virtual_comment", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); COMMENT ON COLUMN t.b IS 'kept'", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); COMMENT ON COLUMN t.b IS 'kept'"},
 	{"stored_to_virtual_grant", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); GRANT SELECT (a, b) ON t TO PUBLIC", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); GRANT SELECT (a, b) ON t TO PUBLIC"},

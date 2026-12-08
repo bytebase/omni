@@ -281,12 +281,19 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 
 	// When type changes, find CHECK constraints on the table that reference
 	// the column. PG requires dropping CHECK constraints before ALTER TYPE.
+	// A VIRTUAL column that also takes a new expression leaves the table's
+	// own CHECK constraints to wrapModifiedCollationDependents, which drops
+	// them before both changes and adds them after SET EXPRESSION.
+	virtualExpressionChanged := oldCol.Generated == 'v' && newCol.Generated == 'v' && oldCol.GenerationExpr != newCol.GenerationExpr
 	var checkConstraints []*Constraint
 	if typeChanged {
 		fromRel := from.GetRelation(schemaName, relName)
 		if fromRel != nil {
 			for _, con := range from.ConstraintsOf(fromRel.OID) {
 				if con.Type != ConstraintCheck || skipCheckNames[con.Name] {
+					continue
+				}
+				if virtualExpressionChanged && con.ConIsLocal && con.ConInhCount == 0 {
 					continue
 				}
 				// Check if the constraint expression references this column name.
