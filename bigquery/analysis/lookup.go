@@ -95,6 +95,10 @@ type leafSet struct {
 	// nonPlainStar caches hasNonPlainStar over rels[:starsScanned].
 	nonPlainStar bool
 	starsScanned int
+
+	// deferred caches deferredSources over rels[:deferredScanned].
+	deferred        refUnion
+	deferredScanned int
 }
 
 // baseKey is a base table reference with each part folded by foldKey.
@@ -219,6 +223,15 @@ func (s *leafSet) hasNonPlainStar() bool {
 		}
 	}
 	return s.nonPlainStar
+}
+
+// deferredSources returns the sources of every relation's deferred elements
+// (the package-level deferredSources).
+func (s *leafSet) deferredSources() []ColumnRef {
+	for ; s.deferredScanned < len(s.rels); s.deferredScanned++ {
+		deferredSources(&s.deferred, s.rels[s.deferredScanned].columns)
+	}
+	return s.deferred.refs
 }
 
 // relIndex indexes a relation's projection for projectionColumn over
