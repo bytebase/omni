@@ -121,6 +121,7 @@ func (engine) QuerySpans(_ context.Context, request analysis.QuerySpanRequest, s
 		spans = append(spans, &analysis.ResolvedSpan{
 			Type:             resolved.Type,
 			Database:         switched,
+			ExplainAnalyze:   resolved.explainAnalyze,
 			SourceColumns:    resolved.SourceColumns,
 			PredicateColumns: analysis.ColumnSet{},
 			Results:          []analysis.QuerySpanResult{},

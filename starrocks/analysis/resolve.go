@@ -34,6 +34,8 @@ type ResolvedQuerySpan struct {
 	NotFoundError *NotFoundError
 	// use is the database a USE statement switches the session to.
 	use string
+	// explainAnalyze marks an EXPLAIN ANALYZE, which runs what it plans.
+	explainAnalyze bool
 }
 
 // ResolveOptions carries the session facts the caller resolves before the
@@ -170,6 +172,9 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 		SourceColumns: sources,
 		Results:       results,
 		NotFoundError: notFound,
+	}
+	if explain, ok := node.(*ast.ExplainStmt); ok {
+		resolved.explainAnalyze = explain.Type == "ANALYZE"
 	}
 	if use, ok := node.(*ast.UseStmt); ok {
 		resolved.use, _ = followedUse(use)
