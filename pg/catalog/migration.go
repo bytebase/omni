@@ -2597,8 +2597,10 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				continue
 			}
 
-			// Stored generated column: drop dependents and column in PhasePre, re-add in PhaseMain.
-			if fromCol.Generated == 's' {
+			// Generated column: drop dependents and column in PhasePre, re-add
+			// in PhaseMain. Its kind cannot be altered, and a virtual column's
+			// expression cannot be dropped.
+			if fromCol.Generated != 0 {
 				extraViewTables[fromRel.OID] = true
 				rebuildGenColDependents(fromRel, fromCol, toRel, toCol)
 				colRef := fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s", tableName, quoteIdentifier(fromCol.Name))

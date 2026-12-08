@@ -125,9 +125,6 @@ var syntaxGaps = map[string]map[string]syntaxGap{
 	"TestDDLFormsMatchPG": {
 		"CREATE TABLE t (a int) PARTITION BY foo (a)": {"error positions PostgreSQL 18 reports", `reject 22023 "unrecognized partitioning strategy \"foo\""`},
 	},
-	"TestTableConstraintSyntaxMatchesPG": {
-		"CREATE TABLE t (a int GENERATED ALWAYS AS (a + 1))": {"virtual generated columns", `reject@49 42601 "syntax error at or near \")\""`},
-	},
 	"TestSelectLimitMatchesPG": {
 		// PostgreSQL 18 points a repeated LIMIT or OFFSET at its keyword, and
 		// WITH TIES errors at the limit option; 17 pointed at the expression,

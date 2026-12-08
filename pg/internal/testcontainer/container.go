@@ -41,9 +41,12 @@ var Pins = func() string {
 	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "pins.tsv")
 }()
 
-// The pin roles. Default is the release the tapes are recorded on; PG18
-// serves the tests that ask the next major. compat.tsv is judged on the role
-// its suite names (Judge).
+// Two of the pin roles in pins.tsv. Default (PostgreSQL 17) records the tapes
+// of every test that names no other role; PG18 serves the other tests that ask
+// PostgreSQL 18. The parser role is the release pg/parser's grammar is read
+// from: it judges compat.tsv and records pg/parser's oracle tapes (ParserRole
+// in pg/parser's tests). A compat suite is judged on the role it names
+// (Judge).
 const (
 	Default = "default"
 	PG18    = "pg18"

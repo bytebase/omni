@@ -176,14 +176,10 @@ func columnAddOps(to *Catalog, tableName, schemaName, relName string, col Column
 		}
 		ddl += " " + formatColumnNotNullClause(to, toRel, c)
 	}
-	if c.Generated == 's' {
-		// Generated stored column — use GENERATED ALWAYS AS syntax, not DEFAULT.
-		expr := c.GenerationExpr
-		if expr == "" {
-			expr = c.Default // catalog sometimes stores it in Default
-		}
-		if expr != "" {
-			ddl += " GENERATED ALWAYS AS (" + expr + ") STORED"
+	if c.Generated != 0 {
+		// A generated column takes GENERATED ALWAYS AS, not DEFAULT.
+		if clause := generatedColumnClause(c); clause != "" {
+			ddl += " " + clause
 		}
 	} else if c.Identity != 0 {
 		var toRel *Relation
@@ -209,6 +205,27 @@ func columnAddOps(to *Catalog, tableName, schemaName, relName string, col Column
 	}}
 }
 
+// generatedColumnClause writes a generated column's GENERATED ALWAYS AS clause
+// with the kind PostgreSQL stores, STORED or VIRTUAL (PostgreSQL 18), or ""
+// for a column with no generation expression.
+func generatedColumnClause(col *Column) string {
+	if col.Generated == 0 {
+		return ""
+	}
+	expr := col.GenerationExpr
+	if expr == "" {
+		expr = col.Default // catalog sometimes stores it in Default
+	}
+	if expr == "" {
+		return ""
+	}
+	kind := "STORED"
+	if col.Generated == 'v' {
+		kind = "VIRTUAL"
+	}
+	return "GENERATED ALWAYS AS (" + expr + ") " + kind
+}
+
 // columnModifyOps generates ALTER TABLE … ALTER COLUMN statements for a
 // modified column. Multiple property changes on the same column produce
 // multiple ALTER statements; when a type change is combined with an existing
@@ -227,6 +244,29 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 	var ops []MigrationOp
 
 	colRef := fmt.Sprintf("%s %s ALTER COLUMN %s", alterStmt, tableName, quoteIdentifier(newCol.Name))
+
+	// PostgreSQL alters no column into a generated one, nor one kind into the
+	// other; out of being generated only by DROP EXPRESSION, which a VIRTUAL
+	// column refuses. Any other such change drops the column and adds it
+	// again. An inherited column changes with its parent's.
+	generatedChanged := oldCol.Generated != newCol.Generated
+	if generatedChanged && !(oldCol.Generated == 's' && newCol.Generated == 0) {
+		if oldCol.InhCount > 0 {
+			return nil
+		}
+		ops := []MigrationOp{{
+			Type:          OpDropColumn,
+			SchemaName:    schemaName,
+			ObjectName:    relName,
+			SQL:           fmt.Sprintf("%s %s DROP COLUMN %s", alterStmt, tableName, quoteIdentifier(oldCol.Name)),
+			Transactional: true,
+		}}
+		for _, op := range columnAddOps(to, tableName, schemaName, relName, ColumnDiffEntry{Action: DiffAdd, Name: newCol.Name, To: newCol}) {
+			op.SQL = alterStmt + strings.TrimPrefix(op.SQL, "ALTER TABLE")
+			ops = append(ops, op)
+		}
+		return ops
+	}
 
 	addingIdentity := oldCol.Identity == 0 && newCol.Identity != 0
 	droppingIdentity := oldCol.Identity != 0 && newCol.Identity == 0
@@ -365,7 +405,7 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				Transactional: true,
 			})
 		}
-	} else if !needDefaultSandwich && !typeChanged && !addingIdentity && !droppingIdentity {
+	} else if !needDefaultSandwich && !typeChanged && !addingIdentity && !droppingIdentity && oldCol.Generated == 0 && newCol.Generated == 0 {
 		// --- Default change (without type change) ---
 		// Skip default changes when identity is being added or dropped, because
 		// identity manages its own sequence-based default automatically.
@@ -378,6 +418,35 @@ func columnModifyOpsForStmtWithDiff(from, to *Catalog, diff *SchemaDiff, nnTrack
 				Transactional: true,
 			})
 		} else if newCol.HasDefault && newCol.Default != "" && (oldCol.Default != newCol.Default || !oldCol.HasDefault) {
+			ops = append(ops, MigrationOp{
+				Type:          OpAlterColumn,
+				SchemaName:    schemaName,
+				ObjectName:    relName,
+				SQL:           fmt.Sprintf("%s SET DEFAULT %s", defaultRef, newCol.Default),
+				Transactional: true,
+			})
+		}
+	}
+
+	// --- Generation expression: a new one, or a STORED column made plain ---
+	switch {
+	case oldCol.Generated != 0 && oldCol.Generated == newCol.Generated && oldCol.GenerationExpr != newCol.GenerationExpr:
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterColumn,
+			SchemaName:    schemaName,
+			ObjectName:    relName,
+			SQL:           fmt.Sprintf("%s SET EXPRESSION AS (%s)", colRef, newCol.GenerationExpr),
+			Transactional: true,
+		})
+	case generatedChanged:
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterColumn,
+			SchemaName:    schemaName,
+			ObjectName:    relName,
+			SQL:           fmt.Sprintf("%s DROP EXPRESSION", colRef),
+			Transactional: true,
+		})
+		if newCol.HasDefault && newCol.Default != "" {
 			ops = append(ops, MigrationOp{
 				Type:          OpAlterColumn,
 				SchemaName:    schemaName,

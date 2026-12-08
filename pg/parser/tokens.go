@@ -515,4 +515,5 @@ const YES_P = 57855
 const ZONE = 57856
 const UMINUS = 57857
 const ENFORCED = 57858
+const VIRTUAL = 57859
 const pgPrivate = 57344

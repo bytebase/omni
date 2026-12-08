@@ -666,13 +666,9 @@ func formatForeignColumnDef(c *Catalog, col *Column) string {
 	if col.NotNull {
 		parts = append(parts, "NOT NULL")
 	}
-	if col.Generated == 's' {
-		expr := col.GenerationExpr
-		if expr == "" {
-			expr = col.Default
-		}
-		if expr != "" {
-			parts = append(parts, "GENERATED ALWAYS AS ("+expr+") STORED")
+	if col.Generated != 0 {
+		if clause := generatedColumnClause(col); clause != "" {
+			parts = append(parts, clause)
 		}
 	} else if col.HasDefault && col.Default != "" {
 		parts = append(parts, "DEFAULT "+col.Default)

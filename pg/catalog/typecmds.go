@@ -483,6 +483,10 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 			case nodes.CONSTR_ATTR_ENFORCED, nodes.CONSTR_ATTR_NOT_ENFORCED:
 				// pg: src/backend/commands/typecmds.c — DefineDomain (enforceability rejection)
 				return errInvalidObjectDefinition("specifying constraint enforceability not supported for domains")
+			case nodes.CONSTR_GENERATED, nodes.CONSTR_IDENTITY:
+				// pg: src/backend/commands/typecmds.c:1038 (REL_18_7) — DefineDomain
+				return &Error{Code: CodeFeatureNotSupported,
+					Message: "specifying GENERATED not supported for domains"}
 			}
 		}
 	}

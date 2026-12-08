@@ -1460,7 +1460,7 @@ func (c *Catalog) setInheritedColumnChanges(o *metadataObject) error {
 		switch {
 		case col.GetGeneration() != nil:
 			// PostgreSQL 17's SET EXPRESSION gives the table its own.
-			if expr := col.GetGeneration().GetExpression(); installed.Generated == 's' && bareExpression(expr) != bareExpression(installed.GenerationExpr) {
+			if expr := col.GetGeneration().GetExpression(); installed.Generated != 0 && bareExpression(expr) != bareExpression(installed.GenerationExpr) {
 				cmds = append(cmds, "SET EXPRESSION AS ("+expr+")")
 			}
 		case col.GetDefault() != "":
@@ -1616,12 +1616,23 @@ func setColumnValueProperties(schema string, def *nodes.ColumnDef, col *metadata
 			def.RawDefault = expr
 		}
 	}
-	if gen := col.GetGeneration(); gen.GetType() == metadata.GenerationMetadata_TYPE_STORED && gen.GetExpression() != "" {
-		if expr, err := parseScalar("SELECT (" + gen.GetExpression() + ")"); err == nil {
-			def.Generated = 's'
-			def.Constraints = &nodes.List{Items: []nodes.Node{
-				&nodes.Constraint{Contype: nodes.CONSTR_GENERATED, RawExpr: expr},
-			}}
+	// A synced virtual column (PostgreSQL 18) loads as one whatever release
+	// the catalog simulates: the server that synced it holds it.
+	if gen := col.GetGeneration(); gen.GetExpression() != "" {
+		var kind byte
+		switch gen.GetType() {
+		case metadata.GenerationMetadata_TYPE_STORED:
+			kind = 's'
+		case metadata.GenerationMetadata_TYPE_VIRTUAL:
+			kind = 'v'
+		}
+		if kind != 0 {
+			if expr, err := parseScalar("SELECT (" + gen.GetExpression() + ")"); err == nil {
+				def.Generated = kind
+				def.Constraints = &nodes.List{Items: []nodes.Node{
+					&nodes.Constraint{Contype: nodes.CONSTR_GENERATED, GeneratedKind: kind, RawExpr: expr},
+				}}
+			}
 		}
 	}
 	if col.GetIsIdentity() {

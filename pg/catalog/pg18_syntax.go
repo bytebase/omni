@@ -12,7 +12,10 @@ import (
 // which holds what its server took.
 //
 // The forms it refuses: a constraint's ENFORCED or NOT ENFORCED clause, which
-// PostgreSQL 17's grammar has no ENFORCED keyword for.
+// PostgreSQL 17's grammar has no ENFORCED keyword for; and a generated column
+// whose kind is VIRTUAL, written or left out, where PostgreSQL 17's
+// ColConstraintElem requires STORED (opt_virtual_or_stored, gram.y:4081 at
+// REL_18_7).
 func refusePG18Syntax(stmt nodes.Node) error {
 	var refusal error
 	nodes.Inspect(stmt, func(n nodes.Node) bool {
@@ -21,8 +24,11 @@ func refusePG18Syntax(stmt nodes.Node) error {
 		}
 		switch n := n.(type) {
 		case *nodes.Constraint:
-			if n.EnforcedSpecified || n.Contype == nodes.CONSTR_ATTR_ENFORCED || n.Contype == nodes.CONSTR_ATTR_NOT_ENFORCED {
+			switch {
+			case n.EnforcedSpecified || n.Contype == nodes.CONSTR_ATTR_ENFORCED || n.Contype == nodes.CONSTR_ATTR_NOT_ENFORCED:
 				refusal = enforcedSyntaxError()
+			case n.Contype == nodes.CONSTR_GENERATED && n.GeneratedKind == 'v':
+				refusal = virtualSyntaxError()
 			}
 			return false
 		case *nodes.ATAlterConstraint:
@@ -49,4 +55,11 @@ func refusePG18Syntax(stmt nodes.Node) error {
 // to its grammar wherever a constraint's attributes stand.
 func enforcedSyntaxError() error {
 	return &Error{Code: CodeSyntaxError, Message: `syntax error at or near "ENFORCED"`}
+}
+
+// virtualSyntaxError is PostgreSQL 17's refusal of a generated column with no
+// STORED after its expression: VIRTUAL, or whatever follows the expression,
+// is the token its grammar stops at.
+func virtualSyntaxError() error {
+	return &Error{Code: CodeSyntaxError, Message: "syntax error: PostgreSQL 17 requires STORED after a generation expression; a VIRTUAL generated column, written so or with the kind left out, is PostgreSQL 18"}
 }

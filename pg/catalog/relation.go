@@ -46,7 +46,7 @@ type Column struct {
 	Storage          byte
 	Collation        uint32
 	DefaultAnalyzed  AnalyzedExpr // analyzed form of default expression (for Tier 2 deparse)
-	Generated        byte         // 's' = stored generated, 0 = none
+	Generated        byte         // attgenerated: 's' = STORED, 'v' = VIRTUAL (PostgreSQL 18), 0 = none
 	Identity         byte         // 'a' = ALWAYS, 'd' = BY DEFAULT, 0 = none
 	IsLocal          bool         // true if defined locally (not only inherited)
 	InhCount         int          // number of inheritance ancestors that define this column

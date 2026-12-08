@@ -2314,9 +2314,15 @@ func columnToProto(cat *Catalog, col *Column) *metadatapb.ColumnMetadata {
 		cm.Collation = col.CollationName
 		cm.CollationSchema = columnCollationProtoSchema(cat, col)
 	}
-	if col.Generated == 's' {
+	switch col.Generated {
+	case 's':
 		cm.Generation = &metadatapb.GenerationMetadata{
 			Type:       metadatapb.GenerationMetadata_TYPE_STORED,
+			Expression: col.GenerationExpr,
+		}
+	case 'v':
+		cm.Generation = &metadatapb.GenerationMetadata{
+			Type:       metadatapb.GenerationMetadata_TYPE_VIRTUAL,
 			Expression: col.GenerationExpr,
 		}
 	}

@@ -421,6 +421,7 @@ type Constraint struct {
 	RawExpr            Node       // CHECK expression (raw parse tree)
 	CookedExpr         string     // CHECK expression (cooked)
 	GeneratedWhen      byte       // ALWAYS or BY DEFAULT
+	GeneratedKind      byte       // STORED ('s') or VIRTUAL ('v')
 	NullsNotDistinct   bool       // UNIQUE nulls distinct?
 	Keys               *List      // PRIMARY KEY/UNIQUE column names
 	Including          *List      // PRIMARY KEY/UNIQUE INCLUDE column names
