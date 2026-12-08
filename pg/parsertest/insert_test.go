@@ -92,8 +92,8 @@ func TestInsertBasicValues(t *testing.T) {
 	if stmt.OnConflictClause != nil {
 		t.Error("expected no OnConflictClause")
 	}
-	if stmt.ReturningList != nil {
-		t.Error("expected no ReturningList")
+	if stmt.ReturningClause != nil {
+		t.Error("expected no ReturningClause")
 	}
 	if stmt.WithClause != nil {
 		t.Error("expected no WithClause")
@@ -244,13 +244,13 @@ func TestInsertReturning(t *testing.T) {
 	}
 
 	// Verify RETURNING clause
-	if stmt.ReturningList == nil || len(stmt.ReturningList.Items) != 1 {
-		t.Fatalf("expected 1 item in RETURNING list, got %v", stmt.ReturningList)
+	if stmt.ReturningClause == nil || len(stmt.ReturningClause.Exprs.Items) != 1 {
+		t.Fatalf("expected 1 item in RETURNING list, got %v", stmt.ReturningClause)
 	}
 
-	rt, ok := stmt.ReturningList.Items[0].(*nodes.ResTarget)
+	rt, ok := stmt.ReturningClause.Exprs.Items[0].(*nodes.ResTarget)
 	if !ok {
-		t.Fatalf("expected *nodes.ResTarget, got %T", stmt.ReturningList.Items[0])
+		t.Fatalf("expected *nodes.ResTarget, got %T", stmt.ReturningClause.Exprs.Items[0])
 	}
 
 	colRef, ok := rt.Val.(*nodes.ColumnRef)
@@ -573,8 +573,8 @@ func TestInsertReturningMultiple(t *testing.T) {
 		t.Fatalf("expected *nodes.InsertStmt, got %T", result.Items[0])
 	}
 
-	if stmt.ReturningList == nil || len(stmt.ReturningList.Items) != 2 {
-		t.Fatalf("expected 2 items in RETURNING list, got %v", stmt.ReturningList)
+	if stmt.ReturningClause == nil || len(stmt.ReturningClause.Exprs.Items) != 2 {
+		t.Fatalf("expected 2 items in RETURNING list, got %v", stmt.ReturningClause)
 	}
 }
 
@@ -592,14 +592,14 @@ func TestInsertReturningAll(t *testing.T) {
 		t.Fatalf("expected *nodes.InsertStmt, got %T", result.Items[0])
 	}
 
-	if stmt.ReturningList == nil || len(stmt.ReturningList.Items) != 1 {
-		t.Fatalf("expected 1 item in RETURNING list, got %v", stmt.ReturningList)
+	if stmt.ReturningClause == nil || len(stmt.ReturningClause.Exprs.Items) != 1 {
+		t.Fatalf("expected 1 item in RETURNING list, got %v", stmt.ReturningClause)
 	}
 
 	// Should be a ResTarget with * (ColumnRef with A_Star)
-	rt, ok := stmt.ReturningList.Items[0].(*nodes.ResTarget)
+	rt, ok := stmt.ReturningClause.Exprs.Items[0].(*nodes.ResTarget)
 	if !ok {
-		t.Fatalf("expected *nodes.ResTarget, got %T", stmt.ReturningList.Items[0])
+		t.Fatalf("expected *nodes.ResTarget, got %T", stmt.ReturningClause.Exprs.Items[0])
 	}
 
 	colRef, ok := rt.Val.(*nodes.ColumnRef)

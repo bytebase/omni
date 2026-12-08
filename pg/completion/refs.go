@@ -2,6 +2,7 @@ package completion
 
 import (
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/parser"
 )
 
@@ -75,6 +76,8 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 				if v != nil && v.Ctename != "" {
 					refs = append(refs, TableRef{Table: v.Ctename})
 				}
+			case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt:
+				refs = append(refs, returningRowRefs(v)...)
 			}
 			return true
 		})
@@ -84,6 +87,31 @@ func extractTableRefsInner(sql string, cursorOffset int) []TableRef {
 	// lexer-based extraction when AST finds nothing.
 	if len(refs) == 0 {
 		return extractTableRefsLexer(sql, cursorOffset)
+	}
+	return refs
+}
+
+// returningRowRefs returns the target of stmt, an INSERT, UPDATE, DELETE or
+// MERGE, under each name its RETURNING list reads the target's row before
+// and after the change by: PostgreSQL 18's OLD and NEW, or their aliases.
+func returningRowRefs(stmt ast.Node) []TableRef {
+	var target *ast.RangeVar
+	switch v := stmt.(type) {
+	case *ast.InsertStmt:
+		target = v.Relation
+	case *ast.UpdateStmt:
+		target = v.Relation
+	case *ast.DeleteStmt:
+		target = v.Relation
+	case *ast.MergeStmt:
+		target = v.Relation
+	}
+	if target == nil || target.Relname == "" {
+		return nil
+	}
+	var refs []TableRef
+	for _, name := range catalog.ReturningRowNames(stmt) {
+		refs = append(refs, TableRef{Schema: target.Schemaname, Table: target.Relname, Alias: name})
 	}
 	return refs
 }

@@ -5181,7 +5181,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			{"CREATE RULE r_param_r20 AS ON INSERT TO t_r20 DO ALSO INSERT INTO dst_r20 (id, val) VALUES ($1, NEW.val)", CodeUndefinedParameter},
 			{"CREATE RULE r_param_where_r20 AS ON INSERT TO t_r20 WHERE NEW.id = $1 DO ALSO NOTHING", CodeUndefinedParameter},
 			{"CREATE RULE r_ret2_r20 AS ON INSERT TO t_r20 DO INSTEAD INSERT INTO dst_r20 (id, val) VALUES (NEW.id, NEW.val) RETURNING id, val", CodeFeatureNotSupported},
-			{"CREATE RULE r_ret_type_r20 AS ON DELETE TO t_r20 DO INSTEAD DELETE FROM dst_r20 RETURNING val, id", CodeDatatypeMismatch},
+			{"CREATE RULE r_ret_type_r20 AS ON DELETE TO t_r20 DO INSTEAD DELETE FROM dst_r20 RETURNING val, id", CodeInvalidObjectDefinition}, // 42P17 on 17.12 and 18.7 (checkRuleResultList)
 			{"CREATE RULE r_search_missing_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) SEARCH DEPTH FIRST BY missing SET ord INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeUndefinedColumn},
 			{"CREATE RULE r_cycle_missing_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) CYCLE missing SET is_cycle USING path INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeUndefinedColumn},
 			{"CREATE RULE r_search_dup_r20 AS ON UPDATE TO t_r20 DO ALSO WITH RECURSIVE cte(id) AS (SELECT id FROM t_r20 UNION ALL SELECT id FROM cte) SEARCH DEPTH FIRST BY id SET id INSERT INTO dst_r20 (id, val) SELECT id, 'x' FROM cte", CodeDuplicateColumn},
@@ -5223,7 +5223,7 @@ func TestSimulationCausesOracle(t *testing.T) {
 			{"CREATE TABLE t_ri_part_r28 (a int NOT NULL); CREATE UNIQUE INDEX ux_ri_part_r28 ON t_ri_part_r28(a) WHERE a > 0; ALTER TABLE t_ri_part_r28 REPLICA IDENTITY USING INDEX ux_ri_part_r28", CodeInvalidObjectDefinition},
 			{"CREATE TABLE t_ri_expr_r28 (a int NOT NULL); CREATE UNIQUE INDEX ux_ri_expr_r28 ON t_ri_expr_r28((a + 1)); ALTER TABLE t_ri_expr_r28 REPLICA IDENTITY USING INDEX ux_ri_expr_r28", CodeInvalidObjectDefinition},
 			{"CREATE TABLE t_ri_def_r28 (a int NOT NULL, CONSTRAINT uk_ri_def_r28 UNIQUE (a) DEFERRABLE); ALTER TABLE t_ri_def_r28 REPLICA IDENTITY USING INDEX uk_ri_def_r28", CodeFeatureNotSupported},
-			{"CREATE TABLE t_ret_typmod_r28 (v varchar(3)); CREATE TABLE dst_ret_typmod_r28 (v varchar(10)); CREATE RULE r_ret_typmod_r28 AS ON INSERT TO t_ret_typmod_r28 DO INSTEAD INSERT INTO dst_ret_typmod_r28 VALUES (NEW.v) RETURNING v", CodeDatatypeMismatch},
+			{"CREATE TABLE t_ret_typmod_r28 (v varchar(3)); CREATE TABLE dst_ret_typmod_r28 (v varchar(10)); CREATE RULE r_ret_typmod_r28 AS ON INSERT TO t_ret_typmod_r28 DO INSTEAD INSERT INTO dst_ret_typmod_r28 VALUES (NEW.v) RETURNING v", CodeInvalidObjectDefinition}, // 42P17 on 17.12 (checkRuleResultList)
 			{"CREATE COLLATION c_bad_builtin_r28 (PROVIDER = builtin, LOCALE = 'en_US')", CodeInvalidParameterValue},
 			{"CREATE COLLATION c_ok_builtin_r28 (PROVIDER = builtin, LOCALE = 'C.UTF-8')", "0"},
 			{"CREATE VIEW v_rep_col_chk_r25(x, y) AS SELECT id, id FROM t_r20 WITH LOCAL CHECK OPTION", "0"},

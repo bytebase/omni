@@ -10082,40 +10082,40 @@ reject@23	reject@23	engine	returning_clause/RETURNING_returning_with_clause_targ
 accept	accept	engine	returning_clause/RETURNING_returning_with_clause_target_list!insert	DELETE FROM a RETURNING a zzz
 reject@22	reject@22	engine	returning_clause/RETURNING_returning_with_clause_target_list!swap	DELETE FROM a RETURNS a
 accept	accept	engine	returning_clause/%empty	DELETE FROM a
-reject@24	accept	engine	returning_with_clause/WITH_(_returning_options_)	DELETE FROM a RETURNING WITH(OLD AS a) a
+accept	accept	engine	returning_with_clause/WITH_(_returning_options_)	DELETE FROM a RETURNING WITH(OLD AS a) a
 reject@28	reject@28	engine	returning_with_clause/WITH_(_returning_options_)!drop-1	DELETE FROM a RETURNING(OLD AS a) a
-reject@24	reject@29	engine	returning_with_clause/WITH_(_returning_options_)!drop-2	DELETE FROM a RETURNING WITH OLD AS a) a
-reject@24	reject@29	engine	returning_with_clause/WITH_(_returning_options_)!drop-3	DELETE FROM a RETURNING WITH(AS a) a
-reject@24	reject@33	engine	returning_with_clause/WITH_(_returning_options_)!drop-4	DELETE FROM a RETURNING WITH(OLD a) a
-reject@24	reject@35	engine	returning_with_clause/WITH_(_returning_options_)!drop-5	DELETE FROM a RETURNING WITH(OLD AS) a
-reject@24	reject@38	engine	returning_with_clause/WITH_(_returning_options_)!drop-6	DELETE FROM a RETURNING WITH(OLD AS a a
-reject@24	reject@37	engine	returning_with_clause/WITH_(_returning_options_)!truncate	DELETE FROM a RETURNING WITH(OLD AS a
-reject@24	accept	engine	returning_with_clause/WITH_(_returning_options_)!insert	DELETE FROM a RETURNING WITH(OLD AS a) zzz a
+reject@29	reject@29	engine	returning_with_clause/WITH_(_returning_options_)!drop-2	DELETE FROM a RETURNING WITH OLD AS a) a
+reject@29	reject@29	engine	returning_with_clause/WITH_(_returning_options_)!drop-3	DELETE FROM a RETURNING WITH(AS a) a
+reject@33	reject@33	engine	returning_with_clause/WITH_(_returning_options_)!drop-4	DELETE FROM a RETURNING WITH(OLD a) a
+reject@35	reject@35	engine	returning_with_clause/WITH_(_returning_options_)!drop-5	DELETE FROM a RETURNING WITH(OLD AS) a
+reject@38	reject@38	engine	returning_with_clause/WITH_(_returning_options_)!drop-6	DELETE FROM a RETURNING WITH(OLD AS a a
+reject@37	reject@37	engine	returning_with_clause/WITH_(_returning_options_)!truncate	DELETE FROM a RETURNING WITH(OLD AS a
+accept	accept	engine	returning_with_clause/WITH_(_returning_options_)!insert	DELETE FROM a RETURNING WITH(OLD AS a) zzz a
 reject@35	reject@35	engine	returning_with_clause/WITH_(_returning_options_)!swap	DELETE FROM a RETURNING WITHIN(OLD AS a) a
 accept	accept	engine	returning_with_clause/%empty	DELETE FROM a RETURNING a
 accept	accept	engine	returning_with_clause/%empty!insert	DELETE FROM a RETURNING zzz a
-reject@24	accept	engine	returning_options/returning_option	DELETE FROM a RETURNING WITH(OLD AS a) a
-reject@24	reject@35	engine	returning_options/returning_option!truncate	DELETE FROM a RETURNING WITH(OLD AS
-reject@24	reject@38	engine	returning_options/returning_option!insert	DELETE FROM a RETURNING WITH(OLD AS a zzz) a
-reject@24	reject@29	engine	returning_options/returning_option!swap	DELETE FROM a RETURNING WITH(OMIT AS a) a
-reject@24	accept	engine	returning_options/returning_options_,_returning_option	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS a) a
-reject@24	reject@29	engine	returning_options/returning_options_,_returning_option!drop-1	DELETE FROM a RETURNING WITH(AS a, OLD AS a) a
-reject@24	reject@33	engine	returning_options/returning_options_,_returning_option!drop-2	DELETE FROM a RETURNING WITH(OLD a, OLD AS a) a
-reject@24	reject@35	engine	returning_options/returning_options_,_returning_option!drop-3	DELETE FROM a RETURNING WITH(OLD AS, OLD AS a) a
-reject@24	reject@38	engine	returning_options/returning_options_,_returning_option!drop-4	DELETE FROM a RETURNING WITH(OLD AS a OLD AS a) a
-reject@24	reject@39	engine	returning_options/returning_options_,_returning_option!drop-5	DELETE FROM a RETURNING WITH(OLD AS a, AS a) a
-reject@24	reject@43	engine	returning_options/returning_options_,_returning_option!drop-6	DELETE FROM a RETURNING WITH(OLD AS a, OLD a) a
-reject@24	reject@45	engine	returning_options/returning_options_,_returning_option!drop-7	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS) a
-reject@24	reject@45	engine	returning_options/returning_options_,_returning_option!truncate	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS
-reject@24	reject@48	engine	returning_options/returning_options_,_returning_option!insert	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS a zzz) a
-reject@24	reject@29	engine	returning_options/returning_options_,_returning_option!swap	DELETE FROM a RETURNING WITH(OMIT AS a, OLD AS a) a
-reject@24	accept	engine	returning_option/returning_option_kind_AS_ColId	DELETE FROM a RETURNING WITH(OLD AS a) a
-reject@24	accept	engine	returning_option_kind/OLD	DELETE FROM a RETURNING WITH(OLD AS a) a
-reject@24	reject@29	engine	returning_option_kind/OLD!truncate	DELETE FROM a RETURNING WITH(
-reject@24	reject@33	engine	returning_option_kind/OLD!insert	DELETE FROM a RETURNING WITH(OLD zzz AS a) a
-reject@24	accept	engine	returning_option_kind/NEW	DELETE FROM a RETURNING WITH(NEW AS a) a
-reject@24	reject@33	engine	returning_option_kind/NEW!insert	DELETE FROM a RETURNING WITH(NEW zzz AS a) a
-reject@24	reject@29	engine	returning_option_kind/NEW!swap	DELETE FROM a RETURNING WITH(NEXT AS a) a
+accept	accept	engine	returning_options/returning_option	DELETE FROM a RETURNING WITH(OLD AS a) a
+reject@35	reject@35	engine	returning_options/returning_option!truncate	DELETE FROM a RETURNING WITH(OLD AS
+reject@38	reject@38	engine	returning_options/returning_option!insert	DELETE FROM a RETURNING WITH(OLD AS a zzz) a
+reject@29	reject@29	engine	returning_options/returning_option!swap	DELETE FROM a RETURNING WITH(OMIT AS a) a
+accept	accept	engine	returning_options/returning_options_,_returning_option	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS a) a
+reject@29	reject@29	engine	returning_options/returning_options_,_returning_option!drop-1	DELETE FROM a RETURNING WITH(AS a, OLD AS a) a
+reject@33	reject@33	engine	returning_options/returning_options_,_returning_option!drop-2	DELETE FROM a RETURNING WITH(OLD a, OLD AS a) a
+reject@35	reject@35	engine	returning_options/returning_options_,_returning_option!drop-3	DELETE FROM a RETURNING WITH(OLD AS, OLD AS a) a
+reject@38	reject@38	engine	returning_options/returning_options_,_returning_option!drop-4	DELETE FROM a RETURNING WITH(OLD AS a OLD AS a) a
+reject@39	reject@39	engine	returning_options/returning_options_,_returning_option!drop-5	DELETE FROM a RETURNING WITH(OLD AS a, AS a) a
+reject@43	reject@43	engine	returning_options/returning_options_,_returning_option!drop-6	DELETE FROM a RETURNING WITH(OLD AS a, OLD a) a
+reject@45	reject@45	engine	returning_options/returning_options_,_returning_option!drop-7	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS) a
+reject@45	reject@45	engine	returning_options/returning_options_,_returning_option!truncate	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS
+reject@48	reject@48	engine	returning_options/returning_options_,_returning_option!insert	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS a zzz) a
+reject@29	reject@29	engine	returning_options/returning_options_,_returning_option!swap	DELETE FROM a RETURNING WITH(OMIT AS a, OLD AS a) a
+accept	accept	engine	returning_option/returning_option_kind_AS_ColId	DELETE FROM a RETURNING WITH(OLD AS a) a
+accept	accept	engine	returning_option_kind/OLD	DELETE FROM a RETURNING WITH(OLD AS a) a
+reject@29	reject@29	engine	returning_option_kind/OLD!truncate	DELETE FROM a RETURNING WITH(
+reject@33	reject@33	engine	returning_option_kind/OLD!insert	DELETE FROM a RETURNING WITH(OLD zzz AS a) a
+accept	accept	engine	returning_option_kind/NEW	DELETE FROM a RETURNING WITH(NEW AS a) a
+reject@33	reject@33	engine	returning_option_kind/NEW!insert	DELETE FROM a RETURNING WITH(NEW zzz AS a) a
+reject@29	reject@29	engine	returning_option_kind/NEW!swap	DELETE FROM a RETURNING WITH(NEXT AS a) a
 accept	accept	engine	DeleteStmt/opt_with_clause_DELETE_P_FROM_relation_expr_opt_alias_using_clause_where_or_current_clause_returning_clause	DELETE FROM a
 accept	accept	engine	using_clause/USING_from_list	DELETE FROM a USING a
 reject@19	reject@19	engine	using_clause/USING_from_list!drop-2	DELETE FROM a USING

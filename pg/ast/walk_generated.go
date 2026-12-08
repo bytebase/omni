@@ -407,7 +407,9 @@ func walkChildren(v Visitor, node Node) {
 		}
 		walkList(v, n.UsingClause)
 		Walk(v, n.WhereClause)
-		walkList(v, n.ReturningList)
+		if n.ReturningClause != nil {
+			Walk(v, n.ReturningClause)
+		}
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
 		}
@@ -492,7 +494,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.OnConflictClause != nil {
 			Walk(v, n.OnConflictClause)
 		}
-		walkList(v, n.ReturningList)
+		if n.ReturningClause != nil {
+			Walk(v, n.ReturningClause)
+		}
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
 		}
@@ -668,7 +672,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.SourceRelation)
 		Walk(v, n.JoinCondition)
 		walkList(v, n.MergeWhenClauses)
-		walkList(v, n.ReturningList)
+		if n.ReturningClause != nil {
+			Walk(v, n.ReturningClause)
+		}
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
 		}
@@ -785,6 +791,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Val)
 	case *ReturnStmt:
 		Walk(v, n.Returnval)
+	case *ReturningClause:
+		walkList(v, n.Options)
+		walkList(v, n.Exprs)
 	case *RowExpr:
 		walkList(v, n.Args)
 		walkList(v, n.Colnames)
@@ -863,7 +872,9 @@ func walkChildren(v Visitor, node Node) {
 		walkList(v, n.TargetList)
 		Walk(v, n.WhereClause)
 		walkList(v, n.FromClause)
-		walkList(v, n.ReturningList)
+		if n.ReturningClause != nil {
+			Walk(v, n.ReturningClause)
+		}
 		if n.WithClause != nil {
 			Walk(v, n.WithClause)
 		}

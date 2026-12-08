@@ -12,11 +12,15 @@ import (
 // which holds what its server took.
 //
 // The forms it refuses: a constraint's ENFORCED or NOT ENFORCED clause, which
-// PostgreSQL 17's grammar has no ENFORCED keyword for; and a generated column
+// PostgreSQL 17's grammar has no ENFORCED keyword for; a generated column
 // whose kind is VIRTUAL, written or left out, where PostgreSQL 17's
 // ColConstraintElem requires STORED (opt_virtual_or_stored, gram.y:4081 at
-// REL_18_7).
+// REL_18_7); and RETURNING WITH (...) (returning_with_clause, gram.y:12392 at
+// REL_18_7), wherever the statement holds an INSERT, UPDATE, DELETE or MERGE.
 func refusePG18Syntax(stmt nodes.Node) error {
+	if err := refuseReturningWith(stmt); err != nil {
+		return err
+	}
 	var refusal error
 	nodes.Inspect(stmt, func(n nodes.Node) bool {
 		if refusal != nil {
@@ -62,4 +66,39 @@ func enforcedSyntaxError() error {
 // is the token its grammar stops at.
 func virtualSyntaxError() error {
 	return &Error{Code: CodeSyntaxError, Message: "syntax error: PostgreSQL 17 requires STORED after a generation expression; a VIRTUAL generated column, written so or with the kind left out, is PostgreSQL 18"}
+}
+
+// refuseReturningWith refuses RETURNING WITH (...) anywhere in stmt, as
+// PostgreSQL 17's grammar does at WITH: in a SQL-standard function body, a
+// rule's actions, a prepared, copied, explained or cursor's query, or a WITH
+// that a view's or table's query, or a subquery, holds.
+func refuseReturningWith(stmt nodes.Node) error {
+	var refusal error
+	nodes.Inspect(stmt, func(n nodes.Node) bool {
+		if refusal != nil {
+			return false
+		}
+		if rc, ok := n.(*nodes.ReturningClause); ok && rc.Options != nil && len(rc.Options.Items) > 0 {
+			refusal = &Error{Code: CodeSyntaxError, Message: `syntax error at or near "WITH"`}
+			return false
+		}
+		return true
+	})
+	return refusal
+}
+
+// refuseReleaseSyntax refuses, in a catalog simulating a release before
+// PostgreSQL 18, the statements of a body it parses as that release's raw
+// parser would: a quoted SQL function body, or a statement of a PL/pgSQL
+// body. ProcessUtility asks refusePG18Syntax of the statements it runs.
+func (c *Catalog) refuseReleaseSyntax(list *nodes.List) error {
+	if c.Version() >= PG18 || c.installingSnapshot || list == nil {
+		return nil
+	}
+	for _, item := range list.Items {
+		if err := refusePG18Syntax(unwrapRawStmt(item)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

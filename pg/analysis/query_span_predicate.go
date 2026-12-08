@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/pg/ast"
@@ -343,33 +344,173 @@ func (e *querySpanExtractor) columnsNamed(r *predicateNameResolver, accesses Col
 // outputs, the columns of accesses it reads, matched by name. It returns nil
 // for a statement without RETURNING.
 func (e *querySpanExtractor) returningLineage(stmt ast.Node, accesses ColumnSet) []ColumnSet {
-	var returning *ast.List
+	var returning *ast.ReturningClause
 	var target *ast.RangeVar
 	switch v := stmt.(type) {
 	case *ast.InsertStmt:
-		returning, target = v.ReturningList, v.Relation
+		returning, target = v.ReturningClause, v.Relation
 	case *ast.UpdateStmt:
-		returning, target = v.ReturningList, v.Relation
+		returning, target = v.ReturningClause, v.Relation
 	case *ast.DeleteStmt:
-		returning, target = v.ReturningList, v.Relation
+		returning, target = v.ReturningClause, v.Relation
+	case *ast.MergeStmt:
+		returning, target = v.ReturningClause, v.Relation
 	default:
 	}
-	if returning == nil {
+	if returning == nil || returning.Exprs == nil {
 		return nil
 	}
+	rowNames := catalog.ReturningRowNames(stmt)
+	resolver := func() *predicateNameResolver {
+		r := newPredicateNameResolver(stmt, e.namedFunctionReturnsSet)
+		if target != nil {
+			for _, name := range rowNames {
+				r.addRelationName(name, strings.ToLower(target.Relname))
+			}
+		}
+		return r
+	}
 	var lineage []ColumnSet
-	for _, item := range returning.Items {
+	for _, item := range returning.Exprs.Items {
 		rt, ok := item.(*ast.ResTarget)
 		if !ok {
 			continue
 		}
-		if isStarTarget(rt) && target != nil {
-			// RETURNING * outputs every column of the target table in order.
+		if cr, ok := rt.Val.(*ast.ColumnRef); ok && isStarTarget(rt) {
+			qualifier := ""
+			if n := len(cr.Fields.Items); n >= 2 {
+				if s, ok := cr.Fields.Items[n-2].(*ast.String); ok {
+					qualifier = s.Str
+				}
+			}
+			var items []ast.Node
+			switch {
+			case qualifier == "":
+				items = returningStarItems(stmt)
+			case target != nil && slices.Contains(rowNames, qualifier):
+				items = []ast.Node{target}
+			default:
+				item, usingAlias := fromItemNamed(returningStarItems(stmt), qualifier)
+				if usingAlias {
+					// A JOIN's USING alias outputs the USING columns alone.
+					lineage = append(lineage, e.usingAliasStarLineage(stmt, item.(*ast.JoinExpr), accesses, resolver)...)
+					continue
+				}
+				if item != nil {
+					items = []ast.Node{item}
+				}
+			}
+			if len(items) == 0 {
+				r := resolver()
+				r.addWholeRow(qualifier)
+				lineage = append(lineage, e.columnsNamed(r, accesses))
+				continue
+			}
+			for _, item := range items {
+				lineage = append(lineage, e.starItemLineage(stmt, item, accesses, resolver)...)
+			}
+			continue
+		}
+		r := resolver()
+		r.addReferences(rt.Val)
+		lineage = append(lineage, e.columnsNamed(r, accesses))
+	}
+	return lineage
+}
+
+// returningStarItems returns the relations a RETURNING list's * expands, in
+// PostgreSQL's order: an INSERT's target; an UPDATE's or DELETE's target and
+// then its FROM or USING items; a MERGE's source and then its target.
+func returningStarItems(stmt ast.Node) []ast.Node {
+	var items []ast.Node
+	add := func(list *ast.List) {
+		if list != nil {
+			items = append(items, list.Items...)
+		}
+	}
+	switch v := stmt.(type) {
+	case *ast.InsertStmt:
+		items = append(items, v.Relation)
+	case *ast.UpdateStmt:
+		items = append(items, v.Relation)
+		add(v.FromClause)
+	case *ast.DeleteStmt:
+		items = append(items, v.Relation)
+		add(v.UsingClause)
+	case *ast.MergeStmt:
+		items = append(items, v.SourceRelation, v.Relation)
+	default:
+	}
+	return items
+}
+
+// fromItemNamed returns the item of items, or the relation inside an
+// unaliased join among them, that name refers to, and whether name is that
+// join's USING alias.
+func fromItemNamed(items []ast.Node, name string) (ast.Node, bool) {
+	for _, item := range items {
+		if join, ok := item.(*ast.JoinExpr); ok && join.Alias == nil {
+			if join.JoinUsing != nil && join.JoinUsing.Aliasname == name {
+				return join, true
+			}
+			if found, usingAlias := fromItemNamed([]ast.Node{join.Larg, join.Rarg}, name); found != nil {
+				return found, usingAlias
+			}
+			continue
+		}
+		if refname := catalog.RangeRefname(item); refname != "" && refname == name {
+			return item, false
+		}
+	}
+	return nil, false
+}
+
+// usingAliasStarLineage returns the lineage of each column a * over a
+// JOIN's USING alias outputs, the USING columns, as the SELECT analysis
+// reads SELECT alias.* FROM join; where that fails, each USING column
+// matched by name.
+func (e *querySpanExtractor) usingAliasStarLineage(stmt ast.Node, join *ast.JoinExpr, accesses ColumnSet, resolver func() *predicateNameResolver) []ColumnSet {
+	if lineage, ok := e.analyzedStarLineage(stmt, join, join.JoinUsing.Aliasname); ok {
+		return lineage
+	}
+	var lineage []ColumnSet
+	for _, column := range astStrings(join.UsingClause) {
+		r := resolver()
+		r.addName(column)
+		lineage = append(lineage, e.columnsNamed(r, accesses))
+	}
+	return lineage
+}
+
+// starItemLineage returns the lineage of each column a * over item, an
+// item of stmt's FROM, USING or MERGE source or its target, outputs: each
+// column of a table; each column a data-modifying CTE's RETURNING list
+// outputs; and each output of anything else (a subquery, a function, a
+// CTE, a join), as the SELECT analysis reads SELECT * FROM item, which
+// merges a join's USING columns as PostgreSQL does. Where that analysis
+// fails, a join's sides are expanded in turn, a subquery's or CTE's outputs
+// are matched by name one by one, and anything else is one set of every
+// column its name reads.
+func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses ColumnSet, resolver func() *predicateNameResolver) []ColumnSet {
+	var cte *ast.CommonTableExpr
+	if rv, ok := item.(*ast.RangeVar); ok {
+		// The statement's target is a table, whatever CTE shares its name
+		// (setTargetTable reads no CTE).
+		if rv.Schemaname == "" && rv != dmlTarget(stmt) {
+			cte = cteNamed(stmt, rv.Relname)
+		}
+		switch {
+		case cte != nil:
+			if _, isSelect := cte.Ctequery.(*ast.SelectStmt); !isSelect {
+				return e.returningLineage(cte.Ctequery, accesses)
+			}
+		default:
 			for _, resource := range sortedColumnSet(accesses) {
-				if !strings.EqualFold(resource.Table, target.Relname) {
+				if !strings.EqualFold(resource.Table, rv.Relname) || (rv.Schemaname != "" && !strings.EqualFold(resource.Schema, rv.Schemaname)) {
 					continue
 				}
 				if rel := e.cat.GetRelation(resource.Schema, resource.Table); rel != nil {
+					var lineage []ColumnSet
 					for _, column := range rel.Columns {
 						lineage = append(lineage, ColumnSet{{
 							Database: resource.Database,
@@ -378,16 +519,112 @@ func (e *querySpanExtractor) returningLineage(stmt ast.Node, accesses ColumnSet)
 							Column:   column.Name,
 						}: true})
 					}
+					return lineage
 				}
-				break
 			}
-			continue
 		}
-		r := newPredicateNameResolver(stmt, e.namedFunctionReturnsSet)
-		r.addReferences(rt.Val)
-		lineage = append(lineage, e.columnsNamed(r, accesses))
 	}
-	return lineage
+	if lineage, ok := e.analyzedStarLineage(stmt, item, ""); ok {
+		return lineage
+	}
+	name := catalog.RangeRefname(item)
+	var query ast.Node
+	switch v := item.(type) {
+	case *ast.RangeVar:
+		if cte != nil {
+			query = cte.Ctequery
+		}
+	case *ast.RangeSubselect:
+		query = v.Subquery
+	case *ast.JoinExpr:
+		if v.Alias == nil {
+			return append(e.starItemLineage(stmt, v.Larg, accesses, resolver), e.starItemLineage(stmt, v.Rarg, accesses, resolver)...)
+		}
+	default:
+	}
+	if sel, ok := query.(*ast.SelectStmt); ok {
+		if n := starFreeOutputCount(sel); n > 0 {
+			lineage := make([]ColumnSet, 0, n)
+			for i := 0; i < n; i++ {
+				r := resolver()
+				for _, output := range outputsAt(sel, i) {
+					r.addReferences(output)
+				}
+				lineage = append(lineage, e.columnsNamed(r, accesses))
+			}
+			return lineage
+		}
+	}
+	if name == "" {
+		return nil
+	}
+	r := resolver()
+	r.addWholeRow(name)
+	return []ColumnSet{e.columnsNamed(r, accesses)}
+}
+
+// cteNamed returns the CTE of stmt's WITH that name refers to, nil for none.
+func cteNamed(stmt ast.Node, name string) *ast.CommonTableExpr {
+	with := withClauseOf(stmt)
+	if with == nil || with.Ctes == nil {
+		return nil
+	}
+	for _, item := range with.Ctes.Items {
+		if cte, ok := item.(*ast.CommonTableExpr); ok && cte.Ctename == name {
+			return cte
+		}
+	}
+	return nil
+}
+
+// analyzedStarLineage analyzes SELECT * FROM item, or SELECT qualifier.*
+// FROM item, under stmt's WITH, and returns the lineage of each column it
+// outputs.
+func (e *querySpanExtractor) analyzedStarLineage(stmt, item ast.Node, qualifier string) ([]ColumnSet, bool) {
+	if e.cat == nil {
+		return nil, false
+	}
+	with := withClauseOf(stmt)
+	none := ast.Loc{Start: -1, End: -1}
+	star := []ast.Node{&ast.A_Star{Loc: none}}
+	if qualifier != "" {
+		star = []ast.Node{&ast.String{Str: qualifier}, &ast.A_Star{Loc: none}}
+	}
+	sel := &ast.SelectStmt{
+		TargetList: &ast.List{Items: []ast.Node{&ast.ResTarget{
+			Val: &ast.ColumnRef{Fields: &ast.List{Items: star}, Loc: none},
+			Loc: none,
+		}}},
+		FromClause: &ast.List{Items: []ast.Node{item}},
+		WithClause: with,
+		Loc:        none,
+	}
+	query, err := e.analyzeSelect(sel)
+	if err != nil {
+		return nil, false
+	}
+	var lineage []ColumnSet
+	for _, result := range e.extractLineage(query, sel) {
+		lineage = append(lineage, result.SourceColumns)
+	}
+	return lineage, true
+}
+
+// starFreeOutputCount is the number of columns sel outputs when its first
+// branch lists them without a star, and 0 otherwise.
+func starFreeOutputCount(sel *ast.SelectStmt) int {
+	for sel != nil && sel.Op != ast.SETOP_NONE {
+		sel = sel.Larg
+	}
+	if sel == nil || sel.TargetList == nil {
+		return 0
+	}
+	for _, item := range sel.TargetList.Items {
+		if rt, ok := item.(*ast.ResTarget); !ok || isStarTarget(rt) {
+			return 0
+		}
+	}
+	return len(sel.TargetList.Items)
 }
 
 // predicateNameResolver resolves the column references of conditions by name.

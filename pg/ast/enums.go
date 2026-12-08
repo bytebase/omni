@@ -126,6 +126,17 @@ const (
 	OVERRIDING_SYSTEM_VALUE
 )
 
+// ReturningOptionKind is the kind of an option in a RETURNING WITH (...)
+// list: the alias OLD or NEW goes by.
+//
+// pg: src/include/nodes/parsenodes.h — ReturningOptionKind
+type ReturningOptionKind int
+
+const (
+	RETURNING_OPTION_OLD ReturningOptionKind = iota // alias for OLD in RETURNING
+	RETURNING_OPTION_NEW                            // alias for NEW in RETURNING
+)
+
 // OnCommitAction represents ON COMMIT actions for temporary tables.
 type OnCommitAction int
 

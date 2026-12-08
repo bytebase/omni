@@ -627,9 +627,9 @@ replica_identity	pg/parser/alter_table.go	parseAlterTableReplica
 reserved_keyword	pg/parser/name.go	parseColLabel
 reset_rest	pg/parser/set.go	parseVariableResetStmt
 returning_clause	pg/parser/insert.go	parseReturningClause
-returning_option	pg/parser/insert.go	parseReturningClause
-returning_option_kind	pg/parser/insert.go	parseReturningClause
-returning_options	pg/parser/insert.go	parseReturningClause
+returning_option	pg/parser/insert.go	parseReturningOptions
+returning_option_kind	pg/parser/insert.go	parseReturningOptions
+returning_options	pg/parser/insert.go	parseReturningOptions
 returning_with_clause	pg/parser/insert.go	parseReturningClause
 role_list	pg/parser/alter_table.go	parseRoleList
 rollup_clause	pg/parser/select.go	parseGroupByList

@@ -170,6 +170,9 @@ func (c *Catalog) checkSQLFunctionBody(body string, fn *sqlFnParams, kind byte, 
 		}
 		return err
 	}
+	if err := c.refuseReleaseSyntax(list); err != nil {
+		return err
+	}
 	for _, t := range fn.types {
 		if isPolymorphic(t) {
 			return nil
@@ -326,17 +329,31 @@ func (c *Catalog) checkSQLFunctionResult(b *ruleBindings, stmts []nodes.Node, ki
 }
 
 func dmlReturningList(n nodes.Node) *nodes.List {
+	return returningExprs(dmlReturningClause(n))
+}
+
+// dmlReturningClause is the RETURNING clause of an INSERT, UPDATE, DELETE or
+// MERGE, nil for another statement or one without RETURNING.
+func dmlReturningClause(n nodes.Node) *nodes.ReturningClause {
 	switch v := n.(type) {
 	case *nodes.InsertStmt:
-		return v.ReturningList
+		return v.ReturningClause
 	case *nodes.UpdateStmt:
-		return v.ReturningList
+		return v.ReturningClause
 	case *nodes.DeleteStmt:
-		return v.ReturningList
+		return v.ReturningClause
 	case *nodes.MergeStmt:
-		return v.ReturningList
+		return v.ReturningClause
 	}
 	return nil
+}
+
+// returningExprs is a RETURNING clause's target list, nil for no clause.
+func returningExprs(rc *nodes.ReturningClause) *nodes.List {
+	if rc == nil {
+		return nil
+	}
+	return rc.Exprs
 }
 
 // checkCall resolves the procedure a CALL names among the routines on the

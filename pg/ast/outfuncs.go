@@ -47,6 +47,10 @@ func writeNode(sb *strings.Builder, node Node) {
 		writeUpdateStmt(sb, n)
 	case *DeleteStmt:
 		writeDeleteStmt(sb, n)
+	case *ReturningClause:
+		writeReturningClause(sb, n)
+	case *ReturningOption:
+		writeReturningOption(sb, n)
 	case *RangeVar:
 		writeRangeVar(sb, n)
 	case *ColumnRef:
@@ -242,9 +246,9 @@ func writeInsertStmt(sb *strings.Builder, n *InsertStmt) {
 		sb.WriteString(" :selectStmt ")
 		writeNode(sb, n.SelectStmt)
 	}
-	if n.ReturningList != nil {
-		sb.WriteString(" :returningList ")
-		writeNode(sb, n.ReturningList)
+	if n.ReturningClause != nil {
+		sb.WriteString(" :returningClause ")
+		writeNode(sb, n.ReturningClause)
 	}
 	sb.WriteString("}")
 }
@@ -267,9 +271,9 @@ func writeUpdateStmt(sb *strings.Builder, n *UpdateStmt) {
 		sb.WriteString(" :fromClause ")
 		writeNode(sb, n.FromClause)
 	}
-	if n.ReturningList != nil {
-		sb.WriteString(" :returningList ")
-		writeNode(sb, n.ReturningList)
+	if n.ReturningClause != nil {
+		sb.WriteString(" :returningClause ")
+		writeNode(sb, n.ReturningClause)
 	}
 	sb.WriteString("}")
 }
@@ -288,9 +292,32 @@ func writeDeleteStmt(sb *strings.Builder, n *DeleteStmt) {
 		sb.WriteString(" :whereClause ")
 		writeNode(sb, n.WhereClause)
 	}
-	if n.ReturningList != nil {
-		sb.WriteString(" :returningList ")
-		writeNode(sb, n.ReturningList)
+	if n.ReturningClause != nil {
+		sb.WriteString(" :returningClause ")
+		writeNode(sb, n.ReturningClause)
+	}
+	sb.WriteString("}")
+}
+
+func writeReturningClause(sb *strings.Builder, n *ReturningClause) {
+	sb.WriteString("{RETURNINGCLAUSE")
+	if n.Options != nil {
+		sb.WriteString(" :options ")
+		writeNode(sb, n.Options)
+	}
+	if n.Exprs != nil {
+		sb.WriteString(" :exprs ")
+		writeNode(sb, n.Exprs)
+	}
+	sb.WriteString("}")
+}
+
+func writeReturningOption(sb *strings.Builder, n *ReturningOption) {
+	sb.WriteString("{RETURNINGOPTION")
+	sb.WriteString(fmt.Sprintf(" :option %d", n.Option))
+	if n.Value != "" {
+		sb.WriteString(" :value ")
+		sb.WriteString(n.Value)
 	}
 	sb.WriteString("}")
 }
