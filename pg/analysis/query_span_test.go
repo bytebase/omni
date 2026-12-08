@@ -204,9 +204,9 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 		sources []string
 		plain   bool
 	}{
-		{"id", []string{"db.public.t.id"}, false},
+		{"id", []string{"db.public.t.id"}, true},
 		{"e", []string{"db.public.t.email"}, false},
-		{"amt", []string{"db.public.o.amt"}, false},
+		{"amt", []string{"db.public.o.amt"}, true},
 	}
 	for i, w := range want {
 		require.Equal(t, w.name, span.Results[i].Name)
@@ -215,16 +215,32 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 	}
 }
 
-// Only the columns a star expands are plain fields.
 func TestResolveQuerySpanPlainFields(t *testing.T) {
 	for _, tc := range []struct {
 		statement string
 		want      []bool
 	}{
-		{"SELECT *, id AS x FROM t", []bool{true, true, true, false}},
-		{"SELECT t.*, t.id AS x FROM t", []bool{true, true, true, false}},
-		{"SELECT t.*, t.ssn AS x, t.email FROM t", []bool{true, true, true, false, false}},
-		{"SELECT s.*, s.id AS x FROM (SELECT id, ssn FROM t) s", []bool{true, true, false}},
+		{"SELECT *, id AS x FROM t", []bool{true, true, true, true}},
+		{"SELECT t.*, t.id AS x FROM t", []bool{true, true, true, true}},
+		{"SELECT t.*, t.ssn AS x, t.email FROM t", []bool{true, true, true, true, true}},
+		{"SELECT s.*, s.id AS x FROM (SELECT id, ssn FROM t) s", []bool{true, true, true}},
+		{"SELECT *, email::text FROM t", []bool{true, true, true, false}},
+		{"SELECT (t).*, email::text FROM t", []bool{true, true, true, false}},
+		{"SELECT email::text, *, amt, * FROM o, t", []bool{false, true, true, true, true, true, true, true, true, true, true, true}},
+		{"SELECT *, amt::numeric, * FROM o", []bool{false, false, false, false, false}},
+		{"SELECT s.e FROM (SELECT email::text AS e FROM t) s", []bool{false}},
+		{"SELECT e FROM (SELECT email AS e FROM t)", []bool{true}},
+		{"SELECT a.e, b.e FROM (SELECT email AS e FROM t) a, (SELECT upper(email) AS e FROM t) b", []bool{true, false}},
+		{"WITH c AS (SELECT email FROM t) SELECT email FROM c UNION ALL SELECT email FROM c", []bool{true}},
+		{"WITH c AS (SELECT email FROM t) SELECT x.email FROM (SELECT email FROM c) x", []bool{true}},
+		{"WITH c AS (SELECT email::text AS email FROM t) SELECT email FROM c", []bool{false}},
+		{"SELECT email FROM t EXCEPT SELECT upper(email) FROM t", []bool{false}},
+		{"SELECT s.e FROM t, LATERAL (SELECT t.email AS e) s", []bool{true}},
+		{"SELECT j.email FROM (t JOIN o ON o.id = t.id) j", []bool{true}},
+		{"SELECT id FROM t FULL JOIN o USING (id)", []bool{false}},
+		{"SELECT t FROM t", []bool{false}},
+		{"WITH RECURSIVE c(x) AS (SELECT email FROM t UNION ALL SELECT x FROM c) SELECT x FROM c", []bool{true}},
+		{"WITH RECURSIVE c(x) AS (SELECT email FROM t UNION ALL SELECT upper(x) FROM c) SELECT x FROM c", []bool{false}},
 		{"SELECT o.*, t.* FROM t, o", []bool{true, true, true, true, true}},
 		{"SELECT a.*, b.* FROM t a JOIN t b ON a.id = b.id", []bool{true, true, true, true, true, true}},
 	} {
@@ -579,19 +595,22 @@ func TestWalkExprStopsOnSelfReferentialFunction(t *testing.T) {
 	})
 }
 
-func TestIsUltimatelyPlainColumnStopsOnCyclicSubquery(t *testing.T) {
+func TestIsPlainOutputStopsOnCyclicSubquery(t *testing.T) {
 	mustNotOverflow(t, func() {
-		varExpr := &catalog.VarExpr{RangeIdx: 0, AttNum: 1}
 		q := &catalog.Query{
 			TargetList: []*catalog.TargetEntry{{
-				Expr: varExpr,
+				Expr: &catalog.VarExpr{RangeIdx: 0, AttNum: 1},
 			}},
 			RangeTable: []*catalog.RangeTableEntry{{
 				Kind: catalog.RTESubquery,
 			}},
 		}
 		q.RangeTable[0].Subquery = q
-		_ = isUltimatelyPlainColumn(q, varExpr)
+		sel := &ast.SelectStmt{TargetList: &ast.List{Items: []ast.Node{&ast.ResTarget{
+			Val: &ast.ColumnRef{Fields: &ast.List{Items: []ast.Node{&ast.String{Str: "x"}}}},
+		}}}}
+		sel.FromClause = &ast.List{Items: []ast.Node{&ast.RangeSubselect{Subquery: sel}}}
+		isPlainOutput([]plainScope{{query: q, sel: sel}}, 1, make(map[any]bool))
 	})
 }
 

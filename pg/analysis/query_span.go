@@ -455,10 +455,14 @@ func outputColumn(q *catalog.Query, attNum int) *catalog.TargetEntry {
 }
 
 // extractLineage extracts the result column lineage from an analyzed query.
-// selStmt is the original parse tree, used to determine IsPlainField
-// (which is true only for columns that came from * expansion).
+// selStmt is the original parse tree, used to recover names and column
+// references the analysis loses.
 func (e *querySpanExtractor) extractLineage(q *catalog.Query, selStmt *ast.SelectStmt) []QuerySpanResult {
-	return e.extractLineageWithVisited(nil, q, selStmt, make(map[*catalog.Query]bool))
+	results := e.extractLineageWithVisited(nil, q, selStmt, make(map[*catalog.Query]bool))
+	for i := range results {
+		results[i].IsPlainField = isPlainOutput([]plainScope{{query: q, sel: selStmt}}, i+1, make(map[any]bool))
+	}
+	return results
 }
 
 // extractLineageWithVisited extracts the lineage of q, nested in the queries
@@ -478,10 +482,6 @@ func (e *querySpanExtractor) extractLineageWithVisited(parents []*catalog.Query,
 	if q.SetOp != catalog.SetOpNone {
 		return e.extractSetOpLineageWithVisited(parents, q, selStmt, visited)
 	}
-
-	// Build a plain-field mask from the parse tree's target list.
-	// IsPlainField = true only for columns expanded from SELECT * or SELECT t.*.
-	plainMask := buildPlainFieldMask(selStmt, q)
 
 	// Collect parse tree ResTargets for name fixups.
 	var parseTargets []*ast.ResTarget
@@ -509,12 +509,6 @@ func (e *querySpanExtractor) extractLineageWithVisited(parents []*catalog.Query,
 		}
 		sourceColSet := make(ColumnSet)
 		e.walkExprWithVisited(pushQuery(parents, q), te.Expr, sourceColSet, make(map[queryExprKey]bool))
-		isPlain := idx < len(plainMask) && plainMask[idx]
-		// Even if the parse tree says this came from *, the underlying
-		// expression through CTEs/subqueries may not be a simple column ref.
-		if isPlain {
-			isPlain = isUltimatelyPlainColumn(q, te.Expr)
-		}
 		name := te.ResName
 		// When the catalog reduces an expression to ConstExpr (losing column refs,
 		// e.g., json_object('id': a)), fall back to the parse tree to extract
@@ -532,64 +526,112 @@ func (e *querySpanExtractor) extractLineageWithVisited(parents []*catalog.Query,
 		results = append(results, QuerySpanResult{
 			Name:          name,
 			SourceColumns: sourceColSet,
-			IsPlainField:  isPlain,
 		})
 		idx++
 	}
 	return results
 }
 
-// isUltimatelyPlainColumn checks whether an expression, after resolving through
-// CTEs and subqueries, is a simple column reference (VarExpr pointing to a
-// physical table). Aggregates, functions, and other expressions return false.
-func isUltimatelyPlainColumn(q *catalog.Query, expr catalog.AnalyzedExpr) bool {
-	return isUltimatelyPlainColumnWithVisited(q, expr, make(map[queryExprKey]bool))
-}
-
-type queryExprKey struct {
+// plainScope is an analyzed query and the parse tree it was analyzed from.
+type plainScope struct {
 	query *catalog.Query
-	expr  catalog.AnalyzedExpr
+	sel   *ast.SelectStmt
 }
 
-func isUltimatelyPlainColumnWithVisited(q *catalog.Query, expr catalog.AnalyzedExpr, visited map[queryExprKey]bool) bool {
-	if expr == nil {
-		return false
-	}
-	key := queryExprKey{query: q, expr: expr}
-	if visited[key] {
-		return false
-	}
-	visited[key] = true
+type plainOutputKey struct {
+	query  *catalog.Query
+	attNum int
+}
 
+// isPlainOutput reports whether output column attNum of the innermost scope
+// returns one table column's values as stored, following column references
+// through subqueries, CTEs, joins and every branch of a set operation.
+func isPlainOutput(scopes []plainScope, attNum int, inProgress map[any]bool) bool {
+	s := scopes[len(scopes)-1]
+	if s.query == nil || s.sel == nil {
+		return false
+	}
+	key := plainOutputKey{query: s.query, attNum: attNum}
+	// Only a recursive CTE reaches its own output again, through plain column
+	// references, so the other branches decide.
+	if inProgress[key] {
+		return true
+	}
+	inProgress[key] = true
+	defer delete(inProgress, key)
+
+	if s.query.SetOp != catalog.SetOpNone {
+		return isPlainOutput(appendScope(scopes, s.query.LArg, s.sel.Larg), attNum, inProgress) &&
+			isPlainOutput(appendScope(scopes, s.query.RArg, s.sel.Rarg), attNum, inProgress)
+	}
+	te := outputColumn(s.query, attNum)
+	if te == nil || te.ResJunk {
+		return false
+	}
+	n := 0
+	for _, te := range s.query.TargetList {
+		if !te.ResJunk {
+			n++
+		}
+	}
+	if !plainTargetMask(s.sel, n)[attNum-1] {
+		return false
+	}
+	return isPlainVar(scopes, te.Expr, inProgress)
+}
+
+func isPlainVar(scopes []plainScope, expr catalog.AnalyzedExpr, inProgress map[any]bool) bool {
 	v, ok := expr.(*catalog.VarExpr)
-	if !ok {
+	// A whole-row reference (AttNum 0) returns a composite of every column.
+	if !ok || v.AttNum < 1 {
 		return false
 	}
-	if v.RangeIdx < 0 || v.RangeIdx >= len(q.RangeTable) {
+	level := len(scopes) - 1 - v.LevelsUp
+	if level < 0 {
 		return false
 	}
-	rte := q.RangeTable[v.RangeIdx]
+	scopes = scopes[:level+1]
+	s := scopes[level]
+	if v.RangeIdx < 0 || v.RangeIdx >= len(s.query.RangeTable) {
+		return false
+	}
+	key := queryExprKey{query: s.query, expr: expr}
+	if inProgress[key] {
+		return false
+	}
+	inProgress[key] = true
+	defer delete(inProgress, key)
 
+	rte := s.query.RangeTable[v.RangeIdx]
 	switch rte.Kind {
 	case catalog.RTERelation:
 		return true
 	case catalog.RTESubquery:
-		if te := outputColumn(rte.Subquery, int(v.AttNum)); te != nil {
-			return isUltimatelyPlainColumnWithVisited(rte.Subquery, te.Expr, visited)
+		// The analysis adds one subquery entry per FROM subquery, in order.
+		n := 0
+		for _, r := range s.query.RangeTable[:v.RangeIdx] {
+			if r.Kind == catalog.RTESubquery {
+				n++
+			}
 		}
+		var subSel *ast.SelectStmt
+		if s.sel.FromClause != nil {
+			if subs := fromSubselects(s.sel.FromClause.Items, nil); n < len(subs) {
+				subSel = subs[n]
+			}
+		}
+		return isPlainOutput(appendScope(scopes, rte.Subquery, subSel), int(v.AttNum), inProgress)
 	case catalog.RTECTE:
-		// Without the enclosing queries a CTE defined outside q is unknown,
-		// so its columns are not plain.
-		if rte.CTEIndex >= 0 && rte.CTEIndex < len(q.CTEList) && q.CTEList[rte.CTEIndex].Name == rte.CTEName {
-			cte := q.CTEList[rte.CTEIndex]
-			if te := outputColumn(cte.Query, int(v.AttNum)); te != nil {
-				return isUltimatelyPlainColumnWithVisited(cte.Query, te.Expr, visited)
+		for i := level; i >= 0; i-- {
+			for _, cte := range scopes[i].query.CTEList {
+				if cte != nil && cte.Name == rte.CTEName {
+					return isPlainOutput(appendScope(scopes[:i+1], cte.Query, parseCTE(scopes[i].sel, cte.Name)), int(v.AttNum), inProgress)
+				}
 			}
 		}
 	case catalog.RTEJoin:
-		colIdx := int(v.AttNum - 1)
-		if colIdx >= 0 && colIdx < len(rte.JoinAliasVars) {
-			return isUltimatelyPlainColumnWithVisited(q, rte.JoinAliasVars[colIdx], visited)
+		if int(v.AttNum) <= len(rte.JoinAliasVars) {
+			return isPlainVar(scopes, rte.JoinAliasVars[v.AttNum-1], inProgress)
 		}
 	default:
 		return false
@@ -597,54 +639,106 @@ func isUltimatelyPlainColumnWithVisited(q *catalog.Query, expr catalog.AnalyzedE
 	return false
 }
 
-// buildPlainFieldMask returns a boolean slice aligned with the analyzed
-// query's non-junk TargetList. An entry is true if the column was produced
-// by * expansion (SELECT * or SELECT t.*), false for explicit column refs.
-func buildPlainFieldMask(selStmt *ast.SelectStmt, q *catalog.Query) []bool {
-	// Collect non-junk target entries.
-	var targets []*catalog.TargetEntry
-	for _, te := range q.TargetList {
-		if !te.ResJunk {
-			targets = append(targets, te)
+func appendScope(scopes []plainScope, q *catalog.Query, sel *ast.SelectStmt) []plainScope {
+	next := make([]plainScope, 0, len(scopes)+1)
+	next = append(next, scopes...)
+	return append(next, plainScope{query: q, sel: sel})
+}
+
+// fromSubselects appends to subs the query of each subquery among the FROM
+// items, depth first, left to right.
+func fromSubselects(items []ast.Node, subs []*ast.SelectStmt) []*ast.SelectStmt {
+	for _, item := range items {
+		switch v := item.(type) {
+		case *ast.JoinExpr:
+			subs = fromSubselects([]ast.Node{v.Larg, v.Rarg}, subs)
+		case *ast.RangeSubselect:
+			sub, _ := v.Subquery.(*ast.SelectStmt)
+			subs = append(subs, sub)
+		default:
 		}
 	}
-	nResults := len(targets)
+	return subs
+}
 
-	if selStmt == nil || selStmt.TargetList == nil {
-		return make([]bool, nResults)
+// parseCTE returns the query of sel's CTE named name when it is a SELECT.
+func parseCTE(sel *ast.SelectStmt, name string) *ast.SelectStmt {
+	if sel == nil || sel.WithClause == nil || sel.WithClause.Ctes == nil {
+		return nil
 	}
-
-	// Count parse-tree items (stars and non-stars).
-	var parseTargets []*ast.ResTarget
-	for _, item := range selStmt.TargetList.Items {
-		if rt, ok := item.(*ast.ResTarget); ok {
-			parseTargets = append(parseTargets, rt)
+	for _, item := range sel.WithClause.Ctes.Items {
+		if cte, ok := item.(*ast.CommonTableExpr); ok && cte.Ctename == name {
+			cteSel, _ := cte.Ctequery.(*ast.SelectStmt)
+			return cteSel
 		}
 	}
+	return nil
+}
 
-	// For each star, determine how many columns it expands to by
-	// looking at the table it references and counting columns in that RTE.
-	mask := make([]bool, nResults)
-	pos := 0
+type queryExprKey struct {
+	query *catalog.Query
+	expr  catalog.AnalyzedExpr
+}
 
-	for _, rt := range parseTargets {
-		if pos >= nResults {
-			break
-		}
-		if isStarTarget(rt) {
-			tableName := starTableName(rt)
-			starCount := countStarColumnsFromRTE(q, targets, pos, tableName)
-			for i := 0; i < starCount && pos < nResults; i++ {
-				mask[pos] = true
-				pos++
+// plainTargetMask returns, for each of the n analyzed output columns of sel,
+// whether a star expands to it or sel writes it as a column reference; the
+// analysis cannot tell a column reference from a cast to the column's own type.
+func plainTargetMask(sel *ast.SelectStmt, n int) []bool {
+	mask := make([]bool, n)
+	for i := range mask {
+		mask[i] = true
+	}
+	var targets []*ast.ResTarget
+	if sel.TargetList != nil {
+		for _, item := range sel.TargetList.Items {
+			if rt, ok := item.(*ast.ResTarget); ok {
+				targets = append(targets, rt)
 			}
-		} else {
-			mask[pos] = false
-			pos++
 		}
 	}
-
+	firstStar, lastStar := -1, -1
+	for i, rt := range targets {
+		if expandsStar(rt) {
+			if firstStar < 0 {
+				firstStar = i
+			}
+			lastStar = i
+		}
+	}
+	notPlain := func(from, to int) {
+		for p := max(from, 0); p < min(to, n); p++ {
+			mask[p] = false
+		}
+	}
+	for i, rt := range targets {
+		if _, ok := rt.Val.(*ast.ColumnRef); ok || expandsStar(rt) {
+			continue
+		}
+		switch {
+		case firstStar < 0 || i < firstStar:
+			notPlain(i, i+1)
+		case i > lastStar:
+			notPlain(n-len(targets)+i, n-len(targets)+i+1)
+		default:
+			// Between two stars its position is unknown, so none there is plain.
+			notPlain(firstStar, n-(len(targets)-1-lastStar))
+		}
+	}
 	return mask
+}
+
+// expandsStar reports whether rt is a star, as t.* or (row).*, that expands
+// to any number of columns.
+func expandsStar(rt *ast.ResTarget) bool {
+	if isStarTarget(rt) {
+		return true
+	}
+	ind, ok := rt.Val.(*ast.A_Indirection)
+	if !ok || ind.Indirection == nil || len(ind.Indirection.Items) == 0 {
+		return false
+	}
+	_, ok = ind.Indirection.Items[len(ind.Indirection.Items)-1].(*ast.A_Star)
+	return ok
 }
 
 // isStarTarget checks if a ResTarget in the parse tree is a star expression
@@ -678,76 +772,6 @@ func starTableName(rt *ast.ResTarget) string {
 	return ""
 }
 
-// countStarColumnsFromRTE counts how many analyzed target entries starting
-// at pos belong to a star expansion. For unqualified * (tableName=""), it
-// counts entries that share the same contiguous RangeIdx sequence covering
-// all non-join RTEs. For qualified t.* (tableName="t"), it counts entries
-// whose RTE ERef matches the table name.
-func countStarColumnsFromRTE(q *catalog.Query, targets []*catalog.TargetEntry, startPos int, tableName string) int {
-	if startPos >= len(targets) {
-		return 0
-	}
-
-	if tableName != "" {
-		// Qualified star: count the named RTE's columns in order, 1, 2, ...,
-		// so an explicit reference to it that follows is not counted.
-		count, first := 0, 0
-		for i := startPos; i < len(targets); i++ {
-			v, ok := targets[i].Expr.(*catalog.VarExpr)
-			if !ok {
-				break
-			}
-			if v.RangeIdx < 0 || v.RangeIdx >= len(q.RangeTable) {
-				break
-			}
-			rte := q.RangeTable[v.RangeIdx]
-			if rte.ERef != tableName && rte.Alias != tableName {
-				break
-			}
-			if count == 0 {
-				first = v.RangeIdx
-			}
-			if v.RangeIdx != first || int(v.AttNum) != count+1 {
-				break
-			}
-			count++
-		}
-		if count == 0 {
-			return 1
-		}
-		return count
-	}
-
-	// Unqualified star: expands all non-join RTEs in FROM order.
-	// Count how many consecutive VarExprs follow the expected star expansion pattern.
-	count := 0
-	for i := startPos; i < len(targets); i++ {
-		v, ok := targets[i].Expr.(*catalog.VarExpr)
-		if !ok {
-			break
-		}
-		if v.RangeIdx < 0 || v.RangeIdx >= len(q.RangeTable) {
-			break
-		}
-		rte := q.RangeTable[v.RangeIdx]
-		if rte.Kind == catalog.RTEJoin && rte.Alias == "" {
-			break
-		}
-		// Check if this column's AttNum is sequential within its RTE.
-		// Star expansion produces columns in order: attnum 1, 2, 3, ...
-		if count > 0 {
-			if prev, ok := targets[i-1].Expr.(*catalog.VarExpr); ok && v.RangeIdx == prev.RangeIdx && v.AttNum != prev.AttNum+1 {
-				break
-			}
-		}
-		count++
-	}
-	if count == 0 {
-		return 1
-	}
-	return count
-}
-
 func (e *querySpanExtractor) extractSetOpLineageWithVisited(parents []*catalog.Query, q *catalog.Query, selStmt *ast.SelectStmt, visited map[*catalog.Query]bool) []QuerySpanResult {
 	if q.LArg == nil || q.RArg == nil {
 		return nil
@@ -779,7 +803,6 @@ func (e *querySpanExtractor) extractSetOpLineageWithVisited(parents []*catalog.Q
 		results = append(results, QuerySpanResult{
 			Name:          lr.Name,
 			SourceColumns: merged,
-			IsPlainField:  false, // set-op results are never plain fields
 		})
 	}
 	return results
