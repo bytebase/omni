@@ -235,29 +235,40 @@ CREATE TABLE t (a int, c int);
 	}
 }
 
-// TestEnforcedCheckMetadata holds a synced NOT ENFORCED check, whose
-// expression ends as pg_get_constraintdef writes it: the definition declares
-// it in CREATE TABLE, which keeps NOT ENFORCED on PostgreSQL 18, while a NOT
-// VALID check is added after the table; and a catalog installs it NOT
-// ENFORCED, whatever release it simulates, as the snapshot's server took it.
-func TestEnforcedCheckMetadata(t *testing.T) {
+// TestEnforcedConstraintMetadata holds a synced NOT ENFORCED check, whose
+// expression ends as pg_get_constraintdef writes it, and foreign key, which
+// sync records in its NotEnforced: the definition declares the check in
+// CREATE TABLE, which keeps NOT ENFORCED on PostgreSQL 18, while a NOT VALID
+// check is added after the table, and writes the key NOT ENFORCED; and a
+// catalog installs both NOT ENFORCED, whatever release it simulates, as the
+// snapshot's server took them.
+func TestEnforcedConstraintMetadata(t *testing.T) {
 	m := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
 		Name: "public",
 		Tables: []*metadatapb.TableMetadata{{
 			Name:    "t",
 			Columns: []*metadatapb.ColumnMetadata{{Name: "a", Type: "integer", Nullable: true}},
+			Indexes: []*metadatapb.IndexMetadata{{Name: "t_pkey", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"a"}, Definition: "CREATE UNIQUE INDEX t_pkey ON public.t USING btree (a)"}},
 			CheckConstraints: []*metadatapb.CheckConstraintMetadata{
 				{Name: "k", Expression: "(a > 0) NOT ENFORCED", NotEnforced: true},
 				{Name: "k2", Expression: "(a < 10) NOT VALID"},
 			},
+			ForeignKeys: []*metadatapb.ForeignKeyMetadata{
+				{Name: "f", Columns: []string{"a"}, ReferencedSchema: "public", ReferencedTable: "t", ReferencedColumns: []string{"a"}, OnDelete: "NO ACTION", OnUpdate: "NO ACTION", MatchType: "SIMPLE", NotEnforced: true},
+			},
 		}},
 	}}}
-	out, err := DatabaseDefinition(m, DefinitionOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out, `CONSTRAINT "k" CHECK (a > 0) NOT ENFORCED`) || !strings.Contains(out, `ADD CONSTRAINT "k2" CHECK (a < 10) NOT VALID`) {
-		t.Errorf("the definition:\n%s", out)
+	for _, sdl := range []bool{false, true} {
+		out, err := DatabaseDefinition(m, DefinitionOptions{SDLFormat: sdl})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, `CONSTRAINT "k" CHECK (a > 0) NOT ENFORCED`) || !strings.Contains(out, `NOT VALID`) {
+			t.Errorf("the definition (SDL %t) writes the checks otherwise:\n%s", sdl, out)
+		}
+		if !strings.Contains(out, `("a") NOT ENFORCED`) {
+			t.Errorf("the definition (SDL %t) writes the key enforced:\n%s", sdl, out)
+		}
 	}
 	for _, v := range []Version{PG17, PG18} {
 		c := NewWithVersion(v)
@@ -271,5 +282,25 @@ func TestEnforcedCheckMetadata(t *testing.T) {
 		if k2 := c.constraintNamedOn(t, "t", "k2"); k2.NotEnforced || k2.Validated {
 			t.Errorf("PG%d: k2 NotEnforced %t Validated %t, want false false", v, k2.NotEnforced, k2.Validated)
 		}
+		if f := c.constraintNamedOn(t, "t", "f"); !f.NotEnforced || f.Validated {
+			t.Errorf("PG%d: f NotEnforced %t Validated %t, want true false", v, f.NotEnforced, f.Validated)
+		}
+	}
+}
+
+// TestEnforcedInheritRefusalLeavesChild holds that ALTER TABLE ... INHERIT
+// refuses an enforced parent CHECK over a NOT ENFORCED child one before it
+// merges any column: the child keeps its columns as they were and gains no
+// parent.
+func TestEnforcedInheritRefusalLeavesChild(t *testing.T) {
+	setup := `CREATE TABLE p (a int, CONSTRAINT k CHECK (a > 0));
+CREATE TABLE ch (a int, CONSTRAINT k CHECK (a > 0) NOT ENFORCED);`
+	code, c := execCodeVersion(t, PG18, setup, "ALTER TABLE ch INHERIT p")
+	if code != CodeInvalidObjectDefinition {
+		t.Fatalf("got code %q, want %q", code, CodeInvalidObjectDefinition)
+	}
+	ch := c.GetRelation("public", "ch")
+	if ch.Columns[0].InhCount != 0 || len(ch.InhParents) != 0 {
+		t.Errorf("the refused INHERIT changed ch: a's InhCount %d, parents %v", ch.Columns[0].InhCount, ch.InhParents)
 	}
 }

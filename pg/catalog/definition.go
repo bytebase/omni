@@ -4230,8 +4230,18 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 		}
 	}
 
-	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred)+";\n\n")
+	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred)+notEnforcedClause(fk.GetNotEnforced())+";\n\n")
 	return err
+}
+
+// notEnforcedClause renders a PostgreSQL 18 foreign key's NOT ENFORCED as
+// pg_get_constraintdef writes it, after its DEFERRABLE clause, or "" when the
+// key is enforced. A check's sync keeps the clause in its expression.
+func notEnforcedClause(notEnforced bool) string {
+	if notEnforced {
+		return " NOT ENFORCED"
+	}
+	return ""
 }
 
 // keyConstraintTail renders what a primary key or unique constraint states

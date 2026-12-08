@@ -1,6 +1,6 @@
 -- pin: pg18 postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7
 
-== TestSyncNotEnforcedChecks pg18#1
+== TestSyncNotEnforcedConstraints pg18#1
 > exec
 |
 | CREATE TABLE parent (
@@ -13,6 +13,10 @@
 | ALTER TABLE parent ADD CONSTRAINT b_odd CHECK (b % 2 = 1) NOT VALID;
 | ALTER TABLE parent ADD CONSTRAINT b_even CHECK (b % 2 = 0) NOT VALID NOT ENFORCED;
 | CREATE TABLE child () INHERITS (parent);
+| CREATE TABLE ref (
+|     a integer CONSTRAINT ref_a_fk REFERENCES parent NOT ENFORCED,
+|     b integer CONSTRAINT ref_b_fk REFERENCES parent DEFERRABLE INITIALLY DEFERRED
+| );
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -23,7 +27,7 @@
 < column "db_owner" "NAME"
 < row
 : string
-| omni_testsyncnotenforcedchecks
+| omni_testsyncnotenforcedconstraints
 : string
 | UTF8
 : string
@@ -377,6 +381,68 @@
 : string
 | []
 : bool false
+< row
+: string
+| public
+: string
+| ref
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| ref
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 > query
 |
 | SELECT
@@ -678,7 +744,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -707,6 +774,57 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| public
+: string
+| ref
+: string
+| ref_a_fk
+: string
+| public
+: string
+| parent
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["a"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| public
+: string
+| ref
+: string
+| ref_b_fk
+: string
+| public
+: string
+| parent
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["b"]
+: string
+| ["id"]
+: null
+: bool true
+: bool true
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -852,6 +970,23 @@
 | parent
 : int64 0
 : int64 8192
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967299
+: string
+| public
+: string
+| ref
+: int64 0
+: int64 0
 : int64 0
 : null
 : string

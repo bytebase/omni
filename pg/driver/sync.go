@@ -134,7 +134,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get exclude constraints from database %q: %w", d.databaseName, err)
 	}
-	tableMap, externalTableMap, tableOidMap, err := getTables(txn, isAtLeastPG10, columnMap, indexMap, triggerMap, checksMap, excludesMap, extensionDepend)
+	tableMap, externalTableMap, tableOidMap, err := getTables(txn, isAtLeastPG10, isAtLeastPG18, columnMap, indexMap, triggerMap, checksMap, excludesMap, extensionDepend)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tables from database %q: %w", d.databaseName, err)
 	}
@@ -403,7 +403,14 @@ func getExcludeConstraints(txn *sql.Tx) (map[tableKey][]*metadatapb.ExcludeConst
 	return excludesMap, nil
 }
 
-var listForeignKeyQuery = `
+// listForeignKeyQuery reads every table's foreign keys. On PostgreSQL 18
+// and later it also reads conenforced, which no earlier release has.
+func listForeignKeyQuery(isAtLeastPG18 bool) string {
+	notEnforced := ""
+	if isAtLeastPG18 {
+		notEnforced = ",\n\tNOT c.conenforced"
+	}
+	return `
 SELECT
 	n.nspname AS fk_schema,
 	fk_cls.relname AS fk_table,
@@ -421,7 +428,7 @@ SELECT
 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 	c.condeferrable,
-	c.condeferred
+	c.condeferred` + notEnforced + `
 FROM
 	pg_constraint c
 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -436,10 +443,13 @@ WHERE
 	AND c.contype = 'f'
 	AND c.conparentid = 0
 ORDER BY fk_schema, fk_table, fk_name;`, pganalysis.SystemSchemaWhereClause)
+}
 
-func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
+// getForeignKeys reads every table's foreign keys, NOT ENFORCED (PostgreSQL
+// 18) among their attributes.
+func getForeignKeys(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
 	foreignKeysMap := make(map[tableKey][]*metadatapb.ForeignKeyMetadata)
-	rows, err := txn.Query(listForeignKeyQuery)
+	rows, err := txn.Query(listForeignKeyQuery(isAtLeastPG18))
 	if err != nil {
 		return nil, err
 	}
@@ -449,7 +459,7 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 		var fkMetadata metadatapb.ForeignKeyMetadata
 		var fkSchema, fkTable, columns, referencedColumns string
 		var fkRefSchema, fkComment sql.NullString
-		if err := rows.Scan(
+		dest := []any{
 			&fkSchema,
 			&fkTable,
 			&fkMetadata.Name,
@@ -463,7 +473,11 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 			&fkComment,
 			&fkMetadata.Deferrable,
 			&fkMetadata.InitiallyDeferred,
-		); err != nil {
+		}
+		if isAtLeastPG18 {
+			dest = append(dest, &fkMetadata.NotEnforced)
+		}
+		if err := rows.Scan(dest...); err != nil {
 			return nil, err
 		}
 
@@ -773,6 +787,7 @@ func getListTableQuery(isAtLeastPG10 bool) string {
 func getTables(
 	txn *sql.Tx,
 	isAtLeastPG10 bool,
+	isAtLeastPG18 bool,
 	columnMap map[tableKey][]*metadatapb.ColumnMetadata,
 	indexMap map[tableKey][]*metadatapb.IndexMetadata,
 	triggerMap map[tableKey][]*metadatapb.TriggerMetadata,
@@ -780,7 +795,7 @@ func getTables(
 	excludesMap map[tableKey][]*metadatapb.ExcludeConstraintMetadata,
 	extensionDepend map[int]bool,
 ) (map[string][]*metadatapb.TableMetadata, map[string][]*metadatapb.ExternalTableMetadata, map[int]*tableKeyWithColumns, error) {
-	foreignKeysMap, err := getForeignKeys(txn)
+	foreignKeysMap, err := getForeignKeys(txn, isAtLeastPG18)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to get foreign keys: %w", err)
 	}

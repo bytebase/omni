@@ -2491,6 +2491,7 @@ func constraintToFKProto(cat *Catalog, rel *Relation, con *Constraint) *metadata
 	fk.MatchType = wtFKMatchToString(con.FKMatchType)
 	fk.Deferrable = con.Deferrable
 	fk.InitiallyDeferred = con.Deferred
+	fk.NotEnforced = con.NotEnforced
 	return fk
 }
 

@@ -11,12 +11,18 @@
 |     CONSTRAINT b_pos CHECK (b > 0),
 |     CONSTRAINT b_small CHECK (b < 100) NOT ENFORCED
 | );
+| CREATE TABLE enf.r (
+|     x int CONSTRAINT x_fk REFERENCES enf.t,
+|     y int CONSTRAINT y_fk REFERENCES enf.t NOT ENFORCED
+| );
 |
 | ALTER TABLE enf.t DROP CONSTRAINT a_pos;
 | ALTER TABLE enf.t ADD CONSTRAINT a_pos CHECK (a > 0);
 | ALTER TABLE enf.t DROP CONSTRAINT b_pos;
 | ALTER TABLE enf.t ADD CONSTRAINT b_pos CHECK (b > 0) NOT ENFORCED;
-| CREATE TABLE enf.fresh (x int CONSTRAINT x_nonzero CHECK (x <> 0) NOT ENFORCED);
+| ALTER TABLE enf.r ALTER CONSTRAINT x_fk NOT ENFORCED;
+| ALTER TABLE enf.r ALTER CONSTRAINT y_fk ENFORCED;
+| CREATE TABLE enf.fresh (x int CONSTRAINT x_nonzero CHECK (x <> 0) NOT ENFORCED REFERENCES enf.t NOT ENFORCED);
 |
 < ok 0 -
 > query
@@ -217,6 +223,68 @@
 : int64 0
 : null
 : int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
 : null
 : string
 |
@@ -568,7 +636,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -597,6 +666,82 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| enf
+: string
+| fresh
+: string
+| fresh_x_fkey
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| enf
+: string
+| r
+: string
+| x_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| enf
+: string
+| r
+: string
+| y_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["y"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -727,6 +872,23 @@
 | []
 < row
 : int64 4294967299
+: string
+| enf
+: string
+| r
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967300
 : string
 | enf
 : string
@@ -1251,6 +1413,10 @@
 |     CONSTRAINT b_pos CHECK (b > 0),
 |     CONSTRAINT b_small CHECK (b < 100) NOT ENFORCED
 | );
+| CREATE TABLE enf.r (
+|     x int CONSTRAINT x_fk REFERENCES enf.t,
+|     y int CONSTRAINT y_fk REFERENCES enf.t NOT ENFORCED
+| );
 |
 < ok 0 -
 > query
@@ -1362,7 +1528,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967300
+: int64 4294967301
 : string
 | enf
 : string
@@ -1446,6 +1612,68 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| enf
+: string
+| r
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | enf
@@ -1768,7 +1996,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -1797,6 +2026,57 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| enf
+: string
+| r
+: string
+| x_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["y"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -1909,7 +2189,24 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967301
+: int64 4294967302
+: string
+| enf
+: string
+| r
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967303
 : string
 | enf
 : string
@@ -2428,10 +2725,13 @@
 | CREATE TABLE "enf"."fresh" (
 |     "x" integer
 | );
+| ALTER TABLE "enf"."r" ALTER CONSTRAINT x_fk NOT ENFORCED NOT DEFERRABLE INITIALLY IMMEDIATE;
+| ALTER TABLE "enf"."r" ALTER CONSTRAINT y_fk ENFORCED NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE enf.t ADD CONSTRAINT a_pos CHECK ((a > 0));
 | ALTER TABLE enf.t ADD CONSTRAINT b_pos CHECK ((b > 0)) NOT ENFORCED;
 | ALTER TABLE "enf"."fresh" OWNER TO postgres;
-| ALTER TABLE enf.fresh ADD CONSTRAINT x_nonzero CHECK ((x <> 0)) NOT ENFORCED
+| ALTER TABLE enf.fresh ADD CONSTRAINT x_nonzero CHECK ((x <> 0)) NOT ENFORCED;
+| ALTER TABLE enf.fresh ADD CONSTRAINT fresh_x_fkey FOREIGN KEY (x) REFERENCES enf.t (id) NOT ENFORCED
 < ok 0 -
 > query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate, pg_catalog.pg_get_userbyid(datdba) as db_owner FROM pg_database ORDER BY datname;
@@ -2542,7 +2842,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967300
+: int64 4294967301
 : string
 | enf
 : string
@@ -2640,6 +2940,68 @@
 : int64 0
 : null
 : int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
 : null
 : string
 |
@@ -2991,7 +3353,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -3020,6 +3383,82 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| enf
+: string
+| fresh
+: string
+| fresh_x_fkey
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| enf
+: string
+| r
+: string
+| x_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| enf
+: string
+| r
+: string
+| y_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["y"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -3132,7 +3571,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967302
+: int64 4294967304
 : string
 | enf
 : string
@@ -3149,7 +3588,24 @@
 : string
 | []
 < row
-: int64 4294967301
+: int64 4294967302
+: string
+| enf
+: string
+| r
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967303
 : string
 | enf
 : string
@@ -3674,6 +4130,10 @@
 |     CONSTRAINT b_pos CHECK (b > 0),
 |     CONSTRAINT b_small CHECK (b < 100) NOT ENFORCED
 | );
+| CREATE TABLE enf.r (
+|     x int CONSTRAINT x_fk REFERENCES enf.t,
+|     y int CONSTRAINT y_fk REFERENCES enf.t NOT ENFORCED
+| );
 |
 < ok 0 -
 > query
@@ -3794,7 +4254,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967303
+: int64 4294967305
 : string
 | enf
 : string
@@ -3878,6 +4338,68 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| enf
+: string
+| r
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | enf
@@ -4200,7 +4722,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -4229,6 +4752,57 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| enf
+: string
+| r
+: string
+| x_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["y"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -4341,7 +4915,24 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967304
+: int64 4294967306
+: string
+| enf
+: string
+| r
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967307
 : string
 | enf
 : string
@@ -4866,12 +5457,18 @@
 |     CONSTRAINT b_pos CHECK (b > 0),
 |     CONSTRAINT b_small CHECK (b < 100) NOT ENFORCED
 | );
+| CREATE TABLE enf.r (
+|     x int CONSTRAINT x_fk REFERENCES enf.t,
+|     y int CONSTRAINT y_fk REFERENCES enf.t NOT ENFORCED
+| );
 |
 | ALTER TABLE enf.t DROP CONSTRAINT a_pos;
 | ALTER TABLE enf.t ADD CONSTRAINT a_pos CHECK (a > 0);
 | ALTER TABLE enf.t DROP CONSTRAINT b_pos;
 | ALTER TABLE enf.t ADD CONSTRAINT b_pos CHECK (b > 0) NOT ENFORCED;
-| CREATE TABLE enf.fresh (x int CONSTRAINT x_nonzero CHECK (x <> 0) NOT ENFORCED);
+| ALTER TABLE enf.r ALTER CONSTRAINT x_fk NOT ENFORCED;
+| ALTER TABLE enf.r ALTER CONSTRAINT y_fk ENFORCED;
+| CREATE TABLE enf.fresh (x int CONSTRAINT x_nonzero CHECK (x <> 0) NOT ENFORCED REFERENCES enf.t NOT ENFORCED);
 |
 < ok 0 -
 > query
@@ -5001,7 +5598,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967305
+: int64 4294967308
 : string
 | enf
 : string
@@ -5099,6 +5696,68 @@
 : int64 0
 : null
 : int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
 : null
 : string
 |
@@ -5450,7 +6109,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -5479,6 +6139,82 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| enf
+: string
+| fresh
+: string
+| fresh_x_fkey
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| enf
+: string
+| r
+: string
+| x_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| enf
+: string
+| r
+: string
+| y_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["y"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool false
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -5591,7 +6327,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967306
+: int64 4294967309
 : string
 | enf
 : string
@@ -5608,7 +6344,24 @@
 : string
 | []
 < row
-: int64 4294967307
+: int64 4294967310
+: string
+| enf
+: string
+| r
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967311
 : string
 | enf
 : string
@@ -6125,6 +6878,8 @@
 | ALTER TABLE enf.t DROP CONSTRAINT a_pos;
 | ALTER TABLE enf.t DROP CONSTRAINT b_pos;
 | DROP TABLE "enf"."fresh" CASCADE;
+| ALTER TABLE "enf"."r" ALTER CONSTRAINT x_fk ENFORCED NOT DEFERRABLE INITIALLY IMMEDIATE;
+| ALTER TABLE "enf"."r" ALTER CONSTRAINT y_fk NOT ENFORCED NOT DEFERRABLE INITIALLY IMMEDIATE;
 | ALTER TABLE enf.t ADD CONSTRAINT a_pos CHECK ((a > 0)) NOT ENFORCED;
 | ALTER TABLE enf.t ADD CONSTRAINT b_pos CHECK ((b > 0))
 < ok 0 -
@@ -6255,7 +7010,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967305
+: int64 4294967308
 : string
 | enf
 : string
@@ -6339,6 +7094,68 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| enf
+: string
+| r
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | enf
@@ -6661,7 +7478,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -6690,6 +7508,57 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
+< row
+: string
+| enf
+: string
+| r
+: string
+| x_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["x"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| enf
+: string
+| r
+: string
+| y_fk
+: string
+| enf
+: string
+| t
+: string
+| a
+: string
+| a
+: string
+| s
+: string
+| ["y"]
+: string
+| ["id"]
+: null
+: bool false
+: bool false
+: bool true
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -6802,7 +7671,24 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967310
+: string
+| enf
+: string
+| r
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967311
 : string
 | enf
 : string

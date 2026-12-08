@@ -1772,6 +1772,7 @@ func metadataForeignKey(schema string, fk *metadata.ForeignKeyMetadata) Constrai
 		FKMatchType: fkMatchCode(fk.GetMatchType()),
 		Deferrable:  fk.GetDeferrable(),
 		Deferred:    fk.GetInitiallyDeferred(),
+		NotEnforced: fk.GetNotEnforced(),
 	}
 }
 

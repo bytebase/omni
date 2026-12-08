@@ -5132,6 +5132,16 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 			}
 		}
 	}
+	// An enforced parent CHECK does not merge with a NOT ENFORCED one.
+	for _, pcon := range c.consByRel[parent.OID] {
+		if pcon.Type != ConstraintCheck || pcon.ConNoInherit || pcon.NotEnforced {
+			continue
+		}
+		if con := c.checkConstraintNamed(rel, pcon.Name); con != nil && con.NotEnforced {
+			return &Error{Code: CodeInvalidObjectDefinition,
+				Message: fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on child table %q", con.Name, rel.Name)}
+		}
+	}
 
 	// Merge parent columns into child (increment InhCount).
 	for _, pcol := range parent.Columns {
@@ -5194,7 +5204,6 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 	}
 
 	// The child's CHECKs of the parent's names now come from the parent too.
-	// An enforced parent CHECK does not merge with a NOT ENFORCED one.
 	// pg: src/backend/commands/tablecmds.c — MergeConstraintsIntoExisting
 	for _, pcon := range c.consByRel[parent.OID] {
 		if pcon.Type != ConstraintCheck || pcon.ConNoInherit {
@@ -5202,10 +5211,6 @@ func (c *Catalog) atAddInherit(rel *Relation, rv *nodes.RangeVar) error {
 		}
 		for _, con := range c.consByRel[rel.OID] {
 			if con.Type == ConstraintCheck && con.Name == pcon.Name {
-				if !pcon.NotEnforced && con.NotEnforced {
-					return &Error{Code: CodeInvalidObjectDefinition,
-						Message: fmt.Sprintf("constraint %q conflicts with NOT ENFORCED constraint on child table %q", con.Name, rel.Name)}
-				}
 				con.ConInhCount++
 				break
 			}

@@ -1722,12 +1722,11 @@ CREATE DOMAIN dom.ticket AS bigint DEFAULT nextval('dom.ticket_seq') CHECK (dom.
 CREATE TABLE dom.ticketed (t dom.ticket);
 `
 
-// TestSyncNotEnforcedChecks syncs PostgreSQL 18's NOT ENFORCED checks: sync
-// reads conenforced into NotEnforced, and the expression ends as
-// pg_get_constraintdef writes it, in NOT ENFORCED for such a check and NOT
-// VALID for an enforced one not yet validated. A foreign key's
-// enforceability has no field in the metadata, so sync does not read it.
-func TestSyncNotEnforcedChecks(t *testing.T) {
+// TestSyncNotEnforcedConstraints syncs PostgreSQL 18's NOT ENFORCED checks
+// and foreign keys: sync reads conenforced into NotEnforced, and a check's
+// expression ends as pg_get_constraintdef writes it, in NOT ENFORCED for such
+// a check and NOT VALID for an enforced one not yet validated.
+func TestSyncNotEnforcedConstraints(t *testing.T) {
 	d := openDriver(t, testcontainer.PG18)
 	mustExec(t, d.db, `
 CREATE TABLE parent (
@@ -1739,10 +1738,24 @@ CREATE TABLE parent (
 );
 ALTER TABLE parent ADD CONSTRAINT b_odd CHECK (b % 2 = 1) NOT VALID;
 ALTER TABLE parent ADD CONSTRAINT b_even CHECK (b % 2 = 0) NOT VALID NOT ENFORCED;
-CREATE TABLE child () INHERITS (parent);`)
+CREATE TABLE child () INHERITS (parent);
+CREATE TABLE ref (
+    a integer CONSTRAINT ref_a_fk REFERENCES parent NOT ENFORCED,
+    b integer CONSTRAINT ref_b_fk REFERENCES parent DEFERRABLE INITIALLY DEFERRED
+);`)
 	m, err := d.SyncDatabase(context.Background())
 	if err != nil {
 		t.Fatal(err)
+	}
+	var fks []string
+	for _, fk := range findTable(t, m, "public", "ref").ForeignKeys {
+		fks = append(fks, fmt.Sprintf("%s: not_enforced=%t deferrable=%t initially_deferred=%t", fk.Name, fk.NotEnforced, fk.Deferrable, fk.InitiallyDeferred))
+	}
+	if diff := cmp.Diff([]string{
+		"ref_a_fk: not_enforced=true deferrable=false initially_deferred=false",
+		"ref_b_fk: not_enforced=false deferrable=true initially_deferred=true",
+	}, fks); diff != "" {
+		t.Errorf("foreign keys (-want +got):\n%s", diff)
 	}
 	checks := func(table *metadatapb.TableMetadata) []string {
 		var out []string
@@ -1778,8 +1791,8 @@ CREATE TABLE child () INHERITS (parent);`)
 }
 
 // TestSyncedEnforcementMigrates migrates between two PostgreSQL 18 schemas
-// that differ in which CHECKs are NOT ENFORCED, through the metadata
-// migration. The migration must leave the server as the target is, and a
+// that differ in which CHECKs and foreign keys are NOT ENFORCED, through the
+// metadata migration. The migration must leave the server as the target is, and a
 // second migration to the target must find nothing to do. The SDL
 // migration builds its catalogs as PostgreSQL 17's, which has no ENFORCED,
 // and takes no version yet.
@@ -1820,7 +1833,8 @@ func TestSyncedEnforcementMigrates(t *testing.T) {
 
 // enforcementSchema and enforcementChange are the two sides
 // TestSyncedEnforcementMigrates migrates between: a CHECK becomes enforced,
-// another NOT ENFORCED, and a new table declares a NOT ENFORCED column CHECK.
+// another NOT ENFORCED, a foreign key NOT ENFORCED and another enforced, and a
+// new table declares a NOT ENFORCED column CHECK and foreign key.
 const enforcementSchema = `
 CREATE SCHEMA enf;
 CREATE TABLE enf.t (
@@ -1830,6 +1844,10 @@ CREATE TABLE enf.t (
     CONSTRAINT b_pos CHECK (b > 0),
     CONSTRAINT b_small CHECK (b < 100) NOT ENFORCED
 );
+CREATE TABLE enf.r (
+    x int CONSTRAINT x_fk REFERENCES enf.t,
+    y int CONSTRAINT y_fk REFERENCES enf.t NOT ENFORCED
+);
 `
 
 const enforcementChange = `
@@ -1837,5 +1855,7 @@ ALTER TABLE enf.t DROP CONSTRAINT a_pos;
 ALTER TABLE enf.t ADD CONSTRAINT a_pos CHECK (a > 0);
 ALTER TABLE enf.t DROP CONSTRAINT b_pos;
 ALTER TABLE enf.t ADD CONSTRAINT b_pos CHECK (b > 0) NOT ENFORCED;
-CREATE TABLE enf.fresh (x int CONSTRAINT x_nonzero CHECK (x <> 0) NOT ENFORCED);
+ALTER TABLE enf.r ALTER CONSTRAINT x_fk NOT ENFORCED;
+ALTER TABLE enf.r ALTER CONSTRAINT y_fk ENFORCED;
+CREATE TABLE enf.fresh (x int CONSTRAINT x_nonzero CHECK (x <> 0) NOT ENFORCED REFERENCES enf.t NOT ENFORCED);
 `

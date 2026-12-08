@@ -39350,7 +39350,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -39379,6 +39380,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -42501,7 +42503,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -42530,6 +42533,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
