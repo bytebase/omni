@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	crrawparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
@@ -195,7 +196,9 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 	if database != request.DefaultDatabase {
 		span.Database = database
 	}
-	if !paths.apply(stmt) || callsSetConfig(statement) {
+	// A plain EXPLAIN runs nothing, so it calls nothing.
+	_, explain := stmt.(*tree.Explain)
+	if !paths.apply(stmt) || (!explain && callsSetConfig(statement)) {
 		span.Type = analysis.QueryTypeUnknown
 	}
 	return span, nil

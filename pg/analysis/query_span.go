@@ -278,7 +278,8 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 
 	// Step 4: Classify query type.
 	queryType, isExplainAnalyze := classifyQueryType(stmts[0].AST, allSystems)
-	if callsSearchPathSetConfig(stmts[0].AST) {
+	// A plain EXPLAIN runs nothing, so it calls nothing.
+	if callsSearchPathSetConfig(stmts[0].AST) && (queryType != Explain || isExplainAnalyze) {
 		queryType = QueryTypeUnknown
 	}
 

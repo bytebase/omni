@@ -448,9 +448,6 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 
 	root := stmts.Items[0]
-	if use, ok := root.(*ast.UseStmt); ok {
-		q.use = use.Database
-	}
 	// SET STATEMENT ... FOR runs its statement with session variables set for
 	// its duration, so the span is that statement's.
 	for {
@@ -459,6 +456,9 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			break
 		}
 		root = set.Stmt
+	}
+	if use, ok := root.(*ast.UseStmt); ok {
+		q.use = use.Database
 	}
 	accessTables := collectAccessTables(root, q.defaultDatabase)
 	allSystems, mixed := isMixedQuery(accessTables, q.ignoreCaseSensitive)
