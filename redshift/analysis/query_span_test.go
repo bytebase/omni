@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/redshift/catalog"
@@ -268,7 +269,7 @@ CREATE TABLE right_t (id int, status text);
 	// JOIN USING column reads both inputs.
 	span := mustQuerySpan(t, c, `SELECT status, id FROM left_t FULL JOIN right_t USING (id)`)
 	assertResult(t, span.Results[0], "status", true, []ColumnResource{status})
-	assertResult(t, span.Results[1], "id", true, []ColumnResource{leftID, rightID})
+	assertResult(t, span.Results[1], "id", false, []ColumnResource{leftID, rightID})
 
 	span = mustQuerySpan(t, c, `SELECT id, status FROM left_t NATURAL JOIN right_t`)
 	assertResult(t, span.Results[0], "id", true, []ColumnResource{leftID})
@@ -318,6 +319,36 @@ CREATE TABLE o (id int);
 	// A CTE of the set operation a branch belongs to.
 	span = mustQuerySpan(t, c, `WITH c AS (SELECT ssn FROM t) SELECT ssn FROM c UNION ALL SELECT email FROM t`)
 	assertResult(t, span.Results[0], "ssn", true, []ColumnResource{ssn, email})
+}
+
+func TestQuerySpanPlainFields(t *testing.T) {
+	c := catalog.New()
+	if _, err := c.Exec(`
+CREATE TABLE t (id int, email text, ssn text);
+CREATE TABLE o (id int);
+`, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		statement string
+		want      []bool
+	}{
+		{"SELECT *, email::text FROM t", []bool{true, true, true, false}},
+		{"SELECT *, id::int, * FROM o", []bool{false, false, false}},
+		{"SELECT s.e FROM (SELECT email::text AS e FROM t) s", []bool{false}},
+		{"SELECT a.e, b.e FROM (SELECT email AS e FROM t) a, (SELECT upper(email) AS e FROM t) b", []bool{true, false}},
+		{"WITH c AS (SELECT email FROM t) SELECT email FROM c UNION ALL SELECT email FROM c", []bool{true}},
+		{"WITH RECURSIVE c(x) AS (SELECT ssn FROM t UNION ALL SELECT upper(x) FROM c) SELECT x FROM c", []bool{false}},
+	} {
+		span := mustQuerySpan(t, c, tc.statement)
+		var got []bool
+		for _, result := range span.Results {
+			got = append(got, result.IsPlainField)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: plain = %v, want %v", tc.statement, got, tc.want)
+		}
+	}
 }
 
 // A condition nested in a subquery, CTE, derived table or EXISTS decides which

@@ -418,7 +418,7 @@ func TestRedshiftQuerySpanJoinAndScopeCoverage(t *testing.T) {
 				{Name: "gross", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
 					{Database: "db", Schema: "public", Table: "orders", Column: "amount"},
 					{Database: "db", Schema: "public", Table: "orders", Column: "tax"},
-				}), IsPlainField: true},
+				}), IsPlainField: false},
 			},
 			wantSource: []ColumnResource{{Database: "db", Schema: "public", Table: "orders"}},
 		},
@@ -623,7 +623,7 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 		span, err := q.getQuerySpan("WITH c AS (SELECT reporting_fn() AS x) SELECT x FROM c")
 		require.NoError(t, err)
 		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+			{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: false},
 		}, span.Results)
 	})
 
@@ -631,7 +631,7 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT c.x FROM (SELECT reporting_fn() AS x) AS c")
 		require.NoError(t, err)
 		require.Equal(t, []ResolvedQuerySpanResult{
-			{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: true},
+			{Name: "x", SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}}), IsPlainField: false},
 		}, span.Results)
 	})
 
