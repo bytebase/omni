@@ -415,6 +415,7 @@ func TestSplit_MidStatementControlKeywordIsNotBlock(t *testing.T) {
 		// expression stays one statement. (Oracle-confirmed: both parse as a
 		// single accepted query.) These guard against over-eagerly treating a
 		// CASE branch's THEN/ELSE as a procedural statement-list introducer.
+		{"begin_identifier", "SELECT 1 AS begin, 2 AS x; SELECT 1"},
 		{"if_call_in_case_branch", "SELECT CASE WHEN x THEN IF(a, b, c) ELSE 0 END; SELECT 1"},
 		{"nested_case_expression", "SELECT CASE WHEN x THEN CASE WHEN y THEN 1 END END; SELECT 1"},
 	}
@@ -449,6 +450,9 @@ func TestSplit_MidStatementControlKeywordInBlock(t *testing.T) {
 		{"if_call", "BEGIN SELECT IF(a, b, c); END; SELECT 1"},
 		{"nested_if_statements", "BEGIN IF NOT a THEN SELECT 1; END IF; IF EXISTS(SELECT 1) THEN SELECT 2; END IF; END; SELECT 1"},
 		{"nested_labeled_for", "BEGIN l: FOR r IN (SELECT 1 AS a) DO SELECT r.a; END FOR; END; SELECT 1"},
+		{"begin_identifier", "BEGIN SELECT 1 AS begin, 2 AS x; END; SELECT 1"},
+		{"nested_begin_and_transaction", "BEGIN BEGIN SELECT 1; END; BEGIN TRANSACTION; COMMIT TRANSACTION; END; SELECT 1"},
+		{"nested_procedure", "BEGIN CREATE TEMP PROCEDURE p() BEGIN SELECT 1; END; END; SELECT 1"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

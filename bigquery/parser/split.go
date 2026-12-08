@@ -138,18 +138,23 @@ func Split(input string) []Segment {
 	// `END IF`) a no-op, since that suffix is never statement-leading.
 	//
 	// NOTE the scope: atStmtStart gates only the TOP-LEVEL openers. Inside an
-	// already-open block body (stateInBlock) every BEGIN/CASE/LOOP/WHILE/REPEAT
+	// already-open block body (stateInBlock) every CASE/LOOP/WHILE/REPEAT
 	// counts as a nesting opener and every END as a closer (the classic balanced
 	// count), which self-balances for a CASE expression (CASE … END). IF and FOR
 	// also appear mid-statement inside a body (CREATE TABLE IF NOT EXISTS, DROP
 	// TABLE IF EXISTS, the IF() function, FOR SYSTEM_TIME AS OF), so there they
 	// count only after a token that ends or opens a statement list
 	// (opensBodyStatement), and IF also not before '(' (the IF() function, which
-	// may follow THEN in a CASE expression).
+	// may follow THEN in a CASE expression). BEGIN, a non-reserved word that may
+	// be an identifier, counts likewise.
 	atStmtStart := true
 
 	// prev is the type of the token before tok, for opensBodyStatement.
 	prev := 0
+
+	// inProcedure is set once the current top-level statement names
+	// PROCEDURE, so the body's BEGIN opens a block mid-statement.
+	inProcedure := false
 
 	// prevWasEnd is set immediately after an END token INSIDE a block so a block
 	// keyword that completes a typed closer — END IF / END CASE / END LOOP /
@@ -209,15 +214,13 @@ func Split(input string) []Segment {
 			}
 			switch tok.Type {
 			case kwBEGIN:
-				// BEGIN opens a procedural block whenever the following token is
-				// not a TCL follower — this is position-INDEPENDENT, because
-				// `CREATE PROCEDURE … BEGIN` is mid-statement yet must open a
-				// block, while a top-level `BEGIN [TRANSACTION]` is a flat
-				// transaction start. (A bare kwBEGIN never appears mid-statement
-				// except as a block opener; an identifier spelled `begin` lexes
-				// to tokIdentifier, not kwBEGIN.) The buffered follower is
-				// returned by the next nextToken() and handled normally.
-				if !isTCLBeginFollower(peekToken()) {
+				// BEGIN opens a procedural block when it starts a statement or
+				// a CREATE PROCEDURE body, and is not a TCL follower: a
+				// top-level `BEGIN [TRANSACTION]` is a flat transaction start.
+				// BEGIN is non-reserved, so anywhere else it is an identifier
+				// (`SELECT 1 AS begin`). The buffered follower is returned by the
+				// next nextToken() and handled normally.
+				if (atStmtStart || inProcedure) && !isTCLBeginFollower(peekToken()) {
 					state = stateInBlock
 					depth = 1
 					prevWasEnd = false
@@ -241,6 +244,10 @@ func Split(input string) []Segment {
 				emit(tok.Loc.Start)
 				stmtStart = tok.Loc.End
 				atStmtStart = true
+				inProcedure = false
+			case kwPROCEDURE:
+				inProcedure = true
+				atStmtStart = false
 			default:
 				atStmtStart = false
 			}
@@ -264,7 +271,16 @@ func Split(input string) []Segment {
 				} else if opensBodyStatement(prev) {
 					depth++
 				}
-			case kwBEGIN, kwCASE, kwLOOP, kwWHILE, kwREPEAT:
+			case kwBEGIN:
+				// A nested BEGIN starts a statement or follows a nested CREATE
+				// PROCEDURE's parameter or OPTIONS list; elsewhere it is an
+				// identifier, and BEGIN TRANSACTION opens nothing.
+				if prevWasEnd {
+					prevWasEnd = false
+				} else if (opensBodyStatement(prev) || prev == int(')')) && !isTCLBeginFollower(peekToken()) {
+					depth++
+				}
+			case kwCASE, kwLOOP, kwWHILE, kwREPEAT:
 				// A block keyword right after END is the suffix of a typed
 				// closer (END CASE / END LOOP / …), not a new opener. A CASE
 				// *expression* self-balances (CASE … END).

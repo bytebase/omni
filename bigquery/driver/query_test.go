@@ -91,6 +91,11 @@ func TestStatements(t *testing.T) {
 			want:   []string{"DECLARE v INT64 DEFAULT 1", "SELECT v"},
 		},
 		{
+			name:   "an identifier named begin opens no block",
+			script: "SELECT 1 AS begin, 2 AS x; SELECT 3",
+			want:   []string{"SELECT 1 AS begin, 2 AS x", "SELECT 3"},
+		},
+		{
 			name:   "BEGIN TRANSACTION is not a block",
 			script: "BEGIN TRANSACTION; SELECT 1; COMMIT TRANSACTION",
 			want:   []string{"BEGIN TRANSACTION", "SELECT 1", "COMMIT TRANSACTION"},
