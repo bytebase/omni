@@ -21,7 +21,9 @@ const (
 // The corpus under testdata/query-span is Bytebase's Oracle query-span fixture,
 // recorded from the resolver masking ran on before this package existed. It is
 // the masking-parity bar for this package and must be reproduced, never
-// re-recorded against this implementation.
+// re-recorded against this implementation. That resolver filled no predicate
+// columns, so each case's are this package's own, as
+// query_span_predicate_test.go pins them.
 
 type spanCorpusCase struct {
 	Description           string          `yaml:"description"`
