@@ -147,6 +147,14 @@ func TestQuerySpanPredicateColumns(t *testing.T) {
 		{"recursive cte", "WITH r (n) AS (SELECT 1 FROM dual UNION ALL SELECT n + 1 FROM r WHERE n < (SELECT max(a) FROM t)) SELECT n FROM r", []string{"T.A"}},
 		{"cte shadows a table", "WITH t AS (SELECT a FROM t1 WHERE c = 0) SELECT a FROM t WHERE a > 1", []string{"T1.A", "T1.C"}},
 		{"cte column list", "WITH c (x, y) AS (SELECT a, b FROM t) SELECT x FROM c WHERE y = 1", []string{"T.B"}},
+		{"cte column list intersect", "WITH c (x) AS (SELECT a FROM t INTERSECT SELECT b FROM t1) SELECT x FROM c", []string{"T.A", "T1.B"}},
+		{"cte column list minus", "WITH c (x) AS (SELECT a FROM t MINUS SELECT b FROM t1) SELECT x FROM c", []string{"T.A", "T1.B"}},
+		{"cte column list except", "WITH c (x) AS (SELECT a FROM t EXCEPT SELECT b FROM t1) SELECT x FROM c", []string{"T.A", "T1.B"}},
+		{"cte column list union then intersect", "WITH c (x) AS (SELECT a FROM t UNION SELECT b FROM t1 INTERSECT SELECT c FROM u) SELECT x FROM c", []string{"T.A", "T1.B", "U.C"}},
+		{"cte column list union", "WITH c (x) AS (SELECT a FROM t UNION SELECT b FROM t1) SELECT x FROM c", []string{}},
+		{"unread cte column list intersect", "WITH c (x) AS (SELECT a FROM t INTERSECT SELECT b FROM t1) SELECT a FROM u", []string{}},
+		{"cte intersect", "WITH c AS (SELECT a FROM t INTERSECT SELECT b FROM t1) SELECT a FROM c", []string{"T.A", "T1.B"}},
+		{"parenthesized intersect in derived table", "SELECT x FROM ((SELECT a AS x FROM t INTERSECT SELECT b FROM t1)) d", []string{"T.A", "T1.B"}},
 		{"cte read twice", "WITH c AS (SELECT a FROM t WHERE b = 1) SELECT c1.a FROM c c1 JOIN c c2 ON c1.a = c2.a", []string{"T.A", "T.B"}},
 
 		// Set operations.
@@ -170,6 +178,16 @@ func TestQuerySpanPredicateColumns(t *testing.T) {
 		{"having group by column", "SELECT a FROM t GROUP BY a HAVING a = 1", []string{"T.A"}},
 		{"having count distinct", "SELECT a FROM t GROUP BY a HAVING count(DISTINCT b) > 1", []string{"T.B"}},
 		{"having subquery condition", "SELECT a FROM t GROUP BY a HAVING a > (SELECT count(*) FROM t1 WHERE t1.c = 0)", []string{"T.A", "T1.C"}},
+		{"having alias", "SELECT c AS x FROM t GROUP BY c HAVING x > 1", []string{"T.C"}},
+		{"having alias of an aggregate", "SELECT a, max(b) AS m FROM t GROUP BY a HAVING m > 1", []string{"T.B"}},
+		{"having alias of count", "SELECT a, count(*) AS n FROM t GROUP BY a HAVING n > 1", []string{}},
+		// A name that is both an alias and a FROM column counts as both.
+		{"having alias named like a column", "SELECT c AS b FROM t GROUP BY b, c HAVING b > 1", []string{"T.B", "T.C"}},
+		{"having subquery names an alias", "SELECT c AS x FROM t GROUP BY c HAVING EXISTS (SELECT 1 FROM u WHERE u.b = x)", []string{"T.C", "U.B"}},
+		{"qualify alias", "SELECT a, ROW_NUMBER() OVER (ORDER BY b) AS rn FROM t QUALIFY rn = 1", []string{"T.B"}},
+		{"qualify window", "SELECT a FROM t QUALIFY ROW_NUMBER() OVER (PARTITION BY c ORDER BY b) = 1", []string{"T.B", "T.C"}},
+		{"where cannot name an alias", "SELECT c AS b FROM t WHERE b = 1", []string{"T.B"}},
+		{"alias ends with its query", "SELECT c AS b FROM t GROUP BY c HAVING count(*) > 0 UNION SELECT a FROM t1 WHERE b = 1", []string{"T1.B"}},
 		{"having keep", "SELECT a FROM t GROUP BY a HAVING max(b) KEEP (DENSE_RANK FIRST ORDER BY c) > 1", []string{"T.B", "T.C"}},
 
 		// Keys that only group or order rows.
@@ -177,6 +195,9 @@ func TestQuerySpanPredicateColumns(t *testing.T) {
 		{"group by rollup", "SELECT b, c, count(*) FROM t GROUP BY ROLLUP (b, c)", []string{}},
 		{"order by key", "SELECT a FROM t ORDER BY c", []string{}},
 		{"order by subquery condition", "SELECT a FROM t ORDER BY (SELECT max(b) FROM t1 WHERE t1.c = 0)", []string{"T1.C"}},
+		{"order by subquery names an alias", "SELECT c AS x FROM t ORDER BY (SELECT max(b) FROM u WHERE u.c = x)", []string{"T.C", "U.C"}},
+		{"parenthesized query order by subquery names an output", "(SELECT c AS x FROM t) ORDER BY (SELECT max(b) FROM u WHERE u.c = x)", []string{"T.C", "U.C"}},
+		{"group by subquery names an alias", "SELECT c AS x, count(*) FROM t GROUP BY c, (SELECT max(b) FROM u WHERE u.c = x)", []string{"T.C", "U.C"}},
 		{"group by subquery condition", "SELECT count(*) FROM t GROUP BY (SELECT max(b) FROM t1 WHERE t1.c = t.c)", []string{"T.C", "T1.C"}},
 		{"window keys", "SELECT a, ROW_NUMBER() OVER (PARTITION BY b ORDER BY c) AS r FROM t", []string{}},
 

@@ -143,6 +143,11 @@ type querySpanExtractor struct {
 	// outputInCondition when this query's own output feeds a condition.
 	inCondition       bool
 	outputInCondition bool
+	// selectItems is the select list HAVING and QUALIFY can name, and
+	// outerSelectItems those of the enclosing queries, which only a name that
+	// resolves nowhere is matched against.
+	selectItems      []QuerySpanResult
+	outerSelectItems []QuerySpanResult
 }
 
 func newQuerySpanExtractor(connectionDatabase, instance string, catalog Catalog) *querySpanExtractor {
@@ -928,7 +933,11 @@ func (q *querySpanExtractor) extractSelect(stmt *oracleast.SelectStmt) (spanTabl
 		if err != nil {
 			return nil, err
 		}
-		q.collectTrailingClauses(stmt)
+		var outputs []QuerySpanResult
+		if table != nil {
+			outputs = table.GetQuerySpanResult()
+		}
+		q.collectTrailingClauses(stmt, outputs)
 		return table, nil
 	}
 	if stmt.ModelClause != nil {
@@ -967,7 +976,7 @@ func (q *querySpanExtractor) extractSelect(stmt *oracleast.SelectStmt) (spanTabl
 	if err != nil {
 		return nil, err
 	}
-	q.collectSelectClauses(stmt)
+	q.collectSelectClauses(stmt, results)
 	return &pseudoTable{
 		Columns: results,
 	}, nil
@@ -1090,9 +1099,16 @@ func (q *querySpanExtractor) extractCTE(cte *oracleast.CTE) (*pseudoTable, error
 			next := cloneQuerySpanResults(mergedSource.GetQuerySpanResult())
 			applyColumnAliases(next, columnNames)
 			if querySpanResultsEqual(columns, next) {
-				return &pseudoTable{Name: name, Columns: next}, nil
+				columns = next
+				break
 			}
 			columns = next
+		}
+		// The element's own set operation, which extractSetSelect does not see.
+		if setChainFilters(selectStmt) {
+			for _, column := range columns {
+				mergeSourceColumnSetInto(q.predicateColumns, column.SourceColumns)
+			}
 		}
 		return &pseudoTable{Name: name, Columns: columns}, nil
 	}
@@ -1525,7 +1541,7 @@ func (q *querySpanExtractor) extractModelSelect(stmt *oracleast.SelectStmt) (spa
 		}
 	}
 	q.collectNestedQueryColumns(stmt.ModelClause)
-	q.collectSelectClauses(stmt)
+	q.collectSelectClauses(stmt, nil)
 	return &pseudoTable{Columns: results}, nil
 }
 
@@ -1908,10 +1924,24 @@ func (q *querySpanExtractor) lookupFieldColumnSource(schemaName, tableName, colu
 		return nil, false
 	}
 
+	var result ColumnSet
+	found := false
 	for _, tableSource := range q.tableSourcesFrom {
 		if sourceColumnSet, ok := findInTableSource(tableSource); ok {
-			return sourceColumnSet, true
+			result, found = sourceColumnSet, true
+			break
 		}
+	}
+	// Where a select-list alias is visible, a name may mean the alias or the
+	// FROM column, and counts as both.
+	if schemaName == "" && tableName == "" {
+		if items, ok := selectItemsNamed(q.selectItems, columnName); ok {
+			result, _ = mergeColumnSet(result, items)
+			found = true
+		}
+	}
+	if found {
+		return result, true
 	}
 	for i := len(q.outerTableSources) - 1; i >= 0; i-- {
 		if sourceColumnSet, ok := findInTableSource(q.outerTableSources[i]); ok {

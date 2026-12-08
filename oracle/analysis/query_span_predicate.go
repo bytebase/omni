@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"slices"
 	"strings"
 
 	oracleast "github.com/bytebase/omni/oracle/ast"
@@ -15,19 +16,24 @@ func (q *querySpanExtractor) cloneForSubquery() *querySpanExtractor {
 	child.outerTableSources = append(cloneTableSourceSlice(q.outerTableSources), q.tableSourcesFrom...)
 	child.outputInCondition = q.inCondition || q.outputInCondition
 	child.inCondition = false
+	child.outerSelectItems = slices.Concat(q.outerSelectItems, q.selectItems)
+	child.selectItems = nil
 	return child
 }
 
 // collectSelectClauses records what the clauses after a query's FROM clause
 // decide: its WHERE, START WITH, CONNECT BY, HAVING and QUALIFY conditions,
 // the queries nested in GROUP BY, WINDOW and ORDER BY, whose keys only group
-// or order rows, and the row limit.
-func (q *querySpanExtractor) collectSelectClauses(stmt *oracleast.SelectStmt) {
+// or order rows, and the row limit. The clauses after WHERE can name the
+// items of selectItems by alias.
+func (q *querySpanExtractor) collectSelectClauses(stmt *oracleast.SelectStmt, selectItems []QuerySpanResult) {
 	q.collectConditionColumns(stmt.WhereClause)
 	if hierarchical := stmt.Hierarchical; hierarchical != nil {
 		q.collectConditionColumns(hierarchical.StartWith)
 		q.collectConditionColumns(hierarchical.ConnectBy)
 	}
+	q.selectItems = selectItems
+	defer func() { q.selectItems = nil }()
 	if stmt.GroupClause != nil {
 		q.collectNestedQueryColumns(stmt.GroupClause)
 	}
@@ -38,12 +44,15 @@ func (q *querySpanExtractor) collectSelectClauses(stmt *oracleast.SelectStmt) {
 			q.collectNestedQueryColumns(window)
 		}
 	}
-	q.collectTrailingClauses(stmt)
+	q.collectTrailingClauses(stmt, selectItems)
 }
 
-// collectTrailingClauses records the queries nested in ORDER BY and the
-// OFFSET and FETCH FIRST row counts.
-func (q *querySpanExtractor) collectTrailingClauses(stmt *oracleast.SelectStmt) {
+// collectTrailingClauses records the queries nested in ORDER BY, which can
+// name the items of selectItems by alias, and the OFFSET and FETCH FIRST row
+// counts.
+func (q *querySpanExtractor) collectTrailingClauses(stmt *oracleast.SelectStmt, selectItems []QuerySpanResult) {
+	q.selectItems = selectItems
+	defer func() { q.selectItems = nil }()
 	if stmt.OrderBy != nil {
 		q.collectNestedQueryColumns(stmt.OrderBy)
 	}
@@ -180,6 +189,12 @@ func (q *querySpanExtractor) recordColumnsNamed(schemaName, tableName, columnNam
 			(tableName == "" || strings.EqualFold(tableName, table))
 	}
 	qualifierMatched := false
+	if schemaName == "" && tableName == "" {
+		for _, items := range [][]QuerySpanResult{q.selectItems, q.outerSelectItems} {
+			named, _ := selectItemsNamed(items, columnName)
+			mergeSourceColumnSetInto(q.predicateColumns, named)
+		}
+	}
 	for _, sources := range [][]spanTable{q.tableSourcesFrom, q.outerTableSources} {
 		for _, source := range sources {
 			if source == nil || !matches(source.GetDatabaseName(), source.GetTableName()) {
@@ -211,6 +226,19 @@ func (q *querySpanExtractor) recordColumnsNamed(schemaName, tableName, columnNam
 			}
 		}
 	}
+}
+
+// selectItemsNamed returns the sources of every select item called name.
+func selectItemsNamed(items []QuerySpanResult, name string) (ColumnSet, bool) {
+	sourceColumns := ColumnSet{}
+	found := false
+	for _, item := range items {
+		if item.Name == name {
+			mergeSourceColumnSetInto(sourceColumns, item.SourceColumns)
+			found = true
+		}
+	}
+	return sourceColumns, found
 }
 
 func mergeSourceColumnSetInto(dst, src ColumnSet) {
