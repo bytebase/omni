@@ -487,7 +487,9 @@ func fromItemNamed(items []ast.Node, name string) ast.Node {
 func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses ColumnSet, resolver func() *predicateNameResolver) []ColumnSet {
 	var cte *ast.CommonTableExpr
 	if rv, ok := item.(*ast.RangeVar); ok {
-		if rv.Schemaname == "" {
+		// The statement's target is a table, whatever CTE shares its name
+		// (setTargetTable reads no CTE).
+		if rv.Schemaname == "" && rv != dmlTarget(stmt) {
 			cte = cteNamed(stmt, rv.Relname)
 		}
 		switch {
@@ -568,18 +570,7 @@ func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses Colum
 
 // cteNamed returns the CTE of stmt's WITH that name refers to, nil for none.
 func cteNamed(stmt ast.Node, name string) *ast.CommonTableExpr {
-	var with *ast.WithClause
-	switch v := stmt.(type) {
-	case *ast.InsertStmt:
-		with = v.WithClause
-	case *ast.UpdateStmt:
-		with = v.WithClause
-	case *ast.DeleteStmt:
-		with = v.WithClause
-	case *ast.MergeStmt:
-		with = v.WithClause
-	default:
-	}
+	with := withClauseOf(stmt)
 	if with == nil || with.Ctes == nil {
 		return nil
 	}
@@ -597,18 +588,7 @@ func (e *querySpanExtractor) analyzedStarLineage(stmt, item ast.Node) ([]ColumnS
 	if e.cat == nil {
 		return nil, false
 	}
-	var with *ast.WithClause
-	switch v := stmt.(type) {
-	case *ast.UpdateStmt:
-		with = v.WithClause
-	case *ast.DeleteStmt:
-		with = v.WithClause
-	case *ast.MergeStmt:
-		with = v.WithClause
-	case *ast.InsertStmt:
-		with = v.WithClause
-	default:
-	}
+	with := withClauseOf(stmt)
 	none := ast.Loc{Start: -1, End: -1}
 	sel := &ast.SelectStmt{
 		TargetList: &ast.List{Items: []ast.Node{&ast.ResTarget{

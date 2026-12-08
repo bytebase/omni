@@ -47,6 +47,9 @@ func TestReturningLineageOfOldAndNew(t *testing.T) {
 		{"UPDATE t SET ssn = 'x' FROM o JOIN o AS o2 USING (id) RETURNING *", [][]string{{"t.id"}, {"t.email"}, {"t.ssn"}, {"o.id"}, {"o.amt"}, {"o.amt"}}},
 		{"MERGE INTO t USING (o a JOIN o b USING (id)) ON t.id = a.id WHEN MATCHED THEN DELETE RETURNING *", [][]string{{"o.id"}, {"o.amt"}, {"o.amt"}, {"t.id"}, {"t.email"}, {"t.ssn"}}},
 		{"WITH d AS (DELETE FROM o RETURNING o.amt, o.id) UPDATE t SET ssn = 'x' FROM d RETURNING d.*", [][]string{{"o.amt"}, {"o.id"}}},
+		// The target is a table, whatever CTE shares its name.
+		{"WITH t AS (SELECT id FROM o) UPDATE t SET email = email RETURNING *", [][]string{{"t.id"}, {"t.email"}, {"t.ssn"}}},
+		{"WITH t AS (SELECT id FROM o) MERGE INTO t USING o ON t.id = o.id WHEN MATCHED THEN DELETE RETURNING t.*", [][]string{{"t.id"}, {"t.email"}, {"t.ssn"}}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			e := newFallbackTestExtractor(t)
@@ -76,6 +79,7 @@ func TestGetQuerySpanOldAndNewInFunctionBodies(t *testing.T) {
 		{Name: "merge_source", Definition: "CREATE FUNCTION public.merge_source() RETURNS TABLE(i int, a numeric) LANGUAGE sql AS $$ MERGE INTO t USING o ON t.id = o.id WHEN MATCHED THEN DELETE RETURNING o.* $$"},
 		{Name: "subquery_star", Definition: "CREATE FUNCTION public.subquery_star() RETURNS TABLE(i int, a numeric, secret text) LANGUAGE sql AS $$ UPDATE t SET email = t.email FROM (SELECT id, amt FROM o) s RETURNING s.*, t.ssn $$"},
 		{Name: "merge_join", Definition: "CREATE FUNCTION public.merge_join() RETURNS TABLE(i int, a1 numeric, a2 numeric, ti int, te text, ts text) LANGUAGE sql AS $$ MERGE INTO t USING (o a JOIN o b USING (id)) ON t.id = a.id WHEN MATCHED THEN DELETE RETURNING * $$"},
+		{Name: "cte_named_target", Definition: "CREATE FUNCTION public.cte_named_target() RETURNS TABLE(i int, e text, s text) LANGUAGE sql AS $$ WITH t AS (SELECT id FROM o) UPDATE t SET email = email RETURNING * $$"},
 		{Name: "old_pl", Definition: "CREATE FUNCTION public.old_pl() RETURNS text LANGUAGE plpgsql AS $$ DECLARE v text; BEGIN UPDATE t SET ssn = email WHERE id = 1 RETURNING WITH (OLD AS p) p.ssn INTO v; RETURN v; END; $$"},
 	}
 	for _, tc := range []struct {
@@ -87,6 +91,7 @@ func TestGetQuerySpanOldAndNewInFunctionBodies(t *testing.T) {
 		{"SELECT r.a FROM merge_source() r", []string{"o.amt"}},
 		{"SELECT r.secret FROM subquery_star() r", []string{"t.ssn"}},
 		{"SELECT r.ts FROM merge_join() r", []string{"t.ssn"}},
+		{"SELECT r.s FROM cte_named_target() r", []string{"t.ssn"}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			span := spanFor(t, tc.statement, schema)
