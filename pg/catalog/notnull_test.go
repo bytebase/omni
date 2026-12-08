@@ -574,6 +574,14 @@ func TestNotNullMigration(t *testing.T) {
 			notWant: []string{"RENAME CONSTRAINT"},
 		},
 		{
+			// The rebuilt column's clause cannot write NO INHERIT under its
+			// key, so it follows the key.
+			name: "no_inherit_rebuilt_generated_key",
+			from: "CREATE TABLE t (b int, a int PRIMARY KEY);",
+			to:   "CREATE TABLE t (b int, a int GENERATED ALWAYS AS (b + 1) STORED PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT t_a_not_null NO INHERIT;",
+			want: []string{"ALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+		},
+		{
 			name: "no_inherit_and_validate",
 			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NO INHERIT;",

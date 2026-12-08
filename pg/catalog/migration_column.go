@@ -152,7 +152,10 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					ops = append(ops, changeOps...)
 					ops = append(ops, modOps...)
 				}
-				if rel.To != nil && !col.From.NotNull && col.To.NotNull && !generatedColumnRebuilt(col.From, col.To) && notNullNoInheritAfter(to, rel.To, col.To) {
+				// A column that becomes NOT NULL, or is rebuilt as generated,
+				// takes a NO INHERIT its clause cannot write once its key is
+				// back.
+				if rel.To != nil && col.To.NotNull && (!col.From.NotNull || generatedColumnRebuilt(col.From, col.To)) && notNullNoInheritAfter(to, rel.To, col.To) {
 					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false))
 				}
 			}
