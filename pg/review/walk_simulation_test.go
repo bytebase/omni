@@ -47,10 +47,12 @@ func TestWalkSimulation(t *testing.T) {
 		// generator's shortest carrier of a table constraint moved from
 		// CHECK(a), which the walk judges, to NOT NULL a. The PRs that close
 		// those PostgreSQL 18 families raise the floors again; [NOT]
-		// ENFORCED raised them to 0.8923 and 0.8919, and virtual generated
-		// columns to 0.8945 and 0.893.
-		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 0.8945},
-		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), 0.893},
+		// ENFORCED raised them to 0.8923 and 0.8919, virtual generated
+		// columns to 0.8945 and 0.893, and NOT NULL constraints and [NO]
+		// INHERIT to 0.9024 and 0.897 (the pg18 suite's curated not-null
+		// rows add 36 refusals the walk does not judge).
+		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 0.9024},
+		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), 0.897},
 		// The view queries the walk misses are what pg/catalog refuses with a
 		// code catalogCodes leaves out: a missing type, function, tablesample
 		// method or schema, and a coercion a cast could allow.
