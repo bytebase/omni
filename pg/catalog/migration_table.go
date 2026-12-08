@@ -381,7 +381,7 @@ func formatColumnNotNullClause(c *Catalog, rel *Relation, col *Column) string {
 			if nn.Name != makePGObjectName(rel.Name, col.Name, "not_null") {
 				clause = "CONSTRAINT " + quoteIdentifier(nn.Name) + " NOT NULL"
 			}
-			if nn.ConNoInherit {
+			if nn.ConNoInherit && !notNullNoInheritAfter(c, rel, col) {
 				clause += " NO INHERIT"
 			}
 			return clause

@@ -369,7 +369,8 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// catalog state (preserving pre-existing object pointer identities on
 	// restore) whenever multiple subcommands run or a command recurses to
 	// child relations.
-	needsRollback := len(pending) > 1 || (recurse && len(c.findChildRelations(rel.OID)) > 0) || retypesIdentity(rel, pending)
+	needsRollback := len(pending) > 1 || (recurse && len(c.findChildRelations(rel.OID)) > 0) || retypesIdentity(rel, pending) ||
+		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0
 	restore := func() {}
 	if needsRollback {
 		restore = c.snapshotForAlterRollback()

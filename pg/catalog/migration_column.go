@@ -97,6 +97,9 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					colOps[i].Priority = PriorityColumn
 				}
 				ops = append(ops, colOps...)
+				if rel.To != nil && col.To != nil && col.To.NotNull && notNullNoInheritAfter(to, rel.To, col.To) {
+					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To))
+				}
 			case DiffDrop:
 				dropRelOID := relOID
 				if rel.From != nil {

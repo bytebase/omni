@@ -632,6 +632,7 @@ func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker,
 	x, y := notNullConstraintPair(from, to, fromRel, colName)
 	tableName := migrationTableName(fromRel)
 	ops := []MigrationOp{op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name)))}
+	var validate []MigrationOp
 	var walk func(r *Relation)
 	walk = func(r *Relation) {
 		for _, childOID := range from.findChildRelations(r.OID) {
@@ -644,11 +645,15 @@ func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker,
 				}
 			case notNullPassedDown(cx, cy):
 				walk(child)
+			case cx != nil && cy != nil && cx.Validated && cy.Validated && inheritedOnlyConstraint(cy):
+				// The add brings it back NOT VALID; it stays valid.
+				validate = append(validate, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", migrationTableName(child), quoteIdentifier(cy.Name))))
 			}
 		}
 	}
 	walk(fromRel)
 	ops = append(ops, op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", tableName, y, colName)))
+	ops = append(ops, validate...)
 	// The drop takes the comment with it; one the migration does not change
 	// gets no comment op of its own.
 	if text := to.comments[commentKey{ObjType: 'c', ObjOID: y.OID}]; text != "" && x.Name == y.Name && from.comments[commentKey{ObjType: 'c', ObjOID: x.OID}] == text {
@@ -714,7 +719,8 @@ func ancestorValidatingNotNull(from, to *Catalog, rel *Relation, colName string)
 		seen[r.OID] = true
 		for _, poid := range relationParents(r) {
 			parent := from.relationByOID[poid]
-			if x, y := notNullConstraintPair(from, to, parent, colName); x != nil && y != nil && !x.Validated && y.Validated || walk(parent) {
+			// A NO INHERIT constraint's VALIDATE reaches no descendant.
+			if x, y := notNullConstraintPair(from, to, parent, colName); x != nil && y != nil && !x.Validated && y.Validated && !x.ConNoInherit && !y.ConNoInherit || walk(parent) {
 				return true
 			}
 		}
@@ -786,4 +792,55 @@ func (c *Catalog) checkNotNullMerge(parent, child *Relation) error {
 		}
 	}
 	return nil
+}
+
+// altersNotNullInheritability reports whether an ALTER TABLE changes a
+// constraint's inheritability, which reaches the children even under ONLY.
+func altersNotNullInheritability(pending []pendingATCmd) bool {
+	for _, p := range pending {
+		if def, ok := p.cmd.Def.(*nodes.ATAlterConstraint); ok && def.AlterInheritability {
+			return true
+		}
+	}
+	return false
+}
+
+// notNullNoInheritAfter reports whether a column's NO INHERIT not-null
+// constraint cannot be written in the column's clause: a serial, identity
+// or primary key column needs an inheritable one there (42601), so the
+// migration makes it NO INHERIT with ALTER CONSTRAINT once the table exists.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition,
+// transformIndexConstraint
+func notNullNoInheritAfter(c *Catalog, rel *Relation, col *Column) bool {
+	if c == nil || c.Version() < PG18 || rel == nil {
+		return false
+	}
+	nn := c.findNotNullConstraint(rel, col.AttNum)
+	if nn == nil || !nn.ConNoInherit || !nn.Validated {
+		return false
+	}
+	if col.Identity != 0 || detectSerialType(c, rel, col) != "" {
+		return true
+	}
+	pk := c.findPKConstraint(rel.OID)
+	return pk != nil && slices.Contains(pk.Columns, col.AttNum)
+}
+
+// notNullNoInheritAfterOp makes the column's constraint NO INHERIT once the
+// table holds it, for notNullNoInheritAfter.
+func notNullNoInheritAfterOp(c *Catalog, schemaName string, rel *Relation, col *Column) MigrationOp {
+	nn := c.findNotNullConstraint(rel, col.AttNum)
+	return MigrationOp{
+		Type:          OpAlterTable,
+		SchemaName:    schemaName,
+		ObjectName:    nn.Name,
+		ParentObject:  rel.Name,
+		SQL:           fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", migrationTableName(rel), quoteIdentifier(nn.Name)),
+		Transactional: true,
+		Phase:         PhasePost,
+		ObjType:       'c',
+		ObjOID:        nn.OID,
+		Priority:      PriorityConstraint,
+	}
 }

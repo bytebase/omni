@@ -78,6 +78,13 @@ func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						})
 					}
 				}
+				// A serial, identity or key column's NO INHERIT not-null
+				// constraint is made so once the table exists.
+				for _, col := range rel.To.Columns {
+					if col.NotNull && notNullNoInheritAfter(to, rel.To, col) {
+						ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col))
+					}
+				}
 				// CREATE TABLE declares neither an exclusion constraint nor a
 				// CHECK that is NOT VALID.
 				for _, con := range to.ConstraintsOf(rel.To.OID) {

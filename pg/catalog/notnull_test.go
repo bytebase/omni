@@ -165,6 +165,28 @@ func TestNotNullConstraintTree(t *testing.T) {
 				"y|yb|b|f|t|0|t|t",
 			},
 		},
+		{
+			name: "only_inherit_rolls_back",
+			// ALTER CONSTRAINT ... INHERIT reaches the children under ONLY
+			// too; a child's NO INHERIT constraint refuses it, and the
+			// statement changes nothing.
+			steps: []notNullStep{
+				{"CREATE TABLE p (a int NOT NULL NO INHERIT)", ""},
+				{"CREATE TABLE ch (a int NOT NULL NO INHERIT) INHERITS (p)", ""},
+				{"ALTER TABLE ONLY p ALTER CONSTRAINT p_a_not_null INHERIT", "0A000"},
+				{"CREATE TABLE g (b int)", ""},
+				{"CREATE TABLE c1 () INHERITS (g)", ""},
+				{"CREATE TABLE c2 (b int NOT NULL NO INHERIT) INHERITS (g)", ""},
+				{"ALTER TABLE g ADD CONSTRAINT gb NOT NULL b NO INHERIT", ""},
+				{"ALTER TABLE ONLY g ALTER CONSTRAINT gb INHERIT", "0A000"},
+			},
+			want: []string{
+				"c2|c2_b_not_null|b|t|t|0|t|t",
+				"ch|ch_a_not_null|a|t|t|0|t|t",
+				"g|gb|b|t|t|0|t|t",
+				"p|p_a_not_null|a|t|t|0|t|t",
+			},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := NewWithVersion(PG18)
@@ -408,6 +430,33 @@ func TestNotNullMigration(t *testing.T) {
 			name: "new_child_valid",
 			to:   "CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; CREATE TABLE ch () INHERITS (p);",
 			want: []string{"ALTER TABLE public.p ADD CONSTRAINT nn NOT NULL a NOT VALID;\nALTER TABLE public.ch VALIDATE CONSTRAINT nn"},
+		},
+		{
+			name: "not_valid_child_stays_valid",
+			from: "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p);",
+			to:   "CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; CREATE TABLE ch () INHERITS (p);",
+			want: []string{"ALTER TABLE public.p ADD CONSTRAINT nn NOT NULL a NOT VALID;\nALTER TABLE public.ch VALIDATE CONSTRAINT nn"},
+		},
+		{
+			// p's NO INHERIT constraint's VALIDATE reaches no child, so ch
+			// validates the one it inherits from q itself.
+			name: "validate_no_inherit_parent",
+			from: "CREATE TABLE p (a int); CREATE TABLE q (a int); CREATE TABLE ch () INHERITS (p, q); ALTER TABLE p ADD CONSTRAINT pn NOT NULL a NO INHERIT NOT VALID; ALTER TABLE q ADD CONSTRAINT qn NOT NULL a NOT VALID;",
+			to:   "CREATE TABLE p (a int); CREATE TABLE q (a int); CREATE TABLE ch () INHERITS (p, q); ALTER TABLE p ADD CONSTRAINT pn NOT NULL a NO INHERIT; ALTER TABLE q ADD CONSTRAINT qn NOT NULL a NOT VALID; ALTER TABLE ch VALIDATE CONSTRAINT qn;",
+			want: []string{"ALTER TABLE public.p VALIDATE CONSTRAINT pn", "ALTER TABLE public.ch VALIDATE CONSTRAINT qn"},
+		},
+		{
+			name:    "no_inherit_serial_identity_key",
+			to:      "CREATE TABLE t (a serial, b int GENERATED ALWAYS AS IDENTITY, c int PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT t_a_not_null NO INHERIT; ALTER TABLE t ALTER CONSTRAINT t_b_not_null NO INHERIT; ALTER TABLE t ALTER CONSTRAINT t_c_not_null NO INHERIT;",
+			want:    []string{"ALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT", "ALTER TABLE public.t ALTER CONSTRAINT t_b_not_null NO INHERIT", "ALTER TABLE public.t ALTER CONSTRAINT t_c_not_null NO INHERIT"},
+			notWant: []string{"NOT NULL NO INHERIT"},
+		},
+		{
+			name:    "no_inherit_identity_add_column",
+			from:    "CREATE TABLE t (x int);",
+			to:      "CREATE TABLE t (x int, a int GENERATED ALWAYS AS IDENTITY); ALTER TABLE t ALTER CONSTRAINT t_a_not_null NO INHERIT;",
+			want:    []string{"ADD COLUMN a integer NOT NULL GENERATED ALWAYS AS IDENTITY;\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+			notWant: []string{"NOT NULL NO INHERIT"},
 		},
 		{
 			name: "no_inherit_and_validate",
