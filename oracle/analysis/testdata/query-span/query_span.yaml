@@ -196,7 +196,7 @@
               schema: ""
               table: T
               column: A
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: B
@@ -206,7 +206,7 @@
               schema: ""
               table: T
               column: B
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
     sourcecolumns:
@@ -402,7 +402,7 @@
               schema: ""
               table: LT2
               column: LC1
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: LC2
@@ -412,7 +412,7 @@
               schema: ""
               table: LT2
               column: LC2
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
     sourcecolumns:
@@ -1063,7 +1063,7 @@
               schema: ""
               table: T
               column: A
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: ONE
@@ -1247,7 +1247,7 @@
               schema: ""
               table: T
               column: A
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: A
@@ -1419,7 +1419,7 @@
               schema: ""
               table: T
               column: A
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: B
@@ -1429,7 +1429,7 @@
               schema: ""
               table: T
               column: B
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: C
@@ -1439,7 +1439,7 @@
               schema: ""
               table: T
               column: C
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: D
@@ -1449,7 +1449,7 @@
               schema: ""
               table: T
               column: D
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
     sourcecolumns:
@@ -1633,7 +1633,7 @@
               schema: ""
               table: GALLERIES
               column: CITY
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: TOTAL_PAINTINGS
@@ -1850,7 +1850,7 @@
               schema: ""
               table: T2
               column: C
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: "0"
@@ -2474,7 +2474,7 @@
               schema: ""
               table: T_HIDDEN
               column: H
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
     sourcecolumns:
@@ -2523,7 +2523,7 @@
               schema: ""
               table: T_HIDDEN
               column: A
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: H
@@ -2533,7 +2533,7 @@
               schema: ""
               table: T_HIDDEN
               column: H
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
     sourcecolumns:

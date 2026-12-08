@@ -23,7 +23,8 @@ const (
 // the masking-parity bar for this package and must be reproduced, never
 // re-recorded against this implementation. That resolver filled no predicate
 // columns, so each case's are this package's own, as
-// query_span_predicate_test.go pins them.
+// query_span_predicate_test.go pins them; and it reported a named column as
+// not plain, so IsPlainField follows the contract on analysis.QuerySpanResult.
 
 type spanCorpusCase struct {
 	Description           string          `yaml:"description"`

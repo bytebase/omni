@@ -84,7 +84,8 @@ func TestEngineQuerySpansResolveSchemasInTheDefaultDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !spans[0].Results[0].SourceColumns[analysis.ColumnResource{Database: "ds", Schema: "s1", Table: "t", Column: "id"}] || spans[0].PredicateColumns != nil {
+	id := analysis.ColumnResource{Database: "ds", Schema: "s1", Table: "t", Column: "id"}
+	if !spans[0].Results[0].SourceColumns[id] || len(spans[0].PredicateColumns) != 1 || !spans[0].PredicateColumns[id] {
 		t.Fatalf("span = %+v", spans[0])
 	}
 	if spans[1].Type != analysis.SelectInfoSchema || len(spans[1].SourceColumns) != 0 {

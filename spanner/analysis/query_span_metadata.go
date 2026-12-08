@@ -62,7 +62,10 @@ func (q *querySpanResolver) getQuerySpan(statement string) (*ResolvedQuerySpan, 
 		return nil, fmt.Errorf("expecting only one statement to get query span, but got %d", count)
 	}
 
-	rawSpan, err := GetQuerySpan(single)
+	rawSpan, err := getQuerySpan(single, func(ref ColumnRef) ([]string, bool) {
+		_, columns, err := q.tableColumns(ref.Database, ref.Schema, ref.Table)
+		return columns, err == nil && len(columns) > 0
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -132,22 +135,31 @@ func (q *querySpanResolver) resolveSpan(rawSpan *QuerySpan) (*ResolvedQuerySpan,
 
 	results := q.expandColumnInfos(rawSpan.Results, fullSourceColumns, aliasMap)
 	q.addViewLineage(results)
+	predicates := q.predicateColumns(rawSpan, fullSourceColumns, aliasMap)
 
 	span := &ResolvedQuerySpan{
 		Type:              queryType,
 		SourceColumns:     accessTables,
 		TablesBehindViews: behindViews,
-		// PredicateColumns is intentionally left empty: the legacy GoogleSQL
-		// extractors never populated predicate-column lineage (the recorded
-		// corpora have predicatecolumns: [] on every case). The walker DOES
-		// collect predicate columns; surfacing them is a separate behavior
-		// change for the masking layer, not part of this move.
-		Results: results,
+		PredicateColumns:  predicates,
+		Results:           results,
 	}
 	if notFound != nil {
 		span.NotFoundError = notFound
 	}
 	return span, nil
+}
+
+// predicateColumns matches the walker's filter columns against the statement's
+// tables, and adds what a view's column among them reads, as addViewLineage
+// does for a result.
+func (q *querySpanResolver) predicateColumns(rawSpan *QuerySpan, fullSourceColumns ColumnSet, aliasMap map[string][]string) ColumnSet {
+	predicates := []ResolvedQuerySpanResult{{SourceColumns: ColumnSet{}}}
+	for _, ref := range rawSpan.filterColumns.refs {
+		addMatchingColumns(predicates[0].SourceColumns, fullSourceColumns, ref.Column, ref.Table, aliasMap)
+	}
+	q.addViewLineage(predicates)
+	return predicates[0].SourceColumns
 }
 
 // singleNonEmptyStatement splits the input and returns its single non-empty
@@ -463,11 +475,7 @@ func (q *querySpanResolver) expandColumnInfos(infos []ColumnInfo, fullSourceColu
 			results = append(results, ResolvedQuerySpanResult{
 				Name:          name,
 				SourceColumns: sourceColumns,
-				// IsPlainField is carried from the walker: a `SELECT *` / `rel.*`
-				// expansion column over a base table is plain; an explicit
-				// select-list item, a set-op merge, and a join-left column are
-				// not (the walker already applied these rules).
-				IsPlainField: r.IsPlain,
+				IsPlainField:  r.IsPlain,
 			})
 		}
 	}
@@ -480,10 +488,10 @@ func (q *querySpanResolver) expandColumnInfos(infos []ColumnInfo, fullSourceColu
 // the two expanded column lists are merged. This reproduces the legacy
 // extractTableSourceFromQuerySetOperation: output NAME comes from the LEFT arm
 // (the first-select-name rule), SourceColumns are the union of both arms at
-// that position, and the merged column is never a plain field. The walker emits
-// this only when a per-position StarMerge cannot express the merge (a
-// base-star UNION base-star, or an EXCEPT/REPLACE star arm in a set operation)
-// — the arity is known only here, after metadata expansion.
+// that position, and the merged column is plain when both arms' are. The
+// walker emits this only when a per-position StarMerge cannot express the
+// merge (a base-star UNION base-star, or an EXCEPT/REPLACE star arm in a set
+// operation) — the arity is known only here, after metadata expansion.
 //
 // Width handling mirrors masking safety, not the legacy hard error: legacy
 // rejects an unequal-width set operation outright (so the query never masks),
@@ -529,7 +537,7 @@ func (q *querySpanResolver) buildSetOpMergeResults(m *SetOpMergeInfo, fullSource
 		merged = append(merged, ResolvedQuerySpanResult{
 			Name:          name,
 			SourceColumns: sourceColumns,
-			IsPlainField:  false,
+			IsPlainField:  i < len(left) && i < len(right) && left[i].IsPlainField && right[i].IsPlainField,
 		})
 	}
 	return merged
@@ -542,25 +550,21 @@ func (q *querySpanResolver) buildSetOpMergeResults(m *SetOpMergeInfo, fullSource
 // order; otherwise the left arm's names in order plus right-only names appended
 // (over-inclusion is masking-safe: a trailing extra never shifts earlier
 // positions). Each output column's lineage is the union of BOTH arms'
-// same-named columns.
+// same-named columns, and it is plain when each of them is.
 func mergeExpandedByName(left, right []ResolvedQuerySpanResult, matchColumns []string) []ResolvedQuerySpanResult {
-	namedSources := func(arm []ResolvedQuerySpanResult, name string) ColumnSet {
-		out := ColumnSet{}
-		for _, r := range arm {
-			if strings.EqualFold(r.Name, name) {
-				for sc := range r.SourceColumns {
-					out[sc] = true
+	mergedFor := func(name string) ResolvedQuerySpanResult {
+		merged := ResolvedQuerySpanResult{Name: name, SourceColumns: ColumnSet{}, IsPlainField: true}
+		for _, arm := range [][]ResolvedQuerySpanResult{left, right} {
+			for _, r := range arm {
+				if strings.EqualFold(r.Name, name) {
+					for sc := range r.SourceColumns {
+						merged.SourceColumns[sc] = true
+					}
+					merged.IsPlainField = merged.IsPlainField && r.IsPlainField
 				}
 			}
 		}
-		return out
-	}
-	mergedFor := func(name string) ResolvedQuerySpanResult {
-		sources := namedSources(left, name)
-		for sc := range namedSources(right, name) {
-			sources[sc] = true
-		}
-		return ResolvedQuerySpanResult{Name: name, SourceColumns: sources, IsPlainField: false}
+		return merged
 	}
 	if len(matchColumns) > 0 {
 		out := make([]ResolvedQuerySpanResult, 0, len(matchColumns))
@@ -745,7 +749,8 @@ func applyStarModifiers(expanded []ResolvedQuerySpanResult, r ColumnInfo, fullSo
 // with the star table's Index-th column (expanded from metadata). When the star
 // arm is the LEFT one (StarMerge.LeftStar) the output name comes from that
 // column (the legacy first-select-name rule); otherwise the concrete arm's name
-// is kept. The merged column is never a plain field.
+// is kept. The merged column is plain when both arms' are, which the walker
+// recorded on r.
 //
 // Naming: a concrete-arm output name is uppercased (the legacy expression-name
 // rendering, both engines). A LEFT-star-derived name is uppercased under the
@@ -776,7 +781,7 @@ func (q *querySpanResolver) buildStarMergeResult(r ColumnInfo, fullSourceColumns
 	return ResolvedQuerySpanResult{
 		Name:          name,
 		SourceColumns: sourceColumns,
-		IsPlainField:  false,
+		IsPlainField:  r.IsPlain,
 	}
 }
 

@@ -39,7 +39,7 @@ func TestRedshiftQuerySpanStarOverFunctionCTE(t *testing.T) {
 		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
-		IsPlainField: true,
+		IsPlainField: false,
 	}}, span.Results)
 }
 
@@ -90,7 +90,7 @@ func TestRedshiftQuerySpanStarOverCrossJoin(t *testing.T) {
 		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
-		IsPlainField: true,
+		IsPlainField: false,
 	}, span.Results[0])
 	require.Equal(t, "y", span.Results[1].Name)
 }
@@ -121,7 +121,7 @@ func TestRedshiftQuerySpanUsingJoinUnqualifiedColumn(t *testing.T) {
 		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
-		IsPlainField: true,
+		IsPlainField: false,
 	}}, span.Results)
 }
 
@@ -241,7 +241,7 @@ func TestRedshiftQuerySpanPartialCTEAliasKeepsWidth(t *testing.T) {
 		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
 			{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 		}),
-		IsPlainField: true,
+		IsPlainField: false,
 	}}, span.Results)
 }
 
@@ -329,7 +329,7 @@ func TestRedshiftQuerySpanStarKeepsFollowingFunctionAligned(t *testing.T) {
 		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
 			{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"},
 		}),
-		IsPlainField: true,
+		IsPlainField: false,
 	}}, span.Results)
 }
 
@@ -349,7 +349,7 @@ func TestRedshiftQuerySpanAliasedCTEIsNotAmbiguous(t *testing.T) {
 				SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
 					{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 				}),
-				IsPlainField: true,
+				IsPlainField: false,
 			}}, span.Results)
 		})
 	}
@@ -541,7 +541,7 @@ func TestRedshiftQuerySpanSetOpClauseDoesNotMutateCTE(t *testing.T) {
 		SourceColumns: redshiftSourceColumnSetFromList([]ColumnResource{
 			{Database: "db", Schema: "public", Table: "orders", Column: "id"},
 		}),
-		IsPlainField: true,
+		IsPlainField: false,
 	}}, span.Results)
 }
 

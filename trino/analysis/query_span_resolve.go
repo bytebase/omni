@@ -86,7 +86,7 @@ func resolveDerivedLineageQuery(q *parser.Query, span *QuerySpan, vs *viewState)
 	if queryHasCorresponding(q.Body) {
 		span.Results = span.Results[:0]
 		for _, c := range cols {
-			span.Results = append(span.Results, ColumnInfo{Name: c.name, SourceColumns: c.sources, Star: c.opaque, Quoted: c.quoted})
+			span.Results = append(span.Results, ColumnInfo{Name: c.name, SourceColumns: c.sources, Star: c.opaque, Quoted: c.quoted, Plain: c.plain})
 		}
 		return
 	}
@@ -101,7 +101,7 @@ func resolveDerivedLineageQuery(q *parser.Query, span *QuerySpan, vs *viewState)
 	if len(span.Results) == 0 {
 		if len(cols) > 0 && !hasOpaque(cols) {
 			for _, c := range cols {
-				span.Results = append(span.Results, ColumnInfo{Name: c.name, SourceColumns: c.sources, Quoted: c.quoted})
+				span.Results = append(span.Results, ColumnInfo{Name: c.name, SourceColumns: c.sources, Quoted: c.quoted, Plain: c.plain})
 			}
 		}
 		return
@@ -133,11 +133,12 @@ func resolveDerivedLineageQuery(q *parser.Query, span *QuerySpan, vs *viewState)
 			} else {
 				r.SourceColumns = unionRefs(r.SourceColumns, g[0].sources)
 			}
+			r.Plain = g[0].plain
 			newResults = append(newResults, r)
 		default:
 			// Resolved star: splice the expanded projection in place of the "*".
 			for _, c := range g {
-				newResults = append(newResults, ColumnInfo{Name: c.name, SourceColumns: c.sources, Quoted: c.quoted})
+				newResults = append(newResults, ColumnInfo{Name: c.name, SourceColumns: c.sources, Quoted: c.quoted, Plain: c.plain})
 			}
 		}
 	}
@@ -199,6 +200,9 @@ type outCol struct {
 	// quoted marks a name that came from a quoted identifier, which
 	// CORRESPONDING matches case-sensitively (see outColKey).
 	quoted bool
+	// plain marks a column that returns one base column's values as stored
+	// (see ColumnInfo.Plain).
+	plain bool
 }
 
 // hasOpaque reports whether cols contains an unresolved star placeholder (the
@@ -527,6 +531,7 @@ func (m *armMerger) merge(right []outCol) {
 				m.cols[i].sources = append(m.cols[i].sources, r)
 			}
 		}
+		m.cols[i].plain = m.cols[i].plain && right[i].plain
 	}
 }
 
@@ -577,6 +582,7 @@ func (m *armMerger) mergeCorresponding(right []outCol, by []*ast.Identifier) {
 			}
 		}
 		merged.sources = out
+		merged.plain = left.plain && right.plain
 		cols = append(cols, merged)
 		seen = append(seen, seenMap)
 	}
@@ -631,7 +637,7 @@ func resolveSpecCols(spec *parser.QuerySpec, cte *cteDefs) []outCol {
 			name = renderOutputName(item.Expr)
 			quoted = exprNameQuoted(item.Expr)
 		}
-		out = append(out, outCol{name: name, quoted: quoted, sources: scope.resolveExprRefs(item.Expr), item: idx})
+		out = append(out, outCol{name: name, quoted: quoted, sources: scope.resolveExprRefs(item.Expr), item: idx, plain: scope.plainRef(item.Expr)})
 	}
 	return out
 }
@@ -804,15 +810,15 @@ func (s *rscope) index() *relIndex {
 	return x
 }
 
-// lookupOutCol is the package function lookupOutCol on relation ri's
-// columns, for a column name whose foldKey is col.
-func (x *relIndex) lookupOutCol(s *rscope, ri int, col string) ([]ColumnRef, bool) {
+// colIndex is outColIndex on relation ri's columns, for a column name whose
+// foldKey is col.
+func (x *relIndex) colIndex(ri int, col string) int {
 	hits := x.byCol[col]
 	i := sort.Search(len(hits), func(i int) bool { return hits[i].rel >= ri })
 	if i < len(hits) && hits[i].rel == ri {
-		return s.rels[ri].cols[hits[i].col].sources, true
+		return hits[i].col
 	}
-	return nil, false
+	return -1
 }
 
 // foldKey returns a key that two strings share exactly when strings.EqualFold
@@ -1130,7 +1136,7 @@ func joinProjection(left, right *starProjection, n *parser.Join) *starProjection
 		if !ok {
 			return nil
 		}
-		out = append(out, outCol{name: l[li].name, quoted: l[li].quoted, sources: unionRefs(l[li].sources, r[ri].sources)})
+		out = append(out, outCol{name: l[li].name, quoted: l[li].quoted, sources: unionRefs(l[li].sources, r[ri].sources), plain: l[li].plain && r[ri].plain})
 		usedLeft[li] = true
 		usedRight[ri] = true
 	}
@@ -1351,6 +1357,18 @@ func (s *rscope) resolveRef(ref ColumnRef) []ColumnRef {
 // relations in scope.
 func (s *rscope) recoverRef(ref ColumnRef) []ColumnRef {
 	out := []ColumnRef{ref}
+	s.eachRefMatch(ref, func(rel, col int) {
+		if col >= 0 {
+			out = append(out, s.rels[rel].cols[col].sources...)
+		}
+	})
+	return out
+}
+
+// eachRefMatch calls fn for each relation in scope that ref names, with the
+// index of its column named ref.Column, or -1 when it has none. A bare ref
+// names each relation that has a column of its name.
+func (s *rscope) eachRefMatch(ref ColumnRef, fn func(rel, col int)) {
 	if vs := s.cte.viewState(); vs != nil && ref.Schema != "" {
 		// A ref qualified by a schema names a catalog relation, not an
 		// alias: one written so (memory.sales.v.c), or one an inner scope
@@ -1364,62 +1382,99 @@ func (s *rscope) recoverRef(ref ColumnRef) []ColumnRef {
 		if x := s.index(); x != nil {
 			col := foldKey(ref.Column)
 			for _, ri := range x.byIdent[want] {
-				if src, ok := x.lookupOutCol(s, ri, col); ok {
-					out = append(out, src...)
-				}
+				fn(ri, x.colIndex(ri, col))
 			}
-			return out
+			return
 		}
 		for i := range s.rels {
 			if s.rels[i].ident == want {
-				if src, ok := lookupOutCol(s.rels[i].cols, ref.Column); ok {
-					out = append(out, src...)
-				}
+				fn(i, outColIndex(s.rels[i].cols, ref.Column))
 			}
 		}
-		return out
+		return
 	}
 	if x := s.index(); x != nil {
 		// The loops below, through the index.
 		col := foldKey(ref.Column)
 		if ref.Table != "" {
 			for _, ri := range x.byName[foldKey(ref.Table)] {
-				if src, ok := x.lookupOutCol(s, ri, col); ok {
-					out = append(out, src...)
-				}
+				fn(ri, x.colIndex(ri, col))
 			}
-			return out
+			return
 		}
 		for _, h := range x.byCol[col] {
-			out = append(out, s.rels[h.rel].cols[h.col].sources...)
+			fn(h.rel, h.col)
 		}
-		return out
+		return
 	}
 	if ref.Table != "" {
-		// Qualified by a relation name: append the recovered sources of every
-		// in-scope relation of that name exposing the column (a reused alias
-		// yields several; unioning them over-includes, which is safe). A
-		// catalog-known base table's cols matter when relation column aliases
-		// rename its columns (FROM customer AS c(i, p, …): c.p must reach
-		// customer.phone); without aliases they restate the written ref in
-		// qualified form.
-		for _, rb := range s.rels {
-			if strings.EqualFold(rb.name, ref.Table) {
-				if src, ok := lookupOutCol(rb.cols, ref.Column); ok {
-					out = append(out, src...)
-				}
+		// Qualified by a relation name: every in-scope relation of that name
+		// (a reused alias yields several; unioning them over-includes, which
+		// is safe). A catalog-known base table's cols matter when relation
+		// column aliases rename its columns (FROM customer AS c(i, p, …): c.p
+		// must reach customer.phone); without aliases they restate the
+		// written ref in qualified form.
+		for i := range s.rels {
+			if strings.EqualFold(s.rels[i].name, ref.Table) {
+				fn(i, outColIndex(s.rels[i].cols, ref.Column))
 			}
 		}
-		return out
+		return
 	}
-	// Bare reference: append the recovered sources of every in-scope relation
-	// exposing a column of this name.
-	for _, rb := range s.rels {
-		if src, ok := lookupOutCol(rb.cols, ref.Column); ok {
-			out = append(out, src...)
+	for i := range s.rels {
+		if col := outColIndex(s.rels[i].cols, ref.Column); col >= 0 {
+			fn(i, col)
 		}
 	}
-	return out
+}
+
+// plainRef reports whether a select item's expression is a column reference,
+// through any parentheses, to a column the relations in scope return as
+// stored. A column of a relation whose projection is unknown (a base table
+// without catalog metadata, an unexpanded star) is read as stored; a ref that
+// names no relation in scope, such as a field of a row value, is not plain.
+func (s *rscope) plainRef(expr parser.Expr) bool {
+	for {
+		paren, ok := expr.(*parser.ParenExpr)
+		if !ok {
+			break
+		}
+		expr = paren.Expr
+	}
+	var ref ColumnRef
+	var ok bool
+	switch e := expr.(type) {
+	case *parser.ColumnRef:
+		ref, ok = columnRefFrom(e)
+	case *parser.Dereference:
+		ref, _, ok = dereferenceRef(e)
+	}
+	if !ok {
+		return false
+	}
+	unknown := func(rel int) bool {
+		cols := s.rels[rel].cols
+		return cols == nil || hasOpaque(cols)
+	}
+	named, plain := false, true
+	s.eachRefMatch(ref, func(rel, col int) {
+		named = true
+		switch {
+		case col >= 0:
+			plain = plain && s.rels[rel].cols[col].plain
+		case !unknown(rel):
+			plain = false
+		}
+	})
+	if !named && ref.Table == "" {
+		for i := range s.rels {
+			if unknown(i) {
+				named = true
+				break
+			}
+		}
+	}
+	return named && plain
 }
 
 // known reports whether every relation in scope has a known projection: a
@@ -1742,12 +1797,21 @@ func unionRefs(a, b []ColumnRef) []ColumnRef {
 // insensitively), and whether such a column exists. found can be true with
 // empty sources (e.g. a literal projection), which correctly yields no lineage.
 func lookupOutCol(cols []outCol, name string) ([]ColumnRef, bool) {
-	for _, c := range cols {
-		if strings.EqualFold(c.name, name) {
-			return c.sources, true
-		}
+	if i := outColIndex(cols, name); i >= 0 {
+		return cols[i].sources, true
 	}
 	return nil, false
+}
+
+// outColIndex returns the index of the first output column named name
+// (case-insensitively), or -1.
+func outColIndex(cols []outCol, name string) int {
+	for i := range cols {
+		if strings.EqualFold(cols[i].name, name) {
+			return i
+		}
+	}
+	return -1
 }
 
 // applyColumnAliases renames the leading output columns to the given relation /

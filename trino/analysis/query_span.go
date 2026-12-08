@@ -92,6 +92,11 @@ type ColumnInfo struct {
 
 	// Quoted reports that Name came from a quoted identifier.
 	Quoted bool
+
+	// Plain reports that the column returns one column's values as stored, as
+	// analysis.QuerySpanResult.IsPlainField defines it. A star left unexpanded
+	// is not marked; its consumer's expansion decides.
+	Plain bool
 }
 
 // ColumnRef identifies a column by its optional catalog/schema/table qualifier

@@ -43,8 +43,13 @@ func (w *spanWalker) pipeOperator(op ast.Node, in *pipeTable) *pipeTable {
 	switch n := op.(type) {
 	case *ast.PipeWhere, *ast.PipeOrderBy, *ast.PipeLimitOffset, *ast.PipeDistinct,
 		*ast.PipeTablesample, *ast.PipeAssert:
-		// Rows change, columns and range variables do not.
-		restore := w.enterPipeScope(in)
+		// Rows change, columns and range variables do not. A WHERE condition
+		// resolves against the input's columns, listed when they can be.
+		scope := in
+		if cols, ok := w.pipeConcrete(in.cols); ok {
+			scope = &pipeTable{cols: cols, ranges: in.ranges}
+		}
+		restore := w.enterPipeScope(scope)
 		w.visitPipeOp(op)
 		restore()
 		return in
@@ -165,17 +170,22 @@ func (w *spanWalker) pipeFailClosed(what string) *pipeTable {
 }
 
 // enterPipeScope makes t the table column references resolve against: an
-// unqualified name reads t's columns, and a qualified one a range variable. It
-// returns the function that restores the previous scope.
+// unqualified name reads t's columns, and a qualified one a range variable.
+// Only columns listed one by one are checked against an unqualified name
+// (requirePipeColumn). It returns the function that restores the previous
+// scope.
 func (w *spanWalker) enterPipeScope(t *pipeTable) func() {
 	prevLeaves, prevFrom, prevUnresolved := w.leaves, w.fromAliases, w.fromUnresolved
 	prevCols := w.pipeColumns
 	w.leaves = &leafSet{}
 	w.fromAliases = map[string]bool{}
 	w.fromUnresolved = false
-	w.pipeColumns = map[string]bool{}
-	for _, c := range t.cols {
-		w.pipeColumns[foldKey(c.name)] = true
+	w.pipeColumns = nil
+	if allConcrete(t.cols) {
+		w.pipeColumns = map[string]bool{}
+		for _, c := range t.cols {
+			w.pipeColumns[foldKey(c.name)] = true
+		}
 	}
 	w.leaves.add(&relation{columns: t.cols})
 	for _, rel := range t.ranges {
@@ -426,7 +436,7 @@ func (w *spanWalker) pipeJoin(in *pipeTable, join *ast.JoinExpr) *pipeTable {
 		return w.pipeFailClosed("a pipe JOIN to a PIVOT or UNPIVOT source")
 	}
 	w.recordSourceTVFArgs(join.Right)
-	w.walkPredicate(join.On)
+	w.walkFilter(join.On, nil)
 	for _, col := range join.Using {
 		if col != "" {
 			w.addPredicateColumn(ColumnRef{Column: col})
@@ -448,15 +458,14 @@ func (w *spanWalker) pipeJoin(in *pipeTable, join *ast.JoinExpr) *pipeTable {
 	}
 	var cols []projColumn
 	if len(join.Using) > 0 {
-		cols, _, ok = coalesceUsingColumns(in.cols, right, join.Using)
+		cols, ok = coalesceUsingColumns(in.cols, right, join.Using)
 		if !ok {
 			return w.pipeFailClosed("a pipe JOIN USING")
 		}
+		w.addUsingFilters(join.Using, cols, true)
 	} else {
 		cols = make([]projColumn, 0, len(in.cols)+len(right))
-		for _, c := range in.cols {
-			cols = append(cols, rewrapNonPlain(c))
-		}
+		cols = append(cols, in.cols...)
 		cols = append(cols, right...)
 	}
 	ranges := append([]*relation{}, in.ranges...)

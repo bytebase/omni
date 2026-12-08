@@ -955,7 +955,7 @@ func (q *querySpanExtractor) extractSetOp(stmt *ast.SelectStmt) (*pseudoTable, e
 		results = append(results, QuerySpanResult{
 			Name:          leftResults[i].Name,
 			SourceColumns: sourceColumns,
-			IsPlainField:  false,
+			IsPlainField:  leftResults[i].IsPlainField && rightResults[i].IsPlainField,
 		})
 	}
 	return &pseudoTable{Columns: results}, nil
@@ -1561,7 +1561,6 @@ func (q *querySpanExtractor) extractExpr(expr ast.ExprNode) (QuerySpanResult, er
 			return QuerySpanResult{}, err
 		}
 		field.Name = q.exprName(e)
-		field.IsPlainField = false
 		return field, nil
 	case *ast.BinaryExpr:
 		sourceColumns, err := q.mergeExprSources(e.Left, e.Right)

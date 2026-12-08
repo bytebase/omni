@@ -76,8 +76,8 @@ type projColumn struct {
 	// resolved projections (in wire form); the metadata-aware consumer expands each
 	// arm fully (a base-table star against metadata, a starGroup with its modifiers,
 	// a nested merge recursively), then position-merges the two expanded lists —
-	// output names from the LEFT arm, sources unioned per position, plain=false —
-	// reproducing the legacy "fully resolve each arm, then zip"
+	// output names from the LEFT arm, sources unioned per position, plain when
+	// both arms are — reproducing the legacy "fully resolve each arm, then zip"
 	// (extractTableSourceFromQuerySetOperation). name is "*". This is the masking-
 	// grade fix for star-involving set-op arms whose arity only the consumer knows:
 	// a base-star UNION base-star (one merged col per expanded position, NOT two
@@ -140,7 +140,7 @@ type relation struct {
 	// columns is the ordered resolved projection. For a base table it is a single
 	// baseStar element. It is never changed once the relation is built.
 	columns []projColumn
-	// index answers lookups of columns by name (see projectionColumnSources).
+	// index answers lookups of columns by name (see projectionColumn).
 	index *relIndex
 }
 
@@ -237,7 +237,7 @@ func (w *spanWalker) resolveStarModifiers(mods *ast.StarModifiers) ([]string, []
 
 // resolveExprColumn resolves a non-star select item to a single output column,
 // mirroring the legacy extractSourceColumnSetFromExpr + alias rule. The item is
-// never a plain field (an explicit select-list item is IsPlainField=false).
+// a plain field when it is a plain column reference (plainColumn).
 //
 // Spanner names the column as GoogleSQL does (testdata/span.tsv): by its
 // alias, or by the last name of a path or field access, as written; any other
@@ -248,7 +248,56 @@ func (w *spanWalker) resolveExprColumn(item *ast.SelectItem) projColumn {
 	if item.Alias != "" {
 		name = item.Alias
 	}
-	return projColumn{name: name, sources: sources, plain: false}
+	return projColumn{name: name, sources: sources, plain: w.plainColumn(item.Expr)}
+}
+
+// plainColumn reports whether expr, parenthesized or not, names a column that
+// returns its values as stored: a base table's column, or a FROM relation's
+// column that is itself plain. A range variable, an UNNEST element, a struct
+// field and a correlated reference are not.
+func (w *spanWalker) plainColumn(expr ast.Node) bool {
+	parts := exprToParts(expr)
+	if len(parts) == 0 {
+		return false
+	}
+	if rel := w.leaves.find(parts[0]); rel != nil {
+		if len(parts) != 2 {
+			return false
+		}
+		if rel.isBase {
+			return true
+		}
+		c, ok := projectionColumn(rel, parts[1], true /* allowBaseStar */)
+		return ok && c.plain
+	}
+	if len(parts) > 1 {
+		return w.qualifierNamesBaseRelation(columnRefFromParts(parts))
+	}
+	if c, ok := w.leaves.derivedColumn(parts[0]); ok {
+		return c.plain
+	}
+	// Omni cannot list a base table's columns, so the name is a base table's
+	// column unless a derived relation's star or set operation, which is not
+	// plain, holds it.
+	return !w.leaves.hasNonPlainStar()
+}
+
+// selectListColumn returns the sources of the select-list columns a one-part
+// name names. HAVING and QUALIFY read such a name as that column, since a
+// select-list alias overrides a FROM column there.
+func selectListColumn(cols []projColumn, parts []string) ([]ColumnRef, bool) {
+	if len(parts) != 1 {
+		return nil, false
+	}
+	var u refUnion
+	found := false
+	for _, c := range cols {
+		if c.baseStar == nil && c.starGroup == nil && c.starMerge == nil && c.setOpMerge == nil && strings.EqualFold(c.name, parts[0]) {
+			u.add(c.sources)
+			found = true
+		}
+	}
+	return u.refs, found
 }
 
 // implicitAlias is the name GoogleSQL gives a select item without an alias:
@@ -377,7 +426,7 @@ func (w *spanWalker) enclosingCandidates(column string) []ColumnRef {
 	}
 	for i := len(w.enclosing) - 1; i >= 0; i-- {
 		if derived, ok := w.enclosing[i].derivedColumn(column); ok {
-			return derived
+			return derived.sources
 		}
 	}
 	return []ColumnRef{{Column: column}}
@@ -428,10 +477,24 @@ func (w *spanWalker) resolveColumn(relQualifier, column string) []ColumnRef {
 	if rel := w.leaves.soleBase(); rel != nil {
 		ref := rel.baseRef
 		ref.Column = column
+		if w.baseHasColumn(rel, column) {
+			return []ColumnRef{ref}
+		}
 		// In a correlated subquery the name may be an enclosing query's column.
 		return append([]ColumnRef{ref}, w.enclosingCandidates(column)...)
 	}
 	return []ColumnRef{{Column: column}}
+}
+
+// baseHasColumn reports whether, inside a subquery, metadata lists column
+// among the columns of rel's base table, which then shadows an enclosing
+// query's column of that name.
+func (w *spanWalker) baseHasColumn(rel *relation, column string) bool {
+	if len(w.enclosing) == 0 || w.columnsOf == nil {
+		return false
+	}
+	names, ok := w.columnsOf(rel.baseRef)
+	return ok && containsFold(names, column)
 }
 
 // resolveColumnStrict resolves a (relationQualifier, column) reference ONLY when
@@ -457,8 +520,8 @@ func (w *spanWalker) resolveColumnStrict(relQualifier, column string) ([]ColumnR
 			ref.Column = column
 			return []ColumnRef{ref}, true
 		}
-		if refs, ok := projectionColumnSources(rel, column, true /* allowBaseStar */); ok {
-			return refs, true
+		if c, ok := projectionColumn(rel, column, true /* allowBaseStar */); ok {
+			return c.sources, true
 		}
 		// A VALUE relation (UNNEST element): a qualified reference that names no
 		// projection column is a struct FIELD of the element (`elem.child`), so it
@@ -468,7 +531,8 @@ func (w *spanWalker) resolveColumnStrict(relQualifier, column string) ([]ColumnR
 		}
 		return nil, false
 	}
-	return w.leaves.derivedColumn(column)
+	c, ok := w.leaves.derivedColumn(column)
+	return c.sources, ok
 }
 
 // resolveDotStar resolves a `rel.*` (or qualified/field-path star) to the named
@@ -545,7 +609,7 @@ func (w *spanWalker) resolveDotStar(expr ast.Node) []projColumn {
 //   - Concrete LEFT + single base-star RIGHT (the common `concrete UNION ALL
 //     SELECT * FROM base`): keep the left columns (names from the left) and mark
 //     each with a starMerge so the consumer expands the right base table and
-//     unions its i-th column into position i. plain=false.
+//     unions its i-th column into position i. Plain when both arms are.
 //   - Single base-star LEFT + concrete RIGHT: symmetric, names from the expanded
 //     LEFT base table (legacy first-select-name) via starMerge{leftStar:true}.
 //   - Both single base-star OVER THE SAME TABLE: idempotent — the merge of a base
@@ -586,7 +650,7 @@ func mergeProjections(left, right []projColumn) []projColumn {
 			merged[i] = projColumn{
 				name:      left[i].name,
 				sources:   left[i].sources,
-				plain:     false,
+				plain:     left[i].plain && right[0].plain,
 				starMerge: &starMerge{table: *rStar, index: i},
 			}
 		}
@@ -599,15 +663,15 @@ func mergeProjections(left, right []projColumn) []projColumn {
 			merged[i] = projColumn{
 				name:      "", // named from the expanded left base table by the consumer
 				sources:   right[i].sources,
-				plain:     false,
+				plain:     left[0].plain && right[i].plain,
 				starMerge: &starMerge{table: *lStar, index: i, leftStar: true},
 			}
 		}
 		return merged
 	case lStar != nil && rStar != nil && sameBaseTable(*lStar, *rStar):
 		// Both single base-star over the SAME table: idempotent passthrough (the
-		// recursive-CTE base-star shape). Keep one base-star, plain.
-		return []projColumn{{name: "*", plain: true, baseStar: lStar}}
+		// recursive-CTE base-star shape). Keep one base-star.
+		return []projColumn{{name: "*", plain: left[0].plain && right[0].plain, baseStar: lStar}}
 	default:
 		// Any other star-involving combination: defer the whole merge to the
 		// consumer, which expands each arm's stars and position-merges.
@@ -628,7 +692,8 @@ func mergeProjections(left, right []projColumn) []projColumn {
 // FULL BY NAME shape; for the plain/LEFT variants a trailing extra never
 // shifts an earlier position, so including it is over-attribution-safe). A
 // non-empty matchColumns (`ON (cols)` / `BY (cols)`) restricts the output to
-// exactly those columns, in list order. Merged columns are never plain.
+// exactly those columns, in list order. A merged column is plain when every
+// column merged into it is.
 //
 // When either arm carries a non-concrete marker (a base-table star, a star
 // group, or a nested merge) the name partition needs the arm's expanded column
@@ -661,7 +726,7 @@ func mergeProjectionsByName(left, right []projColumn, matchColumns []string) []p
 			out = append(out, projColumn{
 				name:    m,
 				sources: unionColumnRefs(l.get(k), r.get(k)),
-				plain:   false,
+				plain:   l.plain(k) && r.plain(k),
 			})
 		}
 		return out
@@ -684,8 +749,8 @@ func mergeProjectionsByName(left, right []projColumn, matchColumns []string) []p
 // different tables cost O(n^2).
 type setOpMerger struct {
 	// cols is the projection so far. While unions is non-nil, the merges were
-	// concrete unions: each column has only its name set, and unions[i] holds
-	// column i's sources.
+	// concrete unions: each column has only its name and plainness set, and
+	// unions[i] holds column i's sources.
 	cols   []projColumn
 	unions []refUnion
 	// byName maps foldKey of each name in cols to the columns with that name,
@@ -720,6 +785,7 @@ func (m *setOpMerger) merge(right []projColumn) {
 		m.accumulate()
 		for i := range right {
 			m.unions[i].add(right[i].sources)
+			m.cols[i].plain = m.cols[i].plain && right[i].plain
 		}
 		return
 	}
@@ -746,9 +812,10 @@ func (m *setOpMerger) mergeByName(right []projColumn, matchColumns []string) {
 		r := newNamedSources(right)
 		for k := range r.byName {
 			if cols := m.byName[k]; len(cols) > 0 {
-				srcs := r.get(k)
+				srcs, plain := r.get(k), r.plain(k)
 				for _, i := range cols {
 					m.unions[i].add(srcs)
+					m.cols[i].plain = m.cols[i].plain && plain
 				}
 			}
 		}
@@ -756,7 +823,7 @@ func (m *setOpMerger) mergeByName(right []projColumn, matchColumns []string) {
 		n := len(m.cols)
 		for _, c := range right {
 			if _, ok := m.byName[foldKey(c.name)]; !ok {
-				m.cols = append(m.cols, projColumn{name: c.name})
+				m.cols = append(m.cols, projColumn{name: c.name, plain: c.plain})
 				m.unions = append(m.unions, refUnion{refs: c.sources})
 			}
 		}
@@ -770,8 +837,8 @@ func (m *setOpMerger) mergeByName(right []projColumn, matchColumns []string) {
 }
 
 // accumulate turns the projection so far, all concrete, into the accumulated
-// form: a merged column keeps only its name (it is never plain), and its
-// sources move to unions.
+// form: a merged column keeps only its name and plainness, and its sources
+// move to unions.
 func (m *setOpMerger) accumulate() {
 	if m.unions != nil {
 		return
@@ -779,7 +846,7 @@ func (m *setOpMerger) accumulate() {
 	cols := make([]projColumn, len(m.cols))
 	m.unions = make([]refUnion, len(m.cols))
 	for i, c := range m.cols {
-		cols[i] = projColumn{name: c.name}
+		cols[i] = projColumn{name: c.name, plain: c.plain}
 		m.unions[i] = refUnion{refs: c.sources}
 	}
 	m.cols = cols
@@ -831,31 +898,35 @@ func (x *namedSources) get(key string) []ColumnRef {
 	return u.refs
 }
 
+// plain reports whether every column with the folded name key is plain.
+func (x *namedSources) plain(key string) bool {
+	for _, i := range x.byName[key] {
+		if !x.cols[i].plain {
+			return false
+		}
+	}
+	return true
+}
+
 // coalesceUsingColumns builds the projection of `left JOIN right USING (keys)`
 // (fix F1): each key ONCE, first, in USING order — its lineage the union of
-// BOTH sides' key columns — then the left side's non-key columns (rewrapped
-// non-plain, the legacy join-left rule), then the right side's (plainness
-// kept). leftEnd is the length of the keys and left columns together. It
-// returns ok=false when a side cannot be name-partitioned without metadata (a
-// deferred set-op marker in its projection); the caller fails closed. The
-// result is a new slice; neither input is modified.
-func coalesceUsingColumns(left, right []projColumn, keys []string) (cols []projColumn, leftEnd int, ok bool) {
+// BOTH sides' key columns — then the left side's non-key columns, then the
+// right side's. It returns ok=false when a side cannot be name-partitioned
+// without metadata (a deferred set-op marker in its projection); the caller
+// fails closed. The result is a new slice; neither input is modified.
+func coalesceUsingColumns(left, right []projColumn, keys []string) ([]projColumn, bool) {
 	leftRest, ok := stripUsingKeys(left, keys)
 	if !ok {
-		return nil, 0, false
+		return nil, false
 	}
 	rightRest, ok := stripUsingKeys(right, keys)
 	if !ok {
-		return nil, 0, false
+		return nil, false
 	}
-	cols = make([]projColumn, 0, len(keys)+len(leftRest)+len(rightRest))
+	cols := make([]projColumn, 0, len(keys)+len(leftRest)+len(rightRest))
 	cols = append(cols, usingKeyColumns(left, right, keys)...)
-	for _, c := range leftRest {
-		cols = append(cols, rewrapNonPlain(c))
-	}
-	leftEnd = len(cols)
-	cols = append(cols, rightRest...)
-	return cols, leftEnd, true
+	cols = append(cols, leftRest...)
+	return append(cols, rightRest...), true
 }
 
 // usingKeyColumns returns the coalesced key columns of a USING join, one per
@@ -1049,23 +1120,6 @@ func addUsingKeyLineages(cols []projColumn, keys, folded []string, which []int, 
 func hasRefs(m map[string][]ColumnRef, k string) bool {
 	_, ok := m[k]
 	return ok
-}
-
-// rewrapNonPlain marks a join-left projection column non-plain (the legacy
-// joinTable rewraps the anchor side without IsPlainField), including a star
-// element's per-segment plainness (the wire carries plainness on the star /
-// its segments).
-func rewrapNonPlain(c projColumn) projColumn {
-	c.plain = false
-	if c.starGroup != nil {
-		segs := make([]projColumn, len(c.starGroup.segments))
-		for i, s := range c.starGroup.segments {
-			s.plain = false
-			segs[i] = s
-		}
-		c.starGroup = &starGroup{segments: segs, except: c.starGroup.except, replace: c.starGroup.replace}
-	}
-	return c
 }
 
 // appendNamesFold returns a COPY of list with each name appended unless already

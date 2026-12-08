@@ -1796,7 +1796,7 @@
               schema: public
               table: t
               column: a
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: a
@@ -1976,7 +1976,7 @@
               schema: public
               table: t
               column: a
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: b
@@ -1986,7 +1986,7 @@
               schema: public
               table: t
               column: b
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: c
@@ -1996,7 +1996,7 @@
               schema: public
               table: t
               column: c
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: d
@@ -2006,7 +2006,7 @@
               schema: public
               table: t
               column: d
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
     sourcecolumns:
@@ -2204,7 +2204,7 @@
               schema: public
               table: galleries
               column: city
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: total_paintings
@@ -2429,7 +2429,7 @@
               schema: public
               table: t2
               column: c
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: ?column?
@@ -3340,7 +3340,7 @@
               schema: public
               table: t1
               column: id
-          isplainfield: false
+          isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
         - name: last_score

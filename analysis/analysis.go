@@ -84,8 +84,13 @@ type ColumnSet map[ColumnResource]bool
 type QuerySpanResult struct {
 	Name          string
 	SourceColumns ColumnSet
-	// IsPlainField is true when the result is a bare column reference rather
-	// than an expression.
+	// IsPlainField is true when the result returns one column's values as
+	// stored: a column reference, qualified, aliased or parenthesized, or one
+	// that SELECT * or t.* expands to, read directly or through a subquery or
+	// CTE that selects it plainly; a set operation's result is plain when every
+	// branch's is. A function, operator, CASE, aggregate or CAST to another
+	// type makes it false. Bytebase masks a plain result with its column's own masker and
+	// any other result in full.
 	IsPlainField bool
 	// SelectAsterisk marks a `SELECT *` that could not be expanded against
 	// metadata.
@@ -118,7 +123,10 @@ type ResolvedSpan struct {
 	// databases when a view's definition outruns the synced metadata.
 	TablesBehindViews ColumnSet
 	Results           []QuerySpanResult
-	// PredicateColumns holds the columns that decide which rows return.
+	// PredicateColumns holds the columns read by the statement's WHERE, JOIN ON
+	// and USING, and HAVING clauses, including those read by subqueries inside
+	// them. Bytebase refuses a statement whose conditions read a masked column,
+	// since the rows the database returns would reveal its values.
 	PredicateColumns ColumnSet
 	// NotFoundError is set when a resource the query names is missing from the
 	// catalog; Results is then empty.

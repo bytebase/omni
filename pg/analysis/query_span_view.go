@@ -18,6 +18,9 @@ func (e *querySpanExtractor) throughViews(span *ResolvedSpan) *ResolvedSpan {
 	predicates := maps.Clone(span.PredicateColumns)
 	outputs := make(map[*catalog.Relation][]QuerySpanResult)
 	for i := range span.Results {
+		if span.Results[i].IsPlainField {
+			span.Results[i].IsPlainField = e.plainBehindViews(span.Results[i].SourceColumns, outputs, make(map[ColumnResource]bool))
+		}
 		span.Results[i].SourceColumns = e.behindViews(span.Results[i].SourceColumns, outputs)
 	}
 	span.PredicateColumns = e.behindViews(predicates, outputs)
@@ -49,19 +52,47 @@ func (e *querySpanExtractor) behindViews(set ColumnSet, outputs map[*catalog.Rel
 	return result
 }
 
+// plainBehindViews reports whether each view column among the sources of a
+// plain result is, following views of views, a plain column of its definition.
+func (e *querySpanExtractor) plainBehindViews(sources ColumnSet, outputs map[*catalog.Relation][]QuerySpanResult, seen map[ColumnResource]bool) bool {
+	for resource := range sources {
+		column, isView := e.viewColumn(resource, outputs)
+		if !isView {
+			continue
+		}
+		if !column.IsPlainField || seen[resource] {
+			return false
+		}
+		seen[resource] = true
+		if !e.plainBehindViews(column.SourceColumns, outputs, seen) {
+			return false
+		}
+	}
+	return true
+}
+
 // viewColumnSources returns the columns the definition of the view resource
 // names reads for resource's column, or nil when resource is not a view's
 // column.
 func (e *querySpanExtractor) viewColumnSources(resource ColumnResource, outputs map[*catalog.Relation][]QuerySpanResult) ColumnSet {
+	column, _ := e.viewColumn(resource, outputs)
+	return column.SourceColumns
+}
+
+// viewColumn returns the result of the definition of the view resource names
+// for resource's column, and whether resource is a view's column. A column
+// whose definition cannot be read has the view's recorded dependencies as its
+// sources and is not plain.
+func (e *querySpanExtractor) viewColumn(resource ColumnResource, outputs map[*catalog.Relation][]QuerySpanResult) (QuerySpanResult, bool) {
 	if resource.Database != e.defaultDatabase || resource.Column == "" {
-		return nil
+		return QuerySpanResult{}, false
 	}
 	rel := e.cat.GetRelation(resource.Schema, resource.Table)
 	if rel == nil || (rel.RelKind != 'v' && rel.RelKind != 'm') {
-		return nil
+		return QuerySpanResult{}, false
 	}
 	if rel.AnalyzedQuery == nil || e.standInRelations[resource.Schema+"."+resource.Table] {
-		return e.viewDependencies(resource.Schema, resource.Table)
+		return QuerySpanResult{SourceColumns: e.viewDependencies(resource.Schema, resource.Table)}, true
 	}
 	lineage, ok := outputs[rel]
 	if !ok {
@@ -73,11 +104,11 @@ func (e *querySpanExtractor) viewColumnSources(resource ColumnResource, outputs 
 			continue
 		}
 		if i >= len(lineage) {
-			return e.viewDependencies(resource.Schema, resource.Table)
+			return QuerySpanResult{SourceColumns: e.viewDependencies(resource.Schema, resource.Table)}, true
 		}
-		return lineage[i].SourceColumns
+		return lineage[i], true
 	}
-	return nil
+	return QuerySpanResult{}, true
 }
 
 // viewDependencies returns the columns the sync recorded that a view or a

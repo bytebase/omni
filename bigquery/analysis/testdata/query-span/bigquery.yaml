@@ -100,7 +100,7 @@
             schema: ""
             table: PEOPLE
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: NAME
@@ -186,7 +186,7 @@
             schema: ""
             table: PEOPLE
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: NAME
@@ -196,7 +196,7 @@
             schema: ""
             table: PEOPLE
             column: NAME
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ADDRESS
@@ -225,7 +225,17 @@
         schema: ""
         table: people
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: ADDRESS
+        column: PEOPLE_ID
+      - server: ""
+        database: ds1
+        schema: ""
+        table: PEOPLE
+        column: ID
 - description: Recursive cte
   statement: |-
     WITH RECURSIVE CTE_01 AS (
@@ -363,7 +373,7 @@
             schema: ""
             table: people
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: NAME
@@ -373,7 +383,7 @@
             schema: ""
             table: people
             column: NAME
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -435,7 +445,7 @@
             schema: ""
             table: GALLERIES
             column: CITY
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: total_paintings
@@ -454,7 +464,17 @@
         schema: ""
         table: paintings
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: GALLERIES
+        column: ID
+      - server: ""
+        database: ds1
+        schema: ""
+        table: PAINTINGS
+        column: GALLERY_ID
 - description: Expression subquery
   statement: SELECT (SELECT NAME FROM people), ID FROM people;
   defaultDatabase: ds1
@@ -500,7 +520,7 @@
             schema: ""
             table: people
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -548,7 +568,7 @@
             schema: ""
             table: people
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: ID_1
@@ -678,7 +698,7 @@
             schema: ""
             table: people
             column: ID
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: NAME
@@ -688,7 +708,7 @@
             schema: ""
             table: people
             column: NAME
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -859,7 +879,7 @@
             schema: ""
             table: t2
             column: c
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: b
@@ -874,7 +894,7 @@
             schema: ""
             table: t2
             column: d
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -926,7 +946,7 @@
             schema: ""
             table: t3
             column: c
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -977,7 +997,7 @@
             schema: ""
             table: t2
             column: c
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: b
@@ -992,7 +1012,7 @@
             schema: ""
             table: t2
             column: d
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1038,7 +1058,7 @@
             schema: ""
             table: t2
             column: c
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: b
@@ -1053,7 +1073,7 @@
             schema: ""
             table: t2
             column: d
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1099,7 +1119,7 @@
             schema: ""
             table: t2
             column: c
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: b
@@ -1114,7 +1134,7 @@
             schema: ""
             table: t2
             column: d
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1160,7 +1180,7 @@
             schema: ""
             table: t2
             column: c
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: b
@@ -1175,7 +1195,7 @@
             schema: ""
             table: t2
             column: d
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1221,7 +1241,7 @@
             schema: ""
             table: t2
             column: pid
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1236,7 +1256,7 @@
             schema: ""
             table: t2
             column: lbl
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1277,7 +1297,7 @@
             schema: ""
             table: a
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: lbl
@@ -1287,7 +1307,7 @@
             schema: ""
             table: b
             column: lbl
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1301,7 +1321,17 @@
         schema: ""
         table: b
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: a
+        column: id
+      - server: ""
+        database: ds1
+        schema: ""
+        table: b
+        column: aid
 - description: 'join: JOIN ... USING(K) explicit columns (the coalesced K reads from both sides; X from a, Y from b)'
   statement: SELECT K, X, Y FROM a JOIN b USING (K);
   defaultDatabase: ds1
@@ -1333,7 +1363,7 @@
             schema: ""
             table: b
             column: K
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: X
@@ -1343,7 +1373,7 @@
             schema: ""
             table: a
             column: X
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: "Y"
@@ -1353,7 +1383,7 @@
             schema: ""
             table: b
             column: "Y"
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1367,7 +1397,17 @@
         schema: ""
         table: b
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: a
+        column: K
+      - server: ""
+        database: ds1
+        schema: ""
+        table: b
+        column: K
 - description: 'join: self-join FROM t x JOIN t y ON ...'
   statement: SELECT x.id, y.parent_id FROM t x JOIN t y ON x.parent_id = y.id;
   defaultDatabase: ds1
@@ -1393,7 +1433,7 @@
             schema: ""
             table: t
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: parent_id
@@ -1403,7 +1443,7 @@
             schema: ""
             table: t
             column: parent_id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1412,7 +1452,17 @@
         schema: ""
         table: t
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: t
+        column: id
+      - server: ""
+        database: ds1
+        schema: ""
+        table: t
+        column: parent_id
 - description: 'join: 3-table join (unqualified cols resolve across all three sides by name)'
   statement: SELECT id, lbl, nt FROM a JOIN b ON a.id = b.aid JOIN c ON b.aid = c.bid;
   defaultDatabase: ds1
@@ -1440,7 +1490,7 @@
             schema: ""
             table: a
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: lbl
@@ -1450,7 +1500,7 @@
             schema: ""
             table: b
             column: lbl
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: nt
@@ -1460,7 +1510,7 @@
             schema: ""
             table: c
             column: nt
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1479,7 +1529,22 @@
         schema: ""
         table: c
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: a
+        column: id
+      - server: ""
+        database: ds1
+        schema: ""
+        table: b
+        column: aid
+      - server: ""
+        database: ds1
+        schema: ""
+        table: c
+        column: bid
 - description: 'cte: simple'
   statement: WITH c AS (SELECT id, name FROM users) SELECT id, name FROM c;
   defaultDatabase: ds1
@@ -1505,7 +1570,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1515,7 +1580,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1550,7 +1615,7 @@
             schema: ""
             table: users
             column: email
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1600,7 +1665,12 @@
         schema: ""
         table: seed
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: seed
+        column: n
 - description: 'cte: nested CTEs (outer + inner WITH)'
   statement: WITH outer_cte AS (WITH inner_cte AS (SELECT id, name FROM users) SELECT id, name FROM inner_cte) SELECT id, name FROM outer_cte;
   defaultDatabase: ds1
@@ -1626,7 +1696,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1636,7 +1706,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1671,7 +1741,7 @@
             schema: ""
             table: nodes
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: parent_id
@@ -1681,7 +1751,7 @@
             schema: ""
             table: nodes
             column: parent_id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1690,7 +1760,17 @@
         schema: ""
         table: nodes
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: nodes
+        column: id
+      - server: ""
+        database: ds1
+        schema: ""
+        table: nodes
+        column: parent_id
 - description: 'derived: SELECT * FROM (SELECT ...) d'
   statement: SELECT * FROM (SELECT id, name FROM users) d;
   defaultDatabase: ds1
@@ -1716,7 +1796,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -1726,7 +1806,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1761,7 +1841,7 @@
             schema: ""
             table: t
             column: a
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -1992,7 +2072,7 @@
             schema: ""
             table: t
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -2002,7 +2082,7 @@
             schema: ""
             table: t
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2112,7 +2192,17 @@
         schema: ""
         table: b
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: a
+        column: K
+      - server: ""
+        database: ds1
+        schema: ""
+        table: b
+        column: K
 - description: 'combo: SELECT * FROM cte UNION ALL SELECT * FROM othercte (each CTE projects a subset of a wider base; the * over each reproduces {id,name}, then the set-op position-merges)'
   statement: WITH cte AS (SELECT id, name FROM users), othercte AS (SELECT id, name FROM members) SELECT * FROM cte UNION ALL SELECT * FROM othercte;
   defaultDatabase: ds1
@@ -2144,7 +2234,7 @@
             schema: ""
             table: users
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: name
@@ -2159,7 +2249,7 @@
             schema: ""
             table: users
             column: name
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2200,7 +2290,7 @@
             schema: ""
             table: a
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: lbl
@@ -2210,7 +2300,7 @@
             schema: ""
             table: b
             column: lbl
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2224,7 +2314,17 @@
         schema: ""
         table: b
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: a
+        column: id
+      - server: ""
+        database: ds1
+        schema: ""
+        table: b
+        column: aid
 - description: 'join: CROSS JOIN (comma) emits both sides'
   statement: SELECT id, lbl FROM a, b;
   defaultDatabase: ds1
@@ -2251,7 +2351,7 @@
             schema: ""
             table: a
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: lbl
@@ -2261,7 +2361,7 @@
             schema: ""
             table: b
             column: lbl
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2302,7 +2402,7 @@
             schema: ""
             table: a
             column: id
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: x
@@ -2312,7 +2412,7 @@
             schema: ""
             table: a
             column: x
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: aid
@@ -2346,7 +2446,17 @@
         schema: ""
         table: b
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: a
+        column: id
+      - server: ""
+        database: ds1
+        schema: ""
+        table: b
+        column: aid
 - description: 'derived: SELECT a FROM (SELECT a,b,c FROM t) — outer projects one column of a 3-column derived relation'
   statement: SELECT a FROM (SELECT a, b, c FROM t) d;
   defaultDatabase: ds1
@@ -2372,7 +2482,7 @@
             schema: ""
             table: t
             column: a
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2407,7 +2517,7 @@
             schema: ""
             table: t
             column: a
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: b
@@ -2417,7 +2527,7 @@
             schema: ""
             table: t
             column: b
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2452,7 +2562,7 @@
             schema: ""
             table: wide
             column: a
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: a_1
@@ -2462,7 +2572,7 @@
             schema: ""
             table: wide
             column: a
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: b
@@ -2472,7 +2582,7 @@
             schema: ""
             table: wide
             column: b
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2513,7 +2623,7 @@
             schema: ""
             table: t2
             column: sec
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2559,7 +2669,7 @@
             schema: ""
             table: t2
             column: x2
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
       - name: y1
@@ -2574,7 +2684,7 @@
             schema: ""
             table: t2
             column: sec
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2626,7 +2736,7 @@
             schema: ""
             table: t3
             column: c
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2677,7 +2787,7 @@
             schema: ""
             table: t2
             column: rcol
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:
@@ -2743,7 +2853,17 @@
         schema: ""
         table: t3
         column: ""
-    predicatecolumns: []
+    predicatecolumns:
+      - server: ""
+        database: ds1
+        schema: ""
+        table: t1
+        column: keep
+      - server: ""
+        database: ds1
+        schema: ""
+        table: t2
+        column: jid
 - description: 'leak-harden recursive base-star arm: WITH RECURSIVE r AS (SELECT * FROM seed UNION ALL SELECT * FROM r) SELECT * FROM r (base-star recursive arm; the fixpoint must publish seed lineage exactly once — NOT duplicate it into 4 cols; seed.sec sensitive)'
   statement: WITH RECURSIVE r AS (SELECT * FROM seed UNION ALL SELECT * FROM r) SELECT * FROM r;
   defaultDatabase: ds1
@@ -2820,7 +2940,7 @@
             schema: ""
             table: t2
             column: sec
-        isplainfield: false
+        isplainfield: true
         sourcefieldpaths: []
         selectasterisk: false
     sourcecolumns:

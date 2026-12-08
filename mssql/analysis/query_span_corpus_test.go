@@ -20,7 +20,9 @@ import (
 // reproduced, never re-recorded against this implementation. Two answers
 // were corrected by hand where SQL Server itself answers otherwise
 // (testdata/span.tsv): an unaliased expression has no name, and a table the
-// statement reads is named as the catalog names it.
+// statement reads is named as the catalog names it. A recursive CTE's column
+// that its recursive arm computes is not plain, as QuerySpanResult.IsPlainField
+// has it.
 
 type spanCorpusCase struct {
 	Description         string          `yaml:"description"`

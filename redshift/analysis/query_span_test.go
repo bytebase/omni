@@ -1,6 +1,9 @@
 package analysis
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/redshift/catalog"
@@ -268,7 +271,7 @@ CREATE TABLE right_t (id int, status text);
 	// JOIN USING column reads both inputs.
 	span := mustQuerySpan(t, c, `SELECT status, id FROM left_t FULL JOIN right_t USING (id)`)
 	assertResult(t, span.Results[0], "status", true, []ColumnResource{status})
-	assertResult(t, span.Results[1], "id", true, []ColumnResource{leftID, rightID})
+	assertResult(t, span.Results[1], "id", false, []ColumnResource{leftID, rightID})
 
 	span = mustQuerySpan(t, c, `SELECT id, status FROM left_t NATURAL JOIN right_t`)
 	assertResult(t, span.Results[0], "id", true, []ColumnResource{leftID})
@@ -318,6 +321,87 @@ CREATE TABLE o (id int);
 	// A CTE of the set operation a branch belongs to.
 	span = mustQuerySpan(t, c, `WITH c AS (SELECT ssn FROM t) SELECT ssn FROM c UNION ALL SELECT email FROM t`)
 	assertResult(t, span.Results[0], "ssn", true, []ColumnResource{ssn, email})
+}
+
+// Each CTE reads the one before it twice, so the check must not walk a CTE's
+// output again for every path that reaches it.
+func TestQuerySpanPlainFieldOfChainedCTEs(t *testing.T) {
+	c := catalog.New()
+	if _, err := c.Exec(`CREATE TABLE t (id int);`, nil); err != nil {
+		t.Fatal(err)
+	}
+	ctes := []string{"c0 AS (SELECT id FROM t)"}
+	for i := 1; i < 30; i++ {
+		ctes = append(ctes, fmt.Sprintf("c%d AS (SELECT id FROM c%d UNION ALL SELECT id FROM c%d)", i, i-1, i-1))
+	}
+	statement := "WITH " + strings.Join(ctes, ", ") + " SELECT id FROM c29"
+	span := mustQuerySpan(t, c, statement)
+	if len(span.Results) != 1 || !span.Results[0].IsPlainField {
+		t.Fatalf("results = %+v, want one plain field", span.Results)
+	}
+}
+
+// A view's column is plain when its definition, and that of every view it
+// reads, selects the column plainly.
+func TestQuerySpanPlainFieldsThroughViews(t *testing.T) {
+	c := catalog.New()
+	if _, err := c.Exec(`
+CREATE TABLE t (id int, ssn text);
+CREATE VIEW w AS SELECT id, ssn FROM t;
+CREATE VIEW v AS SELECT upper(ssn) AS p FROM t;
+CREATE VIEW overw AS SELECT ssn AS s FROM w;
+CREATE VIEW overv AS SELECT p AS q FROM v;
+`, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		statement string
+		want      []bool
+	}{
+		{"SELECT * FROM w", []bool{true, true}},
+		{"SELECT s FROM overw", []bool{true}},
+		{"SELECT p FROM v", []bool{false}},
+		{"SELECT q FROM overv", []bool{false}},
+		{"SELECT x.p FROM (SELECT p FROM v) x", []bool{false}},
+	} {
+		span := mustQuerySpan(t, c, tc.statement)
+		var got []bool
+		for _, result := range span.Results {
+			got = append(got, result.IsPlainField)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: plain = %v, want %v", tc.statement, got, tc.want)
+		}
+	}
+}
+
+func TestQuerySpanPlainFields(t *testing.T) {
+	c := catalog.New()
+	if _, err := c.Exec(`
+CREATE TABLE t (id int, email text, ssn text);
+CREATE TABLE o (id int);
+`, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		statement string
+		want      []bool
+	}{
+		{"SELECT *, id::text FROM t", []bool{true, true, true, false}},
+		{"SELECT s.e FROM (SELECT id::text AS e FROM t) s", []bool{false}},
+		{"SELECT a.e, b.e FROM (SELECT email AS e FROM t) a, (SELECT upper(email) AS e FROM t) b", []bool{true, false}},
+		{"WITH c AS (SELECT email FROM t) SELECT email FROM c UNION ALL SELECT email FROM c", []bool{true}},
+		{"WITH RECURSIVE c(x) AS (SELECT ssn FROM t UNION ALL SELECT upper(x) FROM c) SELECT x FROM c", []bool{false}},
+	} {
+		span := mustQuerySpan(t, c, tc.statement)
+		var got []bool
+		for _, result := range span.Results {
+			got = append(got, result.IsPlainField)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: plain = %v, want %v", tc.statement, got, tc.want)
+		}
+	}
 }
 
 // A condition nested in a subquery, CTE, derived table or EXISTS decides which

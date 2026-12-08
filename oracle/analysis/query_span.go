@@ -1114,7 +1114,7 @@ func mergeSetTableSources(left, right spanTable) (spanTable, error) {
 		result = append(result, QuerySpanResult{
 			Name:          leftResult.Name,
 			SourceColumns: sourceColumns,
-			IsPlainField:  false,
+			IsPlainField:  leftResult.IsPlainField && rightResults[i].IsPlainField,
 		})
 	}
 	return &pseudoTable{Columns: result}, nil
@@ -1241,10 +1241,37 @@ func (q *querySpanExtractor) extractTargetList(list *oracleast.List) ([]QuerySpa
 		results = append(results, QuerySpanResult{
 			Name:          name,
 			SourceColumns: sourceColumns,
-			IsPlainField:  false,
+			IsPlainField:  q.isPlainColumn(target.Expr),
 		})
 	}
 	return results, nil
+}
+
+// isPlainColumn reports whether expr, inside any parentheses, names a plain
+// column of the query's sources.
+func (q *querySpanExtractor) isPlainColumn(expr oracleast.ExprNode) bool {
+	for {
+		paren, ok := expr.(*oracleast.ParenExpr)
+		if !ok {
+			break
+		}
+		expr = paren.Expr
+	}
+	ref, ok := expr.(*oracleast.ColumnRef)
+	if !ok || ref.Column == "*" {
+		return false
+	}
+	for _, tableSource := range q.tableSourcesFrom {
+		if field, ok := findField(tableSource, ref.Schema, ref.Table, ref.Column); ok {
+			return field.IsPlainField
+		}
+	}
+	for i := len(q.outerTableSources) - 1; i >= 0; i-- {
+		if field, ok := findField(q.outerTableSources[i], ref.Schema, ref.Table, ref.Column); ok {
+			return field.IsPlainField
+		}
+	}
+	return false
 }
 
 func (q *querySpanExtractor) extractTableExpr(expr oracleast.TableExpr) (spanTable, error) {
@@ -1602,6 +1629,11 @@ func (q *querySpanExtractor) extractModelSelect(stmt *oracleast.SelectStmt) (spa
 			if err != nil {
 				return nil, err
 			}
+			// The model's rules assign cells, and can add rows, so no column
+			// returns its stored values.
+			for i := range extracted {
+				extracted[i].IsPlainField = false
+			}
 			// RETURN UPDATED ROWS returns the rows whose cells a rule
 			// assigns, which the rules pick by their dimension values.
 			if list == columns.DimensionBy && strings.EqualFold(stmt.ModelClause.ReturnRows, "UPDATED") {
@@ -1781,6 +1813,7 @@ func mergeJoinTableSource(join *oracleast.JoinClause, left, right spanTable) (sp
 		for _, field := range leftResults {
 			if rightIdx, ok := rightIndex[field.Name]; ok {
 				field.SourceColumns, _ = mergeColumnSet(field.SourceColumns, rightResults[rightIdx].SourceColumns)
+				field.IsPlainField = field.IsPlainField && rightResults[rightIdx].IsPlainField
 			}
 			result.Columns = append(result.Columns, field)
 		}
@@ -1807,6 +1840,7 @@ func mergeJoinTableSource(join *oracleast.JoinClause, left, right spanTable) (sp
 			if usingMap[field.Name] {
 				if rightIdx, ok := rightIndex[field.Name]; ok {
 					field.SourceColumns, _ = mergeColumnSet(field.SourceColumns, rightResults[rightIdx].SourceColumns)
+					field.IsPlainField = field.IsPlainField && rightResults[rightIdx].IsPlainField
 				}
 			}
 			result.Columns = append(result.Columns, field)
@@ -1980,20 +2014,26 @@ func (q *querySpanExtractor) getFieldColumnSource(schemaName, tableName, columnN
 	return ColumnSet{}
 }
 
+// findField returns the column of tableSource that a reference names.
+func findField(tableSource spanTable, schemaName, tableName, columnName string) (QuerySpanResult, bool) {
+	if schemaName != "" && schemaName != tableSource.GetDatabaseName() {
+		return QuerySpanResult{}, false
+	}
+	if tableName != "" && tableName != tableSource.GetTableName() {
+		return QuerySpanResult{}, false
+	}
+	for _, field := range tableSource.GetQuerySpanResult() {
+		if field.Name == columnName {
+			return field, true
+		}
+	}
+	return QuerySpanResult{}, false
+}
+
 func (q *querySpanExtractor) lookupFieldColumnSource(schemaName, tableName, columnName string) (ColumnSet, bool) {
 	findInTableSource := func(tableSource spanTable) (ColumnSet, bool) {
-		if schemaName != "" && schemaName != tableSource.GetDatabaseName() {
-			return nil, false
-		}
-		if tableName != "" && tableName != tableSource.GetTableName() {
-			return nil, false
-		}
-		for _, field := range tableSource.GetQuerySpanResult() {
-			if field.Name == columnName {
-				return field.SourceColumns, true
-			}
-		}
-		return nil, false
+		field, ok := findField(tableSource, schemaName, tableName, columnName)
+		return field.SourceColumns, ok
 	}
 
 	var result ColumnSet

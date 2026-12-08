@@ -832,7 +832,7 @@
               schema: dbo
               table: MyTable1
               column: b
-          isplainfield: true
+          isplainfield: false
           sourcefieldpaths: []
           selectasterisk: false
         - name: c2
@@ -847,7 +847,7 @@
               schema: dbo
               table: MyTable1
               column: b
-          isplainfield: true
+          isplainfield: false
           sourcefieldpaths: []
           selectasterisk: false
         - name: c3
@@ -867,7 +867,7 @@
               schema: dbo
               table: MyTable1
               column: c
-          isplainfield: true
+          isplainfield: false
           sourcefieldpaths: []
           selectasterisk: false
         - name: "n"
