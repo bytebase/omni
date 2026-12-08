@@ -153,7 +153,7 @@ func TestEngineQuerySpansMatchTheCatalogsSpellingExactly(t *testing.T) {
 
 func TestEngineQuerySpansKeepTheAccessedTablesOfANotFoundSpan(t *testing.T) {
 	span, err := snowflakeQuerySpan(t, `SELECT * FROM T1 JOIN GONE.PUBLIC.T1 USING (A)`, "")
-	if err != nil || span.NotFoundError == nil || len(span.Results) != 0 || !span.SourceColumns[analysis.ColumnResource{Database: "GONE", Schema: "PUBLIC", Table: "T1"}] {
+	if err != nil || span.NotFoundError == nil || span.Type != analysis.Select || len(span.Results) != 0 || !span.SourceColumns[analysis.ColumnResource{Database: "GONE", Schema: "PUBLIC", Table: "T1"}] {
 		t.Fatalf("span = %+v, err = %v", span, err)
 	}
 }

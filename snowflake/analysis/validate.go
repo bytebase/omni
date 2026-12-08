@@ -11,10 +11,11 @@ import (
 // read-only SQL editor, and whether every statement returns data. The error is
 // the parse error of the first statement that does not parse.
 //
-// SELECT, set operations, SHOW, DESCRIBE, EXPLAIN and SET are read-only; SET
-// returns no data. EXPLAIN is accepted whatever it plans. USE is rejected
-// although QueryTypeOf calls it Select. A result pipe is read-only only when
-// its source statement and its query both are, and returns its query's data.
+// SELECT, set operations, SHOW, DESCRIBE, LIST, EXPLAIN, SET and UNSET are
+// read-only; SET and UNSET return no data. EXPLAIN is accepted whatever it
+// plans. USE is rejected although QueryTypeOf calls it Select. A result pipe
+// is read-only only when its source statement and its query both are, and
+// returns its query's data.
 // Statements that parse to nothing are skipped.
 func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error) {
 	returnsData = true
@@ -44,7 +45,7 @@ func ValidateQuery(statement string) (readOnly bool, returnsData bool, err error
 }
 
 // classifyForEditor returns whether a statement may run in the read-only
-// editor, and whether it is a SET (read-only, but returns no data).
+// editor, and whether it is a SET or UNSET (read-only, but returns no data).
 func classifyForEditor(qt QueryType, node ast.Node) (bool, bool) {
 	if sh, ok := node.(*ast.ShowStmt); ok && sh.Pipe != nil {
 		return classifyForEditor(QueryTypeOf(sh.Pipe), sh.Pipe)
@@ -57,8 +58,10 @@ func classifyForEditor(qt QueryType, node ast.Node) (bool, bool) {
 	if _, ok := node.(*ast.UseStmt); ok {
 		return false, false
 	}
-	if _, ok := node.(*ast.SetStmt); ok {
+	switch node.(type) {
+	case *ast.SetStmt, *ast.UnsetStmt:
 		return true, true
+	default:
 	}
 	switch qt {
 	case Select, SelectInfoSchema, Explain:

@@ -6,33 +6,32 @@ import (
 )
 
 // QueryTypeOf returns the QueryType of one parsed Trino statement and whether
-// it is an EXPLAIN ANALYZE.
+// it is an EXPLAIN ANALYZE. Every statement node is named in a case, so only
+// nil or a non-statement node is Unknown:
 //
-// EXPLAIN ANALYZE actually executes the inner query, so its read-only-ness is
-// the inner statement's: the returned type is the inner type and analyze is
-// true. A plain EXPLAIN is Explain and never executes. A caller that gates
-// writes on read-only-ness must refuse an analyzed non-SELECT.
-//
-// A nil node yields (Unknown, false).
+//   - Queries are Select, and so are the session statements: USE and the
+//     SET/RESET family, which rebind the session rather than read or write.
+//   - SHOW, SHOW BRANCHES and DESCRIBE INPUT/OUTPUT are SelectInfoSchema.
+//   - A plain EXPLAIN is Explain and never executes. EXPLAIN ANALYZE executes
+//     the inner statement (oracle-confirmed: Trino 481 runs it), so it returns
+//     the inner statement's type with analyze true; a caller that gates
+//     writes on read-only-ness must refuse an analyzed non-SELECT.
+//   - Statements that change data or have any other effect are DML: INSERT,
+//     UPDATE, DELETE, MERGE, TRUNCATE, REFRESH MATERIALIZED VIEW, ANALYZE
+//     (it writes table statistics), CALL, transaction control, and the
+//     prepared-statement family, whose EXECUTE runs a statement this one
+//     cannot see.
+//   - Statements that change objects, privileges or roles are DDL.
 func QueryTypeOf(node ast.Node) (QueryType, bool) {
-	if node == nil {
-		return Unknown, false
-	}
 	switch n := node.(type) {
 	case *parser.QueryStmt, *parser.WithFunctionStmt:
 		return Select, false
-	case *parser.ExplainStmt:
-		if n.Analyze {
-			// EXPLAIN ANALYZE EXECUTES the inner statement (oracle-confirmed:
-			// Trino 481 runs it), so its read-only-ness is the inner statement's,
-			// not unconditionally read-only. Report the inner type and flag
-			// analyze so ValidateQuery rejects EXPLAIN ANALYZE of a non-SELECT
-			// (e.g. EXPLAIN ANALYZE UPDATE, which would otherwise run a write
-			// through the read-only SQL-editor gate).
-			innerType, _ := QueryTypeOf(n.Statement)
-			return innerType, true
-		}
-		return Explain, false
+	case *parser.SetSessionStmt, *parser.ResetSessionStmt,
+		*parser.SetSessionAuthorizationStmt, *parser.ResetSessionAuthorizationStmt,
+		*parser.SetPathStmt, *parser.SetRoleStmt, *parser.SetTimeZoneStmt,
+		*parser.UseStmt:
+		return Select, false
+
 	case *parser.ShowStmt,
 		*parser.DescribeInputStmt, *parser.DescribeOutputStmt:
 		return SelectInfoSchema, false
@@ -41,23 +40,37 @@ func QueryTypeOf(node ast.Node) (QueryType, bool) {
 			return SelectInfoSchema, false
 		}
 		return DDL, false
-	case *parser.SetSessionStmt, *parser.ResetSessionStmt,
-		*parser.SetSessionAuthorizationStmt, *parser.ResetSessionAuthorizationStmt,
-		*parser.SetPathStmt, *parser.SetRoleStmt, *parser.SetTimeZoneStmt,
-		*parser.UseStmt:
-		// Session-state statements were classified read-only (Select) by the
-		// legacy listener (EnterSetSession / EnterResetSession). USE is also a
-		// session-scoped no-op for read purposes. Keep them read-only.
-		return Select, false
+
+	case *parser.ExplainStmt:
+		if n.Analyze {
+			innerType, _ := QueryTypeOf(n.Statement)
+			return innerType, true
+		}
+		return Explain, false
+
 	case *parser.InsertStmt, *parser.UpdateStmt, *parser.DeleteStmt,
-		*parser.MergeStmt, *parser.TruncateStmt, *parser.CallStmt:
+		*parser.MergeStmt, *parser.TruncateStmt,
+		*parser.RefreshMaterializedViewStmt, *parser.AnalyzeStmt,
+		*parser.CallStmt,
+		*parser.StartTransactionStmt, *parser.CommitStmt, *parser.RollbackStmt,
+		*parser.PrepareStmt, *parser.ExecuteStmt, *parser.ExecuteImmediateStmt,
+		*parser.DeallocateStmt:
 		return DML, false
+
+	case *parser.CreateTableStmt, *parser.CreateTableAsStmt, *parser.AlterTableStmt,
+		*parser.CreateSchemaStmt, *parser.AlterSchemaStmt,
+		*parser.CreateViewStmt, *parser.AlterViewStmt,
+		*parser.CreateMaterializedViewStmt, *parser.AlterMaterializedViewStmt,
+		*parser.DropStmt,
+		*parser.CreateCatalogStmt, *parser.DropCatalogStmt,
+		*parser.CreateFunctionStmt, *parser.DropFunctionStmt,
+		*parser.CommentStmt,
+		*parser.CreateRoleStmt, *parser.DropRoleStmt,
+		*parser.GrantPrivStmt, *parser.RevokePrivStmt, *parser.DenyStmt,
+		*parser.GrantRolesStmt, *parser.RevokeRolesStmt:
+		return DDL, false
 	}
-	// Everything else (CREATE/ALTER/DROP/COMMENT/GRANT/REVOKE/ANALYZE/
-	// transaction control/prepared-statement admin/...) is DDL. This is the safe
-	// upper bound for ACL purposes and matches the legacy listener's
-	// "everything else is DDL" default.
-	return DDL, false
+	return Unknown, false
 }
 
 // queryTypeFromText parses statement and classifies its single top-level

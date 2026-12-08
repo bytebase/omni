@@ -140,7 +140,7 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 	}
 	var notFound *analysis.ResourceNotFoundError
 	if errors.As(resolveErr.Err, &notFound) {
-		return &ResolvedSpan{SourceColumns: resolveErr.SourceColumns, Results: []QuerySpanResult{}, NotFoundError: notFound}, nil
+		return &ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns, Results: []QuerySpanResult{}, NotFoundError: notFound}, nil
 	}
 	return nil, resolveErr.Err
 }

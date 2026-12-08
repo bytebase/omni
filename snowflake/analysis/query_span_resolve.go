@@ -56,8 +56,10 @@ type ResolveOptions struct {
 var ErrMixUserSystemTables = analysis.ErrMixUserSystemTables
 
 // ResolveError is an error raised while resolving a query's lineage. The
-// tables the statement accesses are known by then and carried with it.
+// statement's type and the tables it accesses are known by then and carried
+// with it.
 type ResolveError struct {
+	Type          QueryType
 	SourceColumns ColumnSet
 	Err           error
 }
@@ -303,10 +305,10 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		}, nil
 	}
 
-	// USE and SET are session commands that QueryTypeOf classifies as Select,
-	// but they are not query expressions and produce no result columns.
+	// USE, SET and UNSET are session commands that QueryTypeOf classifies as
+	// Select, but they are not query expressions and produce no result columns.
 	switch node.(type) {
-	case *ast.UseStmt, *ast.SetStmt:
+	case *ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
 		return &ResolvedSpan{
 			Type:          queryType,
 			SourceColumns: accessTables,
@@ -317,7 +319,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 
 	result, err := q.extractPseudoTableFromQueryNode(node)
 	if err != nil {
-		return nil, &ResolveError{SourceColumns: accessTables, Err: err}
+		return nil, &ResolveError{Type: queryType, SourceColumns: accessTables, Err: err}
 	}
 
 	return &ResolvedSpan{

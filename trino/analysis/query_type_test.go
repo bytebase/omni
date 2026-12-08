@@ -1,11 +1,19 @@
 package analysis
 
 import (
+	"context"
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	omnianalysis "github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/trino/parser"
 )
 
@@ -53,6 +61,29 @@ func TestQueryTypeClassification(t *testing.T) {
 		{name: "SHOW SCHEMAS statement", sql: "SHOW SCHEMAS", wantQueryType: SelectInfoSchema},
 		{name: "SHOW COLUMNS statement", sql: "SHOW COLUMNS FROM users", wantQueryType: SelectInfoSchema},
 		{name: "SET SESSION statement", sql: "SET SESSION optimize_hash_generation = true", wantQueryType: Select},
+		{name: "USE statement", sql: "USE hive.web", wantQueryType: Select},
+		{name: "SET ROLE statement", sql: "SET ROLE ALL", wantQueryType: Select},
+		{name: "DESCRIBE OUTPUT statement", sql: "DESCRIBE OUTPUT q", wantQueryType: SelectInfoSchema},
+		{name: "SHOW BRANCHES statement", sql: "SHOW BRANCHES FROM TABLE t", wantQueryType: SelectInfoSchema},
+		{name: "CREATE BRANCH statement", sql: "CREATE BRANCH b IN TABLE t", wantQueryType: DDL},
+		{name: "TRUNCATE statement", sql: "TRUNCATE TABLE users", wantQueryType: DML},
+		{name: "CALL statement", sql: "CALL system.flush_metadata_cache()", wantQueryType: DML},
+		{name: "ANALYZE statement", sql: "ANALYZE users", wantQueryType: DML},
+		{name: "REFRESH MATERIALIZED VIEW statement", sql: "REFRESH MATERIALIZED VIEW mv", wantQueryType: DML},
+		{name: "START TRANSACTION statement", sql: "START TRANSACTION", wantQueryType: DML},
+		{name: "COMMIT statement", sql: "COMMIT", wantQueryType: DML},
+		{name: "ROLLBACK statement", sql: "ROLLBACK", wantQueryType: DML},
+		{name: "PREPARE statement", sql: "PREPARE q FROM SELECT 1", wantQueryType: DML},
+		{name: "EXECUTE statement", sql: "EXECUTE q", wantQueryType: DML},
+		{name: "EXECUTE IMMEDIATE statement", sql: "EXECUTE IMMEDIATE 'DELETE FROM users'", wantQueryType: DML},
+		{name: "DEALLOCATE PREPARE statement", sql: "DEALLOCATE PREPARE q", wantQueryType: DML},
+		{name: "EXPLAIN ANALYZE COMMIT", sql: "EXPLAIN ANALYZE COMMIT", wantQueryType: DML, wantIsAnalyze: true},
+		{name: "COMMENT statement", sql: "COMMENT ON TABLE users IS 'x'", wantQueryType: DDL},
+		{name: "GRANT statement", sql: "GRANT SELECT ON users TO alice", wantQueryType: DDL},
+		{name: "DENY statement", sql: "DENY SELECT ON users TO alice", wantQueryType: DDL},
+		{name: "CREATE ROLE statement", sql: "CREATE ROLE r", wantQueryType: DDL},
+		{name: "CREATE CATALOG statement", sql: "CREATE CATALOG c USING memory", wantQueryType: DDL},
+		{name: "CREATE FUNCTION statement", sql: "CREATE FUNCTION f() RETURNS bigint RETURN 1", wantQueryType: DDL},
 	}
 
 	for _, tt := range tests {
@@ -71,6 +102,84 @@ func TestQueryTypeClassification(t *testing.T) {
 			assert.Equal(t, tt.wantQueryType == DDL, IsSchemaChangingStatement(node), "IsSchemaChangingStatement mismatch")
 		})
 	}
+}
+
+// TestQueryTypeOfCoversTheCompatCorpus resolves every statement Trino and the
+// parser both accept through Engine.QuerySpans, as Bytebase reads its type.
+func TestQueryTypeOfCoversTheCompatCorpus(t *testing.T) {
+	file, err := compat.ReadFile("../parser/testdata/compat.tsv")
+	require.NoError(t, err)
+	catalog := omnianalysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"cat"}, nil },
+		GetDatabase:       func(context.Context, string) (*omnianalysis.Database, error) { return nil, nil },
+	}
+	accepted := 0
+	for _, row := range file.Rows {
+		if row.Expected != compat.Accept {
+			continue
+		}
+		parsed, err := parser.Parse(row.Statement)
+		if err != nil || len(parsed.Stmts) != 1 {
+			continue
+		}
+		accepted++
+		spans, err := Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{DefaultDatabase: "cat", Catalog: catalog}, []omnianalysis.QuerySpanStatement{{Text: row.Statement}})
+		if !assert.NoError(t, err, row.Statement) {
+			continue
+		}
+		assert.NotEqual(t, Unknown, spans[0].Type, "%T is untyped: %s", parsed.Stmts[0], row.Statement)
+	}
+	require.NotZero(t, accepted)
+}
+
+// TestQueryTypeOfNamesEveryStatementNode fails when the parser declares a
+// statement node (a type named *Stmt) that QueryTypeOf has no case for, so a
+// new statement cannot fall through to Unknown unnoticed.
+func TestQueryTypeOfNamesEveryStatementNode(t *testing.T) {
+	fset := token.NewFileSet()
+	classifier, err := goparser.ParseFile(fset, "query_type.go", nil, 0)
+	require.NoError(t, err)
+	cased := map[string]bool{}
+	goast.Inspect(classifier, func(n goast.Node) bool {
+		if fn, ok := n.(*goast.FuncDecl); ok && fn.Name.Name != "QueryTypeOf" {
+			return false
+		}
+		if clause, ok := n.(*goast.CaseClause); ok {
+			for _, expr := range clause.List {
+				if star, ok := expr.(*goast.StarExpr); ok {
+					if sel, ok := star.X.(*goast.SelectorExpr); ok {
+						cased[sel.Sel.Name] = true
+					}
+				}
+			}
+		}
+		return true
+	})
+	sources, err := filepath.Glob("../parser/*.go")
+	require.NoError(t, err)
+	statements := 0
+	for _, source := range sources {
+		if strings.HasSuffix(source, "_test.go") {
+			continue
+		}
+		file, err := goparser.ParseFile(fset, source, nil, 0)
+		require.NoError(t, err)
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*goast.GenDecl)
+			if !ok || gen.Tok != token.TYPE {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				name := spec.(*goast.TypeSpec).Name.Name
+				if !strings.HasSuffix(name, "Stmt") {
+					continue
+				}
+				statements++
+				assert.True(t, cased[name], "QueryTypeOf has no case for parser.%s", name)
+			}
+		}
+	}
+	require.NotZero(t, statements)
 }
 
 // TestQueryTypeOfEXPLAINANALYZEWrite pins the flag that makes the editor refuse
