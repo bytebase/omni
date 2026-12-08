@@ -546,6 +546,21 @@ func TestNotNullMigration(t *testing.T) {
 			want: []string{"ALTER TABLE public.t VALIDATE CONSTRAINT t_a_not_null;\nALTER TABLE public.t ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY"},
 		},
 		{
+			// DROP IDENTITY comes before the replacement's drop.
+			name: "identity_to_not_valid",
+			from: "CREATE TABLE t (a int GENERATED ALWAYS AS IDENTITY);",
+			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT t_a_not_null NOT NULL a NOT VALID;",
+			want: []string{"ALTER TABLE public.t ALTER COLUMN a DROP IDENTITY;\nALTER TABLE public.t DROP CONSTRAINT t_a_not_null;\nALTER TABLE public.t ADD CONSTRAINT t_a_not_null NOT NULL a NOT VALID"},
+		},
+		{
+			// The comment renames the constraint first, so the deferred NO
+			// INHERIT names it as the target does.
+			name: "no_inherit_new_key_renamed_comment",
+			from: "CREATE TABLE t (a int NOT NULL);",
+			to:   "CREATE TABLE t (a int CONSTRAINT nn NOT NULL PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT nn NO INHERIT; COMMENT ON CONSTRAINT nn ON t IS 'c';",
+			want: []string{"ALTER TABLE public.t RENAME CONSTRAINT t_a_not_null TO nn", "ALTER TABLE public.t ALTER CONSTRAINT nn NO INHERIT"},
+		},
+		{
 			name: "no_inherit_and_validate",
 			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NO INHERIT;",

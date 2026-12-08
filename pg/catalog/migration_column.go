@@ -140,10 +140,18 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 					modOps[i].ObjOID = relOID
 					modOps[i].Priority = PriorityColumn
 				}
-				// The constraint changes first: ADD IDENTITY refuses a NOT VALID
-				// one, which VALIDATE CONSTRAINT makes valid.
-				ops = append(ops, notNullConstraintChangeOps(from, to, nnTracker, tableName, rel, col, relOID)...)
-				ops = append(ops, modOps...)
+				// A constraint's change goes before the column's own: ADD
+				// IDENTITY refuses a NOT VALID one, which VALIDATE CONSTRAINT
+				// makes valid. Its replacement goes after: DROP IDENTITY
+				// must come before the drop.
+				changeOps := notNullConstraintChangeOps(from, to, nnTracker, tableName, rel, col, relOID)
+				if notNullReplaced(from.findNotNullConstraint(rel.From, col.From.AttNum), to.findNotNullConstraint(rel.To, col.To.AttNum)) {
+					ops = append(ops, modOps...)
+					ops = append(ops, changeOps...)
+				} else {
+					ops = append(ops, changeOps...)
+					ops = append(ops, modOps...)
+				}
 				if rel.To != nil && !col.From.NotNull && col.To.NotNull && !generatedColumnRebuilt(col.From, col.To) && notNullNoInheritAfter(to, rel.To, col.To) {
 					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false))
 				}
