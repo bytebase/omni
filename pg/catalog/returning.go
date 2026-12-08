@@ -237,8 +237,8 @@ func ReturningRowNames(stmt nodes.Node) []string {
 }
 
 // fromItemNames returns the names the items of a FROM list, or one item,
-// are referred to by at the statement's level: a table's alias or name, a
-// subquery's or function's alias, and the names inside an unaliased join.
+// are referred to by at the statement's level: each item's RangeRefname,
+// and the names inside an unaliased join.
 func fromItemNames(n nodes.Node) []string {
 	switch v := n.(type) {
 	case *nodes.List:
@@ -250,28 +250,51 @@ func fromItemNames(n nodes.Node) []string {
 			names = append(names, fromItemNames(item)...)
 		}
 		return names
+	case *nodes.JoinExpr:
+		if v.Alias == nil {
+			return append(fromItemNames(v.Larg), fromItemNames(v.Rarg)...)
+		}
 	case *nodes.RangeVar:
 		if v == nil {
 			return nil
 		}
+	default:
+	}
+	if name := RangeRefname(n); name != "" {
+		return []string{name}
+	}
+	return nil
+}
+
+// RangeRefname returns the name a FROM item is referred to by: a table's
+// alias or name, a subquery's alias, a function's alias or, for a single
+// function with none, the function's name, and a join's alias. It is "" for
+// an unaliased join or subquery.
+//
+// pg: src/backend/parser/parse_relation.c — addRangeTableEntryForFunction (eref)
+func RangeRefname(item nodes.Node) string {
+	switch v := item.(type) {
+	case *nodes.RangeVar:
 		if v.Alias != nil && v.Alias.Aliasname != "" {
-			return []string{v.Alias.Aliasname}
+			return v.Alias.Aliasname
 		}
-		return []string{v.Relname}
+		return v.Relname
 	case *nodes.RangeSubselect:
 		if v.Alias != nil {
-			return []string{v.Alias.Aliasname}
+			return v.Alias.Aliasname
 		}
 	case *nodes.RangeFunction:
-		if v.Alias != nil {
-			return []string{v.Alias.Aliasname}
+		if v.Alias != nil && v.Alias.Aliasname != "" {
+			return v.Alias.Aliasname
+		}
+		if v.Functions != nil && len(v.Functions.Items) == 1 {
+			return singleRangeFuncName(v.Functions.Items[0])
 		}
 	case *nodes.JoinExpr:
 		if v.Alias != nil {
-			return []string{v.Alias.Aliasname}
+			return v.Alias.Aliasname
 		}
-		return append(fromItemNames(v.Larg), fromItemNames(v.Rarg)...)
 	default:
 	}
-	return nil
+	return ""
 }

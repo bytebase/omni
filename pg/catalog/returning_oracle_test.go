@@ -40,6 +40,8 @@ var returningScripts = []struct{ name, sql string }{
 	{"table_named_old", "CREATE TABLE old (a int, x text); CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE old SET a = 1 RETURNING old.x; END"},
 	{"target_alias_old", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC UPDATE t AS old SET a = 1 RETURNING old.a; END"},
 	{"from_alias_new", "CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE t SET a = 1 FROM u AS new RETURNING new.c; END"},
+	{"from_function_old", "CREATE FUNCTION old() RETURNS SETOF t LANGUAGE sql AS 'SELECT * FROM t'; CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM old() RETURNING old.b; END"},
+	{"alias_names_from_function", "CREATE FUNCTION old() RETURNS SETOF t LANGUAGE sql AS 'SELECT * FROM t'; CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM old() RETURNING WITH (OLD AS old) old.b; END"},
 	{"repeated_old", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC DELETE FROM t RETURNING WITH (OLD AS o, OLD AS p) o.a; END"},
 	{"repeated_new", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC DELETE FROM t RETURNING WITH (NEW AS o, NEW AS p) o.a; END"},
 	{"alias_twice", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC DELETE FROM t RETURNING WITH (OLD AS o, NEW AS o) o.a; END"},

@@ -1428,6 +1428,96 @@
 | DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
 < ok 0 -
 > exec
+| CREATE TABLE t (a int, b text); CREATE TABLE u (a int, c text); CREATE VIEW v AS SELECT * FROM t; CREATE FUNCTION old() RETURNS SETOF t LANGUAGE sql AS 'SELECT * FROM t'; CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM old() RETURNING old.b; END
+< ok 0 -
+> query
+| SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)
+| 		FROM pg_catalog.pg_proc p
+| 		WHERE p.pronamespace = 'public'::pg_catalog.regnamespace AND p.prosqlbody IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'rule ' || r.rulename, pg_catalog.pg_get_ruledef(r.oid)
+| 		FROM pg_catalog.pg_rewrite r JOIN pg_catalog.pg_class c ON c.oid = r.ev_class
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND r.rulename <> '_RETURN'
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< column "pg_get_functiondef" "TEXT"
+< row
+: string
+| function f
+: string
+| CREATE OR REPLACE FUNCTION public.f()
+|  RETURNS text
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  UPDATE u SET a = 0
+|     FROM old() old(a, b)
+|    RETURNING old.b;
+| END
+|
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE "public"."t" (
+|     "a" integer,
+|     "b" text
+| );
+| CREATE FUNCTION "public"."old"()
+| RETURNS SETOF t
+| LANGUAGE sql
+| AS $$SELECT * FROM t$$;
+| CREATE TABLE "public"."u" (
+|     "a" integer,
+|     "c" text
+| );
+| CREATE FUNCTION "public"."f"()
+| RETURNS text
+| LANGUAGE sql
+| BEGIN ATOMIC
+|  UPDATE u SET a = 0 FROM old() RETURNING old.b;
+| END;
+| CREATE VIEW "public"."v" AS  SELECT a,
+|     b
+|    FROM t
+< ok 0 -
+> query
+| SELECT 'function ' || p.proname, pg_catalog.pg_get_functiondef(p.oid)
+| 		FROM pg_catalog.pg_proc p
+| 		WHERE p.pronamespace = 'public'::pg_catalog.regnamespace AND p.prosqlbody IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'rule ' || r.rulename, pg_catalog.pg_get_ruledef(r.oid)
+| 		FROM pg_catalog.pg_rewrite r JOIN pg_catalog.pg_class c ON c.oid = r.ev_class
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND r.rulename <> '_RETURN'
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< column "pg_get_functiondef" "TEXT"
+< row
+: string
+| function f
+: string
+| CREATE OR REPLACE FUNCTION public.f()
+|  RETURNS text
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  UPDATE u SET a = 0
+|     FROM old() old(a, b)
+|    RETURNING old.b;
+| END
+|
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE t (a int, b text); CREATE TABLE u (a int, c text); CREATE VIEW v AS SELECT * FROM t; CREATE FUNCTION old() RETURNS SETOF t LANGUAGE sql AS 'SELECT * FROM t'; CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE u SET a = 0 FROM old() RETURNING WITH (OLD AS old) old.b; END
+< error
+| 42712 table name "old" specified more than once
+| position: 264
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
 | CREATE TABLE t (a int, b text); CREATE TABLE u (a int, c text); CREATE VIEW v AS SELECT * FROM t; CREATE FUNCTION f() RETURNS int BEGIN ATOMIC DELETE FROM t RETURNING WITH (OLD AS o, OLD AS p) o.a; END
 < error
 | 42601 OLD cannot be specified multiple times

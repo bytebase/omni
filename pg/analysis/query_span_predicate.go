@@ -442,34 +442,14 @@ func returningStarItems(stmt ast.Node) []ast.Node {
 // unaliased join among them, that name refers to.
 func fromItemNamed(items []ast.Node, name string) ast.Node {
 	for _, item := range items {
-		switch v := item.(type) {
-		case *ast.RangeVar:
-			refname := v.Relname
-			if v.Alias != nil && v.Alias.Aliasname != "" {
-				refname = v.Alias.Aliasname
-			}
-			if refname == name {
-				return v
-			}
-		case *ast.RangeSubselect:
-			if v.Alias != nil && v.Alias.Aliasname == name {
-				return v
-			}
-		case *ast.RangeFunction:
-			if v.Alias != nil && v.Alias.Aliasname == name {
-				return v
-			}
-		case *ast.JoinExpr:
-			if v.Alias != nil {
-				if v.Alias.Aliasname == name {
-					return v
-				}
-				continue
-			}
-			if found := fromItemNamed([]ast.Node{v.Larg, v.Rarg}, name); found != nil {
+		if join, ok := item.(*ast.JoinExpr); ok && join.Alias == nil {
+			if found := fromItemNamed([]ast.Node{join.Larg, join.Rarg}, name); found != nil {
 				return found
 			}
-		default:
+			continue
+		}
+		if refname := catalog.RangeRefname(item); refname != "" && refname == name {
+			return item
 		}
 	}
 	return nil
@@ -520,31 +500,19 @@ func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses Colum
 	if lineage, ok := e.analyzedStarLineage(stmt, item); ok {
 		return lineage
 	}
-	var name string
+	name := catalog.RangeRefname(item)
 	var query ast.Node
 	switch v := item.(type) {
 	case *ast.RangeVar:
-		name = v.Relname
-		if v.Alias != nil && v.Alias.Aliasname != "" {
-			name = v.Alias.Aliasname
-		}
 		if cte != nil {
 			query = cte.Ctequery
 		}
 	case *ast.RangeSubselect:
 		query = v.Subquery
-		if v.Alias != nil {
-			name = v.Alias.Aliasname
-		}
-	case *ast.RangeFunction:
-		if v.Alias != nil {
-			name = v.Alias.Aliasname
-		}
 	case *ast.JoinExpr:
 		if v.Alias == nil {
 			return append(e.starItemLineage(stmt, v.Larg, accesses, resolver), e.starItemLineage(stmt, v.Rarg, accesses, resolver)...)
 		}
-		name = v.Alias.Aliasname
 	default:
 	}
 	if sel, ok := query.(*ast.SelectStmt); ok {
