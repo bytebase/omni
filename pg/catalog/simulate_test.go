@@ -478,11 +478,23 @@ func simulationOmniWithVersion(v Version) func(simulate.Fixture, string, simulat
 		if err != nil {
 			return simulate.Omni{Why: fmt.Sprintf("the catalog does not load what PostgreSQL stores: %v", err)}
 		}
+		forgetUnreadNotNullAttributes(c)
 		diff := Diff(c, want)
 		if diff.IsEmpty() {
 			return simulate.Omni{Same: true}
 		}
 		return simulate.Omni{Why: "to store PostgreSQL's schema the catalog would run\n" + GenerateMigration(c, want, diff).SQL()}
+	}
+}
+
+// forgetUnreadNotNullAttributes clears what the forms do not write of a
+// PostgreSQL 18 not-null constraint, its NO INHERIT and its validity: they
+// write a column NOT NULL from attnotnull alone.
+func forgetUnreadNotNullAttributes(c *Catalog) {
+	for _, con := range c.constraints {
+		if con != nil && con.Type == ConstraintNotNull {
+			con.ConNoInherit, con.Validated = false, true
+		}
 	}
 }
 

@@ -1765,7 +1765,7 @@ reject@22	reject@22	engine	alter_table_cmd/ADD_P_columnDef!insert	ALTER TABLE a 
 reject@14	reject@14	engine	alter_table_cmd/ADD_P_columnDef!swap	ALTER TABLE a ADMIN a a
 accept	accept	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef	ALTER TABLE a ADD IF NOT EXISTS a a
 reject@14	reject@14	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-1	ALTER TABLE a IF NOT EXISTS a a
-reject@18	reject@22	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-2	ALTER TABLE a ADD NOT EXISTS a a
+reject@22	reject@22	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-2	ALTER TABLE a ADD NOT EXISTS a a
 reject@21	reject@21	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-3	ALTER TABLE a ADD IF EXISTS a a
 reject@25	reject@25	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-4	ALTER TABLE a ADD IF NOT a a
 reject@33	reject@33	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-5	ALTER TABLE a ADD IF NOT EXISTS a
@@ -1966,12 +1966,12 @@ reject@35	reject@35	engine	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_
 reject@37	reject@37	engine	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options!insert	ALTER TABLE a ALTER a OPTIONS(a 's') zzz
 reject@14	reject@14	engine	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options!swap	ALTER TABLE a ALWAYS a OPTIONS(a 's')
 accept	accept	engine	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-reject@18	accept	engine	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+accept	accept	engine	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 reject@18	reject@18	engine	alter_table_cmd/ADD_P_TableConstraint!drop-1	ALTER TABLE a NOT NULL a
 reject@18	reject@18	engine	alter_table_cmd/ADD_P_TableConstraint!drop-2	ALTER TABLE a ADD NULL a
-reject@18	reject@22	engine	alter_table_cmd/ADD_P_TableConstraint!drop-3	ALTER TABLE a ADD NOT a
-reject@18	reject@26	engine	alter_table_cmd/ADD_P_TableConstraint!drop-4	ALTER TABLE a ADD NOT NULL
-reject@18	reject@29	engine	alter_table_cmd/ADD_P_TableConstraint!insert	ALTER TABLE a ADD NOT NULL a zzz
+reject@22	reject@22	engine	alter_table_cmd/ADD_P_TableConstraint!drop-3	ALTER TABLE a ADD NOT a
+reject@26	reject@26	engine	alter_table_cmd/ADD_P_TableConstraint!drop-4	ALTER TABLE a ADD NOT NULL
+reject@29	reject@29	engine	alter_table_cmd/ADD_P_TableConstraint!insert	ALTER TABLE a ADD NOT NULL a zzz
 reject@14	reject@14	engine	alter_table_cmd/ADD_P_TableConstraint!swap	ALTER TABLE a ADMIN NOT NULL a
 accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 reject@14	reject@14	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec!drop-1	ALTER TABLE a CONSTRAINT a
@@ -1988,15 +1988,15 @@ accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSp
 reject@33	reject@33	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-4	ALTER TABLE a ALTER CONSTRAINT a DEFERRED
 reject@33	reject@33	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ALTER CONSTRAINT a NOT VALID
 reject@33	reject@33	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-4	ALTER TABLE a ALTER CONSTRAINT a VALID
-reject@33	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 reject@35	reject@35	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ALTER CONSTRAINT a NO
 accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-reject@33	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 reject@14	reject@14	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-1	ALTER TABLE a CONSTRAINT a INHERIT
 reject@22	reject@22	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-2	ALTER TABLE a ALTER a INHERIT
 accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
-reject@33	reject@41	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!insert	ALTER TABLE a ALTER CONSTRAINT a INHERIT zzz
+reject@41	reject@41	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!insert	ALTER TABLE a ALTER CONSTRAINT a INHERIT zzz
 reject@14	reject@14	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!swap	ALTER TABLE a ALWAYS CONSTRAINT a INHERIT
 accept	accept	engine	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 reject@23	reject@23	engine	alter_table_cmd/VALIDATE_CONSTRAINT_name!drop-2	ALTER TABLE a VALIDATE a
@@ -2940,20 +2940,20 @@ reject@19	reject@19	engine	TableElement/TableLikeClause!drop-2	CREATE TABLE a(LI
 reject@19	reject@19	engine	TableElement/TableLikeClause!truncate	CREATE TABLE a(LIKE
 reject@22	reject@22	engine	TableElement/TableLikeClause!insert	CREATE TABLE a(LIKE a zzz)
 reject@15	reject@15	engine	TableElement/TableLikeClause!swap	CREATE TABLE a(LIMIT a)
-reject@15	accept	engine	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+accept	accept	engine	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
 reject@15	reject@15	engine	TableElement/TableConstraint!drop-1	CREATE TABLE a(NULL a)
-reject@15	reject@19	engine	TableElement/TableConstraint!drop-2	CREATE TABLE a(NOT a)
-reject@15	reject@23	engine	TableElement/TableConstraint!drop-3	CREATE TABLE a(NOT NULL)
-reject@15	reject@23	engine	TableElement/TableConstraint!truncate	CREATE TABLE a(NOT NULL
-reject@15	reject@26	engine	TableElement/TableConstraint!insert	CREATE TABLE a(NOT NULL a zzz)
+reject@19	reject@19	engine	TableElement/TableConstraint!drop-2	CREATE TABLE a(NOT a)
+reject@23	reject@23	engine	TableElement/TableConstraint!drop-3	CREATE TABLE a(NOT NULL)
+reject@23	reject@23	engine	TableElement/TableConstraint!truncate	CREATE TABLE a(NOT NULL
+reject@26	reject@26	engine	TableElement/TableConstraint!insert	CREATE TABLE a(NOT NULL a zzz)
 reject@23	reject@23	engine	TableElement/TableConstraint!swap	CREATE TABLE a(NOTHING NULL a)
 accept	accept	engine	TypedTableElement/columnOptions	CREATE TABLE a OF a(a)
-reject@20	accept	engine	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+accept	accept	engine	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 reject@20	reject@20	engine	TypedTableElement/TableConstraint!drop-1	CREATE TABLE a OF a(NULL a)
-reject@20	reject@24	engine	TypedTableElement/TableConstraint!drop-2	CREATE TABLE a OF a(NOT a)
-reject@20	reject@28	engine	TypedTableElement/TableConstraint!drop-3	CREATE TABLE a OF a(NOT NULL)
-reject@20	reject@28	engine	TypedTableElement/TableConstraint!truncate	CREATE TABLE a OF a(NOT NULL
-reject@20	reject@31	engine	TypedTableElement/TableConstraint!insert	CREATE TABLE a OF a(NOT NULL a zzz)
+reject@24	reject@24	engine	TypedTableElement/TableConstraint!drop-2	CREATE TABLE a OF a(NOT a)
+reject@28	reject@28	engine	TypedTableElement/TableConstraint!drop-3	CREATE TABLE a OF a(NOT NULL)
+reject@28	reject@28	engine	TypedTableElement/TableConstraint!truncate	CREATE TABLE a OF a(NOT NULL
+reject@31	reject@31	engine	TypedTableElement/TableConstraint!insert	CREATE TABLE a OF a(NOT NULL a zzz)
 reject@33	reject@33	engine	TypedTableElement/TableConstraint!swap	CREATE TABLE a OF a(NOTHING NULL a)
 accept	accept	engine	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList	ALTER TABLE a ADD a a
 accept	accept	engine	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
@@ -3172,15 +3172,15 @@ reject@32	reject@32	engine	TableLikeOption/STORAGE!swap	CREATE TABLE a(LIKE a IN
 accept	accept	engine	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
 reject@36	reject@36	engine	TableLikeOption/ALL!insert	CREATE TABLE a(LIKE a INCLUDING ALL zzz)
 reject@32	reject@32	engine	TableLikeOption/ALL!swap	CREATE TABLE a(LIKE a INCLUDING ALSO)
-reject@31	accept	engine	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+accept	accept	engine	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 reject@20	reject@20	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-1	ALTER TABLE a ADD a NOT NULL a
 reject@29	reject@29	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-2	ALTER TABLE a ADD CONSTRAINT NOT NULL a
 reject@31	reject@31	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-3	ALTER TABLE a ADD CONSTRAINT a NULL a
-reject@31	reject@35	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-4	ALTER TABLE a ADD CONSTRAINT a NOT a
-reject@31	reject@39	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-5	ALTER TABLE a ADD CONSTRAINT a NOT NULL
-reject@31	reject@42	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!insert	ALTER TABLE a ADD CONSTRAINT a NOT NULL a zzz
+reject@35	reject@35	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-4	ALTER TABLE a ADD CONSTRAINT a NOT a
+reject@39	reject@39	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-5	ALTER TABLE a ADD CONSTRAINT a NOT NULL
+reject@42	reject@42	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!insert	ALTER TABLE a ADD CONSTRAINT a NOT NULL a zzz
 reject@41	reject@41	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!swap	ALTER TABLE a ADD CONSTRAINTS a NOT NULL a
-reject@18	accept	engine	TableConstraint/ConstraintElem	ALTER TABLE a ADD NOT NULL a
+accept	accept	engine	TableConstraint/ConstraintElem	ALTER TABLE a ADD NOT NULL a
 reject@26	reject@26	engine	TableConstraint/ConstraintElem!swap	ALTER TABLE a ADD NOTHING NULL a
 accept	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 reject@17	reject@17	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD(a)
@@ -3204,22 +3204,22 @@ reject@27	reject@27	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSp
 reject@29	reject@29	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER TABLE a ADD CHECK(a) NO
 accept	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 accept	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec	ALTER TABLE a ADD NOT NULL a
-reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD NOT NULL a DEFERRABLE
-reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-reject@18	reject@32	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-5	ALTER TABLE a ADD NOT NULL a NOT
-reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-4	ALTER TABLE a ADD NOT NULL a IMMEDIATE
-reject@18	reject@38	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-5	ALTER TABLE a ADD NOT NULL a INITIALLY
-reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD NOT NULL a INITIALLY DEFERRED
-reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-4	ALTER TABLE a ADD NOT NULL a DEFERRED
-reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-4	ALTER TABLE a ADD NOT NULL a VALID
-reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
-reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-4	ALTER TABLE a ADD NOT NULL a INHERIT
-reject@18	reject@31	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ADD NOT NULL a NO
-reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD NOT NULL a NOT ENFORCED
-reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD NOT NULL a ENFORCED
+accept	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec	ALTER TABLE a ADD NOT NULL a
+reject@29	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD NOT NULL a DEFERRABLE
+accept	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+reject@32	reject@32	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-5	ALTER TABLE a ADD NOT NULL a NOT
+accept	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+reject@29	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-4	ALTER TABLE a ADD NOT NULL a IMMEDIATE
+reject@38	reject@38	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-5	ALTER TABLE a ADD NOT NULL a INITIALLY
+reject@29	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD NOT NULL a INITIALLY DEFERRED
+reject@29	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-4	ALTER TABLE a ADD NOT NULL a DEFERRED
+accept	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+reject@29	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-4	ALTER TABLE a ADD NOT NULL a VALID
+accept	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+reject@29	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-4	ALTER TABLE a ADD NOT NULL a INHERIT
+reject@31	reject@31	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ADD NOT NULL a NO
+reject@29	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD NOT NULL a NOT ENFORCED
+reject@29	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD NOT NULL a ENFORCED
 accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD UNIQUE a)
 reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-3	ALTER TABLE a ADD UNIQUE()
@@ -3451,10 +3451,10 @@ reject@30	reject@30	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttri
 reject@28	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER DOMAIN a ADD CHECK(a) NOT ENFORCED
 reject@28	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER DOMAIN a ADD CHECK(a) ENFORCED
 accept	accept	engine	DomainConstraintElem/NOT_NULL_P_ConstraintAttributeSpec	ALTER DOMAIN a ADD NOT NULL
-reject@27	accept	engine	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+accept	accept	engine	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 reject@27	reject@27	engine	opt_no_inherit/NO_INHERIT!drop-1	CREATE DOMAIN a a NOT NULL INHERIT
-reject@27	reject@29	engine	opt_no_inherit/NO_INHERIT!drop-2	CREATE DOMAIN a a NOT NULL NO
-reject@27	reject@38	engine	opt_no_inherit/NO_INHERIT!insert	CREATE DOMAIN a a NOT NULL NO INHERIT zzz
+reject@29	reject@29	engine	opt_no_inherit/NO_INHERIT!drop-2	CREATE DOMAIN a a NOT NULL NO
+reject@38	reject@38	engine	opt_no_inherit/NO_INHERIT!insert	CREATE DOMAIN a a NOT NULL NO INHERIT zzz
 reject@27	reject@27	engine	opt_no_inherit/NO_INHERIT!swap	CREATE DOMAIN a a NOT NULL NONE INHERIT
 accept	accept	engine	opt_no_inherit/%empty	CREATE DOMAIN a a NOT NULL
 reject@27	accept	engine	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
@@ -4965,10 +4965,10 @@ reject@28	reject@28	engine	ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD 
 reject@28	reject@28	engine	ConstraintAttributeElem/NOT_VALID!drop-1	ALTER DOMAIN a ADD NOT NULL VALID
 reject@28	reject@28	engine	ConstraintAttributeElem/NOT_VALID!insert	ALTER DOMAIN a ADD NOT NULL NOT VALID zzz
 reject@28	reject@28	engine	ConstraintAttributeElem/NOT_VALID!swap	ALTER DOMAIN a ADD NOT NULL NOTHING VALID
-accept	reject@28	engine	ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD NOT NULL NO INHERIT
+reject@28	reject@28	engine	ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD NOT NULL NO INHERIT
 reject@28	reject@28	engine	ConstraintAttributeElem/NO_INHERIT!drop-1	ALTER DOMAIN a ADD NOT NULL INHERIT
 reject@30	reject@30	engine	ConstraintAttributeElem/NO_INHERIT!drop-2	ALTER DOMAIN a ADD NOT NULL NO
-reject@39	reject@28	engine	ConstraintAttributeElem/NO_INHERIT!insert	ALTER DOMAIN a ADD NOT NULL NO INHERIT zzz
+reject@28	reject@28	engine	ConstraintAttributeElem/NO_INHERIT!insert	ALTER DOMAIN a ADD NOT NULL NO INHERIT zzz
 reject@28	reject@28	engine	ConstraintAttributeElem/NO_INHERIT!swap	ALTER DOMAIN a ADD NOT NULL NONE INHERIT
 reject@28	reject@28	engine	ConstraintAttributeElem/NOT_ENFORCED	ALTER DOMAIN a ADD NOT NULL NOT ENFORCED
 reject@28	reject@28	engine	ConstraintAttributeElem/NOT_ENFORCED!insert	ALTER DOMAIN a ADD NOT NULL NOT ENFORCED zzz

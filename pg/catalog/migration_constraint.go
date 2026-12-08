@@ -56,13 +56,42 @@ func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						})
 					}
 				}
+				// A new table that inherits a not-null constraint valid from a
+				// parent holding it NOT VALID takes it NOT VALID from the
+				// parent's ADD CONSTRAINT, which follows the tables, so it is
+				// validated once that has run.
+				for _, con := range to.ConstraintsOf(rel.To.OID) {
+					if con.Type != ConstraintNotNull || !con.Validated || !inheritedOnlyConstraint(con) || len(con.Columns) != 1 || int(con.Columns[0]) > len(rel.To.Columns) {
+						continue
+					}
+					if parentNotNullNotValid(to, rel.To, rel.To.Columns[con.Columns[0]-1].Name) {
+						ops = append(ops, MigrationOp{
+							Type:         OpAlterTable,
+							SchemaName:   rel.SchemaName,
+							ObjectName:   con.Name,
+							ParentObject: rel.Name,
+							SQL:          fmt.Sprintf("ALTER TABLE %s.%s VALIDATE CONSTRAINT %s", quoteIdentifier(rel.SchemaName), quoteIdentifier(rel.Name), quoteIdentifier(con.Name)),
+							Phase:        PhasePost,
+							ObjType:      'c',
+							ObjOID:       con.OID,
+							Priority:     PriorityConstraint,
+						})
+					}
+				}
+				// A serial, identity or key column's NO INHERIT not-null
+				// constraint is made so once the table exists.
+				for _, col := range rel.To.Columns {
+					if col.NotNull && notNullNoInheritAfter(to, rel.To, col) {
+						ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col, true))
+					}
+				}
 				// CREATE TABLE declares neither an exclusion constraint nor a
 				// CHECK that is NOT VALID.
 				for _, con := range to.ConstraintsOf(rel.To.OID) {
 					if con.ConParentID != 0 {
 						continue
 					}
-					if con.Type == ConstraintExclude || con.Type == ConstraintCheck && !con.Validated && con.ConIsLocal {
+					if con.Type == ConstraintExclude || (con.Type == ConstraintCheck || con.Type == ConstraintNotNull) && !con.Validated && con.ConIsLocal {
 						ops = append(ops, buildAddConstraintOp(to, rel.SchemaName, rel.Name, con))
 					}
 				}
@@ -102,6 +131,7 @@ func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry, droppedK
 			if ce.To == nil {
 				continue
 			}
+			ops = append(ops, keyOverNoInheritNotNullOps(from, to, rel, ce.To)...)
 			ops = append(ops, buildAddConstraintOp(to, rel.SchemaName, rel.Name, ce.To))
 		case DiffDrop:
 			if ce.From == nil {
@@ -121,6 +151,7 @@ func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry, droppedK
 				ops = append(ops, buildDropConstraintOpForRel(rel.SchemaName, rel.Name, rel.From, ce.From))
 			}
 			if te := ce.To; te != nil {
+				ops = append(ops, keyOverNoInheritNotNullOps(from, to, rel, ce.To)...)
 				ops = append(ops, buildAddConstraintOp(to, rel.SchemaName, rel.Name, ce.To))
 			}
 		}
@@ -348,12 +379,27 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 		sql = fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s %s",
 			qualifiedTable, quoteIdentifier(con.Name), formatExcludeConstraintExpr(to, con))
 
+	case ConstraintNotNull:
+		colNames := resolveAttnumsToNames(to, con.RelOID, con.Columns)
+		col := ""
+		if len(colNames) > 0 {
+			col = colNames[0]
+		}
+		sql = notNullAddConstraintSQL("ALTER TABLE", qualifiedTable, con, col)
+		// A column CREATE TABLE writes as serial is NOT NULL by its own
+		// valid constraint, which the NOT VALID one cannot merge with.
+		if rel := to.GetRelationByOID(con.RelOID); rel != nil && len(con.Columns) == 1 && int(con.Columns[0]) <= len(rel.Columns) && detectSerialType(to, rel, rel.Columns[con.Columns[0]-1]) != "" {
+			sql = strings.Replace(sql, " ADD CONSTRAINT ", fmt.Sprintf(" ALTER COLUMN %s DROP NOT NULL, ADD CONSTRAINT ", quoteIdentifier(col)), 1)
+		}
+
 	default:
 		sql = fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s /* unsupported type %c */",
 			qualifiedTable, quoteIdentifier(con.Name), byte(con.Type))
 	}
 
-	sql += constraintValidityClause(con)
+	if con.Type != ConstraintNotNull {
+		sql += constraintValidityClause(con)
+	}
 
 	// FK constraints are deferred to PhasePost; all others are PhaseMain.
 	phase := PhaseMain

@@ -36,7 +36,7 @@ All defined in `first_sets.go` and documented inline. Read the doc comment on ea
 | `isTypenameStart` | reuses `simpleTypenameLeadSet` | `SETOF \|\| isSimpleTypenameStart` | Yes — `TestTypenameLeadTokensMatchPG` via `RETURNS X` |
 | `isFuncTypeStart` | (delegate) | thin alias for `isTypenameStart` | Yes — `TestFuncTypeLeadTokensMatchPG` via param type position |
 | `isAExprStart` | `aExprLeadTokens` (32) | set + `isConstTypenameStart` + `isColId` | Yes — `TestAExprLeadTokensMatchPG` via `SELECT X` |
-| `isTableConstraintStart` | `tableConstraintLeadTokens` (6) | set only | No — TableConstraint is only reachable via CREATE/ALTER TABLE; in-Go positive/negative test instead |
+| `isTableConstraintStart` | `tableConstraintLeadTokens` (7) | set only | No — TableConstraint is only reachable via CREATE/ALTER TABLE; in-Go positive/negative test instead |
 | `isSelectLimitStart` | `selectLimitLeadTokens` (3) | set only | No — LIMIT, OFFSET, and FETCH are reserved and start nothing else after a sort or locking clause; `TestIsSelectLimitStartMatchesSlice` checks the whole `Keywords` table |
 | `startsColNameKeywordColumnRef` | the col_name_keyword category | category + the token after it (not `(`, not an Sconst after a typed constant) | No — a keyword category; `TestStartsColNameKeywordColumnRef` checks the whole `Keywords` table |
 | `isSeqOptElemStart` | `seqOptElemLeadTokens` (13) | set; NO only before CYCLE, MAXVALUE, MINVALUE | Yes — `TestSeqOptElemLeadTokensMatchPG` via `CREATE SEQUENCE s X`, plus the ALTER-only NO split |
@@ -121,7 +121,7 @@ Solution: in-Go bidirectional unit test. `isConstTypenameStart` reuses `simpleTy
 ## Why no PG oracle for TableConstraint
 
 `TableConstraint` is only reachable through `CREATE TABLE` and `ALTER TABLE` column-definition rules. The surrounding grammar admits column names (which can be any IDENT) at the same position as constraint leads, so PG's accept signal isn't specific to the constraint production. Coverage is provided by:
-- `TestIsTableConstraintStartCoverage` — positive (6 lead tokens) and negative (IDENT, INT_P, SELECT, LIKE) checks
+- `TestIsTableConstraintStartCoverage` — positive (7 lead tokens) and negative (IDENT, INT_P, SELECT, LIKE) checks
 - The existing pg/parser parse tests for `CREATE TABLE` / `ALTER TABLE` that exercise the migrated call sites
 
 ## Adding a new production predicate

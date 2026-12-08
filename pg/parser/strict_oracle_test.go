@@ -114,14 +114,6 @@ type syntaxGap struct {
 //
 // This is the work list. An entry is not a way to make a new failure pass.
 var syntaxGaps = map[string]map[string]syntaxGap{
-	"TestConstraintAttributesMatchPG": {
-		// PostgreSQL 18's ALTER CONSTRAINT takes [NO] INHERIT for a not-null
-		// constraint, and its CREATE DOMAIN takes NOT NULL NO INHERIT, which
-		// its ALTER DOMAIN refuses.
-		"ALTER TABLE t ALTER CONSTRAINT c NO INHERIT":         {"NOT NULL constraints and [NO] INHERIT", `reject@33 0A000 "FOREIGN KEY constraints cannot be marked NO INHERIT"`},
-		"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NO INHERIT": {"NOT NULL constraints and [NO] INHERIT", `accept`},
-		"CREATE DOMAIN d AS int NOT NULL NO INHERIT":          {"NOT NULL constraints and [NO] INHERIT", `reject@32 42601 "syntax error at or near \"NO\""`},
-	},
 	"TestDDLFormsMatchPG": {
 		"CREATE TABLE t (a int) PARTITION BY foo (a)": {"error positions PostgreSQL 18 reports", `reject 22023 "unrecognized partitioning strategy \"foo\""`},
 	},

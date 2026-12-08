@@ -53,6 +53,17 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		relkind = 'p'
 	}
 
+	// Parse analysis gathers the not-null constraints the statement writes,
+	// refusing the ones that conflict, before anything the elements name is
+	// looked up.
+	var notNulls []notNullSpec
+	if c.Version() >= PG18 && relkind != 'c' {
+		var err error
+		if notNulls, err = c.collectNotNullSpecs(stmt); err != nil {
+			return err
+		}
+	}
+
 	// Collect column definitions and inline constraints from TableElts.
 	var colDefs []ColumnDef
 	var constraintDefs []ConstraintDef
@@ -195,6 +206,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			tcd := &colDefs[typeIdx]
 			tcd.NotNull = ucd.NotNull
 			tcd.NotNullConName = ucd.NotNullConName
+			tcd.NotNullNoInherit = ucd.NotNullNoInherit
 			tcd.Default = ucd.Default
 			tcd.RawDefault = ucd.RawDefault
 			tcd.Generated = ucd.Generated
@@ -481,6 +493,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				}
 			}
 		}
+	}
+
+	// Merge the not-null constraints the statement writes into the columns,
+	// as AddRelationNotNullConstraints does once the relation exists; its
+	// refusals wait for that point below.
+	var notNullErr error
+	if notNulls != nil {
+		notNullErr = mergeNotNullSpecs(notNulls, colDefs, childColMap, relName)
 	}
 
 	// Expand SERIAL columns (not applicable to composite types).
@@ -1016,6 +1036,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 
 	// Process constraints (composite types have no constraints).
 	if relkind != 'c' {
+		if notNullErr != nil {
+			rollbackRelation()
+			return notNullErr
+		}
 		// Pass 1: reserve all explicitly named column NOT NULL constraints
 		// before table constraints and unnamed NOT NULL constraints so column
 		// order never causes an implicit name to collide with an explicit one.
@@ -1025,6 +1049,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					rollbackRelation()
 					return err
 				}
+				c.setNotNullNoInherit(rel, col.AttNum, colDefs[i].NotNullNoInherit)
 			}
 		}
 
@@ -1077,7 +1102,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				}
 				isLocal = colDefs[i].NotNullLocal
 				inhCount = colDefs[i].NotNullInhCount
-				if colDefs[i].InheritedNNName != "" && c.checkConstraintNameFree(rel.OID, colDefs[i].InheritedNNName) == nil {
+				// A constraint the statement writes takes a name of its
+				// own; only a purely inherited one takes its parent's.
+				// pg: src/backend/catalog/heap.c — AddRelationNotNullConstraints
+				if !isLocal && colDefs[i].InheritedNNName != "" && c.checkConstraintNameFree(rel.OID, colDefs[i].InheritedNNName) == nil {
 					conName = colDefs[i].InheritedNNName
 				}
 			}
@@ -1087,6 +1115,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			if err := c.ensureNotNullConstraintWithInh(schema, rel, col, conName, isLocal, inhCount); err != nil {
 				rollbackRelation()
 				return err
+			}
+			if i < len(colDefs) {
+				c.setNotNullNoInherit(rel, col.AttNum, colDefs[i].NotNullNoInherit)
 			}
 		}
 
@@ -1565,6 +1596,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 				if con.Conname != "" {
 					result.NotNullConName = con.Conname
 				}
+				result.NotNullNoInherit = con.IsNoInherit
 			case nodes.CONSTR_DEFAULT:
 				if con.RawExpr != nil {
 					result.RawDefault = con.RawExpr

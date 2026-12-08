@@ -620,7 +620,7 @@ func TestFuncTypeLeadTokensMatchPG(t *testing.T) {
 }
 
 // TestIsTableConstraintStartCoverage validates the FIRST set against
-// the canonical 6 tokens. There is no PG oracle test because the
+// the canonical 7 tokens. There is no PG oracle test because the
 // production is only reachable through CREATE/ALTER TABLE where
 // surrounding column-definition rules create grammar ambiguity.
 func TestIsTableConstraintStartCoverage(t *testing.T) {
@@ -630,6 +630,7 @@ func TestIsTableConstraintStartCoverage(t *testing.T) {
 	}{
 		{CONSTRAINT, "constraint"},
 		{CHECK, "check"},
+		{NOT, "not"},
 		{UNIQUE, "unique"},
 		{PRIMARY, "primary"},
 		{FOREIGN, "foreign"},

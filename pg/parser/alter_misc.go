@@ -770,14 +770,17 @@ func (p *Parser) parseDomainConstraintForAlter(typname *nodes.List) (*nodes.Alte
 		return nil, p.syntaxErrorAtCur()
 	}
 
-	// A domain's check takes NOT VALID and NO INHERIT, its NOT NULL only
-	// NO INHERIT; neither takes [NOT] ENFORCED (gram.y:4384, gram.y:4399).
+	// A domain's check takes NOT VALID and NO INHERIT, its NOT NULL none of
+	// the attributes; neither takes [NOT] ENFORCED (gram.y:4376,
+	// gram.y:4391). PostgreSQL 18 refuses a NOT NULL's NO INHERIT here,
+	// which 17's processCASbits let through: a release before 18 takes it
+	// (ParseRelease).
 	var attrs int64
 	var err error
 	if constraint.Contype == nodes.CONSTR_CHECK {
 		attrs, err = p.parseKindAttributes("CHECK", false, false, true, true)
 	} else {
-		attrs, err = p.parseKindAttributes("NOT NULL", false, false, false, true)
+		attrs, err = p.parseKindAttributes("NOT NULL", false, false, false, p.pre18)
 	}
 	if err != nil {
 		return nil, err

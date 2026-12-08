@@ -666,6 +666,39 @@ func TestCompleteSchemaQualifiedAndVirtualColumns(t *testing.T) {
 // offered where the grammar takes a constraint attribute: after a table
 // constraint or ALTER CONSTRAINT, where NOT ENFORCED and the other attributes
 // may follow too, and after NOT there and in a column's constraint list.
+// TestCompleteNotNullConstraints pins the keywords PostgreSQL 18's NOT NULL
+// constraints and [NO] INHERIT add: NOT where a table constraint may start,
+// NULL after it, NO after a column's or a domain's NOT NULL, and INHERIT
+// after ALTER CONSTRAINT's name.
+func TestCompleteNotNullConstraints(t *testing.T) {
+	for _, tc := range []struct {
+		sql  string
+		want []string
+	}{
+		{"ALTER TABLE t ADD ", []string{"NOT", "CHECK", "CONSTRAINT", "COLUMN"}},
+		{"ALTER TABLE t ADD CONSTRAINT c ", []string{"NOT", "CHECK", "UNIQUE"}},
+		{"CREATE TABLE t (a int, ", []string{"NOT", "CHECK", "LIKE"}},
+		{"CREATE TABLE t OF ty (", []string{"NOT", "CHECK"}},
+		{"CREATE TABLE t (a int, CONSTRAINT c ", []string{"NOT", "PRIMARY"}},
+		{"ALTER TABLE t ADD NOT ", []string{"NULL"}},
+		{"ALTER TABLE t ADD NOT NULL a ", []string{"NO", "NOT", "DEFERRABLE"}},
+		{"ALTER TABLE t ADD NOT NULL a NO ", []string{"INHERIT"}},
+		{"CREATE TABLE t (a int NOT NULL ", []string{"NO"}},
+		{"ALTER TABLE t ADD COLUMN b int NOT NULL ", []string{"NO"}},
+		{"CREATE DOMAIN d AS int NOT NULL ", []string{"NO"}},
+		{"CREATE TABLE t (a int NOT NULL NO ", []string{"INHERIT"}},
+		{"ALTER TABLE t ALTER CONSTRAINT c ", []string{"INHERIT", "NO", "DEFERRABLE"}},
+		{"ALTER TABLE t ALTER CONSTRAINT c NO ", []string{"INHERIT"}},
+	} {
+		candidates := Complete(tc.sql, len(tc.sql), nil)
+		for _, want := range tc.want {
+			if !hasCandidate(candidates, want, CandidateKeyword) {
+				t.Errorf("Complete(%q) offers no %s; it offers %v", tc.sql, want, candidates)
+			}
+		}
+	}
+}
+
 func TestCompleteConstraintEnforcement(t *testing.T) {
 	for _, tc := range []struct {
 		sql  string

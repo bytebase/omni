@@ -187,12 +187,15 @@ func (p *Parser) isAExprStart() bool {
 //
 //	TableConstraint:
 //	    CONSTRAINT name ConstraintElem
-//	    | ConstraintElem  // CHECK | UNIQUE | PRIMARY KEY | FOREIGN KEY | EXCLUDE
+//	    | ConstraintElem  // CHECK | NOT NULL | UNIQUE | PRIMARY KEY | FOREIGN KEY | EXCLUDE
+//
+// NOT leads PostgreSQL 18's NOT NULL_P ColId ConstraintAttributeSpec
+// (gram.y:4217); it is reserved, so it starts no column definition.
 //
 // DO NOT extend this list without also extending parseTableConstraint's
 // dispatch in create_table.go, and vice versa.
 var tableConstraintLeadTokens = []int{
-	CONSTRAINT, CHECK, UNIQUE, PRIMARY, FOREIGN, EXCLUDE,
+	CONSTRAINT, CHECK, NOT, UNIQUE, PRIMARY, FOREIGN, EXCLUDE,
 }
 
 var tableConstraintLeadSet = func() map[int]bool {

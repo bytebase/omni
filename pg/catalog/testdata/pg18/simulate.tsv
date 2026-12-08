@@ -111,16 +111,16 @@ ok:4c5642ff08a4	ok:4c5642ff08a4	engine	one_table@missing	AlterTableStmt/ALTER_MA
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	42P01	engine	one_table@missing	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+42P01	42P01	engine	one_table@missing	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42P01	42P01	engine	one_table@missing	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 42P01	42P01	engine	one_table@missing	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 42P01	42P01	engine	one_table@missing	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -261,8 +261,8 @@ ok:39ee3639ad11	ok:39ee3639ad11	engine	one_table@missing	OptTemp/UNLOGGED	CREATE
 42704	42704	engine	one_table@missing	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42704	42704	engine	one_table@missing	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42P01	42P01	engine	one_table@missing	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42703	engine	one_table@missing	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42704	engine	one_table@missing	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42703	42703	engine	one_table@missing	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42704	42704	engine	one_table@missing	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42P01	42P01	engine	one_table@missing	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42P01	42P01	engine	one_table@missing	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42704	42704	engine	one_table@missing	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -318,7 +318,7 @@ ok:39ee3639ad11	ok:39ee3639ad11	engine	one_table@missing	OptTemp/UNLOGGED	CREATE
 42P01	42P01	engine	one_table@missing	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42P01	42P01	engine	one_table@missing	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42P01	42P01	engine	one_table@missing	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	42P01	engine	one_table@missing	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+42P01	42P01	engine	one_table@missing	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42P01	42P01	engine	one_table@missing	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42P01	42P01	engine	one_table@missing	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42P01	42P01	engine	one_table@missing	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -326,10 +326,10 @@ ok:39ee3639ad11	ok:39ee3639ad11	engine	one_table@missing	OptTemp/UNLOGGED	CREATE
 42P01	42P01	engine	one_table@missing	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42P01	42P01	engine	one_table@missing	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42P01	42P01	engine	one_table@missing	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	42P01	engine	one_table@missing	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	42P01	engine	one_table@missing	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	42P01	engine	one_table@missing	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	42P01	engine	one_table@missing	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+42P01	42P01	engine	one_table@missing	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+42P01	42P01	engine	one_table@missing	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+42P01	42P01	engine	one_table@missing	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+42P01	42P01	engine	one_table@missing	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 42P01	42P01	engine	one_table@missing	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 42P01	42P01	engine	one_table@missing	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42P01	42P01	engine	one_table@missing	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -386,7 +386,7 @@ ok:39ee3639ad11	ok:39ee3639ad11	engine	one_table@missing	OptTemp/UNLOGGED	CREATE
 42704	42704	engine	one_table@missing	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42704	42704	engine	one_table@missing	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42704	42704	engine	one_table@missing	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42704	engine	one_table@missing	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42704	42704	engine	one_table@missing	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42P01	engine	one_table@missing	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42P01	engine	one_table@missing	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42P01	42P01	engine	one_table@missing	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -1136,16 +1136,16 @@ ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	alter_table_cmd/DROP_opt_
 42703	42703	engine	one_table@table	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42809	42809	engine	one_table@table	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42809	42809	engine	one_table@table	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	42703	engine	one_table@table	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+42703	42703	engine	one_table@table	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42704	42704	engine	one_table@table	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 42704	42704	engine	one_table@table	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -1286,8 +1286,8 @@ ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	CreateStmt/CREATE_OptTemp
 42701	42701	engine	one_table@table	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42809	42809	engine	one_table@table	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42P07	42P07	engine	one_table@table	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42P07	engine	one_table@table	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42809	engine	one_table@table	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42P07	42P07	engine	one_table@table	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42809	42809	engine	one_table@table	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42P16	42P16	engine	one_table@table	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42P16	42601	engine	one_table@table	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42809	42809	engine	one_table@table	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -1343,7 +1343,7 @@ ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	CreateStmt/CREATE_OptTemp
 42P07	42P07	engine	one_table@table	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42P07	42P07	engine	one_table@table	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42P07	42P07	engine	one_table@table	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	42703	engine	one_table@table	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+42703	42703	engine	one_table@table	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42804	42804	engine	one_table@table	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42804	42804	engine	one_table@table	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42804	42804	engine	one_table@table	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -1351,10 +1351,10 @@ ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	CreateStmt/CREATE_OptTemp
 42804	42804	engine	one_table@table	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42804	42804	engine	one_table@table	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42804	42804	engine	one_table@table	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	42703	engine	one_table@table	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	42703	engine	one_table@table	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	42703	engine	one_table@table	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	42703	engine	one_table@table	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+42703	42703	engine	one_table@table	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+42703	42703	engine	one_table@table	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+42703	42703	engine	one_table@table	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+42703	42703	engine	one_table@table	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 42703	42703	engine	one_table@table	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 22023	22023	engine	one_table@table	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42704	42704	engine	one_table@table	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -1411,7 +1411,7 @@ ok:89dfe8890ac5	ok:89dfe8890ac5	engine	one_table@table	CreateStmt/CREATE_OptTemp
 42809	42809	engine	one_table@table	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42809	42809	engine	one_table@table	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	one_table@table	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42710	engine	one_table@table	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42710	42710	engine	one_table@table	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42601	engine	one_table@table	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42703	engine	one_table@table	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42703	42703	engine	one_table@table	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -2161,16 +2161,16 @@ ok:ab5714256edb	ok:ab5714256edb	engine	one_table@column	alter_table_cmd/DROP_opt
 42P16	42P16	engine	one_table@column	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42809	42809	engine	one_table@column	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42809	42809	engine	one_table@column	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	ok:62fca355b768	engine	one_table@column	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+ok:62fca355b768	ok:62fca355b768	engine	one_table@column	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42704	42704	engine	one_table@column	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 42704	42704	engine	one_table@column	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -2311,8 +2311,8 @@ ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	CreateStmt/CREATE_OptTem
 42701	42701	engine	one_table@column	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42809	42809	engine	one_table@column	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42P07	42P07	engine	one_table@column	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42P07	engine	one_table@column	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42809	engine	one_table@column	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42P07	42P07	engine	one_table@column	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42809	42809	engine	one_table@column	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42701	42701	engine	one_table@column	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42701	42701	engine	one_table@column	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42809	42809	engine	one_table@column	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -2368,7 +2368,7 @@ ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	CreateStmt/CREATE_OptTem
 42P07	42P07	engine	one_table@column	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42P07	42P07	engine	one_table@column	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42P07	42P07	engine	one_table@column	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	ok:62fca355b768	engine	one_table@column	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+ok:62fca355b768	ok:62fca355b768	engine	one_table@column	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42804	42804	engine	one_table@column	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42804	42804	engine	one_table@column	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42804	42804	engine	one_table@column	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -2376,10 +2376,10 @@ ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	CreateStmt/CREATE_OptTem
 42804	42804	engine	one_table@column	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42804	42804	engine	one_table@column	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42804	42804	engine	one_table@column	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	ok:62fca355b768	engine	one_table@column	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	ok:62fca355b768	engine	one_table@column	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	ok:62fca355b768	engine	one_table@column	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	ok:62fca355b768	engine	one_table@column	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+ok:62fca355b768	ok:62fca355b768	engine	one_table@column	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+ok:62fca355b768	ok:62fca355b768	engine	one_table@column	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+ok:62fca355b768	ok:62fca355b768	engine	one_table@column	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+ok:62fca355b768	ok:62fca355b768	engine	one_table@column	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 ok:f453b33642be	ok:f453b33642be	engine	one_table@column	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 22023	22023	engine	one_table@column	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42704	42704	engine	one_table@column	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -2436,7 +2436,7 @@ ok:1462c2004a84	ok:1462c2004a84	engine	one_table@column	ConstraintElem/FOREIGN_K
 42809	42809	engine	one_table@column	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42809	42809	engine	one_table@column	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	one_table@column	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42710	engine	one_table@column	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42710	42710	engine	one_table@column	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42804	engine	one_table@column	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42830	engine	one_table@column	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42830	42830	engine	one_table@column	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -3186,16 +3186,16 @@ ok:72efe5c155eb	ok:72efe5c155eb	engine	objects@view	alter_table_cmd/ALTER_opt_co
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	42809	engine	objects@view	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+42809	42809	engine	objects@view	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42809	42809	engine	objects@view	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 42809	42809	engine	objects@view	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 42809	42809	engine	objects@view	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -3336,8 +3336,8 @@ ok:72efe5c155eb	ok:72efe5c155eb	engine	objects@view	CreateStmt/CREATE_OptTemp_TA
 42701	42701	engine	objects@view	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42809	42809	engine	objects@view	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42P07	42P07	engine	objects@view	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42P07	engine	objects@view	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42809	engine	objects@view	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42P07	42P07	engine	objects@view	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42809	42809	engine	objects@view	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42809	42809	engine	objects@view	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42809	42809	engine	objects@view	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42809	42809	engine	objects@view	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -3393,7 +3393,7 @@ ok:72efe5c155eb	ok:72efe5c155eb	engine	objects@view	CreateStmt/CREATE_OptTemp_TA
 42P07	42P07	engine	objects@view	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42P07	42P07	engine	objects@view	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42P07	42P07	engine	objects@view	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	42809	engine	objects@view	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+42809	42809	engine	objects@view	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42809	42809	engine	objects@view	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42809	42809	engine	objects@view	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42809	42809	engine	objects@view	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -3401,10 +3401,10 @@ ok:72efe5c155eb	ok:72efe5c155eb	engine	objects@view	CreateStmt/CREATE_OptTemp_TA
 42809	42809	engine	objects@view	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42809	42809	engine	objects@view	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42809	42809	engine	objects@view	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	42809	engine	objects@view	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	42809	engine	objects@view	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	42809	engine	objects@view	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	42809	engine	objects@view	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+42809	42809	engine	objects@view	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+42809	42809	engine	objects@view	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+42809	42809	engine	objects@view	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+42809	42809	engine	objects@view	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 42809	42809	engine	objects@view	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 42809	42809	engine	objects@view	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42809	42809	engine	objects@view	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -3461,7 +3461,7 @@ ok:72efe5c155eb	ok:72efe5c155eb	engine	objects@view	CreateStmt/CREATE_OptTemp_TA
 42809	42809	engine	objects@view	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42809	42809	engine	objects@view	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	objects@view	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42710	engine	objects@view	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42710	42710	engine	objects@view	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42809	engine	objects@view	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42809	engine	objects@view	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42809	42809	engine	objects@view	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -4211,16 +4211,16 @@ ok:f3ae96d7e3cd	ok:f3ae96d7e3cd	engine	objects@matview	alter_table_cmd/ALTER_opt
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	42809	engine	objects@matview	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+42809	42809	engine	objects@matview	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42809	42809	engine	objects@matview	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 42809	42809	engine	objects@matview	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 42809	42809	engine	objects@matview	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -4361,8 +4361,8 @@ ok:f3ae96d7e3cd	ok:f3ae96d7e3cd	engine	objects@matview	CreateStmt/CREATE_OptTemp
 42701	42701	engine	objects@matview	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42809	42809	engine	objects@matview	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42P07	42P07	engine	objects@matview	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42P07	engine	objects@matview	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42809	engine	objects@matview	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42P07	42P07	engine	objects@matview	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42809	42809	engine	objects@matview	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42809	42809	engine	objects@matview	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42809	42809	engine	objects@matview	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42809	42809	engine	objects@matview	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -4418,7 +4418,7 @@ ok:f3ae96d7e3cd	ok:f3ae96d7e3cd	engine	objects@matview	CreateStmt/CREATE_OptTemp
 42P07	42P07	engine	objects@matview	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42P07	42P07	engine	objects@matview	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42P07	42P07	engine	objects@matview	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	42809	engine	objects@matview	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+42809	42809	engine	objects@matview	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42809	42809	engine	objects@matview	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42809	42809	engine	objects@matview	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42809	42809	engine	objects@matview	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -4426,10 +4426,10 @@ ok:f3ae96d7e3cd	ok:f3ae96d7e3cd	engine	objects@matview	CreateStmt/CREATE_OptTemp
 42809	42809	engine	objects@matview	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42809	42809	engine	objects@matview	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42809	42809	engine	objects@matview	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	42809	engine	objects@matview	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	42809	engine	objects@matview	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	42809	engine	objects@matview	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	42809	engine	objects@matview	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+42809	42809	engine	objects@matview	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+42809	42809	engine	objects@matview	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+42809	42809	engine	objects@matview	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+42809	42809	engine	objects@matview	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 42809	42809	engine	objects@matview	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 42809	42809	engine	objects@matview	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42809	42809	engine	objects@matview	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -4486,7 +4486,7 @@ ok:f3ae96d7e3cd	ok:f3ae96d7e3cd	engine	objects@matview	CreateStmt/CREATE_OptTemp
 42809	42809	engine	objects@matview	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42809	42809	engine	objects@matview	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	objects@matview	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42710	engine	objects@matview	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42710	42710	engine	objects@matview	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42809	engine	objects@matview	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42809	engine	objects@matview	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42809	42809	engine	objects@matview	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -5236,16 +5236,16 @@ ok:761228857ffe	ok:761228857ffe	engine	objects@sequence	stmt/DefineStmt	CREATE T
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	42809	engine	objects@sequence	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+42809	42809	engine	objects@sequence	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42809	42809	engine	objects@sequence	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 42809	42809	engine	objects@sequence	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 42809	42809	engine	objects@sequence	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -5386,8 +5386,8 @@ ok:f304186794cc	ok:f304186794cc	engine	objects@sequence	CreateStmt/CREATE_OptTem
 42704	42704	engine	objects@sequence	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42704	42704	engine	objects@sequence	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42809	42809	engine	objects@sequence	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42P07	engine	objects@sequence	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42704	engine	objects@sequence	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42P07	42P07	engine	objects@sequence	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42704	42704	engine	objects@sequence	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42809	42809	engine	objects@sequence	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42809	42809	engine	objects@sequence	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42704	42704	engine	objects@sequence	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -5443,7 +5443,7 @@ ok:f304186794cc	ok:f304186794cc	engine	objects@sequence	CreateStmt/CREATE_OptTem
 42809	42809	engine	objects@sequence	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42809	42809	engine	objects@sequence	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42809	42809	engine	objects@sequence	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	42809	engine	objects@sequence	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+42809	42809	engine	objects@sequence	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42809	42809	engine	objects@sequence	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42809	42809	engine	objects@sequence	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42809	42809	engine	objects@sequence	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -5451,10 +5451,10 @@ ok:f304186794cc	ok:f304186794cc	engine	objects@sequence	CreateStmt/CREATE_OptTem
 42809	42809	engine	objects@sequence	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42809	42809	engine	objects@sequence	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42809	42809	engine	objects@sequence	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	42809	engine	objects@sequence	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	42809	engine	objects@sequence	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	42809	engine	objects@sequence	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	42809	engine	objects@sequence	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+42809	42809	engine	objects@sequence	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+42809	42809	engine	objects@sequence	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+42809	42809	engine	objects@sequence	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+42809	42809	engine	objects@sequence	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 42809	42809	engine	objects@sequence	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 42809	42809	engine	objects@sequence	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42809	42809	engine	objects@sequence	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -5511,7 +5511,7 @@ ok:f304186794cc	ok:f304186794cc	engine	objects@sequence	CreateStmt/CREATE_OptTem
 42704	42704	engine	objects@sequence	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42704	42704	engine	objects@sequence	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42704	42704	engine	objects@sequence	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42704	engine	objects@sequence	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42704	42704	engine	objects@sequence	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42809	engine	objects@sequence	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42809	engine	objects@sequence	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42809	42809	engine	objects@sequence	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -6261,16 +6261,16 @@ ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	alter_table_cmd/ALTER
 42P16	42P16	engine	objects@partitioned	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42809	42809	engine	objects@partitioned	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42809	42809	engine	objects@partitioned	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	ok:b5576c1316c3	engine	objects@partitioned	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42704	42704	engine	objects@partitioned	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 42704	42704	engine	objects@partitioned	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -6411,8 +6411,8 @@ ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	CreateStmt/CREATE_Opt
 42701	42701	engine	objects@partitioned	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42809	42809	engine	objects@partitioned	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42P07	42P07	engine	objects@partitioned	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42P07	engine	objects@partitioned	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42809	engine	objects@partitioned	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42P07	42P07	engine	objects@partitioned	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42809	42809	engine	objects@partitioned	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42701	42701	engine	objects@partitioned	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42701	42701	engine	objects@partitioned	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42809	42809	engine	objects@partitioned	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -6468,7 +6468,7 @@ ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	CreateStmt/CREATE_Opt
 42P07	42P07	engine	objects@partitioned	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42P07	42P07	engine	objects@partitioned	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42P07	42P07	engine	objects@partitioned	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	55000	engine	objects@partitioned	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+55000	55000	engine	objects@partitioned	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42804	42804	engine	objects@partitioned	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42804	42804	engine	objects@partitioned	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42804	42804	engine	objects@partitioned	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -6476,10 +6476,10 @@ ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	CreateStmt/CREATE_Opt
 42804	42804	engine	objects@partitioned	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42804	42804	engine	objects@partitioned	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42804	42804	engine	objects@partitioned	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	ok:b5576c1316c3	engine	objects@partitioned	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	ok:b5576c1316c3	engine	objects@partitioned	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	ok:b5576c1316c3	engine	objects@partitioned	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	0A000	engine	objects@partitioned	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+ok:b5576c1316c3	ok:b5576c1316c3	engine	objects@partitioned	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+0A000	0A000	engine	objects@partitioned	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 ok:4455fd7dc364	ok:4455fd7dc364	engine	objects@partitioned	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 22023	22023	engine	objects@partitioned	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42704	42704	engine	objects@partitioned	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -6536,7 +6536,7 @@ ok:9f6e18cb00c7	ok:9f6e18cb00c7	engine	objects@partitioned	ConstraintElem/UNIQUE
 42809	42809	engine	objects@partitioned	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42809	42809	engine	objects@partitioned	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	objects@partitioned	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42710	engine	objects@partitioned	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42710	42710	engine	objects@partitioned	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42804	engine	objects@partitioned	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42704	engine	objects@partitioned	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 ok:94bdd2002728	ok:94bdd2002728	engine	objects@partitioned	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -7286,16 +7286,16 @@ ok:5341a0869c79	ok:5341a0869c79	engine	objects@fk	alter_table_cmd/DROP_opt_colum
 42P16	42P16	engine	objects@fk	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42809	42809	engine	objects@fk	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42809	42809	engine	objects@fk	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	ok:7c4fdae91475	engine	objects@fk	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+ok:7c4fdae91475	ok:7c4fdae91475	engine	objects@fk	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 ok:30ad03113c75	ok:30ad03113c75	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 ok:dec63de58615	ok:dec63de58615	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42809	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42809	42809	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 ok:cae44364627d	ok:cae44364627d	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42809	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42809	42809	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42704	42704	engine	objects@fk	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 ok:f048e26ec4c2	ok:f048e26ec4c2	engine	objects@fk	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -7436,8 +7436,8 @@ ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	CreateStmt/CREATE_OptTemp_TABL
 42701	42701	engine	objects@fk	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42809	42809	engine	objects@fk	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42P07	42P07	engine	objects@fk	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42P07	engine	objects@fk	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42809	engine	objects@fk	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42P07	42P07	engine	objects@fk	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42809	42809	engine	objects@fk	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42701	42701	engine	objects@fk	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42701	42701	engine	objects@fk	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42809	42809	engine	objects@fk	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -7493,7 +7493,7 @@ ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	CreateStmt/CREATE_OptTemp_TABL
 42P07	42P07	engine	objects@fk	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42P07	42P07	engine	objects@fk	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42P07	42P07	engine	objects@fk	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	42710	engine	objects@fk	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+42710	42710	engine	objects@fk	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42804	42804	engine	objects@fk	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42804	42804	engine	objects@fk	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42804	42804	engine	objects@fk	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -7501,10 +7501,10 @@ ok:c15b6fa102e9	ok:c15b6fa102e9	engine	objects@fk	CreateStmt/CREATE_OptTemp_TABL
 42804	42804	engine	objects@fk	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42804	42804	engine	objects@fk	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42804	42804	engine	objects@fk	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	ok:7c4fdae91475	engine	objects@fk	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	ok:7c4fdae91475	engine	objects@fk	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	ok:7c4fdae91475	engine	objects@fk	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	ok:7c4fdae91475	engine	objects@fk	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+ok:7c4fdae91475	ok:7c4fdae91475	engine	objects@fk	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+ok:7c4fdae91475	ok:7c4fdae91475	engine	objects@fk	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+ok:7c4fdae91475	ok:7c4fdae91475	engine	objects@fk	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+ok:7c4fdae91475	ok:7c4fdae91475	engine	objects@fk	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 ok:08a828d367d7	ok:08a828d367d7	engine	objects@fk	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 22023	22023	engine	objects@fk	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42704	42704	engine	objects@fk	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -7561,7 +7561,7 @@ ok:247ccb860375	ok:247ccb860375	engine	objects@fk	ConstraintElem/FOREIGN_KEY_(_c
 42809	42809	engine	objects@fk	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42809	42809	engine	objects@fk	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42809	42809	engine	objects@fk	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42710	engine	objects@fk	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42710	42710	engine	objects@fk	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42804	engine	objects@fk	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42830	engine	objects@fk	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42830	42830	engine	objects@fk	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -8311,16 +8311,16 @@ ok:514cd1736e33	ok:514cd1736e33	engine	objects@domain	AlterTableStmt/ALTER_MATER
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_opt_column_ColId_opt_set_data_TYPE_P_Typename_opt_collate_clause_alter_using+opt_column	ALTER TABLE a ALTER COLUMN a TYPE a
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options	ALTER TABLE a ALTER a OPTIONS(a 's')
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-42601	42P01	engine	objects@domain	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+42P01	42P01	engine	objects@domain	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ALTER CONSTRAINT a DEFERRABLE
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ALTER CONSTRAINT a NOT DEFERRABLE
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ALTER CONSTRAINT a INITIALLY IMMEDIATE
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
-0A000	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
+42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
-42601	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
 42P01	42P01	engine	objects@domain	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
 42P01	42P01	engine	objects@domain	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 42P01	42P01	engine	objects@domain	alter_table_cmd/DROP_CONSTRAINT_IF_P_EXISTS_name_opt_drop_behavior	ALTER TABLE a DROP CONSTRAINT IF EXISTS a
@@ -8461,8 +8461,8 @@ ok:514cd1736e33	ok:514cd1736e33	engine	objects@domain	AlterTableStmt/ALTER_MATER
 42701	42701	engine	objects@domain	TableElementList/TableElementList_,_TableElement	CREATE TABLE a(a a, a a)
 42809	42809	engine	objects@domain	TypedTableElementList/TypedTableElementList_,_TypedTableElement	CREATE TABLE a OF a(a, a)
 42P01	42P01	engine	objects@domain	TableElement/TableLikeClause	CREATE TABLE a(LIKE a)
-42601	42710	engine	objects@domain	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
-42601	42809	engine	objects@domain	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+42710	42710	engine	objects@domain	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+42809	42809	engine	objects@domain	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
 42P01	42P01	engine	objects@domain	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 42P01	42P01	engine	objects@domain	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
 42809	42809	engine	objects@domain	columnOptions/ColId_WITH_OPTIONS_ColQualList	CREATE TABLE a OF a(a WITH OPTIONS)
@@ -8518,7 +8518,7 @@ ok:514cd1736e33	ok:514cd1736e33	engine	objects@domain	AlterTableStmt/ALTER_MATER
 42P01	42P01	engine	objects@domain	TableLikeOption/STATISTICS	CREATE TABLE a(LIKE a INCLUDING STATISTICS)
 42P01	42P01	engine	objects@domain	TableLikeOption/STORAGE	CREATE TABLE a(LIKE a INCLUDING STORAGE)
 42P01	42P01	engine	objects@domain	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
-42601	42P01	engine	objects@domain	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+42P01	42P01	engine	objects@domain	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
 42P01	42P01	engine	objects@domain	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
 42P01	42P01	engine	objects@domain	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 42P01	42P01	engine	objects@domain	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
@@ -8526,10 +8526,10 @@ ok:514cd1736e33	ok:514cd1736e33	engine	objects@domain	AlterTableStmt/ALTER_MATER
 42P01	42P01	engine	objects@domain	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 42P01	42P01	engine	objects@domain	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
 42P01	42P01	engine	objects@domain	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
-42601	42P01	engine	objects@domain	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
-42601	42P01	engine	objects@domain	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
-42601	42P01	engine	objects@domain	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
-42601	42P01	engine	objects@domain	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+42P01	42P01	engine	objects@domain	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+42P01	42P01	engine	objects@domain	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+42P01	42P01	engine	objects@domain	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+42P01	42P01	engine	objects@domain	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
 42P01	42P01	engine	objects@domain	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
 42P01	42P01	engine	objects@domain	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
 42P01	42P01	engine	objects@domain	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
@@ -8586,7 +8586,7 @@ ok:514cd1736e33	ok:514cd1736e33	engine	objects@domain	DomainConstraint/DomainCon
 42703	42703	engine	objects@domain	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 42703	42703	engine	objects@domain	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 42703	42703	engine	objects@domain	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
-42601	42710	engine	objects@domain	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+42710	42710	engine	objects@domain	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
 42601	42P01	engine	objects@domain	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
 42601	42P01	engine	objects@domain	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
 42P01	42P01	engine	objects@domain	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
@@ -9291,3 +9291,52 @@ ok:3e505324a634	ok:3e505324a634	engine	objects@partitioned	pg18/enforced_alter_f
 ok:c166f8aaeb0e	ok:c166f8aaeb0e	engine	one_table@missing	pg18/enforced_inherit	CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED); CREATE TABLE ch (a int, CONSTRAINT c CHECK (a > 0)); ALTER TABLE ch INHERIT p
 ok:e106de740816	ok:e106de740816	engine	one_table@missing	pg18/enforced_inherits	CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0) NOT ENFORCED); CREATE TABLE ch (CONSTRAINT c CHECK (a > 0)) INHERITS (p)
 42P17	42P17	engine	one_table@missing	pg18/enforced_inherits	CREATE TABLE p (a int, CONSTRAINT c CHECK (a > 0)); CREATE TABLE ch (CONSTRAINT c CHECK (a > 0) NOT ENFORCED) INHERITS (p)
+0A000	0A000	engine	one_table@missing	pg18/notnull_create_conflicts	CREATE TABLE p (a int, NOT NULL a NO INHERIT) PARTITION BY LIST (a)
+42601	42601	engine	one_table@missing	pg18/notnull_create_conflicts	CREATE TABLE nn_t (a int GENERATED ALWAYS AS IDENTITY, NOT NULL a NO INHERIT)
+42601	42601	engine	one_table@missing	pg18/notnull_create_conflicts	CREATE TABLE nn_t (a int PRIMARY KEY NOT NULL NO INHERIT)
+42710	42710	engine	one_table@missing	pg18/notnull_create_conflicts	CREATE TABLE nn_t (a int, b int, CONSTRAINT x NOT NULL a, CONSTRAINT x NOT NULL b)
+42601	42601	engine	one_table@missing	pg18/notnull_create_conflicts	CREATE TABLE nn_t (a int CONSTRAINT x NOT NULL, CONSTRAINT y NOT NULL a)
+42601	42601	engine	one_table@column	pg18/notnull_create_conflicts	CREATE TABLE c (x int NOT NULL, CONSTRAINT y NOT NULL x NO INHERIT)
+ok:9fa84bbabb4d	ok:9fa84bbabb4d	engine	one_table@missing	pg18/notnull_create_table	CREATE TABLE nn_t (a int, NOT NULL a NOT VALID NO INHERIT)
+42704	42704	engine	one_table@missing	pg18/notnull_create_table	CREATE FOREIGN TABLE f (a int, NOT NULL a NO INHERIT) SERVER s
+ok:0ed4688c7ab7	ok:0ed4688c7ab7	engine	objects@domain	pg18/notnull_create_table	CREATE TABLE nn_t (x a, NOT NULL x NO INHERIT)
+42804	42804	engine	one_table@column	pg18/notnull_create_inherits	CREATE TABLE c (NOT NULL b NO INHERIT) INHERITS (a)
+42601	42601	engine	one_table@column	pg18/notnull_create_like	CREATE TABLE c (LIKE a, NOT NULL b NO INHERIT)
+42804	42804	engine	objects@partitioned	pg18/notnull_create_partition	CREATE TABLE a_p2 PARTITION OF a (NOT NULL a NO INHERIT) FOR VALUES FROM (100) TO (200)
+42P17	42P17	engine	one_table@missing	pg18/notnull_domain	CREATE DOMAIN d AS int NOT NULL NOT NULL
+42P17	42P17	engine	one_table@missing	pg18/notnull_domain	CREATE DOMAIN d AS int NOT NULL NO INHERIT
+ok:8a2b62cfe8c5	ok:8a2b62cfe8c5	engine	objects@partitioned	pg18/notnull_add	ALTER TABLE a ADD NOT NULL d
+ok:8a2b62cfe8c5	ok:8a2b62cfe8c5	engine	objects@partitioned	pg18/notnull_add	ALTER TABLE a ADD CONSTRAINT dn NOT NULL d NOT VALID
+0A000	0A000	engine	objects@partitioned	pg18/notnull_add	ALTER TABLE a ADD NOT NULL d NO INHERIT
+42P16	42P16	engine	objects@partitioned	pg18/notnull_add	ALTER TABLE ONLY a ADD NOT NULL d
+55000	55000	engine	one_table@column	pg18/notnull_add	ALTER TABLE a ADD CONSTRAINT x NOT NULL b
+55000	55000	engine	one_table@column	pg18/notnull_add	ALTER TABLE a ADD NOT NULL b NO INHERIT
+42710	42710	engine	one_table@column	pg18/notnull_add	ALTER TABLE a ADD CONSTRAINT a_pkey NOT NULL a
+55000	55000	engine	one_table@column	pg18/notnull_add	ALTER TABLE a ADD CONSTRAINT x NOT NULL a NOT VALID, ALTER a SET NOT NULL
+55000	55000	engine	one_table@column	pg18/notnull_add	ALTER TABLE a ADD CONSTRAINT x NOT NULL a NOT VALID, ADD NOT NULL a
+ok:a1ed6d247224	ok:a1ed6d247224	engine	one_table@missing	pg18/notnull_add_inherits	CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID
+42P16	42P16	engine	one_table@missing	pg18/notnull_add_inherits	CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE ONLY p ADD NOT NULL a
+55000	55000	engine	one_table@missing	pg18/notnull_add_inherits	CREATE TABLE p (a int); CREATE TABLE ch (a int NOT NULL NO INHERIT) INHERITS (p); ALTER TABLE p ADD NOT NULL a
+ok:cafd4af056cc	ok:cafd4af056cc	engine	one_table@column	pg18/notnull_add_column	ALTER TABLE a ADD COLUMN x int NOT NULL NO INHERIT
+0A000	0A000	engine	objects@partitioned	pg18/notnull_add_column	ALTER TABLE a ADD COLUMN x int NOT NULL NO INHERIT
+55000	55000	engine	one_table@missing	pg18/notnull_not_valid	CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE p ADD PRIMARY KEY (a)
+ok:d33edd6eb057	ok:d33edd6eb057	engine	one_table@missing	pg18/notnull_not_valid	CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE p ALTER a SET NOT NULL; ALTER TABLE p ADD PRIMARY KEY (a)
+55000	55000	engine	one_table@missing	pg18/notnull_not_valid	CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE p ADD NOT NULL a
+42P16	42P16	engine	one_table@missing	pg18/notnull_validate	CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE ONLY p VALIDATE CONSTRAINT pa
+ok:a1ed6d247224	ok:a1ed6d247224	engine	one_table@missing	pg18/notnull_validate	CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ADD CONSTRAINT pa NOT NULL a NOT VALID; ALTER TABLE p VALIDATE CONSTRAINT pa
+ok:62fca355b768	ok:62fca355b768	engine	one_table@column	pg18/notnull_validate	ALTER TABLE a ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE a VALIDATE CONSTRAINT x
+ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	pg18/notnull_validate	ALTER TABLE a VALIDATE CONSTRAINT a_b_not_null
+ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	pg18/notnull_alter_constraint	ALTER TABLE a ALTER CONSTRAINT a_b_not_null NO INHERIT
+ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	pg18/notnull_alter_constraint	ALTER TABLE a ALTER CONSTRAINT a_b_not_null INHERIT
+42809	42809	engine	one_table@column	pg18/notnull_alter_constraint	ALTER TABLE a ALTER CONSTRAINT a_b_not_null DEFERRABLE
+42809	42809	engine	one_table@column	pg18/notnull_alter_constraint	ALTER TABLE a ALTER CONSTRAINT a_pkey INHERIT
+55000	55000	engine	objects@partitioned	pg18/notnull_alter_constraint	ALTER TABLE a_p1 ALTER CONSTRAINT a_a_not_null NO INHERIT
+0A000	0A000	engine	objects@partitioned	pg18/notnull_alter_constraint	ALTER TABLE a ALTER CONSTRAINT a_a_not_null NO INHERIT
+42P16	42P16	engine	objects@partitioned	pg18/notnull_alter_constraint	ALTER TABLE ONLY a ALTER CONSTRAINT a_a_not_null INHERIT
+ok:a1ed6d247224	ok:a1ed6d247224	engine	one_table@missing	pg18/notnull_alter_constraint	CREATE TABLE p (a int NOT NULL NO INHERIT); CREATE TABLE ch () INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null INHERIT
+55000	55000	engine	one_table@missing	pg18/notnull_alter_constraint	CREATE TABLE p (a int NOT NULL); CREATE TABLE ch () INHERITS (p); ALTER TABLE ch ALTER CONSTRAINT p_a_not_null NO INHERIT
+0A000	0A000	engine	one_table@missing	pg18/notnull_alter_constraint	CREATE TABLE p (a int NOT NULL NO INHERIT); CREATE TABLE ch (a int CONSTRAINT x NOT NULL NO INHERIT) INHERITS (p); ALTER TABLE p ALTER CONSTRAINT p_a_not_null INHERIT
+42P17	42P17	engine	one_table@missing	pg18/notnull_inherit	CREATE TABLE p (a int NOT NULL); CREATE TABLE ch (a int NOT NULL NO INHERIT); ALTER TABLE ch INHERIT p
+42P17	42P17	engine	one_table@missing	pg18/notnull_inherit	CREATE TABLE p (a int NOT NULL); CREATE TABLE ch (a int); ALTER TABLE ch ADD CONSTRAINT ca NOT NULL a NOT VALID; ALTER TABLE ch INHERIT p
+42P17	42P17	engine	objects@partitioned	pg18/notnull_attach	CREATE TABLE pt2 (b int NOT NULL, a int NOT NULL NO INHERIT, d int); ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)
+42P17	42P17	engine	objects@partitioned	pg18/notnull_attach	CREATE TABLE pt2 (b int NOT NULL, a int, d int); ALTER TABLE pt2 ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)

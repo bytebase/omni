@@ -863,10 +863,9 @@ func (p *Parser) parseAlterTableAdd() (*nodes.AlterTableCmd, error) {
 
 	if p.collectMode() {
 		p.cachedCollect("parseAlterTableAdd", func() {
-			for _, t := range []int{
-				COLUMN, IF_P, CONSTRAINT, CHECK,
-				UNIQUE, PRIMARY, EXCLUDE, FOREIGN,
-			} {
+			p.addTokenCandidate(COLUMN)
+			p.addTokenCandidate(IF_P)
+			for _, t := range tableConstraintLeadTokens {
 				p.addTokenCandidate(t)
 			}
 			// Also valid: column name (for ADD column_def without COLUMN keyword)
@@ -1063,20 +1062,36 @@ func (p *Parser) parseAlterTableAlter() (*nodes.AlterTableCmd, error) {
 // The current token is the constraint's name.
 //
 //	alter_table_cmd: ALTER CONSTRAINT name ConstraintAttributeSpec
+//	    | ALTER CONSTRAINT name INHERIT
 //
 // The definition is an ATAlterConstraint naming the properties the statement
 // changes. Like gram.y's action, it refuses NOT VALID with a message of its
 // own and then the attributes processCASbits refuses for a foreign key, at
-// the first attribute. PostgreSQL 18 also takes NO INHERIT here, for a
-// not-null constraint, and INHERIT in an alternative of its own; this parser
-// does not read them yet and refuses NO INHERIT as a foreign key's.
+// the first attribute; NO INHERIT, which a not-null constraint takes, gets
+// through, as gram.y passes processCASbits a place for it. INHERIT, which no
+// ConstraintAttributeElem starts with, makes a not-null constraint
+// inheritable again.
 //
-// pg: src/backend/parser/gram.y — alter_table_cmd (gram.y:2655)
+// pg: src/backend/parser/gram.y — alter_table_cmd (gram.y:2655, gram.y:2687)
 func (p *Parser) parseAlterConstraint() (*nodes.AlterTableCmd, error) {
 	start := p.pos()
 	name, err := p.parseName()
 	if err != nil {
 		return nil, err
+	}
+	if p.collectMode() {
+		p.addTokenCandidate(INHERIT)
+	} else if p.cur.Type == INHERIT {
+		p.advance() // INHERIT
+		return &nodes.AlterTableCmd{
+			Subtype: int(nodes.AT_AlterConstraint),
+			Name:    name,
+			Def: &nodes.ATAlterConstraint{
+				Conname:             name,
+				AlterInheritability: true,
+				Loc:                 nodes.Loc{Start: start, End: p.prev.End},
+			},
+		}, nil
 	}
 	attrs, loc, err := p.parseConstraintAttributeSpec()
 	if err != nil {
@@ -1085,11 +1100,12 @@ func (p *Parser) parseAlterConstraint() (*nodes.AlterTableCmd, error) {
 	if attrs&int64(nodes.CAS_NOT_VALID) != 0 && !p.collectMode() {
 		return nil, &ParseError{Code: "0A000", Message: "constraints cannot be altered to be NOT VALID", Position: loc}
 	}
-	kind := constraintKind{name: "FOREIGN KEY", deferrable: true, enforced: true}
+	kind := constraintKind{name: "FOREIGN KEY", deferrable: true, enforced: true, noInherit: true}
 	if err := p.processCASbits(attrs, loc, kind); err != nil {
 		return nil, err
 	}
 	deferrability := int64(nodes.CAS_DEFERRABLE | nodes.CAS_NOT_DEFERRABLE | nodes.CAS_INITIALLY_DEFERRED | nodes.CAS_INITIALLY_IMMEDIATE)
+	noInherit := attrs&int64(nodes.CAS_NO_INHERIT) != 0
 	def := &nodes.ATAlterConstraint{
 		Conname:             name,
 		AlterEnforceability: attrs&int64(nodes.CAS_ENFORCED|nodes.CAS_NOT_ENFORCED) != 0,
@@ -1097,6 +1113,8 @@ func (p *Parser) parseAlterConstraint() (*nodes.AlterTableCmd, error) {
 		AlterDeferrability:  attrs&deferrability != 0,
 		Deferrable:          attrs&int64(nodes.CAS_DEFERRABLE|nodes.CAS_INITIALLY_DEFERRED) != 0,
 		Initdeferred:        attrs&int64(nodes.CAS_INITIALLY_DEFERRED) != 0,
+		AlterInheritability: noInherit,
+		Noinherit:           noInherit,
 		Loc:                 nodes.Loc{Start: start, End: p.prev.End},
 	}
 	return &nodes.AlterTableCmd{
