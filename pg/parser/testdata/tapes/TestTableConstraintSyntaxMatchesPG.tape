@@ -1,6 +1,6 @@
--- pin: default postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12
+-- pin: parser postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7
 
-== TestTableConstraintSyntaxMatchesPG default#1
+== TestTableConstraintSyntaxMatchesPG parser#1
 > exec
 | SELECT 1/0;
 | CREATE TABLE t (id int, check int)
@@ -244,8 +244,7 @@
 | SELECT 1/0;
 | CREATE TABLE t (a int GENERATED ALWAYS AS (a + 1))
 < error
-| 42601 syntax error at or near ")"
-| position: 62
+| 22012 division by zero
 > exec
 | SELECT 1/0;
 | CREATE TABLE t (a int CONSTRAINT c)

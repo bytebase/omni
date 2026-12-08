@@ -8,7 +8,7 @@ import (
 )
 
 // identFoldCases pairs an identifier as written in SQL with the name
-// PostgreSQL 17 stores for it in a UTF-8 database. Unquoted identifiers fold
+// PostgreSQL stores for it in a UTF-8 database. Unquoted identifiers fold
 // only A-Z (downcase_identifier, scansup.c); every identifier, quoted or not,
 // is cut to at most 63 bytes on a character boundary (truncate_identifier
 // through pg_mbcliplen). TestIdentifierFoldingMatchesPG checks the expected
@@ -88,7 +88,7 @@ func TestLookupKeywordASCIIOnly(t *testing.T) {
 	}
 }
 
-// TestIdentifierFoldingMatchesPG asks PostgreSQL 17 for the name it gives
+// TestIdentifierFoldingMatchesPG asks the parser pin's PostgreSQL for the name it gives
 // each identifier, as the column name of SELECT 1 AS <ident>.
 func TestIdentifierFoldingMatchesPG(t *testing.T) {
 	o := startFirstSetOracle(t)

@@ -407,7 +407,6 @@ having_clause	pg/parser/select.go	parseSimpleSelectCore
 implicit_row	pg/parser/expr.go	parseParenExprOrRow
 import_qualification	pg/parser/fdw.go	parseImportForeignSchemaStmt
 import_qualification_type	pg/parser/fdw.go	parseImportForeignSchemaStmt
-in_expr	pg/parser/expr.go	parseInExpr
 index_elem	pg/parser/create_index.go	parseIndexElem
 index_elem_options	pg/parser/create_index.go	parseIndexElem
 index_including_params	pg/parser/create_index.go	parseIndexParams
@@ -506,6 +505,7 @@ opt_col_def_list	pg/parser/select.go	parseRowsFromTable
 opt_collate	pg/parser/create_table.go	parseOptCollate
 opt_collate_clause	pg/parser/create_index.go	parseIndexElem
 opt_column	pg/parser/alter_table.go	parseAlterTableRename
+opt_column_and_period_list	pg/parser/create_table.go	parseConstraintElem
 opt_column_compression	pg/parser/create_table.go	parseColConstraintBody
 opt_column_list	pg/parser/create_table.go	parseOptColumnList
 opt_column_storage	pg/parser/create_table.go	parseColConstraintBody
@@ -558,7 +558,6 @@ opt_procedural	pg/parser/fdw.go	parseCreatePLangStmt
 opt_program	pg/parser/copy.go	parseCopyOptProgram
 opt_provider	pg/parser/schema.go	parseSecLabelStmt
 opt_qualified_name	pg/parser/create_table.go	parseOptQualifiedName
-opt_recheck	pg/parser/define.go	parseCreateOpClassStmt
 opt_reindex_option_list	pg/parser/maintenance.go	parseReindexStmt
 opt_reloptions	pg/parser/create_view.go	parseOptReloptions
 opt_repeatable_clause	pg/parser/select.go	parseTableSampleClause
@@ -586,11 +585,14 @@ opt_vacuum_relation_list	pg/parser/maintenance.go	parseOptVacuumRelationList
 opt_validator	pg/parser/fdw.go	parseCreatePLangStmt
 opt_varying	pg/parser/type.go	parseOptVarying
 opt_verbose	pg/parser/maintenance.go	parseVacuumStmt
+opt_virtual_or_stored	pg/parser/create_table.go	parseGeneratedExpr
 opt_window_exclusion_clause	pg/parser/expr.go	parseFrameClause
 opt_with	pg/parser/create_table.go	parseOptWith
 opt_with_clause	pg/parser/select.go	parseWithClause
 opt_with_data	pg/parser/create_view.go	parseOptWithData
+opt_without_overlaps	pg/parser/create_table.go	parseConstraintElem
 opt_xml_root_standalone	pg/parser/xml.go	parseOptXmlRootStandalone
+optionalPeriodName	pg/parser/create_table.go	parseConstraintElem
 over_clause	pg/parser/expr.go	parseOverClause
 overlay_list	pg/parser/expr.go	parseOverlayExpr
 override_kind	pg/parser/insert.go	parseInsertRest
@@ -625,6 +627,10 @@ replica_identity	pg/parser/alter_table.go	parseAlterTableReplica
 reserved_keyword	pg/parser/name.go	parseColLabel
 reset_rest	pg/parser/set.go	parseVariableResetStmt
 returning_clause	pg/parser/insert.go	parseReturningClause
+returning_option	pg/parser/insert.go	parseReturningClause
+returning_option_kind	pg/parser/insert.go	parseReturningClause
+returning_options	pg/parser/insert.go	parseReturningClause
+returning_with_clause	pg/parser/insert.go	parseReturningClause
 role_list	pg/parser/alter_table.go	parseRoleList
 rollup_clause	pg/parser/select.go	parseGroupByList
 routine_body_stmt	pg/parser/create_function.go	parseOptRoutineBody

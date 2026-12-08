@@ -1,6 +1,6 @@
--- pin: default postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12
+-- pin: parser postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7
 
-== TestParenOracleIn default#1
+== TestParenOracleIn parser#1
 > exec
 | CREATE TABLE T (a int, b int, x int, y int, doc xml)
 < ok 0 -

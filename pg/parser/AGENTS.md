@@ -19,7 +19,7 @@ The third copy drifted: it was missing `JSON`, `DEC`, `NATIONAL`, `NCHAR`. A byt
 
 Drift is caught at three layers:
 
-1. **PG oracle tests** (`first_set_oracle_test.go`) probe each predicate against PostgreSQL 17, recorded on tape, and assert the predicate's accept set matches PG's. Any drift between omni's slice and PG's grammar fails CI loudly. Not all productions can be oracle-tested — see "Why no PG oracle for X" below.
+1. **PG oracle tests** (`first_set_oracle_test.go`) probe each predicate against the `parser` pin's PostgreSQL, recorded on tape, and assert the predicate's accept set matches PG's. Any drift between omni's slice and PG's grammar fails CI loudly. Not all productions can be oracle-tested — see "Why no PG oracle for X" below.
 
 2. **In-Go bidirectional unit tests** for productions that cannot be oracle-tested (currently only `ConstTypename`, because PG's `AexprConst` grammar position is ambiguous with `func_name Sconst`). These iterate the entire `Keywords` table and assert the predicate matches the slice exactly.
 
@@ -146,7 +146,7 @@ Each probe template MUST:
 
 ## Oracle tests replay tapes
 
-The oracle tests reach PostgreSQL through `testcontainer.Open(t)` (`pg/internal/testcontainer`), which replays `testdata/tapes/<Test>.tape` and starts no server. A test that changes what it sends, or a new oracle test, is recorded on the pinned server, which needs Docker:
+The oracle tests reach PostgreSQL through `testcontainer.OpenRole(t, ParserRole)` (`pg/internal/testcontainer`), which replays `testdata/tapes/<Test>.tape` and starts no server. A test that changes what it sends, or a new oracle test, is recorded on the `parser` pin's server, which needs Docker:
 
 ```bash
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestName$'
@@ -156,11 +156,16 @@ What an oracle sends must not depend on omni's answer: ask PostgreSQL first, the
 
 ## PG version upgrade flow
 
-The oracles and `compat.tsv` are judged by the `default` row of `pg/testdata/pins.tsv`, PostgreSQL 17.12, the grammar omni's parser targets (see `pg/parser/type.go:9` and similar references throughout the package). When omni moves its parser target to PG 18 or later:
+`compat.tsv` and this package's oracle tests are judged by the `parser` row of `pg/testdata/pins.tsv` (`ParserRole` in `compat_test.go`): the PostgreSQL release whose `gram.y`, `kwlist.h` and `scan.l` sit in `pg/testdata` and whose grammar omni's parser targets. The `default` row records every other pg package's tapes and moves separately, in a change of its own. To move the parser to a new release:
 
-1. Bump the `default` row of `pins.tsv` and replace `pg/testdata/gram.y` with the new tag's, in a PR of its own.
-2. Record the package: `OMNI_RECORD=1 go test ./pg/parser/`. Expect drift on any production where PG added new lead tokens.
-3. For each drift entry: read the relevant `gram.y` change in the upstream PG release notes, then either (a) add the new token to the omni slice if omni's parser handles it, or (b) leave it on the gap list if omni doesn't yet support that PG-N+1 feature.
+1. In a PR of its own, bump the `parser` row of `pins.tsv` and replace `pg/testdata/gram.y`, `kwlist.h` and `scan.l` with the new tag's, with `tokens.tsv` (new keywords, removed ones, every `gram.y:<line>` citation) and `rules.tsv` (rules added and removed) to match. It changes no non-test Go code: `compatcheck` fails a pin bump that does.
+2. Record `compat.tsv` and the package's oracle tapes, then the pg/catalog simulate suites that read `compat.tsv` (`TestSimulation`, `TestSimulationPG18`, `TestQuerySimulation` and `TestQuerySimulationPG18`), and verify each with `OMNI_RECORD=verify`. Rows the new release takes and omni refuses are committed as known gaps.
+
+   ```bash
+   OMNI_RECORD=1 go test ./pg/parser/
+   OMNI_RECORD=1 go test ./pg/catalog/ -run '^(TestSimulation|TestSimulationPG18|TestQuerySimulation|TestQuerySimulationPG18)$'
+   ```
+3. For each oracle drift: read the relevant `gram.y` change in the upstream release notes. A production where PostgreSQL added a lead token goes on the test's gap list with a pointer to the change that will close it, and a statement the new release answers otherwise in a strict oracle (`assertSyntaxMatchesPG`) goes on `syntaxGaps` (`strict_oracle_test.go`) with Parse's answer and the family that will close it. Adding the token to an omni slice, or making Parse answer as the new release does, is a parser change, made in a later PR with the parser support it needs.
 
 The oracle tests are the upgrade signal. **Do not** try to anticipate PG grammar changes without recording against the new image.
 

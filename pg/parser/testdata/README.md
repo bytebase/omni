@@ -1,7 +1,8 @@
 # pg parser test data
 
-`compat.tsv` holds a statement per row, with omni's verdict and the pinned
-PostgreSQL's (`../../testdata/pins.tsv`). `TestCompatibility`
+`compat.tsv` holds a statement per row, with omni's verdict and the
+PostgreSQL of the `parser` pin's (`../../testdata/pins.tsv`), the release
+`gram.y` is read from. `TestCompatibility`
 (`../compat_test.go`) reads it through `enginetest/compat`, which describes the
 columns and what passes, and starts no server.
 
@@ -9,7 +10,7 @@ columns and what passes, and starts no server.
 
 | Rule | Rows | From |
 |---|---|---|
-| Generated (`Rule/symbols`, near-misses `!drop-2`, `!swap`) | 13,971 | `../../testdata/gram.y` and `../../testdata/tokens.tsv` |
+| Generated (`Rule/symbols`, near-misses `!drop-2`, `!swap`) | 16,153 | `../../testdata/gram.y` and `../../testdata/tokens.tsv` |
 | `suite:lexer` | 250 | the token forms `tokens.tsv` does not spell (below) |
 | `suite:psql` | 7 | psql-adjacent non-metacommand and variable forms rejected by both server and omni |
 | `suite:paren-fuzz` | 2,827 | the paren dispatch fuzz (`../paren_oracle_fuzz_test.go`) |
@@ -70,10 +71,11 @@ parses the whole text before it runs any of it, so:
   `CREATE ASSERTION`, which `gram.y` refuses). The verdict is `reject@<byte>`,
   the byte the server points at, and `omniVerdict` writes `ParseError.Position`
   the same way. So a row agrees only when omni rejects at the same byte.
-- **No position:** 34 rows, where an action reports none: an unknown
-  partitioning strategy, a constraint attribute on a domain's `NOT NULL`
-  (`processCASbits`), `WITH TIES` without `ORDER BY`. The verdict is a bare
-  `reject`.
+- **No position:** 2 rows, the escape strings that make a zero byte or an
+  invalid character (`E'\0'`, `E'\xff'`), which the server reports with no
+  position. The verdict is a bare `reject`. PostgreSQL 17 reported none for
+  the errors grammar actions raise either (an unknown partitioning strategy,
+  `processCASbits`, `WITH TIES` without `ORDER BY`); 18 points at them.
 
 What this cannot tell:
 
@@ -82,27 +84,34 @@ What this cannot tell:
 - **A zero byte** cannot be sent: the protocol carries a query as a C string.
   No row holds one.
 
-## Counts at `REL_17_12`
+## Counts at `REL_18_7`
 
-PostgreSQL 17.12 server compatibility is **17,055 / 17,055 (100.00%)** (`13,971`
-PG 17 grammar rows + `250` `suite:lexer` + `7` `suite:psql` server-matching
-forms + `2,827` `suite:paren-fuzz`).
+PostgreSQL 18.7 server compatibility is **19,031 / 19,237 (98.93%)**
+(`16,153` PG 18 grammar rows + `250` `suite:lexer` + `7` `suite:psql` +
+`2,827` `suite:paren-fuzz`). At `REL_17_12` it was 19,095 / 19,095. The 206
+rows that differ are the PostgreSQL 18 forms omni's parser does not read yet,
+the error positions PostgreSQL 18 reports where 17 reported none, and three
+forms 18 refuses that omni accepts; `TestCompatibility` holds each to the
+verdict its omni cell records until a parser change closes it.
 
 | Rows | Total | Same verdict | Same byte | Only PostgreSQL accepts | Only omni accepts |
 |---|---|---|---|---|---|
-| Alternatives | 3,591 | 3,591 | 3,591 | 0 | 0 |
-| Near-misses | 10,380 | 10,380 | 10,380 | 0 | 0 |
-| `suite:lexer` | 250 | 250 | 250 | 0 | 0 |
+| Alternatives | 4,654 | 4,614 | 4,537 | 39 | 1 |
+| Near-misses | 11,499 | 11,498 | 11,411 | 1 | 0 |
+| `suite:lexer` | 250 | 249 | 249 | 0 | 1 |
 | `suite:psql` | 7 | 7 | 7 | 0 | 0 |
 | `suite:paren-fuzz` | 2,827 | 2,827 | 2,827 | 0 | 0 |
-| **All** | **17,055** | **17,055** | **17,055** | **0** | **0** |
+| **All** | **19,237** | **19,195** | **19,031** | **40** | **2** |
 
-PostgreSQL accepts 3,499 of the 3,591 alternatives. A grammar action refuses
-the other 92 as the generator writes them: `CREATE ASSERTION`, an operator
-written with one argument type (`DROP OPERATOR ~(a)`), a publication object
-with no `TABLE` before it, a `JSON_TABLE` path with no name, a window frame
-that ends before it starts, `OVERLAPS` with rows of the wrong length,
-`CREATE OR REPLACE CONSTRAINT TRIGGER`.
+Alternatives count each alternative and each form an `(every site)` or
+`(every alternative)` row of `tokens.tsv` writes out. PostgreSQL accepts
+4,430 of the 4,654. A grammar action refuses the others as the generator
+writes them: `CREATE ASSERTION`, an operator written with one argument type
+(`DROP OPERATOR ~(a)`), a publication object with no `TABLE` before it, a
+`JSON_TABLE` path with no name, a window frame that ends before it starts,
+`OVERLAPS` with rows of the wrong length, `CREATE OR REPLACE CONSTRAINT
+TRIGGER`, an unknown partitioning strategy, `WITH TIES` without `ORDER BY`,
+a constraint attribute a constraint cannot take (`processCASbits`).
 
 ## Commands
 
@@ -112,7 +121,8 @@ From `<repo root>`. Judge new rows, or every row after a pin bump:
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestCompatibility$'
 ```
 
-It starts the pinned image and judges all 17,055 rows in under ten seconds.
+It starts the `parser` pin's image and judges all 19,237 rows in under ten
+seconds.
 Commit rows a parser fix moved:
 
 ```bash
@@ -128,8 +138,9 @@ go test ./pg/parser/ -run '^TestParenFuzzRows$' -update-compat
 
 ## `tapes/`: the oracle tests' recordings
 
-Every other test here that asks PostgreSQL something reaches it through
-`testcontainer.Open` (`pg/internal/testcontainer`) and replays
+Every other test here that asks PostgreSQL something reaches the `parser`
+pin's server through `testcontainer.OpenRole` (`pg/internal/testcontainer`)
+and replays
 `tapes/<Test>.tape`: each request the test sends, and the pinned server's
 answer. `enginetest/tape` describes the format and what fails a replay. After
 changing what a test sends, record it:
@@ -138,4 +149,4 @@ changing what a test sends, record it:
 OMNI_RECORD=1 go test ./pg/parser/ -run '^TestName$'
 ```
 
-The whole package records in about 15 seconds: 29 tapes, 26,923 requests.
+The whole package records in about 15 seconds: 32 tapes, 27,014 requests.

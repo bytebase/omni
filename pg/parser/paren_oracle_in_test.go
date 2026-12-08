@@ -7,11 +7,11 @@ import (
 )
 
 // TestParenOracleIn transcribes SCENARIOS-pg-paren-dispatch.md §3.1
-// (parseInExpr oracle corpus) into PG 17 testcontainer-backed parity
+// (parseInExpr oracle corpus) into testcontainer-backed parity
 // probes. The §1.1 handwritten tests in paren_in_expr_test.go cover
 // omni's accept/reject + AST-shape obligations. §3.1 extends those to
 // full oracle parity: every `IN (...)` shape below is actually
-// submitted to PG 17 so any future parser change that drifts from PG's
+// submitted to the parser pin's PostgreSQL so any future parser change that drifts from PG's
 // accept/reject contract lights up as a failing probe here.
 //
 // Scope caveat (from the dispatch prompt):

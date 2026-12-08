@@ -7,20 +7,30 @@ pinned PostgreSQL 18 server (`../../../testdata/pins.tsv`, role `simulate18`:
 
 ## Coverage
 
-6,261 rows total (6,228 generated from `pg/parser/testdata/compat.tsv` across
-9 core fixtures in `../fixtures/` + 33 curated `pg18/` feature rows):
+9,258 rows total (9,225 generated from `pg/parser/testdata/compat.tsv`, 1,025
+statements on each of 9 core fixtures in `../fixtures/`, + 33 curated `pg18/`
+feature rows):
 
-- `one_table@missing` (704 rows) — object creation, missing targets, PG 18 built-ins (`uuidv7()`, `casefold()`, `array_sort()`), SQL/JSON views, `UNIQUE NULLS NOT DISTINCT`, unlogged sequences, SQL-body functions, named `NOT NULL` constraints
-- `one_table@table` (692 rows) — table DDL and PG 18 `ATTACH`/`DETACH PARTITION` `42809` checks on non-partitioned tables
-- `one_table@column` (707 rows) — column, constraint, generated expression, identity, `LIKE INCLUDING ALL`, inheritance, and PG 18 cataloged `NOT NULL` constraints (`DROP`/`RENAME`/`COMMENT ON CONSTRAINT`)
-- `objects@view` (692 rows) — view DDL
-- `objects@matview` (692 rows) — materialized view DDL
-- `objects@sequence` (692 rows) — sequence DDL
-- `objects@partitioned` (695 rows) — partitioned table DDL, PG 18 `SET LOGGED`/`SET UNLOGGED` `42809` rejection, partition detach PK naming, identity and `NOT NULL` propagation
-- `objects@fk` (693 rows) — foreign key and check constraints
-- `objects@domain` (694 rows) — domain DDL and PG 18 `ALTER DOMAIN ... ADD [CONSTRAINT ...] NOT NULL NO INHERIT` `0A000` rejection
+- `one_table@missing` (1,037 rows) — object creation, missing targets, PG 18 built-ins (`uuidv7()`, `casefold()`, `array_sort()`), SQL/JSON views, `UNIQUE NULLS NOT DISTINCT`, unlogged sequences, SQL-body functions, named `NOT NULL` constraints
+- `one_table@table` (1,025 rows) — table DDL and PG 18 `ATTACH`/`DETACH PARTITION` `42809` checks on non-partitioned tables
+- `one_table@column` (1,040 rows) — column, constraint, generated expression, identity, `LIKE INCLUDING ALL`, inheritance, and PG 18 cataloged `NOT NULL` constraints (`DROP`/`RENAME`/`COMMENT ON CONSTRAINT`)
+- `objects@view` (1,025 rows) — view DDL
+- `objects@matview` (1,025 rows) — materialized view DDL
+- `objects@sequence` (1,025 rows) — sequence DDL
+- `objects@partitioned` (1,028 rows) — partitioned table DDL, PG 18 `SET LOGGED`/`SET UNLOGGED` `42809` rejection, partition detach PK naming, identity and `NOT NULL` propagation
+- `objects@fk` (1,026 rows) — foreign key and check constraints
+- `objects@domain` (1,027 rows) — domain DDL and PG 18 `ALTER DOMAIN ... ADD [CONSTRAINT ...] NOT NULL NO INHERIT` `0A000` rejection
 
-**6,261 rows: 6,261 agree, 0 disagree (100.00%).**
+**9,258 rows: 9,049 agree, 209 disagree (97.74%).** 3 rows predate the
+parser pin's move to 18.7 (two foreign-key schemas and one code on
+`one_table@table`). The other 206 are the 23 statements PostgreSQL 18's
+grammar added that the compat judge now accepts and omni's parser still
+refuses (`NOT NULL` table constraints, `[NOT] ENFORCED`, `ALTER CONSTRAINT
+... [NO] INHERIT`, `WITHOUT OVERLAPS`, `PERIOD`, virtual generated columns on
+a domain, `CREATE DOMAIN ... NOT NULL NO INHERIT`): PostgreSQL 18 takes 21
+of those rows and refuses 185 with an error past the parser, where omni
+refuses with 42601 or, for `ALTER CONSTRAINT ... NO INHERIT`, 0A000. They
+close as the parser learns each form.
 
 ## PG 17 vs PG 18 catalog differences verified
 

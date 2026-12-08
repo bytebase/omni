@@ -1,12 +1,13 @@
--- pin: default postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12
+-- pin: parser postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7
 
-== TestFuncTypeLeadTokensMatchPG default#1
+== TestFuncTypeLeadTokensMatchPG parser#1
 > begin
 < ok
 > exec
 | CREATE FUNCTION __omni_probe(dummy_name abort) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type abort does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -15,6 +16,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name absent) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type absent does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -23,6 +25,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name absolute) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type absolute does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -31,6 +34,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name access) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type access does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -39,6 +43,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name action) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type action does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -47,6 +52,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name add) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type add does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -55,6 +61,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name admin) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type admin does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -63,6 +70,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name after) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type after does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -71,6 +79,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name aggregate) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type aggregate does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -169,6 +178,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name also) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type also does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -177,6 +187,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name alter) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type alter does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -185,6 +196,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name always) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type always does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -553,6 +565,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name array) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type dummy_name[] does not exist
+| position: 30
 > rollback
 < ok
 > begin
@@ -741,6 +754,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name asensitive) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type asensitive does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -749,6 +763,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name assertion) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type assertion does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -757,6 +772,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name assignment) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type assignment does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -855,6 +871,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name at) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type at does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -863,6 +880,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name atomic) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type atomic does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -871,6 +889,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name attach) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type attach does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -879,6 +898,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name attribute) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type attribute does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -887,6 +907,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name authorization) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type authorization does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -895,6 +916,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name backward) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type backward does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -903,6 +925,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name before) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type before does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -911,6 +934,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name begin) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type begin does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1016,6 +1040,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name binary) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type binary does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1128,6 +1153,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name breadth) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type breadth does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1136,6 +1162,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name by) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type by does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1144,6 +1171,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cache) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cache does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1152,6 +1180,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name call) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type call does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1160,6 +1189,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name called) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type called does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1168,6 +1198,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cascade) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cascade does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1176,6 +1207,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cascaded) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cascaded does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1364,6 +1396,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name catalog) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type catalog does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1372,6 +1405,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name chain) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type chain does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1394,6 +1428,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name characteristics) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type characteristics does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1492,6 +1527,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name checkpoint) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type checkpoint does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1500,6 +1536,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name class) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type class does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1508,6 +1545,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name close) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type close does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1516,6 +1554,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cluster) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cluster does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1704,6 +1743,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name collation) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type collation does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1802,6 +1842,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name columns) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type columns does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1810,6 +1851,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name comment) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type comment does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1818,6 +1860,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name comments) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type comments does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1826,6 +1869,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name commit) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type commit does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1834,6 +1878,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name committed) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type committed does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1842,6 +1887,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name compression) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type compression does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1850,6 +1896,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name concurrently) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type concurrently does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1858,6 +1905,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name conditional) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type conditional does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1866,6 +1914,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name configuration) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type configuration does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1874,6 +1923,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name conflict) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type conflict does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1882,6 +1932,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name connection) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type connection does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1980,6 +2031,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name constraints) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type constraints does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1988,6 +2040,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name content) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type content does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -1996,6 +2049,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name continue) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type continue does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2004,6 +2058,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name conversion) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type conversion does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2012,6 +2067,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name copy) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type copy does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2020,6 +2076,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cost) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cost does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2118,6 +2175,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cross) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cross does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2126,6 +2184,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name csv) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type csv does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2134,6 +2193,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cube) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cube does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2142,6 +2202,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name current) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type current does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2420,6 +2481,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name current_schema) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type current_schema does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2698,6 +2760,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cursor) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cursor does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2706,6 +2769,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name cycle) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type cycle does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2714,6 +2778,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name data) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type data does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2722,6 +2787,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name database) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type database does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2730,6 +2796,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name day) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type day does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2738,6 +2805,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name deallocate) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type deallocate does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2760,6 +2828,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name declare) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type declare does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2777,6 +2846,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name default(1)) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type dummy_name does not exist
+| position: 30
 > rollback
 < ok
 > begin
@@ -2785,6 +2855,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name defaults) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type defaults does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2883,6 +2954,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name deferred) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type deferred does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2891,6 +2963,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name definer) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type definer does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2899,6 +2972,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name delete) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type delete does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2907,6 +2981,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name delimiter) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type delimiter does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2915,6 +2990,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name delimiters) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type delimiters does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2923,6 +2999,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name depends) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type depends does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -2931,6 +3008,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name depth) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type depth does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3029,6 +3107,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name detach) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type detach does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3037,6 +3116,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name dictionary) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type dictionary does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3045,6 +3125,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name disable) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type disable does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3053,6 +3134,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name discard) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type discard does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3241,6 +3323,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name document) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type document does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3249,6 +3332,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name domain) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type domain does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3257,6 +3341,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name double) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type double does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3265,6 +3350,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name drop) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type drop does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3273,6 +3359,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name each) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type each does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3371,6 +3458,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name empty) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type empty does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3379,6 +3467,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name enable) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type enable does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3387,6 +3476,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name encoding) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type encoding does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3395,6 +3485,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name encrypted) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type encrypted does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3493,6 +3584,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name enum) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type enum does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3501,6 +3593,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name error) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type error does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3509,6 +3602,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name escape) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type escape does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3517,6 +3611,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name event) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type event does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3615,6 +3710,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name exclude) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type exclude does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3623,6 +3719,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name excluding) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type excluding does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3631,6 +3728,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name exclusive) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type exclusive does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3639,6 +3737,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name execute) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type execute does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3737,6 +3836,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name explain) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type explain does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3745,6 +3845,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name expression) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type expression does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3753,6 +3854,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name extension) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type extension does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3761,6 +3863,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name external) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type external does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -3949,6 +4052,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name family) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type family does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4047,6 +4151,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name filter) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type filter does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4055,6 +4160,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name finalize) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type finalize does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4063,6 +4169,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name first) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type first does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4078,6 +4185,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name following) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type following does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4176,6 +4284,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name force) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type force does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4274,6 +4383,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name format) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type format does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4282,6 +4392,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name forward) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type forward does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4290,6 +4401,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name freeze) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type freeze does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4388,6 +4500,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name full) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type full does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4396,6 +4509,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name function) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type function does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4404,6 +4518,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name functions) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type functions does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4412,6 +4527,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name generated) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type generated does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4420,6 +4536,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name global) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type global does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4518,6 +4635,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name granted) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type granted does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4796,6 +4914,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name groups) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type groups does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4804,6 +4923,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name handler) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type handler does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4902,6 +5022,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name header) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type header does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4910,6 +5031,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name hold) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type hold does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4918,6 +5040,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name hour) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type hour does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4926,6 +5049,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name identity) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type identity does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4934,6 +5058,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name if) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type if does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4942,6 +5067,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name ilike) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type ilike does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4950,6 +5076,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name immediate) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type immediate does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4958,6 +5085,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name immutable) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type immutable does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4966,6 +5094,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name implicit) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type implicit does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -4974,6 +5103,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name import) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type import does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5025,6 +5155,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name include) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type include does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5033,6 +5164,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name including) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type including does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5041,6 +5173,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name increment) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type increment does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5049,6 +5182,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name indent) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type indent does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5057,6 +5191,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name index) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type index does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5065,6 +5200,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name indexes) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type indexes does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5073,6 +5209,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name inherit) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type inherit does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5081,6 +5218,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name inherits) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type inherits does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5179,6 +5317,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name inline) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type inline does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5187,6 +5326,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name inner) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type inner does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5239,6 +5379,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name input) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type input does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5247,6 +5388,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name insensitive) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type insensitive does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5255,6 +5397,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name insert) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type insert does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5263,6 +5406,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name instead) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type instead does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5472,6 +5616,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name invoker) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type invoker does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5480,6 +5625,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name is) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type is does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5488,6 +5634,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name isnull) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type isnull does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5496,6 +5643,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name isolation) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type isolation does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -5504,6 +5652,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name join) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type join does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6419,6 +6568,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name keep) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type keep does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6427,6 +6577,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name key) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type key does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6435,6 +6586,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name keys) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type keys does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6443,6 +6595,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name label) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type label does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6451,6 +6604,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name language) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type language does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6459,6 +6613,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name large) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type large does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6467,6 +6622,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name last) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type last does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6655,6 +6811,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name leakproof) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type leakproof does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6753,6 +6910,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name left) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type left does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6761,6 +6919,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name level) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type level does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6769,6 +6928,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name like) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type like does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6867,6 +7027,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name listen) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type listen does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6875,6 +7036,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name load) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type load does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -6883,6 +7045,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name local) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type local does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7071,6 +7234,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name location) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type location does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7079,6 +7243,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name lock) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type lock does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7087,6 +7252,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name locked) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type locked does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7095,6 +7261,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name logged) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type logged does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7103,6 +7270,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name mapping) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type mapping does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7111,6 +7279,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name match) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type match does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7119,6 +7288,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name matched) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type matched does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7127,6 +7297,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name materialized) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type materialized does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7135,6 +7306,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name maxvalue) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type maxvalue does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7143,6 +7315,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name merge) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type merge does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7241,6 +7414,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name method) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type method does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7249,6 +7423,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name minute) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type minute does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7257,6 +7432,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name minvalue) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type minvalue does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7265,6 +7441,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name mode) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type mode does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7273,6 +7450,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name month) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type month does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7281,6 +7459,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name move) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type move does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7296,6 +7475,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name names) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type names does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7347,6 +7527,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name natural) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type natural does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7362,6 +7543,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name nested) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type nested does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7370,6 +7552,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name new) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type new does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7378,6 +7561,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name next) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type next does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7386,6 +7570,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name nfc) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type nfc does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7394,6 +7579,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name nfd) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type nfd does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7402,6 +7588,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name nfkc) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type nfkc does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7410,6 +7597,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name nfkd) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type nfkd does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7418,6 +7606,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name no) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type no does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7606,6 +7795,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name normalized) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type normalized does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7704,6 +7894,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name nothing) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type nothing does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7712,6 +7903,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name notify) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type notify does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7720,6 +7912,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name notnull) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type notnull does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7728,6 +7921,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name nowait) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type nowait does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7916,6 +8110,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name nulls) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type nulls does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7931,6 +8126,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name object) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type object does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7939,6 +8135,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name of) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type of does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -7947,6 +8144,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name off) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type off does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8045,6 +8243,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name oids) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type oids does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8053,6 +8252,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name old) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type old does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8061,6 +8261,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name omit) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type omit does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8249,6 +8450,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name operator) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type operator does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8257,6 +8459,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name option) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type option does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8265,6 +8468,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name options) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type options does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8453,6 +8657,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name ordinality) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type ordinality does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8461,6 +8666,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name others) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type others does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8513,6 +8719,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name outer) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type outer does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8521,6 +8728,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name over) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type over does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8529,6 +8737,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name overlaps) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type overlaps does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8627,6 +8836,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name overriding) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type overriding does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8635,6 +8845,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name owned) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type owned does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8643,6 +8854,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name owner) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type owner does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8651,6 +8863,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name parallel) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type parallel does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8659,6 +8872,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name parameter) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type parameter does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8667,6 +8881,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name parser) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type parser does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8675,6 +8890,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name partial) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type partial does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8683,6 +8899,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name partition) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type partition does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8691,6 +8908,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name passing) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type passing does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8699,6 +8917,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name password) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type password does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8804,6 +9023,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name plan) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type plan does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8812,6 +9032,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name plans) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type plans does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8820,6 +9041,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name policy) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type policy does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -8918,6 +9140,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name preceding) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type preceding does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9016,6 +9239,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name prepare) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type prepare does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9024,6 +9248,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name prepared) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type prepared does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9032,6 +9257,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name preserve) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type preserve does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9130,6 +9356,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name prior) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type prior does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9138,6 +9365,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name privileges) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type privileges does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9146,6 +9374,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name procedural) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type procedural does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9154,6 +9383,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name procedure) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type procedure does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9162,6 +9392,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name procedures) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type procedures does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9170,6 +9401,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name program) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type program does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9178,6 +9410,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name publication) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type publication does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9186,6 +9419,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name quote) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type quote does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9194,6 +9428,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name quotes) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type quotes does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9202,6 +9437,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name range) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type range does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9210,6 +9446,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name read) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type read does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9225,6 +9462,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name reassign) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type reassign does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9233,6 +9471,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name recheck) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type recheck does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9241,6 +9480,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name recursive) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type recursive does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9249,6 +9489,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name ref) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type ref does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9347,6 +9588,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name referencing) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type referencing does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9355,6 +9597,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name refresh) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type refresh does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9363,6 +9606,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name reindex) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type reindex does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9371,6 +9615,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name relative) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type relative does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9379,6 +9624,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name release) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type release does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9387,6 +9633,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name rename) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type rename does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9395,6 +9642,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name repeatable) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type repeatable does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9403,6 +9651,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name replace) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type replace does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9411,6 +9660,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name replica) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type replica does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9419,6 +9669,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name reset) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type reset does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9427,6 +9678,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name restart) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type restart does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9435,6 +9687,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name restrict) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type restrict does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9443,6 +9696,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name return) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type return does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9541,6 +9795,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name returns) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type returns does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9549,6 +9804,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name revoke) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type revoke does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9557,6 +9813,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name right) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type right does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9565,6 +9822,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name role) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type role does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9573,6 +9831,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name rollback) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type rollback does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9581,6 +9840,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name rollup) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type rollup does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9589,6 +9849,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name routine) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type routine does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9597,6 +9858,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name routines) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type routines does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9695,6 +9957,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name rows) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type rows does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9703,6 +9966,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name rule) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type rule does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9711,6 +9975,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name savepoint) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type savepoint does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9719,6 +9984,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name scalar) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type scalar does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9727,6 +9993,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name schema) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type schema does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9735,6 +10002,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name schemas) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type schemas does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9743,6 +10011,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name scroll) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type scroll does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9751,6 +10020,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name search) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type search does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9759,6 +10029,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name second) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type second does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9767,6 +10038,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name security) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type security does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9865,6 +10137,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name sequence) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type sequence does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9873,6 +10146,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name sequences) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type sequences does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9881,6 +10155,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name serializable) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type serializable does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9889,6 +10164,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name server) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type server does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9897,6 +10173,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name session) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type session does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -9995,6 +10272,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name set) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type set does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10003,6 +10281,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name setof int) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42P13 functions cannot accept set arguments
+| position: 30
 > rollback
 < ok
 > begin
@@ -10011,6 +10290,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name sets) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type sets does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10019,6 +10299,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name share) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type share does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10027,6 +10308,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name show) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type show does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10035,6 +10317,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name similar) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type similar does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10043,6 +10326,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name simple) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type simple does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10051,6 +10335,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name skip) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type skip does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10066,6 +10351,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name snapshot) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type snapshot does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10164,6 +10450,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name source) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type source does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10172,6 +10459,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name sql) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type sql does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10180,6 +10468,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name stable) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type stable does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10188,6 +10477,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name standalone) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type standalone does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10196,6 +10486,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name start) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type start does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10204,6 +10495,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name statement) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type statement does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10212,6 +10504,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name statistics) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type statistics does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10220,6 +10513,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name stdin) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type stdin does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10228,6 +10522,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name stdout) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type stdout does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10236,6 +10531,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name storage) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type storage does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10244,6 +10540,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name stored) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type stored does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10252,6 +10549,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name strict) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type strict does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10260,6 +10558,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name string) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type string does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10268,6 +10567,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name strip) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type strip does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10276,6 +10576,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name subscription) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type subscription does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10374,6 +10675,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name support) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type support does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10472,6 +10774,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name sysid) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type sysid does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10480,6 +10783,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name system) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type system does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10668,6 +10972,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name tables) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type tables does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10676,6 +10981,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name tablesample) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type tablesample does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10684,6 +10990,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name tablespace) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type tablespace does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10692,6 +10999,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name target) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type target does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10700,6 +11008,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name temp) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type temp does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10708,6 +11017,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name template) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type template does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10716,6 +11026,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name temporary) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type temporary does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -10821,6 +11132,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name ties) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type ties does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11023,6 +11335,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name transaction) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type transaction does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11031,6 +11344,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name transform) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type transform does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11317,6 +11631,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name truncate) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type truncate does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11325,6 +11640,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name trusted) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type trusted does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11333,6 +11649,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name type) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type type does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11341,6 +11658,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name types) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type types does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11349,6 +11667,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name uescape) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type uescape does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11357,6 +11676,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name unbounded) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type unbounded does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11365,6 +11685,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name uncommitted) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type uncommitted does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11373,6 +11694,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name unconditional) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type unconditional does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11381,6 +11703,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name unencrypted) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type unencrypted does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11577,6 +11900,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name unlisten) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type unlisten does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11585,6 +11909,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name unlogged) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type unlogged does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11593,6 +11918,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name until) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type until does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11601,6 +11927,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name update) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type update does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11789,6 +12116,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name vacuum) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type vacuum does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11797,6 +12125,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name valid) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type valid does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11805,6 +12134,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name validate) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type validate does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11813,6 +12143,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name validator) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type validator does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11821,6 +12152,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name value) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type value does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11962,6 +12294,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name variadic character) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42P13 VARIADIC parameter must be an array
+| position: 30
 > rollback
 < ok
 > begin
@@ -11970,6 +12303,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name varying) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type varying does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11978,6 +12312,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name verbose) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type verbose does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11986,6 +12321,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name version) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type version does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -11994,6 +12330,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name view) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type view does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -12002,6 +12339,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name views) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type views does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -12010,6 +12348,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name volatile) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type volatile does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -12198,6 +12537,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name whitespace) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type whitespace does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -12386,6 +12726,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name within) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type within does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -12394,6 +12735,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name without) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type without does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -12402,6 +12744,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name work) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type work does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -12410,6 +12753,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name wrapper) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type wrapper does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -12418,6 +12762,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name write) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type write does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -13423,6 +13768,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name year) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type year does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -13431,6 +13777,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name yes) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type yes does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -13439,6 +13786,7 @@
 | CREATE FUNCTION __omni_probe(dummy_name zone) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type zone does not exist
+| position: 41
 > rollback
 < ok
 > begin
@@ -13447,5 +13795,6 @@
 | CREATE FUNCTION __omni_probe(dummy_name omni_probe_ident) RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql
 < error
 | 42704 type omni_probe_ident does not exist
+| position: 41
 > rollback
 < ok

@@ -10537,6 +10537,39 @@
 | CREATE INDEX a_d_idx ON a (d);
 < ok 0 -
 > exec
+| CREATE VIEW _v AS SELECT a IN(a)
+< error
+| 42703 column "a" does not exist
+| position: 26
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT a(a)
+< error
+| 42703 column "a" does not exist
+| position: 28
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT a IN(a) zzz
+< error
+| 42703 column "a" does not exist
+| position: 26
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
 | CREATE VIEW _v AS SELECT a NOT IN(SELECT)
 < error
 | 42703 column "a" does not exist
@@ -10549,6 +10582,28 @@
 < ok 0 -
 > exec
 | CREATE VIEW _v AS SELECT a NOT IN(SELECT) zzz
+< error
+| 42703 column "a" does not exist
+| position: 26
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT a NOT IN(a)
+< error
+| 42703 column "a" does not exist
+| position: 26
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT a NOT IN(a) zzz
 < error
 | 42703 column "a" does not exist
 | position: 26
@@ -19922,39 +19977,6 @@
 | CREATE INDEX a_d_idx ON a (d);
 < ok 0 -
 > exec
-| CREATE VIEW _v AS SELECT a IN(SEQUENCE)
-< error
-| 42703 column "a" does not exist
-| position: 26
-> exec
-| DROP SCHEMA IF EXISTS public CASCADE;
-| CREATE SCHEMA public;
-| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
-| CREATE INDEX a_d_idx ON a (d);
-< ok 0 -
-> exec
-| CREATE VIEW _v AS SELECT a IN(a)
-< error
-| 42703 column "a" does not exist
-| position: 26
-> exec
-| DROP SCHEMA IF EXISTS public CASCADE;
-| CREATE SCHEMA public;
-| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
-| CREATE INDEX a_d_idx ON a (d);
-< ok 0 -
-> exec
-| CREATE VIEW _v AS SELECT a IN(a) zzz
-< error
-| 42703 column "a" does not exist
-| position: 26
-> exec
-| DROP SCHEMA IF EXISTS public CASCADE;
-| CREATE SCHEMA public;
-| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
-| CREATE INDEX a_d_idx ON a (d);
-< ok 0 -
-> exec
 | CREATE VIEW _v AS SELECT CASE WHEN a THEN a WHEN a THEN a END
 < error
 | 42703 column "a" does not exist
@@ -21803,17 +21825,6 @@
 < error
 | 42601 type modifier is not allowed for type "a"
 | position: 26
-> exec
-| DROP SCHEMA IF EXISTS public CASCADE;
-| CREATE SCHEMA public;
-| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
-| CREATE INDEX a_d_idx ON a (d);
-< ok 0 -
-> exec
-| CREATE VIEW _v AS SELECT a(a)
-< error
-| 42703 column "a" does not exist
-| position: 28
 > exec
 | DROP SCHEMA IF EXISTS public CASCADE;
 | CREATE SCHEMA public;
@@ -23984,6 +23995,17 @@
 | CREATE INDEX a_d_idx ON a (d);
 < ok 0 -
 > exec
+| CREATE VIEW _v AS SELECT a ENFORCED
+< error
+| 42703 column "a" does not exist
+| position: 26
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
 | CREATE VIEW _v AS SELECT a ENUM
 < error
 | 42703 column "a" does not exist
@@ -25524,6 +25546,17 @@
 | CREATE INDEX a_d_idx ON a (d);
 < ok 0 -
 > exec
+| CREATE VIEW _v AS SELECT a OBJECTS
+< error
+| 42703 column "a" does not exist
+| position: 26
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
 | CREATE VIEW _v AS SELECT a OF
 < error
 | 42703 column "a" does not exist
@@ -25821,6 +25854,17 @@
 | CREATE INDEX a_d_idx ON a (d);
 < ok 0 -
 > exec
+| CREATE VIEW _v AS SELECT a PERIOD
+< error
+| 42703 column "a" does not exist
+| position: 26
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
 | CREATE VIEW _v AS SELECT a PLACING
 < error
 | 42703 column "a" does not exist
@@ -26064,17 +26108,6 @@
 < ok 0 -
 > exec
 | CREATE VIEW _v AS SELECT a REASSIGN
-< error
-| 42703 column "a" does not exist
-| position: 26
-> exec
-| DROP SCHEMA IF EXISTS public CASCADE;
-| CREATE SCHEMA public;
-| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
-| CREATE INDEX a_d_idx ON a (d);
-< ok 0 -
-> exec
-| CREATE VIEW _v AS SELECT a RECHECK
 < error
 | 42703 column "a" does not exist
 | position: 26
@@ -27417,6 +27450,17 @@
 < ok 0 -
 > exec
 | CREATE VIEW _v AS SELECT a VIEWS
+< error
+| 42703 column "a" does not exist
+| position: 26
+> exec
+| DROP SCHEMA IF EXISTS public CASCADE;
+| CREATE SCHEMA public;
+| CREATE TABLE a (b int PRIMARY KEY, a int, d int);
+| CREATE INDEX a_d_idx ON a (d);
+< ok 0 -
+> exec
+| CREATE VIEW _v AS SELECT a VIRTUAL
 < error
 | 42703 column "a" does not exist
 | position: 26

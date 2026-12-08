@@ -1,15 +1,19 @@
-# The servers this engine's committed answers come from. default judges compat.tsv
-# and records the tapes: PostgreSQL 17, the release the parser's grammar is read from
-# (gram.y, src/backend/parser/gram.y at the source tag). pg18 serves the tests that
-# ask the next major: the analyzer's (pg_proc_generated.go is generated from 18) and
-# the review walk's second run. pg12 to pg16 serve pg/driver's sync, so that
-# every major release Bytebase supports (12 and later) answers its catalog
-# queries. simulate and simulate18 are the default and pg18 releases for
-# pg/catalog's DDL and program simulation suites, so their readout can change
-# without rerecording the other tapes; judge revision 2 reads each identity
-# column's sequence options.
+# The servers this engine's committed answers come from. parser judges
+# pg/parser/testdata/compat.tsv and records pg/parser's oracle tapes: PostgreSQL
+# 18, the release the parser's grammar is read from (gram.y, kwlist.h and scan.l
+# in this directory, from src/ at the source tag). default records the tapes of
+# every other test that names no role: PostgreSQL 17, which moves apart from
+# parser. pg18 serves the other tests that ask PostgreSQL 18: the analyzer's
+# (pg_proc_generated.go is generated from 18), the query span's and the query
+# simulation's, the review walk's second run, and pg/driver's. pg12 to pg16
+# serve pg/driver's sync too, so that every major release Bytebase supports (12
+# and later) answers its catalog queries. simulate and simulate18 are the 17 and
+# 18 releases for pg/catalog's DDL and program simulation suites, so their
+# readout can change without rerecording the other tapes; judge revision 2
+# reads each identity column's sequence options.
 # columns: role, image, digest, source tag, judge revision
 default	postgres:17.12-alpine	sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f	REL_17_12
+parser	postgres:18.7-alpine	sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73	REL_18_7
 pg18	postgres:18.7-alpine	sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73	REL_18_7
 simulate	postgres:17.12-alpine	sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f	REL_17_12	2
 simulate18	postgres:18.7-alpine	sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73	REL_18_7	2

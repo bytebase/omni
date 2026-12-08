@@ -8,7 +8,9 @@ PostgreSQL 18 (`../../../../testdata/pins.tsv`, role `pg18`:
 (`../../../simulate_query_test.go`) replays it from
 `../../tapes/TestQuerySimulationPG18.tape` with the catalog at `PG18`.
 
-**1,151 rows: 1,151 agree, 0 disagree.** PostgreSQL 18 answers every row as 17 does.
+**1,249 rows: 1,243 agree, 6 disagree.** PostgreSQL 18 answers every row as
+17 does. The 6 are SQL/JSON constructors and `SELECT ... INTO` in a view, where
+pg/catalog refuses with another code than PostgreSQL's.
 
 ## Commands
 

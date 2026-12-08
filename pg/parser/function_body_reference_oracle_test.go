@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/pg/internal/testcontainer"
+	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
 func TestFunctionBodyReferenceOracle(t *testing.T) {
@@ -138,6 +139,6 @@ func TestFunctionBodyReferenceOracle(t *testing.T) {
 
 func startFunctionBodyOracle(t *testing.T) (*sql.DB, func()) {
 	t.Helper()
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenRole(t, pgparser.ParserRole)
 	return db, func() { db.Close() }
 }

@@ -1,16 +1,18 @@
--- pin: default postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12
+-- pin: parser postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7
 
-== TestConstraintAttributesMatchPG default#1
+== TestConstraintAttributesMatchPG parser#1
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, PRIMARY KEY (id) NOT VALID)
 < error
 | 0A000 PRIMARY KEY constraints cannot be marked NOT VALID
+| position: 54
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, PRIMARY KEY (id) NO INHERIT)
 < error
 | 0A000 PRIMARY KEY constraints cannot be marked NO INHERIT
+| position: 54
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, PRIMARY KEY (id) DEFERRABLE INITIALLY DEFERRED)
@@ -21,16 +23,19 @@
 | ALTER TABLE t ADD CONSTRAINT k PRIMARY KEY USING INDEX i NOT VALID
 < error
 | 0A000 PRIMARY KEY constraints cannot be marked NOT VALID
+| position: 70
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, UNIQUE (id) NOT VALID)
 < error
 | 0A000 UNIQUE constraints cannot be marked NOT VALID
+| position: 49
 > exec
 | SELECT 1/0;
 | ALTER TABLE t ADD CONSTRAINT k UNIQUE USING INDEX i NO INHERIT
 < error
 | 0A000 UNIQUE constraints cannot be marked NO INHERIT
+| position: 65
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, UNIQUE (id) DEFERRABLE)
@@ -41,11 +46,13 @@
 | CREATE TABLE n (id int, EXCLUDE (id WITH =) NOT VALID)
 < error
 | 0A000 EXCLUDE constraints cannot be marked NOT VALID
+| position: 57
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, EXCLUDE (id WITH =) NO INHERIT)
 < error
 | 0A000 EXCLUDE constraints cannot be marked NO INHERIT
+| position: 57
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, EXCLUDE (id WITH =) INITIALLY DEFERRED)
@@ -56,11 +63,13 @@
 | CREATE TABLE n (id int, CHECK (id > 0) DEFERRABLE)
 < error
 | 0A000 CHECK constraints cannot be marked DEFERRABLE
+| position: 52
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, CHECK (id > 0) INITIALLY DEFERRED)
 < error
 | 0A000 CHECK constraints cannot be marked DEFERRABLE
+| position: 52
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, CHECK (id > 0) NOT VALID NO INHERIT)
@@ -76,6 +85,7 @@
 | CREATE TABLE n (id int, FOREIGN KEY (id) REFERENCES t NO INHERIT)
 < error
 | 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
+| position: 67
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, FOREIGN KEY (id) REFERENCES t NOT VALID DEFERRABLE)
@@ -86,11 +96,13 @@
 | ALTER TABLE t ADD CONSTRAINT x CHECK (x > 0) DEFERRABLE
 < error
 | 0A000 CHECK constraints cannot be marked DEFERRABLE
+| position: 58
 > exec
 | SELECT 1/0;
 | ALTER TABLE t ADD CONSTRAINT x PRIMARY KEY (x) NOT VALID
 < error
 | 0A000 PRIMARY KEY constraints cannot be marked NOT VALID
+| position: 60
 > exec
 | SELECT 1/0;
 | ALTER TABLE t ADD CONSTRAINT x FOREIGN KEY (x) REFERENCES p NOT VALID
@@ -101,16 +113,19 @@
 | CREATE TABLE n OF ty (PRIMARY KEY (id) NOT VALID)
 < error
 | 0A000 PRIMARY KEY constraints cannot be marked NOT VALID
+| position: 52
 > exec
 | SELECT 1/0;
 | CREATE TABLE n PARTITION OF t (CHECK (id > 0) DEFERRABLE) DEFAULT
 < error
 | 0A000 CHECK constraints cannot be marked DEFERRABLE
+| position: 59
 > exec
 | SELECT 1/0;
 | CREATE FOREIGN TABLE n (id int, CHECK (id > 0) DEFERRABLE) SERVER s
 < error
 | 0A000 CHECK constraints cannot be marked DEFERRABLE
+| position: 60
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int, PRIMARY KEY (id) NOT DEFERRABLE INITIALLY DEFERRED)
@@ -149,12 +164,13 @@
 | SELECT 1/0;
 | ALTER TABLE t ALTER CONSTRAINT c NOT VALID
 < error
-| 0A000 FOREIGN KEY constraints cannot be marked NOT VALID
+| 0A000 constraints cannot be altered to be NOT VALID
+| position: 46
 > exec
 | SELECT 1/0;
 | ALTER TABLE t ALTER CONSTRAINT c NO INHERIT
 < error
-| 0A000 FOREIGN KEY constraints cannot be marked NO INHERIT
+| 22012 division by zero
 > exec
 | SELECT 1/0;
 | CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t DEFERRABLE FOR EACH ROW EXECUTE FUNCTION f()
@@ -165,11 +181,13 @@
 | CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NOT VALID FOR EACH ROW EXECUTE FUNCTION f()
 < error
 | 0A000 TRIGGER constraints cannot be marked NOT VALID
+| position: 60
 > exec
 | SELECT 1/0;
 | CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NO INHERIT FOR EACH ROW EXECUTE FUNCTION f()
 < error
 | 0A000 TRIGGER constraints cannot be marked NO INHERIT
+| position: 60
 > exec
 | SELECT 1/0;
 | ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) NOT VALID NO INHERIT
@@ -180,21 +198,25 @@
 | ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) DEFERRABLE
 < error
 | 0A000 CHECK constraints cannot be marked DEFERRABLE
+| position: 63
 > exec
 | SELECT 1/0;
 | ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NO INHERIT
 < error
-| 22012 division by zero
+| 0A000 NOT NULL constraints cannot be marked NO INHERIT
+| position: 54
 > exec
 | SELECT 1/0;
 | ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NOT VALID
 < error
 | 0A000 NOT NULL constraints cannot be marked NOT VALID
+| position: 54
 > exec
 | SELECT 1/0;
 | ALTER DOMAIN d ADD CONSTRAINT c NOT NULL DEFERRABLE
 < error
 | 0A000 NOT NULL constraints cannot be marked DEFERRABLE
+| position: 54
 > exec
 | SELECT 1/0;
 | CREATE TABLE n (id int REFERENCES t DEFERRABLE INITIALLY DEFERRED)
@@ -257,5 +279,4 @@
 | SELECT 1/0;
 | CREATE DOMAIN d AS int NOT NULL NO INHERIT
 < error
-| 42601 syntax error at or near "NO"
-| position: 45
+| 22012 division by zero

@@ -26,7 +26,7 @@ type firstSetOracle struct {
 // probe runs in a transaction they roll back, or only parses.
 func startFirstSetOracle(t *testing.T) *firstSetOracle {
 	t.Helper()
-	return &firstSetOracle{db: testcontainer.Open(t), ctx: context.Background()}
+	return &firstSetOracle{db: testcontainer.OpenRole(t, ParserRole), ctx: context.Background()}
 }
 
 // probeResult classifies a PG error into accept/reject for FIRST-set purposes.
