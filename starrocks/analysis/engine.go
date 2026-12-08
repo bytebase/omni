@@ -118,11 +118,10 @@ func (engine) QuerySpans(_ context.Context, request analysis.QuerySpanRequest, s
 		if resolved.use != "" {
 			database = resolved.use
 		}
-		_, executed, _ := DescribeExplain(statement.Text)
 		spans = append(spans, &analysis.ResolvedSpan{
 			Type:             resolved.Type,
 			Database:         switched,
-			ExplainAnalyze:   executed,
+			ExplainAnalyze:   resolved.explainAnalyze,
 			SourceColumns:    resolved.SourceColumns,
 			PredicateColumns: analysis.ColumnSet{},
 			Results:          []analysis.QuerySpanResult{},
