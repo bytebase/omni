@@ -556,6 +556,11 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 	if rel.From == nil || rel.To == nil || col.From == nil || col.To == nil || !notNullConstraintChanged(from, to, rel.From, rel.To, col.From, col.To) {
 		return nil
 	}
+	// A column rebuilt for its generation takes its constraint with the
+	// ADD COLUMN that brings it back.
+	if generatedColumnRebuilt(col.From, col.To) {
+		return nil
+	}
 	x, y := from.findNotNullConstraint(rel.From, col.From.AttNum), to.findNotNullConstraint(rel.To, col.To.AttNum)
 	op := func(phase MigrationPhase, sql string) MigrationOp {
 		return MigrationOp{

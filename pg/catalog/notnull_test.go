@@ -494,6 +494,15 @@ func TestNotNullMigration(t *testing.T) {
 			want: []string{"ALTER TABLE public.p ADD CONSTRAINT nn NOT NULL a NOT VALID;\nALTER TABLE public.ch VALIDATE CONSTRAINT nn"},
 		},
 		{
+			// A column rebuilt as generated takes its constraint with the
+			// ADD COLUMN that brings it back.
+			name:    "rebuilt_generated_column",
+			from:    "CREATE TABLE t (b int, a int NOT NULL);",
+			to:      "CREATE TABLE t (b int, a int GENERATED ALWAYS AS (b + 1) STORED NOT NULL NO INHERIT);",
+			want:    []string{"ADD COLUMN a integer NOT NULL NO INHERIT GENERATED ALWAYS AS ((b + 1)) STORED"},
+			notWant: []string{"ALTER CONSTRAINT"},
+		},
+		{
 			name: "no_inherit_and_validate",
 			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NO INHERIT;",

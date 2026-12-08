@@ -142,7 +142,7 @@ func generateColumnDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 				}
 				ops = append(ops, modOps...)
 				ops = append(ops, notNullConstraintChangeOps(from, to, nnTracker, tableName, rel, col, relOID)...)
-				if rel.To != nil && !col.From.NotNull && col.To.NotNull && notNullNoInheritAfter(to, rel.To, col.To) {
+				if rel.To != nil && !col.From.NotNull && col.To.NotNull && !generatedColumnRebuilt(col.From, col.To) && notNullNoInheritAfter(to, rel.To, col.To) {
 					ops = append(ops, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false))
 				}
 			}
