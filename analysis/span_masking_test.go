@@ -96,6 +96,9 @@ func TestSpanMaskingFields(t *testing.T) {
 		{query: "SELECT t.id FROM t JOIN u USING (phone)", plain: plain, predicates: []string{"t.phone", "u.phone"}, skip: []string{"cassandra", "mssql"}},
 		{query: "SELECT name FROM t GROUP BY name HAVING MAX(phone) = 'x'", plain: plain, predicates: []string{"t.phone"}, skip: cql},
 		{query: "SELECT id FROM t WHERE id IN (SELECT id FROM u WHERE phone = 'x')", plain: plain, predicates: []string{"t.id", "u.id", "u.phone"}, skip: cql},
+		// Engines that cannot read a select-list alias in HAVING reject the
+		// query.
+		{query: "SELECT MAX(phone) AS p FROM t HAVING p = 'x'", plain: expression, predicates: []string{"t.phone"}, skip: []string{"cassandra", "mssql", "redshift", "trino"}},
 	}
 	for _, c := range cases {
 		for name, e := range engines {
