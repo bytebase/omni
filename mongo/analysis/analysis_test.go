@@ -1,7 +1,12 @@
 package analysis_test
 
 import (
+	"go/ast"
+	goparser "go/parser"
+	"go/token"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/bytebase/omni/mongo"
@@ -485,7 +490,6 @@ func TestAnalyzeDatabaseServerStatus(t *testing.T) {
 	for _, method := range []string{
 		"getCollectionInfos", "stats", "serverStatus",
 		"serverBuildInfo", "version", "hostInfo", "listCommands",
-		"someUnknownDbMethod",
 	} {
 		t.Run(method, func(t *testing.T) {
 			sa := mustAnalyze(t, "db."+method+"()")
@@ -499,6 +503,12 @@ func TestAnalyzeDatabaseServerStatus(t *testing.T) {
 				t.Errorf("%s: MethodName = %q, want %q", method, sa.MethodName, method)
 			}
 		})
+	}
+}
+
+func TestAnalyzeDatabaseUnknownMethod(t *testing.T) {
+	if sa := mustAnalyze(t, "db.someUnknownDbMethod()"); sa.Operation != analysis.OpWrite || sa.MethodName != "someUnknownDbMethod" {
+		t.Errorf("got %v %q, want OpWrite", sa.Operation, sa.MethodName)
 	}
 }
 
@@ -1117,4 +1127,137 @@ func TestAnalyzeMaskingParity(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestAnalyzeHandlesEveryStatementNode fails when mongo/ast gains a node that
+// Analyze does not type: every node is either a statement Analyze names or a
+// value that only appears inside one.
+func TestAnalyzeHandlesEveryStatementNode(t *testing.T) {
+	values := []string{
+		"Array", "BoolLiteral", "Document", "HelperCall", "Identifier",
+		"MethodCall", "NullLiteral", "NumberLiteral", "RegexLiteral", "StringLiteral",
+	}
+	var statements []string
+	for _, node := range astNodeTypes(t) {
+		if !slices.Contains(values, node) {
+			statements = append(statements, node)
+		}
+	}
+	handled := switchCaseTypes(t, findFunc(t, "analysis.go", "Analyze"))
+	slices.Sort(handled)
+	if !slices.Equal(statements, handled) {
+		t.Fatalf("statement nodes = %v, Analyze handles %v", statements, handled)
+	}
+}
+
+// TestAnalyzeDatabaseNamesEveryKnownMethod fails when the parser learns a
+// database method that analyzeDatabase leaves to its default.
+func TestAnalyzeDatabaseNamesEveryKnownMethod(t *testing.T) {
+	file := parseGoFile(t, filepath.Join("..", "parser", "database.go"))
+	var known []string
+	ast.Inspect(file, func(n ast.Node) bool {
+		spec, ok := n.(*ast.ValueSpec)
+		if !ok || len(spec.Names) != 1 || spec.Names[0].Name != "dbMethodNames" {
+			return true
+		}
+		for _, elt := range spec.Values[0].(*ast.CompositeLit).Elts {
+			known = append(known, stringLiteral(t, elt.(*ast.KeyValueExpr).Value))
+		}
+		return false
+	})
+	if len(known) == 0 {
+		t.Fatal("no dbMethodNames in mongo/parser/database.go")
+	}
+	named := switchCaseStrings(t, findFunc(t, "analysis.go", "analyzeDatabase"))
+	for _, method := range known {
+		if !slices.Contains(named, method) {
+			t.Errorf("db.%s() is not typed by name in analyzeDatabase", method)
+		}
+	}
+}
+
+func astNodeTypes(t *testing.T) []string {
+	t.Helper()
+	file := parseGoFile(t, filepath.Join("..", "ast", "nodes.go"))
+	var nodes []string
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Recv == nil || fn.Name.Name != "GetLoc" {
+			continue
+		}
+		nodes = append(nodes, fn.Recv.List[0].Type.(*ast.StarExpr).X.(*ast.Ident).Name)
+	}
+	slices.Sort(nodes)
+	return nodes
+}
+
+func parseGoFile(t *testing.T, path string) *ast.File {
+	t.Helper()
+	file, err := goparser.ParseFile(token.NewFileSet(), path, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+func findFunc(t *testing.T, path, name string) *ast.FuncDecl {
+	t.Helper()
+	for _, decl := range parseGoFile(t, path).Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.Name == name {
+			return fn
+		}
+	}
+	t.Fatalf("no func %s in %s", name, path)
+	return nil
+}
+
+// switchCaseTypes returns the ast.X types the first type switch in fn cases on.
+func switchCaseTypes(t *testing.T, fn *ast.FuncDecl) []string {
+	t.Helper()
+	var types []string
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		sw, ok := n.(*ast.TypeSwitchStmt)
+		if !ok || types != nil {
+			return types == nil
+		}
+		for _, stmt := range sw.Body.List {
+			for _, expr := range stmt.(*ast.CaseClause).List {
+				types = append(types, expr.(*ast.StarExpr).X.(*ast.SelectorExpr).Sel.Name)
+			}
+		}
+		return false
+	})
+	return types
+}
+
+// switchCaseStrings returns the string literals the first switch in fn cases on.
+func switchCaseStrings(t *testing.T, fn *ast.FuncDecl) []string {
+	t.Helper()
+	var values []string
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		sw, ok := n.(*ast.SwitchStmt)
+		if !ok || values != nil {
+			return values == nil
+		}
+		for _, stmt := range sw.Body.List {
+			for _, expr := range stmt.(*ast.CaseClause).List {
+				values = append(values, stringLiteral(t, expr))
+			}
+		}
+		return false
+	})
+	return values
+}
+
+func stringLiteral(t *testing.T, expr ast.Expr) string {
+	t.Helper()
+	lit, ok := expr.(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		t.Fatalf("not a string literal: %#v", expr)
+	}
+	value, err := strconv.Unquote(lit.Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return value
 }

@@ -154,20 +154,31 @@ func Analyze(node ast.Node) *StatementAnalysis {
 func analyzeDatabase(s *ast.DatabaseStatement) *StatementAnalysis {
 	a := &StatementAnalysis{MethodName: s.Method}
 	switch s.Method {
-	case "dropDatabase", "createCollection", "createView":
+	case "dropDatabase", "createCollection", "createView",
+		"createUser", "updateUser", "dropUser", "dropAllUsers",
+		"grantRolesToUser", "revokeRolesFromUser",
+		"createRole", "updateRole", "dropRole", "dropAllRoles",
+		"grantPrivilegesToRole", "revokePrivilegesFromRole",
+		"grantRolesToRole", "revokeRolesFromRole",
+		"setProfilingLevel", "setLogLevel":
 		a.Operation = OpAdmin
 	case "getCollectionNames", "getCollectionInfos", "serverStatus",
 		"serverBuildInfo", "version", "hostInfo", "getName",
-		"listCommands", "stats":
+		"listCommands", "stats",
+		"printReplicationInfo", "printSecondaryReplicationInfo",
+		"getProfilingStatus", "getLogComponents", "currentOp",
+		"getUser", "getUsers", "getRole", "getRoles", "isMaster", "hello":
 		a.Operation = OpInfo
 	case "runCommand", "adminCommand":
 		analyzeCommandInto(s.Args, a)
-	case "getSiblingDB", "getMongo":
-		// These return a database handle for further chaining; they are not
-		// read/info/admin so default to OpWrite per existing Bytebase behavior.
+	case "getSiblingDB", "getMongo", "getCollection", "aggregate", "watch",
+		"fsyncLock", "fsyncUnlock", "killOp":
+		// A handle getter has no effect of its own but may be chained into
+		// one, a database-level pipeline or change stream is not judged, and
+		// the rest lock the server or kill an operation.
 		a.Operation = OpWrite
 	default:
-		a.Operation = OpInfo
+		a.Operation = OpWrite
 	}
 	if a.Operation != OpAdmin && hasUnsafeStatementArgs(s) {
 		a.Operation = OpWrite
