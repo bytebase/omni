@@ -59,11 +59,12 @@ func omniVerdict(sql string) string {
 // statement, with the probe compat.RawParseVerdict reads: the statement after
 // SELECT 1/0 in one simple query, which the server parses whole before it
 // runs any of it. Nothing of the statement runs, so the judge needs no
-// transaction and leaves nothing behind. It runs only in a recording, on a
-// connection outside any tape.
-func compatJudge(t testing.TB, _ enginetest.Pin) func(string) (string, error) {
+// transaction and leaves nothing behind. It runs only in a recording or
+// verification, on a connection outside any tape, to the server of pin: the
+// row of pins.tsv the suite's PinRole names.
+func compatJudge(t testing.TB, pin enginetest.Pin) func(string) (string, error) {
 	t.Helper()
-	db := testcontainer.Judge(t)
+	db := testcontainer.Judge(t, pin)
 	return func(sql string) (string, error) {
 		// The protocol sends a query as a C string: the server would read a
 		// statement only up to its first zero byte.
