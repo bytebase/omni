@@ -141,8 +141,9 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, _ []analysis.Parsed
 }
 
 // QuerySpans resolves each statement against the default database's search
-// path, or the default schema alone when one is set, and then as the script's
-// earlier statements changed it. A syntax error is positioned in the script.
+// path, or the default schema alone when one is set, and then, when none is,
+// as the script's earlier statements changed it. A syntax error is positioned
+// in the script.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	if request.Catalog.GetDatabase == nil {
 		return nil, errors.New("the catalog cannot look databases up")
@@ -163,7 +164,13 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		searchPath = []string{request.DefaultSchema}
 	}
 	script := &scriptSearchPath{initial: searchPath}
+	script.changes.Autocommit = true
 	for _, statement := range statements {
+		// The driver sets the selected schema's search path before each
+		// statement.
+		if request.DefaultSchema != "" {
+			script.changes = redshift.SearchPathTracker{Autocommit: true}
+		}
 		span, err := querySpan(ctx, request, statement, script)
 		if err != nil {
 			return nil, err

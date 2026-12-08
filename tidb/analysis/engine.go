@@ -173,16 +173,26 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 
 var _ analysis.QuerySpanResolver = Engine
 
-// QuerySpans resolves each statement in the default database, matching names
-// as TiDB does whatever IgnoreCaseSensitive asks. A parse error is the
+// QuerySpans resolves each statement in the default database, or in the one
+// an earlier USE switched to, matching names as TiDB does whatever
+// IgnoreCaseSensitive asks. A parse error is the
 // parser's own, unpositioned in the script.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	catalog := unnamedSchemaCatalog(ctx, request.Catalog)
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, err := ResolveQuerySpan(statement.Text, ResolveOptions{DefaultDatabase: request.DefaultDatabase, Catalog: catalog})
+		span, use, err := resolveQuerySpan(statement.Text, ResolveOptions{DefaultDatabase: database, Catalog: catalog})
 		if err != nil {
 			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
+		}
+		if database != request.DefaultDatabase {
+			span.Database = database
+		}
+		if use != "" {
+			if database, err = request.Catalog.DatabaseName(ctx, use); err != nil {
+				return nil, err
+			}
 		}
 		spans = append(spans, span)
 	}

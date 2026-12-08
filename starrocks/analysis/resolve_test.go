@@ -44,7 +44,7 @@ func TestResolveQuerySpanClassification(t *testing.T) {
 		{"EXPLAIN ANALYZE INSERT INTO users (id) VALUES (1)", QueryTypeDML},
 		// USE rebinds the session's database, so a permission check denies
 		// it rather than permitting it under any grant.
-		{"USE db1", QueryTypeUnknown},
+		{"USE db1", QueryTypeSelect},
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {

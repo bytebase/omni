@@ -107,24 +107,32 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 	return rewritten
 }
 
-// QuerySpans resolves each statement in the default database and schema. A
-// table missing from the catalog sets the span's NotFoundError, with the
-// tables the statement accesses as its SourceColumns.
+// QuerySpans resolves each statement in the default database, or the one an
+// earlier USE switched to, and the default schema. A table missing from the
+// catalog sets the span's NotFoundError, with the tables the statement
+// accesses as its SourceColumns.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, err := querySpan(ctx, request, statement.Text)
+		span, use, err := querySpan(ctx, request, database, statement.Text)
 		if err != nil {
 			return nil, err
+		}
+		if span != nil && database != request.DefaultDatabase {
+			span.Database = database
+		}
+		if use != "" {
+			database = use
 		}
 		spans = append(spans, span)
 	}
 	return spans, nil
 }
 
-func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement string) (*ResolvedSpan, error) {
-	span, err := ResolveQuerySpan(statement, ResolveOptions{
-		DefaultDatabase:     request.DefaultDatabase,
+func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database, statement string) (*ResolvedSpan, string, error) {
+	span, use, err := resolveQuerySpan(statement, ResolveOptions{
+		DefaultDatabase:     database,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		ResolveTable: func(database, schema, table string) (*Table, error) {
@@ -132,17 +140,17 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 		},
 	})
 	if err == nil || errors.Is(err, ErrMixUserSystemTables) {
-		return span, err
+		return span, use, err
 	}
 	var resolveErr *ResolveError
 	if !errors.As(err, &resolveErr) {
-		return nil, err
+		return nil, "", err
 	}
 	var notFound *analysis.ResourceNotFoundError
 	if errors.As(resolveErr.Err, &notFound) {
-		return &ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns, Results: []QuerySpanResult{}, NotFoundError: notFound}, nil
+		return &ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns, Results: []QuerySpanResult{}, NotFoundError: notFound}, use, nil
 	}
-	return nil, resolveErr.Err
+	return nil, "", resolveErr.Err
 }
 
 // lookupTable finds a table by its folded names, which must match the

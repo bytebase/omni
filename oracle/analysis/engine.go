@@ -109,15 +109,25 @@ func (engine) ResultLimit(statement string, limit int, engineVersion string) str
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement on the request's instance, the default
-// database being the schema of unqualified names. A parse error is wrapped
-// without a position.
+// database being the schema of unqualified names until an ALTER SESSION SET
+// CURRENT_SCHEMA switches it. The driver sets the default schema, when there is
+// one, before each statement, so a switch then lasts for its own statement
+// alone. A parse error is wrapped without a position.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	opts := ResolveOptions{Instance: request.Instance, DefaultDatabase: request.DefaultDatabase, Catalog: spanCatalog(ctx, request.Catalog)}
 	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
 	for _, statement := range statements {
-		span, err := ResolveQuerySpan(statement.Text, opts)
+		span, use, err := resolveQuerySpan(statement.Text, opts)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
+		}
+		if span != nil && opts.DefaultDatabase != request.DefaultDatabase {
+			span.Database = opts.DefaultDatabase
+		}
+		if use != "" && request.DefaultSchema == "" {
+			if opts.DefaultDatabase, err = request.Catalog.DatabaseName(ctx, use); err != nil {
+				return nil, err
+			}
 		}
 		spans = append(spans, span)
 	}

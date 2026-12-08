@@ -19,5 +19,14 @@ type ResolveOptions struct {
 // NotFoundError. Statements that are not queries return their QueryType and
 // the tables they access, with no Results.
 func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
-	return newQuerySpanExtractor(opts.DefaultDatabase, opts.Catalog, opts.IgnoreCaseSensitive).getQuerySpan(statement)
+	span, _, err := resolveQuerySpan(statement, opts)
+	return span, err
+}
+
+// resolveQuerySpan is ResolveQuerySpan, also returning the database a USE
+// statement switches the session to.
+func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, string, error) {
+	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.Catalog, opts.IgnoreCaseSensitive)
+	span, err := q.getQuerySpan(statement)
+	return span, q.use, err
 }

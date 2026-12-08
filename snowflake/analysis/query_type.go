@@ -74,12 +74,20 @@ func QueryTypeOf(node ast.Node) QueryType {
 		*ast.CopyIntoTableStmt, *ast.CopyIntoLocationStmt, *ast.CopyFilesStmt,
 		*ast.PutStmt, *ast.GetStmt, *ast.RemoveStmt,
 		*ast.BeginStmt, *ast.CommitStmt, *ast.RollbackStmt,
-		*ast.CallStmt, *ast.ExecuteImmediateStmt, *ast.ExecuteTaskStmt, *ast.ExecuteAlertStmt,
-		*ast.ScriptBlockStmt, *ast.ScriptAssignStmt, *ast.ScriptLetStmt,
+		*ast.CallStmt, *ast.ExecuteImmediateStmt, *ast.ExecuteTaskStmt, *ast.ExecuteAlertStmt:
+		return DML
+
+	case *ast.ScriptBlockStmt, *ast.ScriptAssignStmt, *ast.ScriptLetStmt,
 		*ast.ScriptIfStmt, *ast.ScriptCaseStmt, *ast.ScriptForStmt,
 		*ast.ScriptWhileStmt, *ast.ScriptRepeatStmt, *ast.ScriptLoopStmt,
 		*ast.ScriptBreakStmt, *ast.ScriptContinueStmt, *ast.ScriptReturnStmt,
 		*ast.ScriptOpenStmt, *ast.ScriptFetchStmt, *ast.ScriptCloseStmt, *ast.ScriptRaiseStmt:
+		// A USE inside a block, perhaps run conditionally, switches the
+		// database of the statements after the block in a way the span
+		// cannot follow.
+		if holdsUse(n) {
+			return QueryTypeUnknown
+		}
 		return DML
 
 	case *ast.ObjectStmt:
@@ -124,4 +132,16 @@ func QueryTypeOf(node ast.Node) QueryType {
 		return DDL
 	}
 	return QueryTypeUnknown
+}
+
+// holdsUse reports whether a USE statement is nested in node.
+func holdsUse(node ast.Node) bool {
+	found := false
+	ast.Inspect(node, func(n ast.Node) bool {
+		if _, ok := n.(*ast.UseStmt); ok {
+			found = true
+		}
+		return !found
+	})
+	return found
 }

@@ -36,6 +36,8 @@ var parseTrinoSpan = parser.Parse
 type resolver struct {
 	defaultDatabase string
 	defaultSchema   string
+	// use is the statement when it is a USE.
+	use *parser.UseStmt
 
 	opts ResolveOptions
 
@@ -90,6 +92,9 @@ func (q *resolver) getQuerySpan(statement string) (*ResolvedQuerySpan, error) {
 		return nil, fmt.Errorf("failed to parse Trino statement: %s", single)
 	}
 	node := file.Stmts[0]
+	if use, ok := node.(*parser.UseStmt); ok {
+		q.use = use
+	}
 	queryType, explainAnalyze := QueryTypeOf(node)
 
 	// Analyze the query the already-parsed statement defines. EXPLAIN and

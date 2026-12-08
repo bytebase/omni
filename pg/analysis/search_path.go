@@ -39,6 +39,10 @@ func SplitSearchPath(statement string) (string, string) {
 // scope them.
 type searchPathTracker struct {
 	initial []string
+	// autocommit runs each statement outside BEGIN as a transaction of its
+	// own, as the SQL editor's driver does, so a SET LOCAL there changes
+	// nothing; otherwise the script is one transaction of the caller's.
+	autocommit bool
 	// current is the search path the next statement runs under.
 	current []string
 	// session leaves out SET LOCAL, which lasts until the transaction ends, and
@@ -120,7 +124,7 @@ func (t *searchPathTracker) apply(node ast.Node) {
 				}
 			}
 		}
-		if len(searchPath) > 0 {
+		if len(searchPath) > 0 && (!n.IsLocal || t.inTransaction || !t.autocommit) {
 			t.current = searchPath
 			if !n.IsLocal {
 				t.session = searchPath
@@ -138,4 +142,35 @@ func (t *searchPathTracker) savepoint(name string) int {
 		}
 	}
 	return -1
+}
+
+// callsSearchPathSetConfig reports whether node calls set_config on the
+// search path, or on a setting it does not name as a literal. The change
+// lasts past the statement, which the search path tracker cannot follow
+// through an expression.
+func callsSearchPathSetConfig(node ast.Node) bool {
+	found := false
+	ast.Inspect(node, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+		call, ok := n.(*ast.FuncCall)
+		if !ok || call.Funcname == nil || len(call.Funcname.Items) == 0 {
+			return true
+		}
+		name, ok := call.Funcname.Items[len(call.Funcname.Items)-1].(*ast.String)
+		if !ok || !strings.EqualFold(name.Str, "set_config") {
+			return true
+		}
+		found = true
+		if call.Args != nil && len(call.Args.Items) > 0 {
+			if c, ok := call.Args.Items[0].(*ast.A_Const); ok {
+				if setting, ok := c.Val.(*ast.String); ok {
+					found = strings.EqualFold(strings.TrimSpace(setting.Str), "search_path")
+				}
+			}
+		}
+		return !found
+	})
+	return found
 }

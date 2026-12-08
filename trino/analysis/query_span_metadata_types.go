@@ -3,6 +3,7 @@ package analysis
 import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/trino/parser"
 )
 
 // ResolveOptions carries the facts the caller resolves from its metadata store.
@@ -46,5 +47,14 @@ type ResourceNotFoundError = analysis.ResourceNotFoundError
 // caller supplies and returns the physical columns it reads, the predicate
 // columns, its output columns and lineage, and its statement classification.
 func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan, error) {
-	return newResolver(opts.DefaultDatabase, opts.DefaultSchema, opts).getQuerySpan(statement)
+	span, _, err := resolveQuerySpan(statement, opts)
+	return span, err
+}
+
+// resolveQuerySpan is ResolveQuerySpan, also returning the statement when it
+// is a USE, which switches the session's catalog and schema.
+func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan, *parser.UseStmt, error) {
+	q := newResolver(opts.DefaultDatabase, opts.DefaultSchema, opts)
+	span, err := q.getQuerySpan(statement)
+	return span, q.use, err
 }

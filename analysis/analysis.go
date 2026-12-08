@@ -99,6 +99,11 @@ type QuerySpanResult struct {
 // query span resolution.
 type ResolvedSpan struct {
 	Type QueryType
+	// Database is the database the statement runs in when an earlier
+	// statement of the script switched the session to it, as USE does, and
+	// empty when it runs in the request's DefaultDatabase. A check of what the
+	// statement does to its database as a whole belongs to this one.
+	Database string
 	// ExplainAnalyze marks a statement that executes and also returns its plan
 	// (such as EXPLAIN ANALYZE or SET STATISTICS XML).
 	ExplainAnalyze bool

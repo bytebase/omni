@@ -201,7 +201,7 @@ func TestEngineQuerySpansCarryTheSearchPathAcrossTheScript(t *testing.T) {
 		{name: "SET TO DEFAULT", script: []string{"SET search_path TO s2", "SET search_path TO DEFAULT", "SELECT id FROM t"}, wantSchema: "s1"},
 		{name: "DISCARD ALL", script: []string{"SET search_path TO s2", "DISCARD ALL", "SELECT id FROM t"}, wantSchema: "s1"},
 		{name: "another setting", script: []string{"SET search_path TO s2", "RESET statement_timeout", "SELECT id FROM t"}, wantSchema: "s2"},
-		{name: "a SET replaces the selected schema", schema: "public", script: []string{"SET search_path TO s2", "SELECT id FROM t"}, wantSchema: "s2"},
+		{name: "the driver sets the selected schema before each statement", schema: "public", script: []string{"SET search_path TO s2", "SELECT id FROM t"}, wantSchema: "public"},
 		{name: "RESET restores the selected schema", schema: "public", script: []string{"SET search_path TO s2", "RESET search_path", "SELECT id FROM t"}, wantSchema: "public"},
 		{name: "SET LOCAL ends at COMMIT", script: []string{"BEGIN", "SET search_path TO public", "SET LOCAL search_path TO s2", "SELECT id FROM t", "COMMIT", "SELECT id FROM t"}, wantSchema: "public"},
 		{name: "ROLLBACK keeps a SET", script: []string{"BEGIN", "SET search_path TO s2", "ROLLBACK", "SELECT id FROM t"}, wantSchema: "s2"},

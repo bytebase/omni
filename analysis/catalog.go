@@ -93,3 +93,20 @@ type Completer interface {
 	// caller can name; the caller orders them.
 	Complete(ctx context.Context, request CompletionRequest, script string, caretLine, caretOffset int) []Candidate
 }
+
+// DatabaseName returns name as the catalog spells the database, which a lookup
+// that ignores case can spell differently, or name when the catalog does not
+// have it.
+func (c Catalog) DatabaseName(ctx context.Context, name string) (string, error) {
+	if c.GetDatabase == nil {
+		return name, nil
+	}
+	database, err := c.GetDatabase(ctx, name)
+	if err != nil {
+		return "", err
+	}
+	if database == nil || database.Name == "" {
+		return name, nil
+	}
+	return database.Name, nil
+}

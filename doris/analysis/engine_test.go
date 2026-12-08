@@ -280,7 +280,7 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 		}
 		for i, span := range spans {
 			counts[span.Type]++
-			if readOnly && !isRead(span.Type) {
+			if readOnly && !isRead(span.Type) && !isSessionRebind(t, statements[i].Text) {
 				t.Errorf("QuerySpans(%q).Type = %s, but ValidateQuery admits it as read-only", statements[i].Text, span.Type)
 			}
 			if span.Type == QueryTypeUnknown && !isSessionRebind(t, statements[i].Text) {
@@ -291,16 +291,20 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 	t.Logf("types: %v", counts)
 }
 
-// isSessionRebind reports whether text is a USE or SWITCH, which stays Unknown:
-// see the UseStmt case of astQueryType.
+// isSessionRebind reports whether text rebinds the session to another
+// catalog, which stays Unknown: see followedUse.
 func isSessionRebind(t *testing.T, text string) bool {
 	t.Helper()
 	file, err := parser.Parse(text)
 	if err != nil || len(file.Stmts) != 1 {
 		return false
 	}
-	_, ok := file.Stmts[0].(*ast.UseStmt)
-	return ok
+	use, ok := file.Stmts[0].(*ast.UseStmt)
+	if !ok {
+		return false
+	}
+	_, followed := followedUse(use)
+	return !followed
 }
 
 func isRead(queryType QueryType) bool {

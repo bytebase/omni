@@ -15,7 +15,9 @@ import (
 )
 
 type querySpanExtractor struct {
-	defaultDatabase     string
+	defaultDatabase string
+	// use is the database a USE statement switches the session to.
+	use                 string
 	defaultSchema       string
 	ignoreCaseSensitive bool
 	caseRules
@@ -733,6 +735,15 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 	if _, isGo := root.(*ast.GoStmt); isGo {
 		// A bare "GO" batch separator.
+		return &ResolvedSpan{
+			Type:          Select,
+			SourceColumns: make(ColumnSet),
+			Results:       []QuerySpanResult{},
+		}, nil
+	}
+	if use, ok := root.(*ast.UseStmt); ok {
+		// QuerySpans follows USE to the statements after it.
+		q.use = use.Database
 		return &ResolvedSpan{
 			Type:          Select,
 			SourceColumns: make(ColumnSet),

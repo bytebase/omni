@@ -40,7 +40,7 @@ func TestGetQueryType(t *testing.T) {
 		{"SET TRANSACTION ISOLATION LEVEL READ COMMITTED", Select},
 		{"SET RESOURCE GROUP rg", Select},
 		{"SET ROLE r", Select},
-		{"USE db", QueryTypeUnknown},
+		{"USE db", Select},
 		{"HELP 'select'", SelectInfoSchema},
 		{"CALIBRATE RESOURCE WORKLOAD TPCC", SelectInfoSchema},
 		{"ADMIN SHOW DDL JOBS", SelectInfoSchema},
@@ -126,11 +126,6 @@ func TestQueryTypeOfEveryAcceptedStatement(t *testing.T) {
 			}
 			resolved++
 			queryType := spans[0].Type
-			if _, ok := list.Items[0].(*ast.UseStmt); ok {
-				// The span does not follow a default-database change, so USE stays refused.
-				require.Equal(t, QueryTypeUnknown, queryType, statement.Text)
-				continue
-			}
 			if queryType == QueryTypeUnknown {
 				t.Errorf("%T %q: QueryTypeUnknown", list.Items[0], statement.Text)
 			}

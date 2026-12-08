@@ -165,10 +165,10 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement against the default database's search
-// path, narrowed to the default schema when one is set, and then as the
-// script's earlier statements changed it. A column read from a view also names
-// the columns behind it. A syntax error is positioned in its statement's own
-// text.
+// path, narrowed to the default schema when one is set, and then, when none
+// is, as the script's earlier statements changed it. A column read from a
+// view also names the columns behind it. A syntax error is positioned in its
+// statement's own text.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	if request.Catalog.GetDatabase == nil {
 		return nil, errors.New("the catalog cannot look databases up")
@@ -189,7 +189,14 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		searchPath = SearchPathForSelectedSchema(request.DefaultSchema, searchPath)
 	}
 	scriptSearchPath := newSearchPathTracker(searchPath)
+	scriptSearchPath.autocommit = true
 	for _, statement := range statements {
+		// The driver sets the selected schema's search path before each
+		// statement.
+		if request.DefaultSchema != "" {
+			scriptSearchPath = newSearchPathTracker(searchPath)
+			scriptSearchPath.autocommit = true
+		}
 		span, err := querySpan(ctx, request, statement.Text, scriptSearchPath)
 		if err != nil {
 			return nil, err

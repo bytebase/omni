@@ -32,6 +32,8 @@ type ResolvedQuerySpan struct {
 	// NotFoundError is set when the catalog lacks a database, table or
 	// column the query names; Results is then empty.
 	NotFoundError *NotFoundError
+	// use is the database a USE statement switches the session to.
+	use string
 }
 
 // ResolveOptions carries the session facts the caller resolves before the
@@ -163,12 +165,26 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 
 	queryType = promoteAllSystemQuery(queryType, allSystems)
 
-	return &ResolvedQuerySpan{
+	resolved := &ResolvedQuerySpan{
 		Type:          queryType,
 		SourceColumns: sources,
 		Results:       results,
 		NotFoundError: notFound,
-	}, nil
+	}
+	if use, ok := node.(*ast.UseStmt); ok {
+		resolved.use, _ = followedUse(use)
+	}
+	return resolved, nil
+}
+
+// followedUse returns the database a USE switches the session to when
+// QuerySpans can follow it: a database of the internal catalog, the one whose
+// databases the catalog syncs.
+func followedUse(use *ast.UseStmt) (string, bool) {
+	if use.Database == "" || (use.Catalog != "" && use.Catalog != "default_catalog") {
+		return "", false
+	}
+	return use.Database, true
 }
 
 // promoteAllSystemQuery promotes a user SELECT to SelectInfoSchema when every

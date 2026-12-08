@@ -18,9 +18,11 @@ const rowIDColumnName = "_tidb_rowid"
 
 type querySpanExtractor struct {
 	defaultDatabase string
-	statement       string
-	metaCache       map[string]Database
-	catalog         Catalog
+	// use is the database a USE statement switches the session to.
+	use       string
+	statement string
+	metaCache map[string]Database
+	catalog   Catalog
 
 	ctes []*pseudoTable
 	// outerScopes resolves correlated subquery column references, innermost last.
@@ -90,6 +92,9 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 
 	node := list.Items[0]
+	if use, ok := node.(*ast.UseStmt); ok {
+		q.use = use.Database
+	}
 
 	accessNode := node
 	includeUncached := false

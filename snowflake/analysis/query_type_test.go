@@ -133,7 +133,8 @@ func TestQueryTypeOfCoversTheCompatCorpus(t *testing.T) {
 			continue
 		}
 		accepted++
-		spans, err := analysis.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{DefaultDatabase: "DB", Catalog: catalog}, []omnianalysis.QuerySpanStatement{{Text: row.Statement}})
+		// A schema is selected, so a USE SCHEMA is typed: see useTarget.
+		spans, err := analysis.Engine.QuerySpans(context.Background(), omnianalysis.QuerySpanRequest{DefaultDatabase: "DB", DefaultSchema: "PUBLIC", Catalog: catalog}, []omnianalysis.QuerySpanStatement{{Text: row.Statement}})
 		got := omnianalysis.QueryTypeUnknown
 		if err == nil {
 			got = spans[0].Type

@@ -278,6 +278,9 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*Re
 
 	// Step 4: Classify query type.
 	queryType, isExplainAnalyze := classifyQueryType(stmts[0].AST, allSystems)
+	if callsSearchPathSetConfig(stmts[0].AST) {
+		queryType = QueryTypeUnknown
+	}
 
 	// Step 5: Return early for non-SELECT queries, keeping the tables the
 	// statement touches and no result columns. EXPLAIN ANALYZE runs its query

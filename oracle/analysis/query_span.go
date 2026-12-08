@@ -26,7 +26,35 @@ type ResolveOptions struct {
 // nil span for a statement with no SQL. A table or database missing from the
 // catalog is reported on the span, not as an error.
 func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, error) {
-	return newQuerySpanExtractor(opts.DefaultDatabase, opts.Instance, opts.Catalog).getQuerySpan(statement)
+	span, _, err := resolveQuerySpan(statement, opts)
+	return span, err
+}
+
+// resolveQuerySpan is ResolveQuerySpan, also returning the schema an ALTER
+// SESSION SET CURRENT_SCHEMA switches the session to.
+func resolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedSpan, string, error) {
+	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.Instance, opts.Catalog)
+	span, err := q.getQuerySpan(statement)
+	return span, q.use, err
+}
+
+// currentSchema returns the schema an ALTER SESSION SET CURRENT_SCHEMA names,
+// as Oracle folds it, and whether it is the only parameter the statement sets.
+func currentSchema(stmt oracleast.StmtNode) (schema string, only bool) {
+	alter, ok := stmt.(*oracleast.AlterSessionStmt)
+	if !ok || alter.Action != "SET" || alter.SetParams == nil {
+		return "", false
+	}
+	for _, item := range alter.SetParams.Items {
+		param, ok := item.(*oracleast.SetParam)
+		if !ok || !strings.EqualFold(param.Name, "CURRENT_SCHEMA") {
+			continue
+		}
+		if ref, ok := param.Value.(*oracleast.ColumnRef); ok && ref.Table == "" && ref.Schema == "" {
+			schema = ref.Column
+		}
+	}
+	return schema, schema != "" && len(alter.SetParams.Items) == 1
 }
 
 // accessResource is a table a statement names.
@@ -115,6 +143,9 @@ type querySpanExtractor struct {
 	instance        string
 	catalog         Catalog
 	defaultDatabase string
+	// use is the schema an ALTER SESSION SET CURRENT_SCHEMA switches the
+	// session to.
+	use string
 
 	ctes []*pseudoTable
 
@@ -460,6 +491,12 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	if !ok || raw.Stmt == nil {
 		return nil, nil
 	}
+	if schema, only := currentSchema(raw.Stmt); schema != "" {
+		q.use = schema
+		if only {
+			return &ResolvedSpan{Type: Select, SourceColumns: ColumnSet{}, Results: []QuerySpanResult{}}, nil
+		}
+	}
 
 	accessTables, linkedTables := collectAccessTables(q.defaultDatabase, raw.Stmt)
 	accessTables, linkedTables = q.resolveSynonyms(accessTables, linkedTables)
@@ -585,6 +622,13 @@ func queryType(stmt oracleast.StmtNode, allSystem bool) QueryType {
 	switch stmt.(type) {
 	case *oracleast.ExplainPlanStmt:
 		return Explain
+	case *oracleast.AlterSessionStmt:
+		// QuerySpans follows the schema CURRENT_SCHEMA switches to; any other
+		// session parameter is configuration.
+		if _, only := currentSchema(stmt); only {
+			return Select
+		}
+		return DDL
 	case *oracleast.SelectStmt:
 		// A function or procedure the WITH clause declares can write through
 		// PRAGMA AUTONOMOUS_TRANSACTION or EXECUTE IMMEDIATE, as ValidateQuery
@@ -616,7 +660,7 @@ func queryType(stmt oracleast.StmtNode, allSystem bool) QueryType {
 		*oracleast.CreateDatabaseLinkStmt, *oracleast.CreateTypeStmt,
 		*oracleast.CreatePackageStmt, *oracleast.CreateProcedureStmt,
 		*oracleast.CreateFunctionStmt, *oracleast.CreateTriggerStmt,
-		*oracleast.TruncateStmt, *oracleast.AlterSessionStmt,
+		*oracleast.TruncateStmt,
 		*oracleast.AlterSystemStmt, *oracleast.CreateUserStmt,
 		*oracleast.AlterUserStmt, *oracleast.CreateRoleStmt,
 		*oracleast.AlterRoleStmt, *oracleast.CreateProfileStmt,

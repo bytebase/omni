@@ -118,10 +118,11 @@ func (engine) ResultLimit(statement string, limit int, _ string) string {
 	return rewritten
 }
 
-// QuerySpans resolves each statement against the default database's search
-// path, with a selected schema other than public before public, and then as
-// the script's earlier statements changed it. A syntax error is positioned in
-// its statement's own text.
+// QuerySpans resolves each statement in the default database, or the one an
+// earlier statement switched to, against the default database's search path,
+// with a selected schema other than public before public, and then, when no
+// schema is selected, as the script's earlier statements changed it. A syntax
+// error is positioned in its statement's own text.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	if request.Catalog.GetDatabase == nil {
 		return nil, errors.New("the catalog cannot look databases up")
@@ -146,7 +147,13 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 		searchPath = []string{request.DefaultSchema, "public"}
 	}
 	paths := newSearchPathTracker(searchPath)
+	paths.autocommit = true
 	for _, statement := range statements {
+		// The driver sets the selected schema's search path before each
+		// statement.
+		if request.DefaultSchema != "" {
+			paths.current, paths.session = paths.initial, paths.initial
+		}
 		span, err := querySpan(ctx, request, statement.Text, paths)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get query span from statement: %s: %w", statement.Text, err)
@@ -156,8 +163,8 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	return spans, nil
 }
 
-// querySpan resolves statement under paths' current search path, then
-// records the search path change it makes.
+// querySpan resolves statement under paths' current database and search path,
+// then records the change it makes to them.
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement string, paths *searchPathTracker) (*analysis.ResolvedSpan, error) {
 	stmt, err := parseSpanStatement(statement)
 	if err != nil {
@@ -167,8 +174,12 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 		}
 		return nil, err
 	}
+	database := request.DefaultDatabase
+	if paths.database != nil {
+		database = *paths.database
+	}
 	span, err := resolveStatementSpan(stmt, ResolveOptions{
-		DefaultDatabase: request.DefaultDatabase,
+		DefaultDatabase: database,
 		SearchPath:      paths.current,
 		Catalog: Catalog{GetDatabase: func(name string) (Database, error) {
 			database, err := request.Catalog.GetDatabase(ctx, name)
@@ -181,7 +192,12 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement
 	if err != nil {
 		return nil, err
 	}
-	paths.apply(stmt)
+	if database != request.DefaultDatabase {
+		span.Database = database
+	}
+	if !paths.apply(stmt) {
+		span.Type = analysis.QueryTypeUnknown
+	}
 	return span, nil
 }
 

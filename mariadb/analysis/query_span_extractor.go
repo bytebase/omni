@@ -14,6 +14,8 @@ import (
 
 type querySpanExtractor struct {
 	defaultDatabase string
+	// use is the database a USE statement switches the session to.
+	use string
 
 	catalog Catalog
 
@@ -446,6 +448,9 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 	}
 
 	root := stmts.Items[0]
+	if use, ok := root.(*ast.UseStmt); ok {
+		q.use = use.Database
+	}
 	// SET STATEMENT ... FOR runs its statement with session variables set for
 	// its duration, so the span is that statement's.
 	for {
@@ -1684,9 +1689,8 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) QueryType 
 	case *ast.SetRoleStmt:
 		return Select
 	case *ast.UseStmt:
-		// The span does not follow a default-database change, so a later
-		// statement's tables would be checked against the wrong database.
-		return QueryTypeUnknown
+		// QuerySpans follows USE to the statements after it.
+		return Select
 	case *ast.SetPasswordStmt, *ast.SetDefaultRoleStmt,
 		*ast.CreateSequenceStmt, *ast.AlterSequenceStmt, *ast.DropSequenceStmt,
 		*ast.CreatePackageStmt, *ast.DropPackageStmt,

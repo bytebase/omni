@@ -166,6 +166,11 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		// TRACE plans the query it wraps and never runs it.
 		return QueryTypeExplain, true
 	case *ast.SetStmt, *ast.UnsetStmt:
+		// SET CATALOG rebinds the session to databases the catalog does not
+		// sync, as a USE of another catalog does.
+		if set, ok := n.(*ast.SetStmt); ok && set.Type == "CATALOG" {
+			return QueryTypeUnknown, true
+		}
 		// A session variable, role or catalog is what the read-only check
 		// admits; a global variable, a user's default role, the LDAP password
 		// or the default storage volume is configuration.
@@ -174,10 +179,13 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		}
 		return QueryTypeDDL, true
 	case *ast.UseStmt:
-		// USE rebinds the session's database, and the session outlives the
-		// statement, so a later statement's unqualified tables would be
-		// checked in one database and read in another. It stays Unknown,
-		// which the permission check refuses.
+		// QuerySpans follows a USE of an internal database to the statements
+		// after it. A USE of another catalog rebinds the session to databases
+		// the catalog does not sync, so it stays Unknown, which the permission
+		// check refuses.
+		if _, ok := followedUse(n); ok {
+			return QueryTypeSelect, true
+		}
 		return QueryTypeUnknown, true
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.TruncateTableStmt,
 		*ast.LoadDataStmt, *ast.ExportStmt, *ast.SyncStmt,
