@@ -477,15 +477,7 @@ func (q *resolver) buildResults(span *QuerySpan, fullSourceColumns ColumnSet, or
 		results = append(results, ResolvedQuerySpanResult{
 			Name:          r.Name,
 			SourceColumns: sourceColumns,
-			// Plainness keys on the MAPPED physical set, not omni's raw ref
-			// count: the catalog-aware resolver additively restates a plain
-			// column as written + catalog-qualified refs, which dedupe back to
-			// the one physical column here. Known drift: an expression over one
-			// column repeated (phone || phone) also maps to a single physical
-			// column and reads as plain — omni's resolver dedups refs, so the
-			// distinction is unrecoverable here; inert for Trino, which is not
-			// in EngineSupportQuerySpanPlainField.
-			IsPlainField: len(sourceColumns) == 1,
+			IsPlainField:  r.Plain,
 		})
 	}
 	return results

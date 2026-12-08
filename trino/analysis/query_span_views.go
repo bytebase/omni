@@ -154,6 +154,7 @@ func tableCols(key viewKey, t *catalog.Table) []outCol {
 		out = append(out, outCol{
 			name:   c.Name,
 			quoted: c.Name != strings.ToLower(c.Name),
+			plain:  true,
 			sources: []ColumnRef{{
 				Catalog: key.catalog,
 				Schema:  key.schema,
@@ -219,6 +220,7 @@ func (vs *viewState) projectionFor(key viewKey, v *catalog.View) *viewProjection
 			name:    r.Name,
 			quoted:  r.Quoted,
 			sources: r.SourceColumns,
+			plain:   r.Plain,
 			// A star the inner analysis could not expand (over an unknown base
 			// table, a coalescing join, …) leaves the projection's width
 			// unknown; mark it opaque so star expansion through this view
