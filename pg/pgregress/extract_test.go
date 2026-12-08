@@ -3,6 +3,7 @@ package pgregress
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -286,7 +287,7 @@ drop table test3;`
 func TestExtract_RealCopySelectFileSkipsInlineCopyData(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join("testdata", "sql", "copyselect.sql"))
 	if err != nil {
-		t.Skip("testdata not available:", err)
+		t.Fatal(err)
 	}
 	stmts := ExtractStatements("copyselect.sql", content)
 	for i, stmt := range stmts {
@@ -310,8 +311,12 @@ func TestExtract_StartLineTracking(t *testing.T) {
 	if len(stmts) != 2 {
 		t.Fatalf("expected 2 statements, got %d", len(stmts))
 	}
-	if stmts[0].StartLine != 1 {
-		t.Errorf("stmt[0].StartLine = %d, want 1", stmts[0].StartLine)
+	// psql drops the comment before the statement, which starts on line 3.
+	if stmts[0].StartLine != 3 {
+		t.Errorf("stmt[0].StartLine = %d, want 3", stmts[0].StartLine)
+	}
+	if stmts[0].SQL != "SELECT 1" {
+		t.Errorf("stmt[0] = %q, want %q", stmts[0].SQL, "SELECT 1")
 	}
 	if stmts[1].StartLine != 5 {
 		t.Errorf("stmt[1].StartLine = %d, want 5", stmts[1].StartLine)
@@ -339,7 +344,7 @@ func TestExtract_DollarSignParam(t *testing.T) {
 func TestExtract_RealSelectFile(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join("testdata", "sql", "select.sql"))
 	if err != nil {
-		t.Skip("testdata not available:", err)
+		t.Fatal(err)
 	}
 	stmts := ExtractStatements("select.sql", content)
 	if len(stmts) == 0 {
@@ -351,7 +356,7 @@ func TestExtract_RealSelectFile(t *testing.T) {
 func TestExtract_RealCopyFile(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join("testdata", "sql", "copy.sql"))
 	if err != nil {
-		t.Skip("testdata not available:", err)
+		t.Fatal(err)
 	}
 	stmts := ExtractStatements("copy.sql", content)
 	if len(stmts) == 0 {
@@ -372,7 +377,7 @@ func TestExtract_RealCopyFile(t *testing.T) {
 func TestExtract_RealPlpgsqlFile(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join("testdata", "sql", "plpgsql.sql"))
 	if err != nil {
-		t.Skip("testdata not available:", err)
+		t.Fatal(err)
 	}
 	stmts := ExtractStatements("plpgsql.sql", content)
 	if len(stmts) == 0 {
@@ -649,5 +654,96 @@ func TestReplacePsqlVariables(t *testing.T) {
 				t.Errorf("ReplacePsqlVariables(%q) = %q, want %q", tt.sql, got, tt.want)
 			}
 		})
+	}
+}
+
+// TestExtract_PsqlSends holds the splitter to what psql sends the server for
+// scripts of the regression suite that use psql's metacommands. Each input
+// is taken from testdata/sql, with the file named.
+func TestExtract_PsqlSends(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		input string
+		want  []string
+	}{
+		{
+			// psql_pipeline.sql: \bind sets parameters, \sendpipeline and
+			// \parse send the query buffer.
+			name:  "pipeline",
+			input: "\\startpipeline\nSELECT $1 \\bind 'val1' \\sendpipeline\nSELECT $1, $2 \\parse stmt3\n\\bind_named stmt3 1 2 \\sendpipeline\n\\endpipeline\nSELECT 2;",
+			want:  []string{"SELECT $1", "SELECT $1, $2", "SELECT 2"},
+		},
+		{
+			// rules.sql: \r empties the query buffer, so the text before it
+			// is never sent.
+			name:  "reset",
+			input: "** Remember the delete rule on rtest_v1\n\\p\n\\r\ndelete from rtest_v1 where b = 12;",
+			want:  []string{"delete from rtest_v1 where b = 12"},
+		},
+		{
+			// psql.sql: a branch that does not run sends nothing.
+			name:  "branches",
+			input: "\\if true\n  select 'okay';\n\\else\n  not okay;\n\\endif\n\\if false\n  select 'no';\n\\elif yes\n  select 'yes';\n\\else\n  select 'else';\n\\endif",
+			want:  []string{"select 'okay'", "select 'yes'"},
+		},
+		{
+			// psql.sql: the text a branch that does not run adds to a query
+			// is dropped, and so are its parentheses.
+			name:  "branches inside a query",
+			input: "select\n  \\if true\n    42\n  \\else\n    (bogus\n  \\endif\n  forty_two;",
+			want:  []string{"select\n  \n    42\n    forty_two"},
+		},
+		{
+			// psql.sql: \\ ends the metacommands, and psql reads SQL again.
+			name:  "branches on one line",
+			input: "select \\if false \\\\ (bogus \\else \\\\ 42 \\endif \\\\ forty_two;",
+			want:  []string{"select  42  forty_two"},
+		},
+		{
+			// psql.sql: the END in a branch that does not run does not
+			// close BEGIN ATOMIC.
+			name:  "BEGIN ATOMIC across a branch",
+			input: "create function silly_function(int) returns int\nbegin atomic select $1;\n\\if false\nend\n\\endif\n;\nend;\nselect 1;",
+			want:  []string{"create function silly_function(int) returns int\nbegin atomic select $1;\n;\nend", "select 1"},
+		},
+		{
+			// psql.sql: a command whose argument is the rest of the line
+			// eats a backslash in it, \endif included.
+			name:  "whole-line argument",
+			input: "\\if false\n\t\\! whole_line \\endif\n\t\\w |/no/such/file \\else\n\tselect 'no';\n\\else\n\tselect 'yes';\n\\endif",
+			want:  []string{"select 'yes'"},
+		},
+		{
+			// tsearch.sql: \copy FROM stdin is followed by its data.
+			name:  "\\copy data",
+			input: "\\copy test_tsquery from stdin\n'New York'\tnew <-> york\n\\.\nALTER TABLE test_tsquery ADD COLUMN keyword tsquery;",
+			want:  []string{"ALTER TABLE test_tsquery ADD COLUMN keyword tsquery"},
+		},
+		{
+			// strings.sql: with standard_conforming_strings off, a
+			// backslash escapes a quote in a plain string, and not in U&''.
+			name:  "standard_conforming_strings off",
+			input: "set standard_conforming_strings = off;\nselect 'a\\\\b\\'cd' as f2;\nSELECT U&' \\' UESCAPE '!' AS \"tricky\";\nreset standard_conforming_strings;\nselect 'abcd\\'   as f4;",
+			want:  []string{"set standard_conforming_strings = off", "select 'a\\\\b\\'cd' as f2", "SELECT U&' \\' UESCAPE '!' AS \"tricky\"", "reset standard_conforming_strings", "select 'abcd\\'   as f4"},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var got []string
+			for _, s := range ExtractStatements("test.sql", []byte(c.input)) {
+				got = append(got, s.SQL)
+			}
+			if !slices.Equal(got, c.want) {
+				t.Errorf("got  %q\nwant %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestReplacePsqlVariablesDefinedTest holds :{?name}, psql's test of whether
+// a variable is set (psql.sql), to a placeholder.
+func TestReplacePsqlVariablesDefinedTest(t *testing.T) {
+	got, replaced := ReplacePsqlVariables("SELECT NOT :{?no_such_var} AS no_such_var_is_not_defined")
+	if want := "SELECT NOT psql_var AS no_such_var_is_not_defined"; got != want || !replaced {
+		t.Errorf("got %q, %v; want %q, true", got, replaced, want)
 	}
 }

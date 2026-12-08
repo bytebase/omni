@@ -2,7 +2,7 @@ package pgregress
 
 import "testing"
 
-func TestSQLForParserPsqlVariableContexts(t *testing.T) {
+func TestJudgedTextPsqlVariableContexts(t *testing.T) {
 	tests := []struct {
 		name string
 		stmt ExtractedStmt
@@ -37,9 +37,9 @@ func TestSQLForParserPsqlVariableContexts(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := sqlForParser(tt.stmt)
+			got := judgedText(tt.stmt)
 			if got != tt.want {
-				t.Fatalf("sqlForParser() = %q, want %q", got, tt.want)
+				t.Fatalf("judgedText() = %q, want %q", got, tt.want)
 			}
 		})
 	}
