@@ -624,6 +624,10 @@ func mergeQuerySpanResults(currentColumns, newColumns []QuerySpanResult, cteName
 	for i := range mergedColumns {
 		var hasChange bool
 		mergedColumns[i].SourceColumns, hasChange = mergeColumnSet(mergedColumns[i].SourceColumns, newColumns[i].SourceColumns)
+		if mergedColumns[i].IsPlainField && !newColumns[i].IsPlainField {
+			mergedColumns[i].IsPlainField = false
+			hasChange = true
+		}
 		changed = changed || hasChange
 	}
 	return mergedColumns, changed, nil
@@ -682,6 +686,7 @@ func mergeSetOperatorColumns(left, right *derivedTable, byName bool) error {
 			seen[leftColumn.Name] = true
 			if rightColumn, ok := rightByName[leftColumn.Name]; ok {
 				leftColumn.SourceColumns, _ = mergeColumnSet(leftColumn.SourceColumns, rightColumn.SourceColumns)
+				leftColumn.IsPlainField = leftColumn.IsPlainField && rightColumn.IsPlainField
 			}
 			merged = append(merged, leftColumn)
 		}
@@ -699,6 +704,7 @@ func mergeSetOperatorColumns(left, right *derivedTable, byName bool) error {
 	}
 	for i := range rightColumns {
 		left.Columns[i].SourceColumns, _ = mergeColumnSet(leftColumns[i].SourceColumns, rightColumns[i].SourceColumns)
+		left.Columns[i].IsPlainField = leftColumns[i].IsPlainField && rightColumns[i].IsPlainField
 	}
 	return nil
 }
@@ -779,6 +785,13 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 // physical source column; any compound expression instead unions the source
 // columns of every column reference inside it (IsPlainField=false).
 func (q *querySpanExtractor) extractQuerySpanResultFromTargetExpr(expr ast.Node) (string, QuerySpanResult, error) {
+	for {
+		paren, ok := expr.(*ast.ParenExpr)
+		if !ok {
+			break
+		}
+		expr = paren.Expr
+	}
 	if colRef, ok := expr.(*ast.ColumnRef); ok {
 		normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName := normalizeColumnRef(colRef)
 		querySpanResult, err := q.getField(normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName)
