@@ -16,12 +16,10 @@ import (
 // whose kind is VIRTUAL, written or left out, where PostgreSQL 17's
 // ColConstraintElem requires STORED (opt_virtual_or_stored, gram.y:4081 at
 // REL_18_7); and RETURNING WITH (...) (returning_with_clause, gram.y:12392 at
-// REL_18_7), wherever a statement holds INSERT, UPDATE, DELETE or MERGE.
+// REL_18_7), wherever the statement holds an INSERT, UPDATE, DELETE or MERGE.
 func refusePG18Syntax(stmt nodes.Node) error {
-	if holdsDML(stmt) {
-		if err := refuseReturningWith(stmt); err != nil {
-			return err
-		}
+	if err := refuseReturningWith(stmt); err != nil {
+		return err
 	}
 	var refusal error
 	nodes.Inspect(stmt, func(n nodes.Node) bool {
@@ -70,22 +68,10 @@ func virtualSyntaxError() error {
 	return &Error{Code: CodeSyntaxError, Message: "syntax error: PostgreSQL 17 requires STORED after a generation expression; a VIRTUAL generated column, written so or with the kind left out, is PostgreSQL 18"}
 }
 
-// holdsDML reports whether stmt is, or may hold, an INSERT, UPDATE, DELETE or
-// MERGE: a SQL-standard function body, a rule's actions, a prepared, copied,
-// explained or cursor's query, and a query a view or table is defined by,
-// whose WITH may hold one.
-func holdsDML(stmt nodes.Node) bool {
-	switch stmt.(type) {
-	case *nodes.InsertStmt, *nodes.UpdateStmt, *nodes.DeleteStmt, *nodes.MergeStmt, *nodes.SelectStmt,
-		*nodes.CreateFunctionStmt, *nodes.RuleStmt, *nodes.PrepareStmt, *nodes.CopyStmt, *nodes.ExplainStmt,
-		*nodes.DeclareCursorStmt, *nodes.ViewStmt, *nodes.CreateTableAsStmt, *nodes.CreateSchemaStmt:
-		return true
-	}
-	return false
-}
-
 // refuseReturningWith refuses RETURNING WITH (...) anywhere in stmt, as
-// PostgreSQL 17's grammar does at WITH.
+// PostgreSQL 17's grammar does at WITH: in a SQL-standard function body, a
+// rule's actions, a prepared, copied, explained or cursor's query, or a WITH
+// that a view's or table's query, or a subquery, holds.
 func refuseReturningWith(stmt nodes.Node) error {
 	var refusal error
 	nodes.Inspect(stmt, func(n nodes.Node) bool {

@@ -30,6 +30,8 @@ var returningScripts = []struct{ name, sql string }{
 	{"insert_old", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC INSERT INTO t VALUES (1) ON CONFLICT DO NOTHING RETURNING old.a; END"},
 	{"merge", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE RETURNING WITH (OLD AS o) o.a; END"},
 	{"merge_old_and_new", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED THEN INSERT VALUES (u.a) RETURNING old.a, new.a; END"},
+	{"merge_source_old", "CREATE FUNCTION f() RETURNS text BEGIN ATOMIC MERGE INTO t USING u AS old ON t.a = old.a WHEN MATCHED THEN UPDATE SET b = 'q' RETURNING old.c; END"},
+	{"alias_names_merge_source", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE RETURNING WITH (OLD AS u) u.a; END"},
 	{"swapped", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC UPDATE t SET a = 1 RETURNING WITH (NEW AS old) old.a; END"},
 	{"keyword_alias", `CREATE FUNCTION f() RETURNS text BEGIN ATOMIC UPDATE t SET a = 1 RETURNING WITH (OLD AS "select") "select".b; END`},
 	{"subquery", "CREATE FUNCTION f() RETURNS int BEGIN ATOMIC UPDATE t SET a = 1 RETURNING (SELECT old.a); END"},
