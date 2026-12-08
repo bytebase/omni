@@ -290,16 +290,17 @@ func QueryTypeOf(a *StatementAnalysis) QueryType {
 		return SelectInfoSchema
 	case OpInfo:
 		// OpInfo covers show commands, db/rs/sh info methods, and info
-		// runCommands, plus the fallback for unknown db methods in Analyze.
-		// Classify only known info methods as SelectInfoSchema and default
-		// unknowns to DML for safety.
+		// runCommands. Classify only known info methods as SelectInfoSchema and
+		// default the rest to DML for safety.
 		switch a.MethodName {
 		case "show", "status",
 			"getCollectionNames", "getCollectionInfos",
 			"serverStatus", "serverBuildInfo", "version",
 			"hostInfo", "getName", "listCommands", "stats",
 			"conf", "config", "printReplicationInfo", "printSecondaryReplicationInfo",
-			"getBalancerState", "isBalancerRunning":
+			"getBalancerState", "isBalancerRunning",
+			"getProfilingStatus", "getLogComponents", "currentOp",
+			"getUser", "getUsers", "getRole", "getRoles", "isMaster", "hello":
 			return SelectInfoSchema
 		case "runCommand", "adminCommand":
 			return SelectInfoSchema

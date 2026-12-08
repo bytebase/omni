@@ -45,7 +45,8 @@ func (engine) ValidateQuery(script string) (bool, bool, error) {
 }
 
 // QuerySpans returns each query's analysis as its span's Document, which is
-// nil for a blank statement. The span names no tables.
+// nil for a blank statement. The span names no tables. Every query is a Select:
+// the language reads only, as ValidateQuery says.
 func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
 	var spans []*analysis.ResolvedSpan
 	for _, statement := range statements {
@@ -55,6 +56,7 @@ func (engine) QuerySpans(_ context.Context, _ analysis.QuerySpanRequest, stateme
 		}
 		span := &analysis.ResolvedSpan{}
 		if a != nil {
+			span.Type = analysis.Select
 			span.Document = a
 		}
 		spans = append(spans, span)

@@ -9,7 +9,7 @@
 
 - description: GET mapping
   statement: "GET /my_index/_mapping"
-  queryType: 1  # Select
+  queryType: 3  # SelectInfoSchema
 
 # GET requests - SelectInfoSchema
 - description: GET cat indices
@@ -27,7 +27,7 @@
 # HEAD requests - Select
 - description: HEAD index exists
   statement: "HEAD /my_index"
-  queryType: 1  # Select
+  queryType: 3  # SelectInfoSchema
 
 - description: HEAD document exists
   statement: "HEAD /my_index/_doc/1"
@@ -59,7 +59,7 @@
   queryType: 1  # Select
 
 - description: POST ESQL query
-  statement: "POST /_esql/query"
+  statement: "POST /_query"
   queryType: 1  # Select
 
 - description: POST EQL search
@@ -81,7 +81,7 @@
 # POST requests - Explain
 - description: POST explain
   statement: "POST /my_index/_explain/1"
-  queryType: 2  # Explain
+  queryType: 1  # Select
 
 # POST requests - DML (document writes)
 - description: POST document with auto ID

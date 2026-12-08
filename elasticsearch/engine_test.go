@@ -3,12 +3,18 @@ package elasticsearch
 import (
 	"context"
 	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/document"
 	esanalysis "github.com/bytebase/omni/elasticsearch/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -87,6 +93,68 @@ func TestEngineQuerySpans(t *testing.T) {
 	}
 	if _, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: "GET /users/_search\n{"}}); err == nil {
 		t.Fatal("QuerySpans(invalid) returned no error")
+	}
+}
+
+var updateQueryTypes = flag.Bool("update-query-types", false, "rewrite testdata/query_types.tsv from ClassifyRequest")
+
+const queryTypesPath = "testdata/query_types.tsv"
+
+// TestEngineQuerySpansTypeCorpus types every request of the compat corpus that
+// both the specification's grammar and omni accept: a GET of every official
+// path and each official POST, PUT, DELETE and HEAD. testdata/query_types.tsv
+// records each type, so an endpoint a specification bump adds fails here until
+// its type is read and recorded with -update-query-types.
+func TestEngineQuerySpansTypeCorpus(t *testing.T) {
+	f, err := compat.ReadFile(filepath.Join("parser", "testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got strings.Builder
+	got.WriteString("# The type QuerySpans gives each request parser/testdata/compat.tsv accepts.\n")
+	got.WriteString("# Rewrite with: go test ./elasticsearch/ -run '^TestEngineQuerySpansTypeCorpus$' -update-query-types\n")
+	got.WriteString("# columns: type, statement\n")
+	for _, row := range f.Rows {
+		if row.Omni != compat.Accept || row.Expected != compat.Accept {
+			continue
+		}
+		segments, err := Engine.SplitStrict(row.Statement)
+		if err != nil || len(segments) != 1 {
+			t.Errorf("SplitStrict(%q) = %v, %v", row.Statement, segments, err)
+			continue
+		}
+		spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{}, []analysis.QuerySpanStatement{{Text: segments[0].Text}})
+		if err != nil {
+			t.Errorf("QuerySpans(%q): %v", row.Statement, err)
+			continue
+		}
+		if spans[0].Type == analysis.QueryTypeUnknown {
+			t.Errorf("QuerySpans(%q) type = QueryTypeUnknown", row.Statement)
+		}
+		fmt.Fprintf(&got, "%v\t%s\n", spans[0].Type, row.Statement)
+	}
+	if *updateQueryTypes {
+		if err := os.WriteFile(queryTypesPath, []byte(got.String()), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(queryTypesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotLines, wantLines := strings.Split(got.String(), "\n"), strings.Split(string(want), "\n")
+	for i := 0; i < max(len(gotLines), len(wantLines)); i++ {
+		var g, w string
+		if i < len(gotLines) {
+			g = gotLines[i]
+		}
+		if i < len(wantLines) {
+			w = wantLines[i]
+		}
+		if g != w {
+			t.Fatalf("%s line %d = %q, QuerySpans gives %q; read the change, then rerun with -update-query-types", queryTypesPath, i+1, w, g)
+		}
 	}
 }
 
