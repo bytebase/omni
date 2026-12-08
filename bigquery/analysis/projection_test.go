@@ -51,8 +51,8 @@ func TestProjection_CTESubsetThenStar(t *testing.T) {
 	if !strings.EqualFold(r.Name, "email") {
 		t.Errorf("name = %q, want email", r.Name)
 	}
-	if r.IsPlain {
-		t.Errorf("IsPlain = true, want false (a CTE column from an explicit select is not a plain field)")
+	if !r.IsPlain {
+		t.Errorf("IsPlain = false, want true (a CTE column that selects a column is a plain field)")
 	}
 	if got := resolvedSources(r); !eqStrings(got, []string{"users.email"}) {
 		t.Errorf("sources = %v, want [users.email] (the sole-base-relation attribution ties the bare column to its FROM table)", got)
@@ -180,8 +180,7 @@ func TestProjection_BaseTableStarSegment(t *testing.T) {
 
 // TestProjection_StarOverJoinSegmentsAndPlainness: a bare `*` over a JOIN of base
 // tables yields one base-table-star item per side, in FROM order (a modifier-free
-// star inlines its segments), with the legacy join plain-field rule — the LEFT/
-// anchor side's columns are NOT plain, the right side's are.
+// star inlines its segments), each side's columns plain.
 func TestProjection_StarOverJoinSegmentsAndPlainness(t *testing.T) {
 	span, err := GetQuerySpan("SELECT * FROM a JOIN b ON a.id = b.aid")
 	if err != nil {
@@ -194,8 +193,8 @@ func TestProjection_StarOverJoinSegmentsAndPlainness(t *testing.T) {
 	left := span.Results[0]
 	right := span.Results[1]
 	if len(left.StarSegments) != 1 || left.StarSegments[0].BaseTable == nil ||
-		!strings.EqualFold(left.StarSegments[0].BaseTable.Table, "a") || left.StarSegments[0].Plain {
-		t.Errorf("result[0] = %+v, want a base table a star NOT plain (join anchor/left side is rewrapped)", left.StarSegments)
+		!strings.EqualFold(left.StarSegments[0].BaseTable.Table, "a") || !left.StarSegments[0].Plain {
+		t.Errorf("result[0] = %+v, want a plain base table a star", left.StarSegments)
 	}
 	if len(right.StarSegments) != 1 || right.StarSegments[0].BaseTable == nil ||
 		!strings.EqualFold(right.StarSegments[0].BaseTable.Table, "b") || !right.StarSegments[0].Plain {
@@ -294,6 +293,39 @@ func TestProjection_QualifiedColumnKeepsDialectBuckets(t *testing.T) {
 	}
 }
 
+// TestProjection_RecursiveCTEPlainness: a recursive CTE's column is plain only
+// while the anchor's and the arm's are, so one the arm transforms, and one the
+// arm fills from it, are not. A condition in the arm reads the CTE's lineage.
+func TestProjection_RecursiveCTEPlainness(t *testing.T) {
+	for _, tc := range []struct {
+		sql   string
+		plain []bool
+	}{
+		{"WITH RECURSIVE r AS (SELECT a, b FROM t UNION ALL SELECT b, a FROM r) SELECT a, b FROM r", []bool{true, true}},
+		{"WITH RECURSIVE r AS (SELECT a, b FROM t UNION ALL SELECT b, UPPER(a) FROM r) SELECT a, b FROM r", []bool{false, false}},
+	} {
+		span, err := GetQuerySpan(tc.sql)
+		if err != nil {
+			t.Fatalf("GetQuerySpan(%q) error: %v", tc.sql, err)
+		}
+		var plain []bool
+		for _, r := range span.Results {
+			plain = append(plain, r.IsPlain)
+		}
+		if !reflect.DeepEqual(plain, tc.plain) {
+			t.Errorf("GetQuerySpan(%q) plain = %v, want %v", tc.sql, plain, tc.plain)
+		}
+	}
+	span, err := GetQuerySpan("WITH RECURSIVE r AS (SELECT a FROM t UNION ALL SELECT r.a FROM r JOIN u ON r.a = u.x) SELECT a FROM r")
+	if err != nil {
+		t.Fatalf("error: %v", err)
+	}
+	want := []ColumnRef{{Table: "t", Column: "a"}, {Table: "u", Column: "x"}}
+	if !reflect.DeepEqual(span.filterColumns.refs, want) {
+		t.Errorf("filter columns = %+v, want %+v", span.filterColumns.refs, want)
+	}
+}
+
 // TestProjection_CTEReferenceRecorded: a CTE reference (`FROM c`) is recorded in
 // CTEReferences (not AccessTables), so the consumer can surface it in the
 // table-level source set while never column-expanding it.
@@ -368,8 +400,8 @@ func TestProjection_JoinUsingStarCoalescesLowercase(t *testing.T) {
 	if got := left.StarSegments[0].ExceptColumns; len(got) != 1 || !strings.EqualFold(got[0], "k") {
 		t.Errorf("lt star ExceptColumns = %v, want [k] (the coalesced key is excluded)", got)
 	}
-	if left.StarSegments[0].Plain {
-		t.Errorf("join-left star must be rewrapped non-plain")
+	if !left.StarSegments[0].Plain {
+		t.Errorf("join-left star must stay plain")
 	}
 	if len(right.StarSegments) != 1 || right.StarSegments[0].BaseTable == nil ||
 		!strings.EqualFold(right.StarSegments[0].BaseTable.Table, "rt") {

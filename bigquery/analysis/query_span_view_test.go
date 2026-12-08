@@ -74,16 +74,16 @@ func TestViewLineageReachesBaseColumns(t *testing.T) {
 	require.Equal(t, []string{"big_orders.shout", "customer_orders.email", "customers.email"}, sourcesOf(span.Results[1]))
 }
 
-// TestViewStarIsNoPlainField: a star over a base table is a plain field, but a
-// star over a view is not, as a column resolved through a derived relation is
-// not: the view's query may transform the column (UPPER(email) here), so a
-// partial mask of the base column would not fit it.
+// TestViewStarIsNoPlainField: a star over a base table is a plain field, and a
+// star over a view is one only where the view's column is: the view's query
+// passes id through but transforms email (UPPER(email) here), which a partial
+// mask of the base column would not fit.
 func TestViewStarIsNoPlainField(t *testing.T) {
 	span := resolvePin(t, bigqueryResolveOptions(), "SELECT * FROM customers", "ds1", viewSchemas())
 	require.True(t, span.Results[0].IsPlainField)
 	span = resolvePin(t, bigqueryResolveOptions(), "SELECT * FROM big_orders", "ds1", viewSchemas())
 	require.Len(t, span.Results, 2)
-	require.False(t, span.Results[0].IsPlainField)
+	require.True(t, span.Results[0].IsPlainField)
 	require.False(t, span.Results[1].IsPlainField)
 	require.Equal(t, []string{"big_orders.shout", "customer_orders.email", "customers.email"}, sourcesOf(span.Results[1]))
 }

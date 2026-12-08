@@ -96,9 +96,9 @@ func TestRecursiveCTERotationIsNotCubic(t *testing.T) {
 	span := querySpanWithin(t, rotation(3), time.Second)
 	ref := func(c string) ColumnRef { return ColumnRef{Table: "t", Column: c} }
 	want := []ColumnInfo{
-		{Name: "c1", SourceColumns: []ColumnRef{ref("a1"), ref("a2"), ref("a3")}},
-		{Name: "c2", SourceColumns: []ColumnRef{ref("a2"), ref("a3"), ref("a1")}},
-		{Name: "c3", SourceColumns: []ColumnRef{ref("a3"), ref("a1"), ref("a2")}},
+		{Name: "c1", SourceColumns: []ColumnRef{ref("a1"), ref("a2"), ref("a3")}, IsPlain: true},
+		{Name: "c2", SourceColumns: []ColumnRef{ref("a2"), ref("a3"), ref("a1")}, IsPlain: true},
+		{Name: "c3", SourceColumns: []ColumnRef{ref("a3"), ref("a1"), ref("a2")}, IsPlain: true},
 	}
 	if !reflect.DeepEqual(span.Results, want) {
 		t.Fatalf("Results = %+v, want %+v", span.Results, want)
@@ -128,7 +128,7 @@ func TestNestedRecursiveCTEsStayLinear(t *testing.T) {
 		sql = fmt.Sprintf("WITH RECURSIVE r%d AS (SELECT a AS c FROM t UNION ALL (%s)) SELECT c FROM r%d", i, sql, i)
 	}
 	span := querySpanWithin(t, sql, 3*time.Second)
-	want := []ColumnInfo{{Name: "c", SourceColumns: []ColumnRef{{Table: "t", Column: "a"}}}}
+	want := []ColumnInfo{{Name: "c", SourceColumns: []ColumnRef{{Table: "t", Column: "a"}}, IsPlain: true}}
 	if !reflect.DeepEqual(span.Results, want) {
 		t.Fatalf("Results = %+v, want %+v", span.Results, want)
 	}
