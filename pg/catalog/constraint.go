@@ -259,6 +259,9 @@ func (c *Catalog) addIndexBackedConstraint(schema *Schema, rel *Relation, def Co
 			accessMethod = "gist"
 		}
 		idx = c.createIndexInternal(schema, rel, idxName, allAttnums, len(attnums), accessMethod, true, isPrimary, conOID)
+		if temporal {
+			c.recordTemporalKeyOpClassDependencies(rel, idx, attnums)
+		}
 		idx.Tablespace = normalizeTablespace(effectiveTablespace)
 		idx.NullsNotDistinct = def.NullsNotDistinct
 		idx.Options = relOptionStrings(def.Options)
@@ -507,24 +510,28 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		return errInvalidFK("foreign key uses PERIOD on the referenced table but not the referencing table")
 	}
 
-	// Resolve referenced columns (or use PK if RefColumns empty).
+	// Resolve referenced columns (or use PK if RefColumns empty). refIdxOID is
+	// the index the key references and depends on.
 	var refAttnums []int16
 	var periodIdx *Index
+	var refIdxOID uint32
 	if len(def.RefColumns) == 0 {
-		// Find PK of referenced table.
+		// Find PK of referenced table; its index is the key's target, as
+		// transformFkeyGetPrimaryKey takes it, which refuses a deferrable one.
+		// pg: src/backend/commands/tablecmds.c:14068 (REL_18_7) — transformFkeyGetPrimaryKey
 		pk := c.findPKConstraint(refRel.OID)
 		if pk == nil {
 			return errInvalidFK(fmt.Sprintf("there is no primary key for referenced table %q", def.RefTable))
 		}
+		if pk.Deferrable && !c.installingSnapshot {
+			return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("cannot use a deferrable primary key for referenced table %q", refRel.Name)}
+		}
 		refAttnums = pk.Columns
+		refIdxOID = pk.IndexOID
 		if pk.Period && !def.FKWithPeriod && !c.installingSnapshot {
 			return errInvalidFK("foreign key uses PERIOD on the referenced table but not the referencing table")
 		}
 		if withPeriod {
-			// pg: src/backend/commands/tablecmds.c:14068 (REL_18_7) — transformFkeyGetPrimaryKey
-			if pk.Deferrable {
-				return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("cannot use a deferrable primary key for referenced table %q", refRel.Name)}
-			}
 			periodIdx = c.indexes[pk.IndexOID]
 		} else if len(localAttnums) != len(refAttnums) {
 			return errInvalidFK("number of referencing and referenced columns for foreign key disagree")
@@ -541,18 +548,19 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 			if periodIdx, err = c.lookupPeriodFKIndex(refRel, refAttnums); err != nil {
 				return err
 			}
+			refIdxOID = periodIdx.OID
 		} else if len(localAttnums) != len(refAttnums) {
 			return errInvalidFK("number of referencing and referenced columns for foreign key disagree")
 		}
 	}
 
-	if !withPeriod {
+	if !withPeriod && len(def.RefColumns) > 0 {
 		// Verify PK/UNIQUE constraint or non-partial unique index on referenced columns.
 		// pg: src/backend/commands/tablecmds.c — transformFkeyCheckAttrs
 		// PostgreSQL accepts a unique index as a FK referential target even when
 		// no explicit UNIQUE constraint exists. pg_dump relies on this and emits
 		// CREATE UNIQUE INDEX as a separate statement after CREATE TABLE.
-		refIdxOID := c.lookupFKSupportingIndex(refRel.OID, refAttnums)
+		refIdxOID = c.lookupFKSupportingIndex(refRel.OID, refAttnums)
 		if !c.installingSnapshot {
 			idx, err := c.lookupFKTargetIndex(refRel, refAttnums)
 			if err != nil {
@@ -704,7 +712,7 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 
 	// FK depends on the supporting unique/PK index of the referenced table.
 	// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint
-	if refIdxOID := c.fkReferencedIndexOID(refRel.OID, refAttnums, withPeriod); refIdxOID != 0 {
+	if refIdxOID != 0 {
 		c.recordDependency('c', con.OID, 0, 'r', refIdxOID, 0, DepNormal)
 	}
 	seenFKOp := map[uint32]bool{}

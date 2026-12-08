@@ -141,6 +141,73 @@ func TestTemporalConstraints(t *testing.T) {
 			},
 		},
 		{
+			name: "period classes",
+			// A foreign key's period compares with its class's overlaps
+			// operator, which btree_gist's and point's classes lack (42704),
+			// and must be a range or multirange, which a box, circle,
+			// polygon or inet_ops period is not (0A000).
+			steps: []notNullStep{
+				{`CREATE EXTENSION btree_gist`, ""},
+				{`CREATE TABLE e (a int, b int, EXCLUDE USING gist (a WITH =, b WITH =))`, ""},
+				{`CREATE TABLE r (a int, b int, FOREIGN KEY (a, PERIOD b) REFERENCES e (a, PERIOD b))`, "42704"},
+				{`CREATE TABLE ep (a int4range, b point, EXCLUDE USING gist (a WITH =, b WITH ~=))`, ""},
+				{`CREATE TABLE rp (a int4range, b point, FOREIGN KEY (a, PERIOD b) REFERENCES ep (a, PERIOD b))`, "42704"},
+				{`CREATE TABLE eg (a int4range, b polygon, EXCLUDE USING gist (a WITH =, b WITH &&))`, ""},
+				{`CREATE TABLE rg (a int4range, b polygon, FOREIGN KEY (a, PERIOD b) REFERENCES eg (a, PERIOD b))`, "0A000"},
+				{`CREATE TABLE rg2 (a int4range, b box, FOREIGN KEY (a, PERIOD b) REFERENCES eg (a, PERIOD b))`, "42804"},
+				{`CREATE TABLE eb (a int4range, b box, EXCLUDE USING gist (a WITH =, b WITH &&))`, ""},
+				{`CREATE TABLE rb (a int4range, b box, FOREIGN KEY (a, PERIOD b) REFERENCES eb (a, PERIOD b))`, "0A000"},
+				{`CREATE TABLE ei (a int4range, b inet, EXCLUDE USING gist (a WITH =, b inet_ops WITH &&))`, ""},
+				{`CREATE TABLE ri (a int4range, b inet, FOREIGN KEY (a, PERIOD b) REFERENCES ei (a, PERIOD b))`, "0A000"},
+				{`CREATE TABLE ei2 (a int4range, b inet, EXCLUDE USING gist (a WITH =, b WITH =))`, ""},
+				{`CREATE TABLE ri2 (a int4range, b inet, FOREIGN KEY (a, PERIOD b) REFERENCES ei2 (a, PERIOD b))`, "42704"},
+			},
+		},
+		{
+			name: "btree_gist dependencies",
+			// A temporal key depends on the class its columns take, through
+			// binary coercion, an enum's anyenum or a domain's base type too.
+			steps: []notNullStep{
+				{`CREATE EXTENSION btree_gist`, ""},
+				{`CREATE TABLE t (id varchar, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS))`, ""},
+				{`DROP EXTENSION btree_gist`, "2BP01"},
+				{`CREATE TABLE p (id varchar, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)) PARTITION BY LIST (id)`, ""},
+				{`CREATE TABLE p1 PARTITION OF p FOR VALUES IN ('a')`, ""},
+				{`CREATE TABLE l (LIKE t INCLUDING ALL)`, ""},
+				{`DROP EXTENSION btree_gist CASCADE`, ""},
+				{`CREATE EXTENSION btree_gist`, ""},
+				{`CREATE TYPE en AS ENUM ('a')`, ""},
+				{`CREATE DOMAIN di AS int`, ""},
+				{`CREATE TABLE te (id en, valid_at daterange, UNIQUE (id, valid_at WITHOUT OVERLAPS))`, ""},
+				{`CREATE TABLE td (id di, valid_at daterange, UNIQUE (id, valid_at WITHOUT OVERLAPS))`, ""},
+				{`DROP EXTENSION btree_gist`, "2BP01"},
+				{`DROP TABLE te`, ""},
+				{`DROP EXTENSION btree_gist`, "2BP01"},
+				{`DROP EXTENSION btree_gist CASCADE`, ""},
+			},
+		},
+		{
+			name: "primary key target",
+			// A foreign key that names no columns references the primary
+			// key's index, whatever other key covers its columns
+			// (transformFkeyGetPrimaryKey), and refuses a deferrable one.
+			steps: []notNullStep{
+				{`CREATE TABLE u (id int4range, valid_at daterange, UNIQUE (id, valid_at WITHOUT OVERLAPS))`, ""},
+				{`ALTER TABLE u ADD PRIMARY KEY (id, valid_at)`, ""},
+				{`CREATE TABLE ru (id int4range, valid_at daterange, FOREIGN KEY (id, valid_at) REFERENCES u)`, ""},
+				{`CREATE TABLE ru2 (id int4range, valid_at daterange, FOREIGN KEY (id, valid_at) REFERENCES u (id, valid_at))`, "42830"},
+				{`ALTER TABLE u DROP CONSTRAINT u_id_valid_at_key`, ""},
+				{`ALTER TABLE u DROP CONSTRAINT u_pkey`, "2BP01"},
+				{`CREATE TABLE dp (id int PRIMARY KEY DEFERRABLE)`, ""},
+				{`CREATE TABLE rdp (id int REFERENCES dp)`, "55000"},
+			},
+			want: []string{
+				"dp|dp_pkey|p|false",
+				"ru|ru_id_valid_at_fkey|f|false",
+				"u|u_pkey|p|false",
+			},
+		},
+		{
 			name: "deferrable",
 			// A DEFERRABLE key is no foreign key's target: one without
 			// PERIOD passes over it to the temporal key, which it may not

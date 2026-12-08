@@ -96,23 +96,8 @@ func (c *Catalog) isRangeOrMultirange(typeOID uint32) bool {
 // pg: src/backend/commands/indexcmds.c — GetDefaultOpClass, GetOperatorFromCompareType
 func (c *Catalog) gistDefaultOpClass(typeOID uint32) (opcintype uint32, equality, ok bool) {
 	base := c.getBaseType(typeOID)
-	if am := c.accessMethodByName["gist"]; am != nil {
-		if opc := c.opClassByKey[opClassKey{amOID: am.OID, typeOID: base}]; opc != nil {
-			return opc.TypeOID, true, true
-		}
-		bt := c.typeByOID[base]
-		if bt != nil && bt.Type == TYPTYPE_ENUM {
-			if opc := c.opClassByKey[opClassKey{amOID: am.OID, typeOID: ANYENUMOID}]; opc != nil {
-				return opc.TypeOID, true, true
-			}
-		}
-		// A class for a type the column's is binary-coercible to, as varchar
-		// is to text.
-		for key, opc := range c.opClassByKey {
-			if key.amOID == am.OID && key.typeOID != base && !isPolymorphic(key.typeOID) && c.IsBinaryCoercible(base, key.typeOID) {
-				return opc.TypeOID, true, true
-			}
-		}
+	if opc := c.gistCreatedOpClass(typeOID); opc != nil {
+		return opc.TypeOID, true, true
 	}
 	if bt := c.typeByOID[base]; bt != nil {
 		switch bt.Type {
@@ -127,6 +112,63 @@ func (c *Catalog) gistDefaultOpClass(typeOID uint32) (opcintype uint32, equality
 		return base, false, true
 	}
 	return 0, false, false
+}
+
+// gistCreatedOpClass returns the default GiST operator class CREATE OPERATOR
+// CLASS made (btree_gist's, mostly) that a column of the type takes, as
+// GetDefaultOpClass finds it: the one for the type, or the type a domain is
+// over; anyenum's for an enum; or one for a type the column's is
+// binary-coercible to, as varchar is to text. It returns nil when none is.
+//
+// pg: src/backend/commands/indexcmds.c — GetDefaultOpClass
+func (c *Catalog) gistCreatedOpClass(typeOID uint32) *OpClass {
+	am := c.accessMethodByName["gist"]
+	if am == nil {
+		return nil
+	}
+	base := c.getBaseType(typeOID)
+	if opc := c.opClassByKey[opClassKey{amOID: am.OID, typeOID: base}]; opc != nil {
+		return opc
+	}
+	if bt := c.typeByOID[base]; bt != nil && bt.Type == TYPTYPE_ENUM {
+		if opc := c.opClassByKey[opClassKey{amOID: am.OID, typeOID: ANYENUMOID}]; opc != nil {
+			return opc
+		}
+	}
+	for key, opc := range c.opClassByKey {
+		if key.amOID == am.OID && key.typeOID != base && !isPolymorphic(key.typeOID) && c.IsBinaryCoercible(base, key.typeOID) {
+			return opc
+		}
+	}
+	return nil
+}
+
+// recordTemporalKeyOpClassDependencies records that a temporal key's index
+// depends on the GiST class each column takes where the class is for another
+// type than the column's (a domain's base, anyenum, or a type the column is
+// binary-coercible to), which the index's own dependencies, found by the
+// column's type, leave out: DROP EXTENSION btree_gist then refuses to drop,
+// or drops, the key.
+//
+// pg: src/backend/catalog/index.c — index_create (recordDependencyOn opclass)
+func (c *Catalog) recordTemporalKeyOpClassDependencies(rel *Relation, idx *Index, attnums []int16) {
+	am := c.accessMethodByName["gist"]
+	if am == nil {
+		return
+	}
+	for _, attnum := range attnums {
+		ci := indexOfAttNum(rel, attnum)
+		if ci < 0 {
+			continue
+		}
+		typeOID := rel.Columns[ci].TypeOID
+		if c.opClassByKey[opClassKey{amOID: am.OID, typeOID: typeOID}] != nil {
+			continue // recorded by the column's type
+		}
+		if opc := c.gistCreatedOpClass(typeOID); opc != nil {
+			c.recordDependency('i', idx.OID, 0, 'o', opc.OID, 0, DepNormal)
+		}
+	}
 }
 
 // checkTemporalKeyOpClasses runs what ComputeIndexAttrs asks of a temporal
@@ -339,11 +381,29 @@ func (c *Catalog) checkPeriodFK(rel, refRel *Relation, def ConstraintDef, localA
 	for i := range localAttnums {
 		localCol := rel.Columns[localAttnums[i]-1]
 		refCol := refRel.Columns[refAttnums[i]-1]
-		if err := c.checkPeriodFKColumn(refIdx, name, localCol.Name, refCol.Name, localCol.TypeOID, refCol.TypeOID, i == len(localAttnums)-1); err != nil {
+		if err := c.checkPeriodFKColumn(refIdx, refAttnums[i], name, localCol.Name, refCol.Name, localCol.TypeOID, refCol.TypeOID, i == len(localAttnums)-1); err != nil {
 			return err
 		}
 	}
+	// The period's class must be a range's or a multirange's, whose operators
+	// the foreign key's checks use.
+	// pg: src/backend/catalog/pg_constraint.c — FindFKPeriodOpers
+	period := refRel.Columns[refAttnums[len(refAttnums)-1]-1]
+	if refIdx.AccessMethod == "gist" && !c.isRangeOrMultirange(period.TypeOID) {
+		return &Error{Code: CodeFeatureNotSupported, Message: "invalid type for PERIOD part of foreign key\nDetail: Only range and multirange are supported."}
+	}
 	return nil
+}
+
+// indexColumnOpClass returns the operator class an index names for the key
+// column attnum, dotted when qualified, or "" for its type's default.
+func indexColumnOpClass(idx *Index, attnum int16) string {
+	for i, col := range indexConstraintAttnums(idx) {
+		if col == attnum && i < len(idx.OpClasses) {
+			return idx.OpClasses[i]
+		}
+	}
+	return ""
 }
 
 // checkPeriodFKColumn runs what ATAddForeignKeyConstraint asks of the i-th
@@ -353,7 +413,7 @@ func (c *Catalog) checkPeriodFK(rel, refRel *Relation, def ConstraintDef, localA
 // coerces to it implicitly, together with the referenced column's.
 //
 // pg: src/backend/commands/tablecmds.c:10955 (REL_18_7) — ATAddForeignKeyConstraint
-func (c *Catalog) checkPeriodFKColumn(refIdx *Index, conName, localName, refName string, localType, refType uint32, period bool) error {
+func (c *Catalog) checkPeriodFKColumn(refIdx *Index, refAttnum int16, conName, localName, refName string, localType, refType uint32, period bool) error {
 	if refIdx.AccessMethod != "gist" {
 		// A B-tree key, the only kind a primary key that is no temporal
 		// one has, compares for equality alone.
@@ -366,6 +426,27 @@ func (c *Catalog) checkPeriodFKColumn(refIdx *Index, conName, localName, refName
 	} else {
 		opcintype, _, _ := c.gistDefaultOpClass(refType)
 		localBase, refBase := c.getBaseType(localType), c.getBaseType(refType)
+		// The period compares with its class's overlaps operator, which a
+		// range's, multirange's, box's, circle's or polygon's default class
+		// and inet_ops have, and btree_gist's and point's classes have not.
+		// pg: src/backend/commands/tablecmds.c:10995 (REL_18_7) — ATAddForeignKeyConstraint
+		if period && opcintype != ANYRANGEOID && opcintype != ANYMULTIRANGEOID {
+			class := indexColumnOpClass(refIdx, refAttnum)
+			overlaps := class == "inet_ops" || class == "pg_catalog.inet_ops"
+			if class == "" {
+				switch refBase {
+				case BOXOID, CIRCLEOID, POLYGONOID:
+					overlaps = true
+				}
+			}
+			if !overlaps {
+				return &Error{Code: CodeUndefinedObject, Message: "could not identify an overlaps operator for foreign key"}
+			}
+			if localBase == refBase {
+				return nil
+			}
+			opcintype = refBase
+		}
 		switch {
 		case opcintype == ANYRANGEOID || opcintype == ANYMULTIRANGEOID || opcintype == ANYENUMOID:
 			// Both coerce to the polymorphic input type only as the same
