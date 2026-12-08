@@ -101,6 +101,7 @@ var virtualGeneratedMigrations = []struct{ name, from, to string }{
 	{"virtual_to_plain", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int, b int)"},
 	{"stored_to_plain", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED)", "CREATE TABLE t (a int, b int)"},
 	{"plain_to_virtual", "CREATE TABLE t (a int, b int)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
+	{"serial_to_virtual", "CREATE TABLE t (a int, b serial)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
 	{"stored_to_virtual_check", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED CHECK (b > 0))", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) CHECK (b > 0))"},
 	{"virtual_to_stored_view", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); CREATE VIEW v AS SELECT b FROM t", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE VIEW v AS SELECT b FROM t"},
 	{"virtual_expression_check", "CREATE TABLE t (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 2))"},

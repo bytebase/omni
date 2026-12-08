@@ -189,7 +189,8 @@ func sequenceDrawnByKeptColumn(from, to *Catalog, seq *Sequence) bool {
 }
 
 // ownerDropped reports whether the plan drops the column that owns seq in
-// from: it is gone in to, or its table is rebuilt.
+// from: it is gone in to, its table is rebuilt, or it is rebuilt for its
+// generation.
 func ownerDropped(from, to *Catalog, seq *Sequence) bool {
 	rel := from.GetRelationByOID(seq.OwnerRelOID)
 	if rel == nil || rel.Schema == nil {
@@ -199,8 +200,15 @@ func ownerDropped(from, to *Catalog, seq *Sequence) bool {
 	if toRel == nil || tableRebuilt(from, to, rel, toRel) {
 		return true
 	}
-	_, kept := toRel.colByName[resolveAttNum(rel, seq.OwnerAttNum)]
-	return !kept
+	name := resolveAttNum(rel, seq.OwnerAttNum)
+	toIdx, kept := toRel.colByName[name]
+	if !kept {
+		return true
+	}
+	// A column rebuilt for its generation is dropped too, and takes the
+	// sequence with it.
+	fromIdx, ok := rel.colByName[name]
+	return ok && rel.Columns[fromIdx].InhCount == 0 && generatedColumnRebuilt(rel.Columns[fromIdx], toRel.Columns[toIdx])
 }
 
 // preSequenceObjType is the ObjType of a sequence op among the drops: 's',
