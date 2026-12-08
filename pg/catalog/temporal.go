@@ -217,12 +217,15 @@ func (c *Catalog) lookupPeriodFKIndex(refRel *Relation, cols []int16) (*Index, e
 // relation relOID references, which it depends on: for one that uses PERIOD,
 // the exclusion index whose last column is the period's.
 func (c *Catalog) fkReferencedIndexOID(relOID uint32, cols []int16, period bool) uint32 {
-	if !period {
-		return c.lookupFKSupportingIndex(relOID, cols)
-	}
 	rel := c.relationByOID[relOID]
 	if rel == nil {
 		return 0
+	}
+	if !period {
+		if idx, err := c.lookupFKTargetIndex(rel, cols); err == nil {
+			return idx.OID
+		}
+		return c.lookupFKSupportingIndex(relOID, cols)
 	}
 	if idx, err := c.lookupPeriodFKIndex(rel, cols); err == nil {
 		return idx.OID
@@ -256,6 +259,10 @@ func (c *Catalog) snapshotPeriodFK(refRel *Relation, def ConstraintDef) bool {
 	}
 	for _, idx := range c.indexesByRel[refRel.OID] {
 		if idx.IsUnique && !c.isExclusionIndex(idx) && idx.WhereClause == "" && len(idx.Exprs) == 0 && sameKeyColumns(indexConstraintAttnums(idx), refAttnums) {
+			// A DEFERRABLE key is no foreign key's target.
+			if con := c.constraints[idx.ConstraintOID]; con != nil && con.Deferrable {
+				continue
+			}
 			return false
 		}
 	}
@@ -278,6 +285,35 @@ func checkPeriodFKActions(upd, del byte) error {
 		return &Error{Code: CodeFeatureNotSupported, Message: "unsupported ON DELETE action for foreign key constraint using PERIOD"}
 	}
 	return nil
+}
+
+// lookupFKTargetIndex finds the unique index a foreign key without PERIOD
+// references on cols, as transformFkeyCheckAttrs does: the first in creation
+// order on exactly those key columns, in any order, with no predicate and no
+// expression, passing over one whose constraint is DEFERRABLE. A temporal
+// key's index is unique too, and the caller refuses it.
+//
+// pg: src/backend/commands/tablecmds.c:14139 (REL_18_7) — transformFkeyCheckAttrs
+func (c *Catalog) lookupFKTargetIndex(refRel *Relation, cols []int16) (*Index, error) {
+	foundDeferrable := false
+	for _, idx := range c.indexesByRel[refRel.OID] {
+		if !idx.IsUnique || idx.WhereClause != "" || len(idx.Exprs) > 0 {
+			continue
+		}
+		key := indexConstraintAttnums(idx)
+		if slices.Contains(key, 0) || !sameKeyColumns(key, cols) {
+			continue
+		}
+		if con := c.constraints[idx.ConstraintOID]; con != nil && con.Deferrable {
+			foundDeferrable = true
+			continue
+		}
+		return idx, nil
+	}
+	if foundDeferrable {
+		return nil, &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("cannot use a deferrable unique constraint for referenced table %q", refRel.Name)}
+	}
+	return nil, errInvalidFK(fmt.Sprintf("there is no unique constraint matching given keys for referenced table %q", refRel.Name))
 }
 
 // checkPeriodFK runs what ATAddForeignKeyConstraint asks of a foreign key that
@@ -403,9 +439,10 @@ func metadataKeyColumnsEnd(index *metadatapb.IndexMetadata) string {
 
 // metadataPeriodFK reports whether a synced foreign key uses PERIOD, which
 // the metadata does not state, from the table it references, when tables
-// holds it: it does when its referenced columns are a temporal key's, the
-// period's last, and no other unique key or index covers them, as
-// snapshotPeriodFK decides it for a catalog.
+// holds it: it does when its referenced columns are a temporal key's or an
+// exclusion constraint's, the period's last, and no other unique key or index
+// a foreign key can reference (one that is not partial and not DEFERRABLE)
+// covers them, as snapshotPeriodFK decides it for a catalog.
 func metadataPeriodFK(fk *metadatapb.ForeignKeyMetadata, tables map[string]*metadatapb.TableMetadata) bool {
 	ref := tables[getObjectID(fk.GetReferencedSchema(), fk.GetReferencedTable())]
 	cols := fk.GetReferencedColumns()
@@ -432,7 +469,10 @@ func metadataPeriodFK(fk *metadatapb.ForeignKeyMetadata, tables map[string]*meta
 		if !index.GetUnique() || !sameSet(index) {
 			continue
 		}
-		// A partial index is no foreign key's target.
+		// A partial index, or a DEFERRABLE key's, is no foreign key's target.
+		if index.GetDeferrable() {
+			continue
+		}
 		if stmt, err := parseStatement[*nodes.IndexStmt](index.GetDefinition()); err == nil && stmt.WhereClause != nil {
 			continue
 		}

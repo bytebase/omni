@@ -141,6 +141,29 @@ func TestTemporalConstraints(t *testing.T) {
 			},
 		},
 		{
+			name: "deferrable",
+			// A DEFERRABLE key is no foreign key's target: one without
+			// PERIOD passes over it to the temporal key, which it may not
+			// reference, or finds nothing (transformFkeyCheckAttrs).
+			steps: []notNullStep{
+				{`CREATE TABLE t (id int4range, valid_at daterange, CONSTRAINT d UNIQUE (id, valid_at) DEFERRABLE, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS))`, ""},
+				{`CREATE TABLE r (id int4range, valid_at daterange, FOREIGN KEY (id, valid_at) REFERENCES t (id, valid_at))`, "42830"},
+				{`CREATE TABLE r2 (id int4range, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES t (id, PERIOD valid_at))`, ""},
+				{`CREATE TABLE t2 (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS), CONSTRAINT d2 UNIQUE (id, valid_at) DEFERRABLE)`, ""},
+				{`CREATE TABLE r3 (id int4range, valid_at daterange, FOREIGN KEY (id, valid_at) REFERENCES t2 (id, valid_at))`, "42830"},
+				{`CREATE TABLE p (a int, CONSTRAINT pd UNIQUE (a) DEFERRABLE)`, ""},
+				{`CREATE TABLE r4 (a int REFERENCES p (a))`, "55000"},
+			},
+			want: []string{
+				"p|pd|u|false",
+				"r2|r2_id_valid_at_fkey|f|true",
+				"t2|d2|u|false",
+				"t2|t2_pkey|p|true",
+				"t|d|u|false",
+				"t|t_pkey|p|true",
+			},
+		},
+		{
 			name: "partitions and copies",
 			steps: []notNullStep{
 				{`CREATE TABLE p (id int4range, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS)) PARTITION BY LIST (id)`, ""},
@@ -367,12 +390,16 @@ func TestTemporalMetadata(t *testing.T) {
 			t.Errorf("PG%d: constraints %q, want %q", v, got, want)
 		}
 	}
-	// A partial unique index is no foreign key's target, so PERIOD stays.
-	// An exclusion constraint is one only for a foreign key that uses PERIOD.
-	// PostgreSQL 18 refuses a foreign key without PERIOD on either.
+	// A partial unique index and a DEFERRABLE key are no foreign key's
+	// target, so PERIOD stays. An exclusion constraint is one only for a
+	// foreign key that uses PERIOD. PostgreSQL 18 refuses a foreign key
+	// without PERIOD on any of them.
 	m.Schemas[0].Tables[0].Indexes = append(m.Schemas[0].Tables[0].Indexes, &metadatapb.IndexMetadata{
 		Name: "t_partial", Type: "btree", Unique: true, Expressions: []string{"id", "valid_at"},
 		Definition: "CREATE UNIQUE INDEX t_partial ON public.t USING btree (id, valid_at) WHERE (id IS NOT NULL)",
+	}, &metadatapb.IndexMetadata{
+		Name: "t_deferrable", Type: "btree", Unique: true, IsConstraint: true, Deferrable: true, Expressions: []string{"id", "valid_at"},
+		Definition: "CREATE UNIQUE INDEX t_deferrable ON public.t USING btree (id, valid_at)",
 	})
 	m.Schemas[0].Tables = append(m.Schemas[0].Tables,
 		&metadatapb.TableMetadata{Name: "e", Columns: cols, ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{
@@ -392,6 +419,13 @@ func TestTemporalMetadata(t *testing.T) {
 				t.Errorf("the definition (SDL %t) has no %q:\n%s", sdl, want, out)
 			}
 		}
+	}
+	c := NewWithVersion(PG18)
+	if _, err := c.LoadMetadata(context.Background(), m, LoadMetadataOptions{Full: true}); err != nil {
+		t.Fatal(err)
+	}
+	if got := temporalConstraintRows(c); !slices.Contains(got, "r|r_fk|f|true") || !slices.Contains(got, "re|re_fk|f|true") {
+		t.Errorf("constraints %q, want r_fk and re_fk to use PERIOD", got)
 	}
 	m.Schemas[0].Tables = m.Schemas[0].Tables[:2]
 

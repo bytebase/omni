@@ -553,6 +553,13 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		// no explicit UNIQUE constraint exists. pg_dump relies on this and emits
 		// CREATE UNIQUE INDEX as a separate statement after CREATE TABLE.
 		refIdxOID := c.lookupFKSupportingIndex(refRel.OID, refAttnums)
+		if !c.installingSnapshot {
+			idx, err := c.lookupFKTargetIndex(refRel, refAttnums)
+			if err != nil {
+				return err
+			}
+			refIdxOID = idx.OID
+		}
 		if refIdxOID == 0 {
 			return errInvalidFK(fmt.Sprintf("there is no unique constraint matching given keys for referenced table %q", def.RefTable))
 		}
