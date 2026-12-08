@@ -1,4 +1,4 @@
-# pin: default postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12
+# pin: parser postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7
 # columns: omni, expected, source, rule, statement
 accept	accept	engine	parse_toplevel/stmtmulti	
 reject@0	reject@0	engine	parse_toplevel/stmtmulti!insert	zzz
@@ -353,7 +353,7 @@ reject@15	reject@15	engine	stmt/CreateAsStmt!drop-4	CREATE TABLE a SELECT
 reject@17	reject@17	engine	stmt/CreateAsStmt!drop-5	CREATE TABLE a AS
 accept	accept	engine	stmt/CreateAsStmt!insert	CREATE TABLE a AS SELECT zzz
 reject@0	reject@0	engine	stmt/CreateAsStmt!swap	CROSS TABLE a AS SELECT
-reject	reject	engine	stmt/CreateAssertionStmt	CREATE ASSERTION a CHECK(a)
+reject	reject@0	engine	stmt/CreateAssertionStmt	CREATE ASSERTION a CHECK(a)
 reject@0	reject@0	engine	stmt/CreateAssertionStmt!drop-1	ASSERTION a CHECK(a)
 reject@7	reject@7	engine	stmt/CreateAssertionStmt!drop-2	CREATE a CHECK(a)
 reject@17	reject@17	engine	stmt/CreateAssertionStmt!drop-3	CREATE ASSERTION CHECK(a)
@@ -361,7 +361,7 @@ reject@18	reject@18	engine	stmt/CreateAssertionStmt!drop-4	CREATE ASSERTION a(a)
 reject@25	reject@25	engine	stmt/CreateAssertionStmt!drop-5	CREATE ASSERTION a CHECK a)
 reject@25	reject@25	engine	stmt/CreateAssertionStmt!drop-6	CREATE ASSERTION a CHECK()
 reject@26	reject@26	engine	stmt/CreateAssertionStmt!drop-7	CREATE ASSERTION a CHECK(a
-reject	reject	engine	stmt/CreateAssertionStmt!insert	CREATE ASSERTION a CHECK(a) zzz
+reject	reject@0	engine	stmt/CreateAssertionStmt!insert	CREATE ASSERTION a CHECK(a) zzz
 reject@0	reject@0	engine	stmt/CreateAssertionStmt!swap	CROSS ASSERTION a CHECK(a)
 accept	accept	engine	stmt/CreateCastStmt	CREATE CAST(a AS a) WITHOUT FUNCTION
 reject@0	reject@0	engine	stmt/CreateCastStmt!drop-1	CAST(a AS a) WITHOUT FUNCTION
@@ -830,7 +830,7 @@ reject@18	reject@18	engine	stmt/ReassignOwnedStmt!drop-4	REASSIGN OWNED BY TO a
 reject@20	reject@20	engine	stmt/ReassignOwnedStmt!drop-5	REASSIGN OWNED BY a a
 reject@22	reject@22	engine	stmt/ReassignOwnedStmt!drop-6	REASSIGN OWNED BY a TO
 reject@25	reject@25	engine	stmt/ReassignOwnedStmt!insert	REASSIGN OWNED BY a TO a zzz
-reject@0	reject@0	engine	stmt/ReassignOwnedStmt!swap	RECHECK OWNED BY a TO a
+reject@0	reject@0	engine	stmt/ReassignOwnedStmt!swap	RECURSIVE OWNED BY a TO a
 accept	accept	engine	stmt/ReindexStmt	REINDEX SYSTEM
 reject@0	reject@0	engine	stmt/ReindexStmt!drop-1	SYSTEM
 reject@7	reject@7	engine	stmt/ReindexStmt!drop-2	REINDEX
@@ -1765,7 +1765,7 @@ reject@22	reject@22	engine	alter_table_cmd/ADD_P_columnDef!insert	ALTER TABLE a 
 reject@14	reject@14	engine	alter_table_cmd/ADD_P_columnDef!swap	ALTER TABLE a ADMIN a a
 accept	accept	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef	ALTER TABLE a ADD IF NOT EXISTS a a
 reject@14	reject@14	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-1	ALTER TABLE a IF NOT EXISTS a a
-reject@18	reject@18	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-2	ALTER TABLE a ADD NOT EXISTS a a
+reject@18	reject@22	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-2	ALTER TABLE a ADD NOT EXISTS a a
 reject@21	reject@21	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-3	ALTER TABLE a ADD IF EXISTS a a
 reject@25	reject@25	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-4	ALTER TABLE a ADD IF NOT a a
 reject@33	reject@33	engine	alter_table_cmd/ADD_P_IF_P_NOT_EXISTS_columnDef!drop-5	ALTER TABLE a ADD IF NOT EXISTS a
@@ -1966,14 +1966,13 @@ reject@35	reject@35	engine	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_
 reject@37	reject@37	engine	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options!insert	ALTER TABLE a ALTER a OPTIONS(a 's') zzz
 reject@14	reject@14	engine	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options!swap	ALTER TABLE a ALWAYS a OPTIONS(a 's')
 accept	accept	engine	alter_table_cmd/ALTER_opt_column_ColId_alter_generic_options+opt_column	ALTER TABLE a ALTER COLUMN a OPTIONS(a 's')
-accept	accept	engine	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD CHECK(a)
-reject@14	reject@14	engine	alter_table_cmd/ADD_P_TableConstraint!drop-1	ALTER TABLE a CHECK(a)
-reject@17	reject@17	engine	alter_table_cmd/ADD_P_TableConstraint!drop-2	ALTER TABLE a ADD(a)
-reject@24	reject@24	engine	alter_table_cmd/ADD_P_TableConstraint!drop-3	ALTER TABLE a ADD CHECK a)
-reject@24	reject@24	engine	alter_table_cmd/ADD_P_TableConstraint!drop-4	ALTER TABLE a ADD CHECK()
-reject@25	reject@25	engine	alter_table_cmd/ADD_P_TableConstraint!drop-5	ALTER TABLE a ADD CHECK(a
-reject@27	reject@27	engine	alter_table_cmd/ADD_P_TableConstraint!insert	ALTER TABLE a ADD CHECK(a) zzz
-reject@14	reject@14	engine	alter_table_cmd/ADD_P_TableConstraint!swap	ALTER TABLE a ADMIN CHECK(a)
+reject@18	accept	engine	alter_table_cmd/ADD_P_TableConstraint	ALTER TABLE a ADD NOT NULL a
+reject@18	reject@18	engine	alter_table_cmd/ADD_P_TableConstraint!drop-1	ALTER TABLE a NOT NULL a
+reject@18	reject@18	engine	alter_table_cmd/ADD_P_TableConstraint!drop-2	ALTER TABLE a ADD NULL a
+reject@18	reject@22	engine	alter_table_cmd/ADD_P_TableConstraint!drop-3	ALTER TABLE a ADD NOT a
+reject@18	reject@26	engine	alter_table_cmd/ADD_P_TableConstraint!drop-4	ALTER TABLE a ADD NOT NULL
+reject@18	reject@29	engine	alter_table_cmd/ADD_P_TableConstraint!insert	ALTER TABLE a ADD NOT NULL a zzz
+reject@14	reject@14	engine	alter_table_cmd/ADD_P_TableConstraint!swap	ALTER TABLE a ADMIN NOT NULL a
 accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec	ALTER TABLE a ALTER CONSTRAINT a
 reject@14	reject@14	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec!drop-1	ALTER TABLE a CONSTRAINT a
 reject@30	reject@30	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec!drop-3	ALTER TABLE a ALTER CONSTRAINT
@@ -1987,11 +1986,18 @@ reject@33	reject@33	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttri
 reject@42	reject@42	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-5	ALTER TABLE a ALTER CONSTRAINT a INITIALLY
 accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ALTER CONSTRAINT a INITIALLY DEFERRED
 reject@33	reject@33	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-4	ALTER TABLE a ALTER CONSTRAINT a DEFERRED
-reject	reject	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ALTER CONSTRAINT a NOT VALID
+reject	reject@33	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ALTER CONSTRAINT a NOT VALID
 reject@33	reject@33	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-4	ALTER TABLE a ALTER CONSTRAINT a VALID
-reject	reject	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
-reject@33	reject@33	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-4	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+reject	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ALTER CONSTRAINT a NO INHERIT
 reject@35	reject@35	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ALTER CONSTRAINT a NO
+reject@37	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ALTER CONSTRAINT a NOT ENFORCED
+reject@33	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ALTER CONSTRAINT a ENFORCED
+reject@33	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT	ALTER TABLE a ALTER CONSTRAINT a INHERIT
+reject@14	reject@14	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-1	ALTER TABLE a CONSTRAINT a INHERIT
+reject@22	reject@22	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-2	ALTER TABLE a ALTER a INHERIT
+accept	accept	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!drop-3	ALTER TABLE a ALTER CONSTRAINT INHERIT
+reject@33	reject@41	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!insert	ALTER TABLE a ALTER CONSTRAINT a INHERIT zzz
+reject@14	reject@14	engine	alter_table_cmd/ALTER_CONSTRAINT_name_INHERIT!swap	ALTER TABLE a ALWAYS CONSTRAINT a INHERIT
 accept	accept	engine	alter_table_cmd/VALIDATE_CONSTRAINT_name	ALTER TABLE a VALIDATE CONSTRAINT a
 reject@23	reject@23	engine	alter_table_cmd/VALIDATE_CONSTRAINT_name!drop-2	ALTER TABLE a VALIDATE a
 reject@33	reject@33	engine	alter_table_cmd/VALIDATE_CONSTRAINT_name!drop-3	ALTER TABLE a VALIDATE CONSTRAINT
@@ -2622,7 +2628,7 @@ reject@30	reject@30	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_quali
 reject@40	reject@40	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptInherit!drop-10	CREATE TABLE IF NOT EXISTS a() INHERITS a)
 reject@40	reject@40	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptInherit!drop-11	CREATE TABLE IF NOT EXISTS a() INHERITS()
 reject@41	reject@41	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptInherit!drop-12	CREATE TABLE IF NOT EXISTS a() INHERITS(a
-reject	reject	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a() PARTITION BY a(a)
+reject	reject@44	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a() PARTITION BY a(a)
 reject@31	reject@31	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-9	CREATE TABLE IF NOT EXISTS a() BY a(a)
 reject@41	reject@41	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-10	CREATE TABLE IF NOT EXISTS a() PARTITION a(a)
 reject@43	reject@43	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-11	CREATE TABLE IF NOT EXISTS a() PARTITION BY(a)
@@ -2671,7 +2677,7 @@ reject@15	reject@15	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any
 reject@17	reject@17	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!drop-5	CREATE TABLE a OF
 reject@20	reject@20	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!insert	CREATE TABLE a OF a zzz
 reject@0	reject@0	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!swap	CROSS TABLE a OF a
-reject	reject	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE a OF a PARTITION BY a(a)
+reject	reject@33	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE a OF a PARTITION BY a(a)
 reject@20	reject@20	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-6	CREATE TABLE a OF a BY a(a)
 reject@30	reject@30	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-7	CREATE TABLE a OF a PARTITION a(a)
 reject@32	reject@32	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-8	CREATE TABLE a OF a PARTITION BY(a)
@@ -2723,7 +2729,7 @@ reject@29	reject@29	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_quali
 reject@31	reject@31	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!drop-8	CREATE TABLE IF NOT EXISTS a OF
 reject@34	reject@34	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!insert	CREATE TABLE IF NOT EXISTS a OF a zzz
 reject@0	reject@0	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!swap	CROSS TABLE IF NOT EXISTS a OF a
-reject	reject	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a OF a PARTITION BY a(a)
+reject	reject@47	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a OF a PARTITION BY a(a)
 reject@34	reject@34	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-9	CREATE TABLE IF NOT EXISTS a OF a BY a(a)
 reject@44	reject@44	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-10	CREATE TABLE IF NOT EXISTS a OF a PARTITION a(a)
 reject@46	reject@46	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-11	CREATE TABLE IF NOT EXISTS a OF a PARTITION BY(a)
@@ -2775,7 +2781,7 @@ reject@28	reject@28	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTIT
 reject@29	reject@29	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!drop-7	CREATE TABLE a PARTITION OF a
 reject@38	reject@38	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!insert	CREATE TABLE a PARTITION OF a DEFAULT zzz
 reject@0	reject@0	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!swap	CROSS TABLE a PARTITION OF a DEFAULT
-reject	reject	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE a PARTITION OF a DEFAULT PARTITION BY a(a)
+reject	reject@51	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE a PARTITION OF a DEFAULT PARTITION BY a(a)
 reject@38	reject@38	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-8	CREATE TABLE a PARTITION OF a DEFAULT BY a(a)
 reject@48	reject@48	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-9	CREATE TABLE a PARTITION OF a DEFAULT PARTITION a(a)
 reject@50	reject@50	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-10	CREATE TABLE a PARTITION OF a DEFAULT PARTITION BY(a)
@@ -2830,7 +2836,7 @@ reject@42	reject@42	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_quali
 reject@43	reject@43	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!drop-10	CREATE TABLE IF NOT EXISTS a PARTITION OF a
 reject@52	reject@52	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!insert	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT zzz
 reject@0	reject@0	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!swap	CROSS TABLE IF NOT EXISTS a PARTITION OF a DEFAULT
-reject	reject	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT PARTITION BY a(a)
+reject	reject@65	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT PARTITION BY a(a)
 reject@52	reject@52	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-11	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT BY a(a)
 reject@62	reject@62	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-12	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT PARTITION a(a)
 reject@64	reject@64	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-13	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT PARTITION BY(a)
@@ -2934,23 +2940,21 @@ reject@19	reject@19	engine	TableElement/TableLikeClause!drop-2	CREATE TABLE a(LI
 reject@19	reject@19	engine	TableElement/TableLikeClause!truncate	CREATE TABLE a(LIKE
 reject@22	reject@22	engine	TableElement/TableLikeClause!insert	CREATE TABLE a(LIKE a zzz)
 reject@15	reject@15	engine	TableElement/TableLikeClause!swap	CREATE TABLE a(LIMIT a)
-accept	accept	engine	TableElement/TableConstraint	CREATE TABLE a(CHECK(a))
-reject@15	reject@15	engine	TableElement/TableConstraint!drop-1	CREATE TABLE a((a))
-reject@21	reject@21	engine	TableElement/TableConstraint!drop-2	CREATE TABLE a(CHECK a))
-reject@21	reject@21	engine	TableElement/TableConstraint!drop-3	CREATE TABLE a(CHECK())
-reject@23	reject@23	engine	TableElement/TableConstraint!drop-4	CREATE TABLE a(CHECK(a)
-reject@22	reject@22	engine	TableElement/TableConstraint!truncate	CREATE TABLE a(CHECK(a
-reject@24	reject@24	engine	TableElement/TableConstraint!insert	CREATE TABLE a(CHECK(a) zzz)
-reject@25	reject@25	engine	TableElement/TableConstraint!swap	CREATE TABLE a(CHECKPOINT(a))
+reject@15	accept	engine	TableElement/TableConstraint	CREATE TABLE a(NOT NULL a)
+reject@15	reject@15	engine	TableElement/TableConstraint!drop-1	CREATE TABLE a(NULL a)
+reject@15	reject@19	engine	TableElement/TableConstraint!drop-2	CREATE TABLE a(NOT a)
+reject@15	reject@23	engine	TableElement/TableConstraint!drop-3	CREATE TABLE a(NOT NULL)
+reject@15	reject@23	engine	TableElement/TableConstraint!truncate	CREATE TABLE a(NOT NULL
+reject@15	reject@26	engine	TableElement/TableConstraint!insert	CREATE TABLE a(NOT NULL a zzz)
+reject@23	reject@23	engine	TableElement/TableConstraint!swap	CREATE TABLE a(NOTHING NULL a)
 accept	accept	engine	TypedTableElement/columnOptions	CREATE TABLE a OF a(a)
-accept	accept	engine	TypedTableElement/TableConstraint	CREATE TABLE a OF a(CHECK(a))
-reject@20	reject@20	engine	TypedTableElement/TableConstraint!drop-1	CREATE TABLE a OF a((a))
-reject@26	reject@26	engine	TypedTableElement/TableConstraint!drop-2	CREATE TABLE a OF a(CHECK a))
-reject@26	reject@26	engine	TypedTableElement/TableConstraint!drop-3	CREATE TABLE a OF a(CHECK())
-reject@28	reject@28	engine	TypedTableElement/TableConstraint!drop-4	CREATE TABLE a OF a(CHECK(a)
-reject@27	reject@27	engine	TypedTableElement/TableConstraint!truncate	CREATE TABLE a OF a(CHECK(a
-reject@29	reject@29	engine	TypedTableElement/TableConstraint!insert	CREATE TABLE a OF a(CHECK(a) zzz)
-reject@30	reject@30	engine	TypedTableElement/TableConstraint!swap	CREATE TABLE a OF a(CHECKPOINT(a))
+reject@20	accept	engine	TypedTableElement/TableConstraint	CREATE TABLE a OF a(NOT NULL a)
+reject@20	reject@20	engine	TypedTableElement/TableConstraint!drop-1	CREATE TABLE a OF a(NULL a)
+reject@20	reject@24	engine	TypedTableElement/TableConstraint!drop-2	CREATE TABLE a OF a(NOT a)
+reject@20	reject@28	engine	TypedTableElement/TableConstraint!drop-3	CREATE TABLE a OF a(NOT NULL)
+reject@20	reject@28	engine	TypedTableElement/TableConstraint!truncate	CREATE TABLE a OF a(NOT NULL
+reject@20	reject@31	engine	TypedTableElement/TableConstraint!insert	CREATE TABLE a OF a(NOT NULL a zzz)
+reject@33	reject@33	engine	TypedTableElement/TableConstraint!swap	CREATE TABLE a OF a(NOTHING NULL a)
 accept	accept	engine	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList	ALTER TABLE a ADD a a
 accept	accept	engine	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options	ALTER TABLE a ADD a a OPTIONS(a 's')
 accept	accept	engine	columnDef/ColId_Typename_opt_column_storage_opt_column_compression_create_generic_options_ColQualList+create_generic_options!drop-3	ALTER TABLE a ADD a a(a 's')
@@ -3005,10 +3009,10 @@ reject@18	reject@18	engine	ColConstraint/COLLATE_any_name!drop-1	CREATE DOMAIN a
 reject@25	reject@25	engine	ColConstraint/COLLATE_any_name!drop-2	CREATE DOMAIN a a COLLATE
 reject@28	reject@28	engine	ColConstraint/COLLATE_any_name!insert	CREATE DOMAIN a a COLLATE a zzz
 reject@18	reject@18	engine	ColConstraint/COLLATE_any_name!swap	CREATE DOMAIN a a COLLATION a
-accept	accept	engine	ColConstraintElem/NOT_NULL_P	CREATE DOMAIN a a NOT NULL
-reject@21	reject@21	engine	ColConstraintElem/NOT_NULL_P!drop-2	CREATE DOMAIN a a NOT
-reject@27	reject@27	engine	ColConstraintElem/NOT_NULL_P!insert	CREATE DOMAIN a a NOT NULL zzz
-reject@18	reject@18	engine	ColConstraintElem/NOT_NULL_P!swap	CREATE DOMAIN a a NOTHING NULL
+accept	accept	engine	ColConstraintElem/NOT_NULL_P_opt_no_inherit	CREATE DOMAIN a a NOT NULL
+reject@21	reject@21	engine	ColConstraintElem/NOT_NULL_P_opt_no_inherit!drop-2	CREATE DOMAIN a a NOT
+reject@27	reject@27	engine	ColConstraintElem/NOT_NULL_P_opt_no_inherit!insert	CREATE DOMAIN a a NOT NULL zzz
+reject@18	reject@18	engine	ColConstraintElem/NOT_NULL_P_opt_no_inherit!swap	CREATE DOMAIN a a NOTHING NULL
 accept	accept	engine	ColConstraintElem/NULL_P	CREATE DOMAIN a a NULL
 accept	accept	engine	ColConstraintElem/UNIQUE_opt_unique_null_treatment_opt_definition_OptConsTableSpace	CREATE DOMAIN a a UNIQUE
 reject@25	reject@25	engine	ColConstraintElem/UNIQUE_opt_unique_null_treatment_opt_definition_OptConsTableSpace!insert	CREATE DOMAIN a a UNIQUE zzz
@@ -3054,19 +3058,18 @@ reject@18	reject@18	engine	ColConstraintElem/GENERATED_generated_when_AS_IDENTIT
 accept	accept	engine	ColConstraintElem/GENERATED_generated_when_AS_IDENTITY_P_OptParenthesizedSeqOptList+generated_when/BY_DEFAULT	CREATE DOMAIN a a GENERATED BY DEFAULT AS IDENTITY
 reject@28	reject@28	engine	ColConstraintElem/GENERATED_generated_when_AS_IDENTITY_P_OptParenthesizedSeqOptList+generated_when/BY_DEFAULT!drop-2	CREATE DOMAIN a a GENERATED DEFAULT AS IDENTITY
 reject@31	reject@31	engine	ColConstraintElem/GENERATED_generated_when_AS_IDENTITY_P_OptParenthesizedSeqOptList+generated_when/BY_DEFAULT!drop-3	CREATE DOMAIN a a GENERATED BY AS IDENTITY
-accept	accept	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED	CREATE DOMAIN a a GENERATED ALWAYS AS(a) STORED
-reject@18	reject@18	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!drop-1	CREATE DOMAIN a a ALWAYS AS(a) STORED
-reject@28	reject@28	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!drop-2	CREATE DOMAIN a a GENERATED AS(a) STORED
-reject@34	reject@34	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!drop-3	CREATE DOMAIN a a GENERATED ALWAYS(a) STORED
-reject@38	reject@38	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!drop-4	CREATE DOMAIN a a GENERATED ALWAYS AS a) STORED
-reject@38	reject@38	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!drop-5	CREATE DOMAIN a a GENERATED ALWAYS AS() STORED
-reject@40	reject@40	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!drop-6	CREATE DOMAIN a a GENERATED ALWAYS AS(a STORED
-reject@40	reject@40	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!drop-7	CREATE DOMAIN a a GENERATED ALWAYS AS(a)
-reject@48	reject@48	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!insert	CREATE DOMAIN a a GENERATED ALWAYS AS(a) STORED zzz
-reject@18	reject@18	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED!swap	CREATE DOMAIN a a GLOBAL ALWAYS AS(a) STORED
-reject@28	reject@28	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED+generated_when/BY_DEFAULT	CREATE DOMAIN a a GENERATED BY DEFAULT AS(a) STORED
-reject@28	reject@28	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED+generated_when/BY_DEFAULT!drop-2	CREATE DOMAIN a a GENERATED DEFAULT AS(a) STORED
-reject@31	reject@31	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_STORED+generated_when/BY_DEFAULT!drop-3	CREATE DOMAIN a a GENERATED BY AS(a) STORED
+reject@40	accept	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored	CREATE DOMAIN a a GENERATED ALWAYS AS(a)
+reject@18	reject@18	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored!drop-1	CREATE DOMAIN a a ALWAYS AS(a)
+reject@28	reject@28	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored!drop-2	CREATE DOMAIN a a GENERATED AS(a)
+reject@34	reject@34	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored!drop-3	CREATE DOMAIN a a GENERATED ALWAYS(a)
+reject@38	reject@38	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored!drop-4	CREATE DOMAIN a a GENERATED ALWAYS AS a)
+reject@38	reject@38	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored!drop-5	CREATE DOMAIN a a GENERATED ALWAYS AS()
+reject@39	reject@39	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored!drop-6	CREATE DOMAIN a a GENERATED ALWAYS AS(a
+reject@41	reject@41	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored!insert	CREATE DOMAIN a a GENERATED ALWAYS AS(a) zzz
+reject@18	reject@18	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored!swap	CREATE DOMAIN a a GLOBAL ALWAYS AS(a)
+reject@44	reject@28	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored+generated_when/BY_DEFAULT	CREATE DOMAIN a a GENERATED BY DEFAULT AS(a)
+reject@28	reject@28	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored+generated_when/BY_DEFAULT!drop-2	CREATE DOMAIN a a GENERATED DEFAULT AS(a)
+reject@31	reject@31	engine	ColConstraintElem/GENERATED_generated_when_AS_(_a_expr_)_opt_virtual_or_stored+generated_when/BY_DEFAULT!drop-3	CREATE DOMAIN a a GENERATED BY AS(a)
 accept	accept	engine	ColConstraintElem/REFERENCES_qualified_name_opt_column_list_key_match_key_actions	CREATE DOMAIN a a REFERENCES a
 reject@28	reject@28	engine	ColConstraintElem/REFERENCES_qualified_name_opt_column_list_key_match_key_actions!drop-2	CREATE DOMAIN a a REFERENCES
 reject@31	reject@31	engine	ColConstraintElem/REFERENCES_qualified_name_opt_column_list_key_match_key_actions!insert	CREATE DOMAIN a a REFERENCES a zzz
@@ -3093,6 +3096,13 @@ reject@36	reject@36	engine	generated_when/BY_DEFAULT!drop-1	ALTER TABLE a ALTER 
 reject@38	reject@38	engine	generated_when/BY_DEFAULT!drop-2	ALTER TABLE a ALTER a SET GENERATED BY
 reject@47	reject@47	engine	generated_when/BY_DEFAULT!insert	ALTER TABLE a ALTER a SET GENERATED BY DEFAULT zzz
 reject@36	reject@36	engine	generated_when/BY_DEFAULT!swap	ALTER TABLE a ALTER a SET GENERATED CACHE DEFAULT
+accept	accept	engine	opt_virtual_or_stored/STORED	CREATE DOMAIN a a GENERATED ALWAYS AS(a) STORED
+reject@48	reject@48	engine	opt_virtual_or_stored/STORED!insert	CREATE DOMAIN a a GENERATED ALWAYS AS(a) STORED zzz
+reject@41	reject@41	engine	opt_virtual_or_stored/STORED!swap	CREATE DOMAIN a a GENERATED ALWAYS AS(a) STRICT
+reject@41	accept	engine	opt_virtual_or_stored/VIRTUAL	CREATE DOMAIN a a GENERATED ALWAYS AS(a) VIRTUAL
+reject@41	reject@49	engine	opt_virtual_or_stored/VIRTUAL!insert	CREATE DOMAIN a a GENERATED ALWAYS AS(a) VIRTUAL zzz
+reject@41	reject@41	engine	opt_virtual_or_stored/VIRTUAL!swap	CREATE DOMAIN a a GENERATED ALWAYS AS(a) VOLATILE
+reject@40	accept	engine	opt_virtual_or_stored/%empty	CREATE DOMAIN a a GENERATED ALWAYS AS(a)
 accept	accept	engine	ConstraintAttr/DEFERRABLE	CREATE DOMAIN a a DEFERRABLE
 accept	accept	engine	ConstraintAttr/NOT_DEFERRABLE	CREATE DOMAIN a a NOT DEFERRABLE
 reject@33	reject@33	engine	ConstraintAttr/NOT_DEFERRABLE!insert	CREATE DOMAIN a a NOT DEFERRABLE zzz
@@ -3105,6 +3115,12 @@ accept	accept	engine	ConstraintAttr/INITIALLY_IMMEDIATE	CREATE DOMAIN a a INITIA
 reject@18	reject@18	engine	ConstraintAttr/INITIALLY_IMMEDIATE!drop-1	CREATE DOMAIN a a IMMEDIATE
 reject@38	reject@38	engine	ConstraintAttr/INITIALLY_IMMEDIATE!insert	CREATE DOMAIN a a INITIALLY IMMEDIATE zzz
 reject@18	reject@18	engine	ConstraintAttr/INITIALLY_IMMEDIATE!swap	CREATE DOMAIN a a INLINE IMMEDIATE
+reject@18	accept	engine	ConstraintAttr/ENFORCED	CREATE DOMAIN a a ENFORCED
+reject@18	reject@27	engine	ConstraintAttr/ENFORCED!insert	CREATE DOMAIN a a ENFORCED zzz
+reject@18	reject@18	engine	ConstraintAttr/ENFORCED!swap	CREATE DOMAIN a a ENUM
+reject@22	accept	engine	ConstraintAttr/NOT_ENFORCED	CREATE DOMAIN a a NOT ENFORCED
+reject@22	reject@31	engine	ConstraintAttr/NOT_ENFORCED!insert	CREATE DOMAIN a a NOT ENFORCED zzz
+reject@18	reject@18	engine	ConstraintAttr/NOT_ENFORCED!swap	CREATE DOMAIN a a NOTHING ENFORCED
 accept	accept	engine	TableLikeClause/LIKE_qualified_name_TableLikeOptionList	CREATE TABLE a(LIKE a)
 accept	accept	engine	TableLikeOptionList/TableLikeOptionList_INCLUDING_TableLikeOption	CREATE TABLE a(LIKE a INCLUDING COMMENTS)
 reject@22	reject@22	engine	TableLikeOptionList/TableLikeOptionList_INCLUDING_TableLikeOption!drop-1	CREATE TABLE a(LIKE a COMMENTS)
@@ -3156,66 +3172,91 @@ reject@32	reject@32	engine	TableLikeOption/STORAGE!swap	CREATE TABLE a(LIKE a IN
 accept	accept	engine	TableLikeOption/ALL	CREATE TABLE a(LIKE a INCLUDING ALL)
 reject@36	reject@36	engine	TableLikeOption/ALL!insert	CREATE TABLE a(LIKE a INCLUDING ALL zzz)
 reject@32	reject@32	engine	TableLikeOption/ALL!swap	CREATE TABLE a(LIKE a INCLUDING ALSO)
-accept	accept	engine	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a CHECK(a)
-reject@20	reject@20	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-1	ALTER TABLE a ADD a CHECK(a)
-reject@29	reject@29	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-2	ALTER TABLE a ADD CONSTRAINT CHECK(a)
-reject@30	reject@30	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-3	ALTER TABLE a ADD CONSTRAINT a(a)
-reject@37	reject@37	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-4	ALTER TABLE a ADD CONSTRAINT a CHECK a)
-reject@37	reject@37	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-5	ALTER TABLE a ADD CONSTRAINT a CHECK()
-reject@38	reject@38	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-6	ALTER TABLE a ADD CONSTRAINT a CHECK(a
-reject@40	reject@40	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!insert	ALTER TABLE a ADD CONSTRAINT a CHECK(a) zzz
-accept	accept	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!swap	ALTER TABLE a ADD CONSTRAINTS a CHECK(a)
-accept	accept	engine	TableConstraint/ConstraintElem	ALTER TABLE a ADD CHECK(a)
-reject@28	reject@28	engine	TableConstraint/ConstraintElem!swap	ALTER TABLE a ADD CHECKPOINT(a)
+reject@31	accept	engine	TableConstraint/CONSTRAINT_name_ConstraintElem	ALTER TABLE a ADD CONSTRAINT a NOT NULL a
+reject@20	reject@20	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-1	ALTER TABLE a ADD a NOT NULL a
+reject@29	reject@29	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-2	ALTER TABLE a ADD CONSTRAINT NOT NULL a
+reject@31	reject@31	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-3	ALTER TABLE a ADD CONSTRAINT a NULL a
+reject@31	reject@35	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-4	ALTER TABLE a ADD CONSTRAINT a NOT a
+reject@31	reject@39	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!drop-5	ALTER TABLE a ADD CONSTRAINT a NOT NULL
+reject@31	reject@42	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!insert	ALTER TABLE a ADD CONSTRAINT a NOT NULL a zzz
+reject@41	reject@41	engine	TableConstraint/CONSTRAINT_name_ConstraintElem!swap	ALTER TABLE a ADD CONSTRAINTS a NOT NULL a
+reject@18	accept	engine	TableConstraint/ConstraintElem	ALTER TABLE a ADD NOT NULL a
+reject@26	reject@26	engine	TableConstraint/ConstraintElem!swap	ALTER TABLE a ADD NOTHING NULL a
 accept	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec	ALTER TABLE a ADD CHECK(a)
-reject	reject	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD CHECK(a) DEFERRABLE
+reject@17	reject@17	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD(a)
+reject@24	reject@24	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD CHECK a)
+reject@24	reject@24	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!drop-3	ALTER TABLE a ADD CHECK()
+reject@25	reject@25	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!drop-4	ALTER TABLE a ADD CHECK(a
+reject@27	reject@27	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!insert	ALTER TABLE a ADD CHECK(a) zzz
+reject@28	reject@28	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!swap	ALTER TABLE a ADD CHECKPOINT(a)
+reject	reject@27	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD CHECK(a) DEFERRABLE
 accept	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD CHECK(a) NOT DEFERRABLE
 reject@30	reject@30	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-6	ALTER TABLE a ADD CHECK(a) NOT
 accept	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD CHECK(a) INITIALLY IMMEDIATE
 reject@27	reject@27	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-5	ALTER TABLE a ADD CHECK(a) IMMEDIATE
 reject@36	reject@36	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-6	ALTER TABLE a ADD CHECK(a) INITIALLY
-reject	reject	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD CHECK(a) INITIALLY DEFERRED
+reject	reject@27	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD CHECK(a) INITIALLY DEFERRED
 reject@27	reject@27	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-5	ALTER TABLE a ADD CHECK(a) DEFERRED
 accept	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD CHECK(a) NOT VALID
 reject@27	reject@27	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-5	ALTER TABLE a ADD CHECK(a) VALID
 accept	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD CHECK(a) NO INHERIT
 reject@27	reject@27	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ADD CHECK(a) INHERIT
 reject@29	reject@29	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER TABLE a ADD CHECK(a) NO
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
-reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD UNIQUE a)
-reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-3	ALTER TABLE a ADD UNIQUE()
-reject@26	reject@26	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-4	ALTER TABLE a ADD UNIQUE(a
-reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!insert	ALTER TABLE a ADD UNIQUE(a) zzz
-reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!swap	ALTER TABLE a ADD UNKNOWN(a)
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
-reject@27	reject@27	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-5	ALTER TABLE a ADD UNIQUE(a)(a)
-reject@33	reject@33	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-6	ALTER TABLE a ADD UNIQUE(a) WITH a)
-reject@33	reject@33	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-7	ALTER TABLE a ADD UNIQUE(a) WITH()
-reject@34	reject@34	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-8	ALTER TABLE a ADD UNIQUE(a) WITH(a
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
-reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-5	ALTER TABLE a ADD UNIQUE(a) INDEX TABLESPACE a
-reject@34	reject@34	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-6	ALTER TABLE a ADD UNIQUE(a) USING TABLESPACE a
-reject@40	reject@40	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-7	ALTER TABLE a ADD UNIQUE(a) USING INDEX a
-reject@50	reject@50	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-8	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_DISTINCT	ALTER TABLE a ADD UNIQUE NULLS DISTINCT(a)
-reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_DISTINCT!drop-2	ALTER TABLE a ADD UNIQUE DISTINCT(a)
-reject@30	reject@30	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_DISTINCT!drop-3	ALTER TABLE a ADD UNIQUE NULLS(a)
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_NOT_DISTINCT	ALTER TABLE a ADD UNIQUE NULLS NOT DISTINCT(a)
-reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_NOT_DISTINCT!drop-2	ALTER TABLE a ADD UNIQUE NOT DISTINCT(a)
-reject@34	reject@34	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_NOT_DISTINCT!drop-4	ALTER TABLE a ADD UNIQUE NULLS NOT(a)
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD UNIQUE(a) DEFERRABLE
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD UNIQUE(a) NOT DEFERRABLE
-reject@31	reject@31	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-6	ALTER TABLE a ADD UNIQUE(a) NOT
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD UNIQUE(a) INITIALLY IMMEDIATE
-reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-5	ALTER TABLE a ADD UNIQUE(a) IMMEDIATE
-reject@37	reject@37	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-6	ALTER TABLE a ADD UNIQUE(a) INITIALLY
-accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD UNIQUE(a) INITIALLY DEFERRED
-reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-5	ALTER TABLE a ADD UNIQUE(a) DEFERRED
-reject	reject	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD UNIQUE(a) NOT VALID
-reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-5	ALTER TABLE a ADD UNIQUE(a) VALID
-reject	reject	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD UNIQUE(a) NO INHERIT
-reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ADD UNIQUE(a) INHERIT
-reject@30	reject@30	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER TABLE a ADD UNIQUE(a) NO
+reject@31	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD CHECK(a) NOT ENFORCED
+reject@27	accept	engine	ConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD CHECK(a) ENFORCED
+reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec	ALTER TABLE a ADD NOT NULL a
+reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD NOT NULL a DEFERRABLE
+reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD NOT NULL a NOT DEFERRABLE
+reject@18	reject@32	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-5	ALTER TABLE a ADD NOT NULL a NOT
+reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD NOT NULL a INITIALLY IMMEDIATE
+reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-4	ALTER TABLE a ADD NOT NULL a IMMEDIATE
+reject@18	reject@38	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-5	ALTER TABLE a ADD NOT NULL a INITIALLY
+reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD NOT NULL a INITIALLY DEFERRED
+reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-4	ALTER TABLE a ADD NOT NULL a DEFERRED
+reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD NOT NULL a NOT VALID
+reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-4	ALTER TABLE a ADD NOT NULL a VALID
+reject@18	accept	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD NOT NULL a NO INHERIT
+reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-4	ALTER TABLE a ADD NOT NULL a INHERIT
+reject@18	reject@31	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ADD NOT NULL a NO
+reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD NOT NULL a NOT ENFORCED
+reject@18	reject@29	engine	ConstraintElem/NOT_NULL_P_ColId_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD NOT NULL a ENFORCED
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE(a)
+reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD UNIQUE a)
+reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-3	ALTER TABLE a ADD UNIQUE()
+reject@26	reject@26	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-4	ALTER TABLE a ADD UNIQUE(a
+reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!insert	ALTER TABLE a ADD UNIQUE(a) zzz
+reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!swap	ALTER TABLE a ADD UNKNOWN(a)
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD UNIQUE(a) WITH(a)
+reject@27	reject@27	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-5	ALTER TABLE a ADD UNIQUE(a)(a)
+reject@33	reject@33	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-6	ALTER TABLE a ADD UNIQUE(a) WITH a)
+reject@33	reject@33	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-7	ALTER TABLE a ADD UNIQUE(a) WITH()
+reject@34	reject@34	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-8	ALTER TABLE a ADD UNIQUE(a) WITH(a
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE a
+reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-5	ALTER TABLE a ADD UNIQUE(a) INDEX TABLESPACE a
+reject@34	reject@34	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-6	ALTER TABLE a ADD UNIQUE(a) USING TABLESPACE a
+reject@40	reject@40	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-7	ALTER TABLE a ADD UNIQUE(a) USING INDEX a
+reject@50	reject@50	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-8	ALTER TABLE a ADD UNIQUE(a) USING INDEX TABLESPACE
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_DISTINCT	ALTER TABLE a ADD UNIQUE NULLS DISTINCT(a)
+reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_DISTINCT!drop-2	ALTER TABLE a ADD UNIQUE DISTINCT(a)
+reject@30	reject@30	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_DISTINCT!drop-3	ALTER TABLE a ADD UNIQUE NULLS(a)
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_NOT_DISTINCT	ALTER TABLE a ADD UNIQUE NULLS NOT DISTINCT(a)
+reject@25	reject@25	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_NOT_DISTINCT!drop-2	ALTER TABLE a ADD UNIQUE NOT DISTINCT(a)
+reject@34	reject@34	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_unique_null_treatment/NULLS_P_NOT_DISTINCT!drop-4	ALTER TABLE a ADD UNIQUE NULLS NOT(a)
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD UNIQUE(a) DEFERRABLE
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD UNIQUE(a) NOT DEFERRABLE
+reject@31	reject@31	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-6	ALTER TABLE a ADD UNIQUE(a) NOT
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD UNIQUE(a) INITIALLY IMMEDIATE
+reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-5	ALTER TABLE a ADD UNIQUE(a) IMMEDIATE
+reject@37	reject@37	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-6	ALTER TABLE a ADD UNIQUE(a) INITIALLY
+accept	accept	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD UNIQUE(a) INITIALLY DEFERRED
+reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-5	ALTER TABLE a ADD UNIQUE(a) DEFERRED
+reject	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD UNIQUE(a) NOT VALID
+reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-5	ALTER TABLE a ADD UNIQUE(a) VALID
+reject	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD UNIQUE(a) NO INHERIT
+reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ADD UNIQUE(a) INHERIT
+reject@30	reject@30	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER TABLE a ADD UNIQUE(a) NO
+reject@32	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD UNIQUE(a) NOT ENFORCED
+reject@28	reject@28	engine	ConstraintElem/UNIQUE_opt_unique_null_treatment_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD UNIQUE(a) ENFORCED
 accept	accept	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec	ALTER TABLE a ADD UNIQUE USING INDEX a
 reject@18	reject@18	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD USING INDEX a
 reject@25	reject@25	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD UNIQUE INDEX a
@@ -3231,46 +3272,50 @@ reject@39	reject@39	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttribu
 reject@48	reject@48	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-6	ALTER TABLE a ADD UNIQUE USING INDEX a INITIALLY
 accept	accept	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD UNIQUE USING INDEX a INITIALLY DEFERRED
 reject@39	reject@39	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-5	ALTER TABLE a ADD UNIQUE USING INDEX a DEFERRED
-reject	reject	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD UNIQUE USING INDEX a NOT VALID
+reject	reject@39	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD UNIQUE USING INDEX a NOT VALID
 reject@39	reject@39	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-5	ALTER TABLE a ADD UNIQUE USING INDEX a VALID
-reject	reject	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD UNIQUE USING INDEX a NO INHERIT
+reject	reject@39	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD UNIQUE USING INDEX a NO INHERIT
 reject@39	reject@39	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER TABLE a ADD UNIQUE USING INDEX a INHERIT
 reject@41	reject@41	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER TABLE a ADD UNIQUE USING INDEX a NO
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD PRIMARY KEY(a)
-reject@21	reject@21	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD KEY(a)
-reject@25	reject@25	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD PRIMARY(a)
-reject@30	reject@30	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-3	ALTER TABLE a ADD PRIMARY KEY a)
-reject@30	reject@30	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-4	ALTER TABLE a ADD PRIMARY KEY()
-reject@31	reject@31	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-5	ALTER TABLE a ADD PRIMARY KEY(a
-reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!insert	ALTER TABLE a ADD PRIMARY KEY(a) zzz
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!swap	ALTER TABLE a ADD PRIOR KEY(a)
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include	ALTER TABLE a ADD PRIMARY KEY(a) INCLUDE(a)
-reject@32	reject@32	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include!drop-6	ALTER TABLE a ADD PRIMARY KEY(a)(a)
-reject@41	reject@41	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) INCLUDE a)
-reject@41	reject@41	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include!drop-8	ALTER TABLE a ADD PRIMARY KEY(a) INCLUDE()
-reject@42	reject@42	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include!drop-9	ALTER TABLE a ADD PRIMARY KEY(a) INCLUDE(a
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD PRIMARY KEY(a) WITH(a)
-reject@38	reject@38	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) WITH a)
-reject@38	reject@38	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-8	ALTER TABLE a ADD PRIMARY KEY(a) WITH()
-reject@39	reject@39	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-9	ALTER TABLE a ADD PRIMARY KEY(a) WITH(a
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD PRIMARY KEY(a) USING INDEX TABLESPACE a
-reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) INDEX TABLESPACE a
-reject@39	reject@39	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) USING TABLESPACE a
-reject@45	reject@45	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-8	ALTER TABLE a ADD PRIMARY KEY(a) USING INDEX a
-reject@55	reject@55	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-9	ALTER TABLE a ADD PRIMARY KEY(a) USING INDEX TABLESPACE
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD PRIMARY KEY(a) DEFERRABLE
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD PRIMARY KEY(a) NOT DEFERRABLE
-reject@36	reject@36	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) NOT
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD PRIMARY KEY(a) INITIALLY IMMEDIATE
-reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) IMMEDIATE
-reject@42	reject@42	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) INITIALLY
-accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD PRIMARY KEY(a) INITIALLY DEFERRED
-reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) DEFERRED
-reject	reject	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD PRIMARY KEY(a) NOT VALID
-reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) VALID
-reject	reject	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD PRIMARY KEY(a) NO INHERIT
-reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) INHERIT
-reject@35	reject@35	engine	ConstraintElem/PRIMARY_KEY_(_columnList_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) NO
+reject@43	reject@39	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD UNIQUE USING INDEX a NOT ENFORCED
+reject@39	reject@39	engine	ConstraintElem/UNIQUE_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD UNIQUE USING INDEX a ENFORCED
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec	ALTER TABLE a ADD PRIMARY KEY(a)
+reject@21	reject@21	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD KEY(a)
+reject@25	reject@25	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD PRIMARY(a)
+reject@30	reject@30	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-3	ALTER TABLE a ADD PRIMARY KEY a)
+reject@30	reject@30	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-4	ALTER TABLE a ADD PRIMARY KEY()
+reject@31	reject@31	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!drop-5	ALTER TABLE a ADD PRIMARY KEY(a
+reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!insert	ALTER TABLE a ADD PRIMARY KEY(a) zzz
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec!swap	ALTER TABLE a ADD PRIOR KEY(a)
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include	ALTER TABLE a ADD PRIMARY KEY(a) INCLUDE(a)
+reject@32	reject@32	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include!drop-6	ALTER TABLE a ADD PRIMARY KEY(a)(a)
+reject@41	reject@41	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) INCLUDE a)
+reject@41	reject@41	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include!drop-8	ALTER TABLE a ADD PRIMARY KEY(a) INCLUDE()
+reject@42	reject@42	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_c_include!drop-9	ALTER TABLE a ADD PRIMARY KEY(a) INCLUDE(a
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition	ALTER TABLE a ADD PRIMARY KEY(a) WITH(a)
+reject@38	reject@38	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) WITH a)
+reject@38	reject@38	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-8	ALTER TABLE a ADD PRIMARY KEY(a) WITH()
+reject@39	reject@39	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+opt_definition!drop-9	ALTER TABLE a ADD PRIMARY KEY(a) WITH(a
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace	ALTER TABLE a ADD PRIMARY KEY(a) USING INDEX TABLESPACE a
+reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) INDEX TABLESPACE a
+reject@39	reject@39	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) USING TABLESPACE a
+reject@45	reject@45	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-8	ALTER TABLE a ADD PRIMARY KEY(a) USING INDEX a
+reject@55	reject@55	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+OptConsTableSpace!drop-9	ALTER TABLE a ADD PRIMARY KEY(a) USING INDEX TABLESPACE
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD PRIMARY KEY(a) DEFERRABLE
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD PRIMARY KEY(a) NOT DEFERRABLE
+reject@36	reject@36	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) NOT
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD PRIMARY KEY(a) INITIALLY IMMEDIATE
+reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) IMMEDIATE
+reject@42	reject@42	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) INITIALLY
+accept	accept	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD PRIMARY KEY(a) INITIALLY DEFERRED
+reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) DEFERRED
+reject	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD PRIMARY KEY(a) NOT VALID
+reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) VALID
+reject	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD PRIMARY KEY(a) NO INHERIT
+reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER TABLE a ADD PRIMARY KEY(a) INHERIT
+reject@35	reject@35	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-7	ALTER TABLE a ADD PRIMARY KEY(a) NO
+reject@37	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD PRIMARY KEY(a) NOT ENFORCED
+reject@33	reject@33	engine	ConstraintElem/PRIMARY_KEY_(_columnList_opt_without_overlaps_)_opt_c_include_opt_definition_OptConsTableSpace_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD PRIMARY KEY(a) ENFORCED
 accept	accept	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec	ALTER TABLE a ADD PRIMARY KEY USING INDEX a
 reject@22	reject@22	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD KEY USING INDEX a
 reject@26	reject@26	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD PRIMARY USING INDEX a
@@ -3287,11 +3332,13 @@ reject@44	reject@44	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAt
 reject@53	reject@53	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-7	ALTER TABLE a ADD PRIMARY KEY USING INDEX a INITIALLY
 accept	accept	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD PRIMARY KEY USING INDEX a INITIALLY DEFERRED
 reject@44	reject@44	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-6	ALTER TABLE a ADD PRIMARY KEY USING INDEX a DEFERRED
-reject	reject	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD PRIMARY KEY USING INDEX a NOT VALID
+reject	reject@44	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD PRIMARY KEY USING INDEX a NOT VALID
 reject@44	reject@44	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-6	ALTER TABLE a ADD PRIMARY KEY USING INDEX a VALID
-reject	reject	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD PRIMARY KEY USING INDEX a NO INHERIT
+reject	reject@44	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD PRIMARY KEY USING INDEX a NO INHERIT
 reject@44	reject@44	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER TABLE a ADD PRIMARY KEY USING INDEX a INHERIT
 reject@46	reject@46	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-7	ALTER TABLE a ADD PRIMARY KEY USING INDEX a NO
+reject@48	reject@44	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD PRIMARY KEY USING INDEX a NOT ENFORCED
+reject@44	reject@44	engine	ConstraintElem/PRIMARY_KEY_ExistingIndex_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD PRIMARY KEY USING INDEX a ENFORCED
 accept	accept	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec	ALTER TABLE a ADD EXCLUDE(a WITH ~)
 reject@17	reject@17	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD(a WITH ~)
 reject@28	reject@28	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD EXCLUDE a WITH ~)
@@ -3330,45 +3377,45 @@ reject@36	reject@36	engine	ConstraintElem/EXCLUDE_access_method_clause_(_Exclusi
 reject@45	reject@45	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-8	ALTER TABLE a ADD EXCLUDE(a WITH ~) INITIALLY
 accept	accept	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD EXCLUDE(a WITH ~) INITIALLY DEFERRED
 reject@36	reject@36	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-7	ALTER TABLE a ADD EXCLUDE(a WITH ~) DEFERRED
-reject	reject	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD EXCLUDE(a WITH ~) NOT VALID
+reject	reject@36	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD EXCLUDE(a WITH ~) NOT VALID
 reject@36	reject@36	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-7	ALTER TABLE a ADD EXCLUDE(a WITH ~) VALID
-reject	reject	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD EXCLUDE(a WITH ~) NO INHERIT
+reject	reject@36	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD EXCLUDE(a WITH ~) NO INHERIT
 reject@36	reject@36	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-7	ALTER TABLE a ADD EXCLUDE(a WITH ~) INHERIT
 reject@38	reject@38	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-8	ALTER TABLE a ADD EXCLUDE(a WITH ~) NO
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
-reject@21	reject@21	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD KEY(a) REFERENCES a
-reject@25	reject@25	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD FOREIGN(a) REFERENCES a
-reject@30	reject@30	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!drop-3	ALTER TABLE a ADD FOREIGN KEY a) REFERENCES a
-reject@30	reject@30	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!drop-4	ALTER TABLE a ADD FOREIGN KEY() REFERENCES a
-reject@32	reject@32	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!drop-5	ALTER TABLE a ADD FOREIGN KEY(a REFERENCES a
-reject@33	reject@33	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!drop-6	ALTER TABLE a ADD FOREIGN KEY(a) a
-reject@43	reject@43	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!drop-7	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!insert	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a zzz
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec!swap	ALTER TABLE a ADD FORMAT KEY(a) REFERENCES a
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+opt_column_list	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+opt_column_list!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a a)
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+opt_column_list!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a()
-reject@47	reject@47	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+opt_column_list!drop-10	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_FULL	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a MATCH FULL
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_FULL!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a FULL
-reject@51	reject@51	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_FULL!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a MATCH
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_PARTIAL	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a MATCH PARTIAL
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_PARTIAL!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a PARTIAL
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_SIMPLE	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a MATCH SIMPLE
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_SIMPLE!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a SIMPLE
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a DEFERRABLE
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NOT DEFERRABLE
-reject@49	reject@49	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NOT
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a INITIALLY IMMEDIATE
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a IMMEDIATE
-reject@55	reject@55	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a INITIALLY
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a INITIALLY DEFERRED
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a DEFERRED
-accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NOT VALID
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a VALID
-reject	reject	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NO INHERIT
-reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a INHERIT
-reject@48	reject@48	engine	ConstraintElem/FOREIGN_KEY_(_columnList_)_REFERENCES_qualified_name_opt_column_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NO
+reject@40	reject@36	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD EXCLUDE(a WITH ~) NOT ENFORCED
+reject@36	reject@36	engine	ConstraintElem/EXCLUDE_access_method_clause_(_ExclusionConstraintList_)_opt_c_include_opt_definition_OptConsTableSpace_OptWhereClause_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD EXCLUDE(a WITH ~) ENFORCED
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
+reject@21	reject@21	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!drop-1	ALTER TABLE a ADD KEY(a) REFERENCES a
+reject@25	reject@25	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!drop-2	ALTER TABLE a ADD FOREIGN(a) REFERENCES a
+reject@30	reject@30	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!drop-3	ALTER TABLE a ADD FOREIGN KEY a) REFERENCES a
+reject@30	reject@30	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!drop-4	ALTER TABLE a ADD FOREIGN KEY() REFERENCES a
+reject@32	reject@32	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!drop-5	ALTER TABLE a ADD FOREIGN KEY(a REFERENCES a
+reject@33	reject@33	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!drop-6	ALTER TABLE a ADD FOREIGN KEY(a) a
+reject@43	reject@43	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!drop-7	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!insert	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a zzz
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec!swap	ALTER TABLE a ADD FORMAT KEY(a) REFERENCES a
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_FULL	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a MATCH FULL
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_FULL!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a FULL
+reject@51	reject@51	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_FULL!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a MATCH
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_PARTIAL	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a MATCH PARTIAL
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_PARTIAL!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a PARTIAL
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_SIMPLE	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a MATCH SIMPLE
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+key_match/MATCH_SIMPLE!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a SIMPLE
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a DEFERRABLE
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NOT DEFERRABLE
+reject@49	reject@49	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NOT
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a INITIALLY IMMEDIATE
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a IMMEDIATE
+reject@55	reject@55	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a INITIALLY
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a INITIALLY DEFERRED
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a DEFERRED
+accept	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NOT VALID
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a VALID
+reject	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NO INHERIT
+reject@46	reject@46	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-8	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a INHERIT
+reject@48	reject@48	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-9	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NO
+reject@50	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a NOT ENFORCED
+reject@46	accept	engine	ConstraintElem/FOREIGN_KEY_(_columnList_optionalPeriodName_)_REFERENCES_qualified_name_opt_column_and_period_list_key_match_key_actions_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a ENFORCED
 accept	accept	engine	DomainConstraint/CONSTRAINT_name_DomainConstraintElem	ALTER DOMAIN a ADD CONSTRAINT a NOT NULL
 reject@19	reject@19	engine	DomainConstraint/CONSTRAINT_name_DomainConstraintElem!drop-1	ALTER DOMAIN a ADD a NOT NULL
 reject@30	reject@30	engine	DomainConstraint/CONSTRAINT_name_DomainConstraintElem!drop-2	ALTER DOMAIN a ADD CONSTRAINT NOT NULL
@@ -3388,26 +3435,36 @@ reject@25	reject@25	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttri
 reject@26	reject@26	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!drop-4	ALTER DOMAIN a ADD CHECK(a
 reject@28	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!insert	ALTER DOMAIN a ADD CHECK(a) zzz
 reject@19	reject@19	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec!swap	ALTER DOMAIN a ADD CHECKPOINT(a)
-reject	reject	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER DOMAIN a ADD CHECK(a) DEFERRABLE
+reject	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER DOMAIN a ADD CHECK(a) DEFERRABLE
 accept	accept	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER DOMAIN a ADD CHECK(a) NOT DEFERRABLE
 reject@31	reject@31	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-6	ALTER DOMAIN a ADD CHECK(a) NOT
 accept	accept	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD CHECK(a) INITIALLY IMMEDIATE
 reject@28	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-5	ALTER DOMAIN a ADD CHECK(a) IMMEDIATE
 reject@37	reject@37	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-6	ALTER DOMAIN a ADD CHECK(a) INITIALLY
-reject	reject	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER DOMAIN a ADD CHECK(a) INITIALLY DEFERRED
+reject	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER DOMAIN a ADD CHECK(a) INITIALLY DEFERRED
 reject@28	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-5	ALTER DOMAIN a ADD CHECK(a) DEFERRED
 accept	accept	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD CHECK(a) NOT VALID
 reject@28	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-5	ALTER DOMAIN a ADD CHECK(a) VALID
 accept	accept	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD CHECK(a) NO INHERIT
 reject@28	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-5	ALTER DOMAIN a ADD CHECK(a) INHERIT
 reject@30	reject@30	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-6	ALTER DOMAIN a ADD CHECK(a) NO
+reject@32	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	ALTER DOMAIN a ADD CHECK(a) NOT ENFORCED
+reject@28	reject@28	engine	DomainConstraintElem/CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	ALTER DOMAIN a ADD CHECK(a) ENFORCED
 accept	accept	engine	DomainConstraintElem/NOT_NULL_P_ConstraintAttributeSpec	ALTER DOMAIN a ADD NOT NULL
-accept	accept	engine	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a CHECK(a) NO INHERIT
-reject@27	reject@27	engine	opt_no_inherit/NO_INHERIT!drop-1	CREATE DOMAIN a a CHECK(a) INHERIT
-reject@29	reject@29	engine	opt_no_inherit/NO_INHERIT!drop-2	CREATE DOMAIN a a CHECK(a) NO
-reject@38	reject@38	engine	opt_no_inherit/NO_INHERIT!insert	CREATE DOMAIN a a CHECK(a) NO INHERIT zzz
-reject@27	reject@27	engine	opt_no_inherit/NO_INHERIT!swap	CREATE DOMAIN a a CHECK(a) NONE INHERIT
-accept	accept	engine	opt_no_inherit/%empty	CREATE DOMAIN a a CHECK(a)
+reject@27	accept	engine	opt_no_inherit/NO_INHERIT	CREATE DOMAIN a a NOT NULL NO INHERIT
+reject@27	reject@27	engine	opt_no_inherit/NO_INHERIT!drop-1	CREATE DOMAIN a a NOT NULL INHERIT
+reject@27	reject@29	engine	opt_no_inherit/NO_INHERIT!drop-2	CREATE DOMAIN a a NOT NULL NO
+reject@27	reject@38	engine	opt_no_inherit/NO_INHERIT!insert	CREATE DOMAIN a a NOT NULL NO INHERIT zzz
+reject@27	reject@27	engine	opt_no_inherit/NO_INHERIT!swap	CREATE DOMAIN a a NOT NULL NONE INHERIT
+accept	accept	engine	opt_no_inherit/%empty	CREATE DOMAIN a a NOT NULL
+reject@27	accept	engine	opt_without_overlaps/WITHOUT_OVERLAPS	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS)
+reject@27	reject@27	engine	opt_without_overlaps/WITHOUT_OVERLAPS!drop-1	ALTER TABLE a ADD UNIQUE(a OVERLAPS)
+reject@27	reject@34	engine	opt_without_overlaps/WITHOUT_OVERLAPS!drop-2	ALTER TABLE a ADD UNIQUE(a WITHOUT)
+reject@27	reject@34	engine	opt_without_overlaps/WITHOUT_OVERLAPS!truncate	ALTER TABLE a ADD UNIQUE(a WITHOUT
+reject@27	reject@44	engine	opt_without_overlaps/WITHOUT_OVERLAPS!insert	ALTER TABLE a ADD UNIQUE(a WITHOUT OVERLAPS zzz)
+reject@27	reject@27	engine	opt_without_overlaps/WITHOUT_OVERLAPS!swap	ALTER TABLE a ADD UNIQUE(a WORK OVERLAPS)
+accept	accept	engine	opt_without_overlaps/%empty	ALTER TABLE a ADD UNIQUE(a)
+reject@27	reject@27	engine	opt_without_overlaps/%empty!insert	ALTER TABLE a ADD UNIQUE(a zzz)
 accept	accept	engine	opt_column_list/(_columnList_)	COPY a(a) FROM 's'
 reject@7	reject@7	engine	opt_column_list/(_columnList_)!drop-1	COPY a a) FROM 's'
 reject@7	reject@7	engine	opt_column_list/(_columnList_)!drop-2	COPY a() FROM 's'
@@ -3425,6 +3482,21 @@ reject@9	reject@9	engine	columnList/columnList_,_columnElem!drop-2	COPY a(a a) F
 reject@9	reject@9	engine	columnList/columnList_,_columnElem!drop-3	COPY a(a,) FROM 's'
 reject@9	reject@9	engine	columnList/columnList_,_columnElem!truncate	COPY a(a,
 reject@12	reject@12	engine	columnList/columnList_,_columnElem!insert	COPY a(a, a zzz) FROM 's'
+reject@40	accept	engine	optionalPeriodName/,_PERIOD_columnElem	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a) REFERENCES a
+reject@32	reject@32	engine	optionalPeriodName/,_PERIOD_columnElem!drop-1	ALTER TABLE a ADD FOREIGN KEY(a PERIOD a) REFERENCES a
+accept	accept	engine	optionalPeriodName/,_PERIOD_columnElem!drop-2	ALTER TABLE a ADD FOREIGN KEY(a, a) REFERENCES a
+accept	accept	engine	optionalPeriodName/,_PERIOD_columnElem!drop-3	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD) REFERENCES a
+reject@39	reject@39	engine	optionalPeriodName/,_PERIOD_columnElem!truncate	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD
+reject@40	reject@42	engine	optionalPeriodName/,_PERIOD_columnElem!insert	ALTER TABLE a ADD FOREIGN KEY(a, PERIOD a zzz) REFERENCES a
+reject@33	reject@33	engine	optionalPeriodName/,_PERIOD_columnElem!swap	ALTER TABLE a ADD FOREIGN KEY(a, PLACING a) REFERENCES a
+accept	accept	engine	optionalPeriodName/%empty	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
+reject@32	reject@32	engine	optionalPeriodName/%empty!insert	ALTER TABLE a ADD FOREIGN KEY(a zzz) REFERENCES a
+accept	accept	engine	opt_column_and_period_list/(_columnList_optionalPeriodName_)	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a)
+reject@46	reject@46	engine	opt_column_and_period_list/(_columnList_optionalPeriodName_)!drop-1	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a a)
+reject@46	reject@46	engine	opt_column_and_period_list/(_columnList_optionalPeriodName_)!drop-2	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a()
+reject@47	reject@47	engine	opt_column_and_period_list/(_columnList_optionalPeriodName_)!drop-3	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a
+reject@49	reject@49	engine	opt_column_and_period_list/(_columnList_optionalPeriodName_)!insert	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a(a) zzz
+accept	accept	engine	opt_column_and_period_list/%empty	ALTER TABLE a ADD FOREIGN KEY(a) REFERENCES a
 accept	accept	engine	columnElem/ColId	COPY a(a) FROM 's'
 accept	accept	engine	opt_c_include/INCLUDE_(_columnList_)	ALTER TABLE a ADD UNIQUE(a) INCLUDE(a)
 reject@36	reject@36	engine	opt_c_include/INCLUDE_(_columnList_)!drop-2	ALTER TABLE a ADD UNIQUE(a) INCLUDE a)
@@ -3546,44 +3618,44 @@ reject@27	reject@27	engine	OptInherit/INHERITS_(_qualified_name_list_)!drop-4	CR
 reject@29	reject@29	engine	OptInherit/INHERITS_(_qualified_name_list_)!insert	CREATE TABLE a() INHERITS(a) zzz
 reject@17	reject@17	engine	OptInherit/INHERITS_(_qualified_name_list_)!swap	CREATE TABLE a() INITIALLY(a)
 accept	accept	engine	OptInherit/%empty	CREATE TABLE a()
-reject	reject	engine	OptPartitionSpec/PartitionSpec	CREATE TABLE a() PARTITION BY a(a)
+reject	reject@30	engine	OptPartitionSpec/PartitionSpec	CREATE TABLE a() PARTITION BY a(a)
 reject@17	reject@17	engine	OptPartitionSpec/PartitionSpec!drop-1	CREATE TABLE a() BY a(a)
 reject@27	reject@27	engine	OptPartitionSpec/PartitionSpec!drop-2	CREATE TABLE a() PARTITION a(a)
 reject@29	reject@29	engine	OptPartitionSpec/PartitionSpec!drop-3	CREATE TABLE a() PARTITION BY(a)
 reject@32	reject@32	engine	OptPartitionSpec/PartitionSpec!drop-4	CREATE TABLE a() PARTITION BY a a)
 reject@32	reject@32	engine	OptPartitionSpec/PartitionSpec!drop-5	CREATE TABLE a() PARTITION BY a()
 reject@33	reject@33	engine	OptPartitionSpec/PartitionSpec!drop-6	CREATE TABLE a() PARTITION BY a(a
-reject	reject	engine	OptPartitionSpec/PartitionSpec!insert	CREATE TABLE a() PARTITION BY a(a) zzz
+reject	reject@30	engine	OptPartitionSpec/PartitionSpec!insert	CREATE TABLE a() PARTITION BY a(a) zzz
 reject@17	reject@17	engine	OptPartitionSpec/PartitionSpec!swap	CREATE TABLE a() PASSING BY a(a)
 accept	accept	engine	OptPartitionSpec/%empty	CREATE TABLE a()
-reject	reject	engine	PartitionSpec/PARTITION_BY_ColId_(_part_params_)	CREATE TABLE a() PARTITION BY a(a)
-reject	reject	engine	part_params/part_elem	CREATE TABLE a() PARTITION BY a(a)
+reject	reject@30	engine	PartitionSpec/PARTITION_BY_ColId_(_part_params_)	CREATE TABLE a() PARTITION BY a(a)
+reject	reject@30	engine	part_params/part_elem	CREATE TABLE a() PARTITION BY a(a)
 reject@32	reject@32	engine	part_params/part_elem!truncate	CREATE TABLE a() PARTITION BY a(
-reject	reject	engine	part_params/part_elem!insert	CREATE TABLE a() PARTITION BY a(a zzz)
-reject	reject	engine	part_params/part_params_,_part_elem	CREATE TABLE a() PARTITION BY a(a, a)
+reject	reject@30	engine	part_params/part_elem!insert	CREATE TABLE a() PARTITION BY a(a zzz)
+reject	reject@30	engine	part_params/part_params_,_part_elem	CREATE TABLE a() PARTITION BY a(a, a)
 reject@32	reject@32	engine	part_params/part_params_,_part_elem!drop-1	CREATE TABLE a() PARTITION BY a(, a)
 reject@34	reject@34	engine	part_params/part_params_,_part_elem!drop-3	CREATE TABLE a() PARTITION BY a(a,)
 reject@34	reject@34	engine	part_params/part_params_,_part_elem!truncate	CREATE TABLE a() PARTITION BY a(a,
-reject	reject	engine	part_params/part_params_,_part_elem!insert	CREATE TABLE a() PARTITION BY a(a, a zzz)
-reject	reject	engine	part_elem/ColId_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a(a)
-reject	reject	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a(a COLLATE a)
+reject	reject@30	engine	part_params/part_params_,_part_elem!insert	CREATE TABLE a() PARTITION BY a(a, a zzz)
+reject	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a(a)
+reject	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a(a COLLATE a)
 reject@41	reject@41	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_collate!drop-3	CREATE TABLE a() PARTITION BY a(a COLLATE)
-reject	reject	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a(a a)
-reject	reject	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a(CURRENT_DATE)
-reject	reject	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name!insert	CREATE TABLE a() PARTITION BY a(CURRENT_DATE zzz)
-reject	reject	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name!swap	CREATE TABLE a() PARTITION BY a(CURRENT_ROLE)
-reject	reject	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a(CURRENT_DATE COLLATE a)
+reject	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a(a a)
+reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a(CURRENT_DATE)
+reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name!insert	CREATE TABLE a() PARTITION BY a(CURRENT_DATE zzz)
+reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name!swap	CREATE TABLE a() PARTITION BY a(CURRENT_ROLE)
+reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a(CURRENT_DATE COLLATE a)
 reject@52	reject@52	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_collate!drop-3	CREATE TABLE a() PARTITION BY a(CURRENT_DATE COLLATE)
-reject	reject	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a(CURRENT_DATE a)
-reject	reject	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a((a))
-reject	reject	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!drop-1	CREATE TABLE a() PARTITION BY a(a))
+reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a(CURRENT_DATE a)
+reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a((a))
+reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!drop-1	CREATE TABLE a() PARTITION BY a(a))
 reject@33	reject@33	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!drop-2	CREATE TABLE a() PARTITION BY a(())
 reject@35	reject@35	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!drop-3	CREATE TABLE a() PARTITION BY a((a)
 reject@34	reject@34	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!truncate	CREATE TABLE a() PARTITION BY a((a
-reject	reject	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!insert	CREATE TABLE a() PARTITION BY a((a) zzz)
-reject	reject	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a((a) COLLATE a)
+reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!insert	CREATE TABLE a() PARTITION BY a((a) zzz)
+reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a((a) COLLATE a)
 reject@43	reject@43	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_collate!drop-5	CREATE TABLE a() PARTITION BY a((a) COLLATE)
-reject	reject	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a((a) a)
+reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a((a) a)
 accept	accept	engine	table_access_method_clause/USING_name	CREATE TABLE a USING a AS SELECT
 reject@15	reject@15	engine	table_access_method_clause/USING_name!drop-1	CREATE TABLE a a AS SELECT
 reject@21	reject@21	engine	table_access_method_clause/USING_name!drop-2	CREATE TABLE a USING AS SELECT
@@ -4699,7 +4771,7 @@ reject@77	reject@77	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGG
 reject@78	reject@78	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)!drop-16	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a(
 reject@80	reject@80	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)!insert	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a() zzz
 reject@0	reject@0	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)!swap	CROSS CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
-reject	reject	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+opt_or_replace	CREATE OR REPLACE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
+reject	reject@0	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+opt_or_replace	CREATE OR REPLACE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
 reject@7	reject@7	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+opt_or_replace!drop-2	CREATE REPLACE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
 reject@10	reject@10	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+opt_or_replace!drop-3	CREATE OR CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
 accept	accept	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+TriggerWhen	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW WHEN(a) EXECUTE FUNCTION a()
@@ -4715,11 +4787,13 @@ reject@46	reject@46	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGG
 reject@56	reject@56	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-10	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a INITIALLY FOR EACH ROW EXECUTE FUNCTION a()
 accept	accept	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/INITIALLY_DEFERRED	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION a()
 reject@46	reject@46	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-9	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a DEFERRED FOR EACH ROW EXECUTE FUNCTION a()
-reject	reject	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/NOT_VALID	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a NOT VALID FOR EACH ROW EXECUTE FUNCTION a()
+reject	reject@46	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/NOT_VALID	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a NOT VALID FOR EACH ROW EXECUTE FUNCTION a()
 reject@46	reject@46	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/NOT_VALID!drop-9	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a VALID FOR EACH ROW EXECUTE FUNCTION a()
-reject	reject	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/NO_INHERIT	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a NO INHERIT FOR EACH ROW EXECUTE FUNCTION a()
+reject	reject@46	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/NO_INHERIT	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a NO INHERIT FOR EACH ROW EXECUTE FUNCTION a()
 reject@46	reject@46	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/NO_INHERIT!drop-9	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a INHERIT FOR EACH ROW EXECUTE FUNCTION a()
 reject@49	reject@49	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/NO_INHERIT!drop-10	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a NO FOR EACH ROW EXECUTE FUNCTION a()
+reject@50	reject@46	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/NOT_ENFORCED	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a NOT ENFORCED FOR EACH ROW EXECUTE FUNCTION a()
+reject@46	reject@46	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+ConstraintAttributeElem/ENFORCED	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a ENFORCED FOR EACH ROW EXECUTE FUNCTION a()
 accept	accept	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+FUNCTION_or_PROCEDURE/PROCEDURE	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE PROCEDURE a()
 accept	accept	engine	TriggerActionTime/BEFORE	CREATE TRIGGER a BEFORE INSERT ON a EXECUTE FUNCTION a()
 reject@16	reject@16	engine	TriggerActionTime/BEFORE!truncate	CREATE TRIGGER a
@@ -4857,43 +4931,51 @@ reject@46	reject@46	engine	OptConstrFromTable/FROM_qualified_name!swap	CREATE CO
 accept	accept	engine	OptConstrFromTable/%empty	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
 reject@46	reject@46	engine	OptConstrFromTable/%empty!insert	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a zzz FOR EACH ROW EXECUTE FUNCTION a()
 accept	accept	engine	ConstraintAttributeSpec/%empty	ALTER DOMAIN a ADD NOT NULL
-reject	reject	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER DOMAIN a ADD NOT NULL DEFERRABLE
-reject	reject	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem!insert	ALTER DOMAIN a ADD NOT NULL DEFERRABLE zzz
+reject	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER DOMAIN a ADD NOT NULL DEFERRABLE
+reject	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem!insert	ALTER DOMAIN a ADD NOT NULL DEFERRABLE zzz
 reject@28	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem!swap	ALTER DOMAIN a ADD NOT NULL DEFERRED
-reject	reject	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER DOMAIN a ADD NOT NULL DEFERRABLE DEFERRABLE
+reject	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	ALTER DOMAIN a ADD NOT NULL DEFERRABLE DEFERRABLE
 reject@43	reject@43	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NOT_DEFERRABLE	ALTER DOMAIN a ADD NOT NULL NOT DEFERRABLE DEFERRABLE
-reject	reject	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD NOT NULL INITIALLY IMMEDIATE DEFERRABLE
+reject	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD NOT NULL INITIALLY IMMEDIATE DEFERRABLE
 reject@28	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-1	ALTER DOMAIN a ADD NOT NULL IMMEDIATE DEFERRABLE
 reject@38	reject@38	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-2	ALTER DOMAIN a ADD NOT NULL INITIALLY DEFERRABLE
-reject	reject	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER DOMAIN a ADD NOT NULL INITIALLY DEFERRED DEFERRABLE
+reject	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER DOMAIN a ADD NOT NULL INITIALLY DEFERRED DEFERRABLE
 reject@28	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-1	ALTER DOMAIN a ADD NOT NULL DEFERRED DEFERRABLE
-reject	reject	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD NOT NULL NOT VALID DEFERRABLE
+reject	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD NOT NULL NOT VALID DEFERRABLE
 reject@28	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NOT_VALID!drop-1	ALTER DOMAIN a ADD NOT NULL VALID DEFERRABLE
-reject	reject	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD NOT NULL NO INHERIT DEFERRABLE
+reject	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD NOT NULL NO INHERIT DEFERRABLE
 reject@28	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NO_INHERIT!drop-1	ALTER DOMAIN a ADD NOT NULL INHERIT DEFERRABLE
 reject@31	reject@31	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NO_INHERIT!drop-2	ALTER DOMAIN a ADD NOT NULL NO DEFERRABLE
+reject@32	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/NOT_ENFORCED	ALTER DOMAIN a ADD NOT NULL NOT ENFORCED DEFERRABLE
+reject@28	reject@28	engine	ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem+ConstraintAttributeElem/ENFORCED	ALTER DOMAIN a ADD NOT NULL ENFORCED DEFERRABLE
 accept	accept	engine	ConstraintAttributeElem/NOT_DEFERRABLE	ALTER DOMAIN a ADD NOT NULL NOT DEFERRABLE
 reject@31	reject@31	engine	ConstraintAttributeElem/NOT_DEFERRABLE!drop-2	ALTER DOMAIN a ADD NOT NULL NOT
 reject@43	reject@43	engine	ConstraintAttributeElem/NOT_DEFERRABLE!insert	ALTER DOMAIN a ADD NOT NULL NOT DEFERRABLE zzz
 reject@28	reject@28	engine	ConstraintAttributeElem/NOT_DEFERRABLE!swap	ALTER DOMAIN a ADD NOT NULL NOTHING DEFERRABLE
-reject	reject	engine	ConstraintAttributeElem/DEFERRABLE	ALTER DOMAIN a ADD NOT NULL DEFERRABLE
+reject	reject@28	engine	ConstraintAttributeElem/DEFERRABLE	ALTER DOMAIN a ADD NOT NULL DEFERRABLE
 accept	accept	engine	ConstraintAttributeElem/INITIALLY_IMMEDIATE	ALTER DOMAIN a ADD NOT NULL INITIALLY IMMEDIATE
 reject@28	reject@28	engine	ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-1	ALTER DOMAIN a ADD NOT NULL IMMEDIATE
 reject@37	reject@37	engine	ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-2	ALTER DOMAIN a ADD NOT NULL INITIALLY
 reject@48	reject@48	engine	ConstraintAttributeElem/INITIALLY_IMMEDIATE!insert	ALTER DOMAIN a ADD NOT NULL INITIALLY IMMEDIATE zzz
 reject@28	reject@28	engine	ConstraintAttributeElem/INITIALLY_IMMEDIATE!swap	ALTER DOMAIN a ADD NOT NULL INLINE IMMEDIATE
-reject	reject	engine	ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER DOMAIN a ADD NOT NULL INITIALLY DEFERRED
-reject	reject	engine	ConstraintAttributeElem/INITIALLY_DEFERRED!insert	ALTER DOMAIN a ADD NOT NULL INITIALLY DEFERRED zzz
+reject	reject@28	engine	ConstraintAttributeElem/INITIALLY_DEFERRED	ALTER DOMAIN a ADD NOT NULL INITIALLY DEFERRED
+reject	reject@28	engine	ConstraintAttributeElem/INITIALLY_DEFERRED!insert	ALTER DOMAIN a ADD NOT NULL INITIALLY DEFERRED zzz
 reject@28	reject@28	engine	ConstraintAttributeElem/INITIALLY_DEFERRED!swap	ALTER DOMAIN a ADD NOT NULL INLINE DEFERRED
-reject	reject	engine	ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD NOT NULL NOT VALID
+reject	reject@28	engine	ConstraintAttributeElem/NOT_VALID	ALTER DOMAIN a ADD NOT NULL NOT VALID
 reject@28	reject@28	engine	ConstraintAttributeElem/NOT_VALID!drop-1	ALTER DOMAIN a ADD NOT NULL VALID
-reject	reject	engine	ConstraintAttributeElem/NOT_VALID!insert	ALTER DOMAIN a ADD NOT NULL NOT VALID zzz
+reject	reject@28	engine	ConstraintAttributeElem/NOT_VALID!insert	ALTER DOMAIN a ADD NOT NULL NOT VALID zzz
 reject@28	reject@28	engine	ConstraintAttributeElem/NOT_VALID!swap	ALTER DOMAIN a ADD NOT NULL NOTHING VALID
-accept	accept	engine	ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD NOT NULL NO INHERIT
+accept	reject@28	engine	ConstraintAttributeElem/NO_INHERIT	ALTER DOMAIN a ADD NOT NULL NO INHERIT
 reject@28	reject@28	engine	ConstraintAttributeElem/NO_INHERIT!drop-1	ALTER DOMAIN a ADD NOT NULL INHERIT
 reject@30	reject@30	engine	ConstraintAttributeElem/NO_INHERIT!drop-2	ALTER DOMAIN a ADD NOT NULL NO
-reject@39	reject@39	engine	ConstraintAttributeElem/NO_INHERIT!insert	ALTER DOMAIN a ADD NOT NULL NO INHERIT zzz
+reject@39	reject@28	engine	ConstraintAttributeElem/NO_INHERIT!insert	ALTER DOMAIN a ADD NOT NULL NO INHERIT zzz
 reject@28	reject@28	engine	ConstraintAttributeElem/NO_INHERIT!swap	ALTER DOMAIN a ADD NOT NULL NONE INHERIT
+reject@32	reject@28	engine	ConstraintAttributeElem/NOT_ENFORCED	ALTER DOMAIN a ADD NOT NULL NOT ENFORCED
+reject@32	reject@28	engine	ConstraintAttributeElem/NOT_ENFORCED!insert	ALTER DOMAIN a ADD NOT NULL NOT ENFORCED zzz
+reject@28	reject@28	engine	ConstraintAttributeElem/NOT_ENFORCED!swap	ALTER DOMAIN a ADD NOT NULL NOTHING ENFORCED
+reject@28	reject@28	engine	ConstraintAttributeElem/ENFORCED	ALTER DOMAIN a ADD NOT NULL ENFORCED
+reject@28	reject@28	engine	ConstraintAttributeElem/ENFORCED!insert	ALTER DOMAIN a ADD NOT NULL ENFORCED zzz
+reject@28	reject@28	engine	ConstraintAttributeElem/ENFORCED!swap	ALTER DOMAIN a ADD NOT NULL ENUM
 accept	accept	engine	CreateEventTrigStmt/CREATE_EVENT_TRIGGER_name_ON_ColLabel_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_)	CREATE EVENT TRIGGER a ON a EXECUTE FUNCTION a()
 accept	accept	engine	CreateEventTrigStmt/CREATE_EVENT_TRIGGER_name_ON_ColLabel_WHEN_event_trigger_when_list_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_)	CREATE EVENT TRIGGER a ON a WHEN a IN('s') EXECUTE FUNCTION a()
 reject@0	reject@0	engine	CreateEventTrigStmt/CREATE_EVENT_TRIGGER_name_ON_ColLabel_WHEN_event_trigger_when_list_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_)!drop-1	EVENT TRIGGER a ON a WHEN a IN('s') EXECUTE FUNCTION a()
@@ -4959,20 +5041,22 @@ reject@22	reject@22	engine	enable_trigger/ENABLE_P_ALWAYS!swap	ALTER EVENT TRIGG
 accept	accept	engine	enable_trigger/DISABLE_P	ALTER EVENT TRIGGER a DISABLE
 reject@30	reject@30	engine	enable_trigger/DISABLE_P!insert	ALTER EVENT TRIGGER a DISABLE zzz
 reject@22	reject@22	engine	enable_trigger/DISABLE_P!swap	ALTER EVENT TRIGGER a DISCARD
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec	CREATE ASSERTION a CHECK(a)
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	CREATE ASSERTION a CHECK(a) DEFERRABLE
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	CREATE ASSERTION a CHECK(a) NOT DEFERRABLE
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec	CREATE ASSERTION a CHECK(a)
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	CREATE ASSERTION a CHECK(a) DEFERRABLE
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	CREATE ASSERTION a CHECK(a) NOT DEFERRABLE
 reject@31	reject@31	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-9	CREATE ASSERTION a CHECK(a) NOT
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	CREATE ASSERTION a CHECK(a) INITIALLY IMMEDIATE
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-8	CREATE ASSERTION a CHECK(a) IMMEDIATE
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	CREATE ASSERTION a CHECK(a) INITIALLY IMMEDIATE
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-8	CREATE ASSERTION a CHECK(a) IMMEDIATE
 reject@37	reject@37	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-9	CREATE ASSERTION a CHECK(a) INITIALLY
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	CREATE ASSERTION a CHECK(a) INITIALLY DEFERRED
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-8	CREATE ASSERTION a CHECK(a) DEFERRED
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	CREATE ASSERTION a CHECK(a) NOT VALID
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-8	CREATE ASSERTION a CHECK(a) VALID
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	CREATE ASSERTION a CHECK(a) NO INHERIT
-reject	reject	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-8	CREATE ASSERTION a CHECK(a) INHERIT
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	CREATE ASSERTION a CHECK(a) INITIALLY DEFERRED
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-8	CREATE ASSERTION a CHECK(a) DEFERRED
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	CREATE ASSERTION a CHECK(a) NOT VALID
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-8	CREATE ASSERTION a CHECK(a) VALID
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	CREATE ASSERTION a CHECK(a) NO INHERIT
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-8	CREATE ASSERTION a CHECK(a) INHERIT
 reject@30	reject@30	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-9	CREATE ASSERTION a CHECK(a) NO
+reject@32	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	CREATE ASSERTION a CHECK(a) NOT ENFORCED
+reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	CREATE ASSERTION a CHECK(a) ENFORCED
 accept	accept	engine	DefineStmt/CREATE_opt_or_replace_AGGREGATE_func_name_aggr_args_definition	CREATE AGGREGATE a(*)(a)
 reject@0	reject@0	engine	DefineStmt/CREATE_opt_or_replace_AGGREGATE_func_name_aggr_args_definition!drop-1	AGGREGATE a(*)(a)
 reject@7	reject@7	engine	DefineStmt/CREATE_opt_or_replace_AGGREGATE_func_name_aggr_args_definition!drop-2	CREATE a(*)(a)
@@ -5257,30 +5341,29 @@ reject@47	reject@47	engine	opclass_item_list/opclass_item_list_,_opclass_item!dr
 reject@54	reject@54	engine	opclass_item_list/opclass_item_list_,_opclass_item!drop-5	ALTER OPERATOR FAMILY a USING a ADD STORAGE a, STORAGE
 reject@57	reject@57	engine	opclass_item_list/opclass_item_list_,_opclass_item!insert	ALTER OPERATOR FAMILY a USING a ADD STORAGE a, STORAGE a zzz
 reject@36	reject@36	engine	opclass_item_list/opclass_item_list_,_opclass_item!swap	ALTER OPERATOR FAMILY a USING a ADD STORED a, STORAGE a
-accept	accept	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose_opt_recheck	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~
-reject@36	reject@36	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose_opt_recheck!drop-1	ALTER OPERATOR FAMILY a USING a ADD 1 ~
-reject@45	reject@45	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose_opt_recheck!drop-2	ALTER OPERATOR FAMILY a USING a ADD OPERATOR ~
-reject@46	reject@46	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose_opt_recheck!drop-3	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1
-reject@49	reject@49	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose_opt_recheck!insert	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ zzz
-reject@36	reject@36	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose_opt_recheck!swap	ALTER OPERATOR FAMILY a USING a ADD OPTION 1 ~
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a)
-reject@36	reject@36	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck!drop-1	ALTER OPERATOR FAMILY a USING a ADD 1 ~(a)
-reject@45	reject@45	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck!drop-2	ALTER OPERATOR FAMILY a USING a ADD OPERATOR ~(a)
-reject@46	reject@46	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck!drop-3	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1(a)
-reject@49	reject@49	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck!drop-4	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ a)
-reject@49	reject@49	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck!drop-5	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~()
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck!drop-6	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck!insert	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) zzz
-reject@36	reject@36	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck!swap	ALTER OPERATOR FAMILY a USING a ADD OPTION 1 ~(a)
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opt_recheck	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) RECHECK
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opclass_purpose/FOR_SEARCH	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR SEARCH
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opclass_purpose/FOR_SEARCH!drop-7	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) SEARCH
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opclass_purpose/FOR_SEARCH!drop-8	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opclass_purpose/FOR_ORDER_BY_any_name	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR ORDER BY a
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opclass_purpose/FOR_ORDER_BY_any_name!drop-7	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) ORDER BY a
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opclass_purpose/FOR_ORDER_BY_any_name!drop-8	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR BY a
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opclass_purpose/FOR_ORDER_BY_any_name!drop-9	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR ORDER a
-reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose_opt_recheck+opclass_purpose/FOR_ORDER_BY_any_name!drop-10	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR ORDER BY
+accept	accept	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~
+reject@36	reject@36	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose!drop-1	ALTER OPERATOR FAMILY a USING a ADD 1 ~
+reject@45	reject@45	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose!drop-2	ALTER OPERATOR FAMILY a USING a ADD OPERATOR ~
+reject@46	reject@46	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose!drop-3	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1
+reject@49	reject@49	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose!insert	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ zzz
+reject@36	reject@36	engine	opclass_item/OPERATOR_Iconst_any_operator_opclass_purpose!swap	ALTER OPERATOR FAMILY a USING a ADD OPTION 1 ~
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a)
+reject@36	reject@36	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose!drop-1	ALTER OPERATOR FAMILY a USING a ADD 1 ~(a)
+reject@45	reject@45	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose!drop-2	ALTER OPERATOR FAMILY a USING a ADD OPERATOR ~(a)
+reject@46	reject@46	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose!drop-3	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1(a)
+reject@49	reject@49	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose!drop-4	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ a)
+reject@49	reject@49	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose!drop-5	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~()
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose!drop-6	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose!insert	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) zzz
+reject@36	reject@36	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose!swap	ALTER OPERATOR FAMILY a USING a ADD OPTION 1 ~(a)
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose+opclass_purpose/FOR_SEARCH	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR SEARCH
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose+opclass_purpose/FOR_SEARCH!drop-7	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) SEARCH
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose+opclass_purpose/FOR_SEARCH!drop-8	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose+opclass_purpose/FOR_ORDER_BY_any_name	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR ORDER BY a
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose+opclass_purpose/FOR_ORDER_BY_any_name!drop-7	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) ORDER BY a
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose+opclass_purpose/FOR_ORDER_BY_any_name!drop-8	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR BY a
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose+opclass_purpose/FOR_ORDER_BY_any_name!drop-9	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR ORDER a
+reject@50	reject@50	engine	opclass_item/OPERATOR_Iconst_operator_with_argtypes_opclass_purpose+opclass_purpose/FOR_ORDER_BY_any_name!drop-10	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~(a) FOR ORDER BY
 accept	accept	engine	opclass_item/FUNCTION_Iconst_function_with_argtypes	ALTER OPERATOR FAMILY a USING a ADD FUNCTION 1 AUTHORIZATION
 reject@36	reject@36	engine	opclass_item/FUNCTION_Iconst_function_with_argtypes!drop-1	ALTER OPERATOR FAMILY a USING a ADD 1 AUTHORIZATION
 reject@45	reject@45	engine	opclass_item/FUNCTION_Iconst_function_with_argtypes!drop-2	ALTER OPERATOR FAMILY a USING a ADD FUNCTION AUTHORIZATION
@@ -5323,10 +5406,6 @@ reject@61	reject@61	engine	opclass_purpose/FOR_ORDER_BY_any_name!drop-4	ALTER OP
 reject@64	reject@64	engine	opclass_purpose/FOR_ORDER_BY_any_name!insert	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ FOR ORDER BY a zzz
 reject@49	reject@49	engine	opclass_purpose/FOR_ORDER_BY_any_name!swap	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ FORCE ORDER BY a
 accept	accept	engine	opclass_purpose/%empty	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~
-accept	accept	engine	opt_recheck/RECHECK	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ RECHECK
-reject@57	reject@57	engine	opt_recheck/RECHECK!insert	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ RECHECK zzz
-reject@49	reject@49	engine	opt_recheck/RECHECK!swap	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~ RECURSIVE
-accept	accept	engine	opt_recheck/%empty	ALTER OPERATOR FAMILY a USING a ADD OPERATOR 1 ~
 accept	accept	engine	CreateOpFamilyStmt/CREATE_OPERATOR_FAMILY_any_name_USING_name	CREATE OPERATOR FAMILY a USING a
 accept	accept	engine	AlterOpFamilyStmt/ALTER_OPERATOR_FAMILY_any_name_USING_name_ADD_P_opclass_item_list	ALTER OPERATOR FAMILY a USING a ADD STORAGE a
 accept	accept	engine	AlterOpFamilyStmt/ALTER_OPERATOR_FAMILY_any_name_USING_name_DROP_opclass_drop_list	ALTER OPERATOR FAMILY a USING a DROP OPERATOR 1(a)
@@ -6592,6 +6671,9 @@ accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_F
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/SEQUENCES	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON SEQUENCES FROM a
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/TYPES_P	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON TYPES FROM a
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/SCHEMAS	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON SCHEMAS FROM a
+reject@42	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON LARGE OBJECTS FROM a
+reject@42	reject@42	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-4	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON OBJECTS FROM a
+reject@42	reject@48	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-5	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON LARGE FROM a
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+opt_drop_behavior/CASCADE	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON TABLES FROM a CASCADE
 accept	accept	engine	DefACLAction/REVOKE_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+opt_drop_behavior/RESTRICT	ALTER DEFAULT PRIVILEGES REVOKE SELECT ON TABLES FROM a RESTRICT
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON TABLES FROM a
@@ -6611,6 +6693,9 @@ accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_p
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/SEQUENCES	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON SEQUENCES FROM a
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/TYPES_P	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON TYPES FROM a
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/SCHEMAS	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON SCHEMAS FROM a
+reject@59	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON LARGE OBJECTS FROM a
+reject@59	reject@59	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-7	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON OBJECTS FROM a
+reject@59	reject@65	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+defacl_privilege_target/LARGE_P_OBJECTS_P!drop-8	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON LARGE FROM a
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+opt_drop_behavior/CASCADE	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON TABLES FROM a CASCADE
 accept	accept	engine	DefACLAction/REVOKE_GRANT_OPTION_FOR_privileges_ON_defacl_privilege_target_FROM_grantee_list_opt_drop_behavior+opt_drop_behavior/RESTRICT	ALTER DEFAULT PRIVILEGES REVOKE GRANT OPTION FOR SELECT ON TABLES FROM a RESTRICT
 accept	accept	engine	defacl_privilege_target/TABLES	ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO a
@@ -6632,6 +6717,12 @@ reject@41	reject@41	engine	defacl_privilege_target/TYPES_P!swap	ALTER DEFAULT PR
 accept	accept	engine	defacl_privilege_target/SCHEMAS	ALTER DEFAULT PRIVILEGES GRANT SELECT ON SCHEMAS TO a
 reject@49	reject@49	engine	defacl_privilege_target/SCHEMAS!insert	ALTER DEFAULT PRIVILEGES GRANT SELECT ON SCHEMAS zzz TO a
 reject@41	reject@41	engine	defacl_privilege_target/SCHEMAS!swap	ALTER DEFAULT PRIVILEGES GRANT SELECT ON SCROLL TO a
+reject@41	accept	engine	defacl_privilege_target/LARGE_P_OBJECTS_P	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS TO a
+reject@41	reject@41	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!drop-1	ALTER DEFAULT PRIVILEGES GRANT SELECT ON OBJECTS TO a
+reject@41	reject@47	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!drop-2	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE TO a
+reject@41	reject@46	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!truncate	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE
+reject@41	reject@55	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!insert	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LARGE OBJECTS zzz TO a
+reject@41	reject@41	engine	defacl_privilege_target/LARGE_P_OBJECTS_P!swap	ALTER DEFAULT PRIVILEGES GRANT SELECT ON LAST OBJECTS TO a
 accept	accept	engine	IndexStmt/CREATE_opt_unique_INDEX_opt_concurrently_opt_single_name_ON_relation_expr_access_method_clause_(_index_params_)_opt_include_opt_unique_null_treatment_opt_reloptions_OptTableSpace_where_clause	CREATE INDEX ON a(a)
 accept	accept	engine	IndexStmt/CREATE_opt_unique_INDEX_opt_concurrently_opt_single_name_ON_relation_expr_access_method_clause_(_index_params_)_opt_include_opt_unique_null_treatment_opt_reloptions_OptTableSpace_where_clause+opt_concurrently	CREATE INDEX CONCURRENTLY ON a(a)
 accept	accept	engine	IndexStmt/CREATE_opt_unique_INDEX_opt_concurrently_opt_single_name_ON_relation_expr_access_method_clause_(_index_params_)_opt_include_opt_unique_null_treatment_opt_reloptions_OptTableSpace_where_clause+opt_single_name	CREATE INDEX a ON a(a)
@@ -9030,7 +9121,7 @@ accept	accept	engine	TransactionStmtLegacy/BEGIN_P_opt_transaction_transaction_m
 accept	accept	engine	TransactionStmtLegacy/BEGIN_P_opt_transaction_transaction_mode_list_or_empty+opt_transaction/TRANSACTION	BEGIN TRANSACTION
 accept	accept	engine	TransactionStmtLegacy/END_P_opt_transaction_opt_transaction_chain	END
 reject@4	reject@4	engine	TransactionStmtLegacy/END_P_opt_transaction_opt_transaction_chain!insert	END zzz
-reject@0	reject@0	engine	TransactionStmtLegacy/END_P_opt_transaction_opt_transaction_chain!swap	ENUM
+reject@0	reject@0	engine	TransactionStmtLegacy/END_P_opt_transaction_opt_transaction_chain!swap	ENFORCED
 accept	accept	engine	TransactionStmtLegacy/END_P_opt_transaction_opt_transaction_chain+opt_transaction/WORK	END WORK
 accept	accept	engine	TransactionStmtLegacy/END_P_opt_transaction_opt_transaction_chain+opt_transaction/TRANSACTION	END TRANSACTION
 accept	accept	engine	TransactionStmtLegacy/END_P_opt_transaction_opt_transaction_chain+opt_transaction_chain/AND_CHAIN	END AND CHAIN
@@ -9644,7 +9735,7 @@ reject@11	reject@11	engine	opt_name_list/(_name_list_)!drop-3	ANALYZE a(a
 reject@13	reject@13	engine	opt_name_list/(_name_list_)!insert	ANALYZE a(a) zzz
 accept	accept	engine	opt_name_list/%empty	ANALYZE a
 reject@10	reject@10	engine	opt_name_list/%empty!insert	ANALYZE a zzz
-accept	accept	engine	vacuum_relation/qualified_name_opt_name_list	ANALYZE a
+accept	accept	engine	vacuum_relation/relation_expr_opt_name_list	ANALYZE a
 accept	accept	engine	vacuum_relation_list/vacuum_relation	ANALYZE a
 accept	accept	engine	vacuum_relation_list/vacuum_relation_list_,_vacuum_relation	ANALYZE a, a
 reject@7	reject@7	engine	vacuum_relation_list/vacuum_relation_list_,_vacuum_relation!drop-1	ANALYZE, a
@@ -9986,11 +10077,45 @@ reject@49	reject@49	engine	opt_conf_expr/ON_CONSTRAINT_name!insert	INSERT INTO a
 reject@33	reject@33	engine	opt_conf_expr/ON_CONSTRAINT_name!swap	INSERT INTO a SELECT ON CONFLICT ONLY CONSTRAINT a DO NOTHING
 accept	accept	engine	opt_conf_expr/%empty	INSERT INTO a SELECT ON CONFLICT DO NOTHING
 reject@33	reject@33	engine	opt_conf_expr/%empty!insert	INSERT INTO a SELECT ON CONFLICT zzz DO NOTHING
-accept	accept	engine	returning_clause/RETURNING_target_list	DELETE FROM a RETURNING a
-reject@23	reject@23	engine	returning_clause/RETURNING_target_list!drop-2	DELETE FROM a RETURNING
-accept	accept	engine	returning_clause/RETURNING_target_list!insert	DELETE FROM a RETURNING a zzz
-reject@22	reject@22	engine	returning_clause/RETURNING_target_list!swap	DELETE FROM a RETURNS a
+accept	accept	engine	returning_clause/RETURNING_returning_with_clause_target_list	DELETE FROM a RETURNING a
+reject@23	reject@23	engine	returning_clause/RETURNING_returning_with_clause_target_list!drop-2	DELETE FROM a RETURNING
+accept	accept	engine	returning_clause/RETURNING_returning_with_clause_target_list!insert	DELETE FROM a RETURNING a zzz
+reject@22	reject@22	engine	returning_clause/RETURNING_returning_with_clause_target_list!swap	DELETE FROM a RETURNS a
 accept	accept	engine	returning_clause/%empty	DELETE FROM a
+reject@24	accept	engine	returning_with_clause/WITH_(_returning_options_)	DELETE FROM a RETURNING WITH(OLD AS a) a
+reject@28	reject@28	engine	returning_with_clause/WITH_(_returning_options_)!drop-1	DELETE FROM a RETURNING(OLD AS a) a
+reject@24	reject@29	engine	returning_with_clause/WITH_(_returning_options_)!drop-2	DELETE FROM a RETURNING WITH OLD AS a) a
+reject@24	reject@29	engine	returning_with_clause/WITH_(_returning_options_)!drop-3	DELETE FROM a RETURNING WITH(AS a) a
+reject@24	reject@33	engine	returning_with_clause/WITH_(_returning_options_)!drop-4	DELETE FROM a RETURNING WITH(OLD a) a
+reject@24	reject@35	engine	returning_with_clause/WITH_(_returning_options_)!drop-5	DELETE FROM a RETURNING WITH(OLD AS) a
+reject@24	reject@38	engine	returning_with_clause/WITH_(_returning_options_)!drop-6	DELETE FROM a RETURNING WITH(OLD AS a a
+reject@24	reject@37	engine	returning_with_clause/WITH_(_returning_options_)!truncate	DELETE FROM a RETURNING WITH(OLD AS a
+reject@24	accept	engine	returning_with_clause/WITH_(_returning_options_)!insert	DELETE FROM a RETURNING WITH(OLD AS a) zzz a
+reject@35	reject@35	engine	returning_with_clause/WITH_(_returning_options_)!swap	DELETE FROM a RETURNING WITHIN(OLD AS a) a
+accept	accept	engine	returning_with_clause/%empty	DELETE FROM a RETURNING a
+accept	accept	engine	returning_with_clause/%empty!insert	DELETE FROM a RETURNING zzz a
+reject@24	accept	engine	returning_options/returning_option	DELETE FROM a RETURNING WITH(OLD AS a) a
+reject@24	reject@35	engine	returning_options/returning_option!truncate	DELETE FROM a RETURNING WITH(OLD AS
+reject@24	reject@38	engine	returning_options/returning_option!insert	DELETE FROM a RETURNING WITH(OLD AS a zzz) a
+reject@24	reject@29	engine	returning_options/returning_option!swap	DELETE FROM a RETURNING WITH(OMIT AS a) a
+reject@24	accept	engine	returning_options/returning_options_,_returning_option	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS a) a
+reject@24	reject@29	engine	returning_options/returning_options_,_returning_option!drop-1	DELETE FROM a RETURNING WITH(AS a, OLD AS a) a
+reject@24	reject@33	engine	returning_options/returning_options_,_returning_option!drop-2	DELETE FROM a RETURNING WITH(OLD a, OLD AS a) a
+reject@24	reject@35	engine	returning_options/returning_options_,_returning_option!drop-3	DELETE FROM a RETURNING WITH(OLD AS, OLD AS a) a
+reject@24	reject@38	engine	returning_options/returning_options_,_returning_option!drop-4	DELETE FROM a RETURNING WITH(OLD AS a OLD AS a) a
+reject@24	reject@39	engine	returning_options/returning_options_,_returning_option!drop-5	DELETE FROM a RETURNING WITH(OLD AS a, AS a) a
+reject@24	reject@43	engine	returning_options/returning_options_,_returning_option!drop-6	DELETE FROM a RETURNING WITH(OLD AS a, OLD a) a
+reject@24	reject@45	engine	returning_options/returning_options_,_returning_option!drop-7	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS) a
+reject@24	reject@45	engine	returning_options/returning_options_,_returning_option!truncate	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS
+reject@24	reject@48	engine	returning_options/returning_options_,_returning_option!insert	DELETE FROM a RETURNING WITH(OLD AS a, OLD AS a zzz) a
+reject@24	reject@29	engine	returning_options/returning_options_,_returning_option!swap	DELETE FROM a RETURNING WITH(OMIT AS a, OLD AS a) a
+reject@24	accept	engine	returning_option/returning_option_kind_AS_ColId	DELETE FROM a RETURNING WITH(OLD AS a) a
+reject@24	accept	engine	returning_option_kind/OLD	DELETE FROM a RETURNING WITH(OLD AS a) a
+reject@24	reject@29	engine	returning_option_kind/OLD!truncate	DELETE FROM a RETURNING WITH(
+reject@24	reject@33	engine	returning_option_kind/OLD!insert	DELETE FROM a RETURNING WITH(OLD zzz AS a) a
+reject@24	accept	engine	returning_option_kind/NEW	DELETE FROM a RETURNING WITH(NEW AS a) a
+reject@24	reject@33	engine	returning_option_kind/NEW!insert	DELETE FROM a RETURNING WITH(NEW zzz AS a) a
+reject@24	reject@29	engine	returning_option_kind/NEW!swap	DELETE FROM a RETURNING WITH(NEXT AS a) a
 accept	accept	engine	DeleteStmt/opt_with_clause_DELETE_P_FROM_relation_expr_opt_alias_using_clause_where_or_current_clause_returning_clause	DELETE FROM a
 accept	accept	engine	using_clause/USING_from_list	DELETE FROM a USING a
 reject@19	reject@19	engine	using_clause/USING_from_list!drop-2	DELETE FROM a USING
@@ -10683,16 +10808,16 @@ reject@30	reject@30	engine	limit_clause/FETCH_first_or_next_select_fetch_first_v
 reject@20	reject@20	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_ONLY!swap	SELECT FILTER FIRST a ROW ONLY
 accept	accept	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_ONLY+first_or_next/NEXT	SELECT FETCH NEXT a ROW ONLY
 accept	accept	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_ONLY+row_or_rows/ROWS	SELECT FETCH FIRST a ROWS ONLY
-reject	reject	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES	SELECT FETCH FIRST a ROW WITH TIES
+reject	reject@25	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES	SELECT FETCH FIRST a ROW WITH TIES
 reject@15	reject@15	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-1	SELECT FIRST a ROW WITH TIES
 reject@13	reject@13	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-2	SELECT FETCH a ROW WITH TIES
 reject@21	reject@21	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-4	SELECT FETCH FIRST a WITH TIES
 reject@25	reject@25	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-5	SELECT FETCH FIRST a ROW TIES
 reject@29	reject@29	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-6	SELECT FETCH FIRST a ROW WITH
-reject	reject	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!insert	SELECT FETCH FIRST a ROW WITH TIES zzz
+reject	reject@25	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!insert	SELECT FETCH FIRST a ROW WITH TIES zzz
 reject@20	reject@20	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!swap	SELECT FILTER FIRST a ROW WITH TIES
-reject	reject	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES+first_or_next/NEXT	SELECT FETCH NEXT a ROW WITH TIES
-reject	reject	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES+row_or_rows/ROWS	SELECT FETCH FIRST a ROWS WITH TIES
+reject	reject@24	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES+first_or_next/NEXT	SELECT FETCH NEXT a ROW WITH TIES
+reject	reject@26	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES+row_or_rows/ROWS	SELECT FETCH FIRST a ROWS WITH TIES
 accept	accept	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY	SELECT FETCH FIRST ROW ONLY
 reject@17	reject@17	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!drop-1	SELECT FIRST ROW ONLY
 reject@13	reject@13	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!drop-2	SELECT FETCH ROW ONLY
@@ -10701,16 +10826,16 @@ reject@22	reject@22	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!dro
 reject@28	reject@28	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!insert	SELECT FETCH FIRST ROW ONLY zzz
 reject@20	reject@20	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!swap	SELECT FILTER FIRST ROW ONLY
 accept	accept	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY+row_or_rows/ROWS	SELECT FETCH FIRST ROWS ONLY
-reject	reject	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES	SELECT FETCH FIRST ROW WITH TIES
+reject	reject@23	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES	SELECT FETCH FIRST ROW WITH TIES
 reject@17	reject@17	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-1	SELECT FIRST ROW WITH TIES
 reject@13	reject@13	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-2	SELECT FETCH ROW WITH TIES
 reject@19	reject@19	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-3	SELECT FETCH FIRST WITH TIES
 reject@23	reject@23	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-4	SELECT FETCH FIRST ROW TIES
 reject@27	reject@27	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-5	SELECT FETCH FIRST ROW WITH
-reject	reject	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!insert	SELECT FETCH FIRST ROW WITH TIES zzz
+reject	reject@23	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!insert	SELECT FETCH FIRST ROW WITH TIES zzz
 reject@20	reject@20	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!swap	SELECT FILTER FIRST ROW WITH TIES
-reject	reject	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES+first_or_next/NEXT	SELECT FETCH NEXT ROW WITH TIES
-reject	reject	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES+row_or_rows/ROWS	SELECT FETCH FIRST ROWS WITH TIES
+reject	reject@22	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES+first_or_next/NEXT	SELECT FETCH NEXT ROW WITH TIES
+reject	reject@24	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES+row_or_rows/ROWS	SELECT FETCH FIRST ROWS WITH TIES
 accept	accept	engine	offset_clause/OFFSET_select_offset_value	SELECT OFFSET a
 accept	accept	engine	offset_clause/OFFSET_select_fetch_first_value_row_or_rows	SELECT OFFSET a ROW
 accept	accept	engine	offset_clause/OFFSET_select_fetch_first_value_row_or_rows!drop-2	SELECT OFFSET ROW
@@ -11075,22 +11200,21 @@ reject@28	reject@28	engine	join_qual/USING_(_name_list_)_opt_alias_clause_for_jo
 reject@30	reject@30	engine	join_qual/USING_(_name_list_)_opt_alias_clause_for_join_using!swap	SELECT FROM a JOIN a VACUUM(a)
 accept	accept	engine	join_qual/ON_a_expr	SELECT FROM a JOIN a ON a
 reject@21	reject@21	engine	join_qual/ON_a_expr!swap	SELECT FROM a JOIN a ONLY a
-accept	accept	engine	relation_expr/qualified_name	LOCK a
-accept	accept	engine	relation_expr/extended_relation_expr	LOCK a *
-reject@5	reject@5	engine	relation_expr/extended_relation_expr!drop-1	LOCK *
-reject@9	reject@9	engine	relation_expr/extended_relation_expr!insert	LOCK a * zzz
-accept	accept	engine	extended_relation_expr/qualified_name_*	LOCK a *
-accept	accept	engine	extended_relation_expr/ONLY_qualified_name	LOCK ONLY a
-reject@9	reject@9	engine	extended_relation_expr/ONLY_qualified_name!drop-2	LOCK ONLY
-reject@12	reject@12	engine	extended_relation_expr/ONLY_qualified_name!insert	LOCK ONLY a zzz
-reject@14	reject@14	engine	extended_relation_expr/ONLY_qualified_name!swap	LOCK OPERATOR a
-accept	accept	engine	extended_relation_expr/ONLY_(_qualified_name_)	LOCK ONLY(a)
-reject@4	reject@4	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-1	LOCK(a)
-reject@11	reject@11	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-2	LOCK ONLY a)
-reject@10	reject@10	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-3	LOCK ONLY()
-reject@11	reject@11	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-4	LOCK ONLY(a
-reject@13	reject@13	engine	extended_relation_expr/ONLY_(_qualified_name_)!insert	LOCK ONLY(a) zzz
-reject@13	reject@13	engine	extended_relation_expr/ONLY_(_qualified_name_)!swap	LOCK OPERATOR(a)
+accept	accept	engine	relation_expr/qualified_name	ANALYZE a
+reject@10	accept	engine	relation_expr/extended_relation_expr	ANALYZE a *
+reject@8	reject@8	engine	relation_expr/extended_relation_expr!drop-1	ANALYZE *
+reject@10	reject@12	engine	relation_expr/extended_relation_expr!insert	ANALYZE a * zzz
+reject@10	accept	engine	extended_relation_expr/qualified_name_*	ANALYZE a *
+reject@8	accept	engine	extended_relation_expr/ONLY_qualified_name	ANALYZE ONLY a
+reject@8	reject@12	engine	extended_relation_expr/ONLY_qualified_name!drop-2	ANALYZE ONLY
+reject@8	reject@15	engine	extended_relation_expr/ONLY_qualified_name!insert	ANALYZE ONLY a zzz
+reject@17	reject@17	engine	extended_relation_expr/ONLY_qualified_name!swap	ANALYZE OPERATOR a
+reject@8	accept	engine	extended_relation_expr/ONLY_(_qualified_name_)	ANALYZE ONLY(a)
+reject@8	reject@14	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-2	ANALYZE ONLY a)
+reject@8	reject@13	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-3	ANALYZE ONLY()
+reject@8	reject@14	engine	extended_relation_expr/ONLY_(_qualified_name_)!drop-4	ANALYZE ONLY(a
+reject@8	reject@16	engine	extended_relation_expr/ONLY_(_qualified_name_)!insert	ANALYZE ONLY(a) zzz
+accept	accept	engine	extended_relation_expr/ONLY_(_qualified_name_)!swap	ANALYZE OPERATOR(a)
 accept	accept	engine	relation_expr_list/relation_expr	LOCK a
 accept	accept	engine	relation_expr_list/relation_expr_list_,_relation_expr	LOCK a, a
 reject@4	reject@4	engine	relation_expr_list/relation_expr_list_,_relation_expr!drop-1	LOCK, a
@@ -11248,7 +11372,7 @@ accept	accept	engine	xmltable_column_option_el/PATH_b_expr	SELECT FROM XMLTABLE(
 reject@49	reject@49	engine	xmltable_column_option_el/PATH_b_expr!drop-2	SELECT FROM XMLTABLE(a PASSING a COLUMNS a a PATH)
 reject@49	reject@49	engine	xmltable_column_option_el/PATH_b_expr!truncate	SELECT FROM XMLTABLE(a PASSING a COLUMNS a a PATH
 reject@55	reject@55	engine	xmltable_column_option_el/PATH_b_expr!insert	SELECT FROM XMLTABLE(a PASSING a COLUMNS a a PATH a zzz)
-reject@45	reject@45	engine	xmltable_column_option_el/PATH_b_expr!swap	SELECT FROM XMLTABLE(a PASSING a COLUMNS a a PLACING a)
+reject@45	reject@45	engine	xmltable_column_option_el/PATH_b_expr!swap	SELECT FROM XMLTABLE(a PASSING a COLUMNS a a PERIOD a)
 accept	accept	engine	xml_namespace_list/xml_namespace_el	SELECT FROM XMLTABLE(XMLNAMESPACES(DEFAULT a), a PASSING a COLUMNS a a)
 reject@42	reject@42	engine	xml_namespace_list/xml_namespace_el!truncate	SELECT FROM XMLTABLE(XMLNAMESPACES(DEFAULT
 reject@45	reject@45	engine	xml_namespace_list/xml_namespace_el!insert	SELECT FROM XMLTABLE(XMLNAMESPACES(DEFAULT a zzz), a PASSING a COLUMNS a a)
@@ -11421,7 +11545,7 @@ reject@26	reject@26	engine	json_table_column_definition/NESTED_path_opt_Sconst_A
 reject@26	reject@26	engine	path_opt/PATH	SELECT FROM JSON_TABLE(a, a COLUMNS(NESTED PATH 's' COLUMNS(a a)))
 reject@42	reject@42	engine	path_opt/PATH!truncate	SELECT FROM JSON_TABLE(a, a COLUMNS(NESTED
 reject@48	reject@48	engine	path_opt/PATH!insert	SELECT FROM JSON_TABLE(a, a COLUMNS(NESTED PATH zzz 's' COLUMNS(a a)))
-reject@43	reject@43	engine	path_opt/PATH!swap	SELECT FROM JSON_TABLE(a, a COLUMNS(NESTED PLACING 's' COLUMNS(a a)))
+reject@50	reject@50	engine	path_opt/PATH!swap	SELECT FROM JSON_TABLE(a, a COLUMNS(NESTED PERIOD 's' COLUMNS(a a)))
 reject@26	reject@26	engine	path_opt/%empty	SELECT FROM JSON_TABLE(a, a COLUMNS(NESTED 's' COLUMNS(a a)))
 reject@47	reject@47	engine	path_opt/%empty!insert	SELECT FROM JSON_TABLE(a, a COLUMNS(NESTED zzz 's' COLUMNS(a a)))
 reject@26	reject@26	engine	json_table_column_path_clause_opt/PATH_Sconst	SELECT FROM JSON_TABLE(a, a COLUMNS(a a PATH 's'))
@@ -11429,7 +11553,7 @@ reject@40	reject@40	engine	json_table_column_path_clause_opt/PATH_Sconst!drop-1	
 reject@44	reject@44	engine	json_table_column_path_clause_opt/PATH_Sconst!drop-2	SELECT FROM JSON_TABLE(a, a COLUMNS(a a PATH))
 reject@44	reject@44	engine	json_table_column_path_clause_opt/PATH_Sconst!truncate	SELECT FROM JSON_TABLE(a, a COLUMNS(a a PATH
 reject@49	reject@49	engine	json_table_column_path_clause_opt/PATH_Sconst!insert	SELECT FROM JSON_TABLE(a, a COLUMNS(a a PATH 's' zzz))
-reject@40	reject@40	engine	json_table_column_path_clause_opt/PATH_Sconst!swap	SELECT FROM JSON_TABLE(a, a COLUMNS(a a PLACING 's'))
+reject@40	reject@40	engine	json_table_column_path_clause_opt/PATH_Sconst!swap	SELECT FROM JSON_TABLE(a, a COLUMNS(a a PERIOD 's'))
 reject@26	reject@26	engine	json_table_column_path_clause_opt/%empty	SELECT FROM JSON_TABLE(a, a COLUMNS(a a))
 accept	accept	engine	Typename/SimpleTypename_opt_array_bounds	DROP TYPE a
 accept	accept	engine	Typename/SETOF_SimpleTypename_opt_array_bounds	DROP TYPE SETOF a
@@ -12021,22 +12145,36 @@ reject@33	reject@33	engine	a_expr/a_expr_NOT_LA_BETWEEN_SYMMETRIC_b_expr_AND_a_e
 reject@36	reject@36	engine	a_expr/a_expr_NOT_LA_BETWEEN_SYMMETRIC_b_expr_AND_a_expr!drop-7	SELECT a NOT BETWEEN SYMMETRIC a AND
 accept	accept	engine	a_expr/a_expr_NOT_LA_BETWEEN_SYMMETRIC_b_expr_AND_a_expr!insert	SELECT a NOT BETWEEN SYMMETRIC a AND a zzz
 reject@17	reject@17	engine	a_expr/a_expr_NOT_LA_BETWEEN_SYMMETRIC_b_expr_AND_a_expr!swap	SELECT a NOTHING BETWEEN SYMMETRIC a AND a
-accept	accept	engine	a_expr/a_expr_IN_P_in_expr	SELECT a IN(SELECT)
-reject@7	reject@7	engine	a_expr/a_expr_IN_P_in_expr!drop-1	SELECT IN(SELECT)
-reject@9	reject@9	engine	a_expr/a_expr_IN_P_in_expr!drop-2	SELECT a(SELECT)
-reject@12	reject@12	engine	a_expr/a_expr_IN_P_in_expr!drop-3	SELECT a IN SELECT)
-reject@12	reject@12	engine	a_expr/a_expr_IN_P_in_expr!drop-4	SELECT a IN()
-reject@18	reject@18	engine	a_expr/a_expr_IN_P_in_expr!drop-5	SELECT a IN(SELECT
-accept	accept	engine	a_expr/a_expr_IN_P_in_expr!insert	SELECT a IN(SELECT) zzz
-reject@16	reject@16	engine	a_expr/a_expr_IN_P_in_expr!swap	SELECT a INCLUDE(SELECT)
-accept	accept	engine	a_expr/a_expr_NOT_LA_IN_P_in_expr	SELECT a NOT IN(SELECT)
-reject@11	reject@11	engine	a_expr/a_expr_NOT_LA_IN_P_in_expr!drop-1	SELECT NOT IN(SELECT)
-reject@12	reject@12	engine	a_expr/a_expr_NOT_LA_IN_P_in_expr!drop-3	SELECT a NOT(SELECT)
-reject@16	reject@16	engine	a_expr/a_expr_NOT_LA_IN_P_in_expr!drop-4	SELECT a NOT IN SELECT)
-reject@16	reject@16	engine	a_expr/a_expr_NOT_LA_IN_P_in_expr!drop-5	SELECT a NOT IN()
-reject@22	reject@22	engine	a_expr/a_expr_NOT_LA_IN_P_in_expr!drop-6	SELECT a NOT IN(SELECT
-accept	accept	engine	a_expr/a_expr_NOT_LA_IN_P_in_expr!insert	SELECT a NOT IN(SELECT) zzz
-reject@17	reject@17	engine	a_expr/a_expr_NOT_LA_IN_P_in_expr!swap	SELECT a NOTHING IN(SELECT)
+accept	accept	engine	a_expr/a_expr_IN_P_select_with_parens	SELECT a IN(SELECT)
+reject@7	reject@7	engine	a_expr/a_expr_IN_P_select_with_parens!drop-1	SELECT IN(SELECT)
+reject@9	reject@9	engine	a_expr/a_expr_IN_P_select_with_parens!drop-2	SELECT a(SELECT)
+reject@12	reject@12	engine	a_expr/a_expr_IN_P_select_with_parens!drop-3	SELECT a IN SELECT)
+reject@12	reject@12	engine	a_expr/a_expr_IN_P_select_with_parens!drop-4	SELECT a IN()
+reject@18	reject@18	engine	a_expr/a_expr_IN_P_select_with_parens!drop-5	SELECT a IN(SELECT
+accept	accept	engine	a_expr/a_expr_IN_P_select_with_parens!insert	SELECT a IN(SELECT) zzz
+reject@16	reject@16	engine	a_expr/a_expr_IN_P_select_with_parens!swap	SELECT a INCLUDE(SELECT)
+accept	accept	engine	a_expr/a_expr_IN_P_(_expr_list_)	SELECT a IN(a)
+reject@7	reject@7	engine	a_expr/a_expr_IN_P_(_expr_list_)!drop-1	SELECT IN(a)
+accept	accept	engine	a_expr/a_expr_IN_P_(_expr_list_)!drop-2	SELECT a(a)
+reject@12	reject@12	engine	a_expr/a_expr_IN_P_(_expr_list_)!drop-3	SELECT a IN a)
+reject@13	reject@13	engine	a_expr/a_expr_IN_P_(_expr_list_)!drop-5	SELECT a IN(a
+accept	accept	engine	a_expr/a_expr_IN_P_(_expr_list_)!insert	SELECT a IN(a) zzz
+reject@16	reject@16	engine	a_expr/a_expr_IN_P_(_expr_list_)!swap	SELECT a INCLUDE(a)
+accept	accept	engine	a_expr/a_expr_NOT_LA_IN_P_select_with_parens	SELECT a NOT IN(SELECT)
+reject@11	reject@11	engine	a_expr/a_expr_NOT_LA_IN_P_select_with_parens!drop-1	SELECT NOT IN(SELECT)
+reject@12	reject@12	engine	a_expr/a_expr_NOT_LA_IN_P_select_with_parens!drop-3	SELECT a NOT(SELECT)
+reject@16	reject@16	engine	a_expr/a_expr_NOT_LA_IN_P_select_with_parens!drop-4	SELECT a NOT IN SELECT)
+reject@16	reject@16	engine	a_expr/a_expr_NOT_LA_IN_P_select_with_parens!drop-5	SELECT a NOT IN()
+reject@22	reject@22	engine	a_expr/a_expr_NOT_LA_IN_P_select_with_parens!drop-6	SELECT a NOT IN(SELECT
+accept	accept	engine	a_expr/a_expr_NOT_LA_IN_P_select_with_parens!insert	SELECT a NOT IN(SELECT) zzz
+reject@17	reject@17	engine	a_expr/a_expr_NOT_LA_IN_P_select_with_parens!swap	SELECT a NOTHING IN(SELECT)
+accept	accept	engine	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)	SELECT a NOT IN(a)
+reject@11	reject@11	engine	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)!drop-1	SELECT NOT IN(a)
+reject@12	reject@12	engine	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)!drop-3	SELECT a NOT(a)
+reject@16	reject@16	engine	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)!drop-4	SELECT a NOT IN a)
+reject@17	reject@17	engine	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)!drop-6	SELECT a NOT IN(a
+accept	accept	engine	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)!insert	SELECT a NOT IN(a) zzz
+reject@17	reject@17	engine	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)!swap	SELECT a NOTHING IN(a)
 accept	accept	engine	a_expr/a_expr_subquery_Op_sub_type_select_with_parens	SELECT a ~ ANY(SELECT)
 reject@9	reject@9	engine	a_expr/a_expr_subquery_Op_sub_type_select_with_parens!drop-1	SELECT ~ ANY(SELECT)
 reject@12	reject@12	engine	a_expr/a_expr_subquery_Op_sub_type_select_with_parens!drop-2	SELECT a ANY(SELECT)
@@ -13385,12 +13523,6 @@ reject@17	reject@17	engine	trim_list/FROM_expr_list!swap	SELECT TRIM(FULL a)
 accept	accept	engine	trim_list/expr_list	SELECT TRIM(a)
 reject@12	reject@12	engine	trim_list/expr_list!truncate	SELECT TRIM(
 reject@14	reject@14	engine	trim_list/expr_list!insert	SELECT TRIM(a zzz)
-accept	accept	engine	in_expr/select_with_parens	SELECT a IN(SELECT)
-accept	accept	engine	in_expr/select_with_parens!swap	SELECT a IN(SEQUENCE)
-accept	accept	engine	in_expr/(_expr_list_)	SELECT a IN(a)
-reject@12	reject@12	engine	in_expr/(_expr_list_)!drop-1	SELECT a IN a)
-reject@13	reject@13	engine	in_expr/(_expr_list_)!drop-3	SELECT a IN(a
-accept	accept	engine	in_expr/(_expr_list_)!insert	SELECT a IN(a) zzz
 accept	accept	engine	case_expr/CASE_case_arg_when_clause_list_case_default_END_P	SELECT CASE WHEN a THEN a END
 accept	accept	engine	when_clause_list/when_clause	SELECT CASE WHEN a THEN a END
 reject@23	reject@23	engine	when_clause_list/when_clause!truncate	SELECT CASE WHEN a THEN
@@ -13430,7 +13562,6 @@ accept	accept	engine	indirection_el/._attr_name	ANALYZE a.a
 reject@10	reject@10	engine	indirection_el/._attr_name!drop-2	ANALYZE a.
 reject@12	reject@12	engine	indirection_el/._attr_name!insert	ANALYZE a.a zzz
 reject@11	reject@11	engine	indirection_el/._*	ANALYZE a.*
-reject@10	reject@10	engine	indirection_el/._*!drop-1	ANALYZE a *
 reject@12	reject@12	engine	indirection_el/._*!insert	ANALYZE a.* zzz
 reject@15	reject@15	engine	indirection_el/[_a_expr_]	ANALYZE a [ a ]
 reject@10	reject@10	engine	indirection_el/[_a_expr_]!drop-1	ANALYZE a a ]
@@ -13614,13 +13745,13 @@ reject@24	reject@24	engine	json_on_error_clause_opt/%empty!insert	SELECT JSON_EX
 accept	accept	engine	json_value_expr/a_expr_json_format_clause_opt	SELECT JSON_ARRAYAGG(a)
 reject@21	reject@21	engine	json_value_expr/a_expr_json_format_clause_opt!truncate	SELECT JSON_ARRAYAGG(
 reject@23	reject@23	engine	json_value_expr/a_expr_json_format_clause_opt!insert	SELECT JSON_ARRAYAGG(a zzz)
-reject	reject	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING a)
+reject	reject@44	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING a)
 reject@23	reject@23	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!drop-1	SELECT JSON_ARRAYAGG(a JSON ENCODING a)
 reject@23	reject@23	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!drop-2	SELECT JSON_ARRAYAGG(a FORMAT ENCODING a)
 reject@35	reject@35	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!drop-3	SELECT JSON_ARRAYAGG(a FORMAT JSON a)
 reject@43	reject@43	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!drop-4	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING)
 reject@43	reject@43	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!truncate	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING
-reject	reject	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!insert	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING a zzz)
+reject	reject@44	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!insert	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING a zzz)
 reject@23	reject@23	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!swap	SELECT JSON_ARRAYAGG(a FORWARD JSON ENCODING a)
 accept	accept	engine	json_format_clause/FORMAT_LA_JSON	SELECT JSON_ARRAYAGG(a FORMAT JSON)
 reject@23	reject@23	engine	json_format_clause/FORMAT_LA_JSON!drop-1	SELECT JSON_ARRAYAGG(a JSON)
@@ -13856,7 +13987,6 @@ accept	accept	engine	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Scon
 reject@10	reject@10	engine	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Sconst!drop-2	SELECT a a) 's'
 reject@11	reject@11	engine	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Sconst!drop-3	SELECT a() 's'
 reject@14	reject@14	engine	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Sconst!drop-4	SELECT a(a 's'
-accept	accept	engine	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Sconst!drop-5	SELECT a(a)
 accept	accept	engine	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Sconst!insert	SELECT a(a) 's' zzz
 accept	accept	engine	AexprConst/ConstTypename_Sconst	SELECT INT 's'
 accept	accept	engine	AexprConst/ConstTypename_Sconst!drop-2	SELECT INT
@@ -14137,6 +14267,8 @@ reject@17	reject@17	engine	unreserved_keyword/ENCODING!insert	ANALYZE ENCODING z
 accept	accept	engine	unreserved_keyword/ENCRYPTED	ANALYZE ENCRYPTED
 reject@18	reject@18	engine	unreserved_keyword/ENCRYPTED!insert	ANALYZE ENCRYPTED zzz
 reject@8	reject@8	engine	unreserved_keyword/ENCRYPTED!swap	ANALYZE END
+accept	accept	engine	unreserved_keyword/ENFORCED	ANALYZE ENFORCED
+reject@17	reject@17	engine	unreserved_keyword/ENFORCED!insert	ANALYZE ENFORCED zzz
 accept	accept	engine	unreserved_keyword/ENUM_P	ANALYZE ENUM
 reject@13	reject@13	engine	unreserved_keyword/ENUM_P!insert	ANALYZE ENUM zzz
 accept	accept	engine	unreserved_keyword/ERROR_P	ANALYZE ERROR
@@ -14346,6 +14478,8 @@ accept	accept	engine	unreserved_keyword/NULLS_P	ANALYZE NULLS
 reject@14	reject@14	engine	unreserved_keyword/NULLS_P!insert	ANALYZE NULLS zzz
 accept	accept	engine	unreserved_keyword/OBJECT_P	ANALYZE OBJECT
 reject@15	reject@15	engine	unreserved_keyword/OBJECT_P!insert	ANALYZE OBJECT zzz
+accept	accept	engine	unreserved_keyword/OBJECTS_P	ANALYZE OBJECTS
+reject@16	reject@16	engine	unreserved_keyword/OBJECTS_P!insert	ANALYZE OBJECTS zzz
 accept	accept	engine	unreserved_keyword/OF	ANALYZE OF
 reject@11	reject@11	engine	unreserved_keyword/OF!insert	ANALYZE OF zzz
 accept	accept	engine	unreserved_keyword/OFF	ANALYZE OFF
@@ -14394,7 +14528,9 @@ accept	accept	engine	unreserved_keyword/PASSWORD	ANALYZE PASSWORD
 reject@17	reject@17	engine	unreserved_keyword/PASSWORD!insert	ANALYZE PASSWORD zzz
 accept	accept	engine	unreserved_keyword/PATH	ANALYZE PATH
 reject@13	reject@13	engine	unreserved_keyword/PATH!insert	ANALYZE PATH zzz
-reject@8	reject@8	engine	unreserved_keyword/PATH!swap	ANALYZE PLACING
+accept	accept	engine	unreserved_keyword/PERIOD	ANALYZE PERIOD
+reject@15	reject@15	engine	unreserved_keyword/PERIOD!insert	ANALYZE PERIOD zzz
+reject@8	reject@8	engine	unreserved_keyword/PERIOD!swap	ANALYZE PLACING
 accept	accept	engine	unreserved_keyword/PLAN	ANALYZE PLAN
 reject@13	reject@13	engine	unreserved_keyword/PLAN!insert	ANALYZE PLAN zzz
 accept	accept	engine	unreserved_keyword/PLANS	ANALYZE PLANS
@@ -14434,8 +14570,6 @@ accept	accept	engine	unreserved_keyword/READ	ANALYZE READ
 reject@13	reject@13	engine	unreserved_keyword/READ!insert	ANALYZE READ zzz
 accept	accept	engine	unreserved_keyword/REASSIGN	ANALYZE REASSIGN
 reject@17	reject@17	engine	unreserved_keyword/REASSIGN!insert	ANALYZE REASSIGN zzz
-accept	accept	engine	unreserved_keyword/RECHECK	ANALYZE RECHECK
-reject@16	reject@16	engine	unreserved_keyword/RECHECK!insert	ANALYZE RECHECK zzz
 accept	accept	engine	unreserved_keyword/RECURSIVE	ANALYZE RECURSIVE
 reject@18	reject@18	engine	unreserved_keyword/RECURSIVE!insert	ANALYZE RECURSIVE zzz
 accept	accept	engine	unreserved_keyword/REF_P	ANALYZE REF
@@ -14640,6 +14774,8 @@ accept	accept	engine	unreserved_keyword/VIEW	ANALYZE VIEW
 reject@13	reject@13	engine	unreserved_keyword/VIEW!insert	ANALYZE VIEW zzz
 accept	accept	engine	unreserved_keyword/VIEWS	ANALYZE VIEWS
 reject@14	reject@14	engine	unreserved_keyword/VIEWS!insert	ANALYZE VIEWS zzz
+accept	accept	engine	unreserved_keyword/VIRTUAL	ANALYZE VIRTUAL
+reject@16	reject@16	engine	unreserved_keyword/VIRTUAL!insert	ANALYZE VIRTUAL zzz
 accept	accept	engine	unreserved_keyword/VOLATILE	ANALYZE VOLATILE
 reject@17	reject@17	engine	unreserved_keyword/VOLATILE!insert	ANALYZE VOLATILE zzz
 reject@8	reject@8	engine	unreserved_keyword/VOLATILE!swap	ANALYZE WHEN
@@ -14943,7 +15079,7 @@ reject@15	reject@15	engine	reserved_keyword/ELSE!insert	ANALYZE a.ELSE zzz
 accept	accept	engine	reserved_keyword/ELSE!swap	ANALYZE a.EMPTY
 accept	accept	engine	reserved_keyword/END_P	ANALYZE a.END
 reject@14	reject@14	engine	reserved_keyword/END_P!insert	ANALYZE a.END zzz
-accept	accept	engine	reserved_keyword/END_P!swap	ANALYZE a.ENUM
+accept	accept	engine	reserved_keyword/END_P!swap	ANALYZE a.ENFORCED
 accept	accept	engine	reserved_keyword/EXCEPT	ANALYZE a.EXCEPT
 reject@17	reject@17	engine	reserved_keyword/EXCEPT!insert	ANALYZE a.EXCEPT zzz
 accept	accept	engine	reserved_keyword/EXCEPT!swap	ANALYZE a.EXCLUDE
@@ -15325,6 +15461,8 @@ accept	accept	engine	bare_label_keyword/ENCRYPTED	SELECT a ENCRYPTED
 reject@19	reject@19	engine	bare_label_keyword/ENCRYPTED!insert	SELECT a ENCRYPTED zzz
 accept	accept	engine	bare_label_keyword/END_P	SELECT a END
 reject@13	reject@13	engine	bare_label_keyword/END_P!insert	SELECT a END zzz
+accept	accept	engine	bare_label_keyword/ENFORCED	SELECT a ENFORCED
+reject@18	reject@18	engine	bare_label_keyword/ENFORCED!insert	SELECT a ENFORCED zzz
 accept	accept	engine	bare_label_keyword/ENUM_P	SELECT a ENUM
 reject@14	reject@14	engine	bare_label_keyword/ENUM_P!insert	SELECT a ENUM zzz
 accept	accept	engine	bare_label_keyword/ERROR_P	SELECT a ERROR
@@ -15614,6 +15752,8 @@ accept	accept	engine	bare_label_keyword/NUMERIC	SELECT a NUMERIC
 reject@17	reject@17	engine	bare_label_keyword/NUMERIC!insert	SELECT a NUMERIC zzz
 accept	accept	engine	bare_label_keyword/OBJECT_P	SELECT a OBJECT
 reject@16	reject@16	engine	bare_label_keyword/OBJECT_P!insert	SELECT a OBJECT zzz
+accept	accept	engine	bare_label_keyword/OBJECTS_P	SELECT a OBJECTS
+reject@17	reject@17	engine	bare_label_keyword/OBJECTS_P!insert	SELECT a OBJECTS zzz
 accept	accept	engine	bare_label_keyword/OF	SELECT a OF
 reject@12	reject@12	engine	bare_label_keyword/OF!insert	SELECT a OF zzz
 accept	accept	engine	bare_label_keyword/OFF	SELECT a OFF
@@ -15670,6 +15810,8 @@ accept	accept	engine	bare_label_keyword/PASSWORD	SELECT a PASSWORD
 reject@18	reject@18	engine	bare_label_keyword/PASSWORD!insert	SELECT a PASSWORD zzz
 accept	accept	engine	bare_label_keyword/PATH	SELECT a PATH
 reject@14	reject@14	engine	bare_label_keyword/PATH!insert	SELECT a PATH zzz
+accept	accept	engine	bare_label_keyword/PERIOD	SELECT a PERIOD
+reject@16	reject@16	engine	bare_label_keyword/PERIOD!insert	SELECT a PERIOD zzz
 accept	accept	engine	bare_label_keyword/PLACING	SELECT a PLACING
 reject@17	reject@17	engine	bare_label_keyword/PLACING!insert	SELECT a PLACING zzz
 accept	accept	engine	bare_label_keyword/PLAN	SELECT a PLAN
@@ -15717,8 +15859,6 @@ accept	accept	engine	bare_label_keyword/REAL	SELECT a REAL
 reject@14	reject@14	engine	bare_label_keyword/REAL!insert	SELECT a REAL zzz
 accept	accept	engine	bare_label_keyword/REASSIGN	SELECT a REASSIGN
 reject@18	reject@18	engine	bare_label_keyword/REASSIGN!insert	SELECT a REASSIGN zzz
-accept	accept	engine	bare_label_keyword/RECHECK	SELECT a RECHECK
-reject@17	reject@17	engine	bare_label_keyword/RECHECK!insert	SELECT a RECHECK zzz
 accept	accept	engine	bare_label_keyword/RECURSIVE	SELECT a RECURSIVE
 reject@19	reject@19	engine	bare_label_keyword/RECURSIVE!insert	SELECT a RECURSIVE zzz
 accept	accept	engine	bare_label_keyword/REF_P	SELECT a REF
@@ -15968,6 +16108,8 @@ accept	accept	engine	bare_label_keyword/VIEW	SELECT a VIEW
 reject@14	reject@14	engine	bare_label_keyword/VIEW!insert	SELECT a VIEW zzz
 accept	accept	engine	bare_label_keyword/VIEWS	SELECT a VIEWS
 reject@15	reject@15	engine	bare_label_keyword/VIEWS!insert	SELECT a VIEWS zzz
+accept	accept	engine	bare_label_keyword/VIRTUAL	SELECT a VIRTUAL
+reject@17	reject@17	engine	bare_label_keyword/VIRTUAL!insert	SELECT a VIRTUAL zzz
 accept	accept	engine	bare_label_keyword/VOLATILE	SELECT a VOLATILE
 reject@18	reject@18	engine	bare_label_keyword/VOLATILE!insert	SELECT a VOLATILE zzz
 accept	accept	engine	bare_label_keyword/WHEN	SELECT a WHEN
@@ -16148,7 +16290,7 @@ reject@10	reject@10	engine	suite:lexer	SELECT 1.2.3
 accept	accept	engine	suite:lexer	SELECT $0
 accept	accept	engine	suite:lexer	SELECT $01
 accept	accept	engine	suite:lexer	SELECT $2147483647
-accept	accept	engine	suite:lexer	SELECT $2147483648
+accept	reject@7	engine	suite:lexer	SELECT $2147483648
 reject@7	reject@7	engine	suite:lexer	SELECT $1a
 reject@9	reject@9	engine	suite:lexer	SELECT $1.5
 reject@7	reject@7	engine	suite:lexer	SELECT $ 1

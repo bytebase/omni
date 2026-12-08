@@ -15,13 +15,13 @@ import (
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
-// This file builds the PG 17 testcontainer-backed oracle harness for
+// This file builds the testcontainer-backed oracle harness, on the parser pin (ParserRole), for
 // pg-paren-dispatch Phase 2 (SCENARIOS §2.1). It mirrors the pattern in
 // first_set_oracle_test.go — the test's own connection
 // (pg/internal/testcontainer), per-probe transaction + rollback. Exports are consumed by the corpus
 // workers for sections 2.2–2.8.
 
-// ParenOracle wraps a database on the shared PG 17 server for `(` dispatch
+// ParenOracle wraps a database on the parser pin's server for `(` dispatch
 // probes. Tables T, U, V, W and helper function probe_f() are created in it
 // at startup so §2.2–§2.7 corpus probes can assume them.
 type ParenOracle struct {
@@ -38,7 +38,7 @@ type ParenOracle struct {
 func StartParenOracle(t *testing.T) *ParenOracle {
 	t.Helper()
 	ctx := context.Background()
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenRole(t, ParserRole)
 	for _, s := range []string{
 		`CREATE TABLE T (a int, b int, x int, y int, doc xml)`,
 		`CREATE TABLE U (a int, b int, x int, y int)`,
@@ -55,7 +55,7 @@ func StartParenOracle(t *testing.T) *ParenOracle {
 	return &ParenOracle{db: db, ctx: ctx}
 }
 
-// PGStatus classifies a PG 17 probe outcome for `SELECT * FROM (...)`
+// PGStatus classifies a PostgreSQL probe outcome for `SELECT * FROM (...)`
 // dispatch questions. We collapse to a 2-way axis (Accept/Reject)
 // because the AST-shape distinction is carried on the omni side; PG's
 // ScalarArrayOpExpr vs SubLink differences are tested in §3.x corpus.

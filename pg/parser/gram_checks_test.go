@@ -4,10 +4,12 @@ import "testing"
 
 // TestConstraintAttributesMatchPG pins the constraint attributes each kind
 // takes. gram.y's processCASbits refuses DEFERRABLE on a check or a NOT
-// NULL, NOT VALID on a key, an exclusion constraint, a constraint trigger,
-// or ALTER CONSTRAINT, and NO INHERIT on those and on a foreign key;
+// NULL, NOT VALID on a key, an exclusion constraint or a constraint
+// trigger, and NO INHERIT on those, on a foreign key and on a domain's NOT
+// NULL; ALTER CONSTRAINT takes NO INHERIT and refuses NOT VALID;
 // ConstraintAttributeSpec refuses conflicting attributes; and a column's
-// constraint list takes no NOT VALID, and NO INHERIT only on a check.
+// constraint list takes no NOT VALID, and NO INHERIT only on a check or a
+// NOT NULL.
 func TestConstraintAttributesMatchPG(t *testing.T) {
 	assertSyntaxMatchesPG(t, []syntaxCase{
 		{"CREATE TABLE n (id int, PRIMARY KEY (id) NOT VALID)", false},  // PRIMARY KEY constraints cannot be marked NOT VALID
@@ -40,21 +42,22 @@ func TestConstraintAttributesMatchPG(t *testing.T) {
 		{"CREATE TABLE n (id int, PRIMARY KEY (id) DEFERRABLE DEFERRABLE)", true},
 		{"CREATE TABLE n (id int, PRIMARY KEY (id) INITIALLY)", false},
 
-		// ALTER CONSTRAINT and constraint triggers change only deferrability.
+		// ALTER CONSTRAINT changes deferrability, enforceability and
+		// inheritability; a constraint trigger only deferrability.
 		{"ALTER TABLE t ALTER CONSTRAINT c DEFERRABLE INITIALLY DEFERRED", true},
-		{"ALTER TABLE t ALTER CONSTRAINT c NOT VALID", false},  // FOREIGN KEY constraints cannot be marked NOT VALID
-		{"ALTER TABLE t ALTER CONSTRAINT c NO INHERIT", false}, // FOREIGN KEY constraints cannot be marked NO INHERIT
+		{"ALTER TABLE t ALTER CONSTRAINT c NOT VALID", false}, // constraints cannot be altered to be NOT VALID
+		{"ALTER TABLE t ALTER CONSTRAINT c NO INHERIT", true},
 		{"CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t DEFERRABLE FOR EACH ROW EXECUTE FUNCTION f()", true},
 		{"CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NOT VALID FOR EACH ROW EXECUTE FUNCTION f()", false},  // TRIGGER constraints cannot be marked NOT VALID
 		{"CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON t NO INHERIT FOR EACH ROW EXECUTE FUNCTION f()", false}, // TRIGGER constraints cannot be marked NO INHERIT
 
 		// A domain's check takes NOT VALID and NO INHERIT, its NOT NULL
-		// only NO INHERIT.
+		// neither.
 		{"ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) NOT VALID NO INHERIT", true},
 		{"ALTER DOMAIN d ADD CONSTRAINT c CHECK (VALUE > 0) DEFERRABLE", false}, // CHECK constraints cannot be marked DEFERRABLE
-		{"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NO INHERIT", true},
-		{"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NOT VALID", false},  // NOT NULL constraints cannot be marked NOT VALID
-		{"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL DEFERRABLE", false}, // NOT NULL constraints cannot be marked DEFERRABLE
+		{"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NO INHERIT", false},          // NOT NULL constraints cannot be marked NO INHERIT
+		{"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NOT VALID", false},           // NOT NULL constraints cannot be marked NOT VALID
+		{"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL DEFERRABLE", false},          // NOT NULL constraints cannot be marked DEFERRABLE
 
 		// A column's constraint list.
 		{"CREATE TABLE n (id int REFERENCES t DEFERRABLE INITIALLY DEFERRED)", true},
@@ -67,7 +70,7 @@ func TestConstraintAttributesMatchPG(t *testing.T) {
 		{"ALTER TABLE t ADD COLUMN id int REFERENCES t NOT VALID", false},
 		{"CREATE TABLE n OF ty (id WITH OPTIONS NOT VALID)", false},
 		{"CREATE DOMAIN d AS int CHECK (VALUE > 0) NOT VALID", false},
-		{"CREATE DOMAIN d AS int NOT NULL NO INHERIT", false},
+		{"CREATE DOMAIN d AS int NOT NULL NO INHERIT", true},
 	})
 }
 

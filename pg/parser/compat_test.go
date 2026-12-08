@@ -17,16 +17,24 @@ import (
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
+// ParserRole is the row of pg/testdata/pins.tsv that judges compat.tsv and
+// records this package's oracle tapes: the PostgreSQL release the parser's
+// grammar (pg/testdata/gram.y) is read from. It moves apart from the default
+// row, which records every other pg package's tapes. It is exported for the
+// package's external tests (parser_test) and is not part of the package.
+const ParserRole = "parser"
+
 // TestCompatibility holds omni to testdata/compat.tsv: a statement for each
 // alternative of PostgreSQL's gram.y and its near-misses, and the suites
 // testdata/README.md lists, with omni's verdict and PostgreSQL's. A
 // rejection carries the byte it is reported at. The test reads the file and
 // starts no server. OMNI_RECORD=1 judges the rows that have no verdict yet
-// on the pinned PostgreSQL.
+// on the PostgreSQL of the parser pin.
 func TestCompatibility(t *testing.T) {
 	compat.Check(t, compat.Suite{
 		Path:    filepath.Join("testdata", "compat.tsv"),
 		Pins:    filepath.Join("..", "testdata", "pins.tsv"),
+		PinRole: ParserRole,
 		Grammar: filepath.Join("..", "testdata", "gram.y"),
 		Tokens:  filepath.Join("..", "testdata", "tokens.tsv"),
 		Omni:    omniVerdict,
@@ -61,7 +69,7 @@ func omniVerdict(sql string) string {
 // runs any of it. Nothing of the statement runs, so the judge needs no
 // transaction and leaves nothing behind. It runs only in a recording or
 // verification, on a connection outside any tape, to the server of pin: the
-// row of pins.tsv the suite's PinRole names.
+// row of pins.tsv the suite's PinRole names (ParserRole).
 func compatJudge(t testing.TB, pin enginetest.Pin) func(string) (string, error) {
 	t.Helper()
 	db := testcontainer.Judge(t, pin)

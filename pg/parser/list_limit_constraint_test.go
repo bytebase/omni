@@ -142,7 +142,7 @@ func TestListElementsMatchPG(t *testing.T) {
 // CHECK takes its expression in parentheses that belong to the
 // production (ColConstraintElem: CHECK '(' a_expr ')' opt_no_inherit,
 // ConstraintElem: CHECK '(' a_expr ')' ConstraintAttributeSpec), as does
-// a generated column ('(' a_expr ')' STORED). EXCLUDE is unreserved and
+// a generated column ('(' a_expr ')' opt_virtual_or_stored). EXCLUDE is unreserved and
 // starts a constraint only before USING or '('.
 func TestTableConstraintSyntaxMatchesPG(t *testing.T) {
 	assertSyntaxMatchesPG(t, []syntaxCase{
@@ -194,7 +194,7 @@ func TestTableConstraintSyntaxMatchesPG(t *testing.T) {
 
 		// The rest of each constraint's tokens.
 		{"CREATE TABLE t (a int GENERATED ALWAYS AS a + 1 STORED)", false},
-		{"CREATE TABLE t (a int GENERATED ALWAYS AS (a + 1))", false},
+		{"CREATE TABLE t (a int GENERATED ALWAYS AS (a + 1))", true}, // PostgreSQL 18: a virtual generated column (opt_virtual_or_stored)
 		{"CREATE TABLE t (a int CONSTRAINT c)", false},
 		{"CREATE TABLE t (a int CONSTRAINT c NOT 5)", false},
 		{"CREATE TABLE t (a int PRIMARY)", false},
@@ -221,10 +221,10 @@ func TestTableConstraintSyntaxMatchesPG(t *testing.T) {
 // a select_limit is at most one limit_clause (LIMIT or FETCH) and one
 // offset_clause, in either order, so a repeated clause is a syntax error
 // at it. A parenthesized select keeps its own clauses, and
-// insertSelectOptions refuses a second ORDER BY, OFFSET, LIMIT, or WITH
-// on it at the second clause's expression, a second limit option, and
-// WITH TIES without ORDER BY or with SKIP LOCKED. Each nested query has
-// its own.
+// insertSelectOptions refuses a second ORDER BY on it at its first
+// expression, a second OFFSET or LIMIT at its keyword, a second WITH, and
+// WITH TIES without ORDER BY or with SKIP LOCKED at the limit option. Each
+// nested query has its own.
 func TestSelectLimitMatchesPG(t *testing.T) {
 	assertSyntaxMatchesPG(t, []syntaxCase{
 		// One limit_clause and one offset_clause.
@@ -356,7 +356,7 @@ func TestSelectLimitMatchesPG(t *testing.T) {
 		{"(SELECT 1 ORDER BY 1) ORDER BY 1", false},
 		{"(SELECT 1 ORDER BY 1) ORDER BY 2, 3", false},
 		{"(SELECT 1 ORDER BY 1) ORDER BY a.b", false},
-		{"(SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1", false},
+		{"(SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1", true}, // PostgreSQL 18 no longer refuses an OFFSET as a second limit option
 		{"(SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) LIMIT 1", false},
 		{"SELECT 1 FETCH FIRST 1 ROW WITH TIES", false},
 		{"WITH a AS (SELECT 1) SELECT * FROM a FETCH FIRST 1 ROW WITH TIES", false},

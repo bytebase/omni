@@ -1,9 +1,9 @@
-# PostgreSQL 17.12 token forms for generated compat rows: the text written for each
+# PostgreSQL 18.7 token forms for generated compat rows: the text written for each
 # terminal of gram.y, which declares its tokens by name alone. Sources, all at the
-# REL_17_12 tag: src/backend/parser/scan.l, the lexer; src/backend/parser/parser.c,
+# REL_18_7 tag: src/backend/parser/scan.l, the lexer; src/backend/parser/parser.c,
 # the filter between it and the grammar (base_yylex); src/include/parser/kwlist.h,
 # the keyword table. The lexical rules are documented at
-# https://www.postgresql.org/docs/17/sql-syntax-lexical.html.
+# https://www.postgresql.org/docs/18/sql-syntax-lexical.html.
 # A token has one form here. The other forms scan.l reads (dollar quoting, E'' and
 # U&'' strings, quoted and U&"" identifiers, the numeric forms, nested comments)
 # are the suite:lexer rows of pg/parser/testdata/compat.tsv, and the psql-adjacent
@@ -34,128 +34,127 @@ opt_no	(every site)	NO
 opt_granted_by	(every site)	GRANTED BY
 opt_as	(every site)	AS
 opt_procedural	(every site)	PROCEDURAL
-opt_definition	(every site)	gram.y:8777 WITH definition
-opt_reloptions	(every site)	gram.y:3030 WITH (reloptions)
-OptWith	(every alternative)	gram.y:4554 WITH (reloptions) or WITHOUT OIDS
-OptTableSpace	(every site)	gram.y:4566 TABLESPACE name
-OptConsTableSpace	(every site)	gram.y:4570 USING INDEX TABLESPACE name
-table_access_method_clause	(every site)	gram.y:4548 USING access method
-create_generic_options	(every site)	gram.y:5392 OPTIONS (generic options)
-opt_provider	(every site)	gram.y:7347 FOR provider
-opt_in_database	(every site)	gram.y:1371 IN DATABASE name
-opt_restrict	(every site)	gram.y:8850 RESTRICT
-opt_equal	(every site)	gram.y:11337 =
-opt_varying	(every site)	gram.y:14614 VARYING
-opt_outer	(every site)	gram.y:13730 OUTER
-opt_c_include	(every site)	gram.y:4328 INCLUDE (columns) on a constraint
-opt_include	(every site)	gram.y:8223 INCLUDE (columns) on an index
-OptWhereClause	(every site)	gram.y:4371 WHERE (predicate)
-opt_grant_grant_option	(every site)	gram.y:7899 WITH GRANT OPTION
-opt_default	(every site)	gram.y:6633 DEFAULT
-opt_all_clause	(every site)	gram.y:13071 ALL
-opt_set_data	(every site)	gram.y:9870 SET DATA
-opt_collate	(every site)	gram.y:8231 COLLATE name on an index element
-opt_collate_clause	(every site)	gram.y:2973 COLLATE name
-OptInherit	(every site)	gram.y:4488 INHERITS (tables)
-opt_column_list	(every site)	gram.y:4312 (columns)
-returning_clause	(every site)	gram.y:12269 RETURNING
-where_clause	(every site)	gram.y:13909 WHERE
-opt_ordinality	(every site)	gram.y:13904 WITH ORDINALITY
-opt_asymmetric	(every site)	gram.y:16827 ASYMMETRIC
-opt_recheck	(every site)	gram.y:6646 RECHECK
-path_opt	(every site)	gram.y:14272 PATH
-opt_trusted	(every site)	gram.y:5018 TRUSTED
-opt_program	(every site)	gram.y:3404 PROGRAM
-json_returning_clause_opt	(every site)	gram.y:16955 RETURNING type
-OptPartitionSpec	(every site)	gram.y:4493 PARTITION BY
-opt_alias_clause	(every site)	gram.y:13670 an alias
-opt_merge_when_condition	(every site)	gram.y:12513 AND condition
-opt_type_modifiers	(every site)	gram.y:14400 (type modifiers)
-opt_qualified_name	(every site)	gram.y:1137 a qualified name
-json_passing_clause_opt	(every site)	gram.y:16832 PASSING
-json_format_clause_opt	(every site)	gram.y:16936 FORMAT JSON
-filter_clause	(every site)	gram.y:16201 FILTER (WHERE condition)
-TriggerWhen	(every site)	gram.y:6067 WHEN (condition)
-RowSecurityOptionalExpr	(every site)	gram.y:5819 USING (expression)
-RowSecurityOptionalWithCheck	(every site)	gram.y:5824 WITH CHECK (expression)
-cluster_index_specification	(every site)	gram.y:11786 USING index
-access_method_clause	(every site)	gram.y:8164 USING access method on an index
-opt_reindex_option_list	(every site)	gram.y:9238 (options) on REINDEX
-json_table_column_path_clause_opt	(every site)	gram.y:14277 PATH string
-execute_param_clause	(every site)	gram.y:12075 (parameters)
-opt_type	(every site)	gram.y:5496 TYPE string
-opt_foreign_server_version	(every site)	gram.y:5507 VERSION
-OptSeqOptList	(every site)	gram.y:4879 sequence options
-OptParenthesizedSeqOptList	(every site)	gram.y:4883 (sequence options)
-opt_single_name	(every site)	gram.y:1132 a name
-opt_name_list	(every site)	gram.y:11908 (names)
-into_clause	(every site)	gram.y:12979 INTO table
+opt_definition	(every site)	gram.y:8884 WITH definition
+opt_reloptions	(every site)	gram.y:3072 WITH (reloptions)
+OptWith	(every alternative)	gram.y:4668 WITH (reloptions) or WITHOUT OIDS
+OptTableSpace	(every site)	gram.y:4680 TABLESPACE name
+OptConsTableSpace	(every site)	gram.y:4684 USING INDEX TABLESPACE name
+table_access_method_clause	(every site)	gram.y:4662 USING access method
+create_generic_options	(every site)	gram.y:5506 OPTIONS (generic options)
+opt_provider	(every site)	gram.y:7448 FOR provider
+opt_in_database	(every site)	gram.y:1362 IN DATABASE name
+opt_restrict	(every site)	gram.y:8958 RESTRICT
+opt_equal	(every site)	gram.y:11445 =
+opt_varying	(every site)	gram.y:14779 VARYING
+opt_outer	(every site)	gram.y:13895 OUTER
+opt_c_include	(every site)	gram.y:4442 INCLUDE (columns) on a constraint
+opt_include	(every site)	gram.y:8325 INCLUDE (columns) on an index
+OptWhereClause	(every site)	gram.y:4485 WHERE (predicate)
+opt_grant_grant_option	(every site)	gram.y:8000 WITH GRANT OPTION
+opt_default	(every site)	gram.y:6751 DEFAULT
+opt_all_clause	(every site)	gram.y:13216 ALL
+opt_set_data	(every site)	gram.y:9978 SET DATA
+opt_collate	(every site)	gram.y:8333 COLLATE name on an index element
+opt_collate_clause	(every site)	gram.y:3015 COLLATE name
+OptInherit	(every site)	gram.y:4602 INHERITS (tables)
+opt_column_list	(every site)	gram.y:4416 (columns)
+returning_clause	(every site)	gram.y:12377 RETURNING
+where_clause	(every site)	gram.y:14074 WHERE
+opt_ordinality	(every site)	gram.y:14069 WITH ORDINALITY
+opt_asymmetric	(every site)	gram.y:16982 ASYMMETRIC
+path_opt	(every site)	gram.y:14437 PATH
+opt_trusted	(every site)	gram.y:5132 TRUSTED
+opt_program	(every site)	gram.y:3448 PROGRAM
+json_returning_clause_opt	(every site)	gram.y:17111 RETURNING type
+OptPartitionSpec	(every site)	gram.y:4607 PARTITION BY
+opt_alias_clause	(every site)	gram.y:13835 an alias
+opt_merge_when_condition	(every site)	gram.y:12658 AND condition
+opt_type_modifiers	(every site)	gram.y:14565 (type modifiers)
+opt_qualified_name	(every site)	gram.y:1128 a qualified name
+json_passing_clause_opt	(every site)	gram.y:16987 PASSING
+json_format_clause_opt	(every site)	gram.y:17092 FORMAT JSON
+filter_clause	(every site)	gram.y:16367 FILTER (WHERE condition)
+TriggerWhen	(every site)	gram.y:6182 WHEN (condition)
+RowSecurityOptionalExpr	(every site)	gram.y:5933 USING (expression)
+RowSecurityOptionalWithCheck	(every site)	gram.y:5938 WITH CHECK (expression)
+cluster_index_specification	(every site)	gram.y:11894 USING index
+access_method_clause	(every site)	gram.y:8266 USING access method on an index
+opt_reindex_option_list	(every site)	gram.y:9346 (options) on REINDEX
+json_table_column_path_clause_opt	(every site)	gram.y:14442 PATH string
+execute_param_clause	(every site)	gram.y:12183 (parameters)
+opt_type	(every site)	gram.y:5610 TYPE string
+opt_foreign_server_version	(every site)	gram.y:5621 VERSION
+OptSeqOptList	(every site)	gram.y:4993 sequence options
+OptParenthesizedSeqOptList	(every site)	gram.y:4997 (sequence options)
+opt_single_name	(every site)	gram.y:1123 a name
+opt_name_list	(every site)	gram.y:12016 (names)
+into_clause	(every site)	gram.y:13124 INTO table
 
 # Keyword choices tried at every site that names them, and not only where
 # their own alternatives' rows reach (see grammar.EveryAlternative).
-object_type_any_name	(every alternative)	gram.y:6950 object types taking any_name
-object_type_name	(every alternative)	gram.y:6972 object types taking name
-drop_type_name	(every alternative)	gram.y:6980 object types DROP takes by name
-object_type_name_on_any_name	(every alternative)	gram.y:6992 object types attached to a table
-OptTemp	(every alternative)	gram.y:3705 TEMPORARY and its spellings, and UNLOGGED
-opt_drop_behavior	(every alternative)	gram.y:1147 CASCADE or RESTRICT
-opt_with_data	(every alternative)	gram.y:4739 WITH DATA or WITH NO DATA
-opt_unique_null_treatment	(every alternative)	gram.y:4019 NULLS DISTINCT or NULLS NOT DISTINCT
-opt_transaction	(every alternative)	gram.y:11124 WORK or TRANSACTION
-opt_from_in	(every alternative)	gram.y:7528 FROM or IN, through from_in
-opt_transaction_chain	(every alternative)	gram.y:11163 AND CHAIN or AND NO CHAIN
-from_in	(every alternative)	gram.y:7524 FROM or IN
-add_drop	(every alternative)	gram.y:1515 ADD or DROP
-OnCommitOption	(every alternative)	gram.y:4560 ON COMMIT DROP, DELETE ROWS or PRESERVE ROWS
-row_or_rows	(every alternative)	gram.y:13262 ROW or ROWS
-first_or_next	(every alternative)	gram.y:13266 FIRST or NEXT
-analyze_keyword	(every alternative)	gram.y:11866 ANALYZE or ANALYSE
-FUNCTION_or_PROCEDURE	(every alternative)	gram.y:6072 FUNCTION or PROCEDURE
-generated_when	(every alternative)	gram.y:4025 ALWAYS or BY DEFAULT
-opt_check_option	(every alternative)	gram.y:11246 WITH [CASCADED | LOCAL] CHECK OPTION
-set_quantifier	(every alternative)	gram.y:13057 ALL or DISTINCT
-opt_asc_desc	(every alternative)	gram.y:8236 ASC or DESC
-opt_nulls_order	(every alternative)	gram.y:8241 NULLS FIRST or NULLS LAST
-opt_timezone	(every alternative)	gram.y:14667 WITH or WITHOUT TIME ZONE
-cast_context	(every alternative)	gram.y:9106 AS IMPLICIT or AS ASSIGNMENT
-arg_class	(every alternative)	gram.y:8459 IN, OUT, INOUT, IN OUT or VARIADIC
-override_kind	(every alternative)	gram.y:12196 USER or SYSTEM
-key_match	(every alternative)	gram.y:4332 MATCH FULL, PARTIAL or SIMPLE
-sub_type	(every alternative)	gram.y:16469 ANY, SOME or ALL
-document_or_content	(every alternative)	gram.y:16153 DOCUMENT or CONTENT
-xml_passing_mech	(every alternative)	gram.y:16187 BY REF or BY VALUE
-defacl_privilege_target	(every alternative)	gram.y:8075 the object kinds of ALTER DEFAULT PRIVILEGES
-json_key_uniqueness_constraint_opt	(every alternative)	gram.y:16991 WITH or WITHOUT UNIQUE [KEYS]
-opt_window_exclusion_clause	(every alternative)	gram.y:16438 EXCLUDE CURRENT ROW, GROUP, TIES or NO OTHERS
-RoleSpec	(every alternative)	gram.y:17346 a role name, CURRENT_ROLE, CURRENT_USER or SESSION_USER
-auth_ident	(every alternative)	gram.y:5722 a role or USER
-comment_text	(every alternative)	gram.y:7219 a string or NULL
-security_label	(every alternative)	gram.y:7351 a string or NULL
-NonReservedWord_or_Sconst	(every alternative)	gram.y:1885 a word or a string
-opt_boolean_or_string	(every alternative)	gram.y:1820 TRUE, FALSE, ON, a word or a string
-NumericOnly	(every alternative)	gram.y:4961 a number, signed or not
-set_statistics_value	(every alternative)	gram.y:3093 an integer or DEFAULT
-foreign_server_version	(every alternative)	gram.y:5502 VERSION string or VERSION NULL
-relation_expr_opt_alias	(every alternative)	gram.y:13811 a table, aliased with AS or not
-frame_extent	(every alternative)	gram.y:16327 a frame bound or BETWEEN two
-json_wrapper_behavior	(every alternative)	gram.y:16854 WITH or WITHOUT [CONDITIONAL | UNCONDITIONAL] [ARRAY] WRAPPER
-json_quotes_clause_opt	(every alternative)	gram.y:16947 KEEP or OMIT QUOTES [ON SCALAR STRING]
-json_behavior	(every alternative)	gram.y:16866 DEFAULT expression or a behavior
-json_predicate_type_constraint	(every alternative)	gram.y:16978 JSON [VALUE | ARRAY | OBJECT | SCALAR]
-json_object_constructor_null_clause_opt	(every alternative)	gram.y:17020 NULL ON NULL or ABSENT ON NULL
-json_array_constructor_null_clause_opt	(every alternative)	gram.y:17026 NULL ON NULL or ABSENT ON NULL
-unicode_normal_form	(every alternative)	gram.y:16623 NFC, NFD, NFKC or NFKD
-merge_when_tgt_matched	(every alternative)	gram.y:12503 WHEN MATCHED or WHEN NOT MATCHED BY SOURCE
-merge_when_tgt_not_matched	(every alternative)	gram.y:12508 WHEN NOT MATCHED [BY TARGET]
-createdb_opt_name	(every alternative)	gram.y:11323 the CREATE DATABASE option names
-TableLikeOption	(every alternative)	gram.y:4099 what LIKE includes or excludes
-ConstraintAttributeSpec	(every alternative)	gram.y:6098 constraint attributes
-ConstraintAttributeElem	(every alternative)	gram.y:6127 [NOT] DEFERRABLE, INITIALLY IMMEDIATE or DEFERRED, NOT VALID, NO INHERIT
-opclass_purpose	(every alternative)	gram.y:6641 FOR SEARCH or FOR ORDER BY
-opt_conf_expr	(every alternative)	gram.y:12245 (columns) [WHERE] or ON CONSTRAINT
-where_or_current_clause	(every alternative)	gram.y:13915 WHERE condition or WHERE CURRENT OF cursor
-opt_routine_body	(every alternative)	gram.y:8731 RETURN or BEGIN ATOMIC
-over_clause	(every alternative)	gram.y:16231 OVER (window) or OVER name
+object_type_any_name	(every alternative)	gram.y:7051 object types taking any_name
+object_type_name	(every alternative)	gram.y:7073 object types taking name
+drop_type_name	(every alternative)	gram.y:7081 object types DROP takes by name
+object_type_name_on_any_name	(every alternative)	gram.y:7093 object types attached to a table
+OptTemp	(every alternative)	gram.y:3749 TEMPORARY and its spellings, and UNLOGGED
+opt_drop_behavior	(every alternative)	gram.y:1138 CASCADE or RESTRICT
+opt_with_data	(every alternative)	gram.y:4853 WITH DATA or WITH NO DATA
+opt_unique_null_treatment	(every alternative)	gram.y:4070 NULLS DISTINCT or NULLS NOT DISTINCT
+opt_transaction	(every alternative)	gram.y:11232 WORK or TRANSACTION
+opt_from_in	(every alternative)	gram.y:7629 FROM or IN, through from_in
+opt_transaction_chain	(every alternative)	gram.y:11271 AND CHAIN or AND NO CHAIN
+from_in	(every alternative)	gram.y:7625 FROM or IN
+add_drop	(every alternative)	gram.y:1506 ADD or DROP
+OnCommitOption	(every alternative)	gram.y:4674 ON COMMIT DROP, DELETE ROWS or PRESERVE ROWS
+row_or_rows	(every alternative)	gram.y:13427 ROW or ROWS
+first_or_next	(every alternative)	gram.y:13431 FIRST or NEXT
+analyze_keyword	(every alternative)	gram.y:11974 ANALYZE or ANALYSE
+FUNCTION_or_PROCEDURE	(every alternative)	gram.y:6187 FUNCTION or PROCEDURE
+generated_when	(every alternative)	gram.y:4076 ALWAYS or BY DEFAULT
+opt_check_option	(every alternative)	gram.y:11354 WITH [CASCADED | LOCAL] CHECK OPTION
+set_quantifier	(every alternative)	gram.y:13202 ALL or DISTINCT
+opt_asc_desc	(every alternative)	gram.y:8338 ASC or DESC
+opt_nulls_order	(every alternative)	gram.y:8343 NULLS FIRST or NULLS LAST
+opt_timezone	(every alternative)	gram.y:14832 WITH or WITHOUT TIME ZONE
+cast_context	(every alternative)	gram.y:9214 AS IMPLICIT or AS ASSIGNMENT
+arg_class	(every alternative)	gram.y:8566 IN, OUT, INOUT, IN OUT or VARIADIC
+override_kind	(every alternative)	gram.y:12304 USER or SYSTEM
+key_match	(every alternative)	gram.y:4446 MATCH FULL, PARTIAL or SIMPLE
+sub_type	(every alternative)	gram.y:16635 ANY, SOME or ALL
+document_or_content	(every alternative)	gram.y:16319 DOCUMENT or CONTENT
+xml_passing_mech	(every alternative)	gram.y:16353 BY REF or BY VALUE
+defacl_privilege_target	(every alternative)	gram.y:8176 the object kinds of ALTER DEFAULT PRIVILEGES
+json_key_uniqueness_constraint_opt	(every alternative)	gram.y:17147 WITH or WITHOUT UNIQUE [KEYS]
+opt_window_exclusion_clause	(every alternative)	gram.y:16604 EXCLUDE CURRENT ROW, GROUP, TIES or NO OTHERS
+RoleSpec	(every alternative)	gram.y:17502 a role name, CURRENT_ROLE, CURRENT_USER or SESSION_USER
+auth_ident	(every alternative)	gram.y:5836 a role or USER
+comment_text	(every alternative)	gram.y:7320 a string or NULL
+security_label	(every alternative)	gram.y:7452 a string or NULL
+NonReservedWord_or_Sconst	(every alternative)	gram.y:1893 a word or a string
+opt_boolean_or_string	(every alternative)	gram.y:1828 TRUE, FALSE, ON, a word or a string
+NumericOnly	(every alternative)	gram.y:5075 a number, signed or not
+set_statistics_value	(every alternative)	gram.y:3135 an integer or DEFAULT
+foreign_server_version	(every alternative)	gram.y:5616 VERSION string or VERSION NULL
+relation_expr_opt_alias	(every alternative)	gram.y:13976 a table, aliased with AS or not
+frame_extent	(every alternative)	gram.y:16493 a frame bound or BETWEEN two
+json_wrapper_behavior	(every alternative)	gram.y:17009 WITH or WITHOUT [CONDITIONAL | UNCONDITIONAL] [ARRAY] WRAPPER
+json_quotes_clause_opt	(every alternative)	gram.y:17103 KEEP or OMIT QUOTES [ON SCALAR STRING]
+json_behavior	(every alternative)	gram.y:17021 DEFAULT expression or a behavior
+json_predicate_type_constraint	(every alternative)	gram.y:17134 JSON [VALUE | ARRAY | OBJECT | SCALAR]
+json_object_constructor_null_clause_opt	(every alternative)	gram.y:17176 NULL ON NULL or ABSENT ON NULL
+json_array_constructor_null_clause_opt	(every alternative)	gram.y:17182 NULL ON NULL or ABSENT ON NULL
+unicode_normal_form	(every alternative)	gram.y:16789 NFC, NFD, NFKC or NFKD
+merge_when_tgt_matched	(every alternative)	gram.y:12648 WHEN MATCHED or WHEN NOT MATCHED BY SOURCE
+merge_when_tgt_not_matched	(every alternative)	gram.y:12653 WHEN NOT MATCHED [BY TARGET]
+createdb_opt_name	(every alternative)	gram.y:11431 the CREATE DATABASE option names
+TableLikeOption	(every alternative)	gram.y:4172 what LIKE includes or excludes
+ConstraintAttributeSpec	(every alternative)	gram.y:6213 constraint attributes
+ConstraintAttributeElem	(every alternative)	gram.y:6243 [NOT] DEFERRABLE, INITIALLY IMMEDIATE or DEFERRED, NOT VALID, NO INHERIT, [NOT] ENFORCED
+opclass_purpose	(every alternative)	gram.y:6759 FOR SEARCH or FOR ORDER BY
+opt_conf_expr	(every alternative)	gram.y:12353 (columns) [WHERE] or ON CONSTRAINT
+where_or_current_clause	(every alternative)	gram.y:14080 WHERE condition or WHERE CURRENT OF cursor
+opt_routine_body	(every alternative)	gram.y:8838 RETURN or BEGIN ATOMIC
+over_clause	(every alternative)	gram.y:16397 OVER (window) or OVER name
 
 # Literals, operators and the tokens the filter forms from other text.
 IDENT	a	scan.l {identifier}: folded to lower case, so a is itself
@@ -315,6 +314,7 @@ ENABLE_P	ENABLE
 ENCODING	ENCODING
 ENCRYPTED	ENCRYPTED
 END_P	END
+ENFORCED	ENFORCED
 ENUM_P	ENUM
 ERROR_P	ERROR
 ESCAPE	ESCAPE
@@ -469,6 +469,7 @@ NULLIF	NULLIF
 NULLS_P	NULLS
 NUMERIC	NUMERIC
 OBJECT_P	OBJECT
+OBJECTS_P	OBJECTS
 OF	OF
 OFF	OFF
 OFFSET	OFFSET
@@ -500,6 +501,7 @@ PARTITION	PARTITION
 PASSING	PASSING
 PASSWORD	PASSWORD
 PATH	PATH
+PERIOD	PERIOD
 PLACING	PLACING
 PLAN	PLAN
 PLANS	PLANS
@@ -524,7 +526,6 @@ RANGE	RANGE
 READ	READ
 REAL	REAL
 REASSIGN	REASSIGN
-RECHECK	RECHECK
 RECURSIVE	RECURSIVE
 REF_P	REF
 REFERENCES	REFERENCES
@@ -652,6 +653,7 @@ VERBOSE	VERBOSE
 VERSION_P	VERSION
 VIEW	VIEW
 VIEWS	VIEWS
+VIRTUAL	VIRTUAL
 VOLATILE	VOLATILE
 WHEN	WHEN
 WHERE	WHERE

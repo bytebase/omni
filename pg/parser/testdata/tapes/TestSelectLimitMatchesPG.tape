@@ -1,6 +1,6 @@
--- pin: default postgres:17.12-alpine sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f REL_17_12
+-- pin: parser postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7
 
-== TestSelectLimitMatchesPG default#1
+== TestSelectLimitMatchesPG parser#1
 > exec
 | SELECT 1/0;
 | SELECT 1 LIMIT 5 LIMIT 10
@@ -528,84 +528,85 @@
 | (SELECT 1 LIMIT 1) LIMIT 2
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 38
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT ALL) LIMIT 2
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 40
+| position: 34
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT ALL
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 38
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 FETCH FIRST 1 ROW ONLY) LIMIT 2
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 53
+| position: 47
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) FETCH FIRST 2 ROWS ONLY
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 44
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) FETCH FIRST ROW ONLY
 < error
 | 42601 multiple LIMIT clauses not allowed
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) FETCH FIRST -2 ROWS ONLY
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 44
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) FETCH FIRST +2 ROWS ONLY
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 44
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) FETCH FIRST (2) ROWS ONLY
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 45
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 OFFSET 1) OFFSET 2
 < error
 | 42601 multiple OFFSET clauses not allowed
-| position: 40
+| position: 33
 > exec
 | SELECT 1/0;
 | (SELECT 1 OFFSET 1) OFFSET 2 ROWS
 < error
 | 42601 multiple OFFSET clauses not allowed
-| position: 40
+| position: 33
 > exec
 | SELECT 1/0;
 | (SELECT 1 OFFSET 1) OFFSET -2 ROWS
 < error
 | 42601 multiple OFFSET clauses not allowed
-| position: 40
+| position: 33
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1 OFFSET 1) OFFSET 2
 < error
 | 42601 multiple OFFSET clauses not allowed
-| position: 48
+| position: 41
 > exec
 | SELECT 1/0;
 | ((SELECT 1 LIMIT 1)) LIMIT 2
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 40
+| position: 34
 > exec
 | SELECT 1/0;
 | (SELECT 1 ORDER BY 1) ORDER BY 1
@@ -628,38 +629,43 @@
 | SELECT 1/0;
 | (SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1
 < error
-| 42601 multiple limit options not allowed
+| 22012 division by zero
 > exec
 | SELECT 1/0;
 | (SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) LIMIT 1
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 69
+| position: 63
 > exec
 | SELECT 1/0;
 | SELECT 1 FETCH FIRST 1 ROW WITH TIES
 < error
 | 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 40
 > exec
 | SELECT 1/0;
 | WITH a AS (SELECT 1) SELECT * FROM a FETCH FIRST 1 ROW WITH TIES
 < error
 | 42601 WITH TIES cannot be specified without ORDER BY clause
+| position: 68
 > exec
 | SELECT 1/0;
 | SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES FOR UPDATE SKIP LOCKED
 < error
 | 42601 SKIP LOCKED and WITH TIES options cannot be used together
+| position: 51
 > exec
 | SELECT 1/0;
 | SELECT 1 ORDER BY 1 FOR UPDATE SKIP LOCKED FETCH FIRST 1 ROW WITH TIES
 < error
 | 42601 SKIP LOCKED and WITH TIES options cannot be used together
+| position: 74
 > exec
 | SELECT 1/0;
 | (SELECT 1 FOR UPDATE SKIP LOCKED) ORDER BY 1 FETCH FIRST 1 ROW WITH TIES
 < error
 | 42601 SKIP LOCKED and WITH TIES options cannot be used together
+| position: 76
 > exec
 | SELECT 1/0;
 | WITH a AS (SELECT 1) (WITH b AS (SELECT 2) SELECT 1)
@@ -677,25 +683,25 @@
 | WITH a AS (SELECT 1) (SELECT 1 LIMIT 1) LIMIT 2
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 59
+| position: 53
 > exec
 | SELECT 1/0;
 | CREATE VIEW v AS (SELECT 1 LIMIT 1) LIMIT 2
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 55
+| position: 49
 > exec
 | SELECT 1/0;
 | CREATE MATERIALIZED VIEW v AS (SELECT 1 OFFSET 1) OFFSET 2
 < error
 | 42601 multiple OFFSET clauses not allowed
-| position: 70
+| position: 63
 > exec
 | SELECT 1/0;
 | CREATE TABLE x AS (SELECT 1 LIMIT 1) LIMIT 2
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 56
+| position: 50
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) OFFSET 2
@@ -741,84 +747,85 @@
 | (SELECT 1 LIMIT 1) LIMIT (2)
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 39
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT ((2))
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 40
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT ( /* c */ 2)
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 48
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT (2)::int
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 39
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT (SELECT 2)
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 38
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT ((SELECT 2) + 1)
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 39
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT (-2)
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 39
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT 1 + 1
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 38
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT -1
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 38
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT x.y
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 38
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT f(1)
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 38
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 LIMIT 1) LIMIT CAST(1 AS int)
 < error
 | 42601 multiple LIMIT clauses not allowed
-| position: 38
+| position: 32
 > exec
 | SELECT 1/0;
 | (SELECT 1 OFFSET 1) OFFSET (2)
 < error
 | 42601 multiple OFFSET clauses not allowed
-| position: 41
+| position: 33
 > exec
 | SELECT 1/0;
 | (SELECT 1 OFFSET 1) OFFSET (ARRAY[1])[1] ROWS
 < error
 | 42601 multiple OFFSET clauses not allowed
+| position: 33
 > exec
 | SELECT 1/0;
 | (SELECT 1 ORDER BY 1) ORDER BY (1) DESC

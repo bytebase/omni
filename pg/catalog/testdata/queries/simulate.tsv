@@ -340,10 +340,15 @@ ok:e7cfadb70ce6	ok:e7cfadb70ce6	engine	one_table@column	a_expr/a_expr_IS_DISTINC
 42703	42703	engine	one_table@column	a_expr/a_expr_BETWEEN_SYMMETRIC_b_expr_AND_a_expr!insert	CREATE VIEW _v AS SELECT a BETWEEN SYMMETRIC a AND a zzz
 42703	42703	engine	one_table@column	a_expr/a_expr_NOT_LA_BETWEEN_SYMMETRIC_b_expr_AND_a_expr	CREATE VIEW _v AS SELECT a NOT BETWEEN SYMMETRIC a AND a
 42703	42703	engine	one_table@column	a_expr/a_expr_NOT_LA_BETWEEN_SYMMETRIC_b_expr_AND_a_expr!insert	CREATE VIEW _v AS SELECT a NOT BETWEEN SYMMETRIC a AND a zzz
-42703	42703	engine	one_table@column	a_expr/a_expr_IN_P_in_expr	CREATE VIEW _v AS SELECT a IN(SELECT)
-42703	42703	engine	one_table@column	a_expr/a_expr_IN_P_in_expr!insert	CREATE VIEW _v AS SELECT a IN(SELECT) zzz
-42703	42703	engine	one_table@column	a_expr/a_expr_NOT_LA_IN_P_in_expr	CREATE VIEW _v AS SELECT a NOT IN(SELECT)
-42703	42703	engine	one_table@column	a_expr/a_expr_NOT_LA_IN_P_in_expr!insert	CREATE VIEW _v AS SELECT a NOT IN(SELECT) zzz
+42703	42703	engine	one_table@column	a_expr/a_expr_IN_P_select_with_parens	CREATE VIEW _v AS SELECT a IN(SELECT)
+42703	42703	engine	one_table@column	a_expr/a_expr_IN_P_select_with_parens!insert	CREATE VIEW _v AS SELECT a IN(SELECT) zzz
+42703	42703	engine	one_table@column	a_expr/a_expr_IN_P_(_expr_list_)	CREATE VIEW _v AS SELECT a IN(a)
+42703	42703	engine	one_table@column	a_expr/a_expr_IN_P_(_expr_list_)!drop-2	CREATE VIEW _v AS SELECT a(a)
+42703	42703	engine	one_table@column	a_expr/a_expr_IN_P_(_expr_list_)!insert	CREATE VIEW _v AS SELECT a IN(a) zzz
+42703	42703	engine	one_table@column	a_expr/a_expr_NOT_LA_IN_P_select_with_parens	CREATE VIEW _v AS SELECT a NOT IN(SELECT)
+42703	42703	engine	one_table@column	a_expr/a_expr_NOT_LA_IN_P_select_with_parens!insert	CREATE VIEW _v AS SELECT a NOT IN(SELECT) zzz
+42703	42703	engine	one_table@column	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)	CREATE VIEW _v AS SELECT a NOT IN(a)
+42703	42703	engine	one_table@column	a_expr/a_expr_NOT_LA_IN_P_(_expr_list_)!insert	CREATE VIEW _v AS SELECT a NOT IN(a) zzz
 42703	42703	engine	one_table@column	a_expr/a_expr_subquery_Op_sub_type_select_with_parens	CREATE VIEW _v AS SELECT a ~ ANY(SELECT)
 42703	42703	engine	one_table@column	a_expr/a_expr_subquery_Op_sub_type_select_with_parens!drop-3	CREATE VIEW _v AS SELECT a ~(SELECT)
 42703	42703	engine	one_table@column	a_expr/a_expr_subquery_Op_sub_type_select_with_parens!insert	CREATE VIEW _v AS SELECT a ~ ANY(SELECT) zzz
@@ -673,9 +678,6 @@ ok:9c067d3748d7	ok:9c067d3748d7	engine	one_table@column	opt_window_exclusion_cla
 42703	42703	engine	one_table@column	substr_list/a_expr_SIMILAR_a_expr_ESCAPE_a_expr	CREATE VIEW _v AS SELECT SUBSTRING(a SIMILAR a ESCAPE a)
 42703	42703	engine	one_table@column	trim_list/a_expr_FROM_expr_list	CREATE VIEW _v AS SELECT TRIM(a FROM a)
 42703	42703	engine	one_table@column	trim_list/FROM_expr_list	CREATE VIEW _v AS SELECT TRIM(FROM a)
-42703	42703	engine	one_table@column	in_expr/select_with_parens!swap	CREATE VIEW _v AS SELECT a IN(SEQUENCE)
-42703	42703	engine	one_table@column	in_expr/(_expr_list_)	CREATE VIEW _v AS SELECT a IN(a)
-42703	42703	engine	one_table@column	in_expr/(_expr_list_)!insert	CREATE VIEW _v AS SELECT a IN(a) zzz
 42703	42703	engine	one_table@column	when_clause_list/when_clause_list_when_clause	CREATE VIEW _v AS SELECT CASE WHEN a THEN a WHEN a THEN a END
 42703	42703	engine	one_table@column	case_default/ELSE_a_expr	CREATE VIEW _v AS SELECT CASE WHEN a THEN a ELSE a END
 42703	42703	engine	one_table@column	case_arg/a_expr	CREATE VIEW _v AS SELECT CASE a WHEN a THEN a END
@@ -770,7 +772,6 @@ ok:dc40ef1fda7f	ok:dc40ef1fda7f	engine	one_table@column	AexprConst/XCONST	CREATE
 ok:1d5e6a6434a6	ok:1d5e6a6434a6	engine	one_table@column	AexprConst/XCONST!insert	CREATE VIEW _v AS SELECT X'1F' zzz
 22P02	22P02	engine	one_table@column	AexprConst/func_name_Sconst!insert	CREATE VIEW _v AS SELECT a 's' zzz
 42601	42601	engine	one_table@column	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Sconst	CREATE VIEW _v AS SELECT a(a) 's'
-42703	42703	engine	one_table@column	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Sconst!drop-5	CREATE VIEW _v AS SELECT a(a)
 42601	42601	engine	one_table@column	AexprConst/func_name_(_func_arg_list_opt_sort_clause_)_Sconst!insert	CREATE VIEW _v AS SELECT a(a) 's' zzz
 42703	42703	engine	one_table@column	AexprConst/ConstTypename_Sconst!drop-2	CREATE VIEW _v AS SELECT INT
 22P02	22P02	engine	one_table@column	AexprConst/ConstTypename_Sconst!insert	CREATE VIEW _v AS SELECT INT 's' zzz
@@ -912,6 +913,7 @@ ok:f702cce3587f	ok:f702cce3587f	engine	one_table@column	AexprConst/NULL_P!insert
 42703	42703	engine	one_table@column	bare_label_keyword/ENCODING	CREATE VIEW _v AS SELECT a ENCODING
 42703	42703	engine	one_table@column	bare_label_keyword/ENCRYPTED	CREATE VIEW _v AS SELECT a ENCRYPTED
 42703	42703	engine	one_table@column	bare_label_keyword/END_P	CREATE VIEW _v AS SELECT a END
+42703	42703	engine	one_table@column	bare_label_keyword/ENFORCED	CREATE VIEW _v AS SELECT a ENFORCED
 42703	42703	engine	one_table@column	bare_label_keyword/ENUM_P	CREATE VIEW _v AS SELECT a ENUM
 42703	42703	engine	one_table@column	bare_label_keyword/ERROR_P	CREATE VIEW _v AS SELECT a ERROR
 42703	42703	engine	one_table@column	bare_label_keyword/ESCAPE	CREATE VIEW _v AS SELECT a ESCAPE
@@ -1052,6 +1054,7 @@ ok:f702cce3587f	ok:f702cce3587f	engine	one_table@column	AexprConst/NULL_P!insert
 42703	42703	engine	one_table@column	bare_label_keyword/NULLS_P	CREATE VIEW _v AS SELECT a NULLS
 42703	42703	engine	one_table@column	bare_label_keyword/NUMERIC	CREATE VIEW _v AS SELECT a NUMERIC
 42703	42703	engine	one_table@column	bare_label_keyword/OBJECT_P	CREATE VIEW _v AS SELECT a OBJECT
+42703	42703	engine	one_table@column	bare_label_keyword/OBJECTS_P	CREATE VIEW _v AS SELECT a OBJECTS
 42703	42703	engine	one_table@column	bare_label_keyword/OF	CREATE VIEW _v AS SELECT a OF
 42703	42703	engine	one_table@column	bare_label_keyword/OFF	CREATE VIEW _v AS SELECT a OFF
 42703	42703	engine	one_table@column	bare_label_keyword/OIDS	CREATE VIEW _v AS SELECT a OIDS
@@ -1079,6 +1082,7 @@ ok:f702cce3587f	ok:f702cce3587f	engine	one_table@column	AexprConst/NULL_P!insert
 42703	42703	engine	one_table@column	bare_label_keyword/PASSING	CREATE VIEW _v AS SELECT a PASSING
 42703	42703	engine	one_table@column	bare_label_keyword/PASSWORD	CREATE VIEW _v AS SELECT a PASSWORD
 42703	42703	engine	one_table@column	bare_label_keyword/PATH	CREATE VIEW _v AS SELECT a PATH
+42703	42703	engine	one_table@column	bare_label_keyword/PERIOD	CREATE VIEW _v AS SELECT a PERIOD
 42703	42703	engine	one_table@column	bare_label_keyword/PLACING	CREATE VIEW _v AS SELECT a PLACING
 42703	42703	engine	one_table@column	bare_label_keyword/PLAN	CREATE VIEW _v AS SELECT a PLAN
 42703	42703	engine	one_table@column	bare_label_keyword/PLANS	CREATE VIEW _v AS SELECT a PLANS
@@ -1102,7 +1106,6 @@ ok:f702cce3587f	ok:f702cce3587f	engine	one_table@column	AexprConst/NULL_P!insert
 42703	42703	engine	one_table@column	bare_label_keyword/READ	CREATE VIEW _v AS SELECT a READ
 42703	42703	engine	one_table@column	bare_label_keyword/REAL	CREATE VIEW _v AS SELECT a REAL
 42703	42703	engine	one_table@column	bare_label_keyword/REASSIGN	CREATE VIEW _v AS SELECT a REASSIGN
-42703	42703	engine	one_table@column	bare_label_keyword/RECHECK	CREATE VIEW _v AS SELECT a RECHECK
 42703	42703	engine	one_table@column	bare_label_keyword/RECURSIVE	CREATE VIEW _v AS SELECT a RECURSIVE
 42703	42703	engine	one_table@column	bare_label_keyword/REF_P	CREATE VIEW _v AS SELECT a REF
 42703	42703	engine	one_table@column	bare_label_keyword/REFERENCES	CREATE VIEW _v AS SELECT a REFERENCES
@@ -1225,6 +1228,7 @@ ok:f702cce3587f	ok:f702cce3587f	engine	one_table@column	AexprConst/NULL_P!insert
 42703	42703	engine	one_table@column	bare_label_keyword/VERSION_P	CREATE VIEW _v AS SELECT a VERSION
 42703	42703	engine	one_table@column	bare_label_keyword/VIEW	CREATE VIEW _v AS SELECT a VIEW
 42703	42703	engine	one_table@column	bare_label_keyword/VIEWS	CREATE VIEW _v AS SELECT a VIEWS
+42703	42703	engine	one_table@column	bare_label_keyword/VIRTUAL	CREATE VIEW _v AS SELECT a VIRTUAL
 42703	42703	engine	one_table@column	bare_label_keyword/VOLATILE	CREATE VIEW _v AS SELECT a VOLATILE
 42703	42703	engine	one_table@column	bare_label_keyword/WHEN	CREATE VIEW _v AS SELECT a WHEN
 42703	42703	engine	one_table@column	bare_label_keyword/WHITESPACE_P	CREATE VIEW _v AS SELECT a WHITESPACE

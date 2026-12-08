@@ -8,12 +8,12 @@ import (
 )
 
 // TestParenOracleArray transcribes SCENARIOS-pg-paren-dispatch.md §3.3
-// (parseArrayCExpr oracle corpus) into PG 17 testcontainer-backed
+// (parseArrayCExpr oracle corpus) into testcontainer-backed
 // parity probes. The §1.3 and §1.4 handwritten tests in
 // paren_array_expr_test.go carry omni's AST-shape obligations
 // (A_ArrayExpr vs SubLink{ARRAY_SUBLINK}); §3.3 extends those to full
 // oracle accept/reject parity: every ARRAY[...] / ARRAY(...) shape
-// below is submitted to PG 17 so any future parser drift from PG's
+// below is submitted to the parser pin's PostgreSQL so any future parser drift from PG's
 // accept/reject contract lights up as a failing probe here.
 //
 // Scope caveat (from the dispatch prompt):
