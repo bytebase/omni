@@ -101,7 +101,7 @@ func renderCorpusSpan(span *analysis.ResolvedSpan) *spanCorpusSpan {
 		Type:             int(span.Type),
 		Results:          make([]spanCorpusResult, 0, len(span.Results)),
 		SourceColumns:    renderSpanColumns(span.SourceColumns),
-		PredicateColumns: []spanCorpusColumn{},
+		PredicateColumns: renderSpanColumns(span.PredicateColumns),
 	}
 	for _, r := range span.Results {
 		out.Results = append(out.Results, spanCorpusResult{
