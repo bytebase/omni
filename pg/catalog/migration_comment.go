@@ -351,10 +351,12 @@ func renameNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (Migrati
 		return MigrationOp{}, false
 	}
 	var toColName string
+	var toCon *Constraint
 	for _, con := range to.consByRel[toRel.OID] {
 		if con.Name == conName && con.Type == ConstraintNotNull && len(con.Columns) == 1 {
 			if ci := indexOfAttNum(toRel, con.Columns[0]); ci >= 0 {
 				toColName = toRel.Columns[ci].Name
+				toCon = con
 			}
 			break
 		}
@@ -374,6 +376,11 @@ func renameNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (Migrati
 		}
 	}
 	if fromCon == nil || fromCon.Name == "" || fromCon.Name == conName {
+		return MigrationOp{}, false
+	}
+	// A constraint that becomes NOT VALID is dropped and added under its
+	// new name (notNullReplacementOps); there is nothing left to rename.
+	if notNullReplaced(fromCon, toCon) || notNullPassedDown(fromCon, toCon) {
 		return MigrationOp{}, false
 	}
 	fromNN := fromCon.Name

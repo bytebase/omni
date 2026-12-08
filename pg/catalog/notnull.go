@@ -547,19 +547,16 @@ func ancestorInheritingNotNull(from, to *Catalog, diff *SchemaDiff, fromRel, toR
 // notNullConstraintChangeOps changes a not-null constraint a column keeps
 // across the migration in place, as PostgreSQL 18 alters one: ALTER
 // CONSTRAINT ... [NO] INHERIT, VALIDATE CONSTRAINT for one that becomes
-// valid, or a drop and an ADD ... NOT VALID for one that becomes NOT VALID,
-// which takes its comment again and the name tracker hears of. A
-// constraint the table only inherits follows its parent's change, unless
-// it is validated on its own. NO INHERIT runs before the column changes, so
-// a child that drops the NOT NULL it then holds as its own can.
+// valid, or, for one that becomes NOT VALID, the drops and adds
+// notNullReplacementOps writes. A constraint the table only inherits follows
+// its parent's change, unless it is validated on its own. NO INHERIT runs
+// before the column changes, so a child that drops the NOT NULL it then
+// holds as its own can.
 func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, tableName string, rel RelationDiffEntry, col ColumnDiffEntry, relOID uint32) []MigrationOp {
 	if rel.From == nil || rel.To == nil || col.From == nil || col.To == nil || !notNullConstraintChanged(from, to, rel.From, rel.To, col.From, col.To) {
 		return nil
 	}
 	x, y := from.findNotNullConstraint(rel.From, col.From.AttNum), to.findNotNullConstraint(rel.To, col.To.AttNum)
-	if !y.ConIsLocal && (x.Validated || !y.Validated || ancestorValidatingNotNull(from, to, rel.From, col.To.Name)) {
-		return nil
-	}
 	op := func(phase MigrationPhase, sql string) MigrationOp {
 		return MigrationOp{
 			Type:          OpAlterTable,
@@ -573,21 +570,14 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 			Priority:      PriorityColumn,
 		}
 	}
-	if x.Validated && !y.Validated {
-		ops := []MigrationOp{
-			op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name))),
-			op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", tableName, y, col.To.Name)),
+	if notNullReplaced(x, y) {
+		if notNullReplacedAbove(from, to, rel.From, col.To.Name) {
+			return nil
 		}
-		// The drop takes the comment with it; one the migration does not
-		// change gets no comment op of its own.
-		if text := to.comments[commentKey{ObjType: 'c', ObjOID: y.OID}]; text != "" && x.Name == y.Name && from.comments[commentKey{ObjType: 'c', ObjOID: x.OID}] == text {
-			ops = append(ops, op(PhaseMain, fmt.Sprintf("COMMENT ON CONSTRAINT %s ON %s IS %s", quoteIdentifier(y.Name), tableName, quoteLiteral(text))))
-		}
-		if nnTracker != nil && rel.From.Schema != nil {
-			nnTracker.remove(rel.From.Schema.OID, x.Name)
-			nnTracker.add(rel.From.Schema.OID, y.Name)
-		}
-		return ops
+		return notNullReplacementOps(from, to, nnTracker, rel.From, rel.To, col.To.Name, op)
+	}
+	if !y.ConIsLocal && (x.Validated || !y.Validated || ancestorValidatingNotNull(from, to, rel.From, col.To.Name)) {
+		return nil
 	}
 	var ops []MigrationOp
 	switch {
@@ -600,6 +590,150 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 		ops = append(ops, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", tableName, quoteIdentifier(x.Name))))
 	}
 	return ops
+}
+
+// notNullReplaced reports whether a table's own not-null constraint becomes
+// NOT VALID, which only dropping and adding it again does: ALTER
+// CONSTRAINT refuses NOT VALID.
+func notNullReplaced(x, y *Constraint) bool {
+	return x != nil && y != nil && x.Validated && !y.Validated && y.ConIsLocal
+}
+
+// notNullPassedDown reports whether a table only inherits a not-null
+// constraint that becomes NOT VALID: its parent's drop removes it, and its
+// parent's add brings it back.
+func notNullPassedDown(x, y *Constraint) bool {
+	return x != nil && y != nil && x.Validated && !y.Validated && !y.ConIsLocal
+}
+
+// notNullReplacedAbove reports whether a table above rel replaces its
+// constraint on the column, through tables that only inherit it:
+// notNullReplacementOps then replaces rel's too, in the order PostgreSQL
+// needs.
+func notNullReplacedAbove(from, to *Catalog, rel *Relation, colName string) bool {
+	for _, poid := range relationParents(rel) {
+		parent := from.relationByOID[poid]
+		x, y := notNullConstraintPair(from, to, parent, colName)
+		if notNullReplaced(x, y) || notNullPassedDown(x, y) && notNullReplacedAbove(from, to, parent, colName) {
+			return true
+		}
+	}
+	return false
+}
+
+// notNullReplacementOps makes rel's constraint on the column NOT VALID, and
+// with it those of the descendants that hold theirs as their own, as
+// PostgreSQL allows: a constraint still inherited cannot be dropped, so rel's
+// goes first, then each such descendant's is dropped and added again, and
+// rel's add comes last, merging with theirs. A table that only inherits the
+// constraint is dropped and added with its parent's. Each op keeps the
+// table's unchanged comment, and the name tracker hears of the names.
+func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker, fromRel, toRel *Relation, colName string, op func(MigrationPhase, string) MigrationOp) []MigrationOp {
+	x, y := notNullConstraintPair(from, to, fromRel, colName)
+	tableName := migrationTableName(fromRel)
+	ops := []MigrationOp{op(PhaseMain, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", tableName, quoteIdentifier(x.Name)))}
+	var walk func(r *Relation)
+	walk = func(r *Relation) {
+		for _, childOID := range from.findChildRelations(r.OID) {
+			child := from.relationByOID[childOID]
+			cx, cy := notNullConstraintPair(from, to, child, colName)
+			switch {
+			case notNullReplaced(cx, cy):
+				if toChild := to.GetRelation(child.Schema.Name, child.Name); toChild != nil {
+					ops = append(ops, notNullReplacementOps(from, to, nnTracker, child, toChild, colName, op)...)
+				}
+			case notNullPassedDown(cx, cy):
+				walk(child)
+			}
+		}
+	}
+	walk(fromRel)
+	ops = append(ops, op(PhaseMain, notNullAddConstraintSQL("ALTER TABLE", tableName, y, colName)))
+	// The drop takes the comment with it; one the migration does not change
+	// gets no comment op of its own.
+	if text := to.comments[commentKey{ObjType: 'c', ObjOID: y.OID}]; text != "" && x.Name == y.Name && from.comments[commentKey{ObjType: 'c', ObjOID: x.OID}] == text {
+		ops = append(ops, op(PhaseMain, fmt.Sprintf("COMMENT ON CONSTRAINT %s ON %s IS %s", quoteIdentifier(y.Name), tableName, quoteLiteral(text))))
+	}
+	if nnTracker != nil && fromRel.Schema != nil {
+		nnTracker.remove(fromRel.Schema.OID, x.Name)
+		nnTracker.add(fromRel.Schema.OID, y.Name)
+	}
+	return ops
+}
+
+// notNullConstraintPair returns a table's not-null constraint on the column
+// in each catalog, the target's found by the table's name.
+func notNullConstraintPair(from, to *Catalog, fromRel *Relation, colName string) (*Constraint, *Constraint) {
+	if fromRel == nil || fromRel.Schema == nil {
+		return nil, nil
+	}
+	toRel := to.GetRelation(fromRel.Schema.Name, fromRel.Name)
+	fi, ok := fromRel.colByName[colName]
+	if toRel == nil || !ok {
+		return nil, nil
+	}
+	ti, ok := toRel.colByName[colName]
+	if !ok {
+		return nil, nil
+	}
+	return from.findNotNullConstraint(fromRel, fromRel.Columns[fi].AttNum), to.findNotNullConstraint(toRel, toRel.Columns[ti].AttNum)
+}
+
+// relationParents returns the tables rel inherits from, its partitioned
+// table among them.
+func relationParents(rel *Relation) []uint32 {
+	parents := slices.Clone(rel.InhParents)
+	if rel.PartitionOf != 0 && !slices.Contains(parents, rel.PartitionOf) {
+		parents = append(parents, rel.PartitionOf)
+	}
+	return parents
+}
+
+// migrationTableName writes a table's name as the column migrations do.
+func migrationTableName(rel *Relation) string {
+	schemaName := ""
+	if rel.Schema != nil {
+		schemaName = rel.Schema.Name
+	}
+	if rel.Persistence == 't' || isTempSchemaName(schemaName) {
+		return quoteIdentifier(rel.Name)
+	}
+	return fmt.Sprintf("%s.%s", quoteIdentifier(schemaName), quoteIdentifier(rel.Name))
+}
+
+// ancestorValidatingNotNull reports whether a table above rel validates its
+// NOT VALID not-null constraint on the column in the migration: VALIDATE
+// CONSTRAINT validates the descendants' with it.
+func ancestorValidatingNotNull(from, to *Catalog, rel *Relation, colName string) bool {
+	seen := map[uint32]bool{}
+	var walk func(r *Relation) bool
+	walk = func(r *Relation) bool {
+		if r == nil || seen[r.OID] {
+			return false
+		}
+		seen[r.OID] = true
+		for _, poid := range relationParents(r) {
+			parent := from.relationByOID[poid]
+			if x, y := notNullConstraintPair(from, to, parent, colName); x != nil && y != nil && !x.Validated && y.Validated || walk(parent) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(rel)
+}
+
+// parentNotNullNotValid reports whether a table rel inherits from holds its
+// not-null constraint on the column NOT VALID.
+func parentNotNullNotValid(c *Catalog, rel *Relation, colName string) bool {
+	for _, parent := range inheritsFrom(c, rel) {
+		if pi, ok := parent.colByName[colName]; ok {
+			if nn := c.findNotNullConstraint(parent, parent.Columns[pi].AttNum); nn != nil && !nn.Validated {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // inheritedNotNullOnly reports whether the column's not-null constraint in
@@ -652,44 +786,4 @@ func (c *Catalog) checkNotNullMerge(parent, child *Relation) error {
 		}
 	}
 	return nil
-}
-
-// ancestorValidatingNotNull reports whether a table above rel validates its
-// NOT VALID not-null constraint on the column in the migration: VALIDATE
-// CONSTRAINT validates the descendants' with it.
-func ancestorValidatingNotNull(from, to *Catalog, rel *Relation, colName string) bool {
-	seen := map[uint32]bool{}
-	var walk func(r *Relation) bool
-	walk = func(r *Relation) bool {
-		if r == nil || seen[r.OID] {
-			return false
-		}
-		seen[r.OID] = true
-		parents := slices.Clone(r.InhParents)
-		if r.PartitionOf != 0 && !slices.Contains(parents, r.PartitionOf) {
-			parents = append(parents, r.PartitionOf)
-		}
-		for _, poid := range parents {
-			parent := from.relationByOID[poid]
-			if parent == nil || parent.Schema == nil {
-				continue
-			}
-			if toParent := to.GetRelation(parent.Schema.Name, parent.Name); toParent != nil {
-				pi, ok := parent.colByName[colName]
-				ti, tok := toParent.colByName[colName]
-				if ok && tok {
-					x := from.findNotNullConstraint(parent, parent.Columns[pi].AttNum)
-					y := to.findNotNullConstraint(toParent, toParent.Columns[ti].AttNum)
-					if x != nil && y != nil && !x.Validated && y.Validated {
-						return true
-					}
-				}
-			}
-			if walk(parent) {
-				return true
-			}
-		}
-		return false
-	}
-	return walk(rel)
 }

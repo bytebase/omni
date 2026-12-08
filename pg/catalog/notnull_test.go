@@ -293,7 +293,8 @@ func TestNotNullConstraintVersions(t *testing.T) {
 // INHERIT, a NOT VALID constraint is added after its column exists, SET NOT
 // NULL gives way to ADD CONSTRAINT for either, and a kept constraint changes
 // in place with ALTER CONSTRAINT ... [NO] INHERIT or VALIDATE CONSTRAINT, or
-// is dropped and added again to become NOT VALID, with its comment. Each migration was run on
+// is dropped and added again to become NOT VALID, with its comment and its
+// descendants' own constraints in the order PostgreSQL allows. Each migration was run on
 // postgres:18.7-alpine after the source schema, and left its not-null
 // constraints and columns as the target schema has them.
 func TestNotNullMigration(t *testing.T) {
@@ -380,6 +381,33 @@ func TestNotNullMigration(t *testing.T) {
 			to:      "CREATE TABLE t1 (a int); ALTER TABLE t1 ADD CONSTRAINT t2_a_not_null NOT NULL a NOT VALID; CREATE TABLE t2 (a int NOT NULL);",
 			want:    []string{"ALTER TABLE public.t1 ADD CONSTRAINT t2_a_not_null NOT NULL a NOT VALID;\nALTER TABLE public.t2 ALTER COLUMN a SET NOT NULL"},
 			notWant: []string{"RENAME CONSTRAINT"},
+		},
+		{
+			name:    "not_valid_renamed",
+			from:    "CREATE TABLE t (a int CONSTRAINT old NOT NULL);",
+			to:      "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT nn NOT NULL a NOT VALID; COMMENT ON CONSTRAINT nn ON t IS 'c';",
+			want:    []string{"ALTER TABLE public.t DROP CONSTRAINT old;\nALTER TABLE public.t ADD CONSTRAINT nn NOT NULL a NOT VALID", `COMMENT ON CONSTRAINT "nn" ON "public"."t" IS 'c'`},
+			notWant: []string{"RENAME CONSTRAINT"},
+		},
+		{
+			name: "not_valid_serial",
+			to:   "CREATE TABLE t (a serial); ALTER TABLE t ALTER COLUMN a DROP NOT NULL; ALTER TABLE t ADD CONSTRAINT nn NOT NULL a NOT VALID;",
+			want: []string{`"a" serial`, "ALTER TABLE public.t ALTER COLUMN a DROP NOT NULL, ADD CONSTRAINT nn NOT NULL a NOT VALID"},
+		},
+		{
+			// A child's own constraint that is also inherited is dropped
+			// once the parent's is gone, and added before the parent's.
+			name: "not_valid_local_child",
+			from: "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ADD CONSTRAINT nn NOT NULL a; ALTER TABLE ch ADD CONSTRAINT nn NOT NULL a; ALTER TABLE p ADD CONSTRAINT nn NOT NULL a;",
+			to:   "CREATE TABLE p (a int); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); ALTER TABLE gc ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE ch ADD CONSTRAINT nn NOT NULL a NOT VALID; ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID;",
+			want: []string{"ALTER TABLE public.p DROP CONSTRAINT nn;\nALTER TABLE public.ch DROP CONSTRAINT nn;\nALTER TABLE public.gc DROP CONSTRAINT nn;\nALTER TABLE public.gc ADD CONSTRAINT nn NOT NULL a NOT VALID;\nALTER TABLE public.ch ADD CONSTRAINT nn NOT NULL a NOT VALID;\nALTER TABLE public.p ADD CONSTRAINT nn NOT NULL a NOT VALID"},
+		},
+		{
+			// The child, created after the parent's NOT VALID constraint, holds
+			// it valid; the migration adds the parent's after the tables.
+			name: "new_child_valid",
+			to:   "CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; CREATE TABLE ch () INHERITS (p);",
+			want: []string{"ALTER TABLE public.p ADD CONSTRAINT nn NOT NULL a NOT VALID;\nALTER TABLE public.ch VALIDATE CONSTRAINT nn"},
 		},
 		{
 			name: "no_inherit_and_validate",

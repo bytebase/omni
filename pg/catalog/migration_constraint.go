@@ -56,6 +56,28 @@ func generateConstraintDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 						})
 					}
 				}
+				// A new table that inherits a not-null constraint valid from a
+				// parent holding it NOT VALID takes it NOT VALID from the
+				// parent's ADD CONSTRAINT, which follows the tables, so it is
+				// validated once that has run.
+				for _, con := range to.ConstraintsOf(rel.To.OID) {
+					if con.Type != ConstraintNotNull || !con.Validated || !inheritedOnlyConstraint(con) || len(con.Columns) != 1 || int(con.Columns[0]) > len(rel.To.Columns) {
+						continue
+					}
+					if parentNotNullNotValid(to, rel.To, rel.To.Columns[con.Columns[0]-1].Name) {
+						ops = append(ops, MigrationOp{
+							Type:         OpAlterTable,
+							SchemaName:   rel.SchemaName,
+							ObjectName:   con.Name,
+							ParentObject: rel.Name,
+							SQL:          fmt.Sprintf("ALTER TABLE %s.%s VALIDATE CONSTRAINT %s", quoteIdentifier(rel.SchemaName), quoteIdentifier(rel.Name), quoteIdentifier(con.Name)),
+							Phase:        PhasePost,
+							ObjType:      'c',
+							ObjOID:       con.OID,
+							Priority:     PriorityConstraint,
+						})
+					}
+				}
 				// CREATE TABLE declares neither an exclusion constraint nor a
 				// CHECK that is NOT VALID.
 				for _, con := range to.ConstraintsOf(rel.To.OID) {
@@ -355,6 +377,11 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 			col = colNames[0]
 		}
 		sql = notNullAddConstraintSQL("ALTER TABLE", qualifiedTable, con, col)
+		// A column CREATE TABLE writes as serial is NOT NULL by its own
+		// valid constraint, which the NOT VALID one cannot merge with.
+		if rel := to.GetRelationByOID(con.RelOID); rel != nil && len(con.Columns) == 1 && int(con.Columns[0]) <= len(rel.Columns) && detectSerialType(to, rel, rel.Columns[con.Columns[0]-1]) != "" {
+			sql = strings.Replace(sql, " ADD CONSTRAINT ", fmt.Sprintf(" ALTER COLUMN %s DROP NOT NULL, ADD CONSTRAINT ", quoteIdentifier(col)), 1)
+		}
 
 	default:
 		sql = fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s /* unsupported type %c */",
