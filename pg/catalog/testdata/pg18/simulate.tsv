@@ -1,4 +1,4 @@
-# pin: simulate18 postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7 judge:2
+# pin: simulate18 postgres:18.7-alpine sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73 REL_18_7 judge:3
 # columns: omni, expected, source, fixture, rule, statement
 42704	42704	engine	one_table@missing	stmt/AlterDomainStmt	ALTER DOMAIN a DROP DEFAULT
 42704	42704	engine	one_table@missing	stmt/AlterEnumStmt	ALTER TYPE a ADD VALUE 's'
@@ -9247,6 +9247,18 @@ ok:7b90805f9856	ok:7b90805f9856	engine	one_table@column	pg18/alter_add_generated
 55000	55000	engine	one_table@column	pg18/alter_set_expression_non_gen	ALTER TABLE a ALTER COLUMN a SET EXPRESSION AS (b + 1)
 55000	55000	engine	one_table@column	pg18/alter_drop_expression_non_gen	ALTER TABLE a ALTER COLUMN a DROP EXPRESSION
 ok:43e147cb2649	ok:43e147cb2649	engine	one_table@column	pg18/alter_drop_expression_if_exists	ALTER TABLE a ALTER COLUMN a DROP EXPRESSION IF EXISTS
+ok:876b25a38e7f	ok:876b25a38e7f	engine	one_table@missing	pg18/create_table_generated_virtual	CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1) VIRTUAL)
+ok:876b25a38e7f	ok:876b25a38e7f	engine	one_table@missing	pg18/create_table_generated_omitted_kind	CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1))
+ok:2a017831381a	ok:2a017831381a	engine	one_table@missing	pg18/create_table_generated_kinds_and_default	CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (1) VIRTUAL, z int GENERATED ALWAYS AS (1) STORED, w int DEFAULT 1)
+ok:4a035f91f3a7	ok:4a035f91f3a7	engine	one_table@missing	pg18/create_table_virtual_not_null_check	CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1) VIRTUAL NOT NULL CHECK (y > 0))
+ok:875c62616e8c	ok:875c62616e8c	engine	one_table@column	pg18/alter_add_generated_virtual	ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1) VIRTUAL
+ok:c8bf4791df84	ok:c8bf4791df84	engine	one_table@column	pg18/virtual_set_expression	ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); ALTER TABLE a ALTER COLUMN g SET EXPRESSION AS (b + 2)
+ok:47c9625a9e92	ok:47c9625a9e92	engine	one_table@column	pg18/virtual_alter_type	ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); ALTER TABLE a ALTER COLUMN g TYPE bigint
+ok:11932a637a8d	ok:11932a637a8d	engine	one_table@column	pg18/virtual_like_including_generated	ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); CREATE TABLE l (LIKE a INCLUDING GENERATED)
+ok:22231966d880	ok:22231966d880	engine	one_table@column	pg18/virtual_like	ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); CREATE TABLE l (LIKE a)
+ok:b93bcd5ae553	ok:b93bcd5ae553	engine	one_table@column	pg18/virtual_inherits	ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); CREATE TABLE kid () INHERITS (a)
+ok:8904e1c3bf35	ok:8904e1c3bf35	engine	one_table@column	pg18/virtual_view	ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); CREATE VIEW v AS SELECT b, g FROM a
+ok:fe09178e2521	ok:fe09178e2521	engine	objects@partitioned	pg18/partition_add_generated_virtual	ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (d + 1)
 0A000	0A000	engine	objects@domain	pg18/virtual_domain_type	CREATE TABLE vg (x int, y a GENERATED ALWAYS AS (x) VIRTUAL)
 0A000	0A000	engine	objects@domain	pg18/virtual_add_column_domain_type	ALTER TABLE t ADD COLUMN y a GENERATED ALWAYS AS (c)
 0A000	0A000	engine	objects@enum	pg18/virtual_user_type	CREATE TABLE vg (x int, y a GENERATED ALWAYS AS ('x'))

@@ -52,9 +52,10 @@ var pg18SimulationFixtures = []string{
 // pg18FeatureRows exercises PostgreSQL 18-specific DDL behavior and catalog
 // features beyond the generated compat.tsv statements (partitioned persistence
 // and attach/detach, named NOT NULL constraints, domain NOT NULL NO INHERIT,
-// generated expressions, virtual generated columns, identity on partitioned
-// tables, NULLS NOT DISTINCT, SQL/JSON constructors, PG 18 built-in functions
-// in DDL, [NOT] ENFORCED, and an OFFSET outside a WITH TIES).
+// generated expressions, virtual generated columns stored and refused,
+// identity on partitioned tables, NULLS NOT DISTINCT, SQL/JSON constructors,
+// PG 18 built-in functions in DDL, [NOT] ENFORCED, and an OFFSET outside a
+// WITH TIES).
 var pg18FeatureRows = []simulate.Generated{
 	// PG 18 domain NOT NULL NO INHERIT rejection (named and unnamed).
 	{Fixture: "objects@domain", Rule: "pg18/domain_named_notnull_noinherit", Statement: "ALTER DOMAIN a ADD CONSTRAINT a_nn NOT NULL NO INHERIT"},
@@ -86,12 +87,30 @@ var pg18FeatureRows = []simulate.Generated{
 	{Fixture: "one_table@column", Rule: "pg18/alter_drop_expression_non_gen", Statement: "ALTER TABLE a ALTER COLUMN a DROP EXPRESSION"},
 	{Fixture: "one_table@column", Rule: "pg18/alter_drop_expression_if_exists", Statement: "ALTER TABLE a ALTER COLUMN a DROP EXPRESSION IF EXISTS"},
 
+	// Virtual generated columns PostgreSQL 18 stores, VIRTUAL written or
+	// left out: created, added, retyped, given a new expression, copied by
+	// LIKE with and without INCLUDING GENERATED, inherited, read by a view,
+	// and on a partitioned table. The forms write each generated column's
+	// kind, so one with a constant expression reads apart from a STORED one
+	// and from a column default.
+	{Fixture: "one_table@missing", Rule: "pg18/create_table_generated_virtual", Statement: "CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1) VIRTUAL)"},
+	{Fixture: "one_table@missing", Rule: "pg18/create_table_generated_omitted_kind", Statement: "CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1))"},
+	{Fixture: "one_table@missing", Rule: "pg18/create_table_generated_kinds_and_default", Statement: "CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (1) VIRTUAL, z int GENERATED ALWAYS AS (1) STORED, w int DEFAULT 1)"},
+	{Fixture: "one_table@missing", Rule: "pg18/create_table_virtual_not_null_check", Statement: "CREATE TABLE vg (x int, y int GENERATED ALWAYS AS (x + 1) VIRTUAL NOT NULL CHECK (y > 0))"},
+	{Fixture: "one_table@column", Rule: "pg18/alter_add_generated_virtual", Statement: "ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1) VIRTUAL"},
+	{Fixture: "one_table@column", Rule: "pg18/virtual_set_expression", Statement: "ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); ALTER TABLE a ALTER COLUMN g SET EXPRESSION AS (b + 2)"},
+	{Fixture: "one_table@column", Rule: "pg18/virtual_alter_type", Statement: "ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); ALTER TABLE a ALTER COLUMN g TYPE bigint"},
+	{Fixture: "one_table@column", Rule: "pg18/virtual_like_including_generated", Statement: "ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); CREATE TABLE l (LIKE a INCLUDING GENERATED)"},
+	{Fixture: "one_table@column", Rule: "pg18/virtual_like", Statement: "ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); CREATE TABLE l (LIKE a)"},
+	{Fixture: "one_table@column", Rule: "pg18/virtual_inherits", Statement: "ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); CREATE TABLE kid () INHERITS (a)"},
+	{Fixture: "one_table@column", Rule: "pg18/virtual_view", Statement: "ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (b + 1); CREATE VIEW v AS SELECT b, g FROM a"},
+	{Fixture: "objects@partitioned", Rule: "pg18/partition_add_generated_virtual", Statement: "ALTER TABLE a ADD COLUMN g int GENERATED ALWAYS AS (d + 1)"},
+
 	// What PostgreSQL 18 refuses a virtual generated column: a domain or other
 	// user-defined type, a user-defined type in the expression, and a key,
 	// unique or exclusion constraint or foreign key on it. A generated
 	// referencing column also refuses ON DELETE SET NULL, and a domain any
-	// GENERATED clause. The schema a virtual column leaves is not read here:
-	// the readout writes only a STORED column's expression.
+	// GENERATED clause.
 	{Fixture: "objects@domain", Rule: "pg18/virtual_domain_type", Statement: "CREATE TABLE vg (x int, y a GENERATED ALWAYS AS (x) VIRTUAL)"},
 	{Fixture: "objects@domain", Rule: "pg18/virtual_add_column_domain_type", Statement: "ALTER TABLE t ADD COLUMN y a GENERATED ALWAYS AS (c)"},
 	{Fixture: "objects@enum", Rule: "pg18/virtual_user_type", Statement: "CREATE TABLE vg (x int, y a GENERATED ALWAYS AS ('x'))"},

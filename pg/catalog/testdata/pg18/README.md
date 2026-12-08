@@ -1,28 +1,28 @@
 # PostgreSQL 18 catalog simulation
 
 `simulate.tsv` holds `pg/catalog`'s DDL simulation suite recorded against the
-pinned PostgreSQL 18 server (`../../../testdata/pins.tsv`, role `simulate18`:
-`postgres:18.7-alpine`, tag `REL_18_7`) and replayed offline from
+pinned PostgreSQL 18 server (`../../../testdata/pins.tsv`, role `simulate18`,
+judge revision 3: `postgres:18.7-alpine`, tag `REL_18_7`) and replayed offline from
 `../tapes/TestSimulationPG18.tape`.
 
 ## Coverage
 
-9,341 rows total (9,225 generated from `pg/parser/testdata/compat.tsv`, 1,025
-statements on each of 9 core fixtures in `../fixtures/`, + 116 curated `pg18/`
+9,353 rows total (9,225 generated from `pg/parser/testdata/compat.tsv`, 1,025
+statements on each of 9 core fixtures in `../fixtures/`, + 128 curated `pg18/`
 feature rows):
 
-- `one_table@missing` (1,070 rows) — object creation, missing targets, PG 18 built-ins (`uuidv7()`, `casefold()`, `array_sort()`), SQL/JSON views, `UNIQUE NULLS NOT DISTINCT`, unlogged sequences, SQL-body functions, named `NOT NULL` constraints, `NOT ENFORCED` checks under inheritance and on a domain, the keys, exclusion constraint and foreign key PG 18 refuses on a virtual generated column, a table's `NOT NULL` constraints with `NO INHERIT` and `NOT VALID` under inheritance, `ALTER CONSTRAINT ... [NO] INHERIT`, `VALIDATE CONSTRAINT`, `INHERIT`, and a domain's `NOT NULL NO INHERIT` and second `NOT NULL`
+- `one_table@missing` (1,074 rows) — object creation, missing targets, PG 18 built-ins (`uuidv7()`, `casefold()`, `array_sort()`), SQL/JSON views, `UNIQUE NULLS NOT DISTINCT`, unlogged sequences, SQL-body functions, named `NOT NULL` constraints, `NOT ENFORCED` checks under inheritance and on a domain, virtual generated columns with `VIRTUAL` written or left out, beside a `STORED` one and a default, and with `NOT NULL` and a check, the keys, exclusion constraint and foreign key PG 18 refuses on a virtual generated column, a table's `NOT NULL` constraints with `NO INHERIT` and `NOT VALID` under inheritance, `ALTER CONSTRAINT ... [NO] INHERIT`, `VALIDATE CONSTRAINT`, `INHERIT`, and a domain's `NOT NULL NO INHERIT` and second `NOT NULL`
 - `one_table@table` (1,025 rows) — table DDL and PG 18 `ATTACH`/`DETACH PARTITION` `42809` checks on non-partitioned tables
-- `one_table@column` (1,063 rows) — column, constraint, generated expression, identity, `LIKE INCLUDING ALL`, inheritance, PG 18 cataloged `NOT NULL` constraints (`DROP`/`RENAME`/`COMMENT ON CONSTRAINT`), a column's and a table's `[NOT] ENFORCED`, `ADD [CONSTRAINT] NOT NULL`, `ALTER CONSTRAINT ... [NO] INHERIT` and `VALIDATE CONSTRAINT` on a key's `NOT NULL` constraint, and a view with an `OFFSET` outside a parenthesized `FETCH ... WITH TIES`
+- `one_table@column` (1,070 rows) — column, constraint, generated expression, a virtual generated column added, given a new expression, retyped, copied by `LIKE` with and without `INCLUDING GENERATED`, inherited and read by a view, identity, `LIKE INCLUDING ALL`, inheritance, PG 18 cataloged `NOT NULL` constraints (`DROP`/`RENAME`/`COMMENT ON CONSTRAINT`), a column's and a table's `[NOT] ENFORCED`, `ADD [CONSTRAINT] NOT NULL`, `ALTER CONSTRAINT ... [NO] INHERIT` and `VALIDATE CONSTRAINT` on a key's `NOT NULL` constraint, and a view with an `OFFSET` outside a parenthesized `FETCH ... WITH TIES`
 - `objects@view` (1,025 rows) — view DDL
 - `objects@matview` (1,025 rows) — materialized view DDL
 - `objects@sequence` (1,025 rows) — sequence DDL
-- `objects@partitioned` (1,043 rows) — partitioned table DDL, PG 18 `SET LOGGED`/`SET UNLOGGED` `42809` rejection, partition detach PK naming, identity and `NOT NULL` propagation, `NOT ENFORCED` checks and keys on a partition tree, and `NOT NULL` constraints on a partition tree (`NO INHERIT` refused, `ONLY`, `ATTACH PARTITION` of a table with a `NO INHERIT` or `NOT VALID` one)
+- `objects@partitioned` (1,044 rows) — partitioned table DDL, a virtual generated column added to a partition tree, PG 18 `SET LOGGED`/`SET UNLOGGED` `42809` rejection, partition detach PK naming, identity and `NOT NULL` propagation, `NOT ENFORCED` checks and keys on a partition tree, and `NOT NULL` constraints on a partition tree (`NO INHERIT` refused, `ONLY`, `ATTACH PARTITION` of a table with a `NO INHERIT` or `NOT VALID` one)
 - `objects@fk` (1,033 rows) — foreign key and check constraints, `ALTER CONSTRAINT ... [NOT] ENFORCED`, and `VALIDATE CONSTRAINT` on a `NOT ENFORCED` one
 - `objects@domain` (1,030 rows) — domain DDL, PG 18 `ALTER DOMAIN ... ADD [CONSTRAINT ...] NOT NULL NO INHERIT` `0A000` rejection, a virtual generated column of a domain type, and a table's `NOT NULL` constraint on a domain column
 - `objects@enum`, `objects@composite` (1 row each) — a virtual generated column of a user-defined type, and one whose expression reads a user-defined type
 
-**9,341 rows: 9,323 agree, 18 disagree (99.81%).** 1 row predates the
+**9,353 rows: 9,335 agree, 18 disagree (99.81%).** 1 row predates the
 parser pin's move to 18.7 (one code on `one_table@table`). The other 17 are
 the 2 statements PostgreSQL 18's grammar added that the compat judge now
 accepts and omni's parser still refuses (`WITHOUT OVERLAPS`, `PERIOD`):
@@ -35,10 +35,15 @@ that leaves a `NO INHERIT` parent above a nullable child is not a row here:
 loading the forms would give the child the parent's constraint.
 `TestNotNullConstraintTree` holds those, as pg_constraint states them.
 
-The readout writes a STORED column's expression and reads a virtual
-generated column (`attgenerated = 'v'`) as a column default, so the curated
-virtual-column rows are the ones PostgreSQL 18 refuses; what the catalog
-stores for one is held to the server by `TestVirtualGeneratedColumnsMatchPostgres`.
+At judge revision 3 the readout writes every generated column with its kind:
+`GENERATED ALWAYS AS (expr) VIRTUAL` (`attgenerated = 'v'`) as well as
+`STORED`, where pg_dump leaves `VIRTUAL` out as 18's default kind. Revision 2
+wrote a virtual column as a column `DEFAULT`, which the catalog refuses when
+the expression reads a column and tells apart from a generated column when it
+does not, so no row that leaves a virtual column could agree. The curated
+virtual-column rows now hold the columns PostgreSQL 18 stores as well as the
+ones it refuses; `TestVirtualGeneratedColumnsMatchPostgres` holds the catalog
+to more of both, by kind and expression.
 
 ## PG 17 vs PG 18 catalog differences verified
 
