@@ -4144,6 +4144,15 @@
 > begin
 < ok
 > exec
+| SELECT virtual
+< error
+| 42703 column "virtual" does not exist
+| position: 8
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT volatile
 < error
 | 42703 column "volatile" does not exist

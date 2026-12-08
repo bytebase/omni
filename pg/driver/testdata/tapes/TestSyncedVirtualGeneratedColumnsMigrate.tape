@@ -424,7 +424,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -438,6 +438,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < column "?column?" "BOOL"
 > query
 |
@@ -475,7 +476,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -504,6 +506,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -1436,7 +1439,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -1450,6 +1453,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < column "?column?" "BOOL"
 > query
 |
@@ -1487,7 +1491,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -1516,6 +1521,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -2562,7 +2568,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -2576,6 +2582,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < column "?column?" "BOOL"
 > query
 |
@@ -2613,7 +2620,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -2642,6 +2650,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -3719,7 +3728,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -3733,6 +3742,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < column "?column?" "BOOL"
 > query
 |
@@ -3770,7 +3780,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -3799,6 +3810,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -4875,7 +4887,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -4889,6 +4901,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < column "?column?" "BOOL"
 > query
 |
@@ -4926,7 +4939,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -4955,6 +4969,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -6022,7 +6037,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -6036,6 +6051,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < column "?column?" "BOOL"
 > query
 |
@@ -6073,7 +6089,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -6102,6 +6119,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,
@@ -7171,7 +7189,7 @@
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
 |     pg_catalog.obj_description(con.oid, 'pg_constraint'),
-|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition
+|     NOT con.conislocal AND rel.relkind = 'r' AND NOT rel.relispartition, NOT con.conenforced
 |     FROM pg_catalog.pg_constraint con
 |         INNER JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 |         INNER JOIN pg_catalog.pg_namespace nsp ON nsp.oid = connamespace
@@ -7185,6 +7203,7 @@
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
+< column "?column?" "BOOL"
 < column "?column?" "BOOL"
 > query
 |
@@ -7222,7 +7241,8 @@
 | 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 | 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 | 	c.condeferrable,
-| 	c.condeferred
+| 	c.condeferred,
+| 	NOT c.conenforced
 | FROM
 | 	pg_constraint c
 | 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -7251,6 +7271,7 @@
 < column "fk_comment" "TEXT"
 < column "condeferrable" "BOOL"
 < column "condeferred" "BOOL"
+< column "?column?" "BOOL"
 > query
 | SELECT
 | 		n.nspname AS foreign_table_schema,

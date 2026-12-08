@@ -24742,6 +24742,60 @@
 > begin
 < ok
 > exec
+| CREATE SEQUENCE omni_probe_seq virtual
+< error
+| 42601 syntax error at or near "virtual"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq virtual 1
+< error
+| 42601 syntax error at or near "virtual"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq virtual int
+< error
+| 42601 syntax error at or near "virtual"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq virtual BY NONE
+< error
+| 42601 syntax error at or near "virtual"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq virtual NAME omni_probe_name
+< error
+| 42601 syntax error at or near "virtual"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
+| CREATE SEQUENCE omni_probe_seq virtual CYCLE
+< error
+| 42601 syntax error at or near "virtual"
+| position: 32
+> rollback
+< ok
+> begin
+< ok
+> exec
 | CREATE SEQUENCE omni_probe_seq volatile
 < error
 | 42601 syntax error at or near "volatile"

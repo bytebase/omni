@@ -3328,6 +3328,13 @@
 > begin
 < ok
 > exec
+| SELECT 1 virtual
+< ok 1 -
+> rollback
+< ok
+> begin
+< ok
+> exec
 | SELECT 1 volatile
 < ok 1 -
 > rollback
