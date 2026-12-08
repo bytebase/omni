@@ -84,7 +84,7 @@ func TestSpanMaskingFields(t *testing.T) {
 
 		{query: "SELECT id + 1 FROM t", plain: expression},
 		{query: "SELECT UPPER(phone) FROM t", plain: expression},
-		{query: "SELECT CAST(phone AS {text}) FROM t", plain: expression},
+		{query: "SELECT CAST(id AS {text}) FROM t", plain: expression},
 		{query: "SELECT CASE WHEN phone IS NULL THEN 'x' ELSE phone END FROM t", plain: expression, skip: cql},
 		{query: "SELECT MAX(phone) FROM t", plain: expression},
 		{query: "SELECT p FROM (SELECT UPPER(phone) AS p FROM t) s", plain: expression, skip: cql},

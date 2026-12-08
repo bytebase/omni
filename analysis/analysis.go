@@ -88,8 +88,8 @@ type QuerySpanResult struct {
 	// stored: a column reference, qualified, aliased or parenthesized, or one
 	// that SELECT * or t.* expands to, read directly or through a subquery or
 	// CTE that selects it plainly; a set operation's result is plain when every
-	// branch's is. A function, operator, CAST, CASE or aggregate makes it
-	// false. Bytebase masks a plain result with its column's own masker and
+	// branch's is. A function, operator, CASE, aggregate or CAST to another
+	// type makes it false. Bytebase masks a plain result with its column's own masker and
 	// any other result in full.
 	IsPlainField bool
 	// SelectAsterisk marks a `SELECT *` that could not be expanded against
