@@ -23,8 +23,11 @@ import (
 // in-memory catalog, and every row is checked with no server started.
 func TestWalkSimulation(t *testing.T) {
 	for _, suite := range []struct {
-		name      string
-		path      string
+		name string
+		path string
+		// version is the release the suite's server runs, as Bytebase
+		// records it, which the fixture and the review's catalog simulate.
+		version   string
 		minRecall float64
 	}{
 		// The DDL the walk misses names what the sync does not list: a
@@ -51,13 +54,13 @@ func TestWalkSimulation(t *testing.T) {
 		// columns to 0.8945 and 0.893, and NOT NULL constraints and [NO]
 		// INHERIT to 0.9024 and 0.897 (the pg18 suite's curated not-null
 		// rows add 36 refusals the walk does not judge).
-		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), 0.9024},
-		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), 0.897},
+		{"pg17", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), pg17Version, 0.9024},
+		{"pg18", filepath.Join("..", "catalog", "testdata", "pg18", "simulate.tsv"), pg18Version, 0.897},
 		// The view queries the walk misses are what pg/catalog refuses with a
 		// code catalogCodes leaves out: a missing type, function, tablesample
 		// method or schema, and a coercion a cast could allow.
-		{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), 0.982},
-		{"pg18_queries", filepath.Join("..", "catalog", "testdata", "pg18", "queries", "simulate.tsv"), 0.982},
+		{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), pg17Version, 0.982},
+		{"pg18_queries", filepath.Join("..", "catalog", "testdata", "pg18", "queries", "simulate.tsv"), pg18Version, 0.982},
 		// Functions, procedures, triggers, event triggers, CALL and DO on
 		// programs@objects, quoted type names on programs@quoted, ALTER
 		// COLUMN TYPE ... USING on programs@retype and programs@generated,
@@ -79,14 +82,14 @@ func TestWalkSimulation(t *testing.T) {
 		// function's 0A000), a procedure's RETURNS clause, which the
 		// parser refuses (42601), and an identity sequence option out of
 		// its bounds (22023).
-		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), 0.672},
-		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), 0.672},
+		{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), pg17Version, 0.672},
+		{"pg18_programs", filepath.Join("..", "catalog", "testdata", "pg18", "programs", "simulate.tsv"), pg18Version, 0.672},
 	} {
 		t.Run(suite.name, func(t *testing.T) {
 			res := walktest.CheckSimulation(t, walktest.Simulation{
 				Path:     suite.path,
 				Fixtures: filepath.Join("..", "catalog", "testdata", "fixtures"),
-				Setup:    pgSimFixture,
+				Setup:    pgSimFixture(suite.version),
 				Codes:    func(msg, _ string) []string { return walkStates(msg) },
 				Same:     func(claimed, stored walk.Key) bool { return claimed == stored },
 			})
@@ -100,9 +103,24 @@ func TestWalkSimulation(t *testing.T) {
 	}
 }
 
-func pgSimFixture(t testing.TB, fx simulate.Fixture) walktest.SimFixture {
+// The versions pg/driver's SyncInstance records for the simulate suites'
+// servers, PostgreSQL 17.12 and 18.7.
+const (
+	pg17Version = "17.0.12"
+	pg18Version = "18.0.7"
+)
+
+// pgSimFixture returns the walk's fixture setup on a server of version.
+func pgSimFixture(version string) func(testing.TB, simulate.Fixture) walktest.SimFixture {
+	return func(t testing.TB, fx simulate.Fixture) walktest.SimFixture {
+		t.Helper()
+		return pgSimFixtureAt(t, fx, version)
+	}
+}
+
+func pgSimFixtureAt(t testing.TB, fx simulate.Fixture, version string) walktest.SimFixture {
 	t.Helper()
-	c, err := pgcatalog.LoadSQL(fx.SQL)
+	c, err := pgcatalog.LoadSQLWithVersion(fx.SQL, pgcatalog.ParseVersion(version))
 	if err != nil {
 		t.Fatalf("pg catalog failed to load fixture %s: %v", fx.Name, err)
 	}
@@ -118,8 +136,9 @@ func pgSimFixture(t testing.TB, fx simulate.Fixture) walktest.SimFixture {
 		}
 	}
 	target := review.Target{
-		Schema:      pgCatalogToMetadata(c, routineDefinitions(fx.SQL)),
-		SessionUser: "postgres",
+		Schema:        pgCatalogToMetadata(c, routineDefinitions(fx.SQL)),
+		SessionUser:   "postgres",
+		EngineVersion: version,
 	}
 	objects := pgCatalogInventory(c)
 	return walktest.SimFixture{

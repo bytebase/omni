@@ -212,3 +212,47 @@ func TestWalkThroughCatalogRefusals(t *testing.T) {
 		t.Errorf("OtherSpecs: findings = %+v, want none", got)
 	}
 }
+
+// TestWalkThroughCatalogRelease replays a change in a catalog of the release
+// the target's version names: a routine whose body writes PostgreSQL 18's
+// RETURNING WITH is refused on a PostgreSQL 17 server, or one whose version
+// is unknown, and taken on an 18 server.
+func TestWalkThroughCatalogRelease(t *testing.T) {
+	schema := &metadata.DatabaseSchemaMetadata{Name: "db", SearchPath: `"$user", public`, Schemas: []*metadata.SchemaMetadata{{
+		Name:   "public",
+		Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "n", Type: "integer", Nullable: true}}}},
+	}}}
+	const refusal = `PostgreSQL refuses this statement: syntax error at or near "WITH" (SQLSTATE 42601).`
+	for _, sql := range []string{
+		"CREATE FUNCTION bump() RETURNS SETOF integer LANGUAGE sql BEGIN ATOMIC UPDATE t SET n = n + 1 RETURNING WITH (OLD AS o) o.n; END;",
+		"CREATE FUNCTION bump() RETURNS SETOF integer LANGUAGE sql AS 'UPDATE t SET n = n + 1 RETURNING WITH (OLD AS o) o.n';",
+	} {
+		for version, want := range map[string]string{"18.0.7": "", "17.0.12": refusal, "": refusal} {
+			got := walkFindings(t, sql, review.Target{SessionUser: "u", Schema: schema, EngineVersion: version})
+			switch {
+			case want == "" && len(got) != 0:
+				t.Errorf("%q at %q: findings = %+v, want none", sql, version, got)
+			case want != "" && (len(got) != 1 || got[0].Message != want):
+				t.Errorf("%q at %q: findings = %+v, want %q", sql, version, got, want)
+			}
+		}
+	}
+}
+
+// TestWalkThroughGuessedNotNullName replays, at PostgreSQL 18, a CHECK that
+// takes the name 18 gives a NOT NULL constraint by default: the sync records
+// no NOT NULL constraint's name, so the catalog's is a guess, which gives the
+// name up rather than end the replay, and the replay judges what follows.
+func TestWalkThroughGuessedNotNullName(t *testing.T) {
+	schema := &metadata.DatabaseSchemaMetadata{Name: "db", SearchPath: `"$user", public`, Schemas: []*metadata.SchemaMetadata{{
+		Name:   "public",
+		Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "integer"}}}},
+	}}}
+	const sql = "ALTER TABLE t ADD CONSTRAINT t_a_not_null CHECK (a > 0);\nCREATE FUNCTION f() RETURNS int LANGUAGE plpgsql AS $$ BEGIN RETURN 1 END $$;"
+	for _, version := range []string{"18.0.7", "17.0.12"} {
+		got := walkFindings(t, sql, review.Target{SessionUser: "u", Schema: schema, EngineVersion: version})
+		if len(got) != 1 || got[0].Statement != 1 {
+			t.Errorf("at %s: findings = %+v, want the function's syntax error", version, got)
+		}
+	}
+}

@@ -9,7 +9,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/metadata"
-	"github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
@@ -47,35 +46,40 @@ func TestSyncVirtualGeneratedColumns(t *testing.T) {
 }
 
 // TestSyncedVirtualGeneratedColumnsMigrate runs on PostgreSQL 18 the metadata
-// migration to a schema with virtual generated columns, from an empty one and
-// from one whose columns are STORED or plain, and syncs the target again.
-// PostgreSQL alters no column into a virtual one, so the migration drops such
-// a column and adds it again, last: the columns are compared by name.
+// migration and the SDL migration to a schema with virtual generated columns,
+// from an empty one and from one whose columns are STORED or plain, as
+// Bytebase asks pg/analysis's Engine for them with the server's version, and
+// syncs the target again. PostgreSQL alters no column into a virtual one, so
+// the migration drops such a column and adds it again, last: the columns are
+// compared by name.
 func TestSyncedVirtualGeneratedColumnsMigrate(t *testing.T) {
 	ctx := context.Background()
 	target := syncSetup(t, testcontainer.PG18, "omni_virtual_migrate_target", virtualGeneratedSchema)
+	migrations := engineMigrations(ctx, target.meta, testcontainer.ServerVersion(t, testcontainer.PG18))
 	for _, from := range []struct{ name, setup string }{
 		{"empty", ""},
 		{"stored_and_plain", "CREATE TABLE public.t (a integer, b integer GENERATED ALWAYS AS (a + 1) STORED, c integer NOT NULL, d integer GENERATED ALWAYS AS (a - 1) STORED);"},
 		{"expressions", "CREATE TABLE public.t (a integer, b integer GENERATED ALWAYS AS (a + 2), c integer GENERATED ALWAYS AS (a * 3) NOT NULL, d integer GENERATED ALWAYS AS (a - 1) STORED);"},
 	} {
-		t.Run(from.name, func(t *testing.T) {
-			source := syncSetup(t, testcontainer.PG18, "omni_virtual_migrate_"+from.name, from.setup)
-			migration, err := catalog.MetadataMigration(ctx, source.meta, target.meta, catalog.MetadataMigrationOptions{})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := source.db.ExecContext(ctx, migration); err != nil {
-				t.Fatalf("migration failed: %v\n%s", err, migration)
-			}
-			migrated, err := source.SyncDatabase(ctx)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := restoreDiff(columnsByName(target.meta), columnsByName(migrated)); diff != "" {
-				t.Errorf("the migrated database differs from its target (-target +migrated):\n%s\n%s", diff, migration)
-			}
-		})
+		for _, kind := range []string{"metadata", "sdl"} {
+			t.Run(from.name+"_"+kind, func(t *testing.T) {
+				source := syncSetup(t, testcontainer.PG18, "omni_virtual_migrate_"+from.name+"_"+kind, from.setup)
+				migration, err := migrations[kind](source.meta)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := source.db.ExecContext(ctx, migration); err != nil {
+					t.Fatalf("migration failed: %v\n%s", err, migration)
+				}
+				migrated, err := source.SyncDatabase(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if diff := restoreDiff(columnsByName(target.meta), columnsByName(migrated)); diff != "" {
+					t.Errorf("the migrated database differs from its target (-target +migrated):\n%s\n%s", diff, migration)
+				}
+			})
+		}
 	}
 }
 

@@ -52,10 +52,11 @@ var catalogCodes = map[string]review.FindingCode{
 }
 
 // catalogRefusal replays steps, the part of the change the walk reached,
-// in a pg/catalog loaded from the synced schema, and returns a violation at
-// the first statement the catalog refuses with one of catalogCodes, when
-// catalogJudges it, in the session the walk knows for each step. It is
-// asked only when the walk found nothing. The replay judges nothing where
+// in a pg/catalog of the release target.EngineVersion names (PostgreSQL
+// 17's when it is unknown) loaded from the synced schema, and returns a
+// violation at the first statement the catalog refuses with one of
+// catalogCodes, when catalogJudges it, in the session the walk knows for
+// each step. It is asked only when the walk found nothing. The replay judges nothing where
 // the sync may have lost partitions or a session's path names a schema the
 // sync leaves out, which may hold what a name resolves to. It ends,
 // accepting, at a schema that does not load in full, at any other refusal,
@@ -70,7 +71,7 @@ func catalogRefusal(ctx context.Context, stmts []statement, steps []step, sessio
 			return nil
 		}
 	}
-	c := pgcatalog.New()
+	c := pgcatalog.NewWithVersion(pgcatalog.ParseVersion(target.EngineVersion))
 	if user := sessions[0].user; user != "" {
 		c.SetSessionUser(user)
 	}

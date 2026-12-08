@@ -47,6 +47,15 @@ type Constraint struct {
 	PPEqOp       []uint32 // FK: PK=PK equality operators
 	FFEqOp       []uint32 // FK: FK=FK equality operators
 	FKDelSetCols []int16  // FK: subset of columns for ON DELETE SET NULL/DEFAULT
+
+	// nameGuessed marks a NOT NULL constraint LoadMetadata named: the sync
+	// records no NOT NULL constraint's name, so the server's may differ
+	// (yieldGuessedName). nameChosen marks one a statement left unnamed, whose
+	// name the catalog chose as PostgreSQL 18 does. A migration's ADD COLUMN
+	// writes neither name where the server chooses it
+	// (formatAddedColumnNotNullClause).
+	nameGuessed bool
+	nameChosen  bool
 }
 
 // AddConstraint adds a constraint to an existing relation, bypassing DDL text.
@@ -1243,9 +1252,10 @@ func (c *Catalog) ensureNotNullConstraintWithInh(schema *Schema, rel *Relation, 
 			return nil
 		}
 	}
-	if conName == "" {
+	chosen := conName == ""
+	if chosen {
 		conName = c.chooseNotNullConstraintName(rel, col.Name)
-	} else if err := c.checkConstraintNameFree(rel.OID, conName); err != nil {
+	} else if err := c.checkExplicitConstraintNameFree(rel.OID, conName); err != nil {
 		return err
 	}
 	con := &Constraint{
@@ -1258,6 +1268,8 @@ func (c *Catalog) ensureNotNullConstraintWithInh(schema *Schema, rel *Relation, 
 		Validated:   true,
 		ConIsLocal:  isLocal,
 		ConInhCount: inhCount,
+		nameGuessed: c.installingSnapshot,
+		nameChosen:  chosen && !c.installingSnapshot,
 	}
 	c.registerConstraint(rel.OID, con)
 	c.recordDependency('c', con.OID, 0, 'r', rel.OID, int32(col.AttNum), DepAuto)
@@ -1284,12 +1296,43 @@ func (c *Catalog) checkNotNullConstraintNameFree(relOID uint32, name string) err
 	if c.Version() < PG18 || name == "" {
 		return nil
 	}
+	c.yieldGuessedName(relOID, name)
 	for _, con := range c.consByRel[relOID] {
 		if con.Type == ConstraintNotNull && con.Name == name {
 			return errDuplicateObject("constraint", name)
 		}
 	}
 	return nil
+}
+
+// checkExplicitConstraintNameFree is checkConstraintNameFree for a name the
+// statement writes, which a NOT NULL constraint whose name the catalog
+// guessed gives up first.
+func (c *Catalog) checkExplicitConstraintNameFree(relOID uint32, name string) error {
+	c.yieldGuessedName(relOID, name)
+	return c.checkConstraintNameFree(relOID, name)
+}
+
+// yieldGuessedName renames the NOT NULL constraint of rel that holds name,
+// when LoadMetadata named it, to the next free NOT NULL constraint name, so
+// that a constraint a statement names explicitly takes name. The sync
+// records no NOT NULL constraint's name, and a server whose constraint has
+// another name (CONSTRAINT a_nn NOT NULL) takes a CHECK named t_a_not_null:
+// the catalog does not refuse what it cannot know the server refuses.
+func (c *Catalog) yieldGuessedName(relOID uint32, name string) {
+	for _, con := range c.consByRel[relOID] {
+		if con.Name != name || !con.nameGuessed || con.Type != ConstraintNotNull || len(con.Columns) != 1 {
+			continue
+		}
+		rel := c.relationByOID[relOID]
+		if rel == nil {
+			return
+		}
+		if i := indexOfAttNum(rel, con.Columns[0]); i >= 0 {
+			con.Name = c.chooseNotNullConstraintName(rel, rel.Columns[i].Name)
+		}
+		return
+	}
 }
 
 // constraintNameInNamespace reports whether any table or domain constraint in

@@ -13,6 +13,7 @@ import (
 
 	metadatapb "github.com/bytebase/omni/metadata"
 	nodes "github.com/bytebase/omni/pg/ast"
+	pgparser "github.com/bytebase/omni/pg/parser"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -27,6 +28,11 @@ type MetadataMigrationOptions struct {
 	// SkipSchemas lists schema names excluded from migration generation and
 	// preflight validation (for example, backup schemas).
 	SkipSchemas []string
+	// Version is the PostgreSQL release the migration runs on, whose
+	// semantics both catalogs simulate. A release before PostgreSQL 18
+	// refuses a migration that writes syntax 18 added. Zero, an unknown
+	// release, builds PG17 catalogs and refuses no syntax.
+	Version Version
 }
 
 // MetadataMigration generates the migration SQL between two synced metadata
@@ -36,6 +42,9 @@ type MetadataMigrationOptions struct {
 // left out) is safe to leave in place only when it is the same on both sides: the
 // two loads then agree on it and the diff skips it. Where it differs, the diff would
 // compare stand-ins, so the migration is refused rather than guessed.
+//
+// Each snapshot installs what its server took, whatever opts.Version is; the
+// version decides the DDL the migration may write.
 func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata, opts MetadataMigrationOptions) (string, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -53,11 +62,11 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 		}
 	}
 
-	from, fromReport, err := loadMetadataForMigration(ctx, oldMeta, opts.SourceSearchPath)
+	from, fromReport, err := loadMetadataForMigration(ctx, oldMeta, opts.SourceSearchPath, opts.Version)
 	if err != nil {
 		return "", fmt.Errorf("failed to load source schema: %w", err)
 	}
-	to, toReport, err := loadMetadataForMigration(ctx, newMeta, opts.TargetSearchPath)
+	to, toReport, err := loadMetadataForMigration(ctx, newMeta, opts.TargetSearchPath, opts.Version)
 	if err != nil {
 		return "", fmt.Errorf("failed to load target schema: %w", err)
 	}
@@ -115,7 +124,78 @@ func MetadataMigration(ctx context.Context, oldMeta, newMeta *metadatapb.Databas
 			return !opTargetsSkippedSchema(op, skipSchemas)
 		})
 	}
+	if opts.Version != 0 && opts.Version < PG18 {
+		if err := refusePG18Migration(plan, opts.Version); err != nil {
+			return "", err
+		}
+	}
 	return plan.SQL(), nil
+}
+
+// refusePG18Migration refuses a migration for release v, before PostgreSQL
+// 18, whose statements write syntax 18 added, which v refuses: the target
+// snapshot holds an object only PostgreSQL 18 defines, such as a virtual
+// generated column, a NOT ENFORCED constraint, or a SQL function whose body
+// writes RETURNING WITH. A PL/pgSQL body is not read; v refuses it when the
+// migration creates the function.
+func refusePG18Migration(plan *MigrationPlan, v Version) error {
+	for _, op := range plan.Ops {
+		list, err := pgparser.ParseRelease(op.SQL, int(v))
+		if err != nil || list == nil {
+			continue
+		}
+		for _, item := range list.Items {
+			stmt := unwrapRawStmt(item)
+			err := refusePG18Syntax(stmt)
+			if err == nil {
+				err = refusePG18SQLBody(stmt, v)
+			}
+			if err != nil {
+				return fmt.Errorf("PostgreSQL %d cannot run the migration's statement %q: %w", v, op.SQL, err)
+			}
+		}
+	}
+	return nil
+}
+
+// refusePG18SQLBody refuses a LANGUAGE sql function's string body that
+// writes syntax PostgreSQL 18 added, which release v's validator parses at
+// CREATE FUNCTION.
+//
+// pg: src/backend/executor/functions.c — fmgr_sql_validator
+func refusePG18SQLBody(stmt nodes.Node, v Version) error {
+	fn, ok := stmt.(*nodes.CreateFunctionStmt)
+	if !ok || fn.SqlBody != nil || fn.Options == nil {
+		return nil
+	}
+	var language, body string
+	for _, item := range fn.Options.Items {
+		de, ok := item.(*nodes.DefElem)
+		if !ok {
+			continue
+		}
+		switch strings.ToLower(de.Defname) {
+		case "language":
+			language = strings.ToLower(defElemString(de))
+		case "as":
+			if list, ok := de.Arg.(*nodes.List); ok && len(list.Items) > 0 {
+				body = stringVal(list.Items[0])
+			}
+		}
+	}
+	if language != "sql" {
+		return nil
+	}
+	list, err := pgparser.ParseRelease(body, int(v))
+	if err != nil || list == nil {
+		return nil
+	}
+	for _, item := range list.Items {
+		if err := refusePG18Syntax(unwrapRawStmt(item)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func opTargetsSkippedSchema(op MigrationOp, skipSchemas map[string]bool) bool {
@@ -520,8 +600,8 @@ func routineDefaultAlterOps(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata,
 
 // loadMetadataForMigration installs a snapshot under the search path its database
 // is configured with, which its view bodies resolve against.
-func loadMetadataForMigration(ctx context.Context, meta *metadatapb.DatabaseSchemaMetadata, searchPath []string) (*Catalog, *LoadMetadataReport, error) {
-	c := New()
+func loadMetadataForMigration(ctx context.Context, meta *metadatapb.DatabaseSchemaMetadata, searchPath []string, v Version) (*Catalog, *LoadMetadataReport, error) {
+	c := NewWithVersion(v)
 	if len(searchPath) > 0 {
 		c.SetSearchPath(searchPath)
 	}

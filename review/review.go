@@ -140,6 +140,11 @@ type Target struct {
 	// and WalkThrough then judges no unqualified name. Other engines
 	// ignore it.
 	DefaultSchema string
+	// EngineVersion is the version of the database's server, as the
+	// instance's sync records it, or "" when unknown. PostgreSQL's
+	// WalkThrough simulates the change in a catalog of that release. Other
+	// engines ignore it.
+	EngineVersion string
 	// OtherSpecs is true when another spec of the same plan also changes
 	// this database. Bytebase does not order such specs: the other may run
 	// first, so Schema need not be what this change meets. WalkThrough then

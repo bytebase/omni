@@ -308,8 +308,16 @@ func (c *Catalog) atAddNotNullConstraint(rel *Relation, con *nodes.Constraint, r
 				Message: fmt.Sprintf("incompatible NOT VALID constraint %q on relation %q", existing.Name, rel.Name)}
 		}
 		if isLocal && con.Conname != "" && con.Conname != existing.Name {
-			return &Error{Code: CodeObjectNotInPrerequisiteState,
-				Message: fmt.Sprintf("cannot create not-null constraint %q on column %q of table %q", con.Conname, colName, rel.Name)}
+			if !existing.nameGuessed {
+				return &Error{Code: CodeObjectNotInPrerequisiteState,
+					Message: fmt.Sprintf("cannot create not-null constraint %q on column %q of table %q", con.Conname, colName, rel.Name)}
+			}
+			// The sync records no NOT NULL constraint's name, so the server's
+			// may be the one the statement names, which PostgreSQL 18 takes.
+			if err := c.checkExplicitConstraintNameFree(rel.OID, con.Conname); err != nil {
+				return err
+			}
+			existing.Name, existing.nameGuessed = con.Conname, false
 		}
 		if isLocal {
 			existing.ConIsLocal = true
@@ -319,8 +327,9 @@ func (c *Catalog) atAddNotNullConstraint(rel *Relation, con *nodes.Constraint, r
 		return nil
 	}
 	name := con.Conname
-	if name != "" {
-		if err := c.checkConstraintNameFree(rel.OID, name); err != nil {
+	chosen := name == ""
+	if !chosen {
+		if err := c.checkExplicitConstraintNameFree(rel.OID, name); err != nil {
 			return err
 		}
 	} else {
@@ -341,6 +350,7 @@ func (c *Catalog) atAddNotNullConstraint(rel *Relation, con *nodes.Constraint, r
 	nn := c.findNotNullConstraint(rel, col.AttNum)
 	nn.ConNoInherit = con.IsNoInherit
 	nn.Validated = !con.SkipValidation
+	nn.nameChosen = chosen && !nn.nameGuessed
 	if con.IsNoInherit {
 		return nil
 	}

@@ -13,6 +13,9 @@ type SDLMigrationOptions struct {
 	// SkipSchemas lists schema names excluded from the generated migration plan
 	// (for example, backup schemas).
 	SkipSchemas []string
+	// Version is the PostgreSQL release the migration runs on, whose grammar
+	// and semantics both catalogs simulate. Zero builds PG17 catalogs.
+	Version Version
 }
 
 // LoadSDLOrSQL parses a PostgreSQL schema text and returns a Catalog reflecting
@@ -22,19 +25,25 @@ type SDLMigrationOptions struct {
 // is returned because it is more diagnostic than LoadSQL's order-dependent
 // failures (such as a forward foreign-key reference).
 func LoadSDLOrSQL(text string) (*Catalog, error) {
-	c, sdlErr := LoadSDL(text)
+	return loadSDLOrSQL(text, PG17)
+}
+
+// loadSDLOrSQL is LoadSDLOrSQL into a Catalog of the given version.
+func loadSDLOrSQL(text string, v Version) (*Catalog, error) {
+	c, sdlErr := LoadSDLWithVersion(text, v)
 	if sdlErr == nil {
 		return c, nil
 	}
-	if c, err := LoadSQL(text); err == nil {
+	if c, err := LoadSQLWithVersion(text, v); err == nil {
 		return c, nil
 	}
 	return nil, sdlErr
 }
 
-// BuildSDLMigrationPlan loads sourceSDL and targetSDL into catalogs via
-// LoadSDLOrSQL, diffs them, generates a MigrationPlan, and filters out any
-// operations targeting schemas listed in opts.SkipSchemas.
+// BuildSDLMigrationPlan loads sourceSDL and targetSDL into catalogs of
+// opts.Version as LoadSDLOrSQL does, diffs them, generates a MigrationPlan,
+// and filters out any operations targeting schemas listed in
+// opts.SkipSchemas.
 //
 // Foreign data wrappers, servers, foreign tables, collations and range types
 // are managed per kind: a target SDL that declares none of a kind leaves that
@@ -45,11 +54,11 @@ func LoadSDLOrSQL(text string) (*Catalog, error) {
 // source catalog (with the skipped schemas intact) so cross-schema dependency
 // violations return an error instead of an unexecutable migration plan.
 func BuildSDLMigrationPlan(sourceSDL, targetSDL string, opts SDLMigrationOptions) (*MigrationPlan, error) {
-	from, err := LoadSDLOrSQL(sourceSDL)
+	from, err := loadSDLOrSQL(sourceSDL, opts.Version)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load source schema: %w", err)
 	}
-	to, err := LoadSDLOrSQL(targetSDL)
+	to, err := loadSDLOrSQL(targetSDL, opts.Version)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load target schema: %w", err)
 	}
@@ -129,7 +138,7 @@ func validateKeptUnmanagedKinds(c *Catalog, plan *MigrationPlan) error {
 func validateFilteredPlan(sourceSDL string, from *Catalog, diff *SchemaDiff, plan *MigrationPlan, skipSchemas map[string]bool) error {
 	planSQL := plan.SQL()
 
-	before, err := LoadSDLOrSQL(sourceSDL)
+	before, err := loadSDLOrSQL(sourceSDL, from.Version())
 	if err != nil {
 		return fmt.Errorf("failed to reload source schema for validation: %w", err)
 	}
