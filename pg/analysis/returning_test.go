@@ -38,6 +38,10 @@ func TestReturningLineageOfOldAndNew(t *testing.T) {
 		{"UPDATE t SET ssn = 'x' FROM o RETURNING *", [][]string{{"t.id"}, {"t.email"}, {"t.ssn"}, {"o.id"}, {"o.amt"}}},
 		{"DELETE FROM t USING o RETURNING o.*", [][]string{{"o.id"}, {"o.amt"}}},
 		{"INSERT INTO t VALUES (1) RETURNING *", [][]string{{"t.id"}, {"t.email"}, {"t.ssn"}}},
+		// A subquery's or CTE's star outputs one column per column it has.
+		{"UPDATE t SET ssn = 'x' FROM (SELECT id, amt FROM o) s RETURNING s.*, t.ssn", [][]string{{"o.id"}, {"o.amt"}, {"t.ssn"}}},
+		{"WITH c AS (SELECT amt, id FROM o) UPDATE t SET ssn = 'x' FROM c RETURNING c.*", [][]string{{"o.amt"}, {"o.id"}}},
+		{"DELETE FROM t USING (SELECT amt FROM o UNION SELECT ssn::numeric FROM t) s RETURNING *", [][]string{{"t.id"}, {"t.email"}, {"t.ssn"}, {"o.amt", "t.ssn"}}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			e := newFallbackTestExtractor(t)
@@ -65,6 +69,7 @@ func TestGetQuerySpanOldAndNewInFunctionBodies(t *testing.T) {
 	schema.Schemas[0].Functions = []*metadatapb.FunctionMetadata{
 		{Name: "old_sql", Definition: "CREATE FUNCTION public.old_sql() RETURNS SETOF text LANGUAGE sql AS $$ UPDATE t SET ssn = email FROM o WHERE o.id = t.id RETURNING old.ssn $$"},
 		{Name: "merge_source", Definition: "CREATE FUNCTION public.merge_source() RETURNS TABLE(i int, a numeric) LANGUAGE sql AS $$ MERGE INTO t USING o ON t.id = o.id WHEN MATCHED THEN DELETE RETURNING o.* $$"},
+		{Name: "subquery_star", Definition: "CREATE FUNCTION public.subquery_star() RETURNS TABLE(i int, a numeric, secret text) LANGUAGE sql AS $$ UPDATE t SET email = t.email FROM (SELECT id, amt FROM o) s RETURNING s.*, t.ssn $$"},
 		{Name: "old_pl", Definition: "CREATE FUNCTION public.old_pl() RETURNS text LANGUAGE plpgsql AS $$ DECLARE v text; BEGIN UPDATE t SET ssn = email WHERE id = 1 RETURNING WITH (OLD AS p) p.ssn INTO v; RETURN v; END; $$"},
 	}
 	for _, tc := range []struct {
@@ -74,6 +79,7 @@ func TestGetQuerySpanOldAndNewInFunctionBodies(t *testing.T) {
 		{"SELECT old_sql() AS x", []string{"t.ssn"}},
 		{"SELECT old_pl() AS x", []string{"t.ssn"}},
 		{"SELECT r.a FROM merge_source() r", []string{"o.amt"}},
+		{"SELECT r.secret FROM subquery_star() r", []string{"t.ssn"}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			span := spanFor(t, tc.statement, schema)

@@ -401,7 +401,7 @@ func (e *querySpanExtractor) returningLineage(stmt ast.Node, accesses ColumnSet)
 				continue
 			}
 			for _, item := range items {
-				lineage = append(lineage, e.starItemLineage(item, accesses, resolver)...)
+				lineage = append(lineage, e.starItemLineage(stmt, item, accesses, resolver)...)
 			}
 			continue
 		}
@@ -475,11 +475,13 @@ func fromItemNamed(items []ast.Node, name string) ast.Node {
 	return nil
 }
 
-// starItemLineage returns the lineage of each column a * over item outputs:
-// each column of a table, the columns of each side of a join, and for a
-// subquery or function, whose columns the statement does not list, one set
-// of every column its name reads.
-func (e *querySpanExtractor) starItemLineage(item ast.Node, accesses ColumnSet, resolver func() *predicateNameResolver) []ColumnSet {
+// starItemLineage returns the lineage of each column a * over item, an
+// item of stmt's FROM, USING or MERGE source or its target, outputs: each
+// column of a table, and each output of a subquery, function, CTE or
+// aliased join, as the SELECT analysis reads SELECT * FROM item. Where that
+// analysis fails, a subquery's outputs are matched by name, one by one, and
+// anything else is one set of every column its name reads.
+func (e *querySpanExtractor) starItemLineage(stmt, item ast.Node, accesses ColumnSet, resolver func() *predicateNameResolver) []ColumnSet {
 	switch v := item.(type) {
 	case *ast.RangeVar:
 		for _, resource := range sortedColumnSet(accesses) {
@@ -501,9 +503,12 @@ func (e *querySpanExtractor) starItemLineage(item ast.Node, accesses ColumnSet, 
 		}
 	case *ast.JoinExpr:
 		if v.Alias == nil {
-			return append(e.starItemLineage(v.Larg, accesses, resolver), e.starItemLineage(v.Rarg, accesses, resolver)...)
+			return append(e.starItemLineage(stmt, v.Larg, accesses, resolver), e.starItemLineage(stmt, v.Rarg, accesses, resolver)...)
 		}
 	default:
+	}
+	if lineage, ok := e.analyzedStarLineage(stmt, item); ok {
+		return lineage
 	}
 	var name string
 	switch v := item.(type) {
@@ -513,6 +518,19 @@ func (e *querySpanExtractor) starItemLineage(item ast.Node, accesses ColumnSet, 
 			name = v.Alias.Aliasname
 		}
 	case *ast.RangeSubselect:
+		if sel, ok := v.Subquery.(*ast.SelectStmt); ok {
+			if n := starFreeOutputCount(sel); n > 0 {
+				lineage := make([]ColumnSet, 0, n)
+				for i := 0; i < n; i++ {
+					r := resolver()
+					for _, output := range outputsAt(sel, i) {
+						r.addReferences(output)
+					}
+					lineage = append(lineage, e.columnsNamed(r, accesses))
+				}
+				return lineage
+			}
+		}
 		if v.Alias != nil {
 			name = v.Alias.Aliasname
 		}
@@ -532,6 +550,62 @@ func (e *querySpanExtractor) starItemLineage(item ast.Node, accesses ColumnSet, 
 	r := resolver()
 	r.addWholeRow(name)
 	return []ColumnSet{e.columnsNamed(r, accesses)}
+}
+
+// analyzedStarLineage analyzes SELECT * FROM item, under stmt's WITH, and
+// returns the lineage of each column it outputs.
+func (e *querySpanExtractor) analyzedStarLineage(stmt, item ast.Node) ([]ColumnSet, bool) {
+	if e.cat == nil {
+		return nil, false
+	}
+	var with *ast.WithClause
+	switch v := stmt.(type) {
+	case *ast.UpdateStmt:
+		with = v.WithClause
+	case *ast.DeleteStmt:
+		with = v.WithClause
+	case *ast.MergeStmt:
+		with = v.WithClause
+	case *ast.InsertStmt:
+		with = v.WithClause
+	default:
+	}
+	none := ast.Loc{Start: -1, End: -1}
+	sel := &ast.SelectStmt{
+		TargetList: &ast.List{Items: []ast.Node{&ast.ResTarget{
+			Val: &ast.ColumnRef{Fields: &ast.List{Items: []ast.Node{&ast.A_Star{Loc: none}}}, Loc: none},
+			Loc: none,
+		}}},
+		FromClause: &ast.List{Items: []ast.Node{item}},
+		WithClause: with,
+		Loc:        none,
+	}
+	query, err := e.analyzeSelect(sel)
+	if err != nil {
+		return nil, false
+	}
+	var lineage []ColumnSet
+	for _, result := range e.extractLineage(query, sel) {
+		lineage = append(lineage, result.SourceColumns)
+	}
+	return lineage, true
+}
+
+// starFreeOutputCount is the number of columns sel outputs when its first
+// branch lists them without a star, and 0 otherwise.
+func starFreeOutputCount(sel *ast.SelectStmt) int {
+	for sel != nil && sel.Op != ast.SETOP_NONE {
+		sel = sel.Larg
+	}
+	if sel == nil || sel.TargetList == nil {
+		return 0
+	}
+	for _, item := range sel.TargetList.Items {
+		if rt, ok := item.(*ast.ResTarget); !ok || isStarTarget(rt) {
+			return 0
+		}
+	}
+	return len(sel.TargetList.Items)
 }
 
 // predicateNameResolver resolves the column references of conditions by name.
