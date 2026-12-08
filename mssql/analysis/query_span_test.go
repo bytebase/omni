@@ -183,11 +183,11 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 		},
 		{
 			// A view's column list renames its columns. A column read through a
-			// view is plain even where the view computes it.
+			// view is plain only where the view selects it plainly.
 			statement: "SELECT x, y FROM v",
 			want: []QuerySpanResult{
 				{Name: "x", SourceColumns: set(column("t", "a")), IsPlainField: true},
-				{Name: "y", SourceColumns: set(column("t", "b"), column("t", "c")), IsPlainField: true},
+				{Name: "y", SourceColumns: set(column("t", "b"), column("t", "c"))},
 			},
 		},
 		{
@@ -200,7 +200,7 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 			// The recursive arm reads the CTE by its column list's names.
 			statement: "WITH r(n) AS (SELECT a FROM t UNION ALL SELECT n + 1 FROM r WHERE n < 10) SELECT n FROM r",
 			want: []QuerySpanResult{
-				{Name: "n", SourceColumns: set(column("t", "a")), IsPlainField: true},
+				{Name: "n", SourceColumns: set(column("t", "a"))},
 			},
 		},
 		{
@@ -234,7 +234,7 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 		{
 			statement: "SELECT value FROM STRING_SPLIT('a,b', ',')",
 			want: []QuerySpanResult{
-				{Name: "value", SourceColumns: set(), IsPlainField: true},
+				{Name: "value", SourceColumns: set()},
 			},
 		},
 		{

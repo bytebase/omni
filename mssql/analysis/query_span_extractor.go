@@ -673,6 +673,7 @@ func unionTableSources(tableSources ...tableSource) ([]QuerySpanResult, error) {
 		}
 		for j := range anchor {
 			anchor[j].SourceColumns, _ = mergeColumnSet(anchor[j].SourceColumns, current[j].SourceColumns)
+			anchor[j].IsPlainField = anchor[j].IsPlainField && current[j].IsPlainField
 		}
 	}
 	return anchor, nil
@@ -1328,6 +1329,10 @@ func (q *querySpanExtractor) extractCTEBody(cteName string, body *ast.SelectStmt
 		for i := range rcols {
 			merged, anyChange := mergeColumnSet(cols[i].SourceColumns, rcols[i].SourceColumns)
 			cols[i].SourceColumns = merged
+			if cols[i].IsPlainField && !rcols[i].IsPlainField {
+				cols[i].IsPlainField = false
+				anyChange = true
+			}
 			if anyChange {
 				changed = true
 			}
@@ -1873,6 +1878,7 @@ func (q *querySpanExtractor) resolveValuesClause(vc *ast.ValuesClause, alias str
 				continue
 			}
 			cols[i].SourceColumns, _ = mergeColumnSet(cols[i].SourceColumns, r.SourceColumns)
+			cols[i].IsPlainField = cols[i].IsPlainField && r.IsPlainField
 		}
 	}
 	if err := applyColumnAliases(cols, columnAliases); err != nil {
@@ -2138,11 +2144,11 @@ func (q *querySpanExtractor) resolveExpressionNode(n ast.Node) (QuerySpanResult,
 			}
 			return r, nil
 		}
+		// A column reference is as plain as the table source column it reads.
 		r, err := q.tsqlIsFieldSensitive(v.Database, v.Schema, v.Table, v.Column)
 		if err != nil {
 			return QuerySpanResult{}, fmt.Errorf("failed to resolve column %q: %w", v.Column, err)
 		}
-		r.IsPlainField = true
 		return r, nil
 	case *ast.AtTimeZoneExpr:
 		r, err := q.mergeExprSources(v.Expr, v.TimeZone)
