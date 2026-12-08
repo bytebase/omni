@@ -162,6 +162,8 @@ func TestAnalyzeCollectionRead(t *testing.T) {
 	methods := []string{
 		"getIndexes", "stats", "storageSize",
 		"dataSize", "totalIndexSize", "totalSize", "validate", "latencyStats",
+		"isCapped", "getIndexKeys", "getIndexSpecs", "getIndices", "getSearchIndexes",
+		"exists", "getName", "getFullName",
 	}
 	for _, method := range methods {
 		t.Run(method, func(t *testing.T) {
@@ -174,7 +176,7 @@ func TestAnalyzeCollectionRead(t *testing.T) {
 }
 
 func TestAnalyzeCollectionUnknown(t *testing.T) {
-	for _, method := range []string{"isCapped", "someUnknownMethod"} {
+	for _, method := range []string{"someUnknownMethod"} {
 		t.Run(method, func(t *testing.T) {
 			sa := mustAnalyze(t, "db.users."+method+"()")
 			if sa.Operation != analysis.OpUnknown {

@@ -299,3 +299,14 @@ func isSessionRebind(t *testing.T, text string) bool {
 func isRead(queryType QueryType) bool {
 	return queryType == analysis.Select || queryType == analysis.SelectInfoSchema || queryType == analysis.Explain
 }
+
+func TestEngineQuerySpansMarkExplainAnalyze(t *testing.T) {
+	statements := []analysis.QuerySpanStatement{{Text: "EXPLAIN ANALYZE SELECT * FROM t"}, {Text: "EXPLAIN SELECT * FROM t"}, {Text: "SELECT * FROM t"}}
+	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, statements)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !spans[0].ExplainAnalyze || spans[1].ExplainAnalyze || spans[2].ExplainAnalyze {
+		t.Errorf("ExplainAnalyze = %v, %v, %v, want true, false, false", spans[0].ExplainAnalyze, spans[1].ExplainAnalyze, spans[2].ExplainAnalyze)
+	}
+}

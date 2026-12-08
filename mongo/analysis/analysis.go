@@ -212,7 +212,8 @@ func analyzeCommandInto(args []ast.Node, a *StatementAnalysis) {
 	case "aggregate":
 		analyzeCommandAggregate(doc, a)
 	case "serverStatus", "listCollections", "listIndexes", "listDatabases",
-		"collStats", "dbStats", "hostInfo", "buildInfo", "connectionStatus":
+		"collStats", "dbStats", "hostInfo", "buildInfo", "connectionStatus",
+		"ping", "hello", "isMaster":
 		a.Operation = OpInfo
 	case "create", "drop", "createIndexes", "dropIndexes", "renameCollection", "collMod":
 		a.Operation = OpAdmin
@@ -380,8 +381,10 @@ func analyzeCollection(s *ast.CollectionStatement) *StatementAnalysis {
 		} else {
 			a.Operation = OpRead
 		}
-	case "getIndexes", "stats", "storageSize", "totalIndexSize", "totalSize",
-		"dataSize", "latencyStats", "getShardDistribution":
+	case "getIndexes", "getIndexKeys", "getIndexSpecs", "getIndices", "getSearchIndexes",
+		"stats", "storageSize", "totalIndexSize", "totalSize", "dataSize",
+		"latencyStats", "getShardDistribution", "isCapped", "exists",
+		"getName", "getFullName":
 		a.Operation = OpRead
 	default:
 		a.Operation = OpUnknown
