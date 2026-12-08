@@ -1,8 +1,15 @@
 package analysis
 
 import (
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
+	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/doris/parser"
 )
 
 func TestClassify(t *testing.T) {
@@ -144,7 +151,7 @@ func TestClassifyStatementCTEPrefixedDML(t *testing.T) {
 		{"WITH c AS (SELECT 1 AS a) INSERT INTO t (a) SELECT a FROM c", QueryTypeDML},
 		{"WITH c AS (SELECT 1 AS a) UPDATE t SET a = 2 WHERE a IN (SELECT a FROM c)", QueryTypeDML},
 		{"WITH c AS (SELECT 1 AS a) DELETE FROM t WHERE a IN (SELECT a FROM c)", QueryTypeDML},
-		{"EXPLAIN WITH c AS (SELECT 1 AS a) DELETE FROM t", QueryTypeDML},
+		{"EXPLAIN WITH c AS (SELECT 1 AS a) DELETE FROM t", QueryTypeExplain},
 		{"WITH c AS (SELECT 1 AS a) SELECT * FROM c", QueryTypeSelect},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
@@ -199,4 +206,185 @@ func TestClassifyStatementCopyAndProcedures(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Each statement kind whose type the tree decides, written as the corpus
+// writes it.
+func TestClassifyStatementTypesEachStatementKind(t *testing.T) {
+	for _, tc := range []struct {
+		statement string
+		want      QueryType
+	}{
+		// An export writes the result out of the database.
+		{"SELECT 1", QueryTypeSelect},
+		{"SELECT * FROM t INTO OUTFILE 's3://b/x'", QueryTypeDML},
+		{"SELECT a FROM t1 UNION SELECT a FROM t2 INTO OUTFILE '/tmp/x'", QueryTypeDML},
+		{"(SELECT 1 ORDER BY 1) ORDER BY 1 INTO OUTFILE '/tmp/x'", QueryTypeDML},
+		{"VALUES (1) INTO OUTFILE '/tmp/x'", QueryTypeDML},
+		// EXPLAIN only plans a query or DML.
+		{"EXPLAIN SELECT 1", QueryTypeExplain},
+		{"EXPLAIN VERBOSE SELECT * FROM t", QueryTypeExplain},
+		{"DESCRIBE INSERT INTO t SELECT 1", QueryTypeExplain},
+		{"EXPLAIN UPDATE t SET a = 1", QueryTypeExplain},
+		{"EXPLAIN DELETE FROM t", QueryTypeExplain},
+		{"EXPLAIN a", QueryTypeSelectInfoSchema},
+		{"EXPLAIN FUNCTION a()", QueryTypeSelectInfoSchema},
+		{"EXPLAIN SELECT 1 INTO OUTFILE '/tmp/x'", QueryTypeDML},
+		// A session variable is read-only; server state is configuration.
+		{"SET query_timeout = 3600", QueryTypeSelect},
+		{"SET NAMES utf8mb4", QueryTypeSelect},
+		{"UNSET VARIABLE ALL", QueryTypeSelect},
+		{"SET GLOBAL query_timeout = 3600", QueryTypeDDL},
+		{"UNSET GLOBAL VARIABLE ALL", QueryTypeDDL},
+		{"SET PROPERTY FOR 'u' 'max_user_connections' = '1000'", QueryTypeDDL},
+		{"SET PASSWORD = 'a'", QueryTypeDDL},
+		// Data changes.
+		{"LOAD LABEL a(DATA FROM TABLE a INTO TABLE a)", QueryTypeDML},
+		{"EXPORT TABLE a TO 'a'", QueryTypeDML},
+		{"SYNC", QueryTypeDML},
+		{"REFRESH MATERIALIZED VIEW a COMPLETE", QueryTypeDML},
+		{"REFRESH DICTIONARY a", QueryTypeDML},
+		// Side effects that change no schema.
+		{"BEGIN", QueryTypeDML},
+		{"START TRANSACTION", QueryTypeDML},
+		{"COMMIT", QueryTypeDML},
+		{"ROLLBACK", QueryTypeDML},
+		{"LOCK TABLES a READ", QueryTypeDML},
+		{"UNLOCK TABLES", QueryTypeDML},
+		{"KILL 1", QueryTypeDML},
+		{"KILL ANALYZE 1", QueryTypeDML},
+		{"CALL a()", QueryTypeDML},
+		{"PLAN REPLAYER DUMP SELECT 1", QueryTypeDML},
+		{"ANALYZE TABLE a", QueryTypeDML},
+		{"DROP STATS a", QueryTypeDML},
+		{"REFRESH TABLE a", QueryTypeDML},
+		{"REFRESH CATALOG a", QueryTypeDML},
+		{"CLEAN ALL PROFILE", QueryTypeDML},
+		{"WARM UP CLUSTER a WITH CLUSTER a", QueryTypeDML},
+		{"BACKUP SNAPSHOT a TO a", QueryTypeDML},
+		{"CANCEL LOAD", QueryTypeDML},
+		{"PAUSE ROUTINE LOAD FOR a", QueryTypeDML},
+		{"RESUME ROUTINE LOAD FOR a", QueryTypeDML},
+		{"STOP ROUTINE LOAD FOR a", QueryTypeDML},
+		{"PAUSE JOB WHERE jobName = 'a'", QueryTypeDML},
+		{"RESUME JOB WHERE jobName = 'a'", QueryTypeDML},
+		{"CANCEL TASK WHERE jobName = 'a' AND taskId = 1", QueryTypeDML},
+		{"PAUSE MATERIALIZED VIEW JOB ON a", QueryTypeDML},
+		{"RESUME MATERIALIZED VIEW JOB ON a", QueryTypeDML},
+		{"CANCEL MATERIALIZED VIEW TASK 1 ON a", QueryTypeDML},
+		// Schema objects, privileges and the server.
+		{"RESTORE SNAPSHOT a FROM a", QueryTypeDDL},
+		{"RECOVER TABLE a", QueryTypeDDL},
+		{"ADMIN SHOW FRONTEND CONFIG", QueryTypeDDL},
+		{"ALTER SYSTEM ADD BACKEND 'a'", QueryTypeDDL},
+		{"GRANT a ON a TO a", QueryTypeDDL},
+		// USE and SWITCH rebind the session.
+		{"USE a", QueryTypeUnknown},
+		{"SWITCH a", QueryTypeUnknown},
+	} {
+		t.Run(tc.statement, func(t *testing.T) {
+			if _, err := parser.Parse(tc.statement); err != nil {
+				t.Fatalf("Parse(%q): %v", tc.statement, err)
+			}
+			if got := ClassifyStatement(tc.statement); got != tc.want {
+				t.Errorf("ClassifyStatement(%q) = %s, want %s", tc.statement, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestAstQueryTypeListsEveryStatementNode fails when the ast package declares
+// a statement node astQueryType has no case for, so a new node gets its type
+// on purpose rather than from the default.
+func TestAstQueryTypeListsEveryStatementNode(t *testing.T) {
+	statements := statementNodes(t, filepath.Join("..", "ast"), "GroupedQuery")
+	listed := typeSwitchCases(t, "classify.go", "astQueryType")
+	var missing []string
+	for name := range statements {
+		if !listed[name] {
+			missing = append(missing, name)
+		}
+	}
+	sort.Strings(missing)
+	if len(missing) > 0 {
+		t.Errorf("astQueryType has no case for %s", strings.Join(missing, ", "))
+	}
+}
+
+// statementNodes returns the node types the ast package in dir declares (a
+// Tag method) whose name ends in Stmt, plus the query wrappers named.
+func statementNodes(t *testing.T, dir string, wrappers ...string) map[string]bool {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes := map[string]bool{}
+	for _, wrapper := range wrappers {
+		nodes[wrapper] = true
+	}
+	fset := token.NewFileSet()
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := goparser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*goast.FuncDecl)
+			if !ok || fn.Name.Name != "Tag" || fn.Recv == nil || len(fn.Recv.List) != 1 {
+				continue
+			}
+			star, ok := fn.Recv.List[0].Type.(*goast.StarExpr)
+			if !ok {
+				continue
+			}
+			if ident, ok := star.X.(*goast.Ident); ok && strings.HasSuffix(ident.Name, "Stmt") {
+				nodes[ident.Name] = true
+			}
+		}
+	}
+	if len(nodes) == len(wrappers) {
+		t.Fatalf("no statement node found in %s", dir)
+	}
+	return nodes
+}
+
+// typeSwitchCases returns the ast.X types the type switches of function fn in
+// path list as cases.
+func typeSwitchCases(t *testing.T, path, fn string) map[string]bool {
+	t.Helper()
+	file, err := goparser.ParseFile(token.NewFileSet(), path, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]bool{}
+	for _, decl := range file.Decls {
+		f, ok := decl.(*goast.FuncDecl)
+		if !ok || f.Name.Name != fn {
+			continue
+		}
+		goast.Inspect(f.Body, func(n goast.Node) bool {
+			clause, ok := n.(*goast.CaseClause)
+			if !ok {
+				return true
+			}
+			for _, expr := range clause.List {
+				star, ok := expr.(*goast.StarExpr)
+				if !ok {
+					continue
+				}
+				if sel, ok := star.X.(*goast.SelectorExpr); ok {
+					cases[sel.Sel.Name] = true
+				}
+			}
+			return true
+		})
+	}
+	if len(cases) == 0 {
+		t.Fatalf("no case found in %s's %s", path, fn)
+	}
+	return cases
 }

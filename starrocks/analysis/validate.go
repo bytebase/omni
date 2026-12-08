@@ -146,12 +146,15 @@ func needsExecute(node ast.Node) bool {
 
 // setsServerState reports whether a SET item is one of the server-changing forms
 // omni parses as an item: SET DEFAULT ROLE, and LDAP_ADMIN_PASSWORD, which StarRocks
-// lexes as a non-reserved word and so reads as a variable name.
+// lexes as a non-reserved word and so reads as a variable name. PASSWORD is
+// refused too: SET PASSWORD = ('x') and SET PASSWORD = PASSWORD() parse as an
+// assignment to it rather than as SET PASSWORD.
 func setsServerState(item *ast.SetItem) bool {
 	if item.UserVariable {
 		return false
 	}
-	return strings.EqualFold(item.Scope, "GLOBAL") || item.Name == "default role" || strings.EqualFold(item.Name, "ldap_admin_password")
+	return strings.EqualFold(item.Scope, "GLOBAL") || item.Name == "default role" ||
+		strings.EqualFold(item.Name, "ldap_admin_password") || strings.EqualFold(item.Name, "password")
 }
 
 // isReadOnlyAST returns true when the given top-level AST node represents a

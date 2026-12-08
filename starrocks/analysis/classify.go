@@ -11,10 +11,11 @@ type QueryType = analysis.QueryType
 
 const (
 	QueryTypeUnknown          = analysis.QueryTypeUnknown
-	QueryTypeSelect           = analysis.Select           // User SELECT query
+	QueryTypeSelect           = analysis.Select           // User SELECT query, or a session SET
 	QueryTypeSelectInfoSchema = analysis.SelectInfoSchema // SELECT from system tables, or SHOW/DESCRIBE
-	QueryTypeDML              = analysis.DML              // INSERT, UPDATE, DELETE, MERGE, LOAD, EXPORT, TRUNCATE, COPY
-	QueryTypeDDL              = analysis.DDL              // CREATE, ALTER, DROP, plus GRANT, REVOKE, ADMIN, transaction control, KILL, SET, etc.
+	QueryTypeExplain          = analysis.Explain          // EXPLAIN of a query or DML, or TRACE
+	QueryTypeDML              = analysis.DML              // data changes, exports, transaction control, KILL, maintenance
+	QueryTypeDDL              = analysis.DDL              // CREATE, ALTER, DROP, GRANT, REVOKE, ADMIN, server configuration
 )
 
 // firstKeywordType maps a leading keyword TokenKind to its QueryType.
@@ -109,8 +110,8 @@ const tokEOF parser.TokenKind = 0
 
 // ClassifyStatement classifies a statement by inspecting its first top-level
 // AST node, falling back to the keyword-based Classify when the text does not
-// parse. AST inspection reads the real operation off the tree — an
-// `EXPLAIN DROP TABLE` is DDL and a `USE` is Unknown — rather than trusting the
+// parse. AST inspection reads the real operation off the tree — a
+// `WITH ... INSERT` is DML and a `USE` is Unknown — rather than trusting the
 // leading keyword.
 func ClassifyStatement(statement string) QueryType {
 	file, err := parser.Parse(statement)
@@ -127,21 +128,21 @@ func ClassifyStatement(statement string) QueryType {
 // false only when the node is nil-shaped (an EXPLAIN with no inner query); the
 // caller then falls back to Classify.
 //
-// EXPLAIN recurses into the statement it plans, so `EXPLAIN DROP TABLE t` is
-// DDL rather than a read-only downgrade. Anything not otherwise enumerated is
-// DDL, a safe upper bound for permission checks: it never labels a write as a
-// read.
+// Every statement node is listed: TestAstQueryTypeListsEveryStatementNode
+// fails on one that is not. The default, DDL, is the safe upper bound for a
+// node that is not a statement.
 func astQueryType(node ast.Node) (QueryType, bool) {
 	if node == nil {
 		return 0, false
 	}
 	switch n := node.(type) {
-	case *ast.SelectStmt, *ast.SetOpStmt:
-		return QueryTypeSelect, true
-	case *ast.ParenSelect:
-		// (SELECT ...) at the top level wraps a query; classify by the
-		// wrapped query.
-		return astQueryType(n.Sel)
+	case *ast.SelectStmt, *ast.SetOpStmt, *ast.ParenSelect:
+		// INTO OUTFILE writes the result to S3 or HDFS, past masking and the
+		// export gate, as the read-only check holds (isReadOnlyQuery).
+		if isReadOnlyQuery(node) {
+			return QueryTypeSelect, true
+		}
+		return QueryTypeDML, true
 	case *ast.ShowStmt,
 		*ast.ShowRoutineLoadStmt, *ast.ShowRoutineLoadTaskStmt,
 		*ast.ShowJobStmt, *ast.ShowJobTaskStmt,
@@ -152,26 +153,93 @@ func astQueryType(node ast.Node) (QueryType, bool) {
 		if n.Query == nil {
 			return 0, false
 		}
+		// EXPLAIN ANALYZE runs the statement it plans, so it is what it runs;
+		// so is a plan the read-only check refuses (an export).
+		if n.Type != "ANALYZE" && isExplainableInner(n.Query) {
+			return QueryTypeExplain, true
+		}
 		return astQueryType(n.Query)
 	case *ast.OptimizerTraceStmt:
 		if n.Query == nil {
 			return 0, false
 		}
-		return astQueryType(n.Query)
+		// TRACE plans the query it wraps and never runs it.
+		return QueryTypeExplain, true
+	case *ast.SetStmt, *ast.UnsetStmt:
+		// A session variable, role or catalog is what the read-only check
+		// admits; a global variable, a user's default role, the LDAP password
+		// or the default storage volume is configuration.
+		if needsExecute(node) {
+			return QueryTypeSelect, true
+		}
+		return QueryTypeDDL, true
+	case *ast.UseStmt:
+		// USE rebinds the session's database, and the session outlives the
+		// statement, so a later statement's unqualified tables would be
+		// checked in one database and read in another. It stays Unknown,
+		// which the permission check refuses.
+		return QueryTypeUnknown, true
+	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.TruncateTableStmt,
+		*ast.LoadDataStmt, *ast.ExportStmt, *ast.SyncStmt,
+		*ast.RefreshMTMVStmt, *ast.RefreshDictionaryStmt:
+		return QueryTypeDML, true
+	case *ast.BeginStmt, *ast.CommitStmt, *ast.RollbackStmt,
+		*ast.LockTablesStmt, *ast.UnlockTablesStmt,
+		*ast.KillStmt, *ast.KillAnalyzeStmt,
+		*ast.PrepareStmt, *ast.ExecuteStmt, *ast.DeallocateStmt,
+		*ast.AnalyzeStmt, *ast.DropStatsStmt,
+		*ast.RefreshExternalTableStmt, *ast.RefreshCatalogStmt,
+		*ast.CleanStmt, *ast.WarmUpStmt, *ast.BackupStmt, *ast.CancelStmt,
+		*ast.PauseRoutineLoadStmt, *ast.ResumeRoutineLoadStmt, *ast.StopRoutineLoadStmt,
+		*ast.PauseJobStmt, *ast.ResumeJobStmt, *ast.CancelTaskStmt,
+		*ast.PauseMTMVJobStmt, *ast.ResumeMTMVJobStmt, *ast.CancelMTMVTaskStmt:
+		// Transaction control, locks, KILL, prepared statements, statistics
+		// and cache maintenance, backups, and job control change no schema
+		// but have effects of their own.
+		return QueryTypeDML, true
 	case *ast.DataCacheSelectStmt:
 		// CACHE SELECT reads a table into StarRocks's data cache. It is a
 		// cache-management statement, not a read, so it stays DDL: classifying
 		// it as a query would let a read-only grant populate the cache.
 		return QueryTypeDDL, true
-	case *ast.SubmitTaskStmt, *ast.DropTaskStmt, *ast.AlterLoadStmt:
+	case *ast.CreateDatabaseStmt, *ast.AlterDatabaseStmt, *ast.DropDatabaseStmt,
+		*ast.CreateTableStmt, *ast.AlterTableStmt, *ast.DropTableStmt,
+		*ast.CreateViewStmt, *ast.AlterViewStmt, *ast.DropViewStmt,
+		*ast.CreateMTMVStmt, *ast.AlterMTMVStmt, *ast.DropMTMVStmt,
+		*ast.CreateIndexStmt, *ast.DropIndexStmt, *ast.BuildIndexStmt,
+		*ast.CreateFunctionStmt, *ast.DropFunctionStmt,
+		*ast.CreateProcedureStmt, *ast.DropProcedureStmt,
+		*ast.CreateCatalogStmt, *ast.AlterCatalogStmt, *ast.DropCatalogStmt,
+		*ast.RecoverStmt, *ast.RestoreStmt,
+		*ast.CreateDictionaryStmt, *ast.AlterDictionaryStmt, *ast.DropDictionaryStmt,
+		*ast.CreateRoutineLoadStmt, *ast.AlterRoutineLoadStmt, *ast.AlterLoadStmt,
+		*ast.CreateJobStmt, *ast.AlterJobStmt, *ast.DropJobStmt,
+		*ast.SubmitTaskStmt, *ast.DropTaskStmt,
+		*ast.CreatePipeStmt, *ast.AlterPipeStmt, *ast.DropPipeStmt,
+		*ast.CreateStorageVolumeStmt, *ast.AlterStorageVolumeStmt, *ast.DropStorageVolumeStmt,
+		*ast.CreateStoragePolicyStmt, *ast.AlterStoragePolicyStmt, *ast.DropStoragePolicyStmt,
+		*ast.CreateRepositoryStmt, *ast.AlterRepositoryStmt, *ast.DropRepositoryStmt,
+		*ast.CreateFileStmt, *ast.DropFileStmt,
+		*ast.CreateResourceStmt, *ast.AlterResourceStmt, *ast.DropResourceStmt,
+		*ast.CreateResourceGroupStmt, *ast.AlterResourceGroupStmt, *ast.DropResourceGroupStmt,
+		*ast.CreateWarehouseStmt, *ast.DropWarehouseStmt,
+		*ast.SuspendWarehouseStmt, *ast.ResumeWarehouseStmt,
+		*ast.CreateDataCacheRuleStmt, *ast.DropDataCacheRuleStmt, *ast.ClearDataCacheRulesStmt,
+		*ast.AlterPlanAdvisorStmt, *ast.TruncatePlanAdvisorStmt, *ast.BlacklistStmt,
+		*ast.CreateRowPolicyStmt, *ast.DropRowPolicyStmt,
+		*ast.CreateEncryptKeyStmt, *ast.DropEncryptKeyStmt,
+		*ast.CreateUserStmt, *ast.AlterUserStmt, *ast.DropUserStmt, *ast.SetPasswordStmt,
+		*ast.CreateRoleStmt, *ast.AlterRoleStmt, *ast.DropRoleStmt,
+		*ast.GrantStmt, *ast.RevokeStmt, *ast.ExecuteAsStmt,
+		*ast.AdminStmt, *ast.SystemAlterStmt, *ast.CancelDecommissionStmt,
+		*ast.InstallPluginStmt, *ast.UninstallPluginStmt:
+		// ADMIN SHOW reads rows, but the read-only check refuses it with the
+		// rest of ADMIN.
 		return QueryTypeDDL, true
-	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt,
-		*ast.TruncateTableStmt:
-		return QueryTypeDML, true
-	case *ast.UseStmt:
-		// USE stays Unknown so a permission check treats it as a hard deny
-		// rather than permitting it under the DDL grant.
-		return QueryTypeUnknown, true
+	case *ast.TranslateStmt:
+		// TRANSLATE answers with SQL rather than running it, but the
+		// read-only check refuses it, so it keeps the write type.
+		return QueryTypeDDL, true
 	}
 	return QueryTypeDDL, true
 }

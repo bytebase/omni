@@ -30,18 +30,18 @@ import (
 type QueryType = analysis.QueryType
 
 const (
-	// QueryTypeUnknown is a statement node this package does not classify.
+	// QueryTypeUnknown is the type of a text that holds no statement.
 	QueryTypeUnknown = analysis.QueryTypeUnknown
 	// Select is a read-only SELECT.
 	Select = analysis.Select
 	// Explain is reserved: CQL has no EXPLAIN statement.
 	Explain = analysis.Explain
-	// SelectInfoSchema is reserved: CQL has no information schema in the
-	// statement grammar.
+	// SelectInfoSchema reads metadata: DESCRIBE and LIST.
 	SelectInfoSchema = analysis.SelectInfoSchema
-	// DDL changes schema.
+	// DDL changes schema, users, roles or permissions.
 	DDL = analysis.DDL
-	// DML changes table data (INSERT, UPDATE, DELETE, BATCH, TRUNCATE).
+	// DML changes table data (INSERT, UPDATE, DELETE, BATCH, TRUNCATE) or
+	// the session's keyspace (USE).
 	DML = analysis.DML
 )
 
@@ -92,7 +92,7 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*ResolvedQuerySpan
 	e := &querySpanExtractor{
 		opts: opts,
 		querySpan: &ResolvedQuerySpan{
-			Type:              QueryTypeUnknown,
+			Type:              queryType(stmts[0].AST),
 			Results:           []ResolvedQuerySpanResult{},
 			SourceColumns:     ColumnSet{},
 			TablesBehindViews: ColumnSet{},
@@ -120,12 +120,29 @@ func (e *querySpanExtractor) extract(node ast.Node) (*ResolvedQuerySpan, error) 
 	case *ast.DeleteStmt:
 		e.extractDelete(stmt)
 	case *ast.BatchStmt:
-		e.querySpan.Type = DML
 		for _, child := range stmt.Statements {
 			e.extract(child)
 		}
-	case *ast.TruncateStmt:
-		e.querySpan.Type = DML
+	default:
+	}
+	return e.querySpan, nil
+}
+
+// queryType classifies a statement node. Every statement node is listed:
+// TestQueryTypeListsEveryStatementNode fails on one that is not.
+func queryType(node ast.Node) QueryType {
+	switch node.(type) {
+	case *ast.SelectStmt:
+		return Select
+	case *ast.DescribeStmt, *ast.ListPermissionsStmt, *ast.ListRolesStmt, *ast.ListUsersStmt:
+		// DESCRIBE reads the schema and LIST the auth tables.
+		return SelectInfoSchema
+	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.BatchStmt, *ast.TruncateStmt:
+		return DML
+	case *ast.UseStmt:
+		// USE changes the session's keyspace, which a read-only grant does
+		// not cover. The gocql driver refuses USE on a session anyway.
+		return DML
 	case *ast.CreateTableStmt, *ast.AlterTableStmt, *ast.DropTableStmt,
 		*ast.CreateKeyspaceStmt, *ast.AlterKeyspaceStmt, *ast.DropKeyspaceStmt,
 		*ast.CreateIndexStmt, *ast.DropIndexStmt,
@@ -133,16 +150,19 @@ func (e *querySpanExtractor) extract(node ast.Node) (*ResolvedQuerySpan, error) 
 		*ast.CreateTypeStmt, *ast.AlterTypeStmt, *ast.DropTypeStmt,
 		*ast.CreateFunctionStmt, *ast.DropFunctionStmt,
 		*ast.CreateAggregateStmt, *ast.DropAggregateStmt,
-		*ast.CreateTriggerStmt, *ast.DropTriggerStmt:
-		e.querySpan.Type = DDL
-	default:
+		*ast.CreateTriggerStmt, *ast.DropTriggerStmt,
+		*ast.CreateRoleStmt, *ast.AlterRoleStmt, *ast.DropRoleStmt,
+		*ast.CreateUserStmt, *ast.AlterUserStmt, *ast.DropUserStmt,
+		*ast.GrantStmt, *ast.RevokeStmt, *ast.GrantRoleStmt, *ast.RevokeRoleStmt,
+		*ast.AddIdentityStmt, *ast.DropIdentityStmt:
+		return DDL
 	}
-	return e.querySpan, nil
+	// A node that is not a statement takes the write type, the safe upper
+	// bound.
+	return DDL
 }
 
 func (e *querySpanExtractor) extractSelect(stmt *ast.SelectStmt) error {
-	e.querySpan.Type = Select
-
 	keyspace, table := e.qualifiedNameParts(stmt.From)
 
 	if table != "" {
@@ -181,7 +201,6 @@ func jsonResult(results []ResolvedQuerySpanResult) []ResolvedQuerySpanResult {
 }
 
 func (e *querySpanExtractor) extractInsert(stmt *ast.InsertStmt) {
-	e.querySpan.Type = DML
 	keyspace, table := e.qualifiedNameParts(stmt.Table)
 	if table != "" {
 		e.querySpan.SourceColumns[ColumnResource{
@@ -192,7 +211,6 @@ func (e *querySpanExtractor) extractInsert(stmt *ast.InsertStmt) {
 }
 
 func (e *querySpanExtractor) extractUpdate(stmt *ast.UpdateStmt) {
-	e.querySpan.Type = DML
 	keyspace, table := e.qualifiedNameParts(stmt.Table)
 	if table != "" {
 		e.querySpan.SourceColumns[ColumnResource{
@@ -204,7 +222,6 @@ func (e *querySpanExtractor) extractUpdate(stmt *ast.UpdateStmt) {
 }
 
 func (e *querySpanExtractor) extractDelete(stmt *ast.DeleteStmt) {
-	e.querySpan.Type = DML
 	keyspace, table := e.qualifiedNameParts(stmt.From)
 	if table != "" {
 		e.querySpan.SourceColumns[ColumnResource{
