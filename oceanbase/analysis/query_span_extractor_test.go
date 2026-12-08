@@ -646,7 +646,7 @@ func TestQuerySpanScenarioBatch4_QueryTypeEdges(t *testing.T) {
 			{statement: "SET @x = 1", want: Select},
 			{statement: "SET NAMES utf8mb4", want: Select},
 			{statement: "SET TRANSACTION ISOLATION LEVEL READ COMMITTED", want: Select},
-			{statement: "USE db", want: Select},
+			{statement: "USE db", want: QueryTypeUnknown},
 			{statement: "CHECKSUM TABLE t", want: DML},
 			{statement: "ALTER SYSTEM SET ob_query_timeout = 10", want: DDL},
 			{statement: "ALTER SYSTEM MAJOR FREEZE", want: DDL},
@@ -1661,6 +1661,11 @@ func TestQueryTypeOfEveryAcceptedStatement(t *testing.T) {
 			}
 			resolved++
 			queryType := spans[0].Type
+			if _, ok := list.Items[0].(*ast.UseStmt); ok {
+				// The span does not follow a default-database change, so USE stays refused.
+				require.Equal(t, QueryTypeUnknown, queryType, statement.Text)
+				continue
+			}
 			if queryType == QueryTypeUnknown {
 				t.Errorf("%T %q: QueryTypeUnknown", list.Items[0], statement.Text)
 			}

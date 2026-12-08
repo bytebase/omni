@@ -1681,8 +1681,12 @@ func classifyQueryType(node ast.Node, allSystems bool, source string) QueryType 
 			return DDL
 		}
 		return Select
-	case *ast.SetRoleStmt, *ast.UseStmt:
+	case *ast.SetRoleStmt:
 		return Select
+	case *ast.UseStmt:
+		// The span does not follow a default-database change, so a later
+		// statement's tables would be checked against the wrong database.
+		return QueryTypeUnknown
 	case *ast.SetPasswordStmt, *ast.SetDefaultRoleStmt,
 		*ast.CreateSequenceStmt, *ast.AlterSequenceStmt, *ast.DropSequenceStmt,
 		*ast.CreatePackageStmt, *ast.DropPackageStmt,
