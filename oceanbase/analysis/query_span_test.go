@@ -112,21 +112,21 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 		predicates string
 	}{
 		{"SELECT * FROM t1", []string{"a<-db.t1.a plain", "b<-db.t1.b plain", "c<-db.t1.c plain"}, ""},
-		{"SELECT a + b AS s FROM t1 WHERE c > 0", []string{"s<-db.t1.a,db.t1.b"}, ""},
-		{"SELECT * FROM t1 JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a plain", "b<-db.t1.b plain", "c<-db.t1.c plain", "d<-db.t2.d plain"}, ""},
+		{"SELECT a + b AS s FROM t1 WHERE c > 0", []string{"s<-db.t1.a,db.t1.b"}, "db.t1.c"},
+		{"SELECT * FROM t1 JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a plain", "b<-db.t1.b plain", "c<-db.t1.c plain", "d<-db.t2.d plain"}, "db.t1.a,db.t2.a"},
 		// MySQL returns the merged columns first, in the first table's order; RIGHT JOIN's first table is the right one.
-		{"SELECT * FROM (SELECT b, a FROM t1) AS x JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a plain", "b<-db.t1.b plain", "d<-db.t2.d plain"}, ""},
-		{"SELECT * FROM (SELECT b, a FROM t1) AS x RIGHT JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a plain", "d<-db.t2.d plain", "b<-db.t1.b plain"}, ""},
-		{"SELECT * FROM (SELECT b, a FROM t1) AS x NATURAL RIGHT JOIN t2", []string{"a<-db.t1.a,db.t2.a plain", "d<-db.t2.d plain", "b<-db.t1.b plain"}, ""},
-		{"SELECT * FROM (SELECT b, a FROM t1) AS x NATURAL LEFT JOIN t2", []string{"a<-db.t1.a,db.t2.a plain", "b<-db.t1.b plain", "d<-db.t2.d plain"}, ""},
+		{"SELECT * FROM (SELECT b, a FROM t1) AS x JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a plain", "b<-db.t1.b plain", "d<-db.t2.d plain"}, "db.t1.a,db.t2.a"},
+		{"SELECT * FROM (SELECT b, a FROM t1) AS x RIGHT JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a plain", "d<-db.t2.d plain", "b<-db.t1.b plain"}, "db.t1.a,db.t2.a"},
+		{"SELECT * FROM (SELECT b, a FROM t1) AS x NATURAL RIGHT JOIN t2", []string{"a<-db.t1.a,db.t2.a plain", "d<-db.t2.d plain", "b<-db.t1.b plain"}, "db.t1.a,db.t2.a"},
+		{"SELECT * FROM (SELECT b, a FROM t1) AS x NATURAL LEFT JOIN t2", []string{"a<-db.t1.a,db.t2.a plain", "b<-db.t1.b plain", "d<-db.t2.d plain"}, "db.t1.a,db.t2.a"},
 		// FULL JOIN merged keys evaluate COALESCE(left, right) and are not plain fields.
-		{"SELECT * FROM t1 FULL JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a", "b<-db.t1.b plain", "c<-db.t1.c plain", "d<-db.t2.d plain"}, ""},
-		{"SELECT * FROM (SELECT b, a FROM t1) AS x NATURAL FULL JOIN t2", []string{"a<-db.t1.a,db.t2.a", "b<-db.t1.b plain", "d<-db.t2.d plain"}, ""},
-		{"SELECT a, t1.a, t2.a FROM t1 FULL JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a", "a<-db.t1.a plain", "a<-db.t2.a plain"}, ""},
+		{"SELECT * FROM t1 FULL JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a", "b<-db.t1.b plain", "c<-db.t1.c plain", "d<-db.t2.d plain"}, "db.t1.a,db.t2.a"},
+		{"SELECT * FROM (SELECT b, a FROM t1) AS x NATURAL FULL JOIN t2", []string{"a<-db.t1.a,db.t2.a", "b<-db.t1.b plain", "d<-db.t2.d plain"}, "db.t1.a,db.t2.a"},
+		{"SELECT a, t1.a, t2.a FROM t1 FULL JOIN t2 USING (a)", []string{"a<-db.t1.a,db.t2.a", "a<-db.t1.a plain", "a<-db.t2.a plain"}, "db.t1.a,db.t2.a"},
 		// A subquery's own tables come before the enclosing query's.
 		{"SELECT (SELECT a FROM t2 LIMIT 1) AS x FROM t1", []string{"x<-db.t2.a plain"}, ""},
 		{"SELECT (SELECT y.a FROM t2 AS y LIMIT 1) AS x FROM t1 AS y", []string{"x<-db.t2.a plain"}, ""},
-		{"SELECT (SELECT d FROM t2 WHERE t2.a = t1.b LIMIT 1) AS x FROM t1", []string{"x<-db.t2.d plain"}, ""},
+		{"SELECT (SELECT d FROM t2 WHERE t2.a = t1.b LIMIT 1) AS x FROM t1", []string{"x<-db.t2.d plain"}, "db.t1.b,db.t2.a"},
 		{"SELECT (SELECT b FROM t2 LIMIT 1) AS x FROM t1", []string{"x<-db.t1.b plain"}, ""},
 		{"SELECT bc FROM v", []string{"bc<-db.t1.b,db.t1.c"}, ""},
 		{"SELECT a, v.bc FROM v", []string{"a<-db.t1.a plain", "bc<-db.t1.b,db.t1.c"}, ""},

@@ -19,11 +19,13 @@ import (
 // the masking-parity bar for this package and must be reproduced, never
 // re-recorded against this implementation.
 //
-// The fixture carries four fields this engine never fills — predicatecolumns,
-// sourcefieldpaths, predicatepaths and selectasterisk — because the shape is
-// shared with the engines whose resolvers report them. They are kept so the
-// corpus stays byte-identical to the one Bytebase runs, and each asserts what
-// this engine must keep answering: empty, and false.
+// The fixture carries three fields this engine never fills — sourcefieldpaths,
+// predicatepaths and selectasterisk — because the shape is shared with the
+// engines whose resolvers report them. They are kept so the corpus stays
+// byte-identical to the one Bytebase runs, and each asserts what this engine
+// must keep answering: empty, and false. Its predicatecolumns came from a
+// resolver that filled none, so renderSpan leaves them out;
+// query_span_predicate_corpus_test.go pins them instead.
 
 type spanCorpusCase struct {
 	Description     string `yaml:"description"`
@@ -199,7 +201,6 @@ func TestQuerySpanCorpus(t *testing.T) {
 					Catalog:         corpusCatalog(dbMetadata),
 				})
 				require.NoError(t, err)
-				require.Empty(t, tc.QuerySpan.PredicateColumns, "TiDB reports no predicate columns")
 				require.Equal(t, tc.QuerySpan, renderSpan(span))
 			})
 		}

@@ -22,12 +22,36 @@ type querySpanExtractor struct {
 	metaCache       map[string]Database
 	catalog         Catalog
 
-	ctes              []*pseudoTable
-	outerTableSources []tableSource
-	tableSourcesFrom  []tableSource
+	ctes []*pseudoTable
+	// outerScopes resolves correlated subquery column references, innermost last.
+	outerScopes      []outerScope
+	tableSourcesFrom []tableSource
 	// windows is the WINDOW clause of the current SELECT, which OVER w
 	// names.
 	windows []*ast.WindowDef
+	// windowsRead holds the named windows a window function has extracted,
+	// whose nested queries the WINDOW clause pass must not extract again.
+	windowsRead map[*ast.WindowDef]bool
+
+	// clause, selectItems, groupBy, and inAggregate are the position in the
+	// current SELECT that decides how an unqualified name resolves.
+	clause      clause
+	selectItems []QuerySpanResult
+	groupBy     []ast.ExprNode
+	inAggregate bool
+	// inCondition and outputInCondition hide an EXISTS subquery's output,
+	// which decides nothing: inCondition within a condition of this SELECT,
+	// outputInCondition when this query's own output feeds a condition.
+	inCondition       bool
+	outputInCondition bool
+
+	// predicateColumns is shared with the extractors of nested queries.
+	predicateColumns ColumnSet
+	// ctePredicateColumns holds each CTE's predicate columns until a query
+	// reads the CTE; TiDB never evaluates an unreferenced CTE.
+	ctePredicateColumns map[*pseudoTable]ColumnSet
+	// accessTables are the tables the statement reads, for the name fallback.
+	accessTables ColumnSet
 
 	// baseTableSources marks the aliases and joins built only from base
 	// tables; pseudoTable drops that identity.
@@ -41,10 +65,12 @@ type querySpanExtractor struct {
 
 func newQuerySpanExtractor(defaultDatabase string, catalog Catalog) *querySpanExtractor {
 	return &querySpanExtractor{
-		defaultDatabase:  defaultDatabase,
-		metaCache:        make(map[string]Database),
-		catalog:          catalog,
-		baseTableSources: make(map[tableSource]bool),
+		defaultDatabase:     defaultDatabase,
+		metaCache:           make(map[string]Database),
+		catalog:             catalog,
+		baseTableSources:    make(map[tableSource]bool),
+		predicateColumns:    make(ColumnSet),
+		ctePredicateColumns: make(map[*pseudoTable]ColumnSet),
 	}
 }
 
@@ -82,7 +108,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 					}
 				}
 			}
-			return &ResolvedSpan{Type: Explain, Results: []QuerySpanResult{}, SourceColumns: sourceColumns, TablesBehindViews: behindViews}, nil
+			return &ResolvedSpan{Type: Explain, Results: []QuerySpanResult{}, SourceColumns: sourceColumns, TablesBehindViews: behindViews, PredicateColumns: q.predicateColumns}, nil
 		}
 		accessNode = explain.Stmt
 		includeUncached = true
@@ -104,17 +130,21 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			Results:           []QuerySpanResult{},
 			SourceColumns:     accessTables,
 			TablesBehindViews: behindViews,
+			PredicateColumns:  q.predicateColumns,
 		}, nil
 	}
+	q.accessTables = accessTables
 
 	// For EXPLAIN ANALYZE SELECT, we determine the query type and access tables from the inner SELECT statement.
 	if isExplainAnalyze {
+		q.collectExplainedQueryColumns(accessNode)
 		return &ResolvedSpan{
 			Type:              queryType,
 			ExplainAnalyze:    true,
 			Results:           []QuerySpanResult{},
 			SourceColumns:     accessTables,
 			TablesBehindViews: behindViews,
+			PredicateColumns:  q.predicateColumns,
 		}, nil
 	}
 
@@ -148,6 +178,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 				Results:           []QuerySpanResult{},
 				SourceColumns:     sourceColumns,
 				TablesBehindViews: behind,
+				PredicateColumns:  q.predicateColumns,
 				NotFoundError:     resourceNotFound,
 			}, nil
 		}
@@ -159,6 +190,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 			Results:           []QuerySpanResult{},
 			SourceColumns:     accessTables,
 			TablesBehindViews: behindViews,
+			PredicateColumns:  q.predicateColumns,
 		}, nil
 	}
 
@@ -167,6 +199,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*ResolvedSpan, erro
 		Results:           tableSource.GetQuerySpanResult(),
 		SourceColumns:     accessTables,
 		TablesBehindViews: behindViews,
+		PredicateColumns:  q.predicateColumns,
 	}, nil
 }
 
@@ -495,13 +528,9 @@ func (q *querySpanExtractor) extractRecursiveCTE(node *ast.CommonTableExpr) (*ps
 	// SELECT ... FROM r) ...`. The fixpoint loop below re-registers these via
 	// extractSelect, so this scope is scoped to the initial anchor extraction.
 	previousInnerCteLength := len(q.ctes)
-	for _, cte := range selectStmt.CTEs {
-		cteTableSource, cteErr := q.extractCTE(cte)
-		if cteErr != nil {
-			q.ctes = q.ctes[:previousInnerCteLength]
-			return nil, cteErr
-		}
-		q.ctes = append(q.ctes, cteTableSource)
+	if err := q.processCTEs(selectStmt.CTEs); err != nil {
+		q.ctes = q.ctes[:previousInnerCteLength]
+		return nil, err
 	}
 	initialTableSource, err := q.extractRecursiveCTEAnchor(selectStmt)
 	q.ctes = q.ctes[:previousInnerCteLength]
@@ -579,38 +608,72 @@ func (q *querySpanExtractor) extractCTE(node *ast.CommonTableExpr) (*pseudoTable
 	return q.extractNonRecursiveCTE(node)
 }
 
+// processCTEs extracts each CTE into its own predicate set, which
+// findTableSchema merges into the reading query's.
+func (q *querySpanExtractor) processCTEs(ctes []*ast.CommonTableExpr) error {
+	for _, cte := range ctes {
+		readerPredicateColumns := q.predicateColumns
+		q.predicateColumns = make(ColumnSet)
+		tableSource, err := q.extractCTE(cte)
+		ctePredicateColumns := q.predicateColumns
+		q.predicateColumns = readerPredicateColumns
+		if err != nil {
+			return err
+		}
+		q.ctePredicateColumns[tableSource] = ctePredicateColumns
+		q.ctes = append(q.ctes, tableSource)
+	}
+	return nil
+}
+
 func (q *querySpanExtractor) extractSelect(node *ast.SelectStmt) (tableSource, error) {
 	if node == nil {
 		return new(pseudoTable), nil
 	}
+	originalPosition := q.position()
+	defer q.setPosition(originalPosition)
+	q.setPosition(selectPosition{})
 	if len(node.CTEs) > 0 {
 		previousCteOuterLength := len(q.ctes)
 		defer func() {
 			q.ctes = q.ctes[:previousCteOuterLength]
 		}()
-		for _, cte := range node.CTEs {
-			cteTableSource, err := q.extractCTE(cte)
-			if err != nil {
-				return nil, err
-			}
-			q.ctes = append(q.ctes, cteTableSource)
+		if err := q.processCTEs(node.CTEs); err != nil {
+			return nil, err
 		}
 	}
 
+	var table tableSource
+	var err error
 	switch {
 	case node.ParenSource != nil:
-		return q.extractSelect(node.ParenSource)
+		table, err = q.extractSelect(node.ParenSource)
 	case node.SetOp != ast.SetOpNone:
-		return q.extractSetOp(node)
+		table, err = q.extractSetOp(node)
 	case node.TableSource != nil:
-		if node.TableSource.Table == nil {
-			return new(pseudoTable), nil
+		table = new(pseudoTable)
+		if node.TableSource.Table != nil {
+			table, err = q.findTableSchema(node.TableSource.Table.Schema, node.TableSource.Table.Name)
 		}
-		return q.findTableSchema(node.TableSource.Table.Schema, node.TableSource.Table.Name)
 	case node.ValuesSource != nil:
-		return q.extractValues(node.ValuesSource)
+		table, err = q.extractValues(node.ValuesSource)
+	default:
+		return q.extractQuerySpecification(node)
 	}
+	if err != nil {
+		return nil, err
+	}
+	// The ORDER BY and LIMIT written after a parenthesized query, a TABLE or
+	// VALUES primary, or a set operation belong to the wrapper.
+	q.selectItems = table.GetQuerySpanResult()
+	q.collectTrailingClauses(node.OrderBy, node.Limit)
+	return table, nil
+}
 
+// extractQuerySpecification extracts a SELECT ... FROM ... block,
+// recording the columns its conditions read as it resolves each clause.
+func (q *querySpanExtractor) extractQuerySpecification(node *ast.SelectStmt) (tableSource, error) {
+	q.clause = clauseFrom
 	var fromFieldList []tableSource
 	if len(node.From) > 0 {
 		previousTableSourcesFromLength := len(q.tableSourcesFrom)
@@ -630,18 +693,44 @@ func (q *querySpanExtractor) extractSelect(node *ast.SelectStmt) (tableSource, e
 		}
 	}
 
-	previousWindows := q.windows
-	q.windows = node.WindowClause
-	defer func() { q.windows = previousWindows }()
+	previousWindows, previousWindowsRead := q.windows, q.windowsRead
+	q.windows, q.windowsRead = node.WindowClause, make(map[*ast.WindowDef]bool)
+	defer func() { q.windows, q.windowsRead = previousWindows, previousWindowsRead }()
+
+	q.clause = clauseWhere
+	q.collectConditionColumns(node.Where)
+
+	q.clause = clauseSelectList
 	result := new(pseudoTable)
 	for _, field := range node.TargetList {
+		q.selectItems = result.Columns
 		columns, err := q.extractTargetColumns(field, fromFieldList)
 		if err != nil {
 			return nil, err
 		}
 		result.Columns = append(result.Columns, columns...)
 	}
+	q.selectItems = result.Columns
 
+	q.groupBy = nil
+	for _, item := range node.GroupBy {
+		if item != nil {
+			q.groupBy = append(q.groupBy, item.Expr)
+		}
+	}
+	q.clause = clauseGroupBy
+	for _, expr := range q.groupBy {
+		q.collectNestedQueryColumns(expr)
+	}
+	q.clause = clauseHaving
+	q.collectConditionColumns(node.Having)
+	q.clause = clauseOrderBy
+	for _, window := range node.WindowClause {
+		if window != nil && !q.windowsRead[window] {
+			q.collectNestedQueryColumns(window)
+		}
+	}
+	q.collectTrailingClauses(node.OrderBy, node.Limit)
 	return result, nil
 }
 
@@ -798,7 +887,14 @@ func (q *querySpanExtractor) extractSourceColumnSetFromExpression(in ast.ExprNod
 			}
 		}
 		exprs = append(exprs, q.windowExprs(node.Over)...)
-		return q.extractSourceColumnSetFromExpressionList(exprs)
+		// HAVING resolves the arguments of an aggregate like a GROUP BY name.
+		inAggregate := q.inAggregate
+		if q.clause == clauseHaving && node.Over == nil && isAggregateFunction(node.Name) {
+			q.inAggregate = true
+		}
+		sourceColumns, err := q.extractSourceColumnSetFromExpressionList(exprs)
+		q.inAggregate = inAggregate
+		return sourceColumns, err
 	case *ast.CastExpr:
 		return q.extractSourceColumnSetFromExpression(node.Expr)
 	case *ast.ConvertExpr:
@@ -823,7 +919,15 @@ func (q *querySpanExtractor) extractSourceColumnSetFromExpression(in ast.ExprNod
 	case *ast.SubqueryExpr:
 		return q.extractSubquerySourceColumnSet(node.Select)
 	case *ast.ExistsExpr:
-		return q.extractSubquerySourceColumnSet(node.Select)
+		sourceColumns, err := q.extractSubquerySourceColumnSet(node.Select)
+		if err != nil {
+			return nil, err
+		}
+		if q.inCondition || q.outputInCondition {
+			// EXISTS reports whether a row comes back, not what the row holds.
+			return ColumnSet{}, nil
+		}
+		return sourceColumns, nil
 	case *ast.IsExpr:
 		return q.extractSourceColumnSetFromExpression(node.Expr)
 	case *ast.BetweenExpr:
@@ -867,9 +971,6 @@ func (q *querySpanExtractor) extractSourceColumnSetFromExpression(in ast.ExprNod
 	return ColumnSet{}, nil
 }
 
-// extractSubquerySourceColumnSet extracts the merged source columns of a
-// subquery, giving it the current FROM as its outer scope so a correlated
-// reference resolves against the enclosing query.
 // windowExprs returns the PARTITION BY and ORDER BY expressions of a window,
 // with those of the named windows it builds on (OVER w, OVER (w ORDER BY
 // ...)), which decide its value as much as its own do.
@@ -889,6 +990,9 @@ func (q *querySpanExtractor) windowExprs(w *ast.WindowDef) []ast.ExprNode {
 		for _, def := range q.windows {
 			if def != nil && ref != "" && strings.EqualFold(def.Name, ref) {
 				w = def
+				if q.windowsRead != nil {
+					q.windowsRead[def] = true
+				}
 				break
 			}
 		}
@@ -896,22 +1000,13 @@ func (q *querySpanExtractor) windowExprs(w *ast.WindowDef) []ast.ExprNode {
 	return exprs
 }
 
+// extractSubquerySourceColumnSet extracts the merged source columns of a
+// query nested in an expression of the current SELECT.
 func (q *querySpanExtractor) extractSubquerySourceColumnSet(selectStmt *ast.SelectStmt) (ColumnSet, error) {
 	if selectStmt == nil {
 		return ColumnSet{}, nil
 	}
-	subqueryExtractor := &querySpanExtractor{
-		defaultDatabase:     q.defaultDatabase,
-		statement:           q.statement,
-		metaCache:           q.metaCache,
-		catalog:             q.catalog,
-		ctes:                q.ctes,
-		outerTableSources:   slices.Concat(q.outerTableSources, q.tableSourcesFrom),
-		tableSourcesFrom:    []tableSource{},
-		baseTableSources:    q.baseTableSources,
-		viewResolutionStack: cloneViewResolutionStack(q.viewResolutionStack),
-	}
-	tableSource, err := subqueryExtractor.extractTableSourceFromNode(selectStmt)
+	tableSource, err := q.cloneWithScope(q.scopeForSubquery()).extractTableSourceFromNode(selectStmt)
 	if err != nil {
 		return ColumnSet{}, fmt.Errorf("failed to extract table source from subquery: %w", err)
 	}
@@ -922,43 +1017,93 @@ func (q *querySpanExtractor) extractSubquerySourceColumnSet(selectStmt *ast.Sele
 	return sourceColumnSet, nil
 }
 
-func (q *querySpanExtractor) getAllTableColumnSources(databaseName, tableName string) ([]QuerySpanResult, bool) {
-	findInTableSource := func(tableSource tableSource) ([]QuerySpanResult, bool) {
-		if databaseName != "" && !strings.EqualFold(databaseName, tableSource.GetDatabaseName()) {
-			return nil, false
-		}
-		if tableName != "" && !strings.EqualFold(tableName, tableSource.GetTableName()) {
-			return nil, false
-		}
-		return tableSource.GetQuerySpanResult(), true
+// cloneWithScope returns an extractor for a nested query that sees scope
+// as its nearest enclosing SELECT. The nested query records its predicate
+// columns into the same set.
+func (q *querySpanExtractor) cloneWithScope(scope outerScope) *querySpanExtractor {
+	outerScopes := slices.Clone(q.outerScopes)
+	if len(scope.tables) > 0 || len(scope.items) > 0 {
+		outerScopes = append(outerScopes, scope)
 	}
-
-	// The statement's own FROM is searched first, as in candidateTableSources.
-	for _, tableSource := range q.tableSourcesFrom {
-		if sourceColumnSet, ok := findInTableSource(tableSource); ok {
-			return sourceColumnSet, true
-		}
+	return &querySpanExtractor{
+		defaultDatabase:     q.defaultDatabase,
+		statement:           q.statement,
+		metaCache:           q.metaCache,
+		catalog:             q.catalog,
+		ctes:                q.ctes,
+		outerScopes:         outerScopes,
+		outputInCondition:   q.inCondition || q.outputInCondition,
+		predicateColumns:    q.predicateColumns,
+		ctePredicateColumns: q.ctePredicateColumns,
+		accessTables:        q.accessTables,
+		baseTableSources:    q.baseTableSources,
+		viewResolutionStack: cloneViewResolutionStack(q.viewResolutionStack),
 	}
-
-	for i := len(q.outerTableSources) - 1; i >= 0; i-- {
-		tableSource := q.outerTableSources[i]
-		if sourceColumnSet, ok := findInTableSource(tableSource); ok {
-			return sourceColumnSet, true
-		}
-	}
-
-	return nil, false
 }
 
-func (q *querySpanExtractor) getFieldColumnSource(databaseName, tableName, fieldName string) (ColumnSet, bool) {
-	for _, tableSource := range q.candidateTableSources(databaseName, tableName) {
-		for _, field := range tableSource.GetQuerySpanResult() {
-			if strings.EqualFold(field.Name, fieldName) {
-				return field.SourceColumns, true
+func (q *querySpanExtractor) getAllTableColumnSources(databaseName, tableName string) ([]QuerySpanResult, bool) {
+	for _, tables := range q.tableScopes() {
+		for _, tableSource := range tables {
+			if tableSourceMatches(tableSource, databaseName, tableName) {
+				return tableSource.GetQuerySpanResult(), true
 			}
 		}
 	}
+	return nil, false
+}
+
+// getFieldColumnSource resolves a column reference: the current SELECT first,
+// by the rules of the clause the reference is in, then each enclosing SELECT
+// outward, its tables before the select list it exposes.
+func (q *querySpanExtractor) getFieldColumnSource(databaseName, tableName, fieldName string) (ColumnSet, bool) {
+	if sources, ok := q.resolveInCurrentSelect(databaseName, tableName, fieldName); ok {
+		return sources, true
+	}
+	for i := len(q.outerScopes) - 1; i >= 0; i-- {
+		scope := q.outerScopes[i]
+		if sources, ok := q.findColumnInTables(scope.tables, databaseName, tableName, fieldName); ok {
+			return sources, true
+		}
+		// TiDB qualifies a select item by the table it reads, so a qualified
+		// name can mean one too; the span does not keep that table, so any
+		// qualifier matches.
+		if sources, ok := selectItemsNamed(scope.items, fieldName); ok {
+			return sources, true
+		}
+	}
 	return ColumnSet{}, false
+}
+
+// findColumnInTables searches tables first to last, so a USING or NATURAL
+// column resolves to the first table's column before the join's merged one.
+func (*querySpanExtractor) findColumnInTables(tables []tableSource, databaseName, tableName, fieldName string) (ColumnSet, bool) {
+	for _, tableSource := range tables {
+		if !tableSourceMatches(tableSource, databaseName, tableName) {
+			continue
+		}
+		if field, ok := querySpanResultNamed(tableSource.GetQuerySpanResult(), fieldName); ok {
+			return field.SourceColumns, true
+		}
+	}
+	return ColumnSet{}, false
+}
+
+// tableScopes returns the table sources a name can resolve to, nearest first.
+func (q *querySpanExtractor) tableScopes() [][]tableSource {
+	scopes := [][]tableSource{q.tableSourcesFrom}
+	for i := len(q.outerScopes) - 1; i >= 0; i-- {
+		scopes = append(scopes, q.outerScopes[i].tables)
+	}
+	return scopes
+}
+
+// tableSourceMatches reports whether a reference qualified by databaseName and
+// tableName can name tableSource. TiDB compares names without case.
+func tableSourceMatches(tableSource tableSource, databaseName, tableName string) bool {
+	if databaseName != "" && !strings.EqualFold(databaseName, tableSource.GetDatabaseName()) {
+		return false
+	}
+	return tableName == "" || strings.EqualFold(tableName, tableSource.GetTableName())
 }
 
 // isRowIDReference reports whether an unresolved column reference is the row
@@ -987,25 +1132,15 @@ func (q *querySpanExtractor) isBaseTableSource(tableSource tableSource) bool {
 }
 
 // candidateTableSources returns the table sources a column reference with the
-// given qualifiers can bind to, in resolution order. The statement's own FROM
-// is closer than any enclosing query, so it is searched first.
+// given qualifiers can bind to, in resolution order.
 func (q *querySpanExtractor) candidateTableSources(databaseName, tableName string) []tableSource {
 	var candidates []tableSource
-	appendIfMatch := func(tableSource tableSource) {
-		if databaseName != "" && !strings.EqualFold(databaseName, tableSource.GetDatabaseName()) {
-			return
+	for _, tables := range q.tableScopes() {
+		for _, tableSource := range tables {
+			if tableSourceMatches(tableSource, databaseName, tableName) {
+				candidates = append(candidates, tableSource)
+			}
 		}
-		if tableName != "" && !strings.EqualFold(tableName, tableSource.GetTableName()) {
-			return
-		}
-		candidates = append(candidates, tableSource)
-	}
-
-	for _, tableSource := range q.tableSourcesFrom {
-		appendIfMatch(tableSource)
-	}
-	for i := len(q.outerTableSources) - 1; i >= 0; i-- {
-		appendIfMatch(q.outerTableSources[i])
 	}
 	return candidates
 }
@@ -1037,7 +1172,9 @@ func (q *querySpanExtractor) extractTableSource(tableExpr ast.TableExpr) (tableS
 }
 
 func (q *querySpanExtractor) extractDerivedTable(node *ast.SubqueryExpr) (tableSource, error) {
-	tableSource, err := q.extractTableSourceFromNode(node.Select)
+	// A derived table sees the queries enclosing its SELECT, not the FROM
+	// clause it sits in: TiDB has no LATERAL.
+	tableSource, err := q.cloneWithScope(outerScope{}).extractTableSourceFromNode(node.Select)
 	if err != nil {
 		return nil, err
 	}
@@ -1073,6 +1210,16 @@ func (q *querySpanExtractor) extractJoin(node *ast.JoinClause) (tableSource, err
 		return leftTableSource, nil
 	}
 	q.tableSourcesFrom = append(q.tableSourcesFrom, rightTableSource)
+	if on, ok := node.Condition.(*ast.OnCondition); ok && on != nil {
+		q.collectConditionColumns(on.Expr)
+	}
+	if leftTableSource != nil {
+		// USING and NATURAL compare the joined columns of both sides.
+		for _, name := range joinedColumnNames(node, leftTableSource, rightTableSource) {
+			q.recordJoinedColumn(leftTableSource, name)
+			q.recordJoinedColumn(rightTableSource, name)
+		}
+	}
 	joined := q.mergeJoinTableSource(node, leftTableSource, rightTableSource)
 	if leftTableSource != nil && q.isBaseTableSource(leftTableSource) && q.isBaseTableSource(rightTableSource) {
 		q.baseTableSources[joined] = true
@@ -1089,23 +1236,8 @@ func (*querySpanExtractor) mergeJoinTableSource(node *ast.JoinClause, leftTableS
 	first, second := leftTableSource.GetQuerySpanResult(), rightTableSource.GetQuerySpanResult()
 	// Column names in TiDB are case insensitive.
 	joined := make(map[string]bool)
-	switch node.Type {
-	case ast.JoinNatural, ast.JoinNaturalLeft, ast.JoinNaturalRight:
-		names := make(map[string]bool)
-		for _, field := range second {
-			names[strings.ToLower(field.Name)] = true
-		}
-		for _, field := range first {
-			if names[strings.ToLower(field.Name)] {
-				joined[strings.ToLower(field.Name)] = true
-			}
-		}
-	default:
-		if usingCondition, ok := node.Condition.(*ast.UsingCondition); ok && usingCondition != nil {
-			for _, column := range usingCondition.Columns {
-				joined[strings.ToLower(column)] = true
-			}
-		}
+	for _, name := range joinedColumnNames(node, leftTableSource, rightTableSource) {
+		joined[strings.ToLower(name)] = true
 	}
 	if len(joined) == 0 {
 		return &pseudoTable{Columns: append(append([]QuerySpanResult{}, first...), second...)}
@@ -1136,6 +1268,27 @@ func (*querySpanExtractor) mergeJoinTableSource(node *ast.JoinClause, leftTableS
 	return result
 }
 
+// joinedColumnNames returns the columns a join merges: the USING list, or for
+// a NATURAL join every column name both sides share.
+func joinedColumnNames(node *ast.JoinClause, leftTableSource, rightTableSource tableSource) []string {
+	switch node.Type {
+	case ast.JoinNatural, ast.JoinNaturalLeft, ast.JoinNaturalRight:
+		var names []string
+		second := rightTableSource.GetQuerySpanResult()
+		for _, field := range leftTableSource.GetQuerySpanResult() {
+			if _, ok := querySpanResultNamed(second, field.Name); ok {
+				names = append(names, field.Name)
+			}
+		}
+		return names
+	default:
+		if usingCondition, ok := node.Condition.(*ast.UsingCondition); ok && usingCondition != nil {
+			return usingCondition.Columns
+		}
+		return nil
+	}
+}
+
 func (q *querySpanExtractor) findTableSchema(databaseName string, tableName string) (tableSource, error) {
 	// Each CTE name in one WITH clause must be unique, but we can use the same
 	// name in a different-level CTE, so we loop in reverse to use the closest.
@@ -1145,6 +1298,7 @@ func (q *querySpanExtractor) findTableSchema(databaseName string, tableName stri
 			// TiDB fixes lower_case_table_names at 2, so `FROM c` reads CTE `C`
 			// even when a base table `c` exists.
 			if strings.EqualFold(cte.Name, tableName) {
+				mergeSourceColumnSetInto(q.predicateColumns, q.ctePredicateColumns[cte])
 				return cte, nil
 			}
 		}
@@ -1283,7 +1437,18 @@ func (q *querySpanExtractor) extractSetOp(node *ast.SelectStmt) (tableSource, er
 	if err != nil {
 		return nil, err
 	}
-	return mergeTableSource(left, right)
+	merged, err := mergeTableSource(left, right)
+	if err != nil {
+		return nil, err
+	}
+	// INTERSECT and EXCEPT keep a row by whether the other branch has it, so
+	// both branches' output decides which rows come back.
+	if node.SetOp == ast.SetOpIntersect || node.SetOp == ast.SetOpExcept {
+		for _, column := range merged.GetQuerySpanResult() {
+			mergeSourceColumnSetInto(q.predicateColumns, column.SourceColumns)
+		}
+	}
+	return merged, nil
 }
 
 func mergeTableSource(left, right tableSource) (tableSource, error) {
