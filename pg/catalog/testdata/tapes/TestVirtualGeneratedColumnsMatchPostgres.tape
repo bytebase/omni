@@ -1378,6 +1378,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1445,6 +1449,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1488,6 +1496,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1555,6 +1567,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1598,6 +1614,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1665,6 +1685,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1708,6 +1732,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1776,6 +1804,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1819,6 +1851,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1887,6 +1923,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1921,6 +1961,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -1971,6 +2015,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2005,6 +2053,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2054,6 +2106,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2097,6 +2153,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2165,6 +2225,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2208,6 +2272,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2281,6 +2349,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2327,6 +2399,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2402,6 +2478,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2449,6 +2529,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2521,6 +2605,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2567,6 +2655,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2636,6 +2728,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2679,6 +2775,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2751,12 +2851,148 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
 < row
 : string
 | comment t.b kept
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); GRANT SELECT (a, b) ON t TO PUBLIC
+< ok 0 -
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| t
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> query
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+| 		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+| 		UNION ALL
+| 		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+| 		UNION ALL
+| 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| privilege t.a =r/postgres
+< row
+: string
+| privilege t.b =r/postgres
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| t
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> exec
+| DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
+< ok 0 -
+> exec
+| CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); GRANT SELECT (a, b) ON t TO PUBLIC
+< ok 0 -
+> exec
+| ALTER TABLE "public"."t" DROP COLUMN b;
+| ALTER TABLE "public"."t" ADD COLUMN b integer GENERATED ALWAYS AS ((a + 1)) VIRTUAL;
+| GRANT SELECT ("b") ON TABLE "public"."t" TO PUBLIC
+< ok 0 -
+> query
+| SELECT c.relname, a.attname, a.attgenerated, pg_catalog.pg_get_expr(d.adbin, d.adrelid)
+| 		FROM pg_catalog.pg_attribute a
+| 		JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+| 		JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attgenerated <> '' AND NOT a.attisdropped
+| 		ORDER BY 1, 2
+< result
+< column "relname" "NAME"
+< column "attname" "NAME"
+< column "attgenerated" "CHAR"
+< column "pg_get_expr" "TEXT"
+< row
+: string
+| t
+: string
+| b
+: string
+| v
+: string
+| (a + 1)
+> query
+| SELECT 'constraint ' || c.relname || '.' || k.conname || ' ' || pg_catalog.pg_get_constraintdef(k.oid)
+| 		FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+| 		UNION ALL
+| 		SELECT 'view ' || c.relname || ' ' || pg_catalog.pg_get_viewdef(c.oid)
+| 		FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'v'
+| 		UNION ALL
+| 		SELECT 'index ' || c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind = 'i'
+| 		UNION ALL
+| 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
+| 		ORDER BY 1
+< result
+< column "?column?" "TEXT"
+< row
+: string
+| privilege t.a =r/postgres
+< row
+: string
+| privilege t.b =r/postgres
 > exec
 | DROP SCHEMA public CASCADE; DROP FOREIGN DATA WRAPPER IF EXISTS w CASCADE; CREATE SCHEMA public
 < ok 0 -
@@ -2806,6 +3042,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"
@@ -2892,6 +3132,10 @@
 | 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 | 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 | 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+| 		UNION ALL
+| 		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+| 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+| 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 | 		ORDER BY 1
 < result
 < column "?column?" "TEXT"

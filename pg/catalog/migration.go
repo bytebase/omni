@@ -2495,6 +2495,30 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				})
 			}
 		}
+
+		// The privileges granted on toCol: dropping the column took them,
+		// and a grant naming other columns too still holds for those.
+		objName := resolveGrantObjName(to, 'r', toRel.OID)
+		for _, g := range to.grants {
+			if g.ObjType != 'r' || g.ObjOID != toRel.OID || g.FromExtension || !slices.Contains(g.Columns, toCol.Name) {
+				continue
+			}
+			g.Columns = []string{toCol.Name}
+			gsql := formatGrantSQL(g, objName)
+			if !mainGrants[gsql] {
+				mainGrants[gsql] = true
+				mainExtra = append(mainExtra, MigrationOp{
+					Type:          OpGrant,
+					ObjectName:    objName,
+					SQL:           gsql,
+					Transactional: true,
+					Phase:         PhaseMain,
+					ObjType:       'r',
+					ObjOID:        toRel.OID,
+					Priority:      PriorityMetadata,
+				})
+			}
+		}
 	}
 
 	// 2. Detach or rebuild kept table columns and composite attributes.

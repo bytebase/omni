@@ -90,7 +90,8 @@ var virtualGeneratedGaps = map[string]string{
 // virtualGeneratedMigrations are schema changes whose migration the oracle
 // runs on PostgreSQL 18: a generated column's kind, expression, or being
 // generated at all, alone and under the objects that depend on the column or
-// on the table: a CHECK constraint, an index, a view, a comment, a child.
+// on the table: a CHECK constraint, an index, a view, a comment, a column
+// privilege, a child.
 var virtualGeneratedMigrations = []struct{ name, from, to string }{
 	{"add_virtual_column", "CREATE TABLE t (a int)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
 	{"virtual_expression", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 2))"},
@@ -105,6 +106,7 @@ var virtualGeneratedMigrations = []struct{ name, from, to string }{
 	{"virtual_expression_check", "CREATE TABLE t (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 1))", "CREATE TABLE t (a int CHECK (a > 0), b int GENERATED ALWAYS AS (a + 2))"},
 	{"plain_indexed_to_virtual", "CREATE TABLE t (a int, b int); CREATE INDEX t_b ON t (b)", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1))"},
 	{"stored_to_virtual_comment", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); COMMENT ON COLUMN t.b IS 'kept'", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); COMMENT ON COLUMN t.b IS 'kept'"},
+	{"stored_to_virtual_grant", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1) STORED); GRANT SELECT (a, b) ON t TO PUBLIC", "CREATE TABLE t (a int, b int GENERATED ALWAYS AS (a + 1)); GRANT SELECT (a, b) ON t TO PUBLIC"},
 	{"stored_to_virtual_inherited", "CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1) STORED); CREATE TABLE c () INHERITS (p)", "CREATE TABLE p (a int, b int GENERATED ALWAYS AS (a + 1)); CREATE TABLE c () INHERITS (p)"},
 }
 
@@ -113,8 +115,8 @@ var virtualGeneratedMigrations = []struct{ name, from, to string }{
 // generated columns PostgreSQL stores, by kind and expression; the DDL
 // GenerateMigration writes for that schema, run on an empty one, leaves them
 // too. Each migration of virtualGeneratedMigrations, run after its from
-// schema, leaves the generated columns, constraints, views and column
-// comments its to schema does.
+// schema, leaves the generated columns, constraints, indexes, views, column
+// comments and column privileges its to schema does.
 func TestVirtualGeneratedColumnsMatchPostgres(t *testing.T) {
 	o := newGeneratedOracle(t, testcontainer.PG18)
 	for _, tc := range virtualGeneratedScripts {
@@ -278,8 +280,8 @@ func (o *generatedOracle) generated(t *testing.T) []string {
 	return out
 }
 
-// schema is generated with every constraint, view and column comment of
-// schema public, each a line, in name order.
+// schema is generated with every constraint, view, index, column comment and
+// column privilege of schema public, each a line, in name order.
 func (o *generatedOracle) schema(t *testing.T) []string {
 	t.Helper()
 	out := o.generated(t)
@@ -295,6 +297,10 @@ func (o *generatedOracle) schema(t *testing.T) []string {
 		SELECT 'comment ' || c.relname || '.' || a.attname || ' ' || pg_catalog.col_description(c.oid, a.attnum)
 		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
 		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND pg_catalog.col_description(c.oid, a.attnum) IS NOT NULL
+		UNION ALL
+		SELECT 'privilege ' || c.relname || '.' || a.attname || ' ' || pg_catalog.array_to_string(a.attacl, ',')
+		FROM pg_catalog.pg_class c JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+		WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND a.attnum > 0 AND NOT a.attisdropped AND a.attacl IS NOT NULL
 		ORDER BY 1`)
 	if err != nil {
 		t.Fatal(err)
