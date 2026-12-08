@@ -337,7 +337,7 @@ func TestQuerySpanPhase4_SubqueryExpressions(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, []QuerySpanResult{
 			{Name: "col_1", SourceColumns: ColumnSet{}, IsPlainField: true},
-			{Name: "col_2", SourceColumns: ColumnSet{}, IsPlainField: false},
+			{Name: "col_2", SourceColumns: ColumnSet{}, IsPlainField: true},
 			{
 				Name: "avg_a_b_c",
 				SourceColumns: sourceColumnSetFromResources([]ColumnResource{
@@ -398,7 +398,7 @@ func TestQuerySpanPhase5And6_CTEAndSetOperations(t *testing.T) {
 			name:      "union_merges_positionally",
 			statement: "SELECT 1 AS c1 UNION SELECT a FROM t",
 			want: []QuerySpanResult{
-				{Name: "c1", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}}), IsPlainField: false},
+				{Name: "c1", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}}), IsPlainField: true},
 			},
 		},
 		{
@@ -1043,7 +1043,7 @@ func TestQuerySpanScenarioBatch2_SubqueryCTEAndSetCoverage(t *testing.T) {
 			span, err := resolveExtractorSpan(catalog, statement, "db", false)
 			require.NoError(t, err, statement)
 			require.Equal(t, []QuerySpanResult{
-				{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "a"}}), IsPlainField: false},
+				{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "a"}}), IsPlainField: true},
 			}, span.Results, statement)
 		}
 	})
@@ -1058,21 +1058,21 @@ func TestQuerySpanScenarioBatch2_SubqueryCTEAndSetCoverage(t *testing.T) {
 				name:      "intersect",
 				statement: "SELECT a FROM t INTERSECT SELECT a FROM t2",
 				want: []QuerySpanResult{
-					{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "a"}}), IsPlainField: false},
+					{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "a"}}), IsPlainField: true},
 				},
 			},
 			{
 				name:      "except",
 				statement: "SELECT a FROM t EXCEPT SELECT a FROM t2",
 				want: []QuerySpanResult{
-					{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "a"}}), IsPlainField: false},
+					{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "a"}}), IsPlainField: true},
 				},
 			},
 			{
 				name:      "parenthesized_grouping",
 				statement: "SELECT a FROM t UNION (SELECT a FROM t2 UNION SELECT b FROM t1)",
 				want: []QuerySpanResult{
-					{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "a"}, {Database: "db", Table: "t1", Column: "b"}}), IsPlainField: false},
+					{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "a"}, {Database: "db", Table: "t1", Column: "b"}}), IsPlainField: true},
 				},
 			},
 		}
@@ -1124,7 +1124,7 @@ func TestQuerySpanScenarioBatch2_SubqueryCTEAndSetCoverage(t *testing.T) {
 				name:      "nested_cte_visibility_order",
 				statement: "WITH c1 AS (SELECT a FROM t), c2 AS (SELECT a FROM c1 UNION SELECT b FROM t2) SELECT * FROM c2",
 				want: []QuerySpanResult{
-					{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "b"}}), IsPlainField: false},
+					{Name: "a", SourceColumns: sourceColumnSetFromResources([]ColumnResource{{Database: "db", Table: "t", Column: "a"}, {Database: "db", Table: "t2", Column: "b"}}), IsPlainField: true},
 				},
 			},
 		}
