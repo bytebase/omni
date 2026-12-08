@@ -105,64 +105,17 @@ type syntaxGap struct {
 }
 
 // syntaxGaps lists, by test and statement, the cases of assertSyntaxMatchesPG
-// that Parse answers otherwise than PostgreSQL 18 today: the forms 18 added
-// that omni's parser does not read yet, and the errors 18 reports at another
-// byte than 17 did. PostgreSQL's side of each is on the test's tape. A listed
-// case passes only while Parse gives the recorded answer, so an entry cannot
-// hide another failure and cannot outlive its gap: a fix fails the case until
-// the entry is removed, and so does an entry no case holds.
+// that Parse answers otherwise than the parser pin's PostgreSQL: after a pin
+// bump, the forms the new release added that omni's parser does not read
+// yet, and the errors it reports at another byte. PostgreSQL's side of each
+// is on the test's tape. A listed case passes only while Parse gives the
+// recorded answer, so an entry cannot hide another failure and cannot
+// outlive its gap: a fix fails the case until the entry is removed, and so
+// does an entry no case holds. It is empty: every case agrees with
+// PostgreSQL 18.7.
 //
 // This is the work list. An entry is not a way to make a new failure pass.
-var syntaxGaps = map[string]map[string]syntaxGap{
-	"TestDDLFormsMatchPG": {
-		"CREATE TABLE t (a int) PARTITION BY foo (a)": {"error positions PostgreSQL 18 reports", `reject 22023 "unrecognized partitioning strategy \"foo\""`},
-	},
-	"TestSelectLimitMatchesPG": {
-		// PostgreSQL 18 points a repeated LIMIT or OFFSET at its keyword, and
-		// WITH TIES errors at the limit option; 17 pointed at the expression,
-		// or nowhere.
-		"(SELECT 1 LIMIT 1) LIMIT 2":                   {"error positions PostgreSQL 18 reports", `reject@25 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT ALL) LIMIT 2":                 {"error positions PostgreSQL 18 reports", `reject@27 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT ALL":                 {"error positions PostgreSQL 18 reports", `reject@25 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 FETCH FIRST 1 ROW ONLY) LIMIT 2":    {"error positions PostgreSQL 18 reports", `reject@40 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) FETCH FIRST 2 ROWS ONLY":   {"error positions PostgreSQL 18 reports", `reject@31 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) FETCH FIRST -2 ROWS ONLY":  {"error positions PostgreSQL 18 reports", `reject@31 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) FETCH FIRST +2 ROWS ONLY":  {"error positions PostgreSQL 18 reports", `reject@31 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) FETCH FIRST (2) ROWS ONLY": {"error positions PostgreSQL 18 reports", `reject@32 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 OFFSET 1) OFFSET 2":                 {"error positions PostgreSQL 18 reports", `reject@27 42601 "multiple OFFSET clauses not allowed"`},
-		"(SELECT 1 OFFSET 1) OFFSET 2 ROWS":            {"error positions PostgreSQL 18 reports", `reject@27 42601 "multiple OFFSET clauses not allowed"`},
-		"(SELECT 1 OFFSET 1) OFFSET -2 ROWS":           {"error positions PostgreSQL 18 reports", `reject@27 42601 "multiple OFFSET clauses not allowed"`},
-		"(SELECT 1 LIMIT 1 OFFSET 1) OFFSET 2":         {"error positions PostgreSQL 18 reports", `reject@35 42601 "multiple OFFSET clauses not allowed"`},
-		"((SELECT 1 LIMIT 1)) LIMIT 2":                 {"error positions PostgreSQL 18 reports", `reject@27 42601 "multiple LIMIT clauses not allowed"`},
-		// PostgreSQL 18's insertSelectOptions dropped "multiple limit options
-		// not allowed": an outer OFFSET sets no limit option.
-		"(SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) OFFSET 1":               {"error positions PostgreSQL 18 reports", `reject 42601 "multiple limit options not allowed"`},
-		"(SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES) LIMIT 1":                {"error positions PostgreSQL 18 reports", `reject@56 42601 "multiple LIMIT clauses not allowed"`},
-		"SELECT 1 FETCH FIRST 1 ROW WITH TIES":                                     {"error positions PostgreSQL 18 reports", `reject 42601 "WITH TIES cannot be specified without ORDER BY clause"`},
-		"WITH a AS (SELECT 1) SELECT * FROM a FETCH FIRST 1 ROW WITH TIES":         {"error positions PostgreSQL 18 reports", `reject 42601 "WITH TIES cannot be specified without ORDER BY clause"`},
-		"SELECT 1 ORDER BY 1 FETCH FIRST 1 ROW WITH TIES FOR UPDATE SKIP LOCKED":   {"error positions PostgreSQL 18 reports", `reject 42601 "SKIP LOCKED and WITH TIES options cannot be used together"`},
-		"SELECT 1 ORDER BY 1 FOR UPDATE SKIP LOCKED FETCH FIRST 1 ROW WITH TIES":   {"error positions PostgreSQL 18 reports", `reject 42601 "SKIP LOCKED and WITH TIES options cannot be used together"`},
-		"(SELECT 1 FOR UPDATE SKIP LOCKED) ORDER BY 1 FETCH FIRST 1 ROW WITH TIES": {"error positions PostgreSQL 18 reports", `reject 42601 "SKIP LOCKED and WITH TIES options cannot be used together"`},
-		"WITH a AS (SELECT 1) (SELECT 1 LIMIT 1) LIMIT 2":                          {"error positions PostgreSQL 18 reports", `reject@46 42601 "multiple LIMIT clauses not allowed"`},
-		"CREATE VIEW v AS (SELECT 1 LIMIT 1) LIMIT 2":                              {"error positions PostgreSQL 18 reports", `reject@42 42601 "multiple LIMIT clauses not allowed"`},
-		"CREATE MATERIALIZED VIEW v AS (SELECT 1 OFFSET 1) OFFSET 2":               {"error positions PostgreSQL 18 reports", `reject@57 42601 "multiple OFFSET clauses not allowed"`},
-		"CREATE TABLE x AS (SELECT 1 LIMIT 1) LIMIT 2":                             {"error positions PostgreSQL 18 reports", `reject@43 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT (2)":                                             {"error positions PostgreSQL 18 reports", `reject@26 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT ((2))":                                           {"error positions PostgreSQL 18 reports", `reject@27 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT ( /* c */ 2)":                                    {"error positions PostgreSQL 18 reports", `reject@35 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT (2)::int":                                        {"error positions PostgreSQL 18 reports", `reject@26 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT (SELECT 2)":                                      {"error positions PostgreSQL 18 reports", `reject@25 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT ((SELECT 2) + 1)":                                {"error positions PostgreSQL 18 reports", `reject@26 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT (-2)":                                            {"error positions PostgreSQL 18 reports", `reject@26 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT 1 + 1":                                           {"error positions PostgreSQL 18 reports", `reject@25 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT -1":                                              {"error positions PostgreSQL 18 reports", `reject@25 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT x.y":                                             {"error positions PostgreSQL 18 reports", `reject@25 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT f(1)":                                            {"error positions PostgreSQL 18 reports", `reject@25 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 LIMIT 1) LIMIT CAST(1 AS int)":                                  {"error positions PostgreSQL 18 reports", `reject@25 42601 "multiple LIMIT clauses not allowed"`},
-		"(SELECT 1 OFFSET 1) OFFSET (2)":                                           {"error positions PostgreSQL 18 reports", `reject@28 42601 "multiple OFFSET clauses not allowed"`},
-		"(SELECT 1 OFFSET 1) OFFSET (ARRAY[1])[1] ROWS":                            {"error positions PostgreSQL 18 reports", `reject@37 42601 "multiple OFFSET clauses not allowed"`},
-	},
-}
+var syntaxGaps = map[string]map[string]syntaxGap{}
 
 // rawParsePrefix runs before the statement a raw-parse probe sends.
 const rawParsePrefix = "SELECT 1/0;\n"

@@ -523,11 +523,15 @@ func (p *Parser) parseSelectOptions() (*nodes.List, *selectLimit, error) {
 // of a select_no_parens to the SelectStmt its select_clause built, as
 // gram.y's insertSelectOptions does. A parenthesized select_clause may
 // already carry its own, and gram.y refuses a second ORDER BY, OFFSET,
-// LIMIT, or WITH there, a second limit option, and the WITH TIES
-// combinations it cannot run; locking clauses accumulate. Each error
-// points where the server's does: at the second clause's expression or
-// WITH, or, for the limit options, which the server reports without a
-// position, at the limit clause.
+// LIMIT, or WITH there, and the WITH TIES combinations it cannot run;
+// locking clauses accumulate. Each error points where the server's does:
+// at the second sort clause's expression or WITH, at the second OFFSET,
+// LIMIT or FETCH keyword, or at the WITH of WITH TIES.
+//
+// PostgreSQL 18 dropped 17's "multiple limit options not allowed": an
+// OFFSET written outside a parenthesized FETCH ... WITH TIES sets the limit
+// option back to a count (the server then runs and prints it as LIMIT).
+// A parse by a release before 18 still refuses it, with no position.
 //
 // pg: src/backend/parser/gram.y — insertSelectOptions
 func (p *Parser) insertSelectOptions(stmt *nodes.SelectStmt, sortClause, locking *nodes.List, limit *selectLimit, withClause *nodes.WithClause) error {
@@ -543,27 +547,27 @@ func (p *Parser) insertSelectOptions(stmt *nodes.SelectStmt, sortClause, locking
 	if limit != nil {
 		if limit.offset != nil {
 			if stmt.LimitOffset != nil {
-				return &ParseError{Message: "multiple OFFSET clauses not allowed", Position: p.exprLocation(limit.offset, limit.offsetStart)}
+				return &ParseError{Message: "multiple OFFSET clauses not allowed", Position: limit.offsetLoc}
 			}
 			stmt.LimitOffset = limit.offset
 		}
 		if limit.count != nil {
 			if stmt.LimitCount != nil {
-				return &ParseError{Message: "multiple LIMIT clauses not allowed", Position: p.limitCountLocation(limit)}
+				return &ParseError{Message: "multiple LIMIT clauses not allowed", Position: limit.countLoc}
 			}
 			stmt.LimitCount = limit.count
 		}
-		if stmt.LimitOption != nodes.LIMIT_OPTION_COUNT {
+		if p.pre18 && stmt.LimitOption != nodes.LIMIT_OPTION_COUNT {
 			return &ParseError{Message: "multiple limit options not allowed", Position: -1}
 		}
 		if limit.option == nodes.LIMIT_OPTION_WITH_TIES {
 			if stmt.SortClause == nil {
-				return &ParseError{Message: "WITH TIES cannot be specified without ORDER BY clause", Position: -1}
+				return &ParseError{Message: "WITH TIES cannot be specified without ORDER BY clause", Position: limit.optionLoc}
 			}
 			if stmt.LockingClause != nil {
 				for _, item := range stmt.LockingClause.Items {
 					if lc, ok := item.(*nodes.LockingClause); ok && lc.WaitPolicy == int(nodes.LockWaitSkip) {
-						return &ParseError{Message: "SKIP LOCKED and WITH TIES options cannot be used together", Position: -1}
+						return &ParseError{Message: "SKIP LOCKED and WITH TIES options cannot be used together", Position: limit.optionLoc}
 					}
 				}
 			}
@@ -617,20 +621,6 @@ func (p *Parser) exprLocation(n nodes.Node, fallback int) int {
 		loc = skipSQLSpace(p.source, loc+1)
 	}
 	return loc
-}
-
-// limitCountLocation is where the server reports a second count: at its
-// expression, at ALL or the sign of a signed FETCH count, which record
-// their own location, or, for FETCH's implicit count of one, at no
-// position, which the error replaces with the limit clause's.
-func (p *Parser) limitCountLocation(l *selectLimit) int {
-	switch {
-	case l.countStart < 0:
-		return l.loc
-	case l.countAtStart:
-		return l.countStart
-	}
-	return p.exprLocation(l.count, l.countStart)
 }
 
 // leftOperand is the operand an expression starts with, or nil when it
@@ -697,15 +687,15 @@ func skipSQLSpace(s string, i int) int {
 // LIMIT / OFFSET / FETCH
 
 // selectLimit is gram.y's SelectLimit: what one select_limit sets, with
-// where its parts start for insertSelectOptions's errors.
+// the keywords insertSelectOptions reports its errors at (gram.y:109 at
+// REL_18_7), -1 where the clause is absent.
 type selectLimit struct {
-	offset       nodes.Node
-	count        nodes.Node
-	option       nodes.LimitOption
-	offsetStart  int  // first token of the offset expression
-	countStart   int  // first token of the count; -1 for FETCH's implicit one
-	countAtStart bool // the count is located at countStart: ALL, or a signed FETCH constant
-	loc          int  // start of the limit clause, or of the offset clause without one
+	offset    nodes.Node
+	count     nodes.Node
+	option    nodes.LimitOption
+	offsetLoc int // OFFSET
+	countLoc  int // LIMIT or FETCH
+	optionLoc int // the WITH of WITH TIES
 }
 
 // parseSelectLimit parses a select_limit: at most one limit_clause and one
@@ -717,7 +707,7 @@ type selectLimit struct {
 //	    | limit_clause
 //	    | offset_clause
 func (p *Parser) parseSelectLimit() (*selectLimit, error) {
-	l := &selectLimit{offsetStart: -1, countStart: -1, loc: p.pos()}
+	l := &selectLimit{offsetLoc: -1, countLoc: -1, optionLoc: -1}
 	if p.cur.Type == OFFSET {
 		if err := p.parseOffsetClause(l); err != nil {
 			return nil, err
@@ -728,7 +718,6 @@ func (p *Parser) parseSelectLimit() (*selectLimit, error) {
 			return l, nil
 		}
 		if p.cur.Type == LIMIT || p.cur.Type == FETCH {
-			l.loc = p.pos()
 			if err := p.parseLimitClause(l); err != nil {
 				return nil, err
 			}
@@ -769,14 +758,12 @@ func (p *Parser) parseLimitClause(l *selectLimit) error {
 	}
 	limitLoc := p.pos()
 	p.advance() // LIMIT
-	l.option = nodes.LIMIT_OPTION_COUNT
+	l.option, l.countLoc = nodes.LIMIT_OPTION_COUNT, limitLoc
 	if p.cur.Type == ALL {
 		// LIMIT ALL is represented as a NULL constant.
-		l.countStart, l.countAtStart = p.pos(), true
 		p.advance()
 		l.count = &nodes.A_Const{Isnull: true}
 	} else {
-		start := p.pos()
 		count, err := p.parseAExpr(0)
 		if err != nil {
 			return err
@@ -784,7 +771,7 @@ func (p *Parser) parseLimitClause(l *selectLimit) error {
 		if count == nil {
 			return p.syntaxErrorAtCur()
 		}
-		l.count, l.countStart = count, start
+		l.count = count
 	}
 	if p.cur.Type == ',' {
 		p.advance()
@@ -813,6 +800,7 @@ func (p *Parser) parseLimitClause(l *selectLimit) error {
 // ROWS. The value is read as a c_expr first and continued as an a_expr
 // only when no ROW or ROWS follows it, without parsing it twice.
 func (p *Parser) parseOffsetClause(l *selectLimit) error {
+	l.offsetLoc = p.pos()
 	p.advance() // OFFSET
 	start := p.pos()
 	var offset nodes.Node
@@ -854,7 +842,7 @@ func (p *Parser) parseOffsetClause(l *selectLimit) error {
 		}
 		p.advance()
 	}
-	l.offset, l.offsetStart = offset, start
+	l.offset = offset
 	return nil
 }
 
@@ -896,6 +884,7 @@ func (p *Parser) parseFetchFirstCExpr() (nodes.Node, error) {
 //
 // FIRST or NEXT, and ROW or ROWS, are required.
 func (p *Parser) parseFetchClause(l *selectLimit) error {
+	l.countLoc = p.pos()
 	p.advance() // consume FETCH
 	if p.cur.Type != FIRST_P && p.cur.Type != NEXT {
 		if p.collectMode() {
@@ -936,7 +925,7 @@ func (p *Parser) parseFetchClause(l *selectLimit) error {
 				count = doNegate(count)
 				setNodeLoc(count, start, p.prev.End)
 			}
-			l.count, l.countStart, l.countAtStart = count, start, true
+			l.count = count
 		default:
 			if count, err = p.parseFetchFirstCExpr(); err != nil {
 				return err
@@ -944,7 +933,7 @@ func (p *Parser) parseFetchClause(l *selectLimit) error {
 			if count == nil {
 				return p.syntaxErrorAtCur()
 			}
-			l.count, l.countStart = count, start
+			l.count = count
 		}
 		if p.cur.Type != ROW && p.cur.Type != ROWS {
 			if p.collectMode() {
@@ -959,6 +948,7 @@ func (p *Parser) parseFetchClause(l *selectLimit) error {
 
 	// ONLY or WITH TIES
 	if p.cur.Type == WITH {
+		l.optionLoc = p.pos()
 		p.advance()
 		if _, err := p.expect(TIES); err != nil {
 			return err

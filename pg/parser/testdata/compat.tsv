@@ -353,7 +353,7 @@ reject@15	reject@15	engine	stmt/CreateAsStmt!drop-4	CREATE TABLE a SELECT
 reject@17	reject@17	engine	stmt/CreateAsStmt!drop-5	CREATE TABLE a AS
 accept	accept	engine	stmt/CreateAsStmt!insert	CREATE TABLE a AS SELECT zzz
 reject@0	reject@0	engine	stmt/CreateAsStmt!swap	CROSS TABLE a AS SELECT
-reject	reject@0	engine	stmt/CreateAssertionStmt	CREATE ASSERTION a CHECK(a)
+reject@0	reject@0	engine	stmt/CreateAssertionStmt	CREATE ASSERTION a CHECK(a)
 reject@0	reject@0	engine	stmt/CreateAssertionStmt!drop-1	ASSERTION a CHECK(a)
 reject@7	reject@7	engine	stmt/CreateAssertionStmt!drop-2	CREATE a CHECK(a)
 reject@17	reject@17	engine	stmt/CreateAssertionStmt!drop-3	CREATE ASSERTION CHECK(a)
@@ -361,7 +361,7 @@ reject@18	reject@18	engine	stmt/CreateAssertionStmt!drop-4	CREATE ASSERTION a(a)
 reject@25	reject@25	engine	stmt/CreateAssertionStmt!drop-5	CREATE ASSERTION a CHECK a)
 reject@25	reject@25	engine	stmt/CreateAssertionStmt!drop-6	CREATE ASSERTION a CHECK()
 reject@26	reject@26	engine	stmt/CreateAssertionStmt!drop-7	CREATE ASSERTION a CHECK(a
-reject	reject@0	engine	stmt/CreateAssertionStmt!insert	CREATE ASSERTION a CHECK(a) zzz
+reject@0	reject@0	engine	stmt/CreateAssertionStmt!insert	CREATE ASSERTION a CHECK(a) zzz
 reject@0	reject@0	engine	stmt/CreateAssertionStmt!swap	CROSS ASSERTION a CHECK(a)
 accept	accept	engine	stmt/CreateCastStmt	CREATE CAST(a AS a) WITHOUT FUNCTION
 reject@0	reject@0	engine	stmt/CreateCastStmt!drop-1	CAST(a AS a) WITHOUT FUNCTION
@@ -2628,7 +2628,7 @@ reject@30	reject@30	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_quali
 reject@40	reject@40	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptInherit!drop-10	CREATE TABLE IF NOT EXISTS a() INHERITS a)
 reject@40	reject@40	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptInherit!drop-11	CREATE TABLE IF NOT EXISTS a() INHERITS()
 reject@41	reject@41	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptInherit!drop-12	CREATE TABLE IF NOT EXISTS a() INHERITS(a
-reject	reject@44	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a() PARTITION BY a(a)
+reject@44	reject@44	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a() PARTITION BY a(a)
 reject@31	reject@31	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-9	CREATE TABLE IF NOT EXISTS a() BY a(a)
 reject@41	reject@41	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-10	CREATE TABLE IF NOT EXISTS a() PARTITION a(a)
 reject@43	reject@43	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_(_OptTableElementList_)_OptInherit_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-11	CREATE TABLE IF NOT EXISTS a() PARTITION BY(a)
@@ -2677,7 +2677,7 @@ reject@15	reject@15	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any
 reject@17	reject@17	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!drop-5	CREATE TABLE a OF
 reject@20	reject@20	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!insert	CREATE TABLE a OF a zzz
 reject@0	reject@0	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!swap	CROSS TABLE a OF a
-reject	reject@33	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE a OF a PARTITION BY a(a)
+reject@33	reject@33	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE a OF a PARTITION BY a(a)
 reject@20	reject@20	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-6	CREATE TABLE a OF a BY a(a)
 reject@30	reject@30	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-7	CREATE TABLE a OF a PARTITION a(a)
 reject@32	reject@32	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-8	CREATE TABLE a OF a PARTITION BY(a)
@@ -2729,7 +2729,7 @@ reject@29	reject@29	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_quali
 reject@31	reject@31	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!drop-8	CREATE TABLE IF NOT EXISTS a OF
 reject@34	reject@34	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!insert	CREATE TABLE IF NOT EXISTS a OF a zzz
 reject@0	reject@0	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!swap	CROSS TABLE IF NOT EXISTS a OF a
-reject	reject@47	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a OF a PARTITION BY a(a)
+reject@47	reject@47	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a OF a PARTITION BY a(a)
 reject@34	reject@34	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-9	CREATE TABLE IF NOT EXISTS a OF a BY a(a)
 reject@44	reject@44	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-10	CREATE TABLE IF NOT EXISTS a OF a PARTITION a(a)
 reject@46	reject@46	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_OF_any_name_OptTypedTableElementList_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-11	CREATE TABLE IF NOT EXISTS a OF a PARTITION BY(a)
@@ -2781,7 +2781,7 @@ reject@28	reject@28	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTIT
 reject@29	reject@29	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!drop-7	CREATE TABLE a PARTITION OF a
 reject@38	reject@38	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!insert	CREATE TABLE a PARTITION OF a DEFAULT zzz
 reject@0	reject@0	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!swap	CROSS TABLE a PARTITION OF a DEFAULT
-reject	reject@51	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE a PARTITION OF a DEFAULT PARTITION BY a(a)
+reject@51	reject@51	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE a PARTITION OF a DEFAULT PARTITION BY a(a)
 reject@38	reject@38	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-8	CREATE TABLE a PARTITION OF a DEFAULT BY a(a)
 reject@48	reject@48	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-9	CREATE TABLE a PARTITION OF a DEFAULT PARTITION a(a)
 reject@50	reject@50	engine	CreateStmt/CREATE_OptTemp_TABLE_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-10	CREATE TABLE a PARTITION OF a DEFAULT PARTITION BY(a)
@@ -2836,7 +2836,7 @@ reject@42	reject@42	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_quali
 reject@43	reject@43	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!drop-10	CREATE TABLE IF NOT EXISTS a PARTITION OF a
 reject@52	reject@52	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!insert	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT zzz
 reject@0	reject@0	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace!swap	CROSS TABLE IF NOT EXISTS a PARTITION OF a DEFAULT
-reject	reject@65	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT PARTITION BY a(a)
+reject@65	reject@65	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT PARTITION BY a(a)
 reject@52	reject@52	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-11	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT BY a(a)
 reject@62	reject@62	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-12	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT PARTITION a(a)
 reject@64	reject@64	engine	CreateStmt/CREATE_OptTemp_TABLE_IF_P_NOT_EXISTS_qualified_name_PARTITION_OF_qualified_name_OptTypedTableElementList_PartitionBoundSpec_OptPartitionSpec_table_access_method_clause_OptWith_OnCommitOption_OptTableSpace+OptPartitionSpec!drop-13	CREATE TABLE IF NOT EXISTS a PARTITION OF a DEFAULT PARTITION BY(a)
@@ -3618,44 +3618,44 @@ reject@27	reject@27	engine	OptInherit/INHERITS_(_qualified_name_list_)!drop-4	CR
 reject@29	reject@29	engine	OptInherit/INHERITS_(_qualified_name_list_)!insert	CREATE TABLE a() INHERITS(a) zzz
 reject@17	reject@17	engine	OptInherit/INHERITS_(_qualified_name_list_)!swap	CREATE TABLE a() INITIALLY(a)
 accept	accept	engine	OptInherit/%empty	CREATE TABLE a()
-reject	reject@30	engine	OptPartitionSpec/PartitionSpec	CREATE TABLE a() PARTITION BY a(a)
+reject@30	reject@30	engine	OptPartitionSpec/PartitionSpec	CREATE TABLE a() PARTITION BY a(a)
 reject@17	reject@17	engine	OptPartitionSpec/PartitionSpec!drop-1	CREATE TABLE a() BY a(a)
 reject@27	reject@27	engine	OptPartitionSpec/PartitionSpec!drop-2	CREATE TABLE a() PARTITION a(a)
 reject@29	reject@29	engine	OptPartitionSpec/PartitionSpec!drop-3	CREATE TABLE a() PARTITION BY(a)
 reject@32	reject@32	engine	OptPartitionSpec/PartitionSpec!drop-4	CREATE TABLE a() PARTITION BY a a)
 reject@32	reject@32	engine	OptPartitionSpec/PartitionSpec!drop-5	CREATE TABLE a() PARTITION BY a()
 reject@33	reject@33	engine	OptPartitionSpec/PartitionSpec!drop-6	CREATE TABLE a() PARTITION BY a(a
-reject	reject@30	engine	OptPartitionSpec/PartitionSpec!insert	CREATE TABLE a() PARTITION BY a(a) zzz
+reject@30	reject@30	engine	OptPartitionSpec/PartitionSpec!insert	CREATE TABLE a() PARTITION BY a(a) zzz
 reject@17	reject@17	engine	OptPartitionSpec/PartitionSpec!swap	CREATE TABLE a() PASSING BY a(a)
 accept	accept	engine	OptPartitionSpec/%empty	CREATE TABLE a()
-reject	reject@30	engine	PartitionSpec/PARTITION_BY_ColId_(_part_params_)	CREATE TABLE a() PARTITION BY a(a)
-reject	reject@30	engine	part_params/part_elem	CREATE TABLE a() PARTITION BY a(a)
+reject@30	reject@30	engine	PartitionSpec/PARTITION_BY_ColId_(_part_params_)	CREATE TABLE a() PARTITION BY a(a)
+reject@30	reject@30	engine	part_params/part_elem	CREATE TABLE a() PARTITION BY a(a)
 reject@32	reject@32	engine	part_params/part_elem!truncate	CREATE TABLE a() PARTITION BY a(
-reject	reject@30	engine	part_params/part_elem!insert	CREATE TABLE a() PARTITION BY a(a zzz)
-reject	reject@30	engine	part_params/part_params_,_part_elem	CREATE TABLE a() PARTITION BY a(a, a)
+reject@30	reject@30	engine	part_params/part_elem!insert	CREATE TABLE a() PARTITION BY a(a zzz)
+reject@30	reject@30	engine	part_params/part_params_,_part_elem	CREATE TABLE a() PARTITION BY a(a, a)
 reject@32	reject@32	engine	part_params/part_params_,_part_elem!drop-1	CREATE TABLE a() PARTITION BY a(, a)
 reject@34	reject@34	engine	part_params/part_params_,_part_elem!drop-3	CREATE TABLE a() PARTITION BY a(a,)
 reject@34	reject@34	engine	part_params/part_params_,_part_elem!truncate	CREATE TABLE a() PARTITION BY a(a,
-reject	reject@30	engine	part_params/part_params_,_part_elem!insert	CREATE TABLE a() PARTITION BY a(a, a zzz)
-reject	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a(a)
-reject	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a(a COLLATE a)
+reject@30	reject@30	engine	part_params/part_params_,_part_elem!insert	CREATE TABLE a() PARTITION BY a(a, a zzz)
+reject@30	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a(a)
+reject@30	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a(a COLLATE a)
 reject@41	reject@41	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_collate!drop-3	CREATE TABLE a() PARTITION BY a(a COLLATE)
-reject	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a(a a)
-reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a(CURRENT_DATE)
-reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name!insert	CREATE TABLE a() PARTITION BY a(CURRENT_DATE zzz)
-reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name!swap	CREATE TABLE a() PARTITION BY a(CURRENT_ROLE)
-reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a(CURRENT_DATE COLLATE a)
+reject@30	reject@30	engine	part_elem/ColId_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a(a a)
+reject@30	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a(CURRENT_DATE)
+reject@30	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name!insert	CREATE TABLE a() PARTITION BY a(CURRENT_DATE zzz)
+reject@30	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name!swap	CREATE TABLE a() PARTITION BY a(CURRENT_ROLE)
+reject@30	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a(CURRENT_DATE COLLATE a)
 reject@52	reject@52	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_collate!drop-3	CREATE TABLE a() PARTITION BY a(CURRENT_DATE COLLATE)
-reject	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a(CURRENT_DATE a)
-reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a((a))
-reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!drop-1	CREATE TABLE a() PARTITION BY a(a))
+reject@30	reject@30	engine	part_elem/func_expr_windowless_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a(CURRENT_DATE a)
+reject@30	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name	CREATE TABLE a() PARTITION BY a((a))
+reject@30	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!drop-1	CREATE TABLE a() PARTITION BY a(a))
 reject@33	reject@33	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!drop-2	CREATE TABLE a() PARTITION BY a(())
 reject@35	reject@35	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!drop-3	CREATE TABLE a() PARTITION BY a((a)
 reject@34	reject@34	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!truncate	CREATE TABLE a() PARTITION BY a((a
-reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!insert	CREATE TABLE a() PARTITION BY a((a) zzz)
-reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a((a) COLLATE a)
+reject@30	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name!insert	CREATE TABLE a() PARTITION BY a((a) zzz)
+reject@30	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_collate	CREATE TABLE a() PARTITION BY a((a) COLLATE a)
 reject@43	reject@43	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_collate!drop-5	CREATE TABLE a() PARTITION BY a((a) COLLATE)
-reject	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a((a) a)
+reject@30	reject@30	engine	part_elem/(_a_expr_)_opt_collate_opt_qualified_name+opt_qualified_name	CREATE TABLE a() PARTITION BY a((a) a)
 accept	accept	engine	table_access_method_clause/USING_name	CREATE TABLE a USING a AS SELECT
 reject@15	reject@15	engine	table_access_method_clause/USING_name!drop-1	CREATE TABLE a a AS SELECT
 reject@21	reject@21	engine	table_access_method_clause/USING_name!drop-2	CREATE TABLE a USING AS SELECT
@@ -4771,7 +4771,7 @@ reject@77	reject@77	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGG
 reject@78	reject@78	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)!drop-16	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a(
 reject@80	reject@80	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)!insert	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a() zzz
 reject@0	reject@0	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)!swap	CROSS CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
-reject	reject@0	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+opt_or_replace	CREATE OR REPLACE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
+reject@0	reject@0	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+opt_or_replace	CREATE OR REPLACE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
 reject@7	reject@7	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+opt_or_replace!drop-2	CREATE REPLACE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
 reject@10	reject@10	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+opt_or_replace!drop-3	CREATE OR CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW EXECUTE FUNCTION a()
 accept	accept	engine	CreateTrigStmt/CREATE_opt_or_replace_CONSTRAINT_TRIGGER_name_AFTER_TriggerEvents_ON_qualified_name_OptConstrFromTable_ConstraintAttributeSpec_FOR_EACH_ROW_TriggerWhen_EXECUTE_FUNCTION_or_PROCEDURE_func_name_(_TriggerFuncArgs_)+TriggerWhen	CREATE CONSTRAINT TRIGGER a AFTER INSERT ON a FOR EACH ROW WHEN(a) EXECUTE FUNCTION a()
@@ -5041,22 +5041,22 @@ reject@22	reject@22	engine	enable_trigger/ENABLE_P_ALWAYS!swap	ALTER EVENT TRIGG
 accept	accept	engine	enable_trigger/DISABLE_P	ALTER EVENT TRIGGER a DISABLE
 reject@30	reject@30	engine	enable_trigger/DISABLE_P!insert	ALTER EVENT TRIGGER a DISABLE zzz
 reject@22	reject@22	engine	enable_trigger/DISABLE_P!swap	ALTER EVENT TRIGGER a DISCARD
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec	CREATE ASSERTION a CHECK(a)
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	CREATE ASSERTION a CHECK(a) DEFERRABLE
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	CREATE ASSERTION a CHECK(a) NOT DEFERRABLE
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec	CREATE ASSERTION a CHECK(a)
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeSpec/ConstraintAttributeSpec_ConstraintAttributeElem	CREATE ASSERTION a CHECK(a) DEFERRABLE
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE	CREATE ASSERTION a CHECK(a) NOT DEFERRABLE
 reject@31	reject@31	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_DEFERRABLE!drop-9	CREATE ASSERTION a CHECK(a) NOT
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	CREATE ASSERTION a CHECK(a) INITIALLY IMMEDIATE
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-8	CREATE ASSERTION a CHECK(a) IMMEDIATE
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE	CREATE ASSERTION a CHECK(a) INITIALLY IMMEDIATE
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-8	CREATE ASSERTION a CHECK(a) IMMEDIATE
 reject@37	reject@37	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_IMMEDIATE!drop-9	CREATE ASSERTION a CHECK(a) INITIALLY
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	CREATE ASSERTION a CHECK(a) INITIALLY DEFERRED
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-8	CREATE ASSERTION a CHECK(a) DEFERRED
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	CREATE ASSERTION a CHECK(a) NOT VALID
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-8	CREATE ASSERTION a CHECK(a) VALID
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	CREATE ASSERTION a CHECK(a) NO INHERIT
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-8	CREATE ASSERTION a CHECK(a) INHERIT
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED	CREATE ASSERTION a CHECK(a) INITIALLY DEFERRED
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/INITIALLY_DEFERRED!drop-8	CREATE ASSERTION a CHECK(a) DEFERRED
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID	CREATE ASSERTION a CHECK(a) NOT VALID
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_VALID!drop-8	CREATE ASSERTION a CHECK(a) VALID
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT	CREATE ASSERTION a CHECK(a) NO INHERIT
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-8	CREATE ASSERTION a CHECK(a) INHERIT
 reject@30	reject@30	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NO_INHERIT!drop-9	CREATE ASSERTION a CHECK(a) NO
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	CREATE ASSERTION a CHECK(a) NOT ENFORCED
-reject	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	CREATE ASSERTION a CHECK(a) ENFORCED
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/NOT_ENFORCED	CREATE ASSERTION a CHECK(a) NOT ENFORCED
+reject@0	reject@0	engine	CreateAssertionStmt/CREATE_ASSERTION_any_name_CHECK_(_a_expr_)_ConstraintAttributeSpec+ConstraintAttributeElem/ENFORCED	CREATE ASSERTION a CHECK(a) ENFORCED
 accept	accept	engine	DefineStmt/CREATE_opt_or_replace_AGGREGATE_func_name_aggr_args_definition	CREATE AGGREGATE a(*)(a)
 reject@0	reject@0	engine	DefineStmt/CREATE_opt_or_replace_AGGREGATE_func_name_aggr_args_definition!drop-1	AGGREGATE a(*)(a)
 reject@7	reject@7	engine	DefineStmt/CREATE_opt_or_replace_AGGREGATE_func_name_aggr_args_definition!drop-2	CREATE a(*)(a)
@@ -10808,16 +10808,16 @@ reject@30	reject@30	engine	limit_clause/FETCH_first_or_next_select_fetch_first_v
 reject@20	reject@20	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_ONLY!swap	SELECT FILTER FIRST a ROW ONLY
 accept	accept	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_ONLY+first_or_next/NEXT	SELECT FETCH NEXT a ROW ONLY
 accept	accept	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_ONLY+row_or_rows/ROWS	SELECT FETCH FIRST a ROWS ONLY
-reject	reject@25	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES	SELECT FETCH FIRST a ROW WITH TIES
+reject@25	reject@25	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES	SELECT FETCH FIRST a ROW WITH TIES
 reject@15	reject@15	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-1	SELECT FIRST a ROW WITH TIES
 reject@13	reject@13	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-2	SELECT FETCH a ROW WITH TIES
 reject@21	reject@21	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-4	SELECT FETCH FIRST a WITH TIES
 reject@25	reject@25	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-5	SELECT FETCH FIRST a ROW TIES
 reject@29	reject@29	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!drop-6	SELECT FETCH FIRST a ROW WITH
-reject	reject@25	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!insert	SELECT FETCH FIRST a ROW WITH TIES zzz
+reject@25	reject@25	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!insert	SELECT FETCH FIRST a ROW WITH TIES zzz
 reject@20	reject@20	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES!swap	SELECT FILTER FIRST a ROW WITH TIES
-reject	reject@24	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES+first_or_next/NEXT	SELECT FETCH NEXT a ROW WITH TIES
-reject	reject@26	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES+row_or_rows/ROWS	SELECT FETCH FIRST a ROWS WITH TIES
+reject@24	reject@24	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES+first_or_next/NEXT	SELECT FETCH NEXT a ROW WITH TIES
+reject@26	reject@26	engine	limit_clause/FETCH_first_or_next_select_fetch_first_value_row_or_rows_WITH_TIES+row_or_rows/ROWS	SELECT FETCH FIRST a ROWS WITH TIES
 accept	accept	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY	SELECT FETCH FIRST ROW ONLY
 reject@17	reject@17	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!drop-1	SELECT FIRST ROW ONLY
 reject@13	reject@13	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!drop-2	SELECT FETCH ROW ONLY
@@ -10826,16 +10826,16 @@ reject@22	reject@22	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!dro
 reject@28	reject@28	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!insert	SELECT FETCH FIRST ROW ONLY zzz
 reject@20	reject@20	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY!swap	SELECT FILTER FIRST ROW ONLY
 accept	accept	engine	limit_clause/FETCH_first_or_next_row_or_rows_ONLY+row_or_rows/ROWS	SELECT FETCH FIRST ROWS ONLY
-reject	reject@23	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES	SELECT FETCH FIRST ROW WITH TIES
+reject@23	reject@23	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES	SELECT FETCH FIRST ROW WITH TIES
 reject@17	reject@17	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-1	SELECT FIRST ROW WITH TIES
 reject@13	reject@13	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-2	SELECT FETCH ROW WITH TIES
 reject@19	reject@19	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-3	SELECT FETCH FIRST WITH TIES
 reject@23	reject@23	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-4	SELECT FETCH FIRST ROW TIES
 reject@27	reject@27	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!drop-5	SELECT FETCH FIRST ROW WITH
-reject	reject@23	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!insert	SELECT FETCH FIRST ROW WITH TIES zzz
+reject@23	reject@23	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!insert	SELECT FETCH FIRST ROW WITH TIES zzz
 reject@20	reject@20	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES!swap	SELECT FILTER FIRST ROW WITH TIES
-reject	reject@22	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES+first_or_next/NEXT	SELECT FETCH NEXT ROW WITH TIES
-reject	reject@24	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES+row_or_rows/ROWS	SELECT FETCH FIRST ROWS WITH TIES
+reject@22	reject@22	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES+first_or_next/NEXT	SELECT FETCH NEXT ROW WITH TIES
+reject@24	reject@24	engine	limit_clause/FETCH_first_or_next_row_or_rows_WITH_TIES+row_or_rows/ROWS	SELECT FETCH FIRST ROWS WITH TIES
 accept	accept	engine	offset_clause/OFFSET_select_offset_value	SELECT OFFSET a
 accept	accept	engine	offset_clause/OFFSET_select_fetch_first_value_row_or_rows	SELECT OFFSET a ROW
 accept	accept	engine	offset_clause/OFFSET_select_fetch_first_value_row_or_rows!drop-2	SELECT OFFSET ROW
@@ -13745,13 +13745,13 @@ reject@24	reject@24	engine	json_on_error_clause_opt/%empty!insert	SELECT JSON_EX
 accept	accept	engine	json_value_expr/a_expr_json_format_clause_opt	SELECT JSON_ARRAYAGG(a)
 reject@21	reject@21	engine	json_value_expr/a_expr_json_format_clause_opt!truncate	SELECT JSON_ARRAYAGG(
 reject@23	reject@23	engine	json_value_expr/a_expr_json_format_clause_opt!insert	SELECT JSON_ARRAYAGG(a zzz)
-reject	reject@44	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING a)
+reject@44	reject@44	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING a)
 reject@23	reject@23	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!drop-1	SELECT JSON_ARRAYAGG(a JSON ENCODING a)
 reject@23	reject@23	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!drop-2	SELECT JSON_ARRAYAGG(a FORMAT ENCODING a)
 reject@35	reject@35	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!drop-3	SELECT JSON_ARRAYAGG(a FORMAT JSON a)
 reject@43	reject@43	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!drop-4	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING)
 reject@43	reject@43	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!truncate	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING
-reject	reject@44	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!insert	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING a zzz)
+reject@44	reject@44	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!insert	SELECT JSON_ARRAYAGG(a FORMAT JSON ENCODING a zzz)
 reject@23	reject@23	engine	json_format_clause/FORMAT_LA_JSON_ENCODING_name!swap	SELECT JSON_ARRAYAGG(a FORWARD JSON ENCODING a)
 accept	accept	engine	json_format_clause/FORMAT_LA_JSON	SELECT JSON_ARRAYAGG(a FORMAT JSON)
 reject@23	reject@23	engine	json_format_clause/FORMAT_LA_JSON!drop-1	SELECT JSON_ARRAYAGG(a JSON)

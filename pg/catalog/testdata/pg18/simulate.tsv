@@ -9340,3 +9340,4 @@ ok:a1ed6d247224	ok:a1ed6d247224	engine	one_table@missing	pg18/notnull_alter_cons
 42P17	42P17	engine	one_table@missing	pg18/notnull_inherit	CREATE TABLE p (a int NOT NULL); CREATE TABLE ch (a int); ALTER TABLE ch ADD CONSTRAINT ca NOT NULL a NOT VALID; ALTER TABLE ch INHERIT p
 42P17	42P17	engine	objects@partitioned	pg18/notnull_attach	CREATE TABLE pt2 (b int NOT NULL, a int NOT NULL NO INHERIT, d int); ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)
 42P17	42P17	engine	objects@partitioned	pg18/notnull_attach	CREATE TABLE pt2 (b int NOT NULL, a int, d int); ALTER TABLE pt2 ADD CONSTRAINT x NOT NULL a NOT VALID; ALTER TABLE a ATTACH PARTITION pt2 FOR VALUES FROM (100) TO (200)
+ok:1e9cbb7654ad	ok:1e9cbb7654ad	engine	one_table@column	pg18/outer_offset_with_ties	CREATE VIEW v_ties AS (SELECT a FROM a ORDER BY a FETCH FIRST 1 ROW WITH TIES) OFFSET 1

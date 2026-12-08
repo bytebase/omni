@@ -1839,15 +1839,16 @@ func (p *Parser) parseKindAttributes(constrType string, deferrable, enforced, no
 }
 
 // parseCreateAssertionStmt reads CREATE ASSERTION, which the grammar takes
-// and its action then refuses, with no position, as not implemented. It
-// returns that refusal, or the syntax error the grammar finds first.
-// CREATE has been consumed; the current token is ASSERTION.
+// and its action then refuses as not implemented, at CREATE (createLoc;
+// parser_errposition(@1), gram.y:6339 at REL_18_7). It returns that
+// refusal, or the syntax error the grammar finds first. CREATE has been
+// consumed; the current token is ASSERTION.
 //
 //	CreateAssertionStmt:
 //	    CREATE ASSERTION any_name CHECK '(' a_expr ')' ConstraintAttributeSpec
 //
 // pg: src/backend/parser/gram.y — CreateAssertionStmt
-func (p *Parser) parseCreateAssertionStmt() error {
+func (p *Parser) parseCreateAssertionStmt(createLoc int) error {
 	p.advance() // consume ASSERTION
 	if _, err := p.parseAnyName(); err != nil {
 		return err
@@ -1864,7 +1865,7 @@ func (p *Parser) parseCreateAssertionStmt() error {
 	if p.collectMode() {
 		return errCollecting
 	}
-	return &ParseError{Code: "0A000", Message: "CREATE ASSERTION is not yet implemented", Position: -1}
+	return &ParseError{Code: "0A000", Message: "CREATE ASSERTION is not yet implemented", Position: createLoc}
 }
 
 // applyConstraintAttrs applies the CAS bits processCASbits let through to a
@@ -2075,6 +2076,7 @@ func (p *Parser) parsePartitionSpec() (*nodes.PartitionSpec, error) {
 	if _, err := p.expect(BY); err != nil {
 		return nil, err
 	}
+	strategyLoc := p.pos()
 	strategy, err := p.parseColId()
 	if err != nil {
 		return nil, err
@@ -2089,7 +2091,7 @@ func (p *Parser) parsePartitionSpec() (*nodes.PartitionSpec, error) {
 	if _, err := p.expect(')'); err != nil {
 		return nil, err
 	}
-	code, err := parsePartitionStrategy(strategy)
+	code, err := parsePartitionStrategy(strategy, strategyLoc)
 	if err != nil {
 		return nil, err
 	}
@@ -2102,8 +2104,9 @@ func (p *Parser) parsePartitionSpec() (*nodes.PartitionSpec, error) {
 
 // parsePartitionStrategy converts partition strategy name to internal code.
 // gram.y's parsePartitionStrategy refuses any other name once the
-// PartitionSpec is read, with no position.
-func parsePartitionStrategy(strategy string) (string, error) {
+// PartitionSpec is read, at the name (loc; PartitionSpec passes @3,
+// gram.y:4615 at REL_18_7).
+func parsePartitionStrategy(strategy string, loc int) (string, error) {
 	switch strings.ToLower(strategy) {
 	case "list":
 		return "l", nil
@@ -2112,7 +2115,7 @@ func parsePartitionStrategy(strategy string) (string, error) {
 	case "hash":
 		return "h", nil
 	}
-	return "", &ParseError{Code: "22023", Message: fmt.Sprintf("unrecognized partitioning strategy \"%s\"", strategy), Position: -1}
+	return "", &ParseError{Code: "22023", Message: fmt.Sprintf("unrecognized partitioning strategy \"%s\"", strategy), Position: loc}
 }
 
 // parsePartParams parses part_params.

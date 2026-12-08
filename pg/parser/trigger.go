@@ -5,9 +5,11 @@ import (
 	"strconv"
 )
 
-func (p *Parser) parseCreateTrigStmt(replace bool) (*nodes.CreateTrigStmt, error) {
+// parseCreateTrigStmt parses a CreateTrigStmt after CREATE [OR REPLACE].
+// createLoc is where its CREATE is.
+func (p *Parser) parseCreateTrigStmt(replace bool, createLoc int) (*nodes.CreateTrigStmt, error) {
 	if p.cur.Type == CONSTRAINT {
-		return p.parseCreateConstraintTrigger(replace)
+		return p.parseCreateConstraintTrigger(replace, createLoc)
 	}
 	if _, err := p.expect(TRIGGER); err != nil {
 		return nil, err
@@ -74,7 +76,7 @@ func (p *Parser) parseCreateTrigStmt(replace bool) (*nodes.CreateTrigStmt, error
 	}, nil
 }
 
-func (p *Parser) parseCreateConstraintTrigger(replace bool) (*nodes.CreateTrigStmt, error) {
+func (p *Parser) parseCreateConstraintTrigger(replace bool, createLoc int) (*nodes.CreateTrigStmt, error) {
 	if _, err := p.expect(CONSTRAINT); err != nil {
 		return nil, err
 	}
@@ -151,13 +153,14 @@ func (p *Parser) parseCreateConstraintTrigger(replace bool) (*nodes.CreateTrigSt
 		return nil, err
 	}
 	// gram.y CreateTrigStmt: the CONSTRAINT TRIGGER alternative takes
-	// opt_or_replace, and its action refuses it with no position:
+	// opt_or_replace, and its action refuses it at CREATE
+	// (parser_errposition(@1), gram.y:6050 at REL_18_7):
 	// "CREATE OR REPLACE CONSTRAINT TRIGGER is not supported".
 	if replace {
 		if p.collectMode() {
 			return nil, errCollecting
 		}
-		return nil, &ParseError{Code: "0A000", Message: "CREATE OR REPLACE CONSTRAINT TRIGGER is not supported", Position: -1}
+		return nil, &ParseError{Code: "0A000", Message: "CREATE OR REPLACE CONSTRAINT TRIGGER is not supported", Position: createLoc}
 	}
 	return &nodes.CreateTrigStmt{
 		Replace: replace, IsConstraint: true, Trigname: trigname,
