@@ -131,6 +131,7 @@ func constraintOpsForRelation(from, to *Catalog, rel RelationDiffEntry, droppedK
 			if ce.To == nil {
 				continue
 			}
+			ops = append(ops, keyOverNoInheritNotNullOps(from, to, rel, ce.To)...)
 			ops = append(ops, buildAddConstraintOp(to, rel.SchemaName, rel.Name, ce.To))
 		case DiffDrop:
 			if ce.From == nil {

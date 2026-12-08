@@ -33,9 +33,9 @@ type Parser struct {
 	parenRunPast    Token         // first token past that run
 
 	depth int // nesting depth of the productions being parsed (see enterNesting)
-	// opclassRecheck lets an operator class item end with RECHECK, as a
-	// release before PostgreSQL 18 does (see ParseRelease).
-	opclassRecheck bool
+	// pre18 parses the forms a release before PostgreSQL 18 takes and 18's
+	// grammar refuses (see ParseRelease).
+	pre18 bool
 	// targetDepth is the depth at which the expression of the target_el being
 	// parsed is complete, where a keyword may be its bare label; 0 outside one.
 	targetDepth int
@@ -67,8 +67,10 @@ func Parse(sql string) (*nodes.List, error) {
 // The parser reads PostgreSQL 18's grammar (pg/testdata/gram.y, REL_18_7). A
 // release before 18 also takes RECHECK at the end of an operator class
 // item's OPERATOR, which PostgreSQL 17's opt_recheck read and ignored with a
-// NOTICE and 18 removed. That is the one such form it takes: a parameter
-// number past int32, which 17's scanner wrapped into an int, stays refused.
+// NOTICE and 18 removed, and NO INHERIT after ALTER DOMAIN ... ADD NOT NULL,
+// which 17's processCASbits let through and 18's refuses. Those are the
+// forms it takes: a parameter number past int32, which 17's scanner wrapped
+// into an int, stays refused.
 // Syntax PostgreSQL 18 added parses at every release, and pg/catalog refuses
 // it after the parse, as the older release does.
 func ParseRelease(sql string, release int) (*nodes.List, error) {
@@ -83,12 +85,12 @@ func ParseRange(source string, start, end int) (*nodes.List, error) {
 	return parseRange(source, start, end, false)
 }
 
-func parseRange(source string, start, end int, opclassRecheck bool) (*nodes.List, error) {
+func parseRange(source string, start, end int, pre18 bool) (*nodes.List, error) {
 	start, end = clampRange(start, end, len(source))
 	p := &Parser{
-		lexer:          NewLexerRange(source, start, end),
-		source:         source,
-		opclassRecheck: opclassRecheck,
+		lexer:  NewLexerRange(source, start, end),
+		source: source,
+		pre18:  pre18,
 	}
 	// A UTF-8 BOM at the start of the script is trivia: psql strips it
 	// before scanning (mainloop.c).

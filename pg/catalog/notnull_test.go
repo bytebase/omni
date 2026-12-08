@@ -292,6 +292,10 @@ func TestNotNullConstraintVersions(t *testing.T) {
 		{"CREATE FOREIGN DATA WRAPPER w", "", ""},
 		{"CREATE SERVER sv FOREIGN DATA WRAPPER w", "", ""},
 		{"CREATE FOREIGN TABLE f (a int, NOT NULL a) SERVER sv", CodeSyntaxError, ""},
+		// PostgreSQL 17 takes a domain's NOT NULL NO INHERIT; 18's grammar
+		// refuses it.
+		{"CREATE DOMAIN d3 AS int", "", ""},
+		{"ALTER DOMAIN d3 ADD NOT NULL NO INHERIT", "", CodeFeatureNotSupported},
 	}
 	for _, v := range []Version{PG17, PG18} {
 		c := NewWithVersion(v)
@@ -580,6 +584,14 @@ func TestNotNullMigration(t *testing.T) {
 			from: "CREATE TABLE t (b int, a int PRIMARY KEY);",
 			to:   "CREATE TABLE t (b int, a int GENERATED ALWAYS AS (b + 1) STORED PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT t_a_not_null NO INHERIT;",
 			want: []string{"ALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+		},
+		{
+			// The key refuses a NO INHERIT constraint, so it is made
+			// inheritable before the key and NO INHERIT again after it.
+			name: "new_key_over_no_inherit",
+			from: "CREATE TABLE t (a int NOT NULL NO INHERIT);",
+			to:   "CREATE TABLE t (a int PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT t_a_not_null NO INHERIT;",
+			want: []string{"ALTER TABLE public.t ALTER CONSTRAINT t_a_not_null INHERIT;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
 		},
 		{
 			name: "no_inherit_and_validate",

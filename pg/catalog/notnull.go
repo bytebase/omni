@@ -922,3 +922,40 @@ func notNullAsAdded(c *Catalog, rel *Relation, col *Column, nn *Constraint) *Con
 	added.ConNoInherit = false
 	return &added
 }
+
+// keyOverNoInheritNotNullOps lets a primary key the migration adds stand on
+// a column whose not-null constraint is NO INHERIT before and after it: the
+// key refuses a NO INHERIT one (55000), so the constraint is made inheritable
+// before the key and NO INHERIT again once it exists. A constraint the
+// migration itself makes NO INHERIT is left to notNullConstraintChangeOps.
+//
+// pg: src/backend/commands/tablecmds.c — verifyNotNullPKCompatible
+func keyOverNoInheritNotNullOps(from, to *Catalog, rel RelationDiffEntry, key *Constraint) []MigrationOp {
+	if key.Type != ConstraintPK || rel.From == nil || rel.To == nil || from.Version() < PG18 || to.Version() < PG18 {
+		return nil
+	}
+	var ops []MigrationOp
+	for _, attnum := range key.Columns {
+		if int(attnum) > len(rel.To.Columns) {
+			continue
+		}
+		col := rel.To.Columns[attnum-1]
+		x, y := notNullConstraintPair(from, to, rel.From, col.Name)
+		if x == nil || y == nil || !x.ConNoInherit || !y.ConNoInherit {
+			continue
+		}
+		tableName := migrationTableName(rel.From)
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterTable,
+			SchemaName:    rel.SchemaName,
+			ObjectName:    rel.Name,
+			SQL:           fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s INHERIT", tableName, quoteIdentifier(x.Name)),
+			Transactional: true,
+			Phase:         PhaseMain,
+			ObjType:       'r',
+			ObjOID:        rel.To.OID,
+			Priority:      PriorityColumn,
+		}, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col, false))
+	}
+	return ops
+}

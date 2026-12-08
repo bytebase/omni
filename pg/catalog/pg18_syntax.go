@@ -174,7 +174,8 @@ func refuseReturningWith(stmt nodes.Node) error {
 
 // parseSQL parses statement text the catalog runs or validates as the
 // server's raw parser would, by the release's grammar: PostgreSQL 17 still
-// takes an operator class item's RECHECK, which 18 removed.
+// takes an operator class item's RECHECK, which 18 removed, and a domain's
+// NOT NULL NO INHERIT, which 18 refuses.
 func (c *Catalog) parseSQL(sql string) (*nodes.List, error) {
 	return parser.ParseRelease(sql, int(c.Version()))
 }

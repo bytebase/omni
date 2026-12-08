@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"errors"
 	"testing"
 
 	nodes "github.com/bytebase/omni/pg/ast"
@@ -213,4 +214,34 @@ func TestNotNullConstraintsMatchPG(t *testing.T) {
 		{"ALTER DOMAIN d ADD NOT NULL NOT ENFORCED", false},   // NOT NULL constraints cannot be marked NOT ENFORCED
 		{"ALTER DOMAIN d ADD NOT NULL NOT DEFERRABLE INITIALLY IMMEDIATE", true},
 	})
+}
+
+// TestParseReleaseDomainNotNullNoInherit pins that a release before 18 takes
+// NO INHERIT after ALTER DOMAIN ... ADD NOT NULL, which PostgreSQL 17.12's
+// processCASbits let through, while 18's refuses it at the attribute (0A000,
+// TestNotNullConstraintsMatchPG); NOT VALID stays refused at both releases.
+func TestParseReleaseDomainNotNullNoInherit(t *testing.T) {
+	for _, sql := range []string{
+		"ALTER DOMAIN d ADD NOT NULL NO INHERIT",
+		"ALTER DOMAIN d ADD CONSTRAINT c NOT NULL NO INHERIT",
+	} {
+		list, err := ParseRelease(sql, 17)
+		if err != nil {
+			t.Fatalf("ParseRelease(%q, 17): %v", sql, err)
+		}
+		con := list.Items[0].(*nodes.RawStmt).Stmt.(*nodes.AlterDomainStmt).Def.(*nodes.Constraint)
+		if con.Contype != nodes.CONSTR_NOTNULL || !con.IsNoInherit {
+			t.Errorf("ParseRelease(%q, 17): constraint %+v, want a NO INHERIT CONSTR_NOTNULL", sql, con)
+		}
+		var pe *ParseError
+		if _, err := ParseRelease(sql, 18); !errors.As(err, &pe) || pe.Code != "0A000" {
+			t.Errorf("ParseRelease(%q, 18) = %v, want the 0A000 refusal", sql, err)
+		}
+	}
+	for _, release := range []int{17, 18} {
+		var pe *ParseError
+		if _, err := ParseRelease("ALTER DOMAIN d ADD NOT NULL NO INHERIT NOT VALID", release); !errors.As(err, &pe) || pe.Code != "0A000" {
+			t.Errorf("ParseRelease(NOT VALID, %d) = %v, want the 0A000 refusal", release, err)
+		}
+	}
 }
