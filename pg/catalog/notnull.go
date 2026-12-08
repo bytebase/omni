@@ -685,9 +685,22 @@ func notNullReplacementOps(from, to *Catalog, nnTracker *nnMigrationNameTracker,
 				after = append(after, keptNotNullComment(from, to, child, cx, cy, op)...)
 				walk(child)
 			case cx != nil && cy != nil && cx.Validated && cy.Validated && inheritedOnlyConstraint(cy):
-				// The add brings it back NOT VALID; it stays valid.
+				// The add brings it back NOT VALID; it stays valid. Its
+				// VALIDATE validates the descendants with it, which the drop
+				// and add brought back too.
 				after = append(after, op(PhaseMain, fmt.Sprintf("ALTER TABLE %s VALIDATE CONSTRAINT %s", migrationTableName(child), quoteIdentifier(cy.Name))))
 				after = append(after, keptNotNullComment(from, to, child, cx, cy, op)...)
+				var comments func(r *Relation)
+				comments = func(r *Relation) {
+					for _, oid := range from.findChildRelations(r.OID) {
+						d := from.relationByOID[oid]
+						if dx, dy := notNullConstraintPair(from, to, d, colName); dx != nil && dy != nil && inheritedOnlyConstraint(dx) && inheritedOnlyConstraint(dy) {
+							after = append(after, keptNotNullComment(from, to, d, dx, dy, op)...)
+							comments(d)
+						}
+					}
+				}
+				comments(child)
 			}
 		}
 	}

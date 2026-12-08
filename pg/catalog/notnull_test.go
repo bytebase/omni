@@ -561,6 +561,12 @@ func TestNotNullMigration(t *testing.T) {
 			want: []string{"ALTER TABLE public.t RENAME CONSTRAINT t_a_not_null TO nn", "ALTER TABLE public.t ALTER CONSTRAINT nn NO INHERIT"},
 		},
 		{
+			name: "not_valid_keeps_grandchild_comment",
+			from: "CREATE TABLE p (a int CONSTRAINT nn NOT NULL); CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); COMMENT ON CONSTRAINT nn ON gc IS 'g';",
+			to:   "CREATE TABLE p (a int); ALTER TABLE p ADD CONSTRAINT nn NOT NULL a NOT VALID; CREATE TABLE ch () INHERITS (p); CREATE TABLE gc () INHERITS (ch); COMMENT ON CONSTRAINT nn ON gc IS 'g';",
+			want: []string{"ALTER TABLE public.ch VALIDATE CONSTRAINT nn;\nCOMMENT ON CONSTRAINT nn ON public.gc IS 'g'"},
+		},
+		{
 			name: "no_inherit_and_validate",
 			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NO INHERIT;",
