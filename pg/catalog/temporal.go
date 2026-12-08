@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	nodes "github.com/bytebase/omni/pg/ast"
 )
 
 // PostgreSQL 18's temporal constraints: a PRIMARY KEY or UNIQUE constraint
@@ -330,10 +331,10 @@ func (c *Catalog) checkPeriodFKColumn(refIdx *Index, conName, localName, refName
 		opcintype, _, _ := c.gistDefaultOpClass(refType)
 		localBase, refBase := c.getBaseType(localType), c.getBaseType(refType)
 		switch {
-		case opcintype == ANYRANGEOID || opcintype == ANYMULTIRANGEOID:
+		case opcintype == ANYRANGEOID || opcintype == ANYMULTIRANGEOID || opcintype == ANYENUMOID:
 			// Both coerce to the polymorphic input type only as the same
-			// range or multirange.
-			if localBase == refBase {
+			// range, multirange or enum, and an enum not through a domain.
+			if c.samePolymorphicInput(localType, refType) {
 				return nil
 			}
 		case localBase == opcintype:
@@ -431,12 +432,47 @@ func metadataPeriodFK(fk *metadatapb.ForeignKeyMetadata, tables map[string]*meta
 		if !index.GetUnique() || !sameSet(index) {
 			continue
 		}
+		// A partial index is no foreign key's target.
+		if stmt, err := parseStatement[*nodes.IndexStmt](index.GetDefinition()); err == nil && stmt.WhereClause != nil {
+			continue
+		}
 		if !metadataTemporalKey(index) || !index.GetIsConstraint() {
 			return false
 		}
 		exprs := index.GetExpressions()
 		if unquoteIdent(exprs[len(exprs)-1]) == cols[len(cols)-1] {
 			period = true
+		}
+	}
+	// An exclusion constraint's index, which only a foreign key that uses
+	// PERIOD references, when it has no predicate and is not deferrable.
+	for _, excl := range ref.GetExcludeConstraints() {
+		stmt, err := parseStatement[*nodes.AlterTableStmt]("ALTER TABLE t ADD " + excl.GetExpression())
+		if err != nil || stmt.Cmds == nil || len(stmt.Cmds.Items) != 1 {
+			continue
+		}
+		con, ok := stmt.Cmds.Items[0].(*nodes.AlterTableCmd).Def.(*nodes.Constraint)
+		if !ok || con.WhereClause != nil || con.Deferrable || con.Exclusions == nil {
+			continue
+		}
+		var keys []string
+		for _, item := range con.Exclusions.Items {
+			pair, ok := item.(*nodes.List)
+			if !ok || len(pair.Items) == 0 {
+				break
+			}
+			elem, ok := pair.Items[0].(*nodes.IndexElem)
+			if !ok || elem.Name == "" {
+				break
+			}
+			keys = append(keys, elem.Name)
+		}
+		if len(keys) == len(con.Exclusions.Items) && len(keys) == len(cols) && keys[len(keys)-1] == cols[len(cols)-1] {
+			same := true
+			for i := range keys {
+				same = same && slices.Contains(cols, keys[i]) && slices.Contains(keys, cols[i])
+			}
+			period = period || same
 		}
 	}
 	return period

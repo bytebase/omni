@@ -1618,11 +1618,9 @@ func (c *Catalog) findFKEqOp(refType, localType uint32) uint32 {
 	// arrays with anyarray's, ranges and multiranges with theirs, as
 	// ATAddForeignKeyConstraint coerces both columns to the class's input.
 	// pg: src/backend/commands/tablecmds.c:11023 (REL_18_7) — ATAddForeignKeyConstraint
-	if refBase == localBase {
-		if poly := c.polymorphicBtreeInput(refBase); poly != 0 {
-			if op := c.findExactEqualityOp(poly, poly); op != 0 {
-				return op
-			}
+	if refBase == localBase && c.samePolymorphicInput(refType, localType) {
+		if op := c.findExactEqualityOp(c.polymorphicBtreeInput(refBase), c.polymorphicBtreeInput(refBase)); op != 0 {
+			return op
 		}
 	}
 
@@ -1656,6 +1654,26 @@ func (c *Catalog) polymorphicBtreeInput(typeOID uint32) uint32 {
 		return ANYARRAYOID
 	}
 	return 0
+}
+
+// samePolymorphicInput reports whether two column types, of one base type
+// whose default class takes a polymorphic input, coerce to that input as the
+// same type: anyarray, anyrange and anymultirange see through a domain;
+// anyenum does not, so a domain over an enum never does.
+//
+// pg: src/backend/parser/parse_coerce.c — check_generic_type_consistency
+func (c *Catalog) samePolymorphicInput(a, b uint32) bool {
+	base := c.getBaseType(a)
+	if base != c.getBaseType(b) {
+		return false
+	}
+	switch c.polymorphicBtreeInput(base) {
+	case 0:
+		return false
+	case ANYENUMOID:
+		return a == base && b == base
+	}
+	return true
 }
 
 // findEqualityOp looks up the equality operator for two types.

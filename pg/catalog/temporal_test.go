@@ -126,10 +126,16 @@ func TestTemporalConstraints(t *testing.T) {
 				{`CREATE TABLE r2 (id smallint, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES t)`, ""},
 				{`CREATE TABLE r3 (id bigint, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES t)`, "42804"},
 				{`CREATE TABLE r4 (id int, valid_at tsrange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES t)`, "42804"},
+				{`CREATE TABLE te (id e, valid_at daterange, PRIMARY KEY (id, valid_at WITHOUT OVERLAPS))`, ""},
+				{`CREATE TABLE re (id e, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES te)`, ""},
+				{`CREATE DOMAIN de AS e`, ""},
+				{`CREATE TABLE re2 (id de, valid_at daterange, FOREIGN KEY (id, PERIOD valid_at) REFERENCES te)`, "42804"},
 			},
 			want: []string{
 				"r2|r2_id_valid_at_fkey|f|true",
+				"re|re_id_valid_at_fkey|f|true",
 				"r|r_id_valid_at_fkey|f|true",
+				"te|te_pkey|p|true",
 				"t|t_pkey|p|true",
 				"u|u_a_b_c_d_f_g_valid_at_key|u|true",
 			},
@@ -206,8 +212,10 @@ func TestTemporalConstraintVersions(t *testing.T) {
 // TestForeignKeyPolymorphicEquality holds that a foreign key between two
 // columns of an enum, array, range or multirange type, whose B-tree classes
 // take a polymorphic input, is taken, and one between two range or array
-// types that differ is not. Each answer is postgres:18.7-alpine's; a range
-// key is what a temporal table's foreign keys reference.
+// types that differ is not. A domain over an array, range or multirange
+// counts as its base type; a domain over an enum never coerces to anyenum.
+// Each answer is postgres:18.7-alpine's; a range key is what a temporal
+// table's foreign keys reference.
 func TestForeignKeyPolymorphicEquality(t *testing.T) {
 	c := NewWithVersion(PG18)
 	for _, step := range []notNullStep{
@@ -221,6 +229,16 @@ func TestForeignKeyPolymorphicEquality(t *testing.T) {
 		{"CREATE TABLE r6 (b bigint[] REFERENCES t (b))", CodeDatatypeMismatch},
 		{"CREATE DOMAIN dr AS daterange", ""},
 		{"CREATE TABLE r7 (f dr REFERENCES t (f))", ""},
+		{"CREATE DOMAIN de AS e", ""},
+		{"CREATE DOMAIN dia AS int[]", ""},
+		{"CREATE DOMAIN dmr AS datemultirange", ""},
+		{"CREATE TABLE r8 (a de REFERENCES t (a))", CodeDatatypeMismatch},
+		{"CREATE TABLE r9 (b dia REFERENCES t (b))", ""},
+		{"CREATE TABLE r10 (d dmr REFERENCES t (d))", ""},
+		{"CREATE TABLE t2 (a de UNIQUE, b dia UNIQUE)", ""},
+		{"CREATE TABLE r11 (a e REFERENCES t2 (a))", CodeDatatypeMismatch},
+		{"CREATE TABLE r12 (a de REFERENCES t2 (a))", CodeDatatypeMismatch},
+		{"CREATE TABLE r13 (b int[] REFERENCES t2 (b))", ""},
 	} {
 		if got := notNullStepCode(t, c, step.sql); got != step.code {
 			t.Errorf("%s: got %q, want %q", step.sql, got, step.code)
@@ -349,6 +367,34 @@ func TestTemporalMetadata(t *testing.T) {
 			t.Errorf("PG%d: constraints %q, want %q", v, got, want)
 		}
 	}
+	// A partial unique index is no foreign key's target, so PERIOD stays.
+	// An exclusion constraint is one only for a foreign key that uses PERIOD.
+	// PostgreSQL 18 refuses a foreign key without PERIOD on either.
+	m.Schemas[0].Tables[0].Indexes = append(m.Schemas[0].Tables[0].Indexes, &metadatapb.IndexMetadata{
+		Name: "t_partial", Type: "btree", Unique: true, Expressions: []string{"id", "valid_at"},
+		Definition: "CREATE UNIQUE INDEX t_partial ON public.t USING btree (id, valid_at) WHERE (id IS NOT NULL)",
+	})
+	m.Schemas[0].Tables = append(m.Schemas[0].Tables,
+		&metadatapb.TableMetadata{Name: "e", Columns: cols, ExcludeConstraints: []*metadatapb.ExcludeConstraintMetadata{
+			{Name: "e_excl", Expression: "EXCLUDE USING gist (id WITH =, valid_at WITH &&)"},
+		}},
+		&metadatapb.TableMetadata{Name: "re", Columns: cols, ForeignKeys: []*metadatapb.ForeignKeyMetadata{
+			{Name: "re_fk", Columns: []string{"id", "valid_at"}, ReferencedSchema: "public", ReferencedTable: "e", ReferencedColumns: []string{"id", "valid_at"}, OnDelete: "NO ACTION", OnUpdate: "NO ACTION", MatchType: "SIMPLE"},
+		}},
+	)
+	for _, sdl := range []bool{false, true} {
+		out, err := DatabaseDefinition(m, DefinitionOptions{SDLFormat: sdl})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{`"r_fk" FOREIGN KEY ("id", PERIOD "valid_at")`, `"re_fk" FOREIGN KEY ("id", PERIOD "valid_at")`} {
+			if !strings.Contains(out, want) {
+				t.Errorf("the definition (SDL %t) has no %q:\n%s", sdl, want, out)
+			}
+		}
+	}
+	m.Schemas[0].Tables = m.Schemas[0].Tables[:2]
+
 	// A plain unique key on the same columns leaves the foreign key's PERIOD
 	// undecided, so neither path writes one.
 	m.Schemas[0].Tables[0].Indexes = append(m.Schemas[0].Tables[0].Indexes, &metadatapb.IndexMetadata{
