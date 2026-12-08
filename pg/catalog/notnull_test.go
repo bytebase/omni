@@ -600,6 +600,23 @@ func TestNotNullMigration(t *testing.T) {
 			want: []string{"ALTER TABLE public.t ALTER CONSTRAINT t_b_not_null INHERIT;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a, b);\nALTER TABLE public.t ALTER CONSTRAINT t_b_not_null NO INHERIT"},
 		},
 		{
+			// The table still names the constraint as the source does.
+			name:    "new_key_over_no_inherit_renamed",
+			from:    "CREATE TABLE t (a int NOT NULL NO INHERIT);",
+			to:      "CREATE TABLE t (a int CONSTRAINT nn NOT NULL PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT nn NO INHERIT;",
+			want:    []string{"ALTER TABLE public.t ALTER CONSTRAINT t_a_not_null INHERIT;\nALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+			notWant: []string{"CONSTRAINT nn NO INHERIT"},
+		},
+		{
+			// The rebuilt column's constraint is inheritable until the key
+			// is added.
+			name:    "new_key_over_no_inherit_rebuilt_generated",
+			from:    "CREATE TABLE t (b int, a int NOT NULL NO INHERIT);",
+			to:      "CREATE TABLE t (b int, a int GENERATED ALWAYS AS (b + 1) STORED PRIMARY KEY); ALTER TABLE t ALTER CONSTRAINT t_a_not_null NO INHERIT;",
+			want:    []string{"ALTER TABLE public.t ADD CONSTRAINT t_pkey PRIMARY KEY (a);\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+			notWant: []string{"ALTER CONSTRAINT t_a_not_null INHERIT", "NO INHERIT;\nALTER TABLE public.t ALTER CONSTRAINT t_a_not_null NO INHERIT"},
+		},
+		{
 			name: "no_inherit_and_validate",
 			from: "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NOT VALID;",
 			to:   "CREATE TABLE t (a int); ALTER TABLE t ADD CONSTRAINT ta NOT NULL a NO INHERIT;",

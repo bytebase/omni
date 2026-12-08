@@ -591,12 +591,7 @@ func notNullConstraintChangeOps(from, to *Catalog, nnTracker *nnMigrationNameTra
 		// change waits for the end; the table names the constraint as the
 		// source does unless a comment renamed it.
 		deferred := notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col.To, false)
-		name := x.Name
-		if x.Name != y.Name && to.comments[commentKey{ObjType: 'c', ObjOID: y.OID}] != "" {
-			// renameNotNullForComment renames it first, for its comment.
-			name = y.Name
-		}
-		deferred.SQL = fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(name))
+		deferred.SQL = fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(keptNotNullName(to, x, y)))
 		ops = append(ops, deferred)
 	case !x.ConNoInherit && y.ConNoInherit:
 		// PhaseMain orders the tables parent first, so a parent's change
@@ -940,11 +935,18 @@ func keyOverNoInheritNotNullOps(from, to *Catalog, rel RelationDiffEntry, key *C
 			continue
 		}
 		col := rel.To.Columns[attnum-1]
+		if idx, ok := rel.From.colByName[col.Name]; ok && generatedColumnRebuilt(rel.From.Columns[idx], col) {
+			// The column is dropped and added again, with an inheritable
+			// constraint the key stands over.
+			continue
+		}
 		x, y := notNullConstraintPair(from, to, rel.From, col.Name)
 		if x == nil || y == nil || !x.ConNoInherit || !y.ConNoInherit {
 			continue
 		}
 		tableName := migrationTableName(rel.From)
+		restore := notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col, false)
+		restore.SQL = fmt.Sprintf("ALTER TABLE %s ALTER CONSTRAINT %s NO INHERIT", tableName, quoteIdentifier(keptNotNullName(to, x, y)))
 		ops = append(ops, MigrationOp{
 			Type:          OpAlterTable,
 			SchemaName:    rel.SchemaName,
@@ -955,7 +957,18 @@ func keyOverNoInheritNotNullOps(from, to *Catalog, rel RelationDiffEntry, key *C
 			ObjType:       'r',
 			ObjOID:        rel.To.OID,
 			Priority:      PriorityColumn,
-		}, notNullNoInheritAfterOp(to, rel.SchemaName, rel.To, col, false))
+		}, restore)
 	}
 	return ops
+}
+
+// keptNotNullName is the name the table gives a not-null constraint the
+// migration keeps, x in the source and y in the target, once the migration's
+// earlier operations have run: the source's, unless renameNotNullForComment
+// renamed it first for its comment.
+func keptNotNullName(to *Catalog, x, y *Constraint) string {
+	if x.Name != y.Name && to.comments[commentKey{ObjType: 'c', ObjOID: y.OID}] != "" {
+		return y.Name
+	}
+	return x.Name
 }
