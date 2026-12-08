@@ -8,6 +8,7 @@ import (
 
 // classifyQueryType classifies an omni AST node into a QueryType.
 // allSystems indicates whether all referenced tables are system/info_schema tables.
+// Every statement node has a case; QueryTypeUnknown is only for a nil node.
 func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 	if node == nil {
 		return QueryTypeUnknown
@@ -28,15 +29,71 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		}
 		return Select
 
-	// Session statements that read nothing are treated as Select.
-	case *ast.SetStmt, *ast.SetOptionStmt, *ast.DeclareStmt:
+	// Session statements that read nothing are treated as Select, as are
+	// statements that change nothing: flow that jumps or ends, messages to
+	// the client, a wait, and a bare GO.
+	case *ast.SetStmt, *ast.SetOptionStmt, *ast.DeclareStmt,
+		*ast.GoStmt, *ast.BreakStmt, *ast.ContinueStmt, *ast.GotoStmt, *ast.LabelStmt,
+		*ast.ReturnStmt, *ast.LinenoStmt, *ast.PrintStmt, *ast.ThrowStmt:
 		return Select
 
-	// DML statements.
+	case *ast.RaiseErrorStmt:
+		// WITH LOG writes the message to the server's error log.
+		if hasOption(n.Options, "LOG") {
+			return DML
+		}
+		return Select
+
+	case *ast.WaitForStmt:
+		// WAITFOR (RECEIVE ...) and WAITFOR (GET CONVERSATION GROUP ...) run
+		// their statement; WAITFOR DELAY and TIME only wait.
+		if n.InnerStmt != nil {
+			return blockQueryType(n)
+		}
+		return Select
+
+	// IF, WHILE, BEGIN ... END and TRY ... CATCH run the statements they hold.
+	case *ast.IfStmt, *ast.WhileStmt, *ast.BeginEndStmt, *ast.TryCatchStmt:
+		return blockQueryType(n)
+
+	case *ast.DbccStmt:
+		if dbccReportsServerState(n) {
+			return SelectInfoSchema
+		}
+		return DML
+
+	case *ast.ServiceBrokerStmt:
+		switch n.Action {
+		case "CREATE", "ALTER", "DROP":
+			return DDL
+		default:
+			// SEND, BEGIN and END CONVERSATION, MOVE CONVERSATION, GET
+			// CONVERSATION GROUP and BEGIN CONVERSATION TIMER.
+			return DML
+		}
+
+	case *ast.RestoreStmt:
+		if n.Type == "DATABASE" || n.Type == "LOG" {
+			return DDL
+		}
+		// HEADERONLY, FILELISTONLY, LABELONLY, VERIFYONLY and REWINDONLY read
+		// or rewind backup media.
+		return DML
+
+	// DML statements, and statements with other side effects: transactions,
+	// cursors (a cursor's rows reach the client outside the span's lineage),
+	// USE (the statements after it run in a database the span does not
+	// resolve against), backups, checkpoints and KILL.
 	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt,
 		*ast.BulkInsertStmt, *ast.InsertBulkStmt, *ast.CopyIntoStmt,
 		*ast.ReadtextStmt, *ast.WritetextStmt, *ast.UpdatetextStmt,
-		*ast.ExecStmt, *ast.ReceiveStmt:
+		*ast.ExecStmt, *ast.ReceiveStmt,
+		*ast.BeginTransStmt, *ast.BeginDistributedTransStmt, *ast.CommitTransStmt,
+		*ast.RollbackTransStmt, *ast.SaveTransStmt,
+		*ast.DeclareCursorStmt, *ast.OpenCursorStmt, *ast.FetchCursorStmt,
+		*ast.CloseCursorStmt, *ast.DeallocateCursorStmt,
+		*ast.UseStmt, *ast.BackupStmt, *ast.CheckpointStmt, *ast.ShutdownStmt,
+		*ast.KillStmt, *ast.KillStatsJobStmt, *ast.KillQueryNotificationStmt:
 		return DML
 
 	// DDL statements.
@@ -69,15 +126,68 @@ func classifyQueryType(node ast.Node, allSystems bool) QueryType {
 		*ast.CreateTableCloneStmt,
 		*ast.CreateTableAsSelectStmt, *ast.CreateRemoteTableAsSelectStmt,
 		*ast.CreateFederationStmt, *ast.AlterFederationStmt, *ast.DropFederationStmt, *ast.UseFederationStmt,
-		*ast.AlterServerConfigurationStmt:
+		*ast.AlterServerConfigurationStmt, *ast.ReconfigureStmt:
 		return DDL
 
 	default:
-		// Flow control (IF/WHILE/BEGIN-END/TRY-CATCH/RETURN/BREAK/CONTINUE/GOTO/LABEL/WAITFOR),
-		// PRINT/RAISERROR/THROW, DBCC, BACKUP/RESTORE, transactions, cursors, and other
-		// statements we do not classify — report as Unknown.
 		return QueryTypeUnknown
 	}
+}
+
+// blockQueryType types a statement that runs the statements it holds. The rows
+// they return reach the client outside the span's lineage, so a block is a
+// write even when it only reads: DDL when it holds DDL, DML otherwise.
+func blockQueryType(block ast.Node) QueryType {
+	queryType := DML
+	ast.Inspect(block, func(node ast.Node) bool {
+		stmt, ok := node.(ast.StmtNode)
+		if !ok || node == block {
+			return queryType != DDL
+		}
+		if classifyQueryType(stmt, false) == DDL {
+			queryType = DDL
+		}
+		return false
+	})
+	return queryType
+}
+
+// dbccReportsServerState reports whether a DBCC command only reports session
+// or server state. The others check, repair, shrink or clear something, and
+// SHOW_STATISTICS returns values of user columns.
+func dbccReportsServerState(n *ast.DbccStmt) bool {
+	switch n.Command {
+	case "OPENTRAN", "USEROPTIONS", "INPUTBUFFER", "TRACESTATUS":
+		return true
+	case "SQLPERF":
+		// SQLPERF(LOGSPACE); any other argument names a counter to clear.
+		return n.Args != nil && len(n.Args.Items) == 1 && strings.EqualFold(dbccArgText(n.Args.Items[0]), "LOGSPACE")
+	default:
+		return false
+	}
+}
+
+func dbccArgText(arg ast.Node) string {
+	switch a := arg.(type) {
+	case *ast.ColumnRef:
+		return a.Column
+	case *ast.Literal:
+		return a.Str
+	default:
+		return ""
+	}
+}
+
+func hasOption(options *ast.List, name string) bool {
+	if options == nil {
+		return false
+	}
+	for _, item := range options.Items {
+		if s, ok := item.(*ast.String); ok && strings.EqualFold(s.Str, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // selectIntoTarget returns the INTO target of sel, searching set-operation

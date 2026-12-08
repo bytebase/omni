@@ -1,0 +1,223 @@
+package analysis
+
+import (
+	"context"
+	goast "go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
+	"github.com/bytebase/omni/mssql"
+	"github.com/bytebase/omni/mssql/ast"
+)
+
+func TestQueryTypeStatements(t *testing.T) {
+	tests := []struct {
+		statement string
+		want      QueryType
+	}{
+		{"GO", Select},
+		{"GOTO a", Select},
+		{"a:", Select},
+		{"RETURN", Select},
+		{"LINENO 1", Select},
+		{"PRINT 'a'", Select},
+		{"THROW 50000, 'a', 1", Select},
+		{"RAISERROR('a', 16, 1)", Select},
+		{"RAISERROR('a', 16, 1) WITH NOWAIT", Select},
+		{"RAISERROR('a', 16, 1) WITH LOG", DML},
+		{"WAITFOR DELAY '00:00:01'", Select},
+		{"WAITFOR TIME '10:00'", Select},
+		{"WAITFOR (RECEIVE * FROM q)", DML},
+
+		{"IF 1 = 1 SELECT a FROM t", DML},
+		{"IF 1 = 1 INSERT INTO t (a) VALUES (1) ELSE DELETE FROM t", DML},
+		{"IF 1 = 1 SELECT 1 ELSE CREATE TABLE t2 (a INT)", DDL},
+		{"WHILE 1 = 1 SELECT 1", DML},
+		{"WHILE 1 = 1 BEGIN IF 1 = 1 DROP TABLE t END", DDL},
+		{"BEGIN SELECT 1 END", DML},
+		{"BEGIN SELECT a INTO t2 FROM t END", DDL},
+		{"BEGIN TRY SELECT 1 END TRY BEGIN CATCH END CATCH", DML},
+		{"BEGIN TRY SELECT 1 END TRY BEGIN CATCH EXEC sp_rename 't', 't2' END CATCH", DML},
+		{"BEGIN TRY ALTER TABLE t ADD d INT END TRY BEGIN CATCH END CATCH", DDL},
+
+		{"BEGIN TRAN", DML},
+		{"BEGIN DISTRIBUTED TRAN", DML},
+		{"COMMIT", DML},
+		{"ROLLBACK", DML},
+		{"SAVE TRAN s", DML},
+		{"DECLARE c CURSOR FOR SELECT a FROM t", DML},
+		{"OPEN c", DML},
+		{"FETCH NEXT FROM c", DML},
+		{"CLOSE c", DML},
+		{"DEALLOCATE c", DML},
+		{"USE db", DML},
+		{"BACKUP DATABASE db TO DISK = 'a.bak'", DML},
+		{"RESTORE HEADERONLY FROM DISK = 'a.bak'", DML},
+		{"RESTORE DATABASE db FROM DISK = 'a.bak'", DDL},
+		{"RESTORE LOG db FROM DISK = 'a.trn'", DDL},
+		{"CHECKPOINT", DML},
+		{"SHUTDOWN", DML},
+		{"KILL 1", DML},
+		{"KILL STATS JOB 1", DML},
+		{"KILL QUERY NOTIFICATION SUBSCRIPTION ALL", DML},
+		{"RECONFIGURE", DDL},
+
+		{"DBCC OPENTRAN", SelectInfoSchema},
+		{"DBCC USEROPTIONS", SelectInfoSchema},
+		{"DBCC INPUTBUFFER(1)", SelectInfoSchema},
+		{"DBCC TRACESTATUS", SelectInfoSchema},
+		{"DBCC SQLPERF(LOGSPACE)", SelectInfoSchema},
+		{"DBCC SQLPERF('sys.dm_os_wait_stats', CLEAR)", DML},
+		{"DBCC SHOW_STATISTICS('t', a)", DML},
+		{"DBCC CHECKDB", DML},
+		{"DBCC FREEPROCCACHE", DML},
+
+		{"CREATE QUEUE q", DDL},
+		{"ALTER QUEUE q WITH STATUS = OFF", DDL},
+		{"DROP SERVICE s", DDL},
+		{"SEND ON CONVERSATION @h MESSAGE TYPE m", DML},
+		{"END CONVERSATION @h", DML},
+		{"GET CONVERSATION GROUP @g FROM q", DML},
+	}
+	for _, tc := range tests {
+		if got := resolve(t, tc.statement).Type; got != tc.want {
+			t.Errorf("%q: got %v, want %v", tc.statement, got, tc.want)
+		}
+	}
+	// BREAK and CONTINUE parse only inside a loop.
+	for _, node := range []ast.Node{&ast.BreakStmt{}, &ast.ContinueStmt{}} {
+		if got := classifyQueryType(node, false); got != Select {
+			t.Errorf("%T: got %v, want Select", node, got)
+		}
+	}
+}
+
+// TestQueryTypeCompatCorpus types every statement SQL Server and omni both
+// accept through Engine.QuerySpans, the path Bytebase reads the type from, and
+// holds the type to the read-only validator's verdict.
+func TestQueryTypeCompatCorpus(t *testing.T) {
+	file, err := compat.ReadFile("../parser/testdata/compat.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	typed := 0
+	for _, row := range file.Rows {
+		if row.Expected != compat.Accept {
+			continue
+		}
+		if _, err := Engine.Parse(row.Statement); err != nil {
+			continue
+		}
+		for _, segment := range Engine.Split(row.Statement) {
+			if segment.Empty {
+				continue
+			}
+			queryType := corpusQueryType(t, segment.Text)
+			typed++
+			if queryType == QueryTypeUnknown {
+				t.Errorf("%s: %q: QueryTypeUnknown", row.Rule, segment.Text)
+				continue
+			}
+			if valid, _, err := Engine.ValidateQuery(segment.Text); err == nil && valid && !isReadQueryType(queryType) {
+				t.Errorf("%s: %q: read-only validator accepts it, but it is typed %v", row.Rule, segment.Text, queryType)
+			}
+		}
+	}
+	if typed < 4000 {
+		t.Fatalf("typed %d statements; the corpus should hold over 4000", typed)
+	}
+}
+
+// corpusQueryType returns the type QuerySpans gives a statement. A SELECT whose
+// lineage the resolver refuses returns an error, so its type is the
+// classifier's.
+func corpusQueryType(t *testing.T, statement string) QueryType {
+	t.Helper()
+	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: mssqlSpanCatalog()}, []analysis.QuerySpanStatement{{Text: statement}})
+	if err == nil {
+		return spans[0].Type
+	}
+	stmts, parseErr := mssql.Parse(statement)
+	if parseErr != nil || len(stmts) != 1 {
+		t.Fatalf("%q: resolve: %v; parse: %v, %d statements", statement, err, parseErr, len(stmts))
+	}
+	return classifyQueryType(stmts[0].AST, false)
+}
+
+func isReadQueryType(queryType QueryType) bool {
+	return queryType == Select || queryType == SelectInfoSchema || queryType == Explain
+}
+
+// TestQueryTypeHandlesEveryStatementNode fails when the AST gains a statement
+// node that classifyQueryType has no case for.
+func TestQueryTypeHandlesEveryStatementNode(t *testing.T) {
+	fset := token.NewFileSet()
+	astFiles, err := filepath.Glob("../ast/*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var statementNodes []string
+	for _, path := range astFiles {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range f.Decls {
+			fn, ok := decl.(*goast.FuncDecl)
+			if !ok || fn.Name.Name != "stmtNode" || fn.Recv == nil {
+				continue
+			}
+			if star, ok := fn.Recv.List[0].Type.(*goast.StarExpr); ok {
+				statementNodes = append(statementNodes, star.X.(*goast.Ident).Name)
+			}
+		}
+	}
+	if len(statementNodes) < 100 {
+		t.Fatalf("found %d statement nodes in ../ast; the walk is broken", len(statementNodes))
+	}
+
+	source, err := os.ReadFile("query_type.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := parser.ParseFile(fset, "query_type.go", source, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var handled []string
+	for _, decl := range f.Decls {
+		fn, ok := decl.(*goast.FuncDecl)
+		if !ok || fn.Name.Name != "classifyQueryType" {
+			continue
+		}
+		goast.Inspect(fn.Body, func(node goast.Node) bool {
+			clause, ok := node.(*goast.CaseClause)
+			if !ok {
+				return true
+			}
+			for _, expr := range clause.List {
+				if star, ok := expr.(*goast.StarExpr); ok {
+					if sel, ok := star.X.(*goast.SelectorExpr); ok {
+						handled = append(handled, sel.Sel.Name)
+					}
+				}
+			}
+			return true
+		})
+	}
+	for _, name := range statementNodes {
+		if !slices.Contains(handled, name) {
+			t.Errorf("classifyQueryType has no case for *ast.%s", name)
+		}
+	}
+}

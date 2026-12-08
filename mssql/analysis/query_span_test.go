@@ -433,7 +433,7 @@ func TestResolveQuerySpanNonQueries(t *testing.T) {
 		{"SELECT a INTO t2 FROM t", DDL},
 		{"SET NOCOUNT ON", Select},
 		{"SELECT * FROM master.dbo.spt_values", SelectInfoSchema},
-		{"BEGIN TRAN", QueryTypeUnknown},
+		{"BEGIN TRAN", DML},
 	}
 	for _, tc := range tests {
 		if got := resolve(t, tc.statement).Type; got != tc.want {
